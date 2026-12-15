@@ -1,0 +1,28 @@
+# Local tooling and build output
+/.tools/
+/artifacts/
+/build/
+/exports/
+.godot/
+.mono/
+[Bb]in/
+[Oo]bj/
+.vs/
+.idea/
+*.user
+*.suo
+*.log
+
+# Local configuration and signing material
+.env
+.env.*
+!.env.example
+local.properties
+export_credentials.cfg
+*.keystore
+*.jks
+*.p12
+*.pfx
+*.pem
+*.key
+*.mobileprovision
