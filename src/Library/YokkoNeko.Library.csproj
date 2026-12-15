@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="Skins/**/*.cs" />
+    <ProjectReference Include="../Import/YokkoNeko.Import.csproj" />
+    <!-- Only the dynamic, read-only Realm API is used. No model weaving. -->
+    <PackageReference Include="Realm" Version="20.1.0" ExcludeAssets="build;buildTransitive;analyzers" />
+    <PackageReference Include="Fody" Version="6.9.1" ExcludeAssets="all" PrivateAssets="all" />
+  </ItemGroup>
+</Project>

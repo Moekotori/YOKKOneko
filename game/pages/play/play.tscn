@@ -1,0 +1,882 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/play/play.gd" id="page"]
+[ext_resource type="Script" path="res://pages/play/skin_overlay.gd" id="skin_overlay"]
+[ext_resource type="Script" path="res://bridge/SongCatalog.cs" id="catalog"]
+[ext_resource type="Script" path="res://bridge/PlayBridge.cs" id="bridge"]
+[ext_resource type="Script" path="res://gameplay/PlayField.cs" id="field"]
+[ext_resource type="FontFile" path="res://assets/fonts/han.ttf" id="han"]
+[ext_resource type="FontFile" path="res://assets/fonts/outfit.ttf" id="number"]
+[ext_resource type="Texture2D" path="res://assets/home/seaside.png" id="bg"]
+[ext_resource type="Script" path="res://pages/play/picker.gd" id="picker"]
+[ext_resource type="PackedScene" path="res://pages/play/scroll_speed.tscn" id="speed"]
+[ext_resource type="Script" path="res://app/play_speed.gd" id="prefs"]
+
+[ext_resource type="PackedScene" path="res://pages/play/mods/mods.tscn" id="mods"]
+
+[sub_resource type="StyleBoxFlat" id="soft"]
+bg_color = Color(0.145, 0.259, 0.4, 0.937)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_left = 20
+corner_radius_bottom_right = 20
+content_margin_left = 22.0
+content_margin_right = 22.0
+
+[sub_resource type="StyleBoxFlat" id="hover"]
+bg_color = Color(0.224, 0.482, 0.6, 1)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_left = 20
+corner_radius_bottom_right = 20
+content_margin_left = 22.0
+content_margin_right = 22.0
+
+[sub_resource type="StyleBoxFlat" id="active"]
+bg_color = Color(0.067, 0.498, 0.522, 1)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_left = 20
+corner_radius_bottom_right = 20
+content_margin_left = 22.0
+content_margin_right = 22.0
+
+[sub_resource type="StyleBoxFlat" id="primary"]
+bg_color = Color(0.09, 0.627, 0.6, 1)
+corner_radius_top_left = 27
+corner_radius_top_right = 27
+corner_radius_bottom_left = 27
+corner_radius_bottom_right = 27
+content_margin_left = 22.0
+content_margin_right = 22.0
+
+[sub_resource type="StyleBoxFlat" id="surface"]
+bg_color = Color(0.063, 0.122, 0.227, 0.969)
+corner_radius_top_left = 32
+corner_radius_top_right = 32
+corner_radius_bottom_left = 32
+corner_radius_bottom_right = 32
+content_margin_left = 22.0
+content_margin_right = 22.0
+
+[sub_resource type="StyleBoxFlat" id="chosen"]
+bg_color = Color(0.098, 0.42, 0.502, 1)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_left = 20
+corner_radius_bottom_right = 20
+content_margin_left = 22.0
+content_margin_right = 22.0
+
+[sub_resource type="SystemFont" id="CJK"]
+font_names = PackedStringArray("Microsoft YaHei UI", "Microsoft YaHei", "Yu Gothic UI", "Noto Sans CJK SC")
+
+[sub_resource type="FontVariation" id="Body"]
+base_font = ExtResource("number")
+variation_opentype = {2003265652: 650.0}
+fallbacks = Array[Font]([ExtResource("han"), SubResource("CJK")])
+
+[sub_resource type="FontVariation" id="Display"]
+base_font = ExtResource("number")
+variation_opentype = {2003265652: 800.0}
+
+[sub_resource type="Theme" id="Theme"]
+default_font = SubResource("Body")
+default_font_size = 28
+Button/colors/font_color = Color(1,1,1,1)
+Button/colors/font_hover_color = Color(1,1,1,1)
+Button/colors/font_pressed_color = Color(1,1,1,1)
+Button/styles/normal = SubResource("soft")
+Button/styles/hover = SubResource("hover")
+Button/styles/pressed = SubResource("active")
+Button/styles/disabled = SubResource("soft")
+LineEdit/styles/normal = SubResource("soft")
+LineEdit/styles/focus = SubResource("chosen")
+
+[node name="Play" type="Control"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = SubResource("Theme")
+script = ExtResource("page")
+
+[node name="Catalog" type="Node" parent="."]
+script = ExtResource("catalog")
+
+[node name="Round" type="Node" parent="." node_paths=PackedStringArray("ModSelector")]
+script = ExtResource("bridge")
+ModSelector = NodePath("../Mods/Model")
+
+[node name="Scroll" type="Node" parent="."]
+script = ExtResource("prefs")
+
+[node name="Art" type="TextureRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("bg")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Shade" type="ColorRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.027, 0.086, 0.22, 0.796)
+
+[node name="Select" type="Control" parent="."]
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -880
+offset_top = -493
+offset_right = 880
+offset_bottom = 493
+script = ExtResource("picker")
+
+[node name="Header" type="Label" parent="Select"]
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 0
+offset_top = 0
+offset_right = 600
+offset_bottom = 95
+text = "SONG SELECT"
+vertical_alignment = 1
+horizontal_alignment = 0
+clip_text = true
+text_overrun_behavior = 3
+theme_override_font_sizes/font_size = 82
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_fonts/font = SubResource("Display")
+
+[node name="ModButton" type="Button" parent="Select"]
+offset_left = 593
+offset_top = 13
+offset_right = 874
+offset_bottom = 85
+focus_mode = 0
+clip_text = true
+text = "MODS    F1"
+theme_override_colors/font_color = Color(0.439, 0.953, 0.875, 1)
+
+[node name="Demo" type="Button" parent="Select"]
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 890
+offset_top = 13
+offset_right = 1074
+offset_bottom = 85
+text = "select.demos"
+focus_mode = 0
+theme_override_styles/normal = SubResource("soft")
+theme_override_styles/hover = SubResource("hover")
+theme_override_styles/pressed = SubResource("active")
+theme_override_styles/disabled = SubResource("soft")
+
+
+[node name="File" type="Button" parent="Select"]
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 1090
+offset_top = 13
+offset_right = 1274
+offset_bottom = 85
+text = "select.file"
+focus_mode = 0
+theme_override_styles/normal = SubResource("soft")
+theme_override_styles/hover = SubResource("hover")
+theme_override_styles/pressed = SubResource("active")
+theme_override_styles/disabled = SubResource("soft")
+
+
+[node name="Folder" type="Button" parent="Select"]
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 1290
+offset_top = 13
+offset_right = 1500
+offset_bottom = 85
+text = "select.folder"
+focus_mode = 0
+theme_override_styles/normal = SubResource("soft")
+theme_override_styles/hover = SubResource("hover")
+theme_override_styles/pressed = SubResource("active")
+theme_override_styles/disabled = SubResource("soft")
+
+
+[node name="Back" type="Button" parent="Select"]
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 1516
+offset_top = 13
+offset_right = 1760
+offset_bottom = 85
+text = "select.home"
+focus_mode = 0
+theme_override_styles/normal = SubResource("soft")
+theme_override_styles/hover = SubResource("hover")
+theme_override_styles/pressed = SubResource("active")
+theme_override_styles/disabled = SubResource("soft")
+
+
+[node name="Panel" type="Panel" parent="Select"]
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 0
+offset_top = 130
+offset_right = 740
+offset_bottom = 980
+theme_override_styles/panel = SubResource("surface")
+
+[node name="Cover" type="TextureRect" parent="Select"]
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 32
+offset_top = 162
+offset_right = 708
+offset_bottom = 410
+texture = ExtResource("bg")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Title" type="Label" parent="Select"]
+auto_translate_mode = 2
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 42
+offset_top = 426
+offset_right = 702
+offset_bottom = 511
+text = "Blue Signal"
+vertical_alignment = 1
+horizontal_alignment = 0
+clip_text = true
+text_overrun_behavior = 3
+theme_override_font_sizes/font_size = 56
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+
+
+[node name="Artist" type="Label" parent="Select"]
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 44
+offset_top = 512
+offset_right = 696
+offset_bottom = 564
+text = "YOKKO"
+vertical_alignment = 1
+horizontal_alignment = 0
+clip_text = true
+text_overrun_behavior = 3
+theme_override_font_sizes/font_size = 30
+theme_override_colors/font_color = Color(0.745, 0.839, 0.961, 1)
+
+
+[node name="Level" type="Label" parent="Select"]
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 44
+offset_top = 578
+offset_right = 694
+offset_bottom = 638
+text = "4K   /   Pulse"
+vertical_alignment = 1
+horizontal_alignment = 0
+clip_text = true
+text_overrun_behavior = 3
+theme_override_font_sizes/font_size = 38
+theme_override_colors/font_color = Color(0.439, 0.953, 0.875, 1)
+
+
+[node name="Stats" type="Label" parent="Select"]
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 44
+offset_top = 647
+offset_right = 694
+offset_bottom = 695
+text = "128 BPM"
+vertical_alignment = 1
+horizontal_alignment = 0
+clip_text = true
+text_overrun_behavior = 3
+theme_override_font_sizes/font_size = 28
+theme_override_colors/font_color = Color(0.745, 0.839, 0.961, 1)
+
+
+[node name="Keys" type="Label" parent="Select"]
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 44
+offset_top = 706
+offset_right = 694
+offset_bottom = 756
+text = "D   F   J   K"
+vertical_alignment = 1
+horizontal_alignment = 0
+clip_text = true
+text_overrun_behavior = 3
+theme_override_font_sizes/font_size = 32
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+
+
+[node name="Speed" parent="Select" instance=ExtResource("speed")]
+offset_left = 40
+offset_top = 772
+offset_right = 700
+offset_bottom = 840
+
+[node name="Start" type="Button" parent="Select"]
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 40
+offset_top = 861
+offset_right = 700
+offset_bottom = 949
+text = "select.start"
+focus_mode = 0
+theme_override_styles/normal = SubResource("primary")
+theme_override_styles/hover = SubResource("hover")
+theme_override_styles/pressed = SubResource("active")
+theme_override_styles/disabled = SubResource("soft")
+theme_override_font_sizes/font_size = 34
+
+[node name="Query" type="LineEdit" parent="Select"]
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 790
+offset_top = 130
+offset_right = 1500
+offset_bottom = 206
+placeholder_text = "select.search"
+clear_button_enabled = true
+
+[node name="Mode" type="Button" parent="Select"]
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 1516
+offset_top = 130
+offset_right = 1760
+offset_bottom = 206
+text = "select.all"
+focus_mode = 0
+theme_override_styles/normal = SubResource("soft")
+theme_override_styles/hover = SubResource("hover")
+theme_override_styles/pressed = SubResource("active")
+theme_override_styles/disabled = SubResource("soft")
+
+
+[node name="Rows" type="VBoxContainer" parent="Select"]
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 790
+offset_top = 236
+offset_right = 1760
+offset_bottom = 804
+theme_override_constants/separation = 16
+
+[node name="Row" type="Button" parent="Select/Rows"]
+auto_translate_mode = 2
+custom_minimum_size = Vector2(0, 130)
+focus_mode = 0
+theme_override_styles/normal = SubResource("soft")
+theme_override_styles/hover = SubResource("hover")
+theme_override_styles/pressed = SubResource("active")
+theme_override_styles/disabled = SubResource("soft")
+alignment = 0
+clip_text = true
+text_overrun_behavior = 3
+theme_override_font_sizes/font_size = 32
+
+[node name="Status" type="Label" parent="Select"]
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 790
+offset_top = 816
+offset_right = 1760
+offset_bottom = 890
+text = ""
+vertical_alignment = 1
+horizontal_alignment = 0
+clip_text = true
+text_overrun_behavior = 3
+theme_override_font_sizes/font_size = 26
+theme_override_colors/font_color = Color(0.745, 0.839, 0.961, 1)
+autowrap_mode = 3
+
+[node name="Prev" type="Button" parent="Select"]
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 790
+offset_top = 904
+offset_right = 995
+offset_bottom = 978
+text = "select.prev"
+focus_mode = 0
+theme_override_styles/normal = SubResource("soft")
+theme_override_styles/hover = SubResource("hover")
+theme_override_styles/pressed = SubResource("active")
+theme_override_styles/disabled = SubResource("soft")
+
+
+[node name="Total" type="Label" parent="Select"]
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 1020
+offset_top = 904
+offset_right = 1505
+offset_bottom = 978
+text = "1 / 4"
+vertical_alignment = 1
+horizontal_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+theme_override_font_sizes/font_size = 30
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+
+
+[node name="Next" type="Button" parent="Select"]
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 1555
+offset_top = 904
+offset_right = 1760
+offset_bottom = 978
+text = "select.next"
+focus_mode = 0
+theme_override_styles/normal = SubResource("soft")
+theme_override_styles/hover = SubResource("hover")
+theme_override_styles/pressed = SubResource("active")
+theme_override_styles/disabled = SubResource("soft")
+
+
+[node name="Browse" type="FileDialog" parent="Select"]
+mode_overrides_title = false
+access = 2
+use_native_dialog = true
+file_mode = 0
+size = Vector2i(1050, 650)
+
+[node name="Field" type="Control" parent="." node_paths=PackedStringArray("Score", "Accuracy", "Combo", "Rating", "Countdown")]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+visible = false
+script = ExtResource("field")
+Score = NodePath("Score")
+Accuracy = NodePath("Accuracy")
+Combo = NodePath("Combo")
+Rating = NodePath("Rating")
+Countdown = NodePath("Countdown")
+
+[node name="Heading" type="Label" parent="Field"]
+auto_translate_mode = 2
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 70
+offset_top = 65
+offset_right = 490
+offset_bottom = 133
+text = ""
+vertical_alignment = 1
+horizontal_alignment = 0
+clip_text = true
+text_overrun_behavior = 3
+theme_override_font_sizes/font_size = 38
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+
+
+[node name="Version" type="Label" parent="Field"]
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 72
+offset_top = 134
+offset_right = 490
+offset_bottom = 186
+text = ""
+vertical_alignment = 1
+horizontal_alignment = 0
+clip_text = true
+text_overrun_behavior = 3
+theme_override_font_sizes/font_size = 29
+theme_override_colors/font_color = Color(0.439, 0.953, 0.875, 1)
+
+
+[node name="Modifiers" type="Label" parent="Field"]
+offset_left = 70
+offset_top = 197
+offset_right = 478
+offset_bottom = 333
+autowrap_mode = 2
+theme_override_font_sizes/font_size = 26
+theme_override_colors/font_color = Color(0.745, 0.839, 0.961, 1)
+
+[node name="Score" type="Label" parent="Field"]
+anchor_left = 1
+anchor_top = 0
+anchor_right = 1
+anchor_bottom = 0
+offset_left = -490
+offset_top = 40
+offset_right = -70
+offset_bottom = 146
+text = "0000000"
+vertical_alignment = 1
+horizontal_alignment = 2
+clip_text = true
+text_overrun_behavior = 3
+theme_override_font_sizes/font_size = 78
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_fonts/font = SubResource("Display")
+
+[node name="Accuracy" type="Label" parent="Field"]
+anchor_left = 1
+anchor_top = 0
+anchor_right = 1
+anchor_bottom = 0
+offset_left = -490
+offset_top = 146
+offset_right = -70
+offset_bottom = 211
+text = "100.00%"
+vertical_alignment = 1
+horizontal_alignment = 2
+clip_text = true
+text_overrun_behavior = 3
+theme_override_font_sizes/font_size = 43
+theme_override_colors/font_color = Color(0.439, 0.953, 0.875, 1)
+
+
+[node name="Combo" type="Label" parent="Field"]
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -240
+offset_top = -230
+offset_right = 240
+offset_bottom = -118
+text = ""
+vertical_alignment = 1
+horizontal_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+theme_override_font_sizes/font_size = 93
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_fonts/font = SubResource("Display")
+
+[node name="Rating" type="Label" parent="Field"]
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -240
+offset_top = -120
+offset_right = 240
+offset_bottom = -48
+text = ""
+vertical_alignment = 1
+horizontal_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+theme_override_font_sizes/font_size = 56
+theme_override_colors/font_color = Color(0.439, 0.953, 0.875, 1)
+theme_override_fonts/font = SubResource("Display")
+
+[node name="Countdown" type="Label" parent="Field"]
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -240
+offset_top = -80
+offset_right = 240
+offset_bottom = 80
+text = ""
+vertical_alignment = 1
+horizontal_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+theme_override_font_sizes/font_size = 125
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_fonts/font = SubResource("Display")
+
+[node name="Pause" type="Button" parent="Field"]
+anchor_left = 1
+anchor_top = 1
+anchor_right = 1
+anchor_bottom = 1
+offset_left = -304
+offset_top = -148
+offset_right = -70
+offset_bottom = -64
+text = "play.pause"
+focus_mode = 0
+theme_override_styles/normal = SubResource("soft")
+theme_override_styles/hover = SubResource("hover")
+theme_override_styles/pressed = SubResource("active")
+theme_override_styles/disabled = SubResource("soft")
+
+
+[node name="Speed" parent="Field" instance=ExtResource("speed")]
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 70
+offset_top = -218
+offset_right = 507
+offset_bottom = -150
+compact = true
+
+[node name="Retry" type="Label" parent="Field"]
+anchor_left = 0
+anchor_top = 1
+anchor_right = 0
+anchor_bottom = 1
+offset_left = 70
+offset_top = -150
+offset_right = 465
+offset_bottom = -64
+text = "play.shortcuts"
+vertical_alignment = 1
+horizontal_alignment = 0
+clip_text = true
+text_overrun_behavior = 3
+theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(0.745, 0.839, 0.961, 1)
+
+
+[node name="Overlay" type="ColorRect" parent="."]
+script = ExtResource("skin_overlay")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+visible = false
+color = Color(0.02, 0.063, 0.165, 0.71)
+
+[node name="Artwork" type="TextureRect" parent="Overlay"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+modulate = Color(1,1,1,0.8)
+
+[node name="Card" type="Panel" parent="Overlay"]
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -485
+offset_top = -351
+offset_right = 485
+offset_bottom = 351
+theme_override_styles/panel = SubResource("surface")
+
+[node name="HeadingArt" type="TextureRect" parent="Overlay/Card"]
+offset_left = 45
+offset_top = 40
+offset_right = 925
+offset_bottom = 130
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Heading" type="Label" parent="Overlay/Card"]
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 45
+offset_top = 40
+offset_right = 925
+offset_bottom = 130
+text = ""
+vertical_alignment = 1
+horizontal_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+theme_override_font_sizes/font_size = 56
+theme_override_colors/font_color = Color(0.439, 0.953, 0.875, 1)
+
+
+[node name="Track" type="Label" parent="Overlay/Card"]
+auto_translate_mode = 2
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 45
+offset_top = 130
+offset_right = 925
+offset_bottom = 192
+text = ""
+vertical_alignment = 1
+horizontal_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+theme_override_font_sizes/font_size = 32
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+
+
+[node name="Score" type="Label" parent="Overlay/Card"]
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 45
+offset_top = 184
+offset_right = 925
+offset_bottom = 334
+text = ""
+vertical_alignment = 1
+horizontal_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+theme_override_font_sizes/font_size = 122
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_fonts/font = SubResource("Display")
+
+[node name="Speed" parent="Overlay/Card" instance=ExtResource("speed")]
+visible = false
+offset_left = 155
+offset_top = 227
+offset_right = 815
+offset_bottom = 295
+
+[node name="Details" type="Label" parent="Overlay/Card"]
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 45
+offset_top = 335
+offset_right = 925
+offset_bottom = 515
+text = ""
+vertical_alignment = 1
+horizontal_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+theme_override_font_sizes/font_size = 29
+theme_override_colors/font_color = Color(0.745, 0.839, 0.961, 1)
+autowrap_mode = 3
+
+[node name="ModSummary" type="Label" parent="Overlay/Card"]
+offset_left = 40
+offset_top = 492
+offset_right = 930
+offset_bottom = 545
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 24
+theme_override_colors/font_color = Color(0.439, 0.953, 0.875, 1)
+mouse_filter = 1
+
+[node name="Return" type="Button" parent="Overlay/Card"]
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 55
+offset_top = 556
+offset_right = 320
+offset_bottom = 644
+text = "play.return"
+focus_mode = 0
+theme_override_styles/normal = SubResource("soft")
+theme_override_styles/hover = SubResource("hover")
+theme_override_styles/pressed = SubResource("active")
+theme_override_styles/disabled = SubResource("soft")
+
+
+[node name="Again" type="Button" parent="Overlay/Card"]
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 353
+offset_top = 556
+offset_right = 618
+offset_bottom = 644
+text = "play.retry"
+focus_mode = 0
+theme_override_styles/normal = SubResource("soft")
+theme_override_styles/hover = SubResource("hover")
+theme_override_styles/pressed = SubResource("active")
+theme_override_styles/disabled = SubResource("soft")
+
+
+[node name="Continue" type="Button" parent="Overlay/Card"]
+anchor_left = 0
+anchor_top = 0
+anchor_right = 0
+anchor_bottom = 0
+offset_left = 650
+offset_top = 556
+offset_right = 915
+offset_bottom = 644
+text = "play.resume"
+focus_mode = 0
+theme_override_styles/normal = SubResource("primary")
+theme_override_styles/hover = SubResource("hover")
+theme_override_styles/pressed = SubResource("active")
+theme_override_styles/disabled = SubResource("soft")
+
+[node name="Mods" parent="." instance=ExtResource("mods")]
+visible = false

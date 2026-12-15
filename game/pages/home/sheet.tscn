@@ -1,0 +1,415 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/home/sheet.gd" id="1"]
+[ext_resource type="Script" path="res://pages/home/draft.gd" id="draft"]
+[ext_resource type="Script" path="res://components/menu_button.gd" id="2"]
+[ext_resource type="Texture2D" path="res://assets/icons/close.svg" id="3"]
+[ext_resource type="Texture2D" path="res://assets/home/blue-signal.png" id="4"]
+[ext_resource type="Texture2D" path="res://assets/icons/play.svg" id="5"]
+[ext_resource type="Texture2D" path="res://assets/home/waterfall-cute.png" id="6"]
+
+[sub_resource type="StyleBoxFlat" id="paper"]
+bg_color = Color(0.985,0.996,1,1)
+corner_radius_top_left = 38
+corner_radius_top_right = 38
+corner_radius_bottom_left = 38
+corner_radius_bottom_right = 38
+corner_detail = 14
+shadow_color = Color(0.02,0.13,0.43,0.23)
+shadow_size = 20
+shadow_offset = Vector2(0,5)
+
+[sub_resource type="StyleBoxFlat" id="line"]
+bg_color = Color(0.89,0.955,1,1)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_left = 20
+corner_radius_bottom_right = 20
+corner_detail = 14
+
+[sub_resource type="StyleBoxFlat" id="active"]
+bg_color = Color(0.99,0.846,0.23,1)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_left = 20
+corner_radius_bottom_right = 20
+corner_detail = 14
+
+[node name="Dialog" type="ColorRect"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.018, 0.058, 0.22, 0.52)
+script = ExtResource("1")
+
+[node name="Sheet" type="Panel" parent="."]
+offset_left = -404
+offset_top = -242
+offset_right = 404
+offset_bottom = 242
+mouse_filter = 2
+theme_override_styles/panel = SubResource("paper")
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+
+
+[node name="Title" type="Label" parent="Sheet"]
+offset_left = 49
+offset_top = 24
+offset_right = 639
+offset_bottom = 105
+mouse_filter = 2
+text = "home.jukebox"
+vertical_alignment = 1
+horizontal_alignment = 0
+theme_override_font_sizes/font_size = 45
+
+
+[node name="Close" type="Button" parent="Sheet"]
+offset_left = 695
+offset_top = 30
+offset_right = 769
+offset_bottom = 104
+mouse_default_cursor_shape = 2
+script = ExtResource("2")
+
+
+[node name="Bg" type="Panel" parent="Sheet/Close"]
+offset_left = 0
+offset_top = 0
+offset_right = 74
+offset_bottom = 74
+mouse_filter = 2
+theme_override_styles/panel = SubResource("line")
+
+
+[node name="Icon" type="TextureRect" parent="Sheet/Close"]
+offset_left = 21
+offset_top = 21
+offset_right = 53
+offset_bottom = 53
+mouse_filter = 2
+expand_mode = 1
+texture = ExtResource("3")
+
+
+[node name="songs" type="Control" parent="Sheet"]
+offset_left = 52
+offset_top = 135
+offset_right = 756
+offset_bottom = 445
+mouse_filter = 2
+visible = false
+
+[node name="quit" type="Control" parent="Sheet"]
+offset_left = 52
+offset_top = 135
+offset_right = 756
+offset_bottom = 445
+mouse_filter = 2
+visible = false
+
+[node name="Confirm" type="Button" parent="Sheet/quit"]
+offset_left = 365
+offset_top = 165
+offset_right = 704
+offset_bottom = 267
+mouse_default_cursor_shape = 2
+script = ExtResource("2")
+
+
+[node name="Bg" type="Panel" parent="Sheet/quit/Confirm"]
+offset_left = 0
+offset_top = 0
+offset_right = 339
+offset_bottom = 102
+mouse_filter = 2
+theme_override_styles/panel = SubResource("active")
+
+
+[node name="Text" type="Label" parent="Sheet/quit/Confirm"]
+offset_left = 0
+offset_top = 0
+offset_right = 339
+offset_bottom = 102
+mouse_filter = 2
+text = "home.quit"
+vertical_alignment = 1
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 32
+
+
+[node name="Cancel" type="Button" parent="Sheet/quit"]
+offset_left = 0
+offset_top = 165
+offset_right = 339
+offset_bottom = 267
+mouse_default_cursor_shape = 2
+script = ExtResource("2")
+
+
+[node name="Bg" type="Panel" parent="Sheet/quit/Cancel"]
+offset_left = 0
+offset_top = 0
+offset_right = 339
+offset_bottom = 102
+mouse_filter = 2
+theme_override_styles/panel = SubResource("line")
+
+
+[node name="Text" type="Label" parent="Sheet/quit/Cancel"]
+offset_left = 0
+offset_top = 0
+offset_right = 339
+offset_bottom = 102
+mouse_filter = 2
+text = "common.cancel"
+vertical_alignment = 1
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 32
+
+
+[node name="First" type="Button" parent="Sheet/songs"]
+offset_left = 0
+offset_top = 0
+offset_right = 704
+offset_bottom = 120
+mouse_default_cursor_shape = 2
+script = ExtResource("2")
+
+
+[node name="Bg" type="Panel" parent="Sheet/songs/First"]
+offset_left = 0
+offset_top = 0
+offset_right = 704
+offset_bottom = 120
+mouse_filter = 2
+theme_override_styles/panel = SubResource("line")
+
+
+[node name="Text" type="Label" parent="Sheet/songs/First"]
+offset_left = 0
+offset_top = 0
+offset_right = 704
+offset_bottom = 120
+mouse_filter = 2
+text = "Blue Signal"
+vertical_alignment = 1
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 32
+
+
+[node name="Art" type="TextureRect" parent="Sheet/songs/First"]
+offset_left = 16
+offset_top = 15
+offset_right = 171
+offset_bottom = 105
+mouse_filter = 2
+expand_mode = 1
+texture = ExtResource("4")
+stretch_mode = 6
+
+[node name="Play" type="TextureRect" parent="Sheet/songs/First"]
+offset_left = 615
+offset_top = 40
+offset_right = 655
+offset_bottom = 80
+mouse_filter = 2
+expand_mode = 1
+texture = ExtResource("5")
+
+
+[node name="Second" type="Button" parent="Sheet/songs"]
+offset_left = 0
+offset_top = 148
+offset_right = 704
+offset_bottom = 268
+mouse_default_cursor_shape = 2
+script = ExtResource("2")
+
+
+[node name="Bg" type="Panel" parent="Sheet/songs/Second"]
+offset_left = 0
+offset_top = 0
+offset_right = 704
+offset_bottom = 120
+mouse_filter = 2
+theme_override_styles/panel = SubResource("line")
+
+
+[node name="Text" type="Label" parent="Sheet/songs/Second"]
+offset_left = 0
+offset_top = 0
+offset_right = 704
+offset_bottom = 120
+mouse_filter = 2
+text = "Waterfall"
+vertical_alignment = 1
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 32
+
+
+[node name="Art" type="TextureRect" parent="Sheet/songs/Second"]
+offset_left = 16
+offset_top = 15
+offset_right = 171
+offset_bottom = 105
+mouse_filter = 2
+expand_mode = 1
+texture = ExtResource("6")
+stretch_mode = 6
+
+[node name="Play" type="TextureRect" parent="Sheet/songs/Second"]
+offset_left = 615
+offset_top = 40
+offset_right = 655
+offset_bottom = 80
+mouse_filter = 2
+expand_mode = 1
+texture = ExtResource("5")
+
+
+[node name="Message" type="Label" parent="Sheet/quit"]
+offset_left = 0
+offset_top = 0
+offset_right = 700
+offset_bottom = 130
+mouse_filter = 2
+text = "home.confirm_exit"
+vertical_alignment = 1
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 36
+
+
+[node name="online" type="Control" parent="Sheet"]
+offset_left = 52
+offset_top = 127
+offset_right = 756
+offset_bottom = 447
+mouse_filter = 2
+visible = false
+
+[node name="profile" type="Control" parent="Sheet"]
+offset_left = 52
+offset_top = 127
+offset_right = 756
+offset_bottom = 447
+mouse_filter = 2
+visible = false
+
+[node name="editor" type="Control" parent="Sheet"]
+offset_left = 52
+offset_top = 127
+offset_right = 756
+offset_bottom = 447
+mouse_filter = 2
+visible = false
+
+[node name="Title" type="Label" parent="Sheet/online"]
+offset_left = 0
+offset_top = 49
+offset_right = 704
+offset_bottom = 137
+mouse_filter = 2
+text = "home.soon"
+vertical_alignment = 1
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 52
+
+
+[node name="Tip" type="Label" parent="Sheet/online"]
+offset_left = 0
+offset_top = 145
+offset_right = 704
+offset_bottom = 213
+mouse_filter = 2
+text = "home.lobby"
+vertical_alignment = 1
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 27
+
+
+[node name="Name" type="Label" parent="Sheet/profile"]
+offset_left = 0
+offset_top = 33
+offset_right = 704
+offset_bottom = 118
+mouse_filter = 2
+text = "home.local"
+vertical_alignment = 1
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 41
+
+
+[node name="Records" type="Label" parent="Sheet/profile"]
+offset_left = 0
+offset_top = 132
+offset_right = 704
+offset_bottom = 214
+mouse_filter = 2
+text = "home.records"
+vertical_alignment = 1
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 26
+
+
+[node name="Info" type="Label" parent="Sheet/profile"]
+offset_left = 0
+offset_top = 224
+offset_right = 704
+offset_bottom = 285
+mouse_filter = 2
+text = "home.no_scores"
+vertical_alignment = 1
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 22
+
+
+[node name="Song" type="Label" parent="Sheet/editor"]
+offset_left = 0
+offset_top = 0
+offset_right = 704
+offset_bottom = 48
+mouse_filter = 2
+text = "Blue Signal"
+vertical_alignment = 1
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 30
+
+
+[node name="Grid" type="GridContainer" parent="Sheet/editor"]
+offset_left = 4
+offset_top = 52
+offset_right = 702
+offset_bottom = 304
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 6
+script = ExtResource("draft")
+
+[node name="Hint" type="Label" parent="Sheet/editor"]
+offset_left = 0
+offset_top = 266
+offset_right = 704
+offset_bottom = 316
+mouse_filter = 2
+text = "home.draft_hint"
+vertical_alignment = 1
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 23
+
+
+[node name="Hint" type="Label" parent="Sheet/songs"]
+offset_left = 0
+offset_top = 268
+offset_right = 704
+offset_bottom = 312
+mouse_filter = 2
+text = "home.listen"
+vertical_alignment = 1
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 22

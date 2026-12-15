@@ -1,0 +1,50 @@
+namespace YokkoNeko.Core.Skins;
+
+public sealed record SkinDefinition(string Name, string Author, string Format, SkinMode[] Modes);
+
+public sealed record SkinMode(
+    SkinLane[] Lanes, float HitPosition = 402, bool UpsideDown = false, bool KeysUnderNotes = true,
+    float HeightScale = 0, float[]? Lines = null, uint LineColor = 0xffffff40,
+    Sprite? Hint = null, Sprite? Left = null, Sprite? Right = null, Sprite? Bottom = null,
+    bool JudgementLine = true, uint JudgementColor = 0xffffffff, bool Centered = false,
+    float BodyStart = 0, float BodyStop = 0, Sprite?[]? Ratings = null, float ScorePosition = 160,
+    Sprite? StageLight = null, float LightPosition = 413, float? ColumnStart = null, float ColumnRight = 0,
+    SkinHud? Hud = null, LaneCover[]? Covers = null, SkinMenus? Menus = null, Sprite? Top = null,
+    float BarHeight = 0, uint BarColor = 0xffffff80, bool LayeredSounds = true)
+{
+    public int Keys => Lanes.Length;
+    public static SkinMode Default(int keys) => new(Enumerable.Range(0, keys)
+        .Select(i => new SkinLane(46, 2, i % 2 == 0 ? 0x142348ffu : 0x1b305affu)).ToArray());
+}
+
+// Colours are packed RGBA. Each frame is an index into the installed skin's private asset table.
+public sealed record Sprite(int[] Frames, float Fps = 0, int Columns = 1, int Rows = 1,
+    float Rotation = 0, bool Flip = false, bool BeatColors = false, bool HiDpi = false);
+
+public sealed record SkinLane(float Width, float Gap, uint Color,
+    Sprite? Tap = null, Sprite? Head = null, Sprite? Body = null, Sprite? Tail = null,
+    Sprite? Key = null, Sprite? Pressed = null, int BodyStyle = 0,
+    Sprite? ActiveBody = null, Sprite? ActiveHead = null, Sprite? ActiveTail = null,
+    Sprite? Flash = null, Sprite? Glow = null, uint LightColor = 0xffffff25,
+    float FlashWidth = 0, float GlowWidth = 0)
+{
+    public IEnumerable<Sprite?> Sprites() =>
+        [Tap, Head, Body, Tail, Key, Pressed, ActiveBody, ActiveHead, ActiveTail, Flash, Glow];
+}
+
+public static class SkinGeometry
+{
+    public static (float Left, float Width) Stage(float viewport, float scale, float width,
+        float? start, float right)
+    {
+        float span = Math.Min(viewport, width * scale);
+        if (!start.HasValue) return ((viewport - span) / 2, span);
+        // Preserve the playable width before moving a stage that falls outside a narrow screen.
+        float margin = Math.Clamp(right * scale, 0, Math.Max(0, viewport - span));
+        return (Math.Clamp(start.Value * scale, 0, Math.Max(0, viewport - margin - span)), span);
+    }
+
+    // Move the visual tail only. A short hold can collapse to its head, never reverse.
+    public static float CutTail(float head, float tail, float width, float cut) =>
+        tail + Math.Clamp(head - tail, -width * cut, width * cut);
+}

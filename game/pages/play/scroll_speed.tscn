@@ -1,0 +1,85 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/play/scroll_speed.gd" id="speed"]
+
+[sub_resource type="StyleBoxFlat" id="rail"]
+bg_color = Color(0.15, 0.27, 0.44, 1)
+content_margin_top = 5
+content_margin_bottom = 5
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_left = 5
+corner_radius_bottom_right = 5
+
+[sub_resource type="StyleBoxFlat" id="fill"]
+bg_color = Color(0.33, 0.92, 0.83, 1)
+content_margin_top = 5
+content_margin_bottom = 5
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_left = 5
+corner_radius_bottom_right = 5
+
+[node name="ScrollSpeed" type="HBoxContainer"]
+theme_override_constants/separation = 8
+script = ExtResource("speed")
+
+[node name="Unit" type="OptionButton" parent="."]
+custom_minimum_size = Vector2(144, 0)
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "speed.unit"
+theme_override_font_sizes/font_size = 24
+
+[node name="Value" type="LineEdit" parent="."]
+custom_minimum_size = Vector2(126, 0)
+layout_mode = 2
+alignment = 1
+select_all_on_focus = true
+caret_blink = true
+tooltip_text = "speed.input"
+theme_override_colors/font_color = Color(0.44, 0.95, 0.88, 1)
+theme_override_font_sizes/font_size = 24
+theme_override_constants/minimum_character_width = 1
+
+[node name="Readout" type="Label" parent="."]
+visible = false
+custom_minimum_size = Vector2(150, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 25
+theme_override_colors/font_color = Color(0.44, 0.95, 0.88, 1)
+
+[node name="Less" type="Button" parent="."]
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 2
+focus_mode = 0
+text = "-"
+tooltip_text = "speed.less"
+theme_override_font_sizes/font_size = 35
+
+[node name="Fine" type="HSlider" parent="."]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+focus_mode = 0
+scrollable = false
+tooltip_text = "speed.drag"
+theme_override_styles/slider = SubResource("rail")
+theme_override_styles/grabber_area = SubResource("fill")
+theme_override_styles/grabber_area_highlight = SubResource("fill")
+
+[node name="More" type="Button" parent="."]
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 2
+focus_mode = 0
+text = "+"
+tooltip_text = "speed.more"
+theme_override_font_sizes/font_size = 35
+
+[node name="Micro" type="Button" parent="."]
+custom_minimum_size = Vector2(92, 64)
+layout_mode = 2
+toggle_mode = true
+focus_mode = 0
+theme_override_font_sizes/font_size = 23
+text = "speed.fine"

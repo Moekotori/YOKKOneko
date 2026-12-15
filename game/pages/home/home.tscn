@@ -1,0 +1,189 @@
+[gd_scene format=3]
+
+
+[ext_resource type="PackedScene" path="res://pages/home/tools.tscn" id="tools"]
+
+[ext_resource type="Theme" path="res://themes/home.tres" id="1"]
+[ext_resource type="Script" path="res://pages/home/home.gd" id="2"]
+[ext_resource type="Texture2D" path="res://assets/home/seaside.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/home/shadow.svg" id="4"]
+[ext_resource type="PackedScene" path="res://pages/home/mascot.tscn" id="5"]
+[ext_resource type="Script" path="res://components/menu_button.gd" id="7"]
+[ext_resource type="Texture2D" path="res://assets/home/avatar.png" id="12"]
+[ext_resource type="PackedScene" path="res://pages/home/player.tscn" id="16"]
+[ext_resource type="PackedScene" path="res://pages/home/sheet.tscn" id="17"]
+[ext_resource type="PackedScene" path="res://pages/settings/drawer.tscn" id="settings"]
+[ext_resource type="Script" path="res://pages/home/hold_exit.gd" id="23"]
+
+[ext_resource type="PackedScene" path="res://pages/home/navigation.tscn" id="nav"]
+[ext_resource type="Shader" path="res://pages/home/coastal_light.gdshader" id="light"]
+
+[ext_resource type="Shader" path="res://pages/home/edge_light.gdshader" id="edge"]
+
+[sub_resource type="ShaderMaterial" id="fade"]
+shader = ExtResource("edge")
+
+[sub_resource type="ShaderMaterial" id="haze"]
+shader = ExtResource("light")
+
+[sub_resource type="StyleBoxFlat" id="avatar"]
+bg_color = Color(0.84,0.95,1,1)
+corner_radius_top_left = 44
+corner_radius_top_right = 44
+corner_radius_bottom_left = 44
+corner_radius_bottom_right = 44
+corner_detail = 14
+
+[node name="Home" type="Control"]
+texture_filter = 4
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("1")
+script = ExtResource("2")
+
+[node name="Seaside" type="TextureRect" parent="."]
+offset_left = 0
+offset_top = 0
+offset_right = 0
+offset_bottom = 0
+mouse_filter = 2
+expand_mode = 1
+texture = ExtResource("3")
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Mist" type="ColorRect" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+material = SubResource("haze")
+
+[node name="Desk" type="Control" parent="."]
+scale = Vector2(1.068, 1.068)
+offset_left = 1313
+offset_top = 933
+offset_right = 1313
+offset_bottom = 933
+mouse_filter = 2
+
+[node name="Shadow" type="TextureRect" parent="Desk"]
+offset_left = -330
+offset_top = -47
+offset_right = 330
+offset_bottom = 53
+mouse_filter = 2
+expand_mode = 1
+texture = ExtResource("4")
+
+
+[node name="Mascot" instance=ExtResource("5") parent="Desk"]
+offset_left = -250
+offset_top = -465
+offset_right = 250
+offset_bottom = 35
+
+[node name="Menu" instance=ExtResource("nav") parent="."]
+offset_left = 94
+offset_top = 130
+offset_right = 778
+offset_bottom = 790
+
+[node name="EdgeLight" type="ColorRect" parent="."]
+anchor_top = 1.0
+anchor_bottom = 1.0
+anchor_right = 1.0
+offset_top = -177
+mouse_filter = 2
+material = SubResource("fade")
+
+[node name="Profile" type="Control" parent="."]
+offset_left = 46
+offset_top = 970
+offset_right = 118
+offset_bottom = 1066
+mouse_filter = 2
+
+[node name="Avatar" type="Panel" parent="Profile"]
+offset_left = 0
+offset_top = 18
+offset_right = 60
+offset_bottom = 78
+mouse_filter = 2
+theme_override_styles/panel = SubResource("avatar")
+clip_children = 1
+
+[node name="Face" type="TextureRect" parent="Profile/Avatar"]
+offset_left = 0
+offset_top = 0
+offset_right = 60
+offset_bottom = 60
+mouse_filter = 2
+expand_mode = 1
+texture = ExtResource("12")
+
+
+[node name="Player" instance=ExtResource("16") parent="."]
+offset_left = 166
+offset_top = 970
+offset_right = 691
+offset_bottom = 1066
+
+[node name="Tools" instance=ExtResource("tools") parent="."]
+offset_left = 1532
+offset_top = 978
+offset_right = 1888
+offset_bottom = 1058
+
+[node name="Divider" type="ColorRect" parent="Profile"]
+offset_left = 88
+offset_top = 29
+offset_right = 90
+offset_bottom = 67
+mouse_filter = 2
+color = Color(1,1,1,0.45)
+
+[node name="Stats" type="Button" parent="Profile"]
+offset_left = 0
+offset_top = 0
+offset_right = 72
+offset_bottom = 94
+mouse_default_cursor_shape = 2
+script = ExtResource("7")
+tooltip_text = "home.profile"
+
+[node name="ExitHold" type="ProgressBar" parent="."]
+visible = false
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -220
+offset_top = 48
+offset_right = 220
+offset_bottom = 117
+max_value = 2.0
+step = 0.001
+show_percentage = false
+script = ExtResource("23")
+
+[node name="Hint" type="Label" parent="ExitHold"]
+offset_left = 0
+offset_top = 0
+offset_right = 440
+offset_bottom = 69
+mouse_filter = 2
+text = "home.exiting"
+vertical_alignment = 1
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 28
+theme_override_colors/font_color = Color(1,1,1,1)
+
+[node name="Dialog" instance=ExtResource("17") parent="."]
+
+[node name="Settings" parent="." instance=ExtResource("settings")]
+visible = false
+
+[node name="SaveDelay" type="Timer" parent="."]
+wait_time = 0.35
+one_shot = true

@@ -8,6 +8,9 @@ config/features=PackedStringArray("4.6", "GL Compatibility")
 config/icon="res://assets/home/avatar.png"
 boot_splash/bg_color=Color(0.89, 0.97, 1, 1)
 
+[autoload]
+Language="*res://app/language.gd"
+
 [display]
 window/size/viewport_width=1920
 window/size/viewport_height=1080
@@ -19,6 +22,10 @@ window/handheld/orientation=0
 
 [dotnet]
 project/assembly_name="YokkoNeko"
+
+[internationalization]
+locale/fallback="en"
+locale/translations=PackedStringArray("res://i18n/en.po", "res://i18n/zh_CN.po")
 
 [rendering]
 renderer/rendering_method="gl_compatibility"

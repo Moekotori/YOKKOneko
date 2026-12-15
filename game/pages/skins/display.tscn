@@ -1,0 +1,85 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/skins/display.gd" id="script"]
+
+[node name="Display" type="Control"]
+offset_left = 54
+offset_top = 225
+offset_right = 675
+offset_bottom = 705
+script = ExtResource("script")
+
+[node name="Variants" type="OptionButton" parent="."]
+offset_right = 621
+offset_bottom = 65
+fit_to_longest_item = false
+theme_override_font_sizes/font_size = 25
+mouse_default_cursor_shape = 2
+
+[node name="TopLabel" type="Label" parent="."]
+offset_top = 85
+offset_right = 620
+offset_bottom = 138
+text = "skins.top"
+vertical_alignment = 1
+
+[node name="Top" type="HSlider" parent="."]
+offset_top = 138
+offset_right = 620
+offset_bottom = 189
+max_value = 90
+tick_count = 10
+mouse_default_cursor_shape = 2
+
+[node name="BottomLabel" type="Label" parent="."]
+offset_top = 207
+offset_right = 620
+offset_bottom = 260
+text = "skins.bottom"
+vertical_alignment = 1
+
+[node name="Bottom" type="HSlider" parent="."]
+offset_top = 260
+offset_right = 620
+offset_bottom = 311
+max_value = 90
+tick_count = 10
+mouse_default_cursor_shape = 2
+
+[node name="Center" type="Button" parent="."]
+offset_top = 339
+offset_right = 170
+theme_override_font_sizes/font_size = 22
+offset_bottom = 406
+toggle_mode = true
+text = "skins.center"
+mouse_default_cursor_shape = 2
+
+[node name="Plain" type="Button" parent="."]
+offset_left = 182
+offset_top = 339
+offset_right = 390
+theme_override_font_sizes/font_size = 22
+offset_bottom = 406
+toggle_mode = true
+text = "skins.plain"
+mouse_default_cursor_shape = 2
+
+[node name="Mute" type="Button" parent="."]
+offset_left = 402
+offset_top = 339
+offset_right = 621
+offset_bottom = 406
+theme_override_font_sizes/font_size = 22
+toggle_mode = true
+text = "skins.mute_hits"
+mouse_default_cursor_shape = 2
+
+[node name="Hint" type="Label" parent="."]
+offset_top = 414
+offset_right = 625
+offset_bottom = 477
+text = "skins.layout_hint"
+theme_override_font_sizes/font_size = 21
+theme_override_colors/font_color = Color(0.27,0.385,0.58,1)
+vertical_alignment = 1

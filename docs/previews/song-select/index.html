@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Song Select · YOKKO Neko</title>
+  <link rel="icon" href="../../../game/assets/home/avatar.png">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="songs.js"></script>
+  <script defer src="select.js"></script>
+</head>
+<body>
+  <div id="backdrop" aria-hidden="true"></div>
+  <div id="sky" aria-hidden="true"></div>
+  <button id="peek" aria-label="View artwork (V)" aria-pressed="false"></button>
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 48 40" aria-hidden="true">
+        <path fill="currentColor" d="M4 17 6 4Q7 0 11 3l8 6q5-1 10 0l8-6q4-3 5 1l2 13C53 32 39 38 24 38S-5 32 4 17Z"/>
+        <path stroke="#211b31" stroke-width="4" stroke-linecap="round" d="M15 21v4m18-4v4"/>
+        <path stroke="#211b31" fill="none" stroke-width="2.3" stroke-linecap="round" d="M20 26q2 4 4 0 2 4 4 0"/>
+      </svg>
+      <span class="glint" aria-hidden="true"></span><h1 class="sr">Song Select</h1>
+    </div>
+    <nav aria-label="Library">
+      <button data-tab="library" aria-pressed="true" data-tip="All songs" aria-label="All songs"><i data-icon="library"></i></button>
+      <button data-tab="liked" data-tip="Favorites" aria-label="Favorites"><i data-icon="heart"></i></button>
+      <button data-tab="recent" data-tip="Recently played" aria-label="Recently played"><i data-icon="history"></i></button>
+    </nav>
+    <div class="tools">
+      <button data-popup="volume" title="Volume (M)" aria-label="Volume"><i data-icon="volume"></i></button>
+      <button id="fullscreen" title="Fullscreen (F11)" aria-label="Fullscreen"><i data-icon="expand"></i></button>
+      <button data-popup="settings" title="Display settings" aria-label="Display settings"><i data-icon="gear"></i></button>
+      <span class="profile"><img src="../../../game/assets/home/avatar.png" alt="Neko"></span>
+      <time></time>
+    </div>
+  </header>
+
+  <main>
+
+    <section id="info" aria-label="Current song">
+      <div id="songInfo">
+        <div class="title-line">
+          <h2></h2>
+          <button id="like" title="Favorite (F)" aria-label="Favorite"><i data-icon="heart"></i></button>
+        </div>
+        <div id="byline">
+          <b id="artist"></b>
+          <span id="mapper" title="Mapper"></span>
+        </div>
+        <div id="chartInfo" aria-label="Chart details">
+          <div id="difficulty"></div>
+          <div id="stats"></div>
+        </div>
+      </div>
+      <section class="results" aria-label="Local scores">
+        <div class="score-head">
+          <h3><i data-icon="trophy"></i>Local scores <span id="scoreCount"></span></h3>
+          <button id="scoreOrder" title="Change score order"></button>
+        </div>
+        <ol id="scores" aria-label="Score history" tabindex="0"></ol>
+      </section>
+    </section>
+
+    <section class="library" aria-label="Song list">
+      <div class="filter">
+        <label class="search">
+          <i data-icon="search"></i>
+          <input type="search" id="query" placeholder="Search" aria-label="Search songs, artists or mappers" autocomplete="off">
+          <span id="matches" aria-live="polite"></span>
+        </label>
+        <div class="keys" aria-label="Keys">
+          <button aria-pressed="true" data-keys="0" aria-label="All keys" data-tip="All keys"><i data-icon="all"></i></button>
+          <button data-keys="4">4K</button>
+          <button data-keys="7">7K</button>
+        </div>
+        <button data-popup="sort" aria-label="Sort" data-tip="Default order"><i data-icon="sort"></i></button>
+      </div>
+      <div id="carousel" aria-label="Songs and difficulties">
+        <div id="rail"></div>
+        <div id="empty" hidden><i data-icon="search"></i><b>No matches</b><button id="reset">Show all songs</button></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <button id="back" aria-label="Back" data-tip="Back  Esc"><i data-icon="back"></i></button>
+    <button data-popup="mods" aria-label="Mods" data-tip="Mods  F1"><i data-icon="sliders"></i></button>
+    <button id="random" aria-label="Random song" data-tip="Random  F2 · Undo  Shift F2"><i data-icon="shuffle"></i></button>
+    <button data-popup="speed" aria-label="Playback speed" data-tip="Playback speed"><i data-icon="speed"></i><span>1.00×</span></button>
+    <div id="sample">
+      <button id="prevSong" aria-label="Previous song" data-tip="Previous song  ↑"><i data-icon="skip"></i></button>
+      <button id="listen" aria-label="Preview (P)" data-tip="Preview  P"><i data-icon="play"></i></button>
+      <button id="nextSong" aria-label="Next song" data-tip="Next song  ↓"><i data-icon="skip"></i></button>
+      <div id="wave">
+        <svg preserveAspectRatio="none" viewBox="0 0 250 36" aria-hidden="true"></svg>
+        <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Preview position">
+      </div>
+      <span id="elapsed"></span>
+      <audio loop preload="metadata"></audio>
+    </div>
+    <button id="start" aria-label="Play (Enter)" data-tip="Play  Enter">
+      <span class="speed-lines" aria-hidden="true"></span><strong>PLAY</strong><i data-icon="forward"></i>
+    </button>
+  </footer>
+  <div id="pop" popover></div>
+  <dialog>
+    <h3></h3><p></p>
+    <button autofocus>Back to song select</button>
+  </dialog>
+</body>
+</html>

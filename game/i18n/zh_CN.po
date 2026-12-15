@@ -1,0 +1,852 @@
+msgid ""
+msgstr ""
+"Language: zh_CN\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "settings.skin_detail"
+msgstr "4K  /  7K    挡板与界面"
+
+msgid "speed.save_error"
+msgstr "无法保存流速设置"
+
+msgid "lab.home"
+msgstr "UI LAB    /    首页预览"
+
+msgid "lab.mascot"
+msgstr "看板娘大小"
+
+msgid "lab.menu"
+msgstr "菜单大小"
+
+msgid "lab.duration"
+msgstr "入场时长"
+
+msgid "lab.replay"
+msgstr "重播入场    F4"
+
+msgid "lab.reset"
+msgstr "恢复默认"
+
+msgid "lab.close"
+msgstr "关闭调试    F1"
+
+msgid "lab.audiowide"
+msgstr "字体    Audiowide     F8"
+
+msgid "lab.serif"
+msgstr "字体    中文标题     F8"
+
+msgid "lab.outfit"
+msgstr "字体    Outfit     F8"
+
+msgid "common.back"
+msgstr "返回"
+
+msgid "common.cancel"
+msgstr "取消"
+
+msgid "common.close"
+msgstr "关闭"
+
+msgid "common.remove"
+msgstr "移除"
+
+msgid "common.done"
+msgstr "完成"
+
+msgid "home.play"
+msgstr "开始游戏"
+
+msgid "home.editor"
+msgstr "编辑器"
+
+msgid "home.online"
+msgstr "在线游戏"
+
+msgid "home.collapse"
+msgstr "收起菜单"
+
+msgid "home.expand"
+msgstr "展开菜单"
+
+msgid "home.profile"
+msgstr "玩家资料"
+
+msgid "home.exiting"
+msgstr "正在退出 · 松开取消"
+
+msgid "home.library_hint"
+msgstr "曲库 · B"
+
+msgid "home.settings_hint"
+msgstr "设置 · O"
+
+msgid "home.mute_hint"
+msgstr "静音 · M"
+
+msgid "home.unmute_hint"
+msgstr "打开声音 · M"
+
+msgid "home.fullscreen_hint"
+msgstr "全屏 · F11"
+
+msgid "home.window_hint"
+msgstr "窗口模式 · F11"
+
+msgid "home.quit_hint"
+msgstr "退出 · Esc"
+
+msgid "home.jukebox"
+msgstr "音乐盒"
+
+msgid "home.previous"
+msgstr "上一首"
+
+msgid "home.play_pause"
+msgstr "播放 / 暂停 · P"
+
+msgid "home.next"
+msgstr "下一首"
+
+msgid "home.quit_title"
+msgstr "退出游戏"
+
+msgid "home.quit"
+msgstr "退出"
+
+msgid "home.confirm_exit"
+msgstr "确定要离开海边吗？"
+
+msgid "home.soon"
+msgstr "即将开放"
+
+msgid "home.lobby"
+msgstr "联机大厅仍在准备中"
+
+msgid "home.local"
+msgstr "Neko   /   本地玩家"
+
+msgid "home.records"
+msgstr "等级  01      ·      最高连击  0      ·      游玩曲目  0"
+
+msgid "home.no_scores"
+msgstr "本地预览 · 暂无成绩"
+
+msgid "home.draft_hint"
+msgstr "点击格子增删音符 · 草稿仅保留到退出游戏"
+
+msgid "home.listen"
+msgstr "点击播放"
+
+msgid "home.select"
+msgstr "选择歌曲"
+
+msgid "home.library"
+msgstr "曲库"
+
+msgid "home.draft"
+msgstr "编辑器 · 4K 草稿"
+
+msgid "home.preview_hint"
+msgstr "此处为试听预览，双击「启动游戏」进入正式游玩"
+
+msgid "home.edit_hint"
+msgstr "点击曲目编辑本次会话的草稿"
+
+msgid "mascot.combo"
+msgstr "今天也要全连喵！"
+
+msgid "mascot.headphones"
+msgstr "耳机准备好了吗？"
+
+msgid "mascot.listen"
+msgstr "一起听歌吧！"
+
+msgid "mascot.breeze"
+msgstr "海风好舒服呀！"
+
+msgid "settings.all"
+msgstr "全部"
+
+msgid "settings.audio"
+msgstr "音频"
+
+msgid "settings.display"
+msgstr "显示"
+
+msgid "settings.appearance"
+msgstr "外观"
+
+msgid "settings.look"
+msgstr "外观"
+
+msgid "settings.title"
+msgstr "设置"
+
+msgid "settings.search"
+msgstr "搜索设置"
+
+msgid "settings.volume"
+msgstr "音乐音量"
+
+msgid "settings.mute"
+msgstr "静音"
+
+msgid "settings.language"
+msgstr "语言"
+
+msgid "settings.system"
+msgstr "跟随系统"
+
+msgid "settings.save_error"
+msgstr "无法保存语言设置"
+
+msgid "settings.fullscreen"
+msgstr "全屏模式"
+
+msgid "settings.motion"
+msgstr "界面动效"
+
+msgid "settings.mascot"
+msgstr "显示看板娘"
+
+msgid "settings.empty"
+msgstr "没找到相关设置，试试其他关键词"
+
+msgid "settings.music"
+msgstr "首页音乐"
+
+msgid "settings.track"
+msgstr "首页音乐   ·   %d BPM"
+
+msgid "settings.pause"
+msgstr "暂停"
+
+msgid "settings.listen"
+msgstr "试听"
+
+msgid "settings.unavailable"
+msgstr "仅正式入口可用"
+
+msgid "audio.output"
+msgstr "音频输出"
+
+msgid "audio.apply"
+msgstr "应用输出设置"
+
+msgid "audio.shared"
+msgstr "WASAPI  ·  共享"
+
+msgid "audio.exclusive"
+msgstr "WASAPI  ·  独占"
+
+msgid "audio.auto"
+msgstr "自动低延迟"
+
+msgid "audio.frames"
+msgstr "%d 帧"
+
+msgid "audio.asio_hint"
+msgstr "ASIO 自动模式首次播放会短暂静音检测，优先选择回调稳定的小缓冲。"
+
+msgid "audio.default"
+msgstr "系统默认设备"
+
+msgid "audio.missing"
+msgstr "未找到可用驱动"
+
+msgid "audio.disconnected"
+msgstr "上次选择的设备已断开，请重新选择"
+
+msgid "audio.wait"
+msgstr "请等待当前操作完成"
+
+msgid "audio.save_error"
+msgstr "无法保存音频设置"
+
+msgid "audio.saved"
+msgstr "已保存，下次播放时启用"
+
+msgid "audio.stopped"
+msgstr "输出已停止 · 0x{0:X8} / {1}"
+
+msgid "audio.buffer"
+msgstr "{0} 帧"
+
+msgid "audio.queue"
+msgstr "排队目标 {0} / {1} 帧"
+
+msgid "audio.auto_buffer"
+msgstr "自动选择 {0} 帧"
+
+msgid "audio.underrun"
+msgstr "有超时或欠载，建议增大缓冲"
+
+msgid "audio.margin"
+msgstr "已增加缓冲余量"
+
+msgid "audio.jitter"
+msgstr "回调间隔波动，若有爆音请增大缓冲"
+
+msgid "audio.latency"
+msgstr "估算输出延迟 {0:F1} ms"
+
+msgid "audio.status"
+msgstr "{0}  ·  {1} Hz  ·  {2}\n回调周期 {3:F2} ms  ·  {4}"
+
+msgid "select.demos"
+msgstr "内置曲目"
+
+msgid "select.file"
+msgstr "打开谱面"
+
+msgid "select.folder"
+msgstr "打开曲库"
+
+msgid "select.home"
+msgstr "返回首页   Esc"
+
+msgid "select.start"
+msgstr "开始游玩      ENTER"
+
+msgid "select.search"
+msgstr "搜索曲名、歌手、谱师或难度"
+
+msgid "select.all"
+msgstr "全部键数"
+
+msgid "select.prev"
+msgstr "上一页"
+
+msgid "select.next"
+msgstr "下一页"
+
+msgid "select.browse"
+msgstr "选择曲库文件夹"
+
+msgid "select.loading"
+msgstr "正在读取曲库…"
+
+msgid "select.artist"
+msgstr "%s    /    谱师  %s"
+
+msgid "select.stats"
+msgstr "%d BPM      %d 音符"
+
+msgid "select.empty"
+msgstr "没有匹配的谱面"
+
+msgid "select.no_supported"
+msgstr "未找到带 MP3、OGG 或 WAV 的 4K / 7K 谱面"
+
+msgid "select.incomplete"
+msgstr "部分文件无法读取"
+
+msgid "play.pause"
+msgstr "暂停    Esc"
+
+msgid "play.shortcuts"
+msgstr "F3 / F4   流速    Shift   微调    R   重试"
+
+msgid "play.return"
+msgstr "返回选曲"
+
+msgid "play.retry"
+msgstr "重试    R"
+
+msgid "play.resume"
+msgstr "继续    Enter"
+
+msgid "play.again"
+msgstr "再玩一次    R"
+
+msgid "play.loading"
+msgstr "准备中…"
+
+msgid "play.error"
+msgstr "无法继续游玩"
+
+msgid "play.paused"
+msgstr "已暂停"
+
+msgid "play.results"
+msgstr "游玩结果"
+
+msgid "play.resume_hint"
+msgstr "继续后有 1.5 秒准备时间\n若有未结束的长条，请在倒数时重新按住对应键。"
+
+msgid "play.summary"
+msgstr "准确率   %.2f%%         最大连击   %d\n\nPERFECT  %d      GREAT  %d      GOOD  %d      MISS  %d"
+
+msgid "speed.unit"
+msgstr "流速单位 · Mania / Etterna CMod"
+
+msgid "speed.input"
+msgstr "输入流速，按 Enter 确认"
+
+msgid "speed.less"
+msgstr "降低流速  F3"
+
+msgid "speed.drag"
+msgstr "拖动微调流速"
+
+msgid "speed.more"
+msgstr "提高流速  F4"
+
+msgid "speed.fine"
+msgstr "微调"
+
+msgid "speed.step"
+msgstr "微调步长 %s   ·   Shift + F3 / F4"
+
+msgid "speed.value"
+msgstr "流速  %s"
+
+msgid "skins.title"
+msgstr "轨道皮肤"
+
+msgid "skins.package"
+msgstr "导入皮肤包"
+
+msgid "skins.folder"
+msgstr "导入文件夹"
+
+msgid "skins.cut"
+msgstr "投皮 · 额外截尾"
+
+msgid "skins.original"
+msgstr "原始长度"
+
+msgid "skins.hint"
+msgstr "只改变长条显示，松键时机保持不变"
+
+msgid "skins.preview"
+msgstr "动态预览"
+
+msgid "skins.pause"
+msgstr "暂停预览"
+
+msgid "skins.resume"
+msgstr "继续预览"
+
+msgid "skins.options"
+msgstr "界面与挡板"
+
+msgid "skins.fallback"
+msgstr "未提供这张贴图，将使用内置界面"
+
+msgid "skins.directory"
+msgstr "导入单个皮肤文件夹"
+
+msgid "skins.remove"
+msgstr "移除皮肤"
+
+msgid "skins.lanes"
+msgstr "轨道"
+
+msgid "skins.full"
+msgstr "全景"
+
+msgid "skins.pause_art"
+msgstr "暂停背景"
+
+msgid "skins.fail_art"
+msgstr "失败背景"
+
+msgid "skins.results_art"
+msgstr "结算面板"
+
+msgid "skins.reading"
+msgstr "正在读取皮肤…"
+
+msgid "skins.loading"
+msgstr "正在载入…"
+
+msgid "skins.restored"
+msgstr "已选皮肤不可用，已恢复默认。"
+
+msgid "skins.missing_notes"
+msgstr "部分轨道缺少音符，已用内置图形补齐。"
+
+msgid "skins.confirm"
+msgstr "从游戏中移除「%s」？原始皮肤文件会保留。"
+
+msgid "skins.default"
+msgstr "内置皮肤"
+
+msgid "skins.drop"
+msgstr "可拖入单个 .osk、.zip、.smzip 或皮肤目录"
+
+msgid "skins.back"
+msgstr "返回皮肤库"
+
+msgid "skins.amount"
+msgstr "%.1f × 键宽"
+
+msgid "skins.saving"
+msgstr "正在保存…"
+
+msgid "skins.top"
+msgstr "上挡板"
+
+msgid "skins.bottom"
+msgstr "下挡板"
+
+msgid "skins.center"
+msgstr "强制居中"
+
+msgid "skins.mute_hits"
+msgstr "关闭皮肤打击音"
+
+msgid "skins.plain"
+msgstr "使用内置界面"
+
+msgid "skins.layout_hint"
+msgstr "按键数保存。挡板只遮轨道，保留判定和连击。"
+
+msgid "skins.cover_default"
+msgstr "挡板贴图   /   皮肤默认"
+
+msgid "skins.cover"
+msgstr "挡板贴图   /   %s"
+
+msgid "skins.top_amount"
+msgstr "上挡板      %d%%"
+
+msgid "skins.bottom_amount"
+msgstr "下挡板      %d%%"
+
+msgid "mods.HT"
+msgstr "半速"
+
+msgid "mods.desc.HT"
+msgstr "降低播放速度，默认保留原音高。"
+
+msgid "mods.DC"
+msgstr "低音减速"
+
+msgid "mods.desc.DC"
+msgstr "降低播放速度，音高固定在原来的 0.75 倍。"
+
+msgid "mods.DT"
+msgstr "倍速"
+
+msgid "mods.desc.DT"
+msgstr "加快播放速度，默认保留原音高。"
+
+msgid "mods.NC"
+msgstr "高音加速"
+
+msgid "mods.desc.NC"
+msgstr "加快播放速度，音高固定在原来的 1.5 倍。"
+
+msgid "mods.WU"
+msgstr "渐快"
+
+msgid "mods.desc.WU"
+msgstr "逐渐加速，在谱面进度达到 75% 时保持终速。"
+
+msgid "mods.WD"
+msgstr "渐慢"
+
+msgid "mods.desc.WD"
+msgstr "逐渐减速，在谱面进度达到 75% 时保持终速。"
+
+msgid "mods.AS"
+msgstr "自适应"
+
+msgid "mods.desc.AS"
+msgstr "根据最近八次判定调整速度。打早加速，打晚或漏击减速。"
+
+msgid "mods.MU"
+msgstr "静音"
+
+msgid "mods.desc.MU"
+msgstr "连击越高，音乐越轻。反向模式从静音开始。采样开关仅影响独立按键音。"
+
+msgid "mods.EZ"
+msgstr "简单"
+
+msgid "mods.desc.EZ"
+msgstr "放宽判定，减少扣血，额外获得两次恢复机会。"
+
+msgid "mods.HR"
+msgstr "困难"
+
+msgid "mods.desc.HR"
+msgstr "缩小判定窗口，提高血量消耗。"
+
+msgid "mods.DA"
+msgstr "自定难度"
+
+msgid "mods.desc.DA"
+msgstr "单独调整扣血难度和判定难度。输入数值会开启对应覆盖。"
+
+msgid "mods.CL"
+msgstr "经典判定"
+
+msgid "mods.desc.CL"
+msgstr "采用经典判定窗口。原速下 Perfect 窗口为 ±16.5 毫秒。"
+
+msgid "mods.NF"
+msgstr "不死"
+
+msgid "mods.desc.NF"
+msgstr "血量归零后也能继续游玩。"
+
+msgid "mods.IG"
+msgstr "IIDX 血条"
+
+msgid "mods.desc.IG"
+msgstr "采用 IIDX Hard 血条，低血时漏击伤害减半。"
+
+msgid "mods.LG"
+msgstr "LR2 血条"
+
+msgid "mods.desc.LG"
+msgstr "采用 LR2 Hard 血条，低血时漏击扣除 6%。"
+
+msgid "mods.BG"
+msgstr "BMS 血条"
+
+msgid "mods.desc.BG"
+msgstr "采用 beatoraja Hard 血条，低于半血后逐步减轻漏击惩罚。"
+
+msgid "mods.RD"
+msgstr "随机"
+
+msgid "mods.desc.RD"
+msgstr "按种子打乱整张谱面的轨道。重试时保持相同顺序。"
+
+msgid "mods.MR"
+msgstr "镜像"
+
+msgid "mods.desc.MR"
+msgstr "将轨道左右翻转。与随机组合时先打乱，再镜像。"
+
+msgid "mods.HO"
+msgstr "去长条"
+
+msgid "mods.desc.HO"
+msgstr "把长条转成位于起点的单点。"
+
+msgid "mods.IN"
+msgstr "反转"
+
+msgid "mods.desc.IN"
+msgstr "将同轨相邻音符间的空隙变成长条，按节拍留出换指时间。"
+
+msgid "mods.NR"
+msgstr "宽松松键"
+
+msgid "mods.desc.NR"
+msgstr "长条按到尾部自动完成，允许在有效窗口内提前松开且不降档。"
+
+msgid "mods.CS"
+msgstr "恒速"
+
+msgid "mods.desc.CS"
+msgstr "忽略谱面中的 BPM 和滚动速度变化，仅影响显示。"
+
+msgid "mods.AD"
+msgstr "自动演奏"
+
+msgid "mods.desc.AD"
+msgstr "按谱面时间自动按下和松开。自动演奏期间忽略玩家打键。"
+
+msgid "mods.CN"
+msgstr "影院"
+
+msgid "mods.desc.CN"
+msgstr "自动演奏并隐藏轨道和判定信息。"
+
+msgid "mods.FI"
+msgstr "渐入"
+
+msgid "mods.desc.FI"
+msgstr "音符从远处逐渐出现，连击越高遮挡越多。"
+
+msgid "mods.HD"
+msgstr "隐藏"
+
+msgid "mods.desc.HD"
+msgstr "音符接近判定线时消失，连击越高消失越早。"
+
+msgid "mods.CO"
+msgstr "遮挡"
+
+msgid "mods.desc.CO"
+msgstr "遮住部分轨道，可调整方向和覆盖比例。"
+
+msgid "mods.FL"
+msgstr "手电筒"
+
+msgid "mods.desc.FL"
+msgstr "仅显示轨道中间一小段音符，可让窗口随连击缩小。"
+
+msgid "mods.SD"
+msgstr "突然死亡"
+
+msgid "mods.desc.SD"
+msgstr "一次 Miss 即结束本局。"
+
+msgid "mods.PF"
+msgstr "完美"
+
+msgid "mods.desc.PF"
+msgstr "低于 Great 即失败。可改为只接受 Perfect。"
+
+msgid "mods.AC"
+msgstr "准确率挑战"
+
+msgid "mods.desc.AC"
+msgstr "默认按最高可达准确率判断。低于目标时立即结束本局。"
+
+msgid "mods.NP"
+msgstr "限制暂停"
+
+msgid "mods.desc.NP"
+msgstr "用尽次数后不能手动暂停。失焦保护仍然生效。"
+
+msgid "mods.intro"
+msgstr "选择你的玩法"
+
+msgid "mods.hint"
+msgstr "点击左侧卡片启用 Mod\n互斥的选项会自动替换"
+
+msgid "mods.active"
+msgstr "已启用"
+
+
+msgid "mods.reset"
+msgstr "清空"
+
+msgid "mods.done"
+msgstr "完成"
+
+msgid "mods.tempo"
+msgstr "速度与声音"
+
+msgid "mods.difficulty"
+msgstr "判定与血条"
+
+msgid "mods.chart"
+msgstr "谱面与演奏"
+
+msgid "mods.challenge"
+msgstr "视野与挑战"
+
+msgid "mods.rate"
+msgstr "播放速度"
+
+msgid "mods.pitch"
+msgstr "音高跟随速度"
+
+msgid "mods.seed"
+msgstr "随机种子"
+
+msgid "mods.reroll"
+msgstr "重新随机"
+
+msgid "mods.coverage"
+msgstr "覆盖比例 (%)"
+
+msgid "mods.reverse"
+msgstr "从判定线开始"
+
+msgid "mods.size"
+msgstr "窗口倍率"
+
+msgid "mods.shrink"
+msgstr "随连击缩小"
+
+msgid "mods.strict"
+msgstr "仅接受 Perfect"
+
+msgid "mods.minimum"
+msgstr "准确率目标 (%)"
+
+msgid "mods.current"
+msgstr "按当前准确率"
+
+msgid "mods.extended"
+msgstr "扩展范围"
+
+msgid "mods.set_hp"
+msgstr "自定义 HP"
+
+msgid "mods.set_od"
+msgstr "自定义 OD"
+
+msgid "mods.hp"
+msgstr "扣血难度 HP"
+
+msgid "mods.od"
+msgstr "判定难度 OD"
+
+msgid "mods.pauses"
+msgstr "可暂停次数"
+
+msgid "mods.combo"
+msgstr "渐变连击数"
+
+msgid "mods.inverse"
+msgstr "反向渐变"
+
+msgid "mods.click"
+msgstr "节拍器"
+
+msgid "mods.samples"
+msgstr "同时减弱按键音"
+
+msgid "mods.start"
+msgstr "初始速度"
+
+msgid "mods.end"
+msgstr "最终速度"
+
+msgid "mods.pauses_left"
+msgstr "暂停  ·  余 %d 次"
+
+msgid "mods.quit"
+msgstr "退出本局"
+
+msgid "mods.fail.Health"
+msgstr "血量耗尽"
+
+msgid "mods.fail.Accuracy"
+msgstr "未达到准确率目标"
+
+msgid "mods.fail.SuddenDeath"
+msgstr "漏击失败"
+
+msgid "mods.fail.Perfect"
+msgstr "未达到判定要求"
+
+msgid "settings.edited"
+msgstr "已修改"
+
+msgid "settings.edited_hint"
+msgstr "只查看已修改的偏好"
+
+msgid "settings.restore"
+msgstr "恢复默认值"
+
+msgid "settings.unchanged"
+msgstr "所有偏好均为默认值"
+
+msgid "settings.device_hint"
+msgstr "设置音频设备、采样率和缓冲"
+
+msgid "settings.skin_hint"
+msgstr "导入皮肤、调整挡板和预览界面"
+
+msgid "mods.score"
+msgstr "分数倍率"
+
+msgid "mods.none"
+msgstr "还没有选择 Mod"
+
+msgid "mods.close"
+msgstr "关闭    Esc"

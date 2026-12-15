@@ -1,0 +1,40 @@
+using YokkoNeko.Core;
+
+namespace YokkoNeko.Library;
+
+public enum ChartSource { Local, Osz, Lazer }
+
+// Path is always a local file. For .osz, Entry is its original ZIP member name.
+public sealed record LibraryFile(string Path, string? Entry = null);
+
+public sealed record IndexedChart(
+    ChartSource Source,
+    LibraryFile File,
+    string? Sha256,
+    ChartMetadata Metadata,
+    LibraryFile? Audio,
+    LibraryFile? Background,
+    LibraryFile? Preview,
+    long FileSize,
+    long LastWriteUtcTicks,
+    string? OsuMd5 = null,
+    Guid? LazerSetId = null);
+
+public sealed record ScanIssue(LibraryFile File, string Reason);
+public sealed record StableSyncStats(int MatchedPaths, int MissingPaths, int UnusableEntries,
+    int AdditionalFiles, int DatabaseSummaries);
+public readonly record struct ScanProgress(int Examined, int Indexed, int Reused, int Unsupported, int Errors);
+public sealed record ScanResult(IReadOnlyList<IndexedChart> Charts, IReadOnlyList<ScanIssue> Issues,
+    ScanProgress Progress, bool IsComplete)
+{
+    internal string? LazerDatabase { get; init; }
+    internal string? ResolvedPath { get; init; }
+    internal string? CollectionPath { get; init; }
+    internal StableDatabase? Stable { get; init; }
+    public int? StableDatabaseVersion => Stable?.Version;
+    public int? StableDatabaseEntries => Stable?.EntryCount;
+    public StableSyncStats? StableSync { get; internal init; }
+    public IReadOnlyList<LibraryFile> SkippedFiles { get; internal init; } = [];
+    public IReadOnlyList<BeatmapSet> Sets { get; internal init; } = [];
+    public IReadOnlyList<OsuCollection> Collections { get; internal init; } = [];
+}

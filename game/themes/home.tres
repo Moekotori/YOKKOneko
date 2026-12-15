@@ -1,10 +1,11 @@
 [gd_resource type="Theme" load_steps=4 format=3]
 
-[ext_resource type="FontFile" path="res://assets/fonts/nunito.ttf" id="1"]
+[ext_resource type="FontFile" path="res://assets/fonts/outfit.ttf" id="1"]
 [ext_resource type="FontFile" path="res://assets/fonts/han.ttf" id="2"]
 
 [sub_resource type="FontVariation" id="Body"]
 base_font = ExtResource("1")
+variation_opentype = {2003265652: 650.0}
 fallbacks = Array[Font]([ExtResource("2")])
 
 [resource]

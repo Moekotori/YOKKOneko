@@ -1,0 +1,725 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/settings/drawer.gd" id="script"]
+[ext_resource type="Theme" path="res://themes/home.tres" id="home"]
+[ext_resource type="Theme" path="res://pages/settings/drawer.tres" id="theme"]
+[ext_resource type="Texture2D" path="res://pages/settings/symbols.svg" id="icons"]
+[ext_resource type="Texture2D" path="res://pages/settings/banner.svg" id="banner"]
+[ext_resource type="Texture2D" path="res://assets/icons/play.svg" id="play"]
+[ext_resource type="FontFile" path="res://assets/fonts/audiowide.ttf" id="wide"]
+
+[ext_resource type="Texture2D" path="res://assets/home/avatar.png" id="neko"]
+[ext_resource type="Texture2D" path="res://assets/icons/prev.svg" id="prev"]
+[ext_resource type="Texture2D" path="res://assets/icons/next.svg" id="skip"]
+[ext_resource type="Script" path="res://pages/home/waveform.gd" id="wave"]
+[ext_resource type="Script" path="res://pages/settings/sections.gd" id="nav"]
+
+[ext_resource type="Script" path="res://pages/settings/switch.gd" id="switch"]
+
+[sub_resource type="AtlasTexture" id="portrait"]
+atlas = ExtResource("neko")
+region = Rect2(0,0,256,190)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="accent"]
+atlas = ExtResource("icons")
+region = Rect2(95,110,34,32)
+filter_clip = true
+
+[sub_resource type="StyleBoxFlat" id="cursor"]
+bg_color = Color(0.41,0.94,1,1)
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+shadow_color = Color(0.25,0.86,1,0.35)
+shadow_size = 12
+
+[sub_resource type="StyleBoxFlat" id="cover"]
+bg_color = Color(1,1,1,1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_left = 12
+corner_radius_bottom_right = 12
+
+[sub_resource type="AtlasTexture" id="back"]
+atlas = ExtResource("icons")
+region = Rect2(0,0,48,48)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="edits"]
+atlas = ExtResource("icons")
+region = Rect2(244,48,48,48)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="sound"]
+atlas = ExtResource("icons")
+region = Rect2(96,0,48,48)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="display"]
+atlas = ExtResource("icons")
+region = Rect2(144,0,48,48)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="look"]
+atlas = ExtResource("icons")
+region = Rect2(192,0,48,48)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="search"]
+atlas = ExtResource("icons")
+region = Rect2(240,0,48,48)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="next"]
+atlas = ExtResource("icons")
+region = Rect2(288,0,48,48)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="paw"]
+atlas = ExtResource("icons")
+region = Rect2(8,96,77,72)
+filter_clip = true
+
+[sub_resource type="StyleBoxFlat" id="panel"]
+bg_color = Color(0.082,0.09,0.161,1)
+expand_margin_left = 200.0
+expand_margin_top = 120.0
+expand_margin_bottom = 120.0
+shadow_color = Color(0.016,0.02,0.09,0.42)
+shadow_size = 38
+
+[sub_resource type="StyleBoxFlat" id="link"]
+content_margin_left = 24
+content_margin_right = 24
+content_margin_bottom = 34
+bg_color = Color(1,1,1,0)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_left = 16
+corner_radius_bottom_right = 16
+
+[sub_resource type="StyleBoxFlat" id="link_hot"]
+content_margin_left = 24
+content_margin_right = 24
+content_margin_bottom = 34
+bg_color = Color(1,1,1,0.065)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_left = 16
+corner_radius_bottom_right = 16
+
+[sub_resource type="ButtonGroup" id="categories"]
+
+[node name="Settings" type="ColorRect"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme = ExtResource("home")
+color = Color(0.035,0.035,0.12,0.43)
+script = ExtResource("script")
+
+[node name="Drawer" type="Panel" parent="."]
+anchor_bottom = 1.0
+offset_right = 824.0
+theme = ExtResource("theme")
+theme_override_styles/panel = SubResource("panel")
+
+[node name="Sidebar" type="ColorRect" parent="Drawer"]
+anchor_bottom = 1.0
+offset_right = 104.0
+color = Color(0.052,0.06,0.112,1)
+
+[node name="Back" type="Button" parent="Drawer/Sidebar"]
+unique_name_in_owner = true
+offset_left = 10.0
+offset_top = 20.0
+offset_right = 94.0
+offset_bottom = 110.0
+theme_type_variation = &"Rail"
+mouse_default_cursor_shape = 2
+text = "Esc"
+icon = SubResource("back")
+vertical_icon_alignment = 0
+icon_alignment = 1
+
+[node name="Tabs" type="VBoxContainer" parent="Drawer/Sidebar"]
+unique_name_in_owner = true
+offset_left = 10.0
+offset_top = 234.0
+offset_right = 94.0
+offset_bottom = 608.0
+theme_override_constants/separation = 12
+
+[node name="Sound" type="Button" parent="Drawer/Sidebar/Tabs"]
+custom_minimum_size = Vector2(84,94)
+theme_type_variation = &"Rail"
+mouse_default_cursor_shape = 2
+toggle_mode = true
+button_group = SubResource("categories")
+text = "settings.audio"
+icon = SubResource("sound")
+vertical_icon_alignment = 0
+icon_alignment = 1
+
+[node name="Display" type="Button" parent="Drawer/Sidebar/Tabs"]
+custom_minimum_size = Vector2(84,94)
+theme_type_variation = &"Rail"
+mouse_default_cursor_shape = 2
+toggle_mode = true
+button_group = SubResource("categories")
+text = "settings.display"
+icon = SubResource("display")
+vertical_icon_alignment = 0
+icon_alignment = 1
+
+[node name="Look" type="Button" parent="Drawer/Sidebar/Tabs"]
+custom_minimum_size = Vector2(84,94)
+theme_type_variation = &"Rail"
+mouse_default_cursor_shape = 2
+toggle_mode = true
+button_group = SubResource("categories")
+text = "settings.look"
+icon = SubResource("look")
+vertical_icon_alignment = 0
+icon_alignment = 1
+
+[node name="Indicator" type="Panel" parent="Drawer/Sidebar"]
+unique_name_in_owner = true
+offset_top = 258.0
+offset_right = 6.0
+offset_bottom = 316.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("cursor")
+
+[node name="Edited" type="Button" parent="Drawer/Sidebar"]
+unique_name_in_owner = true
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 10.0
+offset_top = -226.0
+offset_right = 94.0
+offset_bottom = -116.0
+theme_type_variation = &"Rail"
+mouse_default_cursor_shape = 2
+toggle_mode = true
+text = "settings.edited"
+tooltip_text = "settings.edited_hint"
+icon = SubResource("edits")
+vertical_icon_alignment = 0
+icon_alignment = 1
+
+[node name="ChangedMark" type="Panel" parent="Drawer/Sidebar/Edited"]
+unique_name_in_owner = true
+visible = false
+offset_left = 67.0
+offset_top = 11.0
+offset_right = 77.0
+offset_bottom = 21.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("cover")
+self_modulate = Color(1,0.81,0.42,1)
+
+[node name="Paw" type="TextureRect" parent="Drawer/Sidebar"]
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 30.0
+offset_top = -71.0
+offset_right = 74.0
+offset_bottom = -30.0
+modulate = Color(0.75,0.68,1,0.32)
+texture = SubResource("paw")
+expand_mode = 1
+mouse_filter = 2
+
+[node name="Scroll" type="ScrollContainer" parent="Drawer"]
+unique_name_in_owner = true
+anchor_bottom = 1.0
+offset_left = 140.0
+offset_top = 102.0
+offset_right = 816.0
+offset_bottom = -109.0
+horizontal_scroll_mode = 0
+follow_focus = true
+script = ExtResource("nav")
+
+[node name="Inset" type="MarginContainer" parent="Drawer/Scroll"]
+theme_override_constants/margin_top = 128
+theme_override_constants/margin_bottom = 19
+
+[node name="Sections" type="VBoxContainer" parent="Drawer/Scroll/Inset"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(648,0)
+theme_override_constants/separation = 32
+
+[node name="Audio" type="VBoxContainer" parent="Drawer/Scroll/Inset/Sections"]
+theme_override_constants/separation = 13
+metadata/keywords = "声音 sound audio 音频"
+
+[node name="Heading" type="HBoxContainer" parent="Drawer/Scroll/Inset/Sections/Audio"]
+custom_minimum_size = Vector2(0,50)
+theme_override_constants/separation = 14
+
+[node name="Accent" type="TextureRect" parent="Drawer/Scroll/Inset/Sections/Audio/Heading"]
+custom_minimum_size = Vector2(29,29)
+size_flags_vertical = 4
+expand_mode = 1
+texture = SubResource("accent")
+mouse_filter = 2
+
+[node name="Title" type="Label" parent="Drawer/Scroll/Inset/Sections/Audio/Heading"]
+theme_override_font_sizes/font_size = 30
+text = "settings.audio"
+
+[node name="Name" type="Label" parent="Drawer/Scroll/Inset/Sections/Audio/Heading"]
+theme_type_variation = &"Caption"
+theme_override_font_sizes/font_size = 17
+text = "AUDIO"
+
+[node name="Line" type="HSeparator" parent="Drawer/Scroll/Inset/Sections/Audio/Heading"]
+size_flags_horizontal = 3
+
+[node name="Group" type="PanelContainer" parent="Drawer/Scroll/Inset/Sections/Audio"]
+
+[node name="Rows" type="VBoxContainer" parent="Drawer/Scroll/Inset/Sections/Audio/Group"]
+theme_override_constants/separation = 0
+
+[node name="Volume" type="Control" parent="Drawer/Scroll/Inset/Sections/Audio/Group/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0,116)
+metadata/keywords = "音乐音量 音乐 试听 music volume gain"
+
+[node name="Label" type="Label" parent="Drawer/Scroll/Inset/Sections/Audio/Group/Rows/Volume"]
+offset_left = 24.0
+offset_right = 204.0
+offset_top = 8.0
+offset_bottom = 62.0
+vertical_alignment = 1
+text = "settings.volume"
+
+[node name="Gain" type="HSlider" parent="Drawer/Scroll/Inset/Sections/Audio/Group/Rows/Volume"]
+unique_name_in_owner = true
+offset_left = 24.0
+offset_top = 53.0
+offset_right = 624.0
+offset_bottom = 108.0
+mouse_default_cursor_shape = 2
+scrollable = false
+
+[node name="Level" type="Label" parent="Drawer/Scroll/Inset/Sections/Audio/Group/Rows/Volume"]
+unique_name_in_owner = true
+offset_left = 538.0
+offset_right = 624.0
+offset_top = 8.0
+offset_bottom = 62.0
+vertical_alignment = 1
+horizontal_alignment = 2
+theme_override_colors/font_color = Color(1,0.56,0.75,1)
+text = "55%"
+
+[node name="Mute" type="CheckButton" parent="Drawer/Scroll/Inset/Sections/Audio/Group/Rows"]
+script = ExtResource("switch")
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0,86)
+metadata/keywords = "静音 mute silent"
+mouse_default_cursor_shape = 2
+text = "settings.mute"
+alignment = 0
+
+[node name="Output" type="Button" parent="Drawer/Scroll/Inset/Sections/Audio/Group/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0,100)
+metadata/keywords = "音频输出 输出设备 声卡 采样率 缓冲 延迟 驱动 device wasapi asio output"
+mouse_default_cursor_shape = 2
+text = "audio.output"
+theme_override_styles/normal = SubResource("link")
+theme_override_styles/hover = SubResource("link_hot")
+theme_override_styles/pressed = SubResource("link_hot")
+theme_override_styles/disabled = SubResource("link")
+alignment = 0
+icon = SubResource("next")
+icon_alignment = 2
+
+[node name="Note" type="Label" parent="Drawer/Scroll/Inset/Sections/Audio/Group/Rows/Output"]
+offset_left = 24.0
+offset_top = 53.0
+offset_right = 562.0
+offset_bottom = 87.0
+vertical_alignment = 1
+theme_type_variation = &"Caption"
+text = "settings.device_hint"
+
+[node name="Detail" type="Label" parent="Drawer/Scroll/Inset/Sections/Audio/Group/Rows/Output"]
+anchor_bottom = 1.0
+offset_left = 290.0
+offset_right = 582.0
+offset_bottom = -34.0
+vertical_alignment = 1
+horizontal_alignment = 2
+theme_type_variation = &"Caption"
+text = "WASAPI  /  ASIO"
+
+[node name="Video" type="VBoxContainer" parent="Drawer/Scroll/Inset/Sections"]
+theme_override_constants/separation = 13
+metadata/keywords = "显示 画面 display video"
+
+[node name="Heading" type="HBoxContainer" parent="Drawer/Scroll/Inset/Sections/Video"]
+custom_minimum_size = Vector2(0,50)
+theme_override_constants/separation = 14
+
+[node name="Accent" type="TextureRect" parent="Drawer/Scroll/Inset/Sections/Video/Heading"]
+custom_minimum_size = Vector2(29,29)
+size_flags_vertical = 4
+expand_mode = 1
+texture = SubResource("accent")
+mouse_filter = 2
+
+[node name="Title" type="Label" parent="Drawer/Scroll/Inset/Sections/Video/Heading"]
+theme_override_font_sizes/font_size = 30
+text = "settings.display"
+
+[node name="Name" type="Label" parent="Drawer/Scroll/Inset/Sections/Video/Heading"]
+theme_type_variation = &"Caption"
+theme_override_font_sizes/font_size = 17
+text = "DISPLAY"
+
+[node name="Line" type="HSeparator" parent="Drawer/Scroll/Inset/Sections/Video/Heading"]
+size_flags_horizontal = 3
+
+[node name="Group" type="PanelContainer" parent="Drawer/Scroll/Inset/Sections/Video"]
+
+[node name="Rows" type="VBoxContainer" parent="Drawer/Scroll/Inset/Sections/Video/Group"]
+theme_override_constants/separation = 0
+
+[node name="LanguageRow" type="Control" parent="Drawer/Scroll/Inset/Sections/Video/Group/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0,86)
+metadata/keywords = "语言 语种 跟随系统 中文 简体中文 英文 英语 language locale system default english chinese i18n"
+
+[node name="Label" type="Label" parent="Drawer/Scroll/Inset/Sections/Video/Group/Rows/LanguageRow"]
+offset_left = 24
+offset_right = 280
+anchor_bottom = 1.0
+text = "settings.language"
+vertical_alignment = 1
+
+[node name="LanguageChoice" type="OptionButton" parent="Drawer/Scroll/Inset/Sections/Video/Group/Rows/LanguageRow"]
+unique_name_in_owner = true
+alignment = 2
+custom_minimum_size = Vector2(268,0)
+offset_left = 356
+offset_right = 624
+offset_top = 11
+offset_bottom = 75
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 23
+theme_override_colors/font_color = Color(1,0.61,0.79,1)
+
+[node name="Fullscreen" type="CheckButton" parent="Drawer/Scroll/Inset/Sections/Video/Group/Rows"]
+script = ExtResource("switch")
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0,86)
+metadata/keywords = "全屏模式 窗口 fullscreen window f11"
+mouse_default_cursor_shape = 2
+text = "settings.fullscreen"
+alignment = 0
+
+[node name="Detail" type="Label" parent="Drawer/Scroll/Inset/Sections/Video/Group/Rows/Fullscreen"]
+anchor_bottom = 1.0
+offset_left = 290.0
+offset_right = 535.0
+vertical_alignment = 1
+horizontal_alignment = 2
+theme_type_variation = &"Caption"
+text = "F11"
+
+[node name="Motion" type="CheckButton" parent="Drawer/Scroll/Inset/Sections/Video/Group/Rows"]
+script = ExtResource("switch")
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0,86)
+metadata/keywords = "界面动效 动画 motion animation"
+mouse_default_cursor_shape = 2
+text = "settings.motion"
+alignment = 0
+
+[node name="Appearance" type="VBoxContainer" parent="Drawer/Scroll/Inset/Sections"]
+theme_override_constants/separation = 13
+metadata/keywords = "外观 个性化 appearance"
+
+[node name="Heading" type="HBoxContainer" parent="Drawer/Scroll/Inset/Sections/Appearance"]
+custom_minimum_size = Vector2(0,50)
+theme_override_constants/separation = 14
+
+[node name="Accent" type="TextureRect" parent="Drawer/Scroll/Inset/Sections/Appearance/Heading"]
+custom_minimum_size = Vector2(29,29)
+size_flags_vertical = 4
+expand_mode = 1
+texture = SubResource("accent")
+mouse_filter = 2
+
+[node name="Title" type="Label" parent="Drawer/Scroll/Inset/Sections/Appearance/Heading"]
+theme_override_font_sizes/font_size = 30
+text = "settings.appearance"
+
+[node name="Name" type="Label" parent="Drawer/Scroll/Inset/Sections/Appearance/Heading"]
+theme_type_variation = &"Caption"
+theme_override_font_sizes/font_size = 17
+text = "APPEARANCE"
+
+[node name="Line" type="HSeparator" parent="Drawer/Scroll/Inset/Sections/Appearance/Heading"]
+size_flags_horizontal = 3
+
+[node name="Group" type="PanelContainer" parent="Drawer/Scroll/Inset/Sections/Appearance"]
+
+[node name="Rows" type="VBoxContainer" parent="Drawer/Scroll/Inset/Sections/Appearance/Group"]
+theme_override_constants/separation = 0
+
+[node name="Mascot" type="CheckButton" parent="Drawer/Scroll/Inset/Sections/Appearance/Group/Rows"]
+script = ExtResource("switch")
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0,86)
+metadata/keywords = "显示看板娘 首页 角色 猫 mascot neko"
+mouse_default_cursor_shape = 2
+text = "settings.mascot"
+alignment = 0
+
+[node name="ScaleRow" type="Control" parent="Drawer/Scroll/Inset/Sections/Appearance/Group/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0,116)
+metadata/keywords = "看板娘大小 缩放 角色比例 mascot size scale"
+
+[node name="Label" type="Label" parent="Drawer/Scroll/Inset/Sections/Appearance/Group/Rows/ScaleRow"]
+offset_left = 24.0
+offset_right = 204.0
+offset_top = 8.0
+offset_bottom = 62.0
+vertical_alignment = 1
+text = "lab.mascot"
+
+[node name="ScaleSlider" type="HSlider" parent="Drawer/Scroll/Inset/Sections/Appearance/Group/Rows/ScaleRow"]
+unique_name_in_owner = true
+offset_left = 24.0
+offset_top = 53.0
+offset_right = 624.0
+offset_bottom = 108.0
+mouse_default_cursor_shape = 2
+min_value = 40.0
+scrollable = false
+
+[node name="ScaleLevel" type="Label" parent="Drawer/Scroll/Inset/Sections/Appearance/Group/Rows/ScaleRow"]
+unique_name_in_owner = true
+offset_left = 538.0
+offset_right = 624.0
+offset_top = 8.0
+offset_bottom = 62.0
+vertical_alignment = 1
+horizontal_alignment = 2
+theme_override_colors/font_color = Color(1,0.56,0.75,1)
+text = "68%"
+
+[node name="Skins" type="Button" parent="Drawer/Scroll/Inset/Sections/Appearance/Group/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0,100)
+metadata/keywords = "轨道皮肤 投皮 导入 预览 挡板 界面 遮挡 hud covers ui 4k 7k skin mania etterna"
+mouse_default_cursor_shape = 2
+text = "skins.title"
+theme_override_styles/normal = SubResource("link")
+theme_override_styles/hover = SubResource("link_hot")
+theme_override_styles/pressed = SubResource("link_hot")
+theme_override_styles/disabled = SubResource("link")
+alignment = 0
+icon = SubResource("next")
+icon_alignment = 2
+
+[node name="Note" type="Label" parent="Drawer/Scroll/Inset/Sections/Appearance/Group/Rows/Skins"]
+offset_left = 24.0
+offset_top = 53.0
+offset_right = 562.0
+offset_bottom = 87.0
+vertical_alignment = 1
+theme_type_variation = &"Caption"
+text = "settings.skin_hint"
+
+[node name="Detail" type="Label" parent="Drawer/Scroll/Inset/Sections/Appearance/Group/Rows/Skins"]
+anchor_bottom = 1.0
+offset_left = 290.0
+offset_right = 582.0
+offset_bottom = -34.0
+vertical_alignment = 1
+horizontal_alignment = 2
+theme_type_variation = &"Caption"
+text = "4K   /   7K"
+
+[node name="Banner" type="TextureRect" parent="Drawer"]
+unique_name_in_owner = true
+offset_left = 104.0
+offset_right = 824.0
+offset_bottom = 232.0
+expand_mode = 1
+clip_contents = true
+mouse_filter = 0
+
+[node name="Shade" type="ColorRect" parent="Drawer/Banner"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.082,0.09,0.161,1)
+mouse_filter = 2
+
+[node name="Picture" type="TextureRect" parent="Drawer/Banner"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+texture = ExtResource("banner")
+expand_mode = 1
+mouse_filter = 2
+
+[node name="Face" type="TextureRect" parent="Drawer/Banner"]
+offset_left = 376.0
+offset_top = -39.0
+offset_right = 640.0
+offset_bottom = 157.0
+texture = SubResource("portrait")
+expand_mode = 1
+mouse_filter = 2
+
+[node name="Title" type="Label" parent="Drawer/Banner"]
+offset_left = 36.0
+offset_top = 21.0
+offset_right = 310.0
+offset_bottom = 105.0
+theme_override_font_sizes/font_size = 59
+text = "settings.title"
+vertical_alignment = 1
+
+[node name="English" type="Label" parent="Drawer/Banner"]
+offset_left = 40.0
+offset_top = 99.0
+offset_right = 329.0
+offset_bottom = 133.0
+theme_override_fonts/font = ExtResource("wide")
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.54,0.94,1,1)
+text = "S E T T I N G S"
+
+[node name="Search" type="LineEdit" parent="Drawer/Banner"]
+unique_name_in_owner = true
+offset_left = 36.0
+offset_top = 148.0
+offset_right = 684.0
+offset_bottom = 216.0
+placeholder_text = "settings.search"
+clear_button_enabled = true
+max_length = 64
+
+[node name="Icon" type="TextureRect" parent="Drawer/Banner/Search"]
+offset_left = 17.0
+offset_top = 17.0
+offset_right = 49.0
+offset_bottom = 49.0
+mouse_filter = 2
+modulate = Color(0.73,0.71,0.86,1)
+texture = SubResource("search")
+expand_mode = 1
+
+[node name="Shortcut" type="Label" parent="Drawer/Banner/Search"]
+offset_left = 575.0
+offset_top = 15.0
+offset_right = 626.0
+offset_bottom = 51.0
+theme_type_variation = &"Caption"
+text = "/"
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="Empty" type="Label" parent="Drawer"]
+unique_name_in_owner = true
+visible = false
+offset_left = 140.0
+offset_top = 290.0
+offset_right = 788.0
+offset_bottom = 390.0
+horizontal_alignment = 1
+theme_type_variation = &"Caption"
+text = "settings.empty"
+
+[node name="Footer" type="ColorRect" parent="Drawer"]
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 104.0
+offset_right = 824.0
+offset_top = -106.0
+color = Color(0.065,0.077,0.141,1)
+
+[node name="Art" type="Panel" parent="Drawer/Footer"]
+offset_left = 36.0
+offset_top = 18.0
+offset_right = 106.0
+offset_bottom = 88.0
+theme_override_styles/panel = SubResource("cover")
+clip_children = 1
+
+[node name="Cover" type="TextureRect" parent="Drawer/Footer/Art"]
+unique_name_in_owner = true
+anchor_right = 1.0
+anchor_bottom = 1.0
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Wave" type="Control" parent="Drawer/Footer"]
+unique_name_in_owner = true
+offset_left = 342.0
+offset_top = 23.0
+offset_right = 479.0
+offset_bottom = 83.0
+mouse_default_cursor_shape = 2
+script = ExtResource("wave")
+
+[node name="Track" type="Label" parent="Drawer/Footer"]
+auto_translate_mode = 2
+unique_name_in_owner = true
+offset_left = 124.0
+offset_top = 18.0
+offset_right = 334.0
+offset_bottom = 53.0
+text_overrun_behavior = 3
+
+[node name="Hint" type="Label" parent="Drawer/Footer"]
+unique_name_in_owner = true
+offset_left = 124.0
+offset_top = 53.0
+offset_right = 334.0
+offset_bottom = 85.0
+theme_type_variation = &"Caption"
+text = "settings.music"
+
+[node name="Play" type="Button" parent="Drawer/Footer"]
+unique_name_in_owner = true
+offset_left = 562.0
+offset_top = 22.0
+offset_right = 624.0
+offset_bottom = 84.0
+mouse_default_cursor_shape = 2
+theme_type_variation = &"Preview"
+icon = ExtResource("play")
+icon_alignment = 1
+
+[node name="Previous" type="Button" parent="Drawer/Footer"]
+unique_name_in_owner = true
+offset_left = 493
+offset_top = 21.0
+offset_right = 557
+offset_bottom = 85.0
+mouse_default_cursor_shape = 2
+theme_type_variation = &"Skip"
+icon = ExtResource("prev")
+tooltip_text = "home.previous"
+icon_alignment = 1
+
+[node name="Next" type="Button" parent="Drawer/Footer"]
+unique_name_in_owner = true
+offset_left = 629
+offset_top = 21.0
+offset_right = 693
+offset_bottom = 85.0
+mouse_default_cursor_shape = 2
+theme_type_variation = &"Skip"
+icon = ExtResource("skip")
+tooltip_text = "home.next"
+icon_alignment = 1

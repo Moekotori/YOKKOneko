@@ -1,0 +1,83 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://components/audio_output/output.gd" id="1"]
+
+[node name="Output" type="Window"]
+title = "audio.output"
+size = Vector2i(740, 520)
+visible = false
+transient = true
+exclusive = true
+unresizable = true
+script = ExtResource("1")
+
+[node name="Background" type="ColorRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.055, 0.11, 0.22, 1)
+
+[node name="Body" type="VBoxContainer" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 32.0
+offset_top = 24.0
+offset_right = -32.0
+offset_bottom = -24.0
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="Body"]
+text = "audio.output"
+theme_override_font_sizes/font_size = 30
+
+[node name="Mode" type="OptionButton" parent="Body"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 54)
+theme_override_font_sizes/font_size = 23
+
+[node name="Device" type="OptionButton" parent="Body"]
+auto_translate_mode = 2
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 54)
+fit_to_longest_item = false
+clip_text = true
+theme_override_font_sizes/font_size = 22
+
+[node name="Format" type="HBoxContainer" parent="Body"]
+theme_override_constants/separation = 14
+
+[node name="Rate" type="OptionButton" parent="Body/Format"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 54)
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 22
+
+[node name="Frames" type="OptionButton" parent="Body/Format"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 54)
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 22
+
+[node name="Status" type="Label" parent="Body"]
+unique_name_in_owner = true
+size_flags_vertical = 3
+autowrap_mode = 3
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.63, 0.88, 1, 1)
+theme_override_font_sizes/font_size = 20
+
+[node name="Buttons" type="HBoxContainer" parent="Body"]
+theme_override_constants/separation = 14
+
+[node name="Close" type="Button" parent="Body/Buttons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(190, 56)
+text = "common.close"
+theme_override_font_sizes/font_size = 22
+
+[node name="Apply" type="Button" parent="Body/Buttons"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+text = "audio.apply"
+theme_override_font_sizes/font_size = 22

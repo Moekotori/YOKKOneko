@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AudioNativeConfiguration Condition="'$(AudioNativeConfiguration)' == ''">Release</AudioNativeConfiguration>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Decoding is worker-thread only; real-time output remains Yokko native-owned. -->
+    <PackageReference Include="NAudio.Core" Version="2.3.0" />
+    <PackageReference Include="NAudio.Vorbis" Version="1.5.0" />
+    <PackageReference Include="NLayer.NAudioSupport" Version="2.0.1" />
+    <PackageReference Include="SoundTouch.Net.NAudioSupport.Core" Version="2.3.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../../src/Runtime/YokkoNeko.Runtime.csproj" />
+    <Using Include="YokkoNeko.Runtime.Audio" />
+    <InternalsVisibleTo Include="AudioSmoke" />
+    <None Include="../../../build/audio/$(AudioNativeConfiguration)/yokko_audio_native.dll"
+          Link="yokko_audio_native.dll" CopyToOutputDirectory="PreserveNewest"
+          Condition="Exists('../../../build/audio/$(AudioNativeConfiguration)/yokko_audio_native.dll')" />
+  </ItemGroup>
+</Project>

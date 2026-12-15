@@ -4,9 +4,9 @@
 
 ## 当前状态
 
-**已完成架构约定和首屏预览规划，尚未创建游戏工程。** 参见 [UI 规划](docs/maps/ui.md) 和[平台与换机地图](docs/maps/platforms.md)。尚无可运行场景、构建命令、性能基线或真机验证结果。
+[首页工程](game/project.godot)和 [Windows 原生音频](docs/maps/audio.md)已接通。参见 [UI 地图](docs/maps/ui.md) 和[平台与换机地图](docs/maps/platforms.md)。
 
-建议首个可玩版本打通一条短路径：样例选曲 → 一首本地 4K 短谱 → 键盘或多点触控 → 结算。用同一组带时间戳的输入对照回放结果。尽早验证 Android 和 iOS 的 C# 导出与原生库加载，避免等所有页面完成才发现不兼容。
+Windows 双击 [启动游戏](启动游戏.bat)，从首页 PLAY 进入 [4K / 7K 谱面游玩](docs/maps/play.md)。可直接玩四张内置谱，或打开本机 osu!mania 谱面和曲库。Android 和 iOS 的音频接入、导出和真机验证待做。
 
 ## 按任务找入口
 
@@ -15,15 +15,21 @@
 | 我要改什么 | 从哪里开始 | 职责与相邻模块 | 状态 |
 | --- | --- | --- | --- |
 | 换电脑、安装工具、运行、导出 | [平台与换机地图](docs/maps/platforms.md) | 工具链、命令、平台状态、验证缺口 | 文档可用 |
-| 启动和导航 | `game/project.godot`、`game/app/` | 装配运行时和当前平台，管理页面生命周期 | 规划 |
-| UI 预览、选曲与页面布局 | [UI 规划](docs/maps/ui.md) · `game/pages/<功能>/` | 页面场景、交互脚本、局部组件和预览数据 | 规划 |
-| 通用控件、皮肤、动效 | `game/components/`、`game/themes/`、`game/assets/` | 共享外观和组件，单页专用资源跟随页面 | 规划 |
-| 开局、试听、暂停、重试 | `game/bridge/` → `src/Runtime/` | 界面入口、会话生命周期、播放控制和异步取消 | 规划 |
-| 轨道、音符、判定特效、HUD | `game/gameplay/` | 消费可见范围与表现时间，局内显示 | 规划 |
-| 4K / 7K、长条、变速、判定、计分、回放 | `src/Core/` | 确定性规则，跨平台共用 | 规划 |
-| 导谱、搜索、缓存、成绩持久化 | `src/Import/`、`src/Library/` | 外部格式转换和本地数据访问 | 规划 |
-| 音频、输入、文件选择、前后台 | `platform/`、`native/` | 见[平台接入表](docs/maps/platforms.md#平台接入表) | 规划 |
-| 测试、构建与打包 | `tests/`、`scripts/` | 短谱、回放样本、增量构建入口 | 规划 |
+| 启动和导航 | [Godot 工程](game/project.godot) · [Windows 入口](game/app/windows.tscn) | 平台装配与首页 | Windows 首页已实现 |
+| 设置抽屉 | [抽屉场景](game/pages/settings/drawer.tscn) · [UI 地图](docs/maps/ui.md#设置抽屉) | 首页按 O，滚动定位、搜索、逐项还原与试听 | Windows 首页短测通过，移动端待验证 |
+| 界面语言、翻译词条 | [UI 地图](docs/maps/ui.md#界面语言) · [语言入口](game/app/language.gd) · [词条检查](tests/I18n/catalog.gd) | 跟随系统、简体中文、English | Windows 已验证设置切换和重启恢复 |
+| 首页、UI 调试、选曲预览 | [UI 地图](docs/maps/ui.md) · [首页](game/pages/home/home.tscn) · [首页预览](game/dev/home_preview.tscn) · [选曲 HTML](docs/previews/song-select/index.html) | 首页、工具栏、试听与深色选曲设计 | Windows 正式入口已接选曲，HTML 使用独立样例 |
+| 通用控件、动效 | [菜单按钮](game/components/menu_button.gd)、[首页主题](game/themes/home.tres)、[美术来源](docs/art/home.md) | 按钮反馈、字体、原版看板娘和海边场景 | 首页已实现 |
+| 轨道皮肤、投皮、挡板与界面 | [皮肤地图](docs/maps/skins.md) · [皮肤面板](game/pages/skins/skins.tscn) | osu!mania、Etterna 导入，4K / 7K 挡板、舞台、HUD、菜单和 osu! 打击音 | Windows 短测通过，兼容范围见子地图 |
+| 选曲、开局、暂停、重试、结算 | [游玩地图](docs/maps/play.md) · [PlaySession](src/Runtime/Play/PlaySession.cs) | 复用 [AudioSession](src/Runtime/Audio/AudioSession.cs) 的播放时钟 | Windows 静音短局已验证 |
+| Mod 选择、变速、谱面转换与挑战 | [Mod 地图](docs/maps/mods.md) · [Mod 弹窗](game/pages/play/mods/mods.tscn) | 4K / 7K Mania、配置记忆、单局规则和倍率 | Windows 组合短局已验证 |
+| 轨道、音符、流速、判定特效、HUD | [PlayField](game/gameplay/PlayField.cs) · [Mania / Etterna 流速调节](docs/maps/play.md#流速) | 键盘和多点触控、音符显示、流速和判定反馈 | Windows 已验证单位切换与微调，多指待实测 |
+| 4K / 7K、长条、判定、计分、回放 | [PlayChart](src/Core/Play/PlayChart.cs) · [Judgement](src/Core/Play/Judgement.cs) | 确定性规则，跨平台共用 | 时间戳回放短测通过，回放存档待做 |
+| 扫谱、同步 osu! 曲库、读取谱面详情 | [曲库地图](docs/maps/library.md) · [LibraryMount](src/Library/LibraryMount.cs) | BMS、OSZ、stable 数据库与 Songs 核对、lazer 只读挂载、曲包和收藏夹同步 | Windows 实库挂载和样本同步通过 |
+| 曲库搜索、成绩持久化 | [SongCatalog](game/bridge/SongCatalog.cs) | 搜索和键数筛选 | 已实现内存搜索，成绩存档待做 |
+| Windows 音频 | [音频地图](docs/maps/audio.md) · [构建与短测](scripts/build-audio.ps1) | WASAPI 共享、独占与 ASIO，自动低延迟与手动缓冲 | 已验证静音开流、延迟对照和七键并发短测 |
+| 输入、文件选择、前后台 | [游玩页](game/pages/play/play.gd) · [平台接入表](docs/maps/platforms.md#平台接入表) | 选文件、失焦暂停、清理按键 | Windows 已实现 |
+| 测试、构建与打包 | [游玩短测](tests/Play/Program.cs) · [启动脚本](scripts/preview.ps1) | 短谱、回放样本、增量构建入口 | Windows 开发版已验证，导出待做 |
 
 旧 YOKKO 和 osu!lazer 的本地入口见 [可直接借鉴的项目](AGENTS.md#可直接借鉴的项目)。也可在线查阅 [osu!mania 规则](https://github.com/ppy/osu/tree/master/osu.Game.Rulesets.Mania)和[对应测试](https://github.com/ppy/osu/tree/master/osu.Game.Rulesets.Mania.Tests)。
 

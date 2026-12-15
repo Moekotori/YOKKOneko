@@ -1,4 +1,4 @@
-param([switch]$Editor, [switch]$Lab)
+param([switch]$Editor, [switch]$Lab, [switch]$NativeAudio)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $project = Join-Path $root 'game'
@@ -15,5 +15,15 @@ if (-not (Test-Path -LiteralPath (Join-Path $project '.godot/imported'))) {
     $proc = Start-Process -FilePath $engine -ArgumentList '--headless --import' -WorkingDirectory $project -WindowStyle Hidden -Wait -PassThru
     if ($proc.ExitCode -ne 0) { throw 'Godot import failed.' }
 }
-if ($Lab) { & $engine --path $project res://dev/home_preview.tscn }
+if ($NativeAudio) {
+    if (!(Test-Path -LiteralPath (Join-Path $root 'build/audio/Release/yokko_audio_native.dll'))) {
+        & (Join-Path $PSScriptRoot 'build-audio.ps1') -Configuration Release
+        if ($LASTEXITCODE) { exit $LASTEXITCODE }
+    }
+    dotnet build (Join-Path $project 'YokkoNeko.csproj') -c Debug
+    if ($LASTEXITCODE) { exit $LASTEXITCODE }
+    # Keep Godot from holding the default endpoint open in shared mode.
+    & $engine --path $project --audio-driver Dummy res://app/windows.tscn
+}
+elseif ($Lab) { & $engine --path $project res://dev/home_preview.tscn }
 else { & $engine --path $project }

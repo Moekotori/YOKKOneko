@@ -1,0 +1,59 @@
+namespace YokkoNeko.Library;
+
+// A changed audio file also affects every difficulty that references it. Revisit its
+// containing set, keeping unrelated directories entirely out of the I/O path.
+internal static class FolderDelta
+{
+    public static bool TryApply(string root, ScanResult? previous, HashSet<string>? changes,
+        FolderSource source, ChartIndexer index, ScanBuilder scan, CancellationToken token)
+    {
+        if (previous is not { IsComplete: true } || previous.ResolvedPath != root ||
+            changes == null || !Directory.Exists(root)) return false;
+
+        var folders = new HashSet<string>(changes.Comparer);
+        string prefix = Path.EndsInDirectorySeparator(root) ? root : root + Path.DirectorySeparatorChar;
+        string? Folder(string path)
+        {
+            if (!path.StartsWith(prefix, OperatingSystem.IsWindows()
+                    ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal)) return null;
+            int end = path.IndexOf(Path.DirectorySeparatorChar, prefix.Length);
+            return end < 0 ? path : path[..end];
+        }
+        foreach (string path in changes)
+        {
+            if (changes.Comparer.Equals(path, previous.CollectionPath)) continue;
+            var folder = Folder(path);
+            if (folder == null || folder == path && File.Exists(path)) return false;
+            if (folder == path && !Directory.Exists(path) && Path.HasExtension(path)) return false;
+            folders.Add(folder);
+        }
+        bool Changed(string path) => Folder(path) is { } folder && folders.Contains(folder);
+        foreach (var set in previous.Sets)
+        {
+            token.ThrowIfCancellationRequested();
+            if (Changed(set.Difficulties[0].File.Path))
+                foreach (var chart in set.Difficulties) index.SeedChart(chart, changes);
+            else if (previous.Stable != scan.Stable)
+            {
+                foreach (var chart in set.Difficulties)
+                {
+                    scan.Reuse();
+                    scan.Add(chart);
+                }
+            }
+            else scan.Keep(set);
+        }
+        foreach (var skipped in previous.SkippedFiles)
+            if (!Changed(skipped.Path)) scan.Skip(skipped);
+        foreach (var issue in previous.Issues)
+            if (!Changed(issue.File.Path) && issue.File.Path != previous.CollectionPath &&
+                !Path.GetFileName(issue.File.Path).Equals("osu!.db", StringComparison.OrdinalIgnoreCase))
+                scan.Warning(issue.File, issue.Reason);
+        foreach (string folder in folders)
+        {
+            if (!Directory.Exists(folder)) continue;
+            if ((File.GetAttributes(folder) & FileAttributes.ReparsePoint) == 0) source.Walk(folder);
+        }
+        return true;
+    }
+}

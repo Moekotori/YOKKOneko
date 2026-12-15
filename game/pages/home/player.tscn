@@ -1,0 +1,115 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/home/player.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/home/blue-signal.png" id="2"]
+[ext_resource type="Script" path="res://components/menu_button.gd" id="3"]
+[ext_resource type="Texture2D" path="res://assets/icons/prev.svg" id="4"]
+[ext_resource type="Texture2D" path="res://assets/icons/play.svg" id="5"]
+[ext_resource type="Texture2D" path="res://assets/icons/next.svg" id="6"]
+[ext_resource type="Script" path="res://pages/home/waveform.gd" id="7"]
+
+[node name="Player" type="Control"]
+offset_left = 0
+offset_top = 0
+offset_right = 525
+offset_bottom = 96
+script = ExtResource("1")
+
+[node name="Art" type="Control" parent="."]
+offset_left = 0
+offset_top = 21
+offset_right = 54
+offset_bottom = 75
+mouse_filter = 2
+
+[node name="Cover" type="TextureRect" parent="Art"]
+offset_left = 0
+offset_top = 0
+offset_right = 54
+offset_bottom = 54
+mouse_filter = 2
+expand_mode = 1
+texture = ExtResource("2")
+stretch_mode = 6
+
+[node name="Pick" type="Button" parent="."]
+offset_left = 0
+offset_top = 7
+offset_right = 62
+offset_bottom = 89
+mouse_default_cursor_shape = 2
+script = ExtResource("3")
+tooltip_text = "home.jukebox"
+
+[node name="Previous" type="Button" parent="."]
+offset_left = 70
+offset_top = 14
+offset_right = 124
+offset_bottom = 82
+mouse_default_cursor_shape = 2
+script = ExtResource("3")
+hover_scale = 1.14
+tooltip_text = "home.previous"
+
+[node name="Icon" type="TextureRect" parent="Previous"]
+offset_left = 15
+offset_top = 22
+offset_right = 39
+offset_bottom = 46
+mouse_filter = 2
+expand_mode = 1
+texture = ExtResource("4")
+
+
+[node name="Toggle" type="Button" parent="."]
+offset_left = 124
+offset_top = 14
+offset_right = 178
+offset_bottom = 82
+mouse_default_cursor_shape = 2
+script = ExtResource("3")
+hover_scale = 1.14
+tooltip_text = "home.play_pause"
+
+[node name="Icon" type="TextureRect" parent="Toggle"]
+offset_left = 11
+offset_top = 18
+offset_right = 43
+offset_bottom = 50
+mouse_filter = 2
+expand_mode = 1
+texture = ExtResource("5")
+
+
+[node name="Next" type="Button" parent="."]
+offset_left = 178
+offset_top = 14
+offset_right = 232
+offset_bottom = 82
+mouse_default_cursor_shape = 2
+script = ExtResource("3")
+hover_scale = 1.14
+tooltip_text = "home.next"
+
+[node name="Icon" type="TextureRect" parent="Next"]
+offset_left = 15
+offset_top = 22
+offset_right = 39
+offset_bottom = 46
+mouse_filter = 2
+expand_mode = 1
+texture = ExtResource("6")
+
+
+[node name="Seek" type="Control" parent="."]
+offset_left = 250
+offset_top = 26
+anchor_right = 1.0
+offset_bottom = 70
+mouse_default_cursor_shape = 2
+script = ExtResource("7")
+
+[node name="Timer" type="Timer" parent="."]
+wait_time = 0.1
+
+[node name="Audio" type="AudioStreamPlayer" parent="."]

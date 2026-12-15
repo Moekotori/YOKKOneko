@@ -1,0 +1,14 @@
+<Project Sdk="Godot.NET.Sdk/4.6.3">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../src/Library/YokkoNeko.Library.csproj" Condition="'$(GodotTargetPlatform)' == 'windows'" />
+    <ProjectReference Include="../src/Library/Skins/YokkoNeko.Skins.csproj" />
+    <ProjectReference Include="../src/Runtime/YokkoNeko.Runtime.csproj" />
+    <ProjectReference Include="../platform/windows/Audio/YokkoNeko.Audio.Windows.csproj"
+                      Condition="'$(GodotTargetPlatform)' == 'windows'" />
+  </ItemGroup>
+</Project>

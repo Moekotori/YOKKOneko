@@ -1,0 +1,852 @@
+msgid ""
+msgstr ""
+"Language: en\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "settings.skin_detail"
+msgstr "4K  /  7K    Covers and UI"
+
+msgid "speed.save_error"
+msgstr "Couldn’t save the scroll speed."
+
+msgid "lab.home"
+msgstr "UI LAB    /    Home preview"
+
+msgid "lab.mascot"
+msgstr "Mascot size"
+
+msgid "lab.menu"
+msgstr "Menu size"
+
+msgid "lab.duration"
+msgstr "Intro duration"
+
+msgid "lab.replay"
+msgstr "Replay intro    F4"
+
+msgid "lab.reset"
+msgstr "Restore defaults"
+
+msgid "lab.close"
+msgstr "Close panel    F1"
+
+msgid "lab.audiowide"
+msgstr "Font    Audiowide     F8"
+
+msgid "lab.serif"
+msgstr "Font    Serif     F8"
+
+msgid "lab.outfit"
+msgstr "Font    Outfit     F8"
+
+msgid "common.back"
+msgstr "Back"
+
+msgid "common.cancel"
+msgstr "Cancel"
+
+msgid "common.close"
+msgstr "Close"
+
+msgid "common.remove"
+msgstr "Remove"
+
+msgid "common.done"
+msgstr "Done"
+
+msgid "home.play"
+msgstr "Play"
+
+msgid "home.editor"
+msgstr "Editor"
+
+msgid "home.online"
+msgstr "Online"
+
+msgid "home.collapse"
+msgstr "Hide menu"
+
+msgid "home.expand"
+msgstr "Show menu"
+
+msgid "home.profile"
+msgstr "Profile"
+
+msgid "home.exiting"
+msgstr "Quitting · Release to cancel"
+
+msgid "home.library_hint"
+msgstr "Library · B"
+
+msgid "home.settings_hint"
+msgstr "Settings · O"
+
+msgid "home.mute_hint"
+msgstr "Mute · M"
+
+msgid "home.unmute_hint"
+msgstr "Unmute · M"
+
+msgid "home.fullscreen_hint"
+msgstr "Full screen · F11"
+
+msgid "home.window_hint"
+msgstr "Windowed · F11"
+
+msgid "home.quit_hint"
+msgstr "Quit · Esc"
+
+msgid "home.jukebox"
+msgstr "Jukebox"
+
+msgid "home.previous"
+msgstr "Previous track"
+
+msgid "home.play_pause"
+msgstr "Play / Pause · P"
+
+msgid "home.next"
+msgstr "Next track"
+
+msgid "home.quit_title"
+msgstr "Quit game"
+
+msgid "home.quit"
+msgstr "Quit"
+
+msgid "home.confirm_exit"
+msgstr "Leave the beach?"
+
+msgid "home.soon"
+msgstr "Coming soon"
+
+msgid "home.lobby"
+msgstr "The online lobby is still in the works."
+
+msgid "home.local"
+msgstr "Neko   /   Local player"
+
+msgid "home.records"
+msgstr "Level  01      ·      Best combo  0      ·      Songs played  0"
+
+msgid "home.no_scores"
+msgstr "Local preview · No scores yet"
+
+msgid "home.draft_hint"
+msgstr "Tap cells to toggle notes. Drafts are cleared on exit."
+
+msgid "home.listen"
+msgstr "Tap to play"
+
+msgid "home.select"
+msgstr "Select a song"
+
+msgid "home.library"
+msgstr "Library"
+
+msgid "home.draft"
+msgstr "Editor · 4K draft"
+
+msgid "home.preview_hint"
+msgstr "Preview only. Open “启动游戏.bat” to play."
+
+msgid "home.edit_hint"
+msgstr "Choose a song to edit a temporary draft."
+
+msgid "mascot.combo"
+msgstr "Full combo, meow!"
+
+msgid "mascot.headphones"
+msgstr "Headphones ready?"
+
+msgid "mascot.listen"
+msgstr "Let’s listen together!"
+
+msgid "mascot.breeze"
+msgstr "Love that sea breeze!"
+
+msgid "settings.all"
+msgstr "All"
+
+msgid "settings.audio"
+msgstr "Audio"
+
+msgid "settings.display"
+msgstr "Display"
+
+msgid "settings.appearance"
+msgstr "Appearance"
+
+msgid "settings.look"
+msgstr "Style"
+
+msgid "settings.title"
+msgstr "Settings"
+
+msgid "settings.search"
+msgstr "Search settings"
+
+msgid "settings.volume"
+msgstr "Music volume"
+
+msgid "settings.mute"
+msgstr "Mute"
+
+msgid "settings.language"
+msgstr "Language"
+
+msgid "settings.system"
+msgstr "System default"
+
+msgid "settings.save_error"
+msgstr "Couldn’t save the language setting"
+
+msgid "settings.fullscreen"
+msgstr "Full screen"
+
+msgid "settings.motion"
+msgstr "Interface animations"
+
+msgid "settings.mascot"
+msgstr "Show mascot"
+
+msgid "settings.empty"
+msgstr "No settings found. Try another keyword."
+
+msgid "settings.music"
+msgstr "Menu music"
+
+msgid "settings.track"
+msgstr "Menu music   ·   %d BPM"
+
+msgid "settings.pause"
+msgstr "Pause"
+
+msgid "settings.listen"
+msgstr "Preview"
+
+msgid "settings.unavailable"
+msgstr "Full game only"
+
+msgid "audio.output"
+msgstr "Audio output"
+
+msgid "audio.apply"
+msgstr "Apply audio settings"
+
+msgid "audio.shared"
+msgstr "WASAPI  ·  Shared"
+
+msgid "audio.exclusive"
+msgstr "WASAPI  ·  Exclusive"
+
+msgid "audio.auto"
+msgstr "Auto (low latency)"
+
+msgid "audio.frames"
+msgstr "%d frames"
+
+msgid "audio.asio_hint"
+msgstr "On first playback, ASIO auto mode briefly tests in silence to find a small, stable buffer."
+
+msgid "audio.default"
+msgstr "System default device"
+
+msgid "audio.missing"
+msgstr "No available driver"
+
+msgid "audio.disconnected"
+msgstr "The previous device disconnected. Choose another device."
+
+msgid "audio.wait"
+msgstr "Wait for the current operation to finish."
+
+msgid "audio.save_error"
+msgstr "Couldn’t save audio settings."
+
+msgid "audio.saved"
+msgstr "Saved. Changes take effect on next playback."
+
+msgid "audio.stopped"
+msgstr "Output stopped · 0x{0:X8} / {1}"
+
+msgid "audio.buffer"
+msgstr "{0} frames"
+
+msgid "audio.queue"
+msgstr "Queue target {0} / {1} frames"
+
+msgid "audio.auto_buffer"
+msgstr "Auto · {0} frames"
+
+msgid "audio.underrun"
+msgstr "Timeout or underrun. Try a larger buffer."
+
+msgid "audio.margin"
+msgstr "Buffer margin increased"
+
+msgid "audio.jitter"
+msgstr "Uneven callbacks. Increase the buffer if you hear clicks."
+
+msgid "audio.latency"
+msgstr "Estimated output latency {0:F1} ms"
+
+msgid "audio.status"
+msgstr "{0}  ·  {1} Hz  ·  {2}\nCallback period {3:F2} ms  ·  {4}"
+
+msgid "select.demos"
+msgstr "Built-in"
+
+msgid "select.file"
+msgstr "Open chart"
+
+msgid "select.folder"
+msgstr "Open library"
+
+msgid "select.home"
+msgstr "Home   Esc"
+
+msgid "select.start"
+msgstr "Play      ENTER"
+
+msgid "select.search"
+msgstr "Search song, artist, mapper or difficulty"
+
+msgid "select.all"
+msgstr "All keys"
+
+msgid "select.prev"
+msgstr "Prev"
+
+msgid "select.next"
+msgstr "Next"
+
+msgid "select.browse"
+msgstr "Select a library folder"
+
+msgid "select.loading"
+msgstr "Loading library…"
+
+msgid "select.artist"
+msgstr "%s    /    Mapped by  %s"
+
+msgid "select.stats"
+msgstr "%d BPM      Notes  %d"
+
+msgid "select.empty"
+msgstr "No matching charts"
+
+msgid "select.no_supported"
+msgstr "No 4K or 7K charts with MP3, OGG or WAV audio found."
+
+msgid "select.incomplete"
+msgstr "Some files could not be read"
+
+msgid "play.pause"
+msgstr "Pause    Esc"
+
+msgid "play.shortcuts"
+msgstr "F3 / F4   Speed    Shift   Fine    R   Retry"
+
+msgid "play.return"
+msgstr "Song select"
+
+msgid "play.retry"
+msgstr "Retry    R"
+
+msgid "play.resume"
+msgstr "Resume    Enter"
+
+msgid "play.again"
+msgstr "Play again    R"
+
+msgid "play.loading"
+msgstr "Getting ready…"
+
+msgid "play.error"
+msgstr "Can’t continue"
+
+msgid "play.paused"
+msgstr "Paused"
+
+msgid "play.results"
+msgstr "Results"
+
+msgid "play.resume_hint"
+msgstr "You have 1.5 seconds to get ready.\nHold any unfinished long notes again during the countdown."
+
+msgid "play.summary"
+msgstr "Accuracy   %.2f%%         Max combo   %d\n\nPERFECT  %d      GREAT  %d      GOOD  %d      MISS  %d"
+
+msgid "speed.unit"
+msgstr "Scroll speed units · Mania / Etterna CMod"
+
+msgid "speed.input"
+msgstr "Enter a scroll speed and press Enter"
+
+msgid "speed.less"
+msgstr "Decrease speed  F3"
+
+msgid "speed.drag"
+msgstr "Drag to adjust scroll speed"
+
+msgid "speed.more"
+msgstr "Increase speed  F4"
+
+msgid "speed.fine"
+msgstr "Fine"
+
+msgid "speed.step"
+msgstr "Fine step %s   ·   Shift + F3 / F4"
+
+msgid "speed.value"
+msgstr "Speed  %s"
+
+msgid "skins.title"
+msgstr "Lane skins"
+
+msgid "skins.package"
+msgstr "Import pack"
+
+msgid "skins.folder"
+msgstr "Import folder"
+
+msgid "skins.cut"
+msgstr "Long note trim"
+
+msgid "skins.original"
+msgstr "Original"
+
+msgid "skins.hint"
+msgstr "Visual only. Release timing stays the same."
+
+msgid "skins.preview"
+msgstr "Preview"
+
+msgid "skins.pause"
+msgstr "Pause preview"
+
+msgid "skins.resume"
+msgstr "Resume"
+
+msgid "skins.options"
+msgstr "UI & covers"
+
+msgid "skins.fallback"
+msgstr "Texture missing. Using the built-in interface."
+
+msgid "skins.directory"
+msgstr "Import a skin folder"
+
+msgid "skins.remove"
+msgstr "Remove skin"
+
+msgid "skins.lanes"
+msgstr "Lanes"
+
+msgid "skins.full"
+msgstr "Full view"
+
+msgid "skins.pause_art"
+msgstr "Pause screen"
+
+msgid "skins.fail_art"
+msgstr "Failure art"
+
+msgid "skins.results_art"
+msgstr "Results"
+
+msgid "skins.reading"
+msgstr "Reading skin…"
+
+msgid "skins.loading"
+msgstr "Loading…"
+
+msgid "skins.restored"
+msgstr "Selected skin unavailable. Restored the default skin."
+
+msgid "skins.missing_notes"
+msgstr "Using built-in notes for lanes with missing textures."
+
+msgid "skins.confirm"
+msgstr "Remove “%s” from the game? The original files will be kept."
+
+msgid "skins.default"
+msgstr "Built-in skin"
+
+msgid "skins.drop"
+msgstr "Drop one .osk, .zip, .smzip or skin folder here."
+
+msgid "skins.back"
+msgstr "Back to skins"
+
+msgid "skins.amount"
+msgstr "%.1f × key width"
+
+msgid "skins.saving"
+msgstr "Saving…"
+
+msgid "skins.top"
+msgstr "Top cover"
+
+msgid "skins.bottom"
+msgstr "Bottom cover"
+
+msgid "skins.center"
+msgstr "Force center"
+
+msgid "skins.mute_hits"
+msgstr "Mute hit sounds"
+
+msgid "skins.plain"
+msgstr "Use built-in UI"
+
+msgid "skins.layout_hint"
+msgstr "Saved per key count. Covers hide only the lanes."
+
+msgid "skins.cover_default"
+msgstr "Cover texture   /   Skin default"
+
+msgid "skins.cover"
+msgstr "Cover texture   /   %s"
+
+msgid "skins.top_amount"
+msgstr "Top cover      %d%%"
+
+msgid "skins.bottom_amount"
+msgstr "Bottom cover      %d%%"
+
+msgid "mods.HT"
+msgstr "Half Time"
+
+msgid "mods.desc.HT"
+msgstr "Slow the song down while preserving pitch by default."
+
+msgid "mods.DC"
+msgstr "Daycore"
+
+msgid "mods.desc.DC"
+msgstr "Slow down with pitch fixed at 0.75×."
+
+msgid "mods.DT"
+msgstr "Double Time"
+
+msgid "mods.desc.DT"
+msgstr "Speed the song up while preserving pitch by default."
+
+msgid "mods.NC"
+msgstr "Nightcore"
+
+msgid "mods.desc.NC"
+msgstr "Speed up with pitch fixed at 1.50×."
+
+msgid "mods.WU"
+msgstr "Wind Up"
+
+msgid "mods.desc.WU"
+msgstr "Accelerate until 75% of the chart, then hold the final rate."
+
+msgid "mods.WD"
+msgstr "Wind Down"
+
+msgid "mods.desc.WD"
+msgstr "Decelerate until 75% of the chart, then hold the final rate."
+
+msgid "mods.AS"
+msgstr "Adaptive"
+
+msgid "mods.desc.AS"
+msgstr "Adapt to the last eight judgements. Early hits speed up, late hits and misses slow down."
+
+msgid "mods.MU"
+msgstr "Muted"
+
+msgid "mods.desc.MU"
+msgstr "Fade music with combo. Inverse starts muted. Sample control only affects separate hit sounds."
+
+msgid "mods.EZ"
+msgstr "Easy"
+
+msgid "mods.desc.EZ"
+msgstr "Wider windows, less drain and two extra lives."
+
+msgid "mods.HR"
+msgstr "Hard Rock"
+
+msgid "mods.desc.HR"
+msgstr "Tighter timing windows and increased drain."
+
+msgid "mods.DA"
+msgstr "Adjust"
+
+msgid "mods.desc.DA"
+msgstr "Override health drain or timing difficulty. Editing a value turns its override on."
+
+msgid "mods.CL"
+msgstr "Classic"
+
+msgid "mods.desc.CL"
+msgstr "Use classic timing windows with a ±16.5 ms Perfect at normal speed."
+
+msgid "mods.NF"
+msgstr "No Fail"
+
+msgid "mods.desc.NF"
+msgstr "Keep playing even when health reaches zero."
+
+msgid "mods.IG"
+msgstr "IIDX Hard"
+
+msgid "mods.desc.IG"
+msgstr "Use the IIDX Hard gauge with half miss damage at low health."
+
+msgid "mods.LG"
+msgstr "LR2 Hard"
+
+msgid "mods.desc.LG"
+msgstr "Use the LR2 Hard gauge. A miss costs 6% at low health."
+
+msgid "mods.BG"
+msgstr "BMS Hard"
+
+msgid "mods.desc.BG"
+msgstr "Use beatoraja Hard. Miss damage decreases below half health."
+
+msgid "mods.RD"
+msgstr "Random"
+
+msgid "mods.desc.RD"
+msgstr "Shuffle lanes using the seed. Retries keep the same layout."
+
+msgid "mods.MR"
+msgstr "Mirror"
+
+msgid "mods.desc.MR"
+msgstr "Reverse lanes after any random shuffle."
+
+msgid "mods.HO"
+msgstr "Hold Off"
+
+msgid "mods.desc.HO"
+msgstr "Replace holds with taps at the head."
+
+msgid "mods.IN"
+msgstr "Invert"
+
+msgid "mods.desc.IN"
+msgstr "Turn gaps between notes in each lane into holds, leaving space for release."
+
+msgid "mods.NR"
+msgstr "No Release"
+
+msgid "mods.desc.NR"
+msgstr "Hold to the end or release within the timing window without losing the head grade."
+
+msgid "mods.CS"
+msgstr "Constant"
+
+msgid "mods.desc.CS"
+msgstr "Ignore BPM and scroll velocity changes for note movement."
+
+msgid "mods.AD"
+msgstr "Autoplay"
+
+msgid "mods.desc.AD"
+msgstr "Automatically play every press and release. Manual note input is ignored."
+
+msgid "mods.CN"
+msgstr "Cinema"
+
+msgid "mods.desc.CN"
+msgstr "Play automatically with the stage and HUD hidden."
+
+msgid "mods.FI"
+msgstr "Fade In"
+
+msgid "mods.desc.FI"
+msgstr "Notes fade into view. Higher combo hides more of the approach."
+
+msgid "mods.HD"
+msgstr "Hidden"
+
+msgid "mods.desc.HD"
+msgstr "Notes fade away before the hit line, earlier at high combo."
+
+msgid "mods.CO"
+msgstr "Cover"
+
+msgid "mods.desc.CO"
+msgstr "Cover part of the stage from either direction."
+
+msgid "mods.FL"
+msgstr "Flashlight"
+
+msgid "mods.desc.FL"
+msgstr "Reveal a narrow strip in the middle of the lanes. Optionally shrink it with combo."
+
+msgid "mods.SD"
+msgstr "Sudden Death"
+
+msgid "mods.desc.SD"
+msgstr "A single miss ends the run."
+
+msgid "mods.PF"
+msgstr "Perfect"
+
+msgid "mods.desc.PF"
+msgstr "Anything below Great ends the run. Optionally require Perfect hits."
+
+msgid "mods.AC"
+msgstr "Accuracy"
+
+msgid "mods.desc.AC"
+msgstr "Fail below the target. By default this checks the best accuracy still achievable."
+
+msgid "mods.NP"
+msgstr "No Pause"
+
+msgid "mods.desc.NP"
+msgstr "Block manual pauses once the allowance runs out. Focus loss still pauses safely."
+
+msgid "mods.intro"
+msgstr "Choose your Mods"
+
+msgid "mods.hint"
+msgstr "Pick a Mod to get started. Conflicting Mods switch off automatically."
+
+msgid "mods.active"
+msgstr "Active"
+
+
+msgid "mods.reset"
+msgstr "Clear all"
+
+msgid "mods.done"
+msgstr "Done"
+
+msgid "mods.tempo"
+msgstr "Tempo & audio"
+
+msgid "mods.difficulty"
+msgstr "Difficulty & HP"
+
+msgid "mods.chart"
+msgstr "Chart & play"
+
+msgid "mods.challenge"
+msgstr "Challenges"
+
+msgid "mods.rate"
+msgstr "Playback rate"
+
+msgid "mods.pitch"
+msgstr "Scale pitch"
+
+msgid "mods.seed"
+msgstr "Seed"
+
+msgid "mods.reroll"
+msgstr "Reroll"
+
+msgid "mods.coverage"
+msgstr "Coverage (%)"
+
+msgid "mods.reverse"
+msgstr "From hit line"
+
+msgid "mods.size"
+msgstr "Window size"
+
+msgid "mods.shrink"
+msgstr "Shrink with combo"
+
+msgid "mods.strict"
+msgstr "Perfect only"
+
+msgid "mods.minimum"
+msgstr "Target (%)"
+
+msgid "mods.current"
+msgstr "Use current accuracy"
+
+msgid "mods.extended"
+msgstr "Extended range"
+
+msgid "mods.set_hp"
+msgstr "Override HP"
+
+msgid "mods.set_od"
+msgstr "Override OD"
+
+msgid "mods.hp"
+msgstr "Drain (HP)"
+
+msgid "mods.od"
+msgstr "Timing (OD)"
+
+msgid "mods.pauses"
+msgstr "Allowed pauses"
+
+msgid "mods.combo"
+msgstr "Fade combo"
+
+msgid "mods.inverse"
+msgstr "Inverse"
+
+msgid "mods.click"
+msgstr "Metronome"
+
+msgid "mods.samples"
+msgstr "Fade hit sounds"
+
+msgid "mods.start"
+msgstr "Initial rate"
+
+msgid "mods.end"
+msgstr "Final rate"
+
+msgid "mods.pauses_left"
+msgstr "Pause  ·  %d left"
+
+msgid "mods.quit"
+msgstr "Quit round"
+
+msgid "mods.fail.Health"
+msgstr "Out of health"
+
+msgid "mods.fail.Accuracy"
+msgstr "Accuracy challenge failed"
+
+msgid "mods.fail.SuddenDeath"
+msgstr "Sudden death"
+
+msgid "mods.fail.Perfect"
+msgstr "Perfect challenge failed"
+
+msgid "settings.edited"
+msgstr "Edited"
+
+msgid "settings.edited_hint"
+msgstr "Show changed preferences"
+
+msgid "settings.restore"
+msgstr "Restore default"
+
+msgid "settings.unchanged"
+msgstr "All preferences are at their defaults"
+
+msgid "settings.device_hint"
+msgstr "Output device, sample rate and buffer"
+
+msgid "settings.skin_hint"
+msgstr "Import skins, adjust covers and preview the layout"
+
+msgid "mods.score"
+msgstr "Score"
+
+msgid "mods.none"
+msgstr "No Mods selected"
+
+msgid "mods.close"
+msgstr "Close    Esc"

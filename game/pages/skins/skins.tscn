@@ -1,0 +1,361 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/skins/skins.gd" id="page"]
+[ext_resource type="Script" path="res://app/SkinLibrary.cs" id="store"]
+[ext_resource type="Script" path="res://pages/skins/SkinPreview.cs" id="preview"]
+[ext_resource type="Theme" path="res://themes/home.tres" id="home"]
+[ext_resource type="PackedScene" path="res://pages/skins/display.tscn" id="display"]
+
+[sub_resource type="StyleBoxFlat" id="paper"]
+bg_color = Color(0.98,0.992,1,1)
+corner_radius_top_left = 36
+corner_radius_top_right = 36
+corner_radius_bottom_right = 36
+corner_radius_bottom_left = 36
+shadow_color = Color(0.01,0.04,0.16,0.22)
+shadow_size = 28
+
+[sub_resource type="StyleBoxFlat" id="blue"]
+bg_color = Color(0.885,0.94,1,1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+
+[sub_resource type="StyleBoxFlat" id="gold"]
+bg_color = Color(1,0.84,0.25,1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+
+[sub_resource type="StyleBoxFlat" id="list"]
+bg_color = Color(0.94,0.968,1,1)
+content_margin_left = 16.0
+content_margin_right = 16.0
+content_margin_top = 12.0
+content_margin_bottom = 12.0
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+
+[sub_resource type="StyleBoxFlat" id="dark"]
+bg_color = Color(0.047,0.078,0.176,1)
+corner_radius_top_left = 23
+corner_radius_top_right = 23
+corner_radius_bottom_left = 23
+corner_radius_bottom_right = 23
+
+[sub_resource type="Theme" id="controls"]
+Button/styles/normal = SubResource("blue")
+Button/styles/hover = SubResource("gold")
+Button/styles/pressed = SubResource("gold")
+Button/styles/hover_pressed = SubResource("gold")
+Button/styles/disabled = SubResource("blue")
+Button/colors/font_color = Color(0.067,0.153,0.38,1)
+Button/colors/font_focus_color = Color(0.067,0.153,0.38,1)
+Button/colors/font_hover_color = Color(0.067,0.153,0.38,1)
+Button/colors/font_pressed_color = Color(0.067,0.153,0.38,1)
+Button/colors/font_hover_pressed_color = Color(0.067,0.153,0.38,1)
+Button/colors/font_disabled_color = Color(0.45,0.55,0.7,1)
+
+[node name="Skins" type="ColorRect"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("home")
+color = Color(0.018,0.058,0.22,0.66)
+script = ExtResource("page")
+
+[node name="Panel" type="Panel" parent="."]
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -760.0
+offset_top = -462.0
+offset_right = 760.0
+offset_bottom = 462.0
+theme = SubResource("controls")
+theme_override_styles/panel = SubResource("paper")
+
+[node name="Title" type="Label" parent="Panel"]
+unique_name_in_owner = true
+offset_left = 54
+offset_top = 32
+offset_right = 450
+offset_bottom = 108
+theme_override_font_sizes/font_size = 46
+text = "skins.title"
+vertical_alignment = 1
+
+
+[node name="Close" type="Button" parent="Panel"]
+unique_name_in_owner = true
+offset_left = 1340
+offset_top = 38
+offset_right = 1470
+offset_bottom = 104
+theme_override_font_sizes/font_size = 28
+text = "common.done"
+mouse_default_cursor_shape = 2
+
+
+[node name="Four" type="Button" parent="Panel"]
+unique_name_in_owner = true
+offset_left = 54
+offset_top = 140
+offset_right = 198
+offset_bottom = 206
+theme_override_font_sizes/font_size = 31
+text = "4K"
+mouse_default_cursor_shape = 2
+toggle_mode = true
+
+[node name="Seven" type="Button" parent="Panel"]
+unique_name_in_owner = true
+offset_left = 212
+offset_top = 140
+offset_right = 356
+offset_bottom = 206
+theme_override_font_sizes/font_size = 31
+text = "7K"
+mouse_default_cursor_shape = 2
+toggle_mode = true
+
+[node name="Remove" type="Button" parent="Panel"]
+unique_name_in_owner = true
+offset_left = 566
+offset_top = 140
+offset_right = 675
+offset_bottom = 206
+theme_override_font_sizes/font_size = 25
+text = "common.remove"
+mouse_default_cursor_shape = 2
+
+
+[node name="List" type="ItemList" parent="Panel"]
+auto_translate_mode = 2
+unique_name_in_owner = true
+offset_left = 54
+offset_top = 228
+offset_right = 675
+offset_bottom = 481
+theme_override_font_sizes/font_size = 29
+theme_override_styles/panel = SubResource("list")
+theme_override_styles/selected = SubResource("gold")
+theme_override_styles/selected_focus = SubResource("gold")
+theme_override_colors/font_color = Color(0.067,0.153,0.38,1)
+theme_override_colors/font_selected_color = Color(0.067,0.153,0.38,1)
+theme_override_colors/font_hovered_color = Color(0.067,0.153,0.38,1)
+theme_override_colors/font_hovered_selected_color = Color(0.067,0.153,0.38,1)
+theme_override_constants/v_separation = 14
+theme_override_constants/h_separation = 8
+fixed_column_width = 550
+same_column_width = true
+
+[node name="Credit" type="Label" parent="Panel"]
+unique_name_in_owner = true
+offset_left = 56
+offset_top = 485
+offset_right = 675
+offset_bottom = 540
+theme_override_font_sizes/font_size = 23
+vertical_alignment = 1
+text_overrun_behavior = 3
+theme_override_colors/font_color = Color(0.27,0.385,0.58,1)
+
+[node name="File" type="Button" parent="Panel"]
+unique_name_in_owner = true
+offset_left = 54
+offset_top = 554
+offset_right = 358
+offset_bottom = 624
+theme_override_font_sizes/font_size = 27
+text = "skins.package"
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("gold")
+
+
+[node name="Folder" type="Button" parent="Panel"]
+unique_name_in_owner = true
+offset_left = 371
+offset_top = 554
+offset_right = 675
+offset_bottom = 624
+theme_override_font_sizes/font_size = 27
+text = "skins.folder"
+mouse_default_cursor_shape = 2
+
+
+[node name="Status" type="Label" parent="Panel"]
+unique_name_in_owner = true
+offset_left = 55
+offset_top = 630
+offset_right = 679
+offset_bottom = 704
+theme_override_font_sizes/font_size = 22
+vertical_alignment = 1
+autowrap_mode = 2
+text_overrun_behavior = 3
+theme_override_colors/font_color = Color(0.27,0.385,0.58,1)
+
+[node name="Percy" type="Label" parent="Panel"]
+unique_name_in_owner = true
+offset_left = 54
+offset_top = 720
+offset_right = 456
+offset_bottom = 778
+theme_override_font_sizes/font_size = 29
+text = "skins.cut"
+vertical_alignment = 1
+
+
+[node name="Amount" type="Label" parent="Panel"]
+unique_name_in_owner = true
+offset_left = 460
+offset_top = 720
+offset_right = 675
+offset_bottom = 778
+theme_override_font_sizes/font_size = 26
+text = "skins.original"
+vertical_alignment = 1
+horizontal_alignment = 2
+
+[node name="Cut" type="HSlider" parent="Panel"]
+unique_name_in_owner = true
+offset_left = 54
+offset_top = 779
+offset_right = 675
+offset_bottom = 830
+max_value = 2.0
+step = 0.1
+tick_count = 11
+mouse_default_cursor_shape = 2
+
+[node name="Hint" type="Label" parent="Panel"]
+unique_name_in_owner = true
+offset_left = 54
+offset_top = 832
+offset_right = 690
+offset_bottom = 884
+theme_override_font_sizes/font_size = 23
+text = "skins.hint"
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.27,0.385,0.58,1)
+
+[node name="PreviewTitle" type="Label" parent="Panel"]
+unique_name_in_owner = true
+offset_left = 730
+offset_top = 38
+offset_right = 900
+offset_bottom = 104
+theme_override_font_sizes/font_size = 30
+text = "skins.preview"
+vertical_alignment = 1
+
+
+[node name="Pause" type="Button" parent="Panel"]
+unique_name_in_owner = true
+offset_left = 1118
+offset_top = 38
+offset_right = 1322
+offset_bottom = 104
+theme_override_font_sizes/font_size = 25
+text = "skins.pause"
+mouse_default_cursor_shape = 2
+toggle_mode = true
+
+[node name="Backdrop" type="Panel" parent="Panel"]
+unique_name_in_owner = true
+offset_left = 730
+offset_top = 139
+offset_right = 1470
+offset_bottom = 877
+theme_override_styles/panel = SubResource("dark")
+
+[node name="Preview" type="Control" parent="Panel"]
+unique_name_in_owner = true
+offset_left = 730
+offset_top = 162
+offset_right = 1470
+offset_bottom = 854
+clip_contents = true
+script = ExtResource("preview")
+
+
+[node name="Display" parent="Panel" instance=ExtResource("display")]
+visible = false
+
+[node name="Options" type="Button" parent="Panel"]
+unique_name_in_owner = true
+offset_left = 369
+offset_top = 140
+offset_right = 551
+offset_bottom = 206
+text = "skins.options"
+theme_override_font_sizes/font_size = 24
+toggle_mode = true
+mouse_default_cursor_shape = 2
+
+[node name="View" type="OptionButton" parent="Panel"]
+unique_name_in_owner = true
+offset_left = 900
+offset_top = 38
+offset_right = 1100
+offset_bottom = 104
+theme_override_font_sizes/font_size = 24
+mouse_default_cursor_shape = 2
+
+[node name="MenuArtwork" type="TextureRect" parent="Panel"]
+unique_name_in_owner = true
+offset_left = 730
+offset_top = 175
+offset_right = 1470
+offset_bottom = 841
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+visible = false
+
+[node name="Fallback" type="Label" parent="Panel"]
+unique_name_in_owner = true
+offset_left = 755
+offset_top = 400
+offset_right = 1445
+offset_bottom = 610
+theme_override_colors/font_color = Color(0.76,0.83,0.97,1)
+theme_override_font_sizes/font_size = 24
+text = "skins.fallback"
+horizontal_alignment = 1
+vertical_alignment = 1
+visible = false
+
+[node name="Library" type="Node" parent="." node_paths=PackedStringArray("Preview")]
+script = ExtResource("store")
+Preview = NodePath("../Panel/Preview")
+
+[node name="SaveDelay" type="Timer" parent="."]
+wait_time = 0.25
+one_shot = true
+
+[node name="Package" type="FileDialog" parent="."]
+mode_overrides_title = false
+access = 2
+file_mode = 0
+filters = PackedStringArray("*.osk,*.zip,*.smzip ; osu!mania / Etterna")
+use_native_dialog = true
+
+[node name="Directory" type="FileDialog" parent="."]
+mode_overrides_title = false
+access = 2
+file_mode = 2
+use_native_dialog = true
+
+[node name="Confirm" type="ConfirmationDialog" parent="."]
+title = "skins.remove"
+ok_button_text = "common.remove"
+cancel_button_text = "common.cancel"
