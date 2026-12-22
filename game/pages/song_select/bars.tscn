@@ -1,0 +1,531 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/song_select/bars.gd" id="bars"]
+[ext_resource type="Script" path="res://pages/song_select/action.gd" id="action"]
+[ext_resource type="Script" path="res://pages/song_select/transport.gd" id="player"]
+[ext_resource type="Script" path="res://pages/home/waveform.gd" id="wave"]
+[ext_resource type="Texture2D" path="res://assets/home/avatar.png" id="profile"]
+
+[sub_resource type="StyleBoxEmpty" id="clear"]
+
+[sub_resource type="StyleBoxFlat" id="scrub"]
+bg_color = Color(0.102, 0.108, 0.196, 0.97)
+border_color = Color(1, 0.51, 0.67, 0.55)
+border_width_bottom = 2
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+shadow_color = Color(0.035, 0.04, 0.084, 0.5)
+shadow_size = 10
+
+[node name="Bars" type="Control"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("bars")
+
+[node name="Header" type="Control" parent="."]
+anchor_right = 1
+offset_left = 0
+offset_top = 0
+offset_right = 0
+offset_bottom = 71
+
+[node name="Brand" type="BaseButton" parent="Header"]
+offset_left = 0
+offset_top = 0
+offset_right = 130
+offset_bottom = 71
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+glyph = ""
+pixels = 0
+kind = "brand"
+caption = ""
+font_size = 21
+tooltip_text = "select.art"
+
+[node name="All" type="BaseButton" parent="Header"]
+offset_left = 123
+offset_top = 0
+offset_right = 202
+offset_bottom = 69
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+glyph = "library"
+pixels = 29
+kind = "tab"
+caption = ""
+font_size = 21
+tooltip_text = "select.library"
+
+[node name="Favourites" type="BaseButton" parent="Header"]
+offset_left = 202
+offset_top = 0
+offset_right = 281
+offset_bottom = 69
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+glyph = "heart"
+pixels = 30
+kind = "tab"
+caption = ""
+font_size = 21
+tooltip_text = "select.favourites"
+
+[node name="Recent" type="BaseButton" parent="Header"]
+offset_left = 281
+offset_top = 0
+offset_right = 360
+offset_bottom = 69
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+glyph = "history"
+pixels = 30
+kind = "tab"
+caption = ""
+font_size = 21
+tooltip_text = "select.recent"
+
+[node name="Packs" type="BaseButton" parent="Header"]
+offset_left = 360
+offset_right = 489
+offset_bottom = 69
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+glyph = "stack"
+pixels = 27
+kind = "tab"
+caption = "select.packs"
+font_size = 21
+tooltip_text = "select.packs_hint"
+
+[node name="Open" type="BaseButton" parent="Header"]
+offset_left = 521
+offset_top = 0
+offset_right = 582
+offset_bottom = 69
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+glyph = "folder"
+pixels = 27
+kind = ""
+caption = ""
+font_size = 21
+tooltip_text = "select.sources"
+
+[node name="PackBack" type="BaseButton" parent="Header"]
+visible = false
+offset_left = 606
+offset_top = 9
+offset_right = 1140
+offset_bottom = 61
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+kind = "breadcrumb"
+tooltip_text = "select.back_packs"
+
+[node name="Name" type="Label" parent="Header/PackBack"]
+anchor_right = 1
+anchor_bottom = 1
+offset_left = 53
+offset_right = -50
+mouse_filter = 2
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 21
+
+[node name="Volume" type="BaseButton" parent="Header"]
+anchor_left = 1
+anchor_right = 1
+offset_left = -397
+offset_top = 4
+offset_right = -340
+offset_bottom = 67
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+glyph = "volume"
+pixels = 26
+kind = ""
+caption = ""
+font_size = 21
+tooltip_text = "select.volume"
+
+[node name="Fullscreen" type="BaseButton" parent="Header"]
+anchor_left = 1
+anchor_right = 1
+offset_left = -335
+offset_top = 4
+offset_right = -278
+offset_bottom = 67
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+glyph = "expand"
+pixels = 26
+kind = ""
+caption = ""
+font_size = 21
+tooltip_text = "select.fullscreen"
+
+[node name="Settings" type="BaseButton" parent="Header"]
+anchor_left = 1
+anchor_right = 1
+offset_left = -273
+offset_top = 4
+offset_right = -216
+offset_bottom = 67
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+glyph = "gear"
+pixels = 27
+kind = ""
+caption = ""
+font_size = 21
+tooltip_text = "select.options"
+
+[node name="Avatar" type="TextureRect" parent="Header"]
+anchor_left = 1
+anchor_right = 1
+offset_left = -156
+offset_top = 15
+offset_right = -115
+offset_bottom = 56
+texture = ExtResource("profile")
+expand_mode = 1
+mouse_filter = 2
+
+[node name="Time" type="Label" parent="Header"]
+anchor_left = 1
+anchor_right = 1
+offset_left = -101
+offset_top = 0
+offset_right = -24
+offset_bottom = 71
+mouse_filter = 2
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 22
+theme_type_variation = &"Heading"
+
+[node name="Search" type="Control" parent="."]
+anchor_left = 1
+anchor_right = 1
+offset_left = -776
+offset_top = 99
+offset_right = -39
+offset_bottom = 160
+mouse_filter = 1
+
+[node name="Query" type="LineEdit" parent="Search"]
+offset_left = 57
+offset_top = 0
+offset_right = 346
+offset_bottom = 62
+placeholder_text = "select.find"
+tooltip_text = "select.search"
+theme_override_styles/normal = SubResource("clear")
+theme_override_styles/focus = SubResource("clear")
+theme_override_font_sizes/font_size = 22
+clear_button_enabled = true
+caret_blink = true
+
+[node name="Matches" type="Label" parent="Search"]
+offset_left = 346
+offset_top = 0
+offset_right = 393
+offset_bottom = 62
+mouse_filter = 2
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 18
+theme_type_variation = &"Heading"
+
+[node name="Any" type="BaseButton" parent="Search"]
+offset_left = 403
+offset_top = 2
+offset_right = 485
+offset_bottom = 60
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+glyph = "all"
+pixels = 31
+kind = "segment"
+caption = ""
+font_size = 21
+tooltip_text = "select.all"
+
+[node name="Four" type="BaseButton" parent="Search"]
+offset_left = 485
+offset_top = 2
+offset_right = 567
+offset_bottom = 60
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+glyph = ""
+pixels = 0
+kind = "segment"
+caption = "4K"
+font_size = 21
+
+[node name="Seven" type="BaseButton" parent="Search"]
+offset_left = 567
+offset_top = 2
+offset_right = 649
+offset_bottom = 60
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+glyph = ""
+pixels = 0
+kind = "segment"
+caption = "7K"
+font_size = 21
+
+[node name="Sort" type="BaseButton" parent="Search"]
+offset_left = 675
+offset_top = 0
+offset_right = 737
+offset_bottom = 62
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+glyph = "sort"
+pixels = 30
+kind = ""
+caption = ""
+font_size = 21
+tooltip_text = "select.sort"
+
+[node name="Footer" type="Control" parent="."]
+anchor_top = 1
+anchor_right = 1
+anchor_bottom = 1
+offset_left = 0
+offset_top = -90
+offset_right = 0
+offset_bottom = 0
+
+[node name="Back" type="BaseButton" parent="Footer"]
+offset_left = 0
+offset_top = 0
+offset_right = 153
+offset_bottom = 90
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+glyph = ""
+pixels = 0
+kind = "back"
+caption = ""
+font_size = 21
+tooltip_text = "select.home"
+
+[node name="Mods" type="BaseButton" parent="Footer"]
+offset_left = 163
+offset_top = 10
+offset_right = 239
+offset_bottom = 80
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+glyph = "sliders"
+pixels = 31
+kind = ""
+caption = ""
+font_size = 21
+tooltip_text = "select.mods"
+
+[node name="Shuffle" type="BaseButton" parent="Footer"]
+offset_left = 240
+offset_top = 10
+offset_right = 314
+offset_bottom = 80
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+glyph = "shuffle"
+pixels = 30
+kind = ""
+caption = ""
+font_size = 21
+tooltip_text = "select.shuffle"
+
+[node name="Speed" type="BaseButton" parent="Footer"]
+offset_left = 324
+offset_top = 10
+offset_right = 473
+offset_bottom = 80
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+glyph = "speed"
+pixels = 32
+kind = ""
+caption = "1.00×"
+font_size = 22
+tooltip_text = "select.speed"
+
+[node name="Codes" type="Label" parent="Footer"]
+offset_left = 489
+offset_top = 8
+offset_right = 596
+offset_bottom = 82
+mouse_filter = 2
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+horizontal_alignment = 0
+theme_override_font_sizes/font_size = 21
+theme_type_variation = &"Heading"
+
+theme_override_colors/font_color = Color(1,0.55,0.71,1)
+
+[node name="Start" type="BaseButton" parent="Footer"]
+anchor_left = 1
+anchor_right = 1
+offset_left = -310
+offset_top = 0
+offset_right = 0
+offset_bottom = 90
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+glyph = ""
+pixels = 0
+kind = "start"
+caption = ""
+font_size = 21
+tooltip_text = "select.start"
+
+[node name="Player" type="Control" parent="Footer"]
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -334
+offset_top = 0
+offset_right = 334
+offset_bottom = 90
+script = ExtResource("player")
+
+[node name="Prev" type="BaseButton" parent="Footer/Player"]
+offset_left = 2
+offset_top = 12
+offset_right = 64
+offset_bottom = 78
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+glyph = "prev"
+pixels = 27
+kind = ""
+caption = ""
+font_size = 21
+tooltip_text = "select.prev"
+
+[node name="Listen" type="BaseButton" parent="Footer/Player"]
+offset_left = 73
+offset_top = 9
+offset_right = 145
+offset_bottom = 81
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+glyph = "play"
+pixels = 28
+kind = "player"
+caption = ""
+font_size = 21
+tooltip_text = "select.listen"
+
+[node name="Next" type="BaseButton" parent="Footer/Player"]
+offset_left = 154
+offset_top = 12
+offset_right = 216
+offset_bottom = 78
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+glyph = "skip"
+pixels = 27
+kind = ""
+caption = ""
+font_size = 21
+tooltip_text = "select.next"
+
+[node name="Seek" type="Control" parent="Footer/Player"]
+offset_left = 228
+offset_top = 21
+offset_right = 543
+offset_bottom = 69
+script = ExtResource("wave")
+mouse_default_cursor_shape = 2
+played_color = Color(1,0.51,0.67,1)
+remaining_color = Color(0.72,0.75,0.87,0.79)
+spacing = 3.6
+amplitude = 0.32
+
+[node name="Stamp" type="Label" parent="Footer/Player"]
+offset_left = 553
+offset_top = 0
+offset_right = 687
+offset_bottom = 90
+mouse_filter = 2
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 18
+
+[node name="Unavailable" type="Label" parent="Footer/Player"]
+offset_left = 221
+offset_top = 0
+offset_right = 563
+offset_bottom = 90
+mouse_filter = 2
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+horizontal_alignment = 0
+theme_override_font_sizes/font_size = 20
+visible = false
+text = "select.silent"
+
+[node name="Sample" type="Timer" parent="Footer/Player"]
+wait_time = 0.0333
+
+[node name="Cue" type="Label" parent="Footer/Player"]
+visible = false
+offset_top = -35
+offset_bottom = 6
+offset_right = 85
+mouse_filter = 2
+theme_type_variation = &"Heading"
+theme_override_styles/normal = SubResource("scrub")
+theme_override_font_sizes/font_size = 21
+theme_override_colors/font_color = Color(1,0.66,0.78,1)
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Clock" type="Timer" parent="."]
+wait_time = 5.0
+autostart = true

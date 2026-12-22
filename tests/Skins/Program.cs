@@ -45,23 +45,44 @@ static byte[] PercyBody()
 string root = Directory.CreateTempSubdirectory("neko-skins-").FullName;
 try
 {
-    var store = new SkinStore(Path.Combine(root, "library"), _ => new SkinPixels(1, 1, [new byte[4]]));
+    var decoded = new List<bool>();
+    var store = new SkinStore(Path.Combine(root, "library"), (_, singleTexture) =>
+    {
+        decoded.Add(singleTexture);
+        return new SkinPixels(1, 1, [new byte[4]]);
+    });
     var session = new SkinSession(store);
+    SkinView Import(string path, string? configuration = null) =>
+        session.Import(path, configuration, default).View ?? throw new Exception("expected a single skin");
     if (args.Length > 0)
     {
+        void Probe(SkinInfo item, string origin)
+        {
+            foreach (int keys in item.Keys)
+            {
+                var prepared = store.Prepare(item.Id, keys, default);
+                var lanes = prepared.Mode.Lanes;
+                Console.WriteLine($"{origin} | {item.Name} {keys}K: {lanes.Count(l => l.Tap != null)} taps, " +
+                    $"{lanes.Count(l => l.Body != null)} bodies, {prepared.Images.Count} images");
+            }
+            store.Remove(item.Id);
+        }
         foreach (string path in args)
         {
+            string name = Path.GetFileName(path);
             try
             {
-                var item = store.Install(path, default);
-                foreach (int keys in item.Keys)
+                var (single, options) = store.Install(path, null, default);
+                if (single != null) Probe(single, name);
+                foreach (var config in options)
                 {
-                    var prepared = store.Prepare(item.Id, keys, default);
-                    var lanes = prepared.Mode.Lanes;
-                    Console.WriteLine($"{item.Name} {keys}K: {lanes.Count(l => l.Tap != null)} taps, " +
-                        $"{lanes.Count(l => l.Body != null)} bodies, {prepared.Images.Count} images");
+                    try { Probe(store.Install(path, config.Id, default).Installed!, $"{name}/{config.Id}"); }
+                    catch (Exception ex)
+                    {
+                        Environment.ExitCode = 1;
+                        Console.WriteLine($"{name}/{config.Id}: {ex.Message}");
+                    }
                 }
-                store.Remove(item.Id);
             }
             catch (Exception ex)
             {
@@ -115,7 +136,7 @@ try
         File.WriteAllBytes(Path.Combine(directory, file), png);
     string osk = Path.Combine(root, "test.osk");
     ZipFile.CreateFromDirectory(directory, osk, CompressionLevel.Optimal, true);
-    var view = session.Import(osk, default);
+    var view = Import(osk);
     var lane = view.Skin.Mode.Lanes[0];
     var strips = view.Skin.Images[lane.Body!.Frames[0]].Strips;
     Check(strips.Length == 2 && strips[0].Length == 4096 * 4 && strips[0].All(b => b == 0)
@@ -127,7 +148,9 @@ try
     Check(view.Skin.Mode is { ColumnStart: 120, Bottom: not null, Covers.Length: 1,
         Hud: { ComboPosition: 245, Combo.Overlap: -3, Score.Overlap: 2, ScoreBar: not null },
         Menus: { Pause: not null, Results: not null } }, "stage masks and interface assets");
-    Check(session.PrepareMenu(default)?.Images.Count == 1, "load only the menu assets");
+    Check(decoded.Count(b => b) == 2 && decoded.Any(b => !b), "only round interface art needs a single texture");
+    decoded.Clear();
+    Check(session.PrepareMenu(default)?.Images.Count == 1 && decoded.SequenceEqual([true]), "load only the menu assets");
     Check(view.Skin.Mode is { BarHeight: 3, BarColor: 0x7f4020c8 }, "barline settings");
     var output = new SampleOutput();
     var sounds = await session.BindSoundsAsync(view.Skin.Mode, output, default);
@@ -148,6 +171,11 @@ try
     Check(session.PrepareRound(4, default).Layout == layout && session.PrepareRound(7, default).Layout == default,
         "independent covers by chart mode");
     Check(session.PrepareRound(4, default).Skin!.Mode.HitPosition == 464, "round picks chart mode");
+    session.SwitchMode(4, default);
+    session.SetDisplay(.7f, layout with { Variant = SkinLayout.HideStageCover });
+    Check(store.Restore().Layout.Variant == SkinLayout.HideStageCover &&
+        session.PrepareRound(7, default).Layout.Variant == 0, "disable only this mode's stage artwork");
+    session.SwitchMode(7, default);
     Check(session.RemoveCurrent(default).Selection.Four == Guid.Empty && File.Exists(osk), "remove owned copy only");
     var nested = Directory.CreateDirectory(Path.Combine(root, "nested")).FullName;
     Directory.CreateDirectory(Path.Combine(nested, "Notes4K"));
@@ -162,7 +190,7 @@ try
         """);
     foreach (string name in new[] { "mania-note1", "mania-note2", "mania-note1L" })
         File.WriteAllBytes(Path.Combine(nested, "Notes4K", name + ".png"), png);
-    var recovered = session.Import(nested, default);
+    var recovered = Import(nested);
     Check(recovered.Selection.Keys == 7 && recovered.Notice == SkinNotice.MissingNotes,
         "missing textures retain the declared layout and warn");
     Check(session.PrepareRound(7, default).Skin!.Mode.Lanes.All(l => l.Tap == null), "no cross-mode substitutions");
@@ -171,6 +199,110 @@ try
     Check(session.Select(installedId, default).Skin.Mode.Lanes.All(l => l.Tap != null), "nested mania textures");
     session.RemoveCurrent(default);
     Check(SkinGeometry.CutTail(5, 30, 10, .5f) == 25 && SkinGeometry.CutTail(5, 2, 10, 1) == 5, "visual cut");
+
+    string ui = Directory.CreateDirectory(Path.Combine(root, "interface")).FullName;
+    File.WriteAllText(Path.Combine(ui, "skin.ini"), "[General]\nName: Interface\nLayeredHitSounds: 0");
+    try { Import(ui); throw new Exception("empty metadata accepted as skin"); }
+    catch (InvalidDataException) { }
+    File.WriteAllBytes(Path.Combine(ui, "menu-button-background.png"), png);
+    File.WriteAllBytes(Path.Combine(ui, "pause-overlay.png"), png);
+    File.WriteAllBytes(Path.Combine(ui, "normal-hitnormal.wav"), [1, 2, 3]);
+    var common = Import(ui);
+    Check(common.Notice == SkinNotice.InterfaceOnly && common.Skin.Mode is
+        { Keys: 4, LayeredSounds: false, Menus.Pause: not null } && session.PrepareMenu(default)?.Images.Count == 1,
+        "standard osu! interface with built-in lanes");
+    session.SwitchMode(7, default);
+    Check(session.Select(common.Selection.Selected, default).Skin.Mode is { InterfaceOnly: true, Keys: 7 },
+        "interface skin available for both key counts");
+    using (var files = store.OpenSounds(common.Selection.Selected, default))
+        Check(files.Paths.Count == 1, "interface skin keeps hitsounds");
+    session.RemoveCurrent(default);
+
+    string collection = Path.Combine(root, "collection.zip");
+    using (var pack = ZipFile.Open(collection, ZipArchiveMode.Create, System.Text.Encoding.GetEncoding(936)))
+    {
+        void Add(string entry, byte[] contents)
+        {
+            using var stream = pack.CreateEntry(entry).Open();
+            stream.Write(contents);
+        }
+        Add("甲/skin.ini", "[Mania]\nKeys: 4\nColumnWidth: 46"u8.ToArray());
+        Add("甲/Orbs/Skin.ini", "[Mania]\nKeys: 7\nNoteImage0: tap\nNoteImage0L: 7k/old/body\nColumnWidth: 48"u8.ToArray());
+        Add("甲/Orbs/tap.png", png);
+        Add("甲/7k/body.png", png);
+        Add("甲/7k/keys/key1.png", png);
+        Add("甲/7k/keys/key1D.png", png);
+        Add("甲/normal-hitnormal.ogg", [1, 2, 3]);
+        Add("乙/skin.ini", "[Mania]\nKeys: 4\nColumnWidth: 50"u8.ToArray());
+        Add("乙/mania-note2.png", png);
+    }
+    var before = session.Open(default);
+    var request = session.Import(collection, null, default);
+    Check(request.View == null && request.Choices.Length == 3 && request.Choices.Contains(("甲/Orbs/Skin.ini", "甲/Orbs"))
+        && before.Selection == store.Restore() && before.Installed.Length == store.List().Length,
+        "GBK collection and alternate ini discovery must not install anything");
+    var chosen = Import(collection, "甲/Orbs/Skin.ini");
+    Check(chosen.Skin.Mode.Keys == 7 && chosen.Skin.Mode.Lanes[0] is { Tap: not null, Body: not null } &&
+        chosen.Skin.Mode.Lanes[1].Tap == null && chosen.Installed.Single().Name.Contains("Orbs"),
+        "preset uses the correct root without leaking sibling textures");
+    Check(chosen.Skin.Mode.Lanes.All(l => l.Key != null && l.Pressed != l.Key), "shared key pair in key-count folder");
+    using (var files = store.OpenSounds(chosen.Selection.Selected, default))
+        Check(files.Paths.Count == 1, "preset uses its parent skin hit sounds");
+    try { Import(collection, "甲/../乙/skin.ini"); throw new Exception("unlisted path accepted"); }
+    catch (InvalidDataException) { }
+    Check(chosen.Selection == store.Restore(), "a stale preset cannot change the current selection");
+    session.RemoveCurrent(default);
+    Check(Import(collection, "乙/skin.ini").Skin.Mode is { Keys: 4 } other && other.Lanes[1].Tap != null,
+        "select second skin from the same archive");
+    session.RemoveCurrent(default);
+
+    var catalog = new SkinStore(Path.Combine(root, "lazer"), (_, _) => new SkinPixels(1, 1, [new byte[4]]),
+        (_, key, token) =>
+        {
+            if (key == null) return (null, [("selected", "Name / with punctuation")]);
+            Check(key == "selected", "catalog resolves the ID independently of the display name");
+            string ini = Path.Combine(root, "preset.ini");
+            File.WriteAllText(ini, "[Mania]\nKeys: 4\nNoteImage0L: old/body\nColumnWidth: 40");
+            string image = Path.Combine(directory, "mania-note1.png");
+            return (new YokkoNeko.Import.Skins.SkinSource("Catalog", [
+                ("skin.ini", ini), ("Bar/skin.ini", ini), ("Bar/mania-note1.png", image),
+                ("Bar/mania-note2.png", image), ("Bar/noteL.png", image), ("Bar/noteT.png", image)
+            ], token), []);
+        });
+    var chooser = new SkinSession(catalog);
+    Check(chooser.Import("client.realm", null, default).Choices.Single().Id == "selected", "lazer chooser");
+    string client = Directory.CreateDirectory(Path.Combine(root, "client")).FullName;
+    Directory.CreateDirectory(Path.Combine(client, "files"));
+    File.WriteAllText(Path.Combine(client, "client_51.realm"), "");
+    Check(chooser.Import(client, null, default).Choices.Single().Id == "selected", "versioned lazer directory");
+    File.WriteAllText(Path.Combine(client, "client_52.realm"), "");
+    try { chooser.Import(client, null, default); throw new Exception("ambiguous database opened"); }
+    catch (InvalidDataException) { }
+    var presets = chooser.Import("client.realm", "selected", default);
+    Check(presets.Choices.SequenceEqual(new[] { ("selected/skin.ini", ""), ("selected/Bar/skin.ini", "Bar") })
+        && catalog.List().Length == 0, "choose an embedded preset without early installation");
+    var picked = chooser.Import("client.realm", "selected/Bar/skin.ini", default).View!;
+    Check(picked.Skin.Mode.Lanes.All(l => l is { Tap: not null, Body: not null } && l.Tail != l.Tap),
+        "common long note art from the selected replacement folder");
+    chooser.RemoveCurrent(default);
+
+    string variants = Directory.CreateDirectory(Path.Combine(root, "variants")).FullName;
+    File.WriteAllText(Path.Combine(variants, "skin.ini"), "[General]\nName: Old\n[Mania]\nKeys:7\nColumnWidth:37");
+    File.WriteAllText(Path.Combine(variants, "skin-1.ini"), "[Mania]\nKeys:4\nColumnStart:320\nColumnWidth:60");
+    File.WriteAllText(Path.Combine(variants, "skinbar.ini"), "[Mania]\nKeys:7\nColumnWidth:54");
+    File.WriteAllText(Path.Combine(variants, "4k.ini"), "ColumnWidth:66\nUpsideDown:1\nNoteImage0:Left\nKey0:S");
+    File.WriteAllText(Path.Combine(variants, "credits.ini"), "Name: Unrelated");
+    File.WriteAllBytes(Path.Combine(variants, "Left.png"), png);
+    var extra = session.Import(variants, null, default).Choices;
+    Check(extra.Length == 4 && extra[0] == ("skin.ini", "") && extra.Contains(("skinbar.ini", "skinbar.ini")),
+        "named alternatives follow the primary skin and ignore credits");
+    var four = Import(variants, "4k.ini");
+    Check(four.Installed.Single() is { Name: "Old · 4k.ini", Keys.Length: 1 }
+        && four.Skin.Mode is { Keys: 4, UpsideDown: true } && four.Skin.Mode.Lanes[0] is { Width: 66, Tap.Flip: true },
+        "key-count snippet inherits metadata and only supplies its own layout");
+    session.RemoveCurrent(default);
+    Check(Import(variants, "skin-1.ini").Skin.Mode.ColumnStart == 320, "numbered alternate");
+    session.RemoveCurrent(default);
 
     string dance = Directory.CreateDirectory(Path.Combine(root, "bundle", "NoteSkins", "dance", "Test")).FullName;
     string graphics = Directory.CreateDirectory(Path.Combine(root, "bundle", "Themes", "Test", "Graphics")).FullName;
@@ -190,7 +322,7 @@ try
         File.WriteAllBytes(Path.Combine(dance, name), png);
     string smzip = Path.Combine(root, "dance.smzip");
     ZipFile.CreateFromDirectory(Path.Combine(root, "bundle"), smzip, CompressionLevel.Fastest, true);
-    var field = session.Import(smzip, default).Skin.Mode;
+    var field = Import(smzip).Skin.Mode;
     Check(field.Top != null && field.Menus?.Results != null, "bundled Etterna static theme and cover");
     Check(field is { Keys:4, BodyStop:-.5f } && field.Lanes[0].Tap is { Rows:8, Rotation:90 } &&
         field.Lanes[3].Tap!.Rotation == -90 && field.Lanes.All(l => l.ActiveBody != null && l.Key != null),
@@ -200,11 +332,11 @@ try
     File.WriteAllText(Path.Combine(kb, "metrics.ini"), "[Global]");
     File.WriteAllBytes(Path.Combine(kb, "_Key Tap Note 4x8.png"), png);
     File.WriteAllBytes(Path.Combine(kb, "_Space Tap Note 1x8.png"), png);
-    field = session.Import(kb, default).Skin.Mode;
+    field = Import(kb).Skin.Mode;
     Check(field.Keys == 7 && field.Lanes[0].Tap!.Columns == 4 && field.Lanes[3].Tap!.Columns == 1, "kb7");
     string bad = Path.Combine(root, "bad.zip");
     using (var zip = ZipFile.Open(bad, ZipArchiveMode.Create)) zip.CreateEntry("../skin.ini");
-    try { session.Import(bad, default); throw new Exception("invalid archive accepted"); }
+    try { Import(bad); throw new Exception("invalid archive accepted"); }
     catch (InvalidDataException) { }
     Check(store.List().Length == 2 && session.Open(default).Selection.Keys == 7, "failed import isolation");
     var chart = ChartReader.ReadMania("""

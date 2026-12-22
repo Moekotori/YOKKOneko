@@ -4,8 +4,10 @@
 
 - 看板娘直接取自旧 YOKKO 的 `kbn.gif`。按原帧解码为 PNG，15 帧共用 8 张不同纹理，保留原始时序。角色未用生成模型绘制或修改。头像沿用旧版 `Ui/yokko-avatar-256.png`，两张歌曲封面沿用旧版 SongSelect 素材。源项目中这些素材的授权范围尚未单独核实。
 - [海边背景](../../game/assets/home/seaside.png) 使用内置 image_gen 工具独立生成，无人物。按钮、图标和 [YOKKO Neko 字标](../../game/assets/home/wordmark.svg) 使用项目内独立 SVG。
+- 设置页从同一张海边背景取标题区的天空。[磁带](../../game/pages/settings/tape.svg)、[卷轴](../../game/pages/settings/spool.svg)、[心跳线](../../game/pages/settings/tune.svg)和[分类选中条](../../game/pages/settings/ribbon.svg)均为本项目绘制的 SVG，动效见[设置抽屉](../maps/ui.md#设置抽屉)。
+- 看板娘互动使用独立绘制的[小鱼](../../game/assets/home/mascot/fish.svg)和[皇冠](../../game/assets/home/mascot/crown.svg)，运行时叠加在原始帧上。
 - 两段试听为本次制作的合成器短曲。Blue Signal 128 BPM，Waterfall 108 BPM。首页节拍仅驱动界面，不能用于判定。
-- [Nunito](https://github.com/google/fonts/tree/main/ofl/nunito) 950 和 [Noto Sans SC](https://github.com/google/fonts/tree/main/ofl/notosanssc) 850 分别用于拉丁文字与中文。中文字体是当前文案子集，新增文案时重新生成或接入完整字体。两份 OFL 许可随字体保留。
+- 菜单支持 [Audiowide](https://github.com/google/fonts/tree/main/ofl/audiowide)、[Noto Serif SC](https://github.com/google/fonts/tree/main/ofl/notoserifsc) 900 中文标题和 [Outfit](https://github.com/google/fonts/tree/main/ofl/outfit)。正文使用 Outfit 与 [Noto Sans SC](https://github.com/google/fonts/tree/main/ofl/notosanssc)。中文字体只包含部分字形，新增文案时检查覆盖范围。OFL 许可随字体保留。
 - 交互参考本机 osu!lazer 版本 `69de74737e` 的 `osu.Game/Screens/Menu/OsuLogo.cs`、`ButtonSystem.cs`。使用自己的字标、节拍反馈与听歌模式实现。
 
 ## 背景生成提示词

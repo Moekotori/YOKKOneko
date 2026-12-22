@@ -77,16 +77,16 @@ msgid "home.exiting"
 msgstr "Quitting · Release to cancel"
 
 msgid "home.library_hint"
-msgstr "Library · B"
+msgstr "Library · %s"
 
 msgid "home.settings_hint"
-msgstr "Settings · O"
+msgstr "Settings · %s"
 
 msgid "home.mute_hint"
-msgstr "Mute · M"
+msgstr "Mute · %s"
 
 msgid "home.unmute_hint"
-msgstr "Unmute · M"
+msgstr "Unmute · %s"
 
 msgid "home.fullscreen_hint"
 msgstr "Full screen · F11"
@@ -104,7 +104,7 @@ msgid "home.previous"
 msgstr "Previous track"
 
 msgid "home.play_pause"
-msgstr "Play / Pause · P"
+msgstr "Play / Pause · %s"
 
 msgid "home.next"
 msgstr "Next track"
@@ -166,6 +166,75 @@ msgstr "Let’s listen together!"
 msgid "mascot.breeze"
 msgstr "Love that sea breeze!"
 
+msgid "mascot.halo"
+msgstr "Drag my halo for fish!"
+
+msgid "mascot.music"
+msgstr "Tap again to play!"
+
+msgid "mascot.cheek"
+msgstr "One more boop?"
+
+msgid "mascot.box"
+msgstr "Pull down or tap fast!"
+
+msgid "mascot.again"
+msgstr "One more tap!"
+
+msgid "mascot.hint"
+msgstr "Try a head pat!"
+
+msgid "mascot.encore"
+msgstr "Triple hit! Again!"
+
+msgid "mascot.pet"
+msgstr "More head pats…"
+
+msgid "mascot.hold"
+msgstr "Stay a little longer…"
+
+msgid "mascot.watch"
+msgstr "Watch the pattern"
+
+msgid "mascot.copy"
+msgstr "Tap the earcups!"
+
+msgid "mascot.copy_keys"
+msgstr "Tap or press F / J"
+
+msgid "mascot.retry"
+msgstr "Watch once more!"
+
+msgid "mascot.perfect"
+msgstr "Perfect!"
+
+msgid "mascot.win"
+msgstr "Purrfect duo!"
+
+msgid "mascot.feed"
+msgstr "Feed me the fish!"
+
+msgid "mascot.bite"
+msgstr "Let go!"
+
+msgid "mascot.yum"
+msgstr "Yum! Any more?"
+
+msgid "mascot.miss"
+msgstr "It swam away…"
+
+msgid "mascot.pull"
+msgstr "Pull a little more…"
+
+msgid "mascot.release"
+msgstr "Let go to launch!"
+
+msgid "mascot.launch"
+msgstr "Boing!"
+
+msgid "mascot.orbit"
+msgstr "To the moon!"
+
 msgid "settings.all"
 msgstr "All"
 
@@ -190,6 +259,9 @@ msgstr "Search settings"
 msgid "settings.volume"
 msgstr "Music volume"
 
+msgid "settings.percent_hint"
+msgstr "Enter a whole number from %d to %d and press Enter"
+
 msgid "settings.mute"
 msgstr "Mute"
 
@@ -213,6 +285,9 @@ msgstr "Show mascot"
 
 msgid "settings.empty"
 msgstr "No settings found. Try another keyword."
+
+msgid "settings.show_all"
+msgstr "Show all settings"
 
 msgid "settings.music"
 msgstr "Menu music"
@@ -299,7 +374,7 @@ msgid "select.demos"
 msgstr "Built-in"
 
 msgid "select.file"
-msgstr "Open chart"
+msgstr "Open chart or pack"
 
 msgid "select.folder"
 msgstr "Open library"
@@ -311,7 +386,7 @@ msgid "select.start"
 msgstr "Play      ENTER"
 
 msgid "select.search"
-msgstr "Search song, artist, mapper or difficulty"
+msgstr "Search song, artist, mapper, difficulty or format"
 
 msgid "select.all"
 msgstr "All keys"
@@ -337,6 +412,9 @@ msgstr "%d BPM      Notes  %d"
 msgid "select.empty"
 msgstr "No matching charts"
 
+msgid "select.empty_pack"
+msgstr "No matching packs"
+
 msgid "select.no_supported"
 msgstr "No 4K or 7K charts with MP3, OGG or WAV audio found."
 
@@ -344,22 +422,22 @@ msgid "select.incomplete"
 msgstr "Some files could not be read"
 
 msgid "play.pause"
-msgstr "Pause    Esc"
+msgstr "Pause    %s"
 
 msgid "play.shortcuts"
-msgstr "F3 / F4   Speed    Shift   Fine    R   Retry"
+msgstr "%s / %s   Speed    Shift   Fine    %s   Retry"
 
 msgid "play.return"
 msgstr "Song select"
 
 msgid "play.retry"
-msgstr "Retry    R"
+msgstr "Retry    %s"
 
 msgid "play.resume"
 msgstr "Resume    Enter"
 
 msgid "play.again"
-msgstr "Play again    R"
+msgstr "Play again    %s"
 
 msgid "play.loading"
 msgstr "Getting ready…"
@@ -386,19 +464,19 @@ msgid "speed.input"
 msgstr "Enter a scroll speed and press Enter"
 
 msgid "speed.less"
-msgstr "Decrease speed  F3"
+msgstr "Decrease speed  %s"
 
 msgid "speed.drag"
 msgstr "Drag to adjust scroll speed"
 
 msgid "speed.more"
-msgstr "Increase speed  F4"
+msgstr "Increase speed  %s"
 
 msgid "speed.fine"
 msgstr "Fine"
 
 msgid "speed.step"
-msgstr "Fine step %s   ·   Shift + F3 / F4"
+msgstr "Fine step %s   ·   Shift + %s / %s"
 
 msgid "speed.value"
 msgstr "Speed  %s"
@@ -437,7 +515,16 @@ msgid "skins.fallback"
 msgstr "Texture missing. Using the built-in interface."
 
 msgid "skins.directory"
-msgstr "Import a skin folder"
+msgstr "Choose a skin folder or collection"
+
+msgid "skins.choose_config"
+msgstr "Choose a skin or preset"
+
+msgid "skins.main_config"
+msgstr "Default preset"
+
+msgid "skins.import_selected"
+msgstr "Import selected"
 
 msgid "skins.remove"
 msgstr "Remove skin"
@@ -469,6 +556,12 @@ msgstr "Selected skin unavailable. Restored the default skin."
 msgid "skins.missing_notes"
 msgstr "Using built-in notes for lanes with missing textures."
 
+msgid "skins.interface_only"
+msgstr "Interface skin. Using built-in lanes and notes."
+
+msgid "skins.missing_bodies"
+msgstr "Using built-in hold bodies where textures are missing."
+
 msgid "skins.confirm"
 msgstr "Remove “%s” from the game? The original files will be kept."
 
@@ -476,7 +569,7 @@ msgid "skins.default"
 msgstr "Built-in skin"
 
 msgid "skins.drop"
-msgstr "Drop one .osk, .zip, .smzip or skin folder here."
+msgstr "Drop an .osk, .zip, .smzip, lazer .realm or skin folder. Pick a skin or preset from a collection."
 
 msgid "skins.back"
 msgstr "Back to skins"
@@ -507,6 +600,9 @@ msgstr "Saved per key count. Covers hide only the lanes."
 
 msgid "skins.cover_default"
 msgstr "Cover texture   /   Skin default"
+
+msgid "skins.hide_stage_cover"
+msgstr "Cover texture   /   Hide stage cover"
 
 msgid "skins.cover"
 msgstr "Cover texture   /   %s"
@@ -709,11 +805,8 @@ msgstr "No Pause"
 msgid "mods.desc.NP"
 msgstr "Block manual pauses once the allowance runs out. Focus loss still pauses safely."
 
-msgid "mods.intro"
-msgstr "Choose your Mods"
-
 msgid "mods.hint"
-msgstr "Pick a Mod to get started. Conflicting Mods switch off automatically."
+msgstr "Choose a Mod to enable it. Conflicting Mods switch off automatically."
 
 msgid "mods.active"
 msgstr "Active"
@@ -850,3 +943,288 @@ msgstr "No Mods selected"
 
 msgid "mods.close"
 msgstr "Close    Esc"
+
+msgid "select.like"
+msgstr "Favorite   %s"
+
+msgid "select.score_sort"
+msgstr "Sort local scores"
+
+msgid "select.by_score"
+msgstr "Score"
+
+msgid "select.by_time"
+msgstr "Recent"
+
+msgid "select.scores"
+msgstr "Local scores"
+
+msgid "select.now"
+msgstr "Just now"
+
+msgid "select.unplayed"
+msgstr "No plays yet"
+
+msgid "select.art"
+msgstr "View artwork   %s"
+
+msgid "select.library"
+msgstr "All songs"
+
+msgid "select.favourites"
+msgstr "Favorites"
+
+msgid "select.recent"
+msgstr "Recently played"
+
+msgid "select.sources"
+msgstr "Open charts   %s"
+
+msgid "select.volume"
+msgstr "Volume   %s"
+
+msgid "select.fullscreen"
+msgstr "Toggle fullscreen   F11"
+
+msgid "select.options"
+msgstr "Display settings"
+
+msgid "select.find"
+msgstr "Search"
+
+msgid "select.sort"
+msgstr "Sort songs"
+
+msgid "select.mods"
+msgstr "Mods   %s"
+
+msgid "select.shuffle"
+msgstr "Random   %s    /    Undo   Shift + %s"
+
+msgid "select.speed"
+msgstr "Playback rate and scroll speed   %s / %s"
+
+msgid "select.listen"
+msgstr "Preview   %s"
+
+msgid "select.silent"
+msgstr "No preview"
+
+msgid "select.title"
+msgstr "Title"
+
+msgid "select.by_artist"
+msgstr "Artist"
+
+msgid "select.length"
+msgstr "Length"
+
+msgid "select.difficulty"
+msgstr "Difficulty"
+
+msgid "select.dim"
+msgstr "Background dim"
+
+msgid "select.motion"
+msgstr "Motion"
+
+msgid "select.view"
+msgstr "View artwork"
+
+msgid "select.reset"
+msgstr "Clear filters"
+
+msgid "select.demo_only"
+msgstr "Preview only   ·   Play from the game menu"
+
+msgid "select.demo_exit"
+msgstr "Exit preview"
+
+msgid "select.density"
+msgstr "Note density   ·   Click to seek"
+
+msgid "select.wave"
+msgstr "Waveform   ·   Click to seek"
+
+msgid "select.playback"
+msgstr "Playback rate"
+
+msgid "select.scroll"
+msgstr "Scroll speed   %s / %s"
+
+msgid "select.dynamic"
+msgstr "Dynamic speed active   ·   Open Mods with %s"
+
+msgid "select.rate_hint"
+msgstr "Changes the preview and gameplay rate"
+
+msgid "select.minutes"
+msgstr "%dm ago"
+
+msgid "select.hours"
+msgstr "%dh ago"
+
+msgid "select.days"
+msgstr "%dd ago"
+
+msgid "select.months"
+msgstr "%dmo ago"
+
+msgid "select.years"
+msgstr "%dy ago"
+
+msgid "keys.title"
+msgstr "Shortcuts"
+
+msgid "keys.row"
+msgstr "Keyboard layout and actions"
+
+msgid "keys.edit"
+msgstr "Edit bindings · Sync from osu!"
+
+msgid "keys.sync"
+msgstr "Sync from osu!"
+
+msgid "keys.browse"
+msgstr "Change file"
+
+msgid "keys.choose"
+msgstr "Choose client.realm or osu!.username.cfg"
+
+msgid "keys.guide"
+msgstr "Click a key, then press its replacement. Reusing a lane key swaps lanes. Esc cancels capture."
+
+msgid "keys.hint"
+msgstr "Hold Shift to undo random or fine-tune speed. Sync only reads osu! files. Apply to save."
+
+msgid "keys.single"
+msgstr "Press a single key without modifiers."
+
+msgid "keys.capture"
+msgstr "Press a new key or Esc to cancel."
+
+msgid "keys.conflict"
+msgstr "Reserved or duplicate key for %s. Choose another key."
+
+msgid "keys.loading"
+msgstr "Reading osu! bindings…"
+
+msgid "keys.failed"
+msgstr "No supported bindings found. Check the file or close osu! and try again."
+
+msgid "keys.imported"
+msgstr "Loaded %s. Apply to save."
+
+msgid "keys.save_error"
+msgstr "Could not save bindings. Try again."
+
+msgid "keys.reset"
+msgstr "Reset to defaults"
+
+msgid "keys.cancel"
+msgstr "Cancel"
+
+msgid "keys.apply"
+msgstr "Apply"
+
+msgid "keys.home"
+msgstr "Home"
+
+msgid "keys.selection"
+msgstr "Song select"
+
+msgid "keys.controls"
+msgstr "Playback & play"
+
+msgid "keys.select"
+msgstr "Song select"
+
+msgid "keys.editor"
+msgstr "Editor"
+
+msgid "keys.online"
+msgstr "Online"
+
+msgid "keys.library"
+msgstr "Library"
+
+msgid "keys.options"
+msgstr "Settings"
+
+msgid "keys.playback"
+msgstr "Play / pause"
+
+msgid "keys.mute"
+msgstr "Mute"
+
+msgid "keys.mods"
+msgstr "Mods"
+
+msgid "keys.random"
+msgstr "Random"
+
+msgid "keys.like"
+msgstr "Favorite"
+
+msgid "keys.art"
+msgstr "Artwork"
+
+msgid "keys.sources"
+msgstr "Open library"
+
+msgid "keys.pause"
+msgstr "Pause game"
+
+msgid "keys.retry"
+msgstr "Retry"
+
+msgid "keys.slower"
+msgstr "Speed down"
+
+msgid "keys.faster"
+msgstr "Speed up"
+
+msgid "select.packs"
+msgstr "Packs"
+
+msgid "select.packs_hint"
+msgstr "Browse packs   Tab"
+
+msgid "select.all_packs"
+msgstr "All packs"
+
+msgid "select.pack_folder"
+msgstr "Folder"
+
+msgid "select.pack_archive"
+msgstr "Archive"
+
+msgid "select.pack_collection"
+msgstr "osu! collection"
+
+msgid "select.pack_set"
+msgstr "lazer set"
+
+msgid "select.pack_filter"
+msgstr "Filter packs by source"
+
+msgid "select.pack_counts"
+msgstr "%d songs  ·  %d charts"
+
+msgid "select.pack_more"
+msgstr "%d more songs"
+
+msgid "select.pack_charts"
+msgstr "%d diffs"
+
+msgid "select.open_pack"
+msgstr "Open pack   Enter"
+
+msgid "select.back_packs"
+msgstr "Back to packs   Esc"
+
+msgid "select.find_pack"
+msgstr "Find packs or songs"
+
+msgid "select.double_play"
+msgstr "Double-click to play"

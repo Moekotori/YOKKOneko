@@ -2,15 +2,29 @@
 
 [ext_resource type="Script" path="res://pages/play/mods/mods.gd" id="page"]
 [ext_resource type="Script" path="res://bridge/ModBridge.cs" id="model"]
-[ext_resource type="Theme" path="res://pages/play/mods/mods.tres" id="theme"]
-[ext_resource type="Texture2D" path="res://pages/play/mods/neko.svg" id="cat"]
+[ext_resource type="Theme" path="res://pages/song_select/theme.tres" id="theme"]
+[ext_resource type="Script" path="res://pages/song_select/action.gd" id="action"]
 [ext_resource type="Shader" path="res://pages/play/mods/shade.gdshader" id="shade"]
 [ext_resource type="Script" path="res://pages/play/mods/options.gd" id="options"]
+[ext_resource type="PackedScene" path="res://pages/play/mods/rate.tscn" id="speed"]
+[ext_resource type="Texture2D" path="res://pages/song_select/facets.svg" id="facets"]
+[ext_resource type="Texture2D" path="res://pages/song_select/neko.svg" id="cat"]
 
 [sub_resource type="ShaderMaterial" id="blur"]
 shader = ExtResource("shade")
 
+[sub_resource type="Gradient" id="fade"]
+offsets = PackedFloat32Array(0, 0.28, 0.75, 1)
+colors = PackedColorArray(0.11,0.115,0.21,0.08, 0.11,0.115,0.21,0.37, 0.11,0.115,0.21,0.92, 0.11,0.115,0.21,1)
+
+[sub_resource type="GradientTexture2D" id="tint"]
+gradient = SubResource("fade")
+width = 1
+height = 256
+fill_to = Vector2(0, 1)
+
 [node name="Mods" type="Control"]
+z_index = 5
 anchor_right = 1.0
 anchor_bottom = 1.0
 theme = ExtResource("theme")
@@ -30,336 +44,348 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -740
-offset_top = -414
-offset_right = 740
-offset_bottom = 414
-pivot_offset = Vector2(740, 414)
-theme_type_variation = &"PopupFrame"
+offset_left = -792
+offset_top = -408
+offset_right = 792
+offset_bottom = 408
+pivot_offset = Vector2(792, 408)
+clip_children = 2
 
-[node name="Mark" type="TextureRect" parent="Body"]
-offset_left = 40
-offset_top = 29
-offset_right = 106
-offset_bottom = 95
+[node name="Stage" type="ColorRect" parent="Body"]
+offset_left = 0
+offset_top = 0
+offset_right = 1064
+offset_bottom = 726
+mouse_filter = 2
+color = Color(0.0902, 0.0941, 0.1843, 1.0)
+
+[node name="Backdrop" type="TextureRect" parent="Body"]
+offset_left = 0
+offset_top = 0
+offset_right = 1064
+offset_bottom = 726
 mouse_filter = 2
 expand_mode = 1
-stretch_mode = 5
-modulate = Color(0.4235, 0.949, 0.8627, 1.0)
+stretch_mode = 6
+texture_filter = 4
+modulate = Color(0.65,0.61,0.91,0.105)
+
+[node name="Top" type="ColorRect" parent="Body"]
+offset_left = 0
+offset_top = 0
+offset_right = 1064
+offset_bottom = 110
+mouse_filter = 2
+color = Color(0.0627, 0.0667, 0.149, 0.749)
 
 [node name="Title" type="Label" parent="Body"]
-offset_left = 120
-offset_top = 19
-offset_right = 340
-offset_bottom = 103
-mouse_filter = 2
-theme_type_variation = &"Strong"
-text = "MODS"
-vertical_alignment = 1
-horizontal_alignment = 0
-theme_override_font_sizes/font_size = 54
-theme_override_colors/font_color = Color(0.9373, 0.9608, 1.0, 1.0)
-
-[node name="Song" type="Label" parent="Body"]
-offset_left = 314
-offset_top = 36
-offset_right = 712
-offset_bottom = 88
-mouse_filter = 2
-text = ""
-vertical_alignment = 1
-horizontal_alignment = 0
-theme_override_font_sizes/font_size = 24
-theme_override_colors/font_color = Color(0.6235, 0.6941, 0.8039, 1.0)
-clip_text = true
-text_overrun_behavior = 3
-
-[node name="RateLabel" type="Label" parent="Body"]
-offset_left = 730
-offset_top = 31
-offset_right = 890
-offset_bottom = 91
-mouse_filter = 2
-text = "mods.start"
-vertical_alignment = 1
-horizontal_alignment = 2
-theme_override_font_sizes/font_size = 22
-theme_override_colors/font_color = Color(0.6392, 0.702, 0.8039, 1.0)
-
-[node name="Rate" type="Label" parent="Body"]
-offset_left = 905
-offset_top = 31
-offset_right = 1029
-offset_bottom = 91
-mouse_filter = 2
-theme_type_variation = &"Strong"
-text = "1.00×"
-vertical_alignment = 1
-horizontal_alignment = 0
-theme_override_font_sizes/font_size = 33
-theme_override_colors/font_color = Color(0.4275, 0.949, 0.8588, 1.0)
-
-[node name="Separator" type="ColorRect" parent="Body"]
-offset_left = 1036
-offset_top = 43
-offset_right = 1038
-offset_bottom = 79
-mouse_filter = 2
-color = Color(0.2039, 0.2471, 0.3412, 1.0)
-
-[node name="ScoreLabel" type="Label" parent="Body"]
-offset_left = 1050
-offset_top = 31
-offset_right = 1179
-offset_bottom = 91
-mouse_filter = 2
-text = "mods.score"
-vertical_alignment = 1
-horizontal_alignment = 2
-theme_override_font_sizes/font_size = 22
-theme_override_colors/font_color = Color(0.6392, 0.702, 0.8039, 1.0)
-
-[node name="Score" type="Label" parent="Body"]
-offset_left = 1195
-offset_top = 31
-offset_right = 1371
-offset_bottom = 91
-mouse_filter = 2
-theme_type_variation = &"Strong"
-text = "×1.00"
-vertical_alignment = 1
-horizontal_alignment = 0
-theme_override_font_sizes/font_size = 33
-theme_override_colors/font_color = Color(0.7569, 0.6941, 1.0, 1.0)
-
-[node name="Close" type="Button" parent="Body"]
-mouse_default_cursor_shape = 2
-offset_left = 1382
-offset_top = 33
-offset_right = 1438
-offset_bottom = 89
-expand_icon = true
-icon_alignment = 1
-theme_override_constants/icon_max_width = 36
-tooltip_text = "mods.close"
-
-[node name="Header" type="ColorRect" parent="Body"]
 offset_left = 44
-offset_top = 119
-offset_right = 1436
-offset_bottom = 121
+offset_top = 0
+offset_right = 240
+offset_bottom = 110
 mouse_filter = 2
-color = Color(0.1686, 0.2118, 0.3137, 1.0)
+theme_type_variation = &"Hero"
+theme_override_font_sizes/font_size = 56
+text = "MODS"
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="Cat" type="TextureRect" parent="Body"]
+offset_left = 208
+offset_top = 16
+offset_right = 245
+offset_bottom = 47
+mouse_filter = 2
+texture = ExtResource("cat")
+expand_mode = 1
+stretch_mode = 5
+rotation = 0.16
 
 [node name="Tabs" type="HBoxContainer" parent="Body"]
-offset_left = 44
-offset_top = 144
-offset_right = 916
-offset_bottom = 210
+offset_left = 266
+offset_top = 0
+offset_right = 1042
+offset_bottom = 110
+mouse_filter = 2
 theme_override_constants/separation = 0
 
-[node name="Rail" type="ColorRect" parent="Body"]
-offset_left = 44
-offset_top = 207
-offset_right = 916
-offset_bottom = 209
+[node name="TopLine" type="ColorRect" parent="Body"]
+offset_left = 0
+offset_top = 109
+offset_right = 1064
+offset_bottom = 110
 mouse_filter = 2
-color = Color(0.1922, 0.2353, 0.3333, 1.0)
-
-[node name="Indicator" type="ColorRect" parent="Body"]
-offset_left = 51
-offset_top = 205
-offset_right = 255
-offset_bottom = 209
-mouse_filter = 2
-color = Color(0.4235, 0.949, 0.8627, 1.0)
+color = Color(0.7765, 0.7765, 0.9922, 0.2314)
 
 [node name="Grid" type="GridContainer" parent="Body"]
 offset_left = 44
-offset_top = 235
-offset_right = 916
-offset_bottom = 679
-columns = 2
-theme_override_constants/h_separation = 16
-theme_override_constants/v_separation = 16
-
-[node name="Detail" type="Panel" parent="Body"]
-offset_left = 948
-offset_top = 148
-offset_right = 1436
-offset_bottom = 679
-
-[node name="Overview" type="Control" parent="Body/Detail"]
-anchor_right = 1.0
-anchor_bottom = 1.0
-
-[node name="Cat" type="TextureRect" parent="Body/Detail/Overview"]
-offset_left = 24
-offset_top = 40
-offset_right = 464
-offset_bottom = 282
+offset_top = 139
+offset_right = 1020
+offset_bottom = 616
 mouse_filter = 2
-expand_mode = 1
-stretch_mode = 5
-texture = ExtResource("cat")
+columns = 4
+theme_override_constants/h_separation = 24
+theme_override_constants/v_separation = 28
 
-[node name="Art" type="TextureRect" parent="Body/Detail/Overview"]
-visible = false
-offset_left = 170
-offset_top = 65
-offset_right = 318
-offset_bottom = 213
+[node name="GroupRule" type="ColorRect" parent="Body"]
+offset_left = 55
+offset_top = 643
+offset_right = 1009
+offset_bottom = 644
 mouse_filter = 2
-expand_mode = 1
-stretch_mode = 5
+color = Color(0.7765, 0.7765, 0.9922, 0.149)
 
-[node name="Code" type="Label" parent="Body/Detail/Overview"]
-offset_left = 114
-offset_top = 211
-offset_right = 374
-offset_bottom = 296
-theme_type_variation = &"Strong"
+[node name="Hint" type="Control" parent="Body"]
+offset_left = 55
+offset_top = 648
+offset_right = 1009
+offset_bottom = 722
+mouse_filter = 2
+
+[node name="Code" type="Label" parent="Body/Hint"]
+offset_left = 0
+offset_top = 0
+offset_right = 80
+offset_bottom = 74
+mouse_filter = 2
+theme_type_variation = &"Hero"
+theme_override_font_sizes/font_size = 27
+theme_override_colors/font_color = Color(1.0, 0.5373, 0.6941, 1.0)
+horizontal_alignment = 0
 vertical_alignment = 1
-horizontal_alignment = 1
-theme_override_font_sizes/font_size = 58
 
-[node name="Name" type="Label" parent="Body/Detail/Overview"]
-offset_left = 24
-offset_top = 292
-offset_right = 464
-offset_bottom = 348
-theme_type_variation = &"Strong"
-text = "mods.intro"
+[node name="Description" type="Label" parent="Body/Hint"]
+offset_left = 0
+offset_top = 0
+offset_right = 954
+offset_bottom = 74
+mouse_filter = 2
+theme_override_font_sizes/font_size = 21
+theme_override_colors/font_color = Color(0.8039, 0.8196, 0.9137, 1.0)
+horizontal_alignment = 0
 vertical_alignment = 1
-horizontal_alignment = 1
-theme_override_font_sizes/font_size = 32
-
-[node name="Description" type="Label" parent="Body/Detail/Overview"]
-offset_left = 46
-offset_top = 362
-offset_right = 442
-offset_bottom = 490
-text = "mods.hint"
-horizontal_alignment = 1
-theme_override_font_sizes/font_size = 23
-theme_override_colors/font_color = Color(0.6431, 0.7137, 0.8275, 1.0)
 autowrap_mode = 3
 
-[node name="Editor" type="Control" parent="Body/Detail"]
-visible = false
-anchor_right = 1.0
-anchor_bottom = 1.0
+[node name="Side" type="ColorRect" parent="Body"]
+offset_left = 1064
+offset_top = 0
+offset_right = 1584
+offset_bottom = 726
+mouse_filter = 2
+color = Color(0.1098, 0.1137, 0.2118, 1.0)
 
-[node name="Art" type="TextureRect" parent="Body/Detail/Editor"]
-offset_left = 382
-offset_top = 24
-offset_right = 456
-offset_bottom = 98
+[node name="Cover" type="TextureRect" parent="Body"]
+offset_left = 1064
+offset_top = 0
+offset_right = 1584
+offset_bottom = 254
 mouse_filter = 2
 expand_mode = 1
-stretch_mode = 5
+stretch_mode = 6
+texture_filter = 4
 
-[node name="Code" type="Label" parent="Body/Detail/Editor"]
-offset_left = 32
-offset_top = 15
-offset_right = 144
-offset_bottom = 100
-theme_type_variation = &"Strong"
-vertical_alignment = 1
-theme_override_font_sizes/font_size = 58
+[node name="Tint" type="TextureRect" parent="Body"]
+offset_left = 1064
+offset_top = 0
+offset_right = 1584
+offset_bottom = 254
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 0
+texture = SubResource("tint")
 
-[node name="Name" type="Label" parent="Body/Detail/Editor"]
-offset_left = 146
-offset_top = 31
-offset_right = 382
-offset_bottom = 87
-theme_type_variation = &"Strong"
+[node name="Vertical" type="ColorRect" parent="Body"]
+offset_left = 1064
+offset_top = 0
+offset_right = 1065
+offset_bottom = 726
+mouse_filter = 2
+color = Color(0.7529, 0.7804, 0.9843, 0.1451)
+
+[node name="Close" type="BaseButton" parent="Body"]
+offset_left = 1506
+offset_top = 14
+offset_right = 1570
+offset_bottom = 78
+script = ExtResource("action")
+kind = ""
+glyph = "x"
+caption = ""
+font_size = 22
+mouse_default_cursor_shape = 2
+tooltip_text = "mods.close"
+
+[node name="Song" type="Label" parent="Body"]
+offset_left = 1104
+offset_top = 110
+offset_right = 1547
+offset_bottom = 176
+mouse_filter = 1
+theme_type_variation = &"Hero"
+theme_override_font_sizes/font_size = 41
+horizontal_alignment = 0
 vertical_alignment = 1
+text_overrun_behavior = 3
+
+[node name="Stats" type="HBoxContainer" parent="Body"]
+offset_left = 1106
+offset_top = 179
+offset_right = 1544
+offset_bottom = 223
+mouse_filter = 2
+theme_override_constants/separation = 16
+
+[node name="ScoreCaption" type="Label" parent="Body/Stats"]
+mouse_filter = 2
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(0.87,0.87,0.97,1)
+text = "mods.score"
+vertical_alignment = 1
+
+[node name="Score" type="Label" parent="Body/Stats"]
+mouse_filter = 2
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 25
+theme_override_colors/font_color = Color(1.0, 0.5373, 0.6941, 1.0)
+vertical_alignment = 1
+
+[node name="RateCaption" type="Label" parent="Body/Stats"]
+mouse_filter = 2
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(0.87,0.87,0.97,1)
+text = "mods.start"
+vertical_alignment = 1
+
+[node name="Rate" type="Label" parent="Body/Stats"]
+mouse_filter = 2
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 25
+theme_override_colors/font_color = Color(1.0, 1.0, 1.0, 1.0)
+vertical_alignment = 1
+
+[node name="StatLine" type="ColorRect" parent="Body"]
+offset_left = 1106
+offset_top = 244
+offset_right = 1540
+offset_bottom = 245
+mouse_filter = 2
+color = Color(0.7765, 0.7765, 0.9922, 0.1608)
+
+[node name="Rate" parent="Body" instance=ExtResource("speed")]
+offset_left = 1106
+offset_top = 281
+offset_right = 1540
+offset_bottom = 696
+
+[node name="Detail" type="Control" parent="Body"]
+offset_left = 1106
+offset_top = 274
+offset_right = 1540
+offset_bottom = 704
+mouse_filter = 2
+visible = false
+
+[node name="Code" type="Label" parent="Body/Detail"]
+offset_left = 0
+offset_top = 0
+offset_right = 84
+offset_bottom = 52
+mouse_filter = 2
+theme_type_variation = &"Hero"
+theme_override_font_sizes/font_size = 36
+theme_override_colors/font_color = Color(1.0, 0.5373, 0.6941, 1.0)
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="Name" type="Label" parent="Body/Detail"]
+offset_left = 86
+offset_top = 0
+offset_right = 434
+offset_bottom = 52
+mouse_filter = 2
+theme_type_variation = &"Heading"
 theme_override_font_sizes/font_size = 28
-
-[node name="Description" type="Label" parent="Body/Detail/Editor"]
-offset_left = 32
-offset_top = 97
-offset_right = 456
-offset_bottom = 210
-theme_override_font_sizes/font_size = 23
-theme_override_colors/font_color = Color(0.6431, 0.7137, 0.8275, 1.0)
-autowrap_mode = 3
-
-[node name="Line" type="ColorRect" parent="Body/Detail/Editor"]
-offset_left = 32
-offset_top = 213
-offset_right = 456
-offset_bottom = 215
-mouse_filter = 2
-color = Color(0.1608, 0.2118, 0.3137, 1.0)
+horizontal_alignment = 0
+vertical_alignment = 1
 
 [node name="Options" type="VBoxContainer" parent="Body/Detail"]
-offset_left = 32
-offset_top = 226
-offset_right = 456
-offset_bottom = 511
+offset_left = 0
+offset_top = 78
+offset_right = 434
+offset_bottom = 428
+mouse_filter = 2
+theme_override_constants/separation = 14
 script = ExtResource("options")
-theme_override_constants/separation = 8
 
 [node name="Footer" type="ColorRect" parent="Body"]
-offset_left = 44
-offset_top = 712
-offset_right = 1436
-offset_bottom = 714
+offset_left = 0
+offset_top = 726
+offset_right = 1584
+offset_bottom = 816
 mouse_filter = 2
-color = Color(0.1882, 0.2314, 0.3294, 1.0)
+color = Color(0.0549, 0.0627, 0.1451, 1.0)
 
-[node name="Active" type="Label" parent="Body"]
-offset_left = 46
-offset_top = 743
-offset_right = 168
-offset_bottom = 801
+[node name="Facets" type="TextureRect" parent="Body/Footer"]
+offset_left = 1053
+offset_top = 0
+offset_right = 1584
+offset_bottom = 90
 mouse_filter = 2
-text = "mods.active"
-vertical_alignment = 1
-horizontal_alignment = 0
-theme_override_font_sizes/font_size = 24
-theme_override_colors/font_color = Color(0.6431, 0.7137, 0.8275, 1.0)
+texture = ExtResource("facets")
+expand_mode = 1
+stretch_mode = 0
+modulate = Color(1,1,1,0.038)
 
-[node name="Tags" type="HFlowContainer" parent="Body"]
-offset_left = 176
-offset_top = 725
-offset_right = 1001
-offset_bottom = 821
-alignment = 0
-theme_override_constants/h_separation = 8
-theme_override_constants/v_separation = 6
-
-[node name="Empty" type="Label" parent="Body"]
-offset_left = 176
-offset_top = 743
-offset_right = 594
-offset_bottom = 801
+[node name="Line" type="ColorRect" parent="Body/Footer"]
+offset_left = 0
+offset_top = 0
+offset_right = 1584
+offset_bottom = 1
 mouse_filter = 2
+color = Color(0.7843, 0.7922, 1.0, 0.2039)
+
+[node name="Active" type="Label" parent="Body/Footer"]
+offset_left = 54
+offset_top = 0
+offset_right = 204
+offset_bottom = 90
+mouse_filter = 2
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(0.6863, 0.7059, 0.8118, 1.0)
 text = "mods.none"
-vertical_alignment = 1
 horizontal_alignment = 0
-theme_override_font_sizes/font_size = 24
-theme_override_colors/font_color = Color(0.4902, 0.5608, 0.6667, 1.0)
+vertical_alignment = 1
 
-[node name="Reset" type="Button" parent="Body"]
-mouse_default_cursor_shape = 2
-offset_left = 1030
-offset_top = 738
-offset_right = 1190
-offset_bottom = 806
-text = "mods.reset"
-theme_override_font_sizes/font_size = 24
+[node name="Tags" type="HFlowContainer" parent="Body/Footer"]
+offset_left = 185
+offset_top = 25
+offset_right = 1135
+offset_bottom = 65
+mouse_filter = 2
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 4
 
-[node name="Done" type="Button" parent="Body"]
+[node name="Reset" type="BaseButton" parent="Body"]
+offset_left = 1165
+offset_top = 739
+offset_right = 1309
+offset_bottom = 803
+script = ExtResource("action")
+kind = ""
+glyph = ""
+caption = "mods.reset"
+font_size = 22
 mouse_default_cursor_shape = 2
-offset_left = 1210
-offset_top = 735
-offset_right = 1436
-offset_bottom = 809
-theme_type_variation = &"Confirm"
-text = "mods.done"
-theme_override_font_sizes/font_size = 27
-expand_icon = true
-theme_override_constants/icon_max_width = 31
+
+[node name="Done" type="BaseButton" parent="Body"]
+offset_left = 1314
+offset_top = 726
+offset_right = 1584
+offset_bottom = 816
+script = ExtResource("action")
+kind = "start"
+glyph = "check"
+caption = "mods.done"
+font_size = 30
+mouse_default_cursor_shape = 2

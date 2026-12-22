@@ -19,6 +19,9 @@ public partial class PlayBridge : Node
     private Task? pending;
     private string destination = "";
     private PlayFiles? files;
+    private SongCatalog catalog = null!;
+    private int chartIndex;
+    private bool firstStart;
     private PlaySession? session;
     private AudioSession audio = null!;
     internal PlaySession? Live { get; private set; }
@@ -39,6 +42,9 @@ public partial class PlayBridge : Node
     public void StartChart(AudioBridge output, SongCatalog catalog, int index, int mode, string device, int hz, int frames)
     {
         audio = output.Session;
+        this.catalog = catalog;
+        chartIndex = index;
+        firstStart = true;
         var chart = catalog.Selected(index);
         var mods = ModSelector?.Active;
         Submit("prepared", async token =>
@@ -46,8 +52,7 @@ public partial class PlayBridge : Node
             files = PlayFiles.Open(chart, token);
             session = new(files.Chart, audio, new(files.AudioPath, (AudioBackendKind)mode, device, hz, frames), mods);
             prepared = skins?.PrepareRound(session.Chart.Keys, token) ?? default;
-            if (skins != null && prepared.Skin != null)
-                await session.PrepareSoundsAsync(skins, prepared.Skin.Mode, token).ConfigureAwait(false);
+            await session.PrepareSoundsAsync(skins, prepared.Skin?.Mode, token, files.SamplePaths).ConfigureAwait(false);
         });
     }
 
@@ -134,7 +139,19 @@ public partial class PlayBridge : Node
             Restart(false);
             return;
         }
-        if (destination == "playing") Live = session;
+        if (destination == "playing")
+        {
+            Live = session;
+            if (firstStart) catalog.Started(chartIndex);
+            firstStart = false;
+        }
+        if (destination == "results" && session is { Mods.IsAutomation: false, Judge.Failed: false })
+        {
+            var result = session.Judge.Result;
+            var key = YokkoNeko.Library.Selection.SongHistory.Identity(catalog.Selected(chartIndex));
+            catalog.History.Record(new(key, session.Judge.Score, result.Accuracy, result.MaxCombo,
+                DateTimeOffset.UtcNow.ToUnixTimeSeconds(), string.Join(" ", session.Mods.Acronyms)));
+        }
         SetProcess(Live != null);
         EmitSignal(SignalName.StateChanged, destination, error);
     }

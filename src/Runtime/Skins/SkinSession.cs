@@ -7,10 +7,13 @@ public sealed record SkinInfo(Guid Id, string Name, string Author, string Format
 public readonly record struct SkinLayout(int Top = 0, int Bottom = 0, bool Center = false,
     bool Plain = false, int Variant = 0, bool MuteHits = false)
 {
+    // Zero keeps the skin's stage. Positive values select the existing one-based key sets.
+    public const int HideStageCover = -1;
+
     public SkinLayout Limited()
     {
         int top = Math.Clamp(Top, 0, 90);
-        return this with { Top = top, Bottom = Math.Clamp(Bottom, 0, 90 - top), Variant = Math.Max(0, Variant) };
+        return this with { Top = top, Bottom = Math.Clamp(Bottom, 0, 90 - top), Variant = Variant < HideStageCover ? 0 : Variant };
     }
 }
 
@@ -30,7 +33,7 @@ public sealed record SkinSelection(Guid Four = default, Guid Seven = default, in
 }
 public sealed record SkinPixels(int Width, int Height, byte[][] Strips);
 public sealed record PreparedSkin(SkinMode Mode, Dictionary<int, SkinPixels> Images);
-public enum SkinNotice { None, RestoredDefault, MissingNotes }
+public enum SkinNotice { None, RestoredDefault, MissingNotes, InterfaceOnly, MissingBodies }
 public sealed record SkinView(SkinSelection Selection, SkinInfo[] Installed, PreparedSkin Skin, SkinNotice Notice);
 
 public interface ISkinStore
@@ -38,7 +41,7 @@ public interface ISkinStore
     SkinSelection Restore();
     void Save(SkinSelection selection);
     SkinInfo[] List();
-    SkinInfo Install(string path, CancellationToken token);
+    (SkinInfo? Installed, (string Id, string Label)[] Choices) Install(string path, string? configuration, CancellationToken token);
     PreparedSkin Prepare(Guid id, int keys, CancellationToken token);
     PreparedSkin? PrepareMenu(CancellationToken token);
     ISkinSounds OpenSounds(Guid id, CancellationToken token);
@@ -54,7 +57,7 @@ public sealed class SkinSession(ISkinStore store)
     public PreparedSkin? PrepareMenu(CancellationToken token) => store.PrepareMenu(token);
 
     public async Task<SkinSoundBank?> BindSoundsAsync(SkinMode mode, IPreparedAudioSamplePlayback output,
-        CancellationToken token)
+        CancellationToken token, string[]? chartPaths = null)
     {
         var choice = Current with { Keys = mode.Keys };
         if (choice.Selected == Guid.Empty || choice.Layout.MuteHits) return null;
@@ -63,7 +66,7 @@ public sealed class SkinSession(ISkinStore store)
             using var files = store.OpenSounds(choice.Selected, token);
             if (files.Paths.Count == 0) return null;
             var bank = new SkinSoundBank(output, mode.LayeredSounds);
-            await bank.BindAsync(files, token).ConfigureAwait(false);
+            await bank.BindAsync(files, token, chartPaths).ConfigureAwait(false);
             return bank;
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
@@ -90,11 +93,12 @@ public sealed class SkinSession(ISkinStore store)
             token, recover: true);
     public SkinView Select(Guid id, CancellationToken token) => Load(Current.Choose(id), token);
 
-    public SkinView Import(string path, CancellationToken token)
+    public (SkinView? View, (string Id, string Label)[] Choices) Import(string path, string? configuration, CancellationToken token)
     {
-        var info = store.Install(path, token);
+        var (info, choices) = store.Install(path, configuration, token);
+        if (info == null) return (null, choices);
         var next = Current with { Keys = info.Keys.Contains(Current.Keys) ? Current.Keys : info.Keys[0] };
-        try { return Load(next.Choose(info.Id), token); }
+        try { return (Load(next.Choose(info.Id), token), []); }
         catch { store.Remove(info.Id); throw; }
     }
 
@@ -140,8 +144,12 @@ public sealed class SkinSession(ISkinStore store)
             }
         }
         skin ??= new(SkinMode.Default(next.Keys), new());
-        if (skin.Mode.Lanes.Any(l => l.Tap == null) && next.Selected != Guid.Empty)
+        if (skin.Mode.InterfaceOnly)
+            notice = SkinNotice.InterfaceOnly;
+        else if (skin.Mode.Lanes.Any(l => l.Tap == null) && next.Selected != Guid.Empty)
             notice = SkinNotice.MissingNotes;
+        else if (skin.Mode.Lanes.Any(l => l.Body == null && l.ActiveBody == null) && next.Selected != Guid.Empty)
+            notice = SkinNotice.MissingBodies;
         token.ThrowIfCancellationRequested();
         Save(next);
         return new(next, installed, skin, notice);

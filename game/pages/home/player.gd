@@ -52,7 +52,7 @@ func select(i: int, start := true) -> void:
 	$Art/Cover.texture = TRACKS[index].cover
 	$Seek.peaks = ENVELOPES.SAMPLES[index]
 	$Seek.progress = 0
-	$Seek.tooltip_text = "0:00 / " + _timestamp(audio.stream.get_length())
+	$Seek.tooltip_text = $Seek.time_text(0, audio.stream.get_length())
 	if start:
 		audio.play()
 	_sync()
@@ -80,14 +80,11 @@ func seek(fraction: float) -> void:
 	_sync()
 	_progress()
 
-func _timestamp(seconds: float) -> String:
-	return "%d:%02d" % [floori(seconds / 60), int(seconds) % 60]
-
 func _progress() -> void:
 	var seconds: float = audio.get_playback_position()
 	var length: float = audio.stream.get_length()
 	if int(seconds) != int($Seek.progress * length):
-		$Seek.tooltip_text = _timestamp(seconds) + " / " + _timestamp(length)
+		$Seek.tooltip_text = $Seek.time_text(seconds, length)
 	$Seek.progress = seconds / length
 	progress_changed.emit($Seek.progress)
 

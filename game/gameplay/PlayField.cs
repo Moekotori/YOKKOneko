@@ -55,8 +55,12 @@ public partial class PlayField : SkinField
         }
     }
 
-    private static readonly Key[] Four = [Key.D, Key.F, Key.J, Key.K];
-    private static readonly Key[] Seven = [Key.S, Key.D, Key.F, Key.Space, Key.J, Key.K, Key.L];
+    private Key[] four = [], seven = [];
+    public void BindKeys(int[] fourKeys, int[] sevenKeys)
+    {
+        four = Array.ConvertAll(fourKeys, key => (Key)key);
+        seven = Array.ConvertAll(sevenKeys, key => (Key)key);
+    }
     private static readonly string[] Names = ["PERFECT", "GREAT", "GOOD", "MISS"];
     private static readonly Color[] Grades = [new("87fff1"), new("80ccff"), new("ffcb64"), new("ff7699")];
     private static readonly Color Mint = new("60f3e0"), Pink = new("ff86ad"), Sky = new("96cbff");
@@ -64,7 +68,7 @@ public partial class PlayField : SkinField
     private readonly bool[] keyboard = new bool[7];
     private readonly double[] flashes = new double[7];
     private PlayBridge bridge = null!;
-    private Key[] keys = Four;
+    private Key[] keys = [];
     private Font font = null!;
     private string[] captions = [];
     private int previousCount, lastRate;
@@ -98,8 +102,9 @@ public partial class PlayField : SkinField
         foreach (var child in GetChildren())
             if (child is Control control && control.Name != "Pause")
                 control.Visible = !play.Mods.IsCinema;
-        keys = source.Live!.Chart.Keys == 4 ? Four : Seven;
-        captions = Array.ConvertAll(keys, k => k == Key.Space ? "SPACE" : k.ToString());
+        keys = play.Chart.Keys == 4 ? four : seven;
+        captions = Array.ConvertAll(keys, k => (int)k is >= 33 and <= 126
+            ? ((char)k).ToString() : OS.GetKeycodeString(k).ToUpperInvariant());
         Array.Fill(fingers, -1);
         Array.Clear(held);
         Array.Clear(keyboard);
@@ -202,38 +207,28 @@ public partial class PlayField : SkinField
         // Scale distance from the judgement line, never the audio or input timeline.
         float travel = custom ? Travel : line;
         float speed = scroll.PixelsPerMs(Size.Y) / (float)play.Rate;
-        double position = play.ScrollPosition(now);
-        float Distance(double time) => (float)(play.ScrollPosition(time) - position) * speed;
+        var view = play.Scroll;
+        float padding = custom ? 128 : 20;
+        view.BeginFrame(now, speed, travel - Size.Y - padding, travel + padding);
         var mask = ManiaVisibilityPolicyResolver.Resolve(play.Mods, play.Judge.Result.Combo);
         if (custom)
         {
             BeginField(Math.Max(0, now) / 1000);
             if (Mode.BarHeight > 0 && (Mode.BarColor & 255) != 0)
-            {
-                double bar = now - .001;
-                for (int n = 0; n < 128; n++)
-                {
-                    bar = play.Chart.Timing.NextBar(bar);
-                    if (bar > play.Chart.EndMs) break;
-                    float distance = Distance(bar);
-                    if (distance > travel + Mode.BarHeight) break;
-                    BarLine(distance);
-                }
-            }
+                foreach (float distance in view.VisibleBars()) BarLine(distance);
             for (int i = 0; i < keys.Length; i++)
             {
                 bool down = play.IsDown(i);
                 LaneLight(i, down);
                 if (KeysBehind) Receptor(i, down);
-                var notes = play.Judge.Remaining(i);
-                for (int n = 0; n < notes.Length; n++)
+                var notes = play.Chart.Lane(i);
+                int first = notes.Length - play.Judge.Remaining(i).Length;
+                bool held = play.Judge.Holding(i);
+                foreach (int n in view.VisibleNotes(i, first, held))
                 {
-                    var note = notes[n];
-                    bool active = n == 0 && play.Judge.Holding(i);
-                    float distance = active ? 0 : Distance(note.StartMs);
-                    if (distance > travel + 128) break;
-                    DrawNote(i, distance, note.BeatColor,
-                        note.IsHold ? Distance(note.EndMs) : null, active);
+                    ref readonly var note = ref notes[n];
+                    bool active = n == first && held;
+                    DrawNote(i, view.Project(note, active), note.BeatColor, note.IsHold, active, note.Kind);
                 }
                 if (!KeysBehind) Receptor(i, down);
             }
@@ -262,32 +257,51 @@ public partial class PlayField : SkinField
         DrawRect(new(x0 - 9, 0, keys.Length * w + 18, Size.Y), new Color("081631df"));
         for (int i = 0; i < keys.Length; i++)
         {
+            int mirror = Math.Min(i, keys.Length - 1 - i);
+            DrawRect(new(x0 + i * w + 1, 0, w - 2, Size.Y), new Color(mirror % 2 == 0 ? "122344" : "192e50"));
+        }
+        if (play.Chart.Timing.HasExplicitBars)
+            foreach (float distance in view.VisibleBars())
+                DrawRect(new(x0, line - distance - 1, keys.Length * w, 2), new Color(0xb9d9ff42u));
+        for (int i = 0; i < keys.Length; i++)
+        {
             float x = x0 + i * w;
             int mirror = Math.Min(i, keys.Length - 1 - i);
             Color accent = mirror == 3 ? Pink : mirror == 1 ? Mint : Sky;
             bool down = play.IsDown(i);
-            DrawRect(new(x + 1, 0, w - 2, Size.Y), new Color(mirror % 2 == 0 ? "122344" : "192e50"));
             if (down) DrawRect(new(x, 0, w, line), new Color(accent, 0.15f));
             DrawRect(new(x + 4, line + 14, w - 8, 88), new Color(accent, down ? 1f : 0.19f));
             DrawRect(new(x + 4, line + 99, w - 8, 4), accent);
-            DrawString(font, new(x, line + 71), captions[i], HorizontalAlignment.Center, w,
-                keys[i] == Key.Space ? 23 : 35, down ? new Color("122344") : Colors.White);
             DrawRect(new(x, line - 3, w, 6), Colors.White);
-            var remaining = play.Judge.Remaining(i);
-            for (int n = 0; n < remaining.Length; n++)
+            var notes = play.Chart.Lane(i);
+            int first = notes.Length - play.Judge.Remaining(i).Length;
+            bool held = play.Judge.Holding(i);
+            foreach (int n in view.VisibleNotes(i, first, held))
             {
-                Note note = remaining[n];
-                bool holding = n == 0 && play.Judge.Holding(i);
-                float head = holding ? line : line - Distance(note.StartMs);
-                if (head < -20) break;
+                ref readonly var note = ref notes[n];
+                bool holding = n == first && held;
+                var path = view.Project(note, holding);
+                float head = line - path.Head;
                 if (note.IsHold)
                 {
-                    float end = Math.Max(-20, SkinGeometry.CutTail(head, line - Distance(note.EndMs), w, Cut));
-                    DrawRect(new(x + 12, end, w - 24, head - end), new Color(accent, holding ? 0.9f : 0.51f));
-                    DrawRect(new(x + 7, end - 6, w - 14, 12), accent);
+                    var span = SkinGeometry.Hold(path, w, Cut);
+                    float top = Math.Max(0, line - span.Max), bottom = Math.Min(Size.Y, line - span.Min);
+                    if (bottom > top)
+                    {
+                        // A reversing hold crosses its own lit key, which uses the lane colour.
+                        var body = holding && span.Min < 0 ? accent.Lightened(.50f) : accent;
+                        DrawRect(new(x + 12, top, w - 24, bottom - top), new Color(body, holding ? 0.9f : 0.51f));
+                    }
+                    float end = line - span.Tail;
+                    if (end >= -6 && end <= Size.Y + 6) DrawRect(new(x + 7, end - 6, w - 14, 12), accent);
                 }
-                DrawRect(new(x + 5, head - 14, w - 10, 28), holding ? Colors.White : accent);
-                DrawRect(new(x + 5, head - 14, w - 10, 6), new Color(Colors.White, 0.78f));
+                if (head < -14 || head > Size.Y + 14) continue;
+                if (note.Kind != NoteKind.Mine)
+                {
+                    DrawRect(new(x + 5, head - 14, w - 10, 28), holding ? Colors.White : accent);
+                    DrawRect(new(x + 5, head - 14, w - 10, 6), new Color(Colors.White, 0.78f));
+                }
+                if (note.Kind != NoteKind.Normal) DrawMarker(note.Kind, x + w / 2, head, w);
             }
             float flash = 1 - (float)(now - flashes[i]) / 155;
             if (flash > 0)
@@ -295,6 +309,14 @@ public partial class PlayField : SkinField
                 DrawRect(new(x, line - 65, w, 76), new Color(accent, flash * 0.45f));
                 DrawRect(new(x, line - 9, w, 18), new Color(Colors.White, flash));
             }
+            // Reverse notes travel across the key caps. Keep the binding readable
+            // without hiding the incoming note behind an opaque receptor.
+            int size = captions[i].Length <= 3 ? 35 : captions[i].Length <= 5 ? 23 : 16;
+            if (!down && play.Chart.Timing.NeedsVisibilityIndex)
+                DrawStringOutline(font, new(x, line + 71), captions[i], HorizontalAlignment.Center, w,
+                    size, 3, new Color("122344"));
+            DrawString(font, new(x, line + 71), captions[i], HorizontalAlignment.Center, w,
+                size, down ? new Color("122344") : Colors.White);
         }
         DrawMask(mask, x0, keys.Length * w, line, false);
         DrawCovers(x0, keys.Length * w);

@@ -60,16 +60,15 @@ internal sealed class FolderSource(ChartIndexer index, ScanBuilder scan, Cancell
     }
 
     private static bool IsChart(ReadOnlySpan<char> extension) =>
-        extension.Equals(".osu", StringComparison.OrdinalIgnoreCase) ||
-        extension.Equals(".osz", StringComparison.OrdinalIgnoreCase) || ChartReader.IsBms(extension);
+        ChartReader.IsPlayableFormat(extension) || ChartArchive.IsPackage(extension) || ChartReader.IsBms(extension);
 
     public bool Visit(FileInfo file, LocalAssets assets)
     {
         string ext = file.Extension;
-        if (ext.Equals(".osz", StringComparison.OrdinalIgnoreCase))
-            OszSource.Read(file, index, scan, token);
-        else if (ChartReader.IsBms(ext) || ext.Equals(".osu", StringComparison.OrdinalIgnoreCase))
-            index.ReadChart(ChartSource.Local, new(file.FullName), file, ext, null, assets.Resolve);
+        if (ChartArchive.IsPackage(ext))
+            ChartArchive.Read(file, index, scan, token);
+        else if (ChartReader.IsBms(ext) || ChartReader.IsPlayableFormat(ext))
+            index.ReadChart(ChartSource.Local, new(file.FullName), file, ext, null, assets.Resolve, assets.SingleTrack);
         else return false;
         return true;
     }
@@ -79,6 +78,17 @@ internal sealed class FolderSource(ChartIndexer index, ScanBuilder scan, Cancell
     {
         private readonly Dictionary<string, LibraryFile?> cache =
             new(OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
+        private LibraryFile? track;
+        private bool checkedTracks;
+
+        public LibraryFile? SingleTrack()
+        {
+            if (checkedTracks) return track;
+            checkedTracks = true;
+            var tracks = Directory.EnumerateFiles(directory).Where(PlayFiles.IsAudio)
+                .Select(f => Resolve(Path.GetFileName(f))).Where(f => f != null).Take(2).ToArray();
+            return track = tracks.Length == 1 ? tracks[0] : null;
+        }
 
         public LibraryFile? Resolve(string name)
         {

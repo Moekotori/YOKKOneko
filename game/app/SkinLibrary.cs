@@ -7,11 +7,17 @@ namespace YokkoNeko.App;
 
 public partial class SkinLibrary : Bridge.SkinBridge
 {
-    public override void _Ready() =>
-        Bind(new SkinSession(new SkinStore(ProjectSettings.GlobalizePath("user://skins"), Decode)));
+    public override void _Ready()
+    {
+        OpenSkinCatalog? catalog = null;
+#if GODOT_WINDOWS
+        catalog = Library.LazerSkins.Open;
+#endif
+        Bind(new SkinSession(new SkinStore(ProjectSettings.GlobalizePath("user://skins"), Decode, catalog)));
+    }
 
     // Worker-local CPU images only. Texture creation belongs to the main thread.
-    private static SkinPixels Decode(byte[] bytes)
+    private static SkinPixels Decode(byte[] bytes, bool singleTexture)
     {
         using var image = new Image();
         var result = bytes[0] switch
@@ -24,6 +30,15 @@ public partial class SkinLibrary : Bridge.SkinBridge
         image.Convert(Image.Format.Rgba8);
         int width = image.GetWidth(), height = image.GetHeight();
         const int rows = 4096;
+        // Godot's menu controls take a single texture. Only fit oversized interface art.
+        // Stage masks, digits and long note textures keep their original pixels and padding.
+        int edge = System.Math.Max(width, height);
+        if (singleTexture && edge > rows)
+        {
+            width = System.Math.Max(1, width * rows / edge);
+            height = System.Math.Max(1, height * rows / edge);
+            image.Resize(width, height, Image.Interpolation.Bilinear);
+        }
         if (height <= rows) return new(width, height, [image.GetData()]);
         var strips = new byte[(height + rows - 1) / rows][];
         for (int y = 0; y < height; y += rows)

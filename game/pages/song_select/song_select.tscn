@@ -1,0 +1,164 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/song_select/song_select.gd" id="page"]
+[ext_resource type="Script" path="res://pages/song_select/wallpaper.gd" id="art"]
+[ext_resource type="Shader" path="res://pages/song_select/wallpaper.gdshader" id="photo"]
+[ext_resource type="Theme" path="res://pages/song_select/theme.tres" id="theme"]
+[ext_resource type="Shader" path="res://pages/song_select/vignette.gdshader" id="vignette"]
+[ext_resource type="Texture2D" path="res://assets/home/blue-signal.png" id="default"]
+[ext_resource type="Texture2D" path="res://pages/song_select/icons.svg" id="icons"]
+[ext_resource type="PackedScene" path="res://pages/song_select/details.tscn" id="details"]
+[ext_resource type="PackedScene" path="res://pages/song_select/pack_summary.tscn" id="pack"]
+[ext_resource type="PackedScene" path="res://pages/song_select/carousel.tscn" id="carousel"]
+[ext_resource type="PackedScene" path="res://pages/song_select/bars.tscn" id="bars"]
+[ext_resource type="PackedScene" path="res://pages/song_select/popovers.tscn" id="popovers"]
+
+[sub_resource type="ShaderMaterial" id="shade"]
+resource_local_to_scene = true
+shader = ExtResource("vignette")
+shader_parameter/dim = 0.17
+
+[sub_resource type="ShaderMaterial" id="cover"]
+resource_local_to_scene = true
+shader = ExtResource("photo")
+shader_parameter/anchor = 0.5
+
+[sub_resource type="ShaderMaterial" id="last"]
+resource_local_to_scene = true
+shader = ExtResource("photo")
+shader_parameter/anchor = 0.5
+
+[sub_resource type="AtlasTexture" id="spark"]
+atlas = ExtResource("icons")
+region = Rect2(0, 288, 72, 72)
+filter_clip = true
+
+[sub_resource type="Gradient" id="fade"]
+offsets = PackedFloat32Array(0, 0.22, 0.7, 1)
+colors = PackedColorArray(1,1,1,0, 1,1,1,0.73, 1,0.81,0.91,0.46, 1,0.95,1,0)
+
+[node name="SongSelect" type="Control"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("theme")
+script = ExtResource("page")
+clip_contents = true
+
+[node name="Cover" type="TextureRect" parent="." node_paths=PackedStringArray("previous")]
+material = SubResource("cover")
+script = ExtResource("art")
+previous = NodePath("../Previous")
+anchor_right = 1
+anchor_bottom = 1
+offset_left = 0
+offset_top = 0
+offset_right = 0
+offset_bottom = 0
+mouse_filter = 2
+expand_mode = 1
+texture = ExtResource("default")
+
+[node name="Previous" type="TextureRect" parent="."]
+material = SubResource("last")
+anchor_right = 1
+anchor_bottom = 1
+offset_left = 0
+offset_top = 0
+offset_right = 0
+offset_bottom = 0
+mouse_filter = 2
+expand_mode = 1
+
+[node name="Tint" type="ColorRect" parent="."]
+anchor_right = 1
+anchor_bottom = 1
+offset_left = 0
+offset_top = 0
+offset_right = 0
+offset_bottom = 0
+mouse_filter = 2
+material = SubResource("shade")
+
+[node name="Glints" type="CPUParticles2D" parent="."]
+position = Vector2(885, 600)
+amount = 38
+lifetime = 7.5
+preprocess = 7.0
+fixed_fps = 24
+texture = SubResource("spark")
+emission_shape = 3
+emission_rect_extents = Vector2(838, 517)
+direction = Vector2(0.32, -1)
+spread = 21.0
+gravity = Vector2(0, -1)
+initial_velocity_min = 5.0
+initial_velocity_max = 22.0
+scale_amount_min = 0.035
+scale_amount_max = 0.17
+color_ramp = SubResource("fade")
+
+[node name="Surface" type="Control" parent="."]
+anchor_right = 1
+anchor_bottom = 1
+offset_left = 0
+offset_top = 0
+offset_right = 0
+offset_bottom = 0
+mouse_filter = 2
+
+[node name="Details" parent="Surface" instance=ExtResource("details")]
+offset_left = 48
+offset_top = 105
+offset_right = 978
+offset_bottom = 945
+
+[node name="PackSummary" parent="Surface" instance=ExtResource("pack")]
+offset_left = 48
+offset_top = 121
+offset_right = 934
+offset_bottom = 911
+
+[node name="Carousel" parent="Surface" instance=ExtResource("carousel")]
+anchor_left = 1
+anchor_right = 1
+anchor_bottom = 1
+offset_left = -897
+offset_top = 178
+offset_right = 0
+offset_bottom = -90
+
+[node name="Bars" parent="Surface" instance=ExtResource("bars")]
+
+[node name="Status" type="Label" parent="Surface"]
+anchor_top = 1
+anchor_bottom = 1
+offset_left = 49
+offset_top = -179
+offset_right = 869
+offset_bottom = -115
+mouse_filter = 2
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+horizontal_alignment = 0
+theme_override_font_sizes/font_size = 20
+visible = false
+
+[node name="Popovers" parent="." instance=ExtResource("popovers")]
+
+[node name="Browse" type="FileDialog" parent="."]
+mode_overrides_title = false
+access = 2
+use_native_dialog = true
+file_mode = 0
+size = Vector2i(1050, 650)
+
+[node name="Debounce" type="Timer" parent="."]
+wait_time = 0.085
+one_shot = true
+
+[node name="Listen" type="Timer" parent="."]
+wait_time = 0.13
+one_shot = true

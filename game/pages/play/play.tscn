@@ -8,7 +8,8 @@
 [ext_resource type="FontFile" path="res://assets/fonts/han.ttf" id="han"]
 [ext_resource type="FontFile" path="res://assets/fonts/outfit.ttf" id="number"]
 [ext_resource type="Texture2D" path="res://assets/home/seaside.png" id="bg"]
-[ext_resource type="Script" path="res://pages/play/picker.gd" id="picker"]
+[ext_resource type="PackedScene" path="res://pages/song_select/song_select.tscn" id="picker"]
+[ext_resource type="Script" path="res://bridge/SongPreview.cs" id="preview"]
 [ext_resource type="PackedScene" path="res://pages/play/scroll_speed.tscn" id="speed"]
 [ext_resource type="Script" path="res://app/play_speed.gd" id="prefs"]
 
@@ -105,6 +106,9 @@ script = ExtResource("page")
 [node name="Catalog" type="Node" parent="."]
 script = ExtResource("catalog")
 
+[node name="Preview" type="Node" parent="."]
+script = ExtResource("preview")
+
 [node name="Round" type="Node" parent="." node_paths=PackedStringArray("ModSelector")]
 script = ExtResource("bridge")
 ModSelector = NodePath("../Mods/Model")
@@ -130,380 +134,7 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0.027, 0.086, 0.22, 0.796)
 
-[node name="Select" type="Control" parent="."]
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -880
-offset_top = -493
-offset_right = 880
-offset_bottom = 493
-script = ExtResource("picker")
-
-[node name="Header" type="Label" parent="Select"]
-anchor_left = 0
-anchor_top = 0
-anchor_right = 0
-anchor_bottom = 0
-offset_left = 0
-offset_top = 0
-offset_right = 600
-offset_bottom = 95
-text = "SONG SELECT"
-vertical_alignment = 1
-horizontal_alignment = 0
-clip_text = true
-text_overrun_behavior = 3
-theme_override_font_sizes/font_size = 82
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-theme_override_fonts/font = SubResource("Display")
-
-[node name="ModButton" type="Button" parent="Select"]
-offset_left = 593
-offset_top = 13
-offset_right = 874
-offset_bottom = 85
-focus_mode = 0
-clip_text = true
-text = "MODS    F1"
-theme_override_colors/font_color = Color(0.439, 0.953, 0.875, 1)
-
-[node name="Demo" type="Button" parent="Select"]
-anchor_left = 0
-anchor_top = 0
-anchor_right = 0
-anchor_bottom = 0
-offset_left = 890
-offset_top = 13
-offset_right = 1074
-offset_bottom = 85
-text = "select.demos"
-focus_mode = 0
-theme_override_styles/normal = SubResource("soft")
-theme_override_styles/hover = SubResource("hover")
-theme_override_styles/pressed = SubResource("active")
-theme_override_styles/disabled = SubResource("soft")
-
-
-[node name="File" type="Button" parent="Select"]
-anchor_left = 0
-anchor_top = 0
-anchor_right = 0
-anchor_bottom = 0
-offset_left = 1090
-offset_top = 13
-offset_right = 1274
-offset_bottom = 85
-text = "select.file"
-focus_mode = 0
-theme_override_styles/normal = SubResource("soft")
-theme_override_styles/hover = SubResource("hover")
-theme_override_styles/pressed = SubResource("active")
-theme_override_styles/disabled = SubResource("soft")
-
-
-[node name="Folder" type="Button" parent="Select"]
-anchor_left = 0
-anchor_top = 0
-anchor_right = 0
-anchor_bottom = 0
-offset_left = 1290
-offset_top = 13
-offset_right = 1500
-offset_bottom = 85
-text = "select.folder"
-focus_mode = 0
-theme_override_styles/normal = SubResource("soft")
-theme_override_styles/hover = SubResource("hover")
-theme_override_styles/pressed = SubResource("active")
-theme_override_styles/disabled = SubResource("soft")
-
-
-[node name="Back" type="Button" parent="Select"]
-anchor_left = 0
-anchor_top = 0
-anchor_right = 0
-anchor_bottom = 0
-offset_left = 1516
-offset_top = 13
-offset_right = 1760
-offset_bottom = 85
-text = "select.home"
-focus_mode = 0
-theme_override_styles/normal = SubResource("soft")
-theme_override_styles/hover = SubResource("hover")
-theme_override_styles/pressed = SubResource("active")
-theme_override_styles/disabled = SubResource("soft")
-
-
-[node name="Panel" type="Panel" parent="Select"]
-anchor_left = 0
-anchor_top = 0
-anchor_right = 0
-anchor_bottom = 0
-offset_left = 0
-offset_top = 130
-offset_right = 740
-offset_bottom = 980
-theme_override_styles/panel = SubResource("surface")
-
-[node name="Cover" type="TextureRect" parent="Select"]
-anchor_left = 0
-anchor_top = 0
-anchor_right = 0
-anchor_bottom = 0
-offset_left = 32
-offset_top = 162
-offset_right = 708
-offset_bottom = 410
-texture = ExtResource("bg")
-expand_mode = 1
-stretch_mode = 6
-
-[node name="Title" type="Label" parent="Select"]
-auto_translate_mode = 2
-anchor_left = 0
-anchor_top = 0
-anchor_right = 0
-anchor_bottom = 0
-offset_left = 42
-offset_top = 426
-offset_right = 702
-offset_bottom = 511
-text = "Blue Signal"
-vertical_alignment = 1
-horizontal_alignment = 0
-clip_text = true
-text_overrun_behavior = 3
-theme_override_font_sizes/font_size = 56
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-
-
-[node name="Artist" type="Label" parent="Select"]
-anchor_left = 0
-anchor_top = 0
-anchor_right = 0
-anchor_bottom = 0
-offset_left = 44
-offset_top = 512
-offset_right = 696
-offset_bottom = 564
-text = "YOKKO"
-vertical_alignment = 1
-horizontal_alignment = 0
-clip_text = true
-text_overrun_behavior = 3
-theme_override_font_sizes/font_size = 30
-theme_override_colors/font_color = Color(0.745, 0.839, 0.961, 1)
-
-
-[node name="Level" type="Label" parent="Select"]
-anchor_left = 0
-anchor_top = 0
-anchor_right = 0
-anchor_bottom = 0
-offset_left = 44
-offset_top = 578
-offset_right = 694
-offset_bottom = 638
-text = "4K   /   Pulse"
-vertical_alignment = 1
-horizontal_alignment = 0
-clip_text = true
-text_overrun_behavior = 3
-theme_override_font_sizes/font_size = 38
-theme_override_colors/font_color = Color(0.439, 0.953, 0.875, 1)
-
-
-[node name="Stats" type="Label" parent="Select"]
-anchor_left = 0
-anchor_top = 0
-anchor_right = 0
-anchor_bottom = 0
-offset_left = 44
-offset_top = 647
-offset_right = 694
-offset_bottom = 695
-text = "128 BPM"
-vertical_alignment = 1
-horizontal_alignment = 0
-clip_text = true
-text_overrun_behavior = 3
-theme_override_font_sizes/font_size = 28
-theme_override_colors/font_color = Color(0.745, 0.839, 0.961, 1)
-
-
-[node name="Keys" type="Label" parent="Select"]
-anchor_left = 0
-anchor_top = 0
-anchor_right = 0
-anchor_bottom = 0
-offset_left = 44
-offset_top = 706
-offset_right = 694
-offset_bottom = 756
-text = "D   F   J   K"
-vertical_alignment = 1
-horizontal_alignment = 0
-clip_text = true
-text_overrun_behavior = 3
-theme_override_font_sizes/font_size = 32
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-
-
-[node name="Speed" parent="Select" instance=ExtResource("speed")]
-offset_left = 40
-offset_top = 772
-offset_right = 700
-offset_bottom = 840
-
-[node name="Start" type="Button" parent="Select"]
-anchor_left = 0
-anchor_top = 0
-anchor_right = 0
-anchor_bottom = 0
-offset_left = 40
-offset_top = 861
-offset_right = 700
-offset_bottom = 949
-text = "select.start"
-focus_mode = 0
-theme_override_styles/normal = SubResource("primary")
-theme_override_styles/hover = SubResource("hover")
-theme_override_styles/pressed = SubResource("active")
-theme_override_styles/disabled = SubResource("soft")
-theme_override_font_sizes/font_size = 34
-
-[node name="Query" type="LineEdit" parent="Select"]
-anchor_left = 0
-anchor_top = 0
-anchor_right = 0
-anchor_bottom = 0
-offset_left = 790
-offset_top = 130
-offset_right = 1500
-offset_bottom = 206
-placeholder_text = "select.search"
-clear_button_enabled = true
-
-[node name="Mode" type="Button" parent="Select"]
-anchor_left = 0
-anchor_top = 0
-anchor_right = 0
-anchor_bottom = 0
-offset_left = 1516
-offset_top = 130
-offset_right = 1760
-offset_bottom = 206
-text = "select.all"
-focus_mode = 0
-theme_override_styles/normal = SubResource("soft")
-theme_override_styles/hover = SubResource("hover")
-theme_override_styles/pressed = SubResource("active")
-theme_override_styles/disabled = SubResource("soft")
-
-
-[node name="Rows" type="VBoxContainer" parent="Select"]
-anchor_left = 0
-anchor_top = 0
-anchor_right = 0
-anchor_bottom = 0
-offset_left = 790
-offset_top = 236
-offset_right = 1760
-offset_bottom = 804
-theme_override_constants/separation = 16
-
-[node name="Row" type="Button" parent="Select/Rows"]
-auto_translate_mode = 2
-custom_minimum_size = Vector2(0, 130)
-focus_mode = 0
-theme_override_styles/normal = SubResource("soft")
-theme_override_styles/hover = SubResource("hover")
-theme_override_styles/pressed = SubResource("active")
-theme_override_styles/disabled = SubResource("soft")
-alignment = 0
-clip_text = true
-text_overrun_behavior = 3
-theme_override_font_sizes/font_size = 32
-
-[node name="Status" type="Label" parent="Select"]
-anchor_left = 0
-anchor_top = 0
-anchor_right = 0
-anchor_bottom = 0
-offset_left = 790
-offset_top = 816
-offset_right = 1760
-offset_bottom = 890
-text = ""
-vertical_alignment = 1
-horizontal_alignment = 0
-clip_text = true
-text_overrun_behavior = 3
-theme_override_font_sizes/font_size = 26
-theme_override_colors/font_color = Color(0.745, 0.839, 0.961, 1)
-autowrap_mode = 3
-
-[node name="Prev" type="Button" parent="Select"]
-anchor_left = 0
-anchor_top = 0
-anchor_right = 0
-anchor_bottom = 0
-offset_left = 790
-offset_top = 904
-offset_right = 995
-offset_bottom = 978
-text = "select.prev"
-focus_mode = 0
-theme_override_styles/normal = SubResource("soft")
-theme_override_styles/hover = SubResource("hover")
-theme_override_styles/pressed = SubResource("active")
-theme_override_styles/disabled = SubResource("soft")
-
-
-[node name="Total" type="Label" parent="Select"]
-anchor_left = 0
-anchor_top = 0
-anchor_right = 0
-anchor_bottom = 0
-offset_left = 1020
-offset_top = 904
-offset_right = 1505
-offset_bottom = 978
-text = "1 / 4"
-vertical_alignment = 1
-horizontal_alignment = 1
-clip_text = true
-text_overrun_behavior = 3
-theme_override_font_sizes/font_size = 30
-theme_override_colors/font_color = Color(1, 1, 1, 1)
-
-
-[node name="Next" type="Button" parent="Select"]
-anchor_left = 0
-anchor_top = 0
-anchor_right = 0
-anchor_bottom = 0
-offset_left = 1555
-offset_top = 904
-offset_right = 1760
-offset_bottom = 978
-text = "select.next"
-focus_mode = 0
-theme_override_styles/normal = SubResource("soft")
-theme_override_styles/hover = SubResource("hover")
-theme_override_styles/pressed = SubResource("active")
-theme_override_styles/disabled = SubResource("soft")
-
-
-[node name="Browse" type="FileDialog" parent="Select"]
-mode_overrides_title = false
-access = 2
-use_native_dialog = true
-file_mode = 0
-size = Vector2i(1050, 650)
+[node name="Select" parent="." instance=ExtResource("picker")]
 
 [node name="Field" type="Control" parent="." node_paths=PackedStringArray("Score", "Accuracy", "Combo", "Rating", "Countdown")]
 anchors_preset = 15
@@ -617,6 +248,8 @@ clip_text = true
 text_overrun_behavior = 3
 theme_override_font_sizes/font_size = 93
 theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0.031, 0.086, 0.192, 0.82)
+theme_override_constants/outline_size = 4
 theme_override_fonts/font = SubResource("Display")
 
 [node name="Rating" type="Label" parent="Field"]
@@ -635,6 +268,8 @@ clip_text = true
 text_overrun_behavior = 3
 theme_override_font_sizes/font_size = 56
 theme_override_colors/font_color = Color(0.439, 0.953, 0.875, 1)
+theme_override_colors/font_outline_color = Color(0.031, 0.086, 0.192, 0.88)
+theme_override_constants/outline_size = 3
 theme_override_fonts/font = SubResource("Display")
 
 [node name="Countdown" type="Label" parent="Field"]

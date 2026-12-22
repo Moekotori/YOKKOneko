@@ -28,11 +28,15 @@ internal static class FolderDelta
             folders.Add(folder);
         }
         bool Changed(string path) => Folder(path) is { } folder && folders.Contains(folder);
+        var errors = previous.Issues.Select(issue => issue.File).ToHashSet();
         foreach (var set in previous.Sets)
         {
             token.ThrowIfCancellationRequested();
             if (Changed(set.Difficulties[0].File.Path))
-                foreach (var chart in set.Difficulties) index.SeedChart(chart, changes);
+            {
+                foreach (var chart in set.Difficulties)
+                    if (!errors.Contains(chart.File)) index.SeedChart(chart, changes);
+            }
             else if (previous.Stable != scan.Stable)
             {
                 foreach (var chart in set.Difficulties)

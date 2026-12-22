@@ -497,6 +497,10 @@ public sealed class ManiaModSet : IEquatable<ManiaModSet>
         .Select(static mod => (ManiaModId?)mod)
         .FirstOrDefault();
 
+    public ManiaModId? PlaybackRateMod => HasDynamicRate
+        ? mods.First(variableRateMods.Contains)
+        : FixedRateMod;
+
     public bool HasDualStages => Contains(ManiaModId.DualStages);
 
     public bool HasDynamicRate => HasTimeRamp || HasAdaptiveSpeed;

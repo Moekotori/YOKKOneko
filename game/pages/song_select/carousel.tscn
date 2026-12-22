@@ -1,0 +1,107 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/song_select/carousel.gd" id="carousel"]
+[ext_resource type="Script" path="res://pages/song_select/action.gd" id="action"]
+
+[node name="Carousel" type="Control"]
+offset_right = 897.0
+offset_bottom = 810.0
+clip_contents = true
+mouse_filter = 1
+script = ExtResource("carousel")
+
+[node name="Cards" type="Control" parent="."]
+anchor_right = 1
+anchor_bottom = 1
+offset_left = 0
+offset_top = 0
+offset_right = 0
+offset_bottom = 0
+mouse_filter = 2
+
+[node name="Rows" type="Control" parent="."]
+anchor_right = 1
+anchor_bottom = 1
+offset_left = 0
+offset_top = 0
+offset_right = 0
+offset_bottom = 0
+mouse_filter = 2
+
+[node name="Less" type="BaseButton" parent="."]
+offset_left = 0
+offset_top = 0
+offset_right = 48
+offset_bottom = 48
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+glyph = "up"
+pixels = 26
+kind = ""
+caption = ""
+font_size = 21
+tooltip_text = "select.prev"
+
+[node name="More" type="BaseButton" parent="."]
+offset_left = 0
+offset_top = 0
+offset_right = 48
+offset_bottom = 48
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+glyph = "down"
+pixels = 26
+kind = ""
+caption = ""
+font_size = 21
+tooltip_text = "select.next"
+
+[node name="Count" type="Label" parent="."]
+offset_left = 0
+offset_top = 0
+offset_right = 55
+offset_bottom = 40
+mouse_filter = 2
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 17
+theme_type_variation = &"Heading"
+
+[node name="Empty" type="Label" parent="."]
+anchor_top = 0.5
+anchor_right = 1
+anchor_bottom = 0.5
+offset_left = 61
+offset_top = -78
+offset_right = -20
+offset_bottom = -5
+mouse_filter = 2
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 32
+theme_type_variation = &"Heading"
+text = "select.empty"
+
+[node name="Reset" type="BaseButton" parent="."]
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -93
+offset_top = 0
+offset_right = 144
+offset_bottom = 60
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+glyph = "library"
+pixels = 25
+kind = "segment"
+caption = "select.reset"
+font_size = 21

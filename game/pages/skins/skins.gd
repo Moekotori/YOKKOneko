@@ -6,6 +6,8 @@ extends ColorRect
 @onready var cut: HSlider = %Cut
 @onready var status: Label = %Status
 @onready var display := $Panel/Display
+@onready var configurations: ItemList = %Configurations
+var _package := ""
 var _stored: Dictionary = {}
 var _variants: PackedStringArray
 var _selected := 0
@@ -23,6 +25,10 @@ func _ready() -> void:
 	_update_preview()
 	library.Loaded.connect(_loaded)
 	library.Finished.connect(_finished)
+	library.ConfigurationsFound.connect(_offer)
+	configurations.item_activated.connect(_install)
+	%Install.pressed.connect(_install)
+	%Cancel.pressed.connect(_cancel_offer)
 	%Close.pressed.connect(_close)
 	%Four.pressed.connect(_mode.bind(4))
 	%Seven.pressed.connect(_mode.bind(7))
@@ -57,8 +63,8 @@ func _browse(dialog: FileDialog, title_key: String) -> void:
 	dialog.title = tr(title_key)
 	dialog.popup_centered_ratio(0.76)
 
-func import_skin(path: String) -> void:
-	if _busy or $Confirm.visible:
+func import_skin(path: String, configuration := "") -> void:
+	if _busy or $Confirm.visible or $Choices.visible:
 		return
 	await _flush()
 	_importing = true
@@ -67,7 +73,52 @@ func import_skin(path: String) -> void:
 		_selected = 0
 	show()
 	_wait("skins.reading")
-	library.ImportSkin(path)
+	library.ImportSkin(path, configuration)
+
+func _offer(path: String, ids: PackedStringArray, labels: PackedStringArray) -> void:
+	_package = path
+	configurations.clear()
+	for index in ids.size():
+		var label := labels[index].replace("/", "  /  ") if labels[index] else tr("skins.main_config")
+		var i := configurations.add_item(label)
+		configurations.set_item_metadata(i, ids[index])
+		configurations.set_item_tooltip(i, label)
+	%Source.text = path.replace("\\", "/").get_file()
+	configurations.select(0)
+	$Panel.hide()
+	$Choices.show()
+	configurations.grab_focus()
+	configurations.ensure_current_is_visible()
+
+func _dismiss_offer() -> void:
+	$Choices.hide()
+	$Panel.show()
+	_package = ""
+	configurations.clear()
+
+func _install(index := -1) -> void:
+	if _busy or not $Choices.visible:
+		return
+	if index < 0:
+		var selected := configurations.get_selected_items()
+		if selected.is_empty():
+			return
+		index = selected[0]
+	var path := _package
+	var config: String = configurations.get_item_metadata(index)
+	_dismiss_offer()
+	import_skin(path, config)
+
+func _cancel_offer() -> void:
+	_dismiss_offer()
+	if list.item_count == 0:
+		open()
+	else:
+		_finished("")
+		if %File.is_visible_in_tree():
+			%File.grab_focus()
+		else:
+			%Options.grab_focus()
 
 func _close() -> void:
 	if _busy:
@@ -89,11 +140,14 @@ func _flush() -> void:
 func _input(event: InputEvent) -> void:
 	if visible and event.is_action_pressed("ui_cancel") and not ($Confirm.visible or $Package.visible or $Directory.visible):
 		get_viewport().set_input_as_handled()
-		_close()
+		if $Choices.visible:
+			_cancel_offer()
+		else:
+			_close()
 
 func _wait(message := "skins.loading") -> void:
 	_busy = true
-	_return_to_list = list.has_focus()
+	_return_to_list = list.has_focus() or _importing
 	status.text = message
 	for control in [%Close, %Four, %Seven, %File, %Folder, %Remove]:
 		control.disabled = true
@@ -159,6 +213,8 @@ func _finished(error: String) -> void:
 	_busy = false
 	var retry_open := _importing and not error.is_empty() and list.item_count == 0
 	_importing = false
+	if $Choices.visible:
+		return
 	if _saving and not error:
 		_saved_cut = cut.value
 		_stored = display.values()
@@ -173,7 +229,7 @@ func _finished(error: String) -> void:
 	display.set_busy(false)
 	list.mouse_filter = Control.MOUSE_FILTER_STOP
 	list.focus_mode = Control.FOCUS_ALL
-	if _return_to_list:
+	if _return_to_list and list.is_visible_in_tree():
 		list.grab_focus()
 	if error:
 		if not _stored.is_empty():

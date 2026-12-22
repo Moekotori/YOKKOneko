@@ -1,0 +1,107 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/song_select/details.gd" id="details"]
+[ext_resource type="Script" path="res://pages/song_select/action.gd" id="action"]
+[ext_resource type="Script" path="res://pages/song_select/scores.gd" id="scores"]
+[ext_resource type="Script" path="res://pages/song_select/keys.gd" id="keys"]
+
+[node name="Details" type="Control"]
+offset_right = 930.0
+offset_bottom = 840.0
+mouse_filter = 2
+script = ExtResource("details")
+
+[node name="Info" type="Control" parent="."]
+offset_left = 0
+offset_top = 0
+offset_right = 920
+offset_bottom = 210
+mouse_filter = 2
+
+[node name="Title" type="Label" parent="Info"]
+offset_left = 0
+offset_top = -2
+offset_right = 810
+offset_bottom = 95
+mouse_filter = 1
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+horizontal_alignment = 0
+theme_override_font_sizes/font_size = 69
+theme_type_variation = &"Hero"
+
+[node name="Love" type="BaseButton" parent="Info"]
+offset_left = 404
+offset_top = 14
+offset_right = 470
+offset_bottom = 80
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+glyph = "heart"
+pixels = 34
+kind = ""
+caption = ""
+font_size = 21
+tooltip_text = "select.like"
+
+[node name="Scores" type="Control" parent="."]
+offset_left = 0
+offset_top = 214
+offset_right = 562
+offset_bottom = 790
+script = ExtResource("scores")
+
+[node name="Keys" type="Control" parent="Scores"]
+offset_left = 5.0
+offset_top = 107.0
+offset_right = 458.0
+offset_bottom = 302.0
+mouse_filter = 2
+script = ExtResource("keys")
+
+[node name="Order" type="BaseButton" parent="Scores"]
+offset_left = 439
+offset_top = -4
+offset_right = 558
+offset_bottom = 48
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+glyph = "sort"
+pixels = 23
+kind = ""
+caption = "select.by_score"
+font_size = 19
+tooltip_text = "select.score_sort"
+
+[node name="Less" type="BaseButton" parent="Scores"]
+offset_left = 554
+offset_top = 51
+offset_right = 606
+offset_bottom = 102
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+glyph = "up"
+pixels = 24
+kind = ""
+caption = ""
+font_size = 21
+tooltip_text = "select.prev"
+
+[node name="More" type="BaseButton" parent="Scores"]
+offset_left = 554
+offset_top = 460
+offset_right = 606
+offset_bottom = 511
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+glyph = "down"
+pixels = 24
+kind = ""
+caption = ""
+font_size = 21
+tooltip_text = "select.next"

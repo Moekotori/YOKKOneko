@@ -1,0 +1,155 @@
+namespace YokkoNeko.Core.Play;
+
+// Signed pixel distances from the receptor. A folded hold can extend beyond both ends.
+public readonly record struct NotePlacement(float Head, float Tail, float Min, float Max, bool FlipTail);
+
+// One per play session, built after the lane/hold transformations. Queries use only
+// the supplied presentation time and the first unjudged note in each lane.
+public sealed class ScrollView
+{
+    private readonly record struct Axis(ScrollPoint Origin, double Pixels, ScrollBounds Window)
+    {
+        // Keep head/tail arithmetic finite even when both SV and zoom jump.
+        public float Distance(ScrollPoint position) =>
+            (float)Math.Clamp((position - Origin) * Pixels, -1e30, 1e30);
+    }
+
+    private readonly PlayChart chart;
+    private readonly bool constant;
+    private readonly ScrollIndex[][]? indices;
+    private readonly Axis[] axes;
+    private readonly int[] visible;
+    private readonly ScrollPoint[]? barPositions;
+    private readonly float[] barDistances;
+    private double now, upper;
+
+    public ScrollView(PlayChart chart, bool constant)
+    {
+        this.chart = chart;
+        this.constant = constant;
+        axes = new Axis[constant ? 1 : chart.Timing.ScrollGroupCount];
+        if (!constant && chart.Timing.NeedsVisibilityIndex)
+        {
+            indices = new ScrollIndex[chart.Keys][];
+            for (int lane = 0; lane < chart.Keys; lane++)
+                indices[lane] = ScrollIndex.Build(chart.Lane(lane), chart.Timing);
+        }
+        if (chart.Timing.HasExplicitBars)
+        {
+            // A previously passed bar can return to the field after a reversal.
+            // Index dense positive-speed maps and CS too, without the fallback's
+            // fixed lookahead or dropping bars just below the receptor.
+            var times = chart.Timing.BarTimes;
+            var positions = new ScrollPoint[times.Length];
+            for (int i = 0; i < positions.Length; i++) positions[i] = Point(times[i]);
+            if (indices != null) Array.Sort(positions);
+            int unique = 0;
+            foreach (var position in positions)
+                if (unique == 0 || positions[unique - 1] != position) positions[unique++] = position;
+            if (unique < positions.Length) Array.Resize(ref positions, unique);
+            barPositions = positions;
+        }
+        barDistances = new float[barPositions?.Length ?? 128];
+        int capacity = 0;
+        for (int i = 0; i < chart.Keys; i++) capacity = Math.Max(capacity, chart.Lane(i).Length);
+        visible = new int[capacity];
+    }
+
+    public double Position(double ms, int group = 0) => Point(ms, group).Value;
+    private ScrollPoint Point(double ms, int group = 0) => constant ? new(ms) : chart.Timing.Point(ms, group);
+
+    public void BeginFrame(double ms, double pixelsPerMs, double minDistance, double maxDistance)
+    {
+        now = ms;
+        upper = maxDistance;
+        for (int i = 0; i < axes.Length; i++)
+        {
+            var origin = Point(ms, i);
+            double pixels = constant ? pixelsPerMs : pixelsPerMs * chart.Timing.ScrollScale(ms, i);
+            var window = pixels == 0
+                ? new ScrollBounds(double.NegativeInfinity, double.PositiveInfinity)
+                : ScrollBounds.Between(minDistance / pixels, maxDistance / pixels);
+            axes[i] = new(origin, pixels, window);
+        }
+    }
+
+    // The scratch span is valid until the next lane query.
+    public ReadOnlySpan<int> VisibleNotes(int lane, int first, bool holding)
+    {
+        var notes = chart.Lane(lane);
+        if (first >= notes.Length) return [];
+        int count = 0;
+        if (holding) visible[count++] = first++;
+        if (indices == null)
+        {
+            for (int i = first; i < notes.Length; i++)
+            {
+                if (axes[0].Distance(Point(notes[i].StartMs)) > upper) break;
+                visible[count++] = i;
+            }
+        }
+        else
+        {
+            foreach (var tree in indices[lane])
+            {
+                ref readonly var axis = ref axes[tree.Group];
+                tree.Query(first, axis.Origin, axis.Window, axis.Pixels, visible, ref count);
+            }
+            // Draw the next note last, including a held head covered by a stopped stack.
+            visible.AsSpan(0, count).Sort();
+            visible.AsSpan(0, count).Reverse();
+        }
+        return visible.AsSpan(0, count);
+    }
+
+    public NotePlacement Project(in Note note, bool holding)
+    {
+        int group = constant ? 0 : note.ScrollGroup;
+        ref readonly var axis = ref axes[group];
+        bool pinned = holding && (indices == null || now >= note.StartMs);
+        float head = pinned ? 0 : axis.Distance(Point(note.StartMs, group));
+        if (!note.IsHold) return new(head, head, head, head, false);
+        float tail = axis.Distance(Point(note.EndMs, group));
+        if (indices == null) return new(head, tail, Math.Min(head, tail), Math.Max(head, tail), false);
+        var range = chart.Timing.Extent(pinned ? now : note.StartMs, note.EndMs, group);
+        float a = axis.Distance(range.Min), b = axis.Distance(range.Max);
+        bool flip = chart.Timing.ScrollReversed(note.EndMs, group) ^ (axis.Pixels < 0);
+        return new(head, tail, Math.Min(a, b), Math.Max(a, b), flip);
+    }
+
+    public ReadOnlySpan<float> VisibleBars()
+    {
+        ref readonly var axis = ref axes[0];
+        int count = 0;
+        if (barPositions != null)
+        {
+            int lo = 0, hi = barPositions.Length;
+            while (lo < hi)
+            {
+                int mid = (lo + hi) / 2;
+                if (barPositions[mid] - axis.Origin < axis.Window.Min) lo = mid + 1;
+                else hi = mid;
+            }
+            for (int i = lo; i < barPositions.Length && barPositions[i] - axis.Origin <= axis.Window.Max; i++)
+            {
+                float distance = axis.Distance(barPositions[i]);
+                if (count == 0 || Math.Abs(distance - barDistances[count - 1]) >= .5f)
+                    barDistances[count++] = distance;
+                if (axis.Pixels == 0) break;
+            }
+        }
+        else
+        {
+            double bar = now - .001;
+            while (count < barDistances.Length)
+            {
+                bar = chart.Timing.NextBar(bar);
+                if (bar > chart.EndMs) break;
+                float distance = axis.Distance(Point(bar));
+                if (distance > upper) break;
+                barDistances[count++] = distance;
+            }
+        }
+        return barDistances.AsSpan(0, count);
+    }
+}

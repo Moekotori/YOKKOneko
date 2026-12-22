@@ -1,10 +1,12 @@
 # 深色选曲预览素材
 
-[返回 UI 地图](../maps/ui.md) · [打开 HTML](../previews/song-select/index.html)
+[返回 UI 地图](../maps/ui.md) · [Godot 选曲页](../maps/song-select.md) · [打开 HTML](../previews/song-select/index.html)
 
 沿用[首页素材](home.md)中的头像、海岸场景、Blue Signal 与 Waterfall 的曲绘和试听片段。英文使用项目的 [Outfit](../../game/assets/fonts/outfit.ttf)。猫脸和控件图标使用独立 SVG。
 
 [三角纹理](../previews/song-select/facets.svg)和[成绩月桂](../previews/song-select/laurel.svg)为预览独立绘制，底栏 PLAY 和难度指针使用 SVG 与 CSS 组合。
+
+正式场景使用[选曲目录](../../game/pages/song_select/)内的 SVG、[按钮绘制](../../game/pages/song_select/action.gd)、[曲绘裁切](../../game/pages/song_select/wallpaper.gdshader)和[边缘遮罩](../../game/pages/song_select/vignette.gdshader)。内置 Blue Signal 和 Waterfall 按原图尺寸导入，供背景与歌曲卡片共享。下方图集只供 HTML 和开发样例读取，正式游戏从曲库加载封面。
 
 另外六张预览曲绘共用[一张图集](../previews/song-select/covers.png)，使用内置 image_gen 生成。HTML 用 CSS 定位每个格子，不需要额外切图。以下为生成提示词。
 

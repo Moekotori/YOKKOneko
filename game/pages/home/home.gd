@@ -18,8 +18,11 @@ const WINDOW := preload("res://assets/icons/window.svg")
 var _motion := true
 var _closing := false
 var _reveal: Tween
+var _mascot_fade: Tween
 var _config := ConfigFile.new()
 var _rest_x: Dictionary
+var _menu_x := 0.0
+var _drawer_amount := 0.0
 var _focusable: Array[Control] = []
 
 func _ready() -> void:
@@ -32,6 +35,10 @@ func _ready() -> void:
 	$Menu/Logo.configure(player, [$Menu/Play, $Menu/Editor, $Menu/Online, $Menu/Cursor, $Mist, $Profile, $Tools])
 	sheet.visibility_changed.connect(_focus_sheet)
 	settings.visibility_changed.connect(_focus_sheet)
+	settings.shortcuts_changed.connect(_show_shortcuts)
+	_show_shortcuts()
+	settings.backdrop_changed.connect(_fade_menu)
+	settings.bind_menu_beat(player.visual_beat)
 	_config.load(PREFS)
 	$Menu/Play.pressed.connect(_open.bind("select"))
 	$Menu/Editor.pressed.connect(_open.bind("editor"))
@@ -75,6 +82,9 @@ func apply_menu_skin(art: Dictionary) -> void:
 	$Seaside.texture = art.get("background", preload("res://assets/home/seaside.png"))
 	$Seaside.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED if art.has("background") else TextureRect.STRETCH_SCALE
 
+func drop_shortcuts(path: String) -> bool:
+	return settings.drop_shortcuts(path)
+
 func bind_skins(show_skins: Callable) -> void:
 	settings.skins_requested.connect(show_skins)
 
@@ -108,8 +118,11 @@ func layout_home() -> void:
 	var menu_zoom := menu_size * minf(1.12, 1.0 + (zoom - 1.0) * 0.35)
 	var center := size * Vector2(0.234 + wide * 0.023, 0.44)
 	$Menu.position = (center - Vector2(345,330) * menu_zoom).max(inset + Vector2(0,30))
+	_menu_x = $Menu.position.x
+	$Menu.position.x -= _drawer_amount * 64.0
 	$Menu.scale = Vector2.ONE * menu_zoom
 	$Desk.position = $Seaside.position + art_size * Vector2(0.684 - wide * 0.018, 0.864)
+	$Seaside.pivot_offset = $Desk.position - $Seaside.position
 	_apply_mascot_scale()
 	$Tools/Fullscreen/Icon.texture = WINDOW if _is_full() else FULL
 	if settings.visible:
@@ -151,6 +164,7 @@ func _open(which: String) -> void:
 	sheet.open(which, player.index)
 
 func _update_preview(active: bool) -> void:
+	$Desk/Mascot.set_music(player.TRACKS[player.index].bpm if active else 0, player.visual_beat)
 	if settings.visible:
 		settings.set_track(player.TRACKS[player.index], active, player.ENVELOPES.SAMPLES[player.index],
 			player.preview_progress())
@@ -162,13 +176,40 @@ func _set_size_preference(factor: float) -> void:
 	$SaveDelay.start()
 
 func _set_mascot(enabled: bool) -> void:
-	$Desk.visible = enabled
 	_config.set_value("ui", "mascot", enabled)
 	$SaveDelay.start()
+	if _mascot_fade:
+		_mascot_fade.kill()
+	if not _motion:
+		_finish_mascot(enabled)
+		return
+	if not $Desk.visible:
+		$Desk.modulate.a = 0.0
+		$Desk.show()
+	$Desk/Mascot.preview_visibility(enabled)
+	_mascot_fade = create_tween().set_trans(Tween.TRANS_SINE)
+	_mascot_fade.tween_property($Desk, "modulate:a", float(enabled), 0.13 if enabled else 0.16)
+	_mascot_fade.tween_callback(_finish_mascot.bind(enabled))
+
+func _finish_mascot(enabled: bool) -> void:
+	$Desk.visible = enabled
+	$Desk.modulate.a = 1.0
+	_mascot_fade = null
+
+func _fade_menu(amount: float) -> void:
+	_drawer_amount = amount
+	$Menu.position.x = _menu_x - 64.0 * amount
+	$Menu.modulate.a = 1.0 - smoothstep(0.0, 0.8, amount)
+	$Menu.visible = amount < 1.0
+	# Move the horizon toward the player without shifting the desk under the mascot.
+	$Seaside.scale = Vector2.ONE * (1.0 + amount * 0.035)
 
 func _focus_sheet() -> void:
+	if not settings.visible and _mascot_fade:
+		_mascot_fade.custom_step(1.0)
+	if sheet.visible or settings.visible:
+		$Desk/Mascot.cancel_interaction()
 	$ExitHold.cancel()
-	$Menu.visible = not settings.visible
 	for control in _focusable:
 		control.focus_mode = Control.FOCUS_NONE if sheet.visible or settings.visible else Control.FOCUS_ALL
 
@@ -192,6 +233,8 @@ func _exit_tree() -> void:
 
 func _set_motion(enabled: bool, save := true) -> void:
 	_motion = enabled
+	if not enabled and _mascot_fade:
+		_mascot_fade.custom_step(1.0)
 	$Menu/Logo.motion = enabled
 	$Menu.motion = enabled
 	$Desk/Mascot.motion = enabled
@@ -207,7 +250,7 @@ func _level(gain: float, silent := false, save := true) -> void:
 	if settings.visible:
 		settings.set_level(gain, silent)
 	$Tools/Volume/Icon.texture = MUTE if silent or gain == 0 else SOUND
-	$Tools/Volume.tooltip_text = "home.unmute_hint" if silent or gain == 0 else "home.mute_hint"
+	_mute_hint(silent or gain == 0)
 	if save:
 		_config.set_value("ui", "gain", gain)
 		_config.set_value("ui", "muted", silent)
@@ -218,6 +261,25 @@ func _mute() -> void:
 		_level(player.DEFAULT_GAIN)
 	else:
 		_level(player.gain, not player.muted)
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		_show_shortcuts()
+
+func _show_shortcuts() -> void:
+	var profile = settings.shortcuts
+	$Menu.bind_keys(profile)
+	$Tools/Library.tooltip_text = tr("home.library_hint") % profile.label("library")
+	$Tools/Settings.tooltip_text = tr("home.settings_hint") % profile.label("options")
+	$Player/Toggle.tooltip_text = tr("home.play_pause") % profile.label("playback")
+	_mute_hint(player.muted or player.gain == 0)
+
+func _mute_hint(silent: bool) -> void:
+	$Tools/Volume.tooltip_text = tr("home.unmute_hint" if silent else "home.mute_hint") % settings.shortcuts.label("mute")
+
+func menu_preferences() -> Dictionary:
+	return {"shortcuts": settings.shortcuts, "gain": player.gain, "muted": player.muted, "motion": _motion,
+		"set_level": _level, "set_motion": _set_motion, "fullscreen": _fullscreen}
 
 func _is_full() -> bool:
 	return get_window().mode in [Window.MODE_FULLSCREEN, Window.MODE_EXCLUSIVE_FULLSCREEN]
@@ -246,7 +308,7 @@ func _input(event: InputEvent) -> void:
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not event.is_pressed() or event.is_echo():
 		return
-	if settings.visible and event.keycode != KEY_F11:
+	if settings.editing_keys or (settings.visible and event.keycode != KEY_F11):
 		return
 	if event.keycode == KEY_ESCAPE:
 		if sheet.visible:
@@ -258,15 +320,22 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	elif event.keycode == KEY_F11:
 		_fullscreen()
 	elif not sheet.visible:
+		var action: String = settings.shortcuts.action(event, settings.shortcuts.HOME)
+		match action:
+			"playback": player.toggle()
+			"mute": _mute()
+			"": pass
+			_: _open(action)
+		if action:
+			get_viewport().set_input_as_handled()
+			return
 		match event.keycode:
-			KEY_S: _open("select")
-			KEY_E: _open("editor")
-			KEY_B: _open("library")
-			KEY_O: _open("options")
-			KEY_L: _open("online")
-			KEY_SPACE, KEY_P: player.toggle()
+			KEY_SPACE: player.toggle()
 			KEY_LEFT: player.change(-1)
 			KEY_RIGHT: player.change(1)
-			KEY_M: _mute()
+			KEY_F, KEY_J:
+				if event.get_modifiers_mask() != 0 or not $Desk.is_visible_in_tree():
+					return
+				$Desk/Mascot.tap_ear(-1 if event.keycode == KEY_F else 1)
 			_: return
 	get_viewport().set_input_as_handled()

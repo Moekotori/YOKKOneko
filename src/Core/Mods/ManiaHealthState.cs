@@ -28,7 +28,7 @@ public sealed class ManiaHealthState(PlayChart chart, ManiaModSet mods)
             Failed = Failure.SuddenDeath;
         else if (mods.Contains(ManiaModId.AccuracyChallenge) &&
             (mods.AccuracyChallengeMode == ManiaAccuracyMode.Standard ? result.Accuracy :
-                (result.Points + (chart.Count - result.Count)) / chart.Count) < mods.AccuracyChallengeMinimum)
+                (result.Points + (chart.Count - result.Count)) / (chart.Count - result.AvoidedMines)) < mods.AccuracyChallengeMinimum)
             Failed = Failure.Accuracy;
         else if (Enabled && Value <= 0 && !mods.Contains(ManiaModId.NoFail) && !mods.IsCinema)
             Failed = Failure.Health;

@@ -1,16 +1,29 @@
 extends Control
 ## The two menu loops have offline peak envelopes. No decoding during redraw.
 signal seek_requested(fraction: float)
+signal preview_changed(fraction: float)
+@export var played_color := Color("#42e5ff")
+@export var remaining_color := Color("#a4bad6")
+@export var spacing := 5.0
+@export var amplitude := 0.36
 var peaks := PackedByteArray()
 var progress := 0.0:
 	set(value):
 		progress = clampf(value, 0.0, 1.0)
 		queue_redraw()
-var _hover := -1.0
+var _hover := -1.0:
+	set(fraction):
+		if fraction != _hover:
+			_hover = fraction
+			preview_changed.emit(fraction)
 var _drag := false
 
 func _ready() -> void:
 	mouse_exited.connect(_leave)
+
+func time_text(seconds: float, duration: float) -> String:
+	return "%d:%02d / %d:%02d" % [floori(seconds / 60), int(seconds) % 60,
+			floori(duration / 60), int(duration) % 60]
 
 func _leave() -> void:
 	_hover = -1
@@ -32,13 +45,13 @@ func _gui_input(event: InputEvent) -> void:
 func _draw() -> void:
 	if peaks.is_empty():
 		return
-	var bars := maxi(1, int(size.x / 5.0))
+	var bars := maxi(1, int(size.x / spacing))
 	var step := size.x / bars
 	var played := _hover if _drag and _hover >= 0 else progress
 	for i in bars:
 		var t := float(i) / bars
-		var h := 3.0 + peaks[int(t * peaks.size())] * 0.36
-		var color := Color("#42e5ff") if t < played else Color("#a4bad6")
+		var h := 3.0 + peaks[int(t * peaks.size())] * amplitude
+		var color := played_color if t < played else remaining_color
 		if _hover >= 0 and t <= _hover and t >= played:
 			color = Color.WHITE
 		draw_rect(Rect2(step * i, (size.y - h) * 0.5, step * 0.60, h), color)

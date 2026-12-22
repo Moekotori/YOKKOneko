@@ -14,6 +14,7 @@ public abstract partial class SkinBridge : Node
     [Signal] public delegate void LoadedEventHandler(Godot.Collections.Array items, int keys, string selected,
         float cut, string notice, Godot.Collections.Dictionary display, string[] variants);
     [Signal] public delegate void MenuLoadedEventHandler(Godot.Collections.Dictionary art);
+    [Signal] public delegate void ConfigurationsFoundEventHandler(string path, string[] ids, string[] labels);
     [Signal] public delegate void FinishedEventHandler(string error);
     [Export] public SkinField Preview { get; set; } = null!;
     private SkinSession session = null!;
@@ -32,7 +33,17 @@ public abstract partial class SkinBridge : Node
 
     protected void Bind(SkinSession value) => session = value;
     public void OpenLibrary() => Run(session.Open);
-    public void ImportSkin(string path) => Run(t => session.Import(path, t));
+    public void ImportSkin(string path, string configuration = "")
+    {
+        (string Id, string Label)[] choices = [];
+        Run(t =>
+        {
+            var result = session.Import(path, configuration.Length == 0 ? null : configuration, t);
+            choices = result.Choices;
+            return result.View;
+        }, () => EmitSignal(SignalName.ConfigurationsFound, path, choices.Select(c => c.Id).ToArray(),
+            choices.Select(c => c.Label).ToArray()));
+    }
     public void SwitchMode(int keys) => Run(t => session.SwitchMode(keys, t));
     public void SelectSkin(string id) => Run(t => session.Select(id.Length == 0 ? Guid.Empty : Guid.Parse(id), t));
     public void RemoveSkin() => Run(session.RemoveCurrent);
@@ -64,7 +75,7 @@ public abstract partial class SkinBridge : Node
         EmitSignal(SignalName.MenuLoaded, art);
     }
 
-    private async void Run(Func<CancellationToken, SkinView?> action)
+    private async void Run(Func<CancellationToken, SkinView?> action, Action? withoutView = null)
     {
         if (busy) return;
         busy = true;
@@ -73,13 +84,19 @@ public abstract partial class SkinBridge : Node
         try
         {
             var view = await Worker(action, token);
-            if (token.IsCancellationRequested || view == null) return;
+            if (token.IsCancellationRequested) return;
+            if (view == null)
+            {
+                withoutView?.Invoke();
+                return;
+            }
             var layout = view.Selection.Layout;
             Preview.Apply(view.Skin, view.Selection.Cut, layout);
             var display = new Godot.Collections.Dictionary
             {
                 ["top"] = layout.Top, ["bottom"] = layout.Bottom, ["center"] = layout.Center,
-                ["plain"] = layout.Plain, ["variant"] = layout.Variant, ["mute"] = layout.MuteHits
+                ["plain"] = layout.Plain, ["variant"] = layout.Variant, ["mute"] = layout.MuteHits,
+                ["stage_cover"] = view.Skin.Mode.Top != null || view.Skin.Mode.Bottom != null
             };
             var items = new Godot.Collections.Array();
             foreach (var info in view.Installed)
@@ -92,6 +109,8 @@ public abstract partial class SkinBridge : Node
             {
                 SkinNotice.RestoredDefault => Tr("skins.restored"),
                 SkinNotice.MissingNotes => Tr("skins.missing_notes"),
+                SkinNotice.InterfaceOnly => Tr("skins.interface_only"),
+                SkinNotice.MissingBodies => Tr("skins.missing_bodies"),
                 _ => ""
             };
             EmitSignal(SignalName.Loaded, items, view.Selection.Keys,

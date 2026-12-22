@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/song_select/level_card.gd" id="level"]
+
+[node name="LevelCard" type="BaseButton"]
+offset_right = 845.0
+offset_bottom = 62.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("level")
+
+[node name="Name" type="Label" parent="."]
+offset_left = 216
+offset_top = 3
+offset_right = 472
+offset_bottom = 59
+mouse_filter = 2
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+horizontal_alignment = 0
+theme_override_font_sizes/font_size = 23
+theme_type_variation = &"Heading"

@@ -77,16 +77,16 @@ msgid "home.exiting"
 msgstr "正在退出 · 松开取消"
 
 msgid "home.library_hint"
-msgstr "曲库 · B"
+msgstr "曲库 · %s"
 
 msgid "home.settings_hint"
-msgstr "设置 · O"
+msgstr "设置 · %s"
 
 msgid "home.mute_hint"
-msgstr "静音 · M"
+msgstr "静音 · %s"
 
 msgid "home.unmute_hint"
-msgstr "打开声音 · M"
+msgstr "打开声音 · %s"
 
 msgid "home.fullscreen_hint"
 msgstr "全屏 · F11"
@@ -104,7 +104,7 @@ msgid "home.previous"
 msgstr "上一首"
 
 msgid "home.play_pause"
-msgstr "播放 / 暂停 · P"
+msgstr "播放 / 暂停 · %s"
 
 msgid "home.next"
 msgstr "下一首"
@@ -166,6 +166,75 @@ msgstr "一起听歌吧！"
 msgid "mascot.breeze"
 msgstr "海风好舒服呀！"
 
+msgid "mascot.halo"
+msgstr "拖动光环变出鱼！"
+
+msgid "mascot.music"
+msgstr "再点耳机，一起玩！"
+
+msgid "mascot.cheek"
+msgstr "喵？再点一下？"
+
+msgid "mascot.box"
+msgstr "往下拉，或连敲！"
+
+msgid "mascot.again"
+msgstr "再点一下！"
+
+msgid "mascot.hint"
+msgstr "按住拖动试试？"
+
+msgid "mascot.encore"
+msgstr "3 连击！再一次！"
+
+msgid "mascot.pet"
+msgstr "好舒服…再一下！"
+
+msgid "mascot.hold"
+msgstr "不要松手喵…"
+
+msgid "mascot.watch"
+msgstr "记住亮起的顺序"
+
+msgid "mascot.copy"
+msgstr "轮到你点耳机啦！"
+
+msgid "mascot.copy_keys"
+msgstr "点耳机或按 F / J"
+
+msgid "mascot.retry"
+msgstr "再看一次喵！"
+
+msgid "mascot.perfect"
+msgstr "全对！"
+
+msgid "mascot.win"
+msgstr "默契满分！"
+
+msgid "mascot.feed"
+msgstr "把小鱼拖到嘴边！"
+
+msgid "mascot.bite"
+msgstr "啊呜！松手吧！"
+
+msgid "mascot.yum"
+msgstr "好吃！还有吗？"
+
+msgid "mascot.miss"
+msgstr "小鱼溜走了…"
+
+msgid "mascot.pull"
+msgstr "再往下拉一点…"
+
+msgid "mascot.release"
+msgstr "松手！起飞！"
+
+msgid "mascot.launch"
+msgstr "嘿咻！"
+
+msgid "mascot.orbit"
+msgstr "喵！要上天啦！"
+
 msgid "settings.all"
 msgstr "全部"
 
@@ -190,6 +259,9 @@ msgstr "搜索设置"
 msgid "settings.volume"
 msgstr "音乐音量"
 
+msgid "settings.percent_hint"
+msgstr "输入 %d 到 %d 之间的整数，按回车确认"
+
 msgid "settings.mute"
 msgstr "静音"
 
@@ -213,6 +285,9 @@ msgstr "显示看板娘"
 
 msgid "settings.empty"
 msgstr "没找到相关设置，试试其他关键词"
+
+msgid "settings.show_all"
+msgstr "显示全部设置"
 
 msgid "settings.music"
 msgstr "首页音乐"
@@ -299,7 +374,7 @@ msgid "select.demos"
 msgstr "内置曲目"
 
 msgid "select.file"
-msgstr "打开谱面"
+msgstr "打开谱面或图包"
 
 msgid "select.folder"
 msgstr "打开曲库"
@@ -311,7 +386,7 @@ msgid "select.start"
 msgstr "开始游玩      ENTER"
 
 msgid "select.search"
-msgstr "搜索曲名、歌手、谱师或难度"
+msgstr "搜索曲名、歌手、谱师、难度或格式"
 
 msgid "select.all"
 msgstr "全部键数"
@@ -337,6 +412,9 @@ msgstr "%d BPM      %d 音符"
 msgid "select.empty"
 msgstr "没有匹配的谱面"
 
+msgid "select.empty_pack"
+msgstr "没有匹配的图包"
+
 msgid "select.no_supported"
 msgstr "未找到带 MP3、OGG 或 WAV 的 4K / 7K 谱面"
 
@@ -344,22 +422,22 @@ msgid "select.incomplete"
 msgstr "部分文件无法读取"
 
 msgid "play.pause"
-msgstr "暂停    Esc"
+msgstr "暂停    %s"
 
 msgid "play.shortcuts"
-msgstr "F3 / F4   流速    Shift   微调    R   重试"
+msgstr "%s / %s   流速    Shift   微调    %s   重试"
 
 msgid "play.return"
 msgstr "返回选曲"
 
 msgid "play.retry"
-msgstr "重试    R"
+msgstr "重试    %s"
 
 msgid "play.resume"
 msgstr "继续    Enter"
 
 msgid "play.again"
-msgstr "再玩一次    R"
+msgstr "再玩一次    %s"
 
 msgid "play.loading"
 msgstr "准备中…"
@@ -386,19 +464,19 @@ msgid "speed.input"
 msgstr "输入流速，按 Enter 确认"
 
 msgid "speed.less"
-msgstr "降低流速  F3"
+msgstr "降低流速  %s"
 
 msgid "speed.drag"
 msgstr "拖动微调流速"
 
 msgid "speed.more"
-msgstr "提高流速  F4"
+msgstr "提高流速  %s"
 
 msgid "speed.fine"
 msgstr "微调"
 
 msgid "speed.step"
-msgstr "微调步长 %s   ·   Shift + F3 / F4"
+msgstr "微调步长 %s   ·   Shift + %s / %s"
 
 msgid "speed.value"
 msgstr "流速  %s"
@@ -437,7 +515,16 @@ msgid "skins.fallback"
 msgstr "未提供这张贴图，将使用内置界面"
 
 msgid "skins.directory"
-msgstr "导入单个皮肤文件夹"
+msgstr "选择皮肤文件夹或合集"
+
+msgid "skins.choose_config"
+msgstr "选择皮肤或配置"
+
+msgid "skins.main_config"
+msgstr "默认配置"
+
+msgid "skins.import_selected"
+msgstr "导入所选项"
 
 msgid "skins.remove"
 msgstr "移除皮肤"
@@ -469,6 +556,12 @@ msgstr "已选皮肤不可用，已恢复默认。"
 msgid "skins.missing_notes"
 msgstr "部分轨道缺少音符，已用内置图形补齐。"
 
+msgid "skins.interface_only"
+msgstr "此皮肤只提供通用界面，轨道和音符使用内置样式。"
+
+msgid "skins.missing_bodies"
+msgstr "部分轨道缺少长条主体贴图，已用内置图形补齐。"
+
 msgid "skins.confirm"
 msgstr "从游戏中移除「%s」？原始皮肤文件会保留。"
 
@@ -476,7 +569,7 @@ msgid "skins.default"
 msgstr "内置皮肤"
 
 msgid "skins.drop"
-msgstr "可拖入单个 .osk、.zip、.smzip 或皮肤目录"
+msgstr "拖入 .osk、.zip、.smzip、lazer 的 .realm 或皮肤文件夹，合集可选配置"
 
 msgid "skins.back"
 msgstr "返回皮肤库"
@@ -507,6 +600,9 @@ msgstr "按键数保存。挡板只遮轨道，保留判定和连击。"
 
 msgid "skins.cover_default"
 msgstr "挡板贴图   /   皮肤默认"
+
+msgid "skins.hide_stage_cover"
+msgstr "挡板贴图   /   隐藏舞台挡板"
 
 msgid "skins.cover"
 msgstr "挡板贴图   /   %s"
@@ -557,7 +653,7 @@ msgid "mods.AS"
 msgstr "自适应"
 
 msgid "mods.desc.AS"
-msgstr "根据最近八次判定调整速度。打早加速，打晚或漏击减速。"
+msgstr "按最近八次判定变速。打早加速，打晚或漏击减速。"
 
 msgid "mods.MU"
 msgstr "静音"
@@ -581,7 +677,7 @@ msgid "mods.DA"
 msgstr "自定难度"
 
 msgid "mods.desc.DA"
-msgstr "单独调整扣血难度和判定难度。输入数值会开启对应覆盖。"
+msgstr "分别调整扣血与判定难度。输入数值即启用覆盖。"
 
 msgid "mods.CL"
 msgstr "经典判定"
@@ -611,7 +707,7 @@ msgid "mods.BG"
 msgstr "BMS 血条"
 
 msgid "mods.desc.BG"
-msgstr "采用 beatoraja Hard 血条，低于半血后逐步减轻漏击惩罚。"
+msgstr "采用 beatoraja Hard 血条，半血以下漏击扣血递减。"
 
 msgid "mods.RD"
 msgstr "随机"
@@ -635,7 +731,7 @@ msgid "mods.IN"
 msgstr "反转"
 
 msgid "mods.desc.IN"
-msgstr "将同轨相邻音符间的空隙变成长条，按节拍留出换指时间。"
+msgstr "同轨音符间的空隙变成长条，按节拍留出换指时间。"
 
 msgid "mods.NR"
 msgstr "宽松松键"
@@ -653,7 +749,7 @@ msgid "mods.AD"
 msgstr "自动演奏"
 
 msgid "mods.desc.AD"
-msgstr "按谱面时间自动按下和松开。自动演奏期间忽略玩家打键。"
+msgstr "按谱面时间自动按下和松开，忽略玩家打键。"
 
 msgid "mods.CN"
 msgstr "影院"
@@ -701,7 +797,7 @@ msgid "mods.AC"
 msgstr "准确率挑战"
 
 msgid "mods.desc.AC"
-msgstr "默认按最高可达准确率判断。低于目标时立即结束本局。"
+msgstr "默认按最高可达准确率判断，低于目标立即结束。"
 
 msgid "mods.NP"
 msgstr "限制暂停"
@@ -709,11 +805,8 @@ msgstr "限制暂停"
 msgid "mods.desc.NP"
 msgstr "用尽次数后不能手动暂停。失焦保护仍然生效。"
 
-msgid "mods.intro"
-msgstr "选择你的玩法"
-
 msgid "mods.hint"
-msgstr "点击左侧卡片启用 Mod\n互斥的选项会自动替换"
+msgstr "点选图标启用 Mod，冲突的选项会自动替换。"
 
 msgid "mods.active"
 msgstr "已启用"
@@ -846,7 +939,292 @@ msgid "mods.score"
 msgstr "分数倍率"
 
 msgid "mods.none"
-msgstr "还没有选择 Mod"
+msgstr "未启用 Mod"
 
 msgid "mods.close"
 msgstr "关闭    Esc"
+
+msgid "select.like"
+msgstr "收藏曲目   %s"
+
+msgid "select.score_sort"
+msgstr "切换成绩排序"
+
+msgid "select.by_score"
+msgstr "分数"
+
+msgid "select.by_time"
+msgstr "最近"
+
+msgid "select.scores"
+msgstr "本地成绩"
+
+msgid "select.now"
+msgstr "刚刚"
+
+msgid "select.unplayed"
+msgstr "还没有游玩记录"
+
+msgid "select.art"
+msgstr "欣赏曲绘   %s"
+
+msgid "select.library"
+msgstr "全部曲目"
+
+msgid "select.favourites"
+msgstr "我的收藏"
+
+msgid "select.recent"
+msgstr "最近玩过"
+
+msgid "select.sources"
+msgstr "打开谱面或曲库   %s"
+
+msgid "select.volume"
+msgstr "音量   %s"
+
+msgid "select.fullscreen"
+msgstr "切换全屏   F11"
+
+msgid "select.options"
+msgstr "显示设置"
+
+msgid "select.find"
+msgstr "搜索"
+
+msgid "select.sort"
+msgstr "曲目排序"
+
+msgid "select.mods"
+msgstr "Mods   %s"
+
+msgid "select.shuffle"
+msgstr "随机   %s    /    撤销   Shift + %s"
+
+msgid "select.speed"
+msgstr "歌曲倍速与下落速度   %s / %s"
+
+msgid "select.listen"
+msgstr "试听   %s"
+
+msgid "select.silent"
+msgstr "暂无试听"
+
+msgid "select.title"
+msgstr "曲名"
+
+msgid "select.by_artist"
+msgstr "曲师"
+
+msgid "select.length"
+msgstr "时长"
+
+msgid "select.difficulty"
+msgstr "难度"
+
+msgid "select.dim"
+msgstr "曲绘暗度"
+
+msgid "select.motion"
+msgstr "界面动效"
+
+msgid "select.view"
+msgstr "欣赏曲绘"
+
+msgid "select.reset"
+msgstr "清除筛选"
+
+msgid "select.demo_only"
+msgstr "独立预览   ·   从游戏首页进入可游玩"
+
+msgid "select.demo_exit"
+msgstr "退出预览"
+
+msgid "select.density"
+msgstr "音符密度   ·   点击定位"
+
+msgid "select.wave"
+msgstr "音频波形   ·   点击定位"
+
+msgid "select.playback"
+msgstr "歌曲倍速"
+
+msgid "select.scroll"
+msgstr "下落速度   %s / %s"
+
+msgid "select.dynamic"
+msgstr "已启用动态变速   ·   按 %s 调整 Mods"
+
+msgid "select.rate_hint"
+msgstr "同步更改试听和游玩倍速"
+
+msgid "select.minutes"
+msgstr "%d 分钟前"
+
+msgid "select.hours"
+msgstr "%d 小时前"
+
+msgid "select.days"
+msgstr "%d 天前"
+
+msgid "select.months"
+msgstr "%d 个月前"
+
+msgid "select.years"
+msgstr "%d 年前"
+
+msgid "keys.title"
+msgstr "快捷键"
+
+msgid "keys.row"
+msgstr "键盘布局与常用操作"
+
+msgid "keys.edit"
+msgstr "修改键位 · 同步 osu!"
+
+msgid "keys.sync"
+msgstr "从 osu! 同步"
+
+msgid "keys.browse"
+msgstr "更换文件"
+
+msgid "keys.choose"
+msgstr "选择 client.realm 或 osu!.用户名.cfg"
+
+msgid "keys.guide"
+msgstr "点击键帽后按新键。同一排的轨道键可直接互换，按 Esc 取消录入。"
+
+msgid "keys.hint"
+msgstr "Shift + 随机可撤回，Shift + 流速可微调。同步只读取 osu!，应用后才会保存。"
+
+msgid "keys.single"
+msgstr "请单独按一个键，不要同时按修饰键。"
+
+msgid "keys.capture"
+msgstr "请按新键，或按 Esc 取消。"
+
+msgid "keys.conflict"
+msgstr "%s 使用了保留键或与其他操作重复，请重新设置。"
+
+msgid "keys.loading"
+msgstr "正在读取 osu! 键位…"
+
+msgid "keys.failed"
+msgstr "没有读到支持的键位。请检查文件，或退出 osu! 后重试。"
+
+msgid "keys.imported"
+msgstr "已读取 %s。点击应用保存。"
+
+msgid "keys.save_error"
+msgstr "键位保存失败，请重试。"
+
+msgid "keys.reset"
+msgstr "恢复默认"
+
+msgid "keys.cancel"
+msgstr "取消"
+
+msgid "keys.apply"
+msgstr "应用"
+
+msgid "keys.home"
+msgstr "首页"
+
+msgid "keys.selection"
+msgstr "选曲"
+
+msgid "keys.controls"
+msgstr "播放与游玩"
+
+msgid "keys.select"
+msgstr "开始选曲"
+
+msgid "keys.editor"
+msgstr "编辑器"
+
+msgid "keys.online"
+msgstr "在线"
+
+msgid "keys.library"
+msgstr "曲库"
+
+msgid "keys.options"
+msgstr "设置"
+
+msgid "keys.playback"
+msgstr "播放 / 暂停"
+
+msgid "keys.mute"
+msgstr "静音"
+
+msgid "keys.mods"
+msgstr "模组"
+
+msgid "keys.random"
+msgstr "随机"
+
+msgid "keys.like"
+msgstr "收藏"
+
+msgid "keys.art"
+msgstr "欣赏曲绘"
+
+msgid "keys.sources"
+msgstr "打开曲库"
+
+msgid "keys.pause"
+msgstr "局内暂停"
+
+msgid "keys.retry"
+msgstr "重试"
+
+msgid "keys.slower"
+msgstr "降低流速"
+
+msgid "keys.faster"
+msgstr "提高流速"
+
+msgid "select.packs"
+msgstr "图包"
+
+msgid "select.packs_hint"
+msgstr "浏览图包   Tab"
+
+msgid "select.all_packs"
+msgstr "全部图包"
+
+msgid "select.pack_folder"
+msgstr "谱面目录"
+
+msgid "select.pack_archive"
+msgstr "压缩包"
+
+msgid "select.pack_collection"
+msgstr "osu! 收藏夹"
+
+msgid "select.pack_set"
+msgstr "lazer 谱集"
+
+msgid "select.pack_filter"
+msgstr "按图包来源筛选"
+
+msgid "select.pack_counts"
+msgstr "%d 首歌  ·  %d 张谱"
+
+msgid "select.pack_more"
+msgstr "另有 %d 首歌"
+
+msgid "select.pack_charts"
+msgstr "%d 张"
+
+msgid "select.open_pack"
+msgstr "展开图包   Enter"
+
+msgid "select.back_packs"
+msgstr "返回图包   Esc"
+
+msgid "select.find_pack"
+msgstr "搜索图包或曲目"
+
+msgid "select.double_play"
+msgstr "双击开局"

@@ -66,7 +66,9 @@ internal sealed class ScanBuilder(IProgress<ScanProgress>? progress, HashSet<str
         charts.Sort((a, b) =>
         {
             int order = string.CompareOrdinal(a.File.Path, b.File.Path);
-            return order != 0 ? order : string.CompareOrdinal(a.File.Entry, b.File.Entry);
+            if (order == 0) order = string.CompareOrdinal(a.File.Container, b.File.Container);
+            if (order == 0) order = string.CompareOrdinal(a.File.Entry, b.File.Entry);
+            return order != 0 ? order : a.Metadata.DifficultyIndex.CompareTo(b.Metadata.DifficultyIndex);
         });
         var collections = Collections.Bind(charts, token);
         progress?.Report(Status);

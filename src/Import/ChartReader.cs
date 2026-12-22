@@ -15,46 +15,82 @@ public static class ChartReader
         extension.Equals(".bme", StringComparison.OrdinalIgnoreCase) ||
         extension.Equals(".bml", StringComparison.OrdinalIgnoreCase);
 
+    public static bool IsSimfile(ReadOnlySpan<char> extension) =>
+        extension.Equals(".sm", StringComparison.OrdinalIgnoreCase) ||
+        extension.Equals(".ssc", StringComparison.OrdinalIgnoreCase);
+
+    public static bool IsPlayableFormat(ReadOnlySpan<char> extension) =>
+        extension.Equals(".osu", StringComparison.OrdinalIgnoreCase) ||
+        extension.Equals(".mc", StringComparison.OrdinalIgnoreCase) ||
+        extension.Equals(".qua", StringComparison.OrdinalIgnoreCase) || IsSimfile(extension);
+
     public static PlayChart ReadMania(ReadOnlySpan<byte> bytes, CancellationToken token = default)
+        => ReadPlayable(bytes, ".osu", 0, token);
+
+    // Simfiles may begin with unsupported step types. Use the same default as Read().
+    public static PlayChart ReadPlayable(ReadOnlySpan<byte> bytes, string extension, CancellationToken token = default)
+        => ReadPlayable(bytes, extension, IsSimfile(extension) ? Read(bytes, extension, token)?.DifficultyIndex ?? 0 : 0, token);
+
+    public static PlayChart ReadPlayable(ReadOnlySpan<byte> bytes, string extension,
+        int difficultyIndex, CancellationToken token = default)
     {
-        var objects = new List<Note>();
-        var timing = new List<TimingChange>();
-        var data = Read(bytes, ".osu", token, objects, timing);
-        if (data?.Keys is not (4 or 7)) throw new InvalidDataException("仅支持 4K / 7K osu!mania");
-        return new PlayChart(data.Keys.Value, objects, new ChartTiming(timing), data.Osu!.DrainRate, data.Osu.OverallDifficulty);
+        if (!IsPlayableFormat(extension)) throw new InvalidDataException("不支持此谱面格式");
+        var body = new ChartBody();
+        var data = Parse(bytes, extension, token, body, difficultyIndex, null).FirstOrDefault();
+        if (data?.Keys is not (4 or 7) || data.HasScratch)
+            throw new InvalidDataException("请选择 4K 或 7K 键盘谱面");
+        return new PlayChart(data.Keys.Value, body.Notes, body.Timing,
+            data.Osu?.DrainRate ?? 5, data.Osu?.OverallDifficulty ?? 5, body.Samples(),
+            allowStacks: data.Format == ChartFormat.OsuMania);
     }
 
     public static ChartMetadata? Read(ReadOnlySpan<byte> bytes, string extension, CancellationToken token = default)
-        => Read(bytes, extension, token, null);
+        => ReadAll(bytes, extension, token).FirstOrDefault();
 
-    private static ChartMetadata? Read(ReadOnlySpan<byte> bytes, string extension, CancellationToken token, List<Note>? objects, List<TimingChange>? timing = null)
+    public static IReadOnlyList<ChartMetadata> ReadAll(ReadOnlySpan<byte> bytes, string extension,
+        CancellationToken token = default, Action<string>? warning = null)
+        => Parse(bytes, extension, token, null, null, warning);
+
+    private static IReadOnlyList<ChartMetadata> Parse(ReadOnlySpan<byte> bytes, string extension,
+        CancellationToken token, ChartBody? body, int? selected, Action<string>? warning)
     {
         token.ThrowIfCancellationRequested();
+        if (IsSimfile(extension)) return SimfileReader.Read(LegacyText(bytes), selected, body, token, warning);
+        if (selected is not (null or 0)) throw new InvalidDataException("谱面难度不存在");
+        ChartMetadata? metadata;
         if (extension.Equals(".osu", StringComparison.OrdinalIgnoreCase))
         {
             var buffer = ArrayPool<char>.Shared.Rent(bytes.Length);
             try
             {
                 int length = Utf8.GetChars(bytes, buffer);
-                return OsuReader.Read(buffer.AsSpan(0, length).TrimStart('\uFEFF'), token, objects, timing);
+                metadata = OsuReader.Read(buffer.AsSpan(0, length).TrimStart('\uFEFF'), token, body);
             }
             finally
             {
                 ArrayPool<char>.Shared.Return(buffer);
             }
         }
-        if (!IsBms(extension)) throw new InvalidDataException("Unsupported chart extension.");
-        string text;
+        else if (extension.Equals(".mc", StringComparison.OrdinalIgnoreCase))
+            metadata = MalodyReader.Read(bytes, body, token);
+        else if (extension.Equals(".qua", StringComparison.OrdinalIgnoreCase))
+            metadata = QuaverReader.Read(Utf8.GetString(bytes).TrimStart('\uFEFF'), body, token);
+        else if (IsBms(extension))
+            metadata = BmsReader.Read(LegacyText(bytes), extension.Equals(".bme", StringComparison.OrdinalIgnoreCase), token);
+        else throw new InvalidDataException("Unsupported chart extension.");
+        return metadata == null ? [] : [metadata];
+    }
+
+    private static string LegacyText(ReadOnlySpan<byte> bytes)
+    {
         try
         {
-            text = Utf8.GetString(bytes).TrimStart('\uFEFF');
+            return Utf8.GetString(bytes).TrimStart('\uFEFF');
         }
         catch (DecoderFallbackException)
         {
-            text = CodePagesEncodingProvider.Instance.GetEncoding(932)!.GetString(bytes);
+            return CodePagesEncodingProvider.Instance.GetEncoding(932)!.GetString(bytes);
         }
-
-        return BmsReader.Read(text, extension.Equals(".bme", StringComparison.OrdinalIgnoreCase), token);
     }
 
     internal static double Number(ReadOnlySpan<char> value) =>

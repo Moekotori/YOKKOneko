@@ -11,7 +11,10 @@ namespace YokkoNeko.Library.Skins;
 [JsonSerializable(typeof(SkinSelection))]
 internal partial class SkinJson : JsonSerializerContext;
 
-public sealed class SkinStore(string folder, Func<byte[], SkinPixels> decode) : ISkinStore
+public delegate (SkinSource? Source, (string Id, string Label)[] Choices) OpenSkinCatalog(
+    string database, string? id, CancellationToken token);
+
+public sealed class SkinStore(string folder, Func<byte[], bool, SkinPixels> decode, OpenSkinCatalog? openLazer = null) : ISkinStore
 {
     private string Preferences => Path.Combine(folder, "selection.json");
     private string Package(Guid id) => Path.Combine(folder, $"{id:N}.skin");
@@ -74,14 +77,46 @@ public sealed class SkinStore(string folder, Func<byte[], SkinPixels> decode) : 
         .Concat((mode.Covers ?? []).SelectMany(c => c.Idle.Concat(c.Pressed))).OfType<Sprite>()
         .SelectMany(sprite => sprite.Frames).Distinct();
 
-    public SkinInfo Install(string path, CancellationToken token)
+    private static string CatalogPath(string directory)
     {
-        using var source = new SkinSource(path, token);
-        var definition = source.Read();
+        if (!Directory.Exists(Path.Combine(directory, "files")) || File.Exists(Path.Combine(directory, "skin.ini")))
+            return directory;
+        string main = Path.Combine(directory, "client.realm");
+        if (File.Exists(main)) return main;
+        // Some clients only have a versioned database. Don't guess between several saves.
+        string[] versions = Directory.EnumerateFiles(directory, "client_*.realm").Take(2).ToArray();
+        return versions.Length switch
+        {
+            0 => directory,
+            1 => versions[0],
+            _ => throw new InvalidDataException("发现多个 lazer 数据库，请直接选择要读取的 .realm 文件。")
+        };
+    }
+
+    public (SkinInfo? Installed, (string Id, string Label)[] Choices) Install(
+        string path, string? configuration, CancellationToken token)
+    {
+        string prefix = "";
+        SkinSource? selected = null;
+        if (openLazer != null && Directory.Exists(path)) path = CatalogPath(path);
+        if (path.EndsWith(".realm", StringComparison.OrdinalIgnoreCase) && !Directory.Exists(path))
+        {
+            if (openLazer == null) throw new InvalidDataException("当前平台不支持读取 lazer 数据库。");
+            var parts = configuration?.Split('/', 2);
+            var catalog = openLazer(path, parts?[0], token);
+            if (catalog.Source == null) return (null, catalog.Choices);
+            selected = catalog.Source;
+            prefix = parts?[0] + "/";
+            configuration = parts is { Length: 2 } ? parts[1] : null;
+        }
+        using var source = selected ?? new SkinSource(path, token);
+        if (configuration == null && source.Configurations.Length > 1)
+            return (null, source.Configurations.Select(c => (prefix + c, SkinSource.ConfigurationLabel(c))).ToArray());
+        var definition = source.Read(configuration: configuration);
         var item = TryInstall(source, definition, token);
         if (item == null && definition.Format == "osu!mania")
-            item = TryInstall(source, source.Read(preferStandard: true), token);
-        return item ?? throw new InvalidDataException("单个键数的皮肤解码后超过 128 MiB。");
+            item = TryInstall(source, source.Read(preferStandard: true, configuration: configuration), token);
+        return (item ?? throw new InvalidDataException("单个键数的皮肤解码后超过 128 MiB。"), []);
     }
 
     private SkinInfo? TryInstall(SkinSource source, SkinDefinition definition, CancellationToken token)
@@ -147,6 +182,7 @@ public sealed class SkinStore(string folder, Func<byte[], SkinPixels> decode) : 
         var mode = ReadDefinition(zip).Modes.FirstOrDefault(m => m.Keys == keys)
             ?? throw new InvalidDataException($"此皮肤没有 {keys}K 配置。");
         var images = new Dictionary<int, SkinPixels>();
+        var interfaceArt = mode.Menus?.Round().OfType<Sprite>().SelectMany(s => s.Frames).ToHashSet();
         long pixels = 0;
         foreach (int index in menu ? MenuImages(mode) : Used(mode))
         {
@@ -156,7 +192,8 @@ public sealed class SkinStore(string folder, Func<byte[], SkinPixels> decode) : 
             byte[] data = new byte[entry.Length];
             using (var stream = entry.Open()) stream.ReadExactly(data);
             if ((pixels += SkinImageHeader.PixelCount(data)) > MaxPixels) throw new InvalidDataException("皮肤超过纹理预算。");
-            images.Add(index, LegacyTiff.Matches(data) ? LegacyTiff.Read(data).Decode(data) : decode(data));
+            bool singleTexture = menu || interfaceArt?.Contains(index) == true;
+            images.Add(index, LegacyTiff.Matches(data) ? LegacyTiff.Read(data).Decode(data) : decode(data, singleTexture));
         }
         return new(mode, images);
     }

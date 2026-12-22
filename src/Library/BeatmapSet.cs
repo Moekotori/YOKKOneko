@@ -39,14 +39,17 @@ public sealed record BeatmapSet(string Key, IReadOnlyList<IndexedChart> Difficul
         // Scope online IDs to their actual container. Copies may have different audio or edits.
         if (chart.LazerSetId is { } id) return $"lazer:{id:N}";
         var m = chart.Metadata;
-        string folder = chart.Source == ChartSource.Osz
-            ? chart.File.Path + "\0" + Path.GetDirectoryName(chart.File.Entry!.Replace('\\', '/'))
+        string folder = chart.File.Entry != null
+            ? chart.File.Path + "\0" + (chart.File.Container is { } nested ? nested + "\0" : "") +
+                Path.GetDirectoryName(chart.File.Entry!.Replace('\\', '/'))
             : Path.GetDirectoryName(chart.File.Path)!;
         if (m.Format == ChartFormat.Bms) return "bms:" + folder;
-        if (stable && chart.Source == ChartSource.Local) return "stable:" + folder;
+        if (m.Format == ChartFormat.Etterna) return $"simfile:{folder}\0{m.Artist}\0{m.Title}";
+        if (stable && chart.Source == ChartSource.Local && m.Osu != null) return "stable:" + folder;
+        string family = m.Osu != null ? "osu" : m.Format.ToString();
         if ((m.BeatmapSetId ?? m.Osu?.Stable?.BeatmapSetId) is > 0 and var online)
-            return $"osu:{folder}\0{online}";
-        return $"local:{folder}\0{m.Artist}\0{m.Title}\0{m.AudioName}";
+            return $"{family}:{folder}\0{online}";
+        return $"local:{family}:{folder}\0{m.Artist}\0{m.Title}\0{m.AudioName}";
     }
 
     private static int CompareDifficulty(IndexedChart a, IndexedChart b)
@@ -57,7 +60,7 @@ public sealed record BeatmapSet(string Key, IReadOnlyList<IndexedChart> Difficul
         if (result == 0) result = Nullable.Compare(x.Keys, y.Keys);
         if (result == 0) result = Nullable.Compare(x.Osu?.StarRating, y.Osu?.StarRating);
         if (result == 0) result = Nullable.Compare(x.Osu?.OverallDifficulty, y.Osu?.OverallDifficulty);
-        if (result == 0 && x.Format == ChartFormat.Bms)
+        if (result == 0 && x.Format is ChartFormat.Bms or ChartFormat.Etterna)
         {
             int.TryParse(x.PlayLevel, out var left);
             int.TryParse(y.PlayLevel, out var right);
@@ -66,6 +69,7 @@ public sealed record BeatmapSet(string Key, IReadOnlyList<IndexedChart> Difficul
         if (result == 0) result = Nullable.Compare(x.NoteCount, y.NoteCount);
         if (result == 0) result = string.CompareOrdinal(x.Difficulty, y.Difficulty);
         if (result == 0) result = string.CompareOrdinal(a.File.Path, b.File.Path);
-        return result != 0 ? result : string.CompareOrdinal(a.File.Entry, b.File.Entry);
+        if (result == 0) result = string.CompareOrdinal(a.File.Entry, b.File.Entry);
+        return result != 0 ? result : x.DifficultyIndex.CompareTo(y.DifficultyIndex);
     }
 }

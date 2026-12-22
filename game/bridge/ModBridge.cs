@@ -12,6 +12,7 @@ public partial class ModBridge : Node
     public bool Restore(string json) => selection.Load(json);
     public string SerializePreferences() => selection.Save();
     public void ResetMods() => selection.Clear();
+    public void SetPlaybackRate(double rate) => selection.SetPlaybackRate(rate);
     public void ToggleMod(string key) => selection.Toggle(key);
     public void Reroll() => selection.Reroll();
     public void Configure(string key, string option, double value) => selection.Change(key, option, value);
@@ -26,13 +27,17 @@ public partial class ModBridge : Node
 
     public Dictionary Summary()
     {
+        var speed = selection.PlaybackRate;
         var keys = new Array<string>();
         foreach (var id in Active.Mods) keys.Add(OsuManiaModParityCatalog.Get(id).Key);
         return new()
         {
             ["keys"] = keys, ["codes"] = string.Join("  ", Active.Acronyms),
-            ["details"] = string.Join("  ·  ", Active.DisplayLabels), ["rate"] = Active.PlaybackRate,
-            ["multiplier"] = Active.ScoreMultiplier
+            ["details"] = string.Join("  ·  ", Active.DisplayLabels), ["rate"] = speed.Value,
+            ["rate_min"] = speed.Min, ["rate_max"] = speed.Max, ["rate_step"] = speed.Step,
+            ["rate_key"] = Active.PlaybackRateMod is { } rateMod ? OsuManiaModParityCatalog.Get(rateMod).Key : "",
+            ["multiplier"] = Active.ScoreMultiplier, ["dynamic"] = Active.HasDynamicRate,
+            ["fingerprint"] = Active.Fingerprint
         };
     }
 

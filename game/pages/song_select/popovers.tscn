@@ -1,0 +1,365 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/song_select/popovers.gd" id="popups"]
+[ext_resource type="Script" path="res://pages/song_select/action.gd" id="action"]
+[ext_resource type="PackedScene" path="res://pages/play/scroll_speed.tscn" id="speed"]
+
+[node name="Popovers" type="Control"]
+visible = false
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("popups")
+
+[node name="Sources" type="Panel" parent="."]
+offset_left = 424
+offset_top = 82
+offset_right = 682
+offset_bottom = 270
+visible = false
+
+[node name="File" type="BaseButton" parent="Sources"]
+offset_left = 15
+offset_top = 13
+offset_right = 243
+offset_bottom = 65
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+glyph = "file"
+pixels = 24
+kind = ""
+caption = "select.file"
+font_size = 21
+
+[node name="Folder" type="BaseButton" parent="Sources"]
+offset_left = 15
+offset_top = 67
+offset_right = 243
+offset_bottom = 119
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+glyph = "folder"
+pixels = 24
+kind = ""
+caption = "select.folder"
+font_size = 21
+
+[node name="BuiltIn" type="BaseButton" parent="Sources"]
+offset_left = 15
+offset_top = 121
+offset_right = 243
+offset_bottom = 173
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+glyph = "disc"
+pixels = 24
+kind = ""
+caption = "select.demos"
+font_size = 21
+
+[node name="Sort" type="Panel" parent="."]
+anchor_left = 1
+anchor_right = 1
+offset_left = -283
+offset_top = 174
+offset_right = -44
+offset_bottom = 470
+visible = false
+
+[node name="Title" type="BaseButton" parent="Sort"]
+offset_left = 15
+offset_top = 13
+offset_right = 224
+offset_bottom = 65
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+glyph = "note"
+pixels = 24
+kind = ""
+caption = "select.title"
+font_size = 21
+
+[node name="Artist" type="BaseButton" parent="Sort"]
+offset_left = 15
+offset_top = 67
+offset_right = 224
+offset_bottom = 119
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+glyph = "pen"
+pixels = 24
+kind = ""
+caption = "select.by_artist"
+font_size = 21
+
+[node name="Tempo" type="BaseButton" parent="Sort"]
+offset_left = 15
+offset_top = 121
+offset_right = 224
+offset_bottom = 173
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+glyph = "pulse"
+pixels = 24
+kind = ""
+caption = "BPM"
+font_size = 21
+
+[node name="Length" type="BaseButton" parent="Sort"]
+offset_left = 15
+offset_top = 175
+offset_right = 224
+offset_bottom = 227
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+glyph = "clock"
+pixels = 24
+kind = ""
+caption = "select.length"
+font_size = 21
+
+[node name="Difficulty" type="BaseButton" parent="Sort"]
+offset_left = 15
+offset_top = 229
+offset_right = 224
+offset_bottom = 281
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+glyph = "chart"
+pixels = 24
+kind = ""
+caption = "select.difficulty"
+font_size = 21
+
+[node name="Display" type="Panel" parent="."]
+anchor_left = 1
+anchor_right = 1
+offset_left = -494
+offset_top = 82
+offset_right = -134
+offset_bottom = 298
+visible = false
+
+[node name="Dim" type="Label" parent="Display"]
+offset_left = 26
+offset_top = 9
+offset_right = 274
+offset_bottom = 64
+mouse_filter = 2
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+horizontal_alignment = 0
+theme_override_font_sizes/font_size = 22
+theme_type_variation = &"Heading"
+text = "select.dim"
+
+[node name="Value" type="Label" parent="Display"]
+offset_left = 271
+offset_top = 9
+offset_right = 330
+offset_bottom = 64
+mouse_filter = 2
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+horizontal_alignment = 2
+theme_override_font_sizes/font_size = 20
+
+[node name="Slider" type="HSlider" parent="Display"]
+offset_left = 26
+offset_top = 60
+offset_right = 332
+offset_bottom = 94
+max_value = 70.0
+value = 17.0
+step = 1.0
+
+[node name="Motion" type="BaseButton" parent="Display"]
+offset_left = 15
+offset_top = 96
+offset_right = 345
+offset_bottom = 149
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+glyph = "check"
+pixels = 26
+kind = ""
+caption = "select.motion"
+font_size = 21
+
+[node name="Artwork" type="BaseButton" parent="Display"]
+offset_left = 15
+offset_top = 151
+offset_right = 345
+offset_bottom = 204
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+glyph = "expand"
+pixels = 25
+kind = ""
+caption = "select.view"
+font_size = 21
+tooltip_text = "select.art"
+
+[node name="Sound" type="Panel" parent="."]
+anchor_left = 1
+anchor_right = 1
+offset_left = -547
+offset_top = 82
+offset_right = -168
+offset_bottom = 170
+visible = false
+
+[node name="Toggle" type="BaseButton" parent="Sound"]
+offset_left = 14
+offset_top = 14
+offset_right = 72
+offset_bottom = 74
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+glyph = "volume"
+pixels = 27
+kind = ""
+caption = ""
+font_size = 21
+tooltip_text = "select.volume"
+
+[node name="Gain" type="HSlider" parent="Sound"]
+offset_left = 83
+offset_top = 24
+offset_right = 276
+offset_bottom = 64
+max_value = 100.0
+step = 1.0
+value = 55.0
+
+[node name="Value" type="Label" parent="Sound"]
+offset_left = 283
+offset_top = 13
+offset_right = 355
+offset_bottom = 75
+mouse_filter = 2
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 20
+
+[node name="Scroll" type="Panel" parent="."]
+anchor_top = 1
+anchor_bottom = 1
+offset_left = 224
+offset_top = -319
+offset_right = 1011
+offset_bottom = -105
+visible = false
+
+[node name="Speed" parent="Scroll" instance=ExtResource("speed")]
+offset_left = 22
+offset_top = 127
+offset_right = 765
+offset_bottom = 193
+
+[node name="Playback" type="Label" parent="Scroll"]
+offset_left = 24
+offset_top = 14
+offset_right = 216
+offset_bottom = 72
+mouse_filter = 2
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+horizontal_alignment = 0
+theme_override_font_sizes/font_size = 22
+theme_type_variation = &"Heading"
+text = "select.playback"
+
+[node name="Rates" type="Control" parent="Scroll"]
+offset_left = 221
+offset_top = 13
+offset_right = 765
+offset_bottom = 77
+mouse_filter = 2
+
+[node name="Rate0" type="BaseButton" parent="Scroll/Rates"]
+offset_left = 0
+offset_top = 0
+offset_right = 132
+offset_bottom = 62
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+glyph = ""
+pixels = 0
+kind = "segment"
+caption = "0.75×"
+font_size = 21
+
+[node name="Rate1" type="BaseButton" parent="Scroll/Rates"]
+offset_left = 136
+offset_top = 0
+offset_right = 268
+offset_bottom = 62
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+glyph = ""
+pixels = 0
+kind = "segment"
+caption = "1.00×"
+font_size = 21
+
+[node name="Rate2" type="BaseButton" parent="Scroll/Rates"]
+offset_left = 272
+offset_top = 0
+offset_right = 404
+offset_bottom = 62
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+glyph = ""
+pixels = 0
+kind = "segment"
+caption = "1.25×"
+font_size = 21
+
+[node name="Rate3" type="BaseButton" parent="Scroll/Rates"]
+offset_left = 408
+offset_top = 0
+offset_right = 540
+offset_bottom = 62
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+glyph = ""
+pixels = 0
+kind = "segment"
+caption = "1.50×"
+font_size = 21
+
+[node name="SpeedLabel" type="Label" parent="Scroll"]
+offset_left = 24
+offset_top = 76
+offset_right = 446
+offset_bottom = 119
+mouse_filter = 2
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+horizontal_alignment = 0
+theme_override_font_sizes/font_size = 20
+theme_type_variation = &"Heading"
+text = "select.scroll"

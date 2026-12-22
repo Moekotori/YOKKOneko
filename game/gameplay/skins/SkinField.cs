@@ -1,5 +1,6 @@
 using System;
 using Godot;
+using YokkoNeko.Core.Play;
 using YokkoNeko.Core.Skins;
 using YokkoNeko.Runtime.Skins;
 
@@ -128,9 +129,9 @@ public partial class SkinField : Control
     protected void FinishField(float health)
     {
         // Legacy StageBottom and scorebar-bg can be intentional masks over the falling notes.
-        if (Mode.Top is { } top)
+        if (Layout.Variant != SkinLayout.HideStageCover && Mode.Top is { } top)
             ImageAt(top, StageCenter, total * textures.Aspect(top) / 2, total);
-        if (Mode.Bottom is { } bottom)
+        if (Layout.Variant != SkinLayout.HideStageCover && Mode.Bottom is { } bottom)
         {
             float w = Mode.Centered ? total : textures.LegacyWidth(bottom) * 1.6f * scale;
             float h = w * textures.Aspect(bottom);
@@ -163,10 +164,10 @@ public partial class SkinField : Control
         if (bottom > 0) DrawRect(new Rect2(x, Size.Y - bottom, width, bottom), Colors.Black);
     }
 
-    private void ImageAt(Sprite sprite, float x, float y, float w, float height = 0, int beat = 0)
+    private void ImageAt(Sprite sprite, float x, float y, float w, float height = 0, int beat = 0, bool flipY = false)
     {
         float h = height > 0 ? height : textures.Aspect(sprite) * w;
-        textures.Draw(this, sprite, new(x - w / 2, y - h / 2, w, h), time, beat);
+        textures.Draw(this, sprite, new(x - w / 2, y - h / 2, w, h), time, beat, flipY: flipY);
     }
 
     protected float LaneCenter(int i)
@@ -252,29 +253,76 @@ public partial class SkinField : Control
 
     protected void DrawNote(int i, float distance, int beat, float? tailDistance = null, bool active = false)
     {
+        float end = tailDistance ?? distance;
+        DrawNote(i, new NotePlacement(distance, end, Math.Min(distance, end), Math.Max(distance, end), false),
+            beat, tailDistance.HasValue, active);
+    }
+
+    protected void DrawNote(int i, in NotePlacement path, int beat, bool hold, bool active, NoteKind kind = NoteKind.Normal)
+    {
         var lane = Mode.Lanes[i];
         float x = LaneCenter(i), w = lane.Width * scale;
         float size = Mode.HeightScale > 0 ? Mode.HeightScale * scale : w;
-        var sprite = tailDistance == null ? lane.Tap : (active ? lane.ActiveHead : null) ?? lane.Head ?? lane.Tap;
+        var sprite = !hold ? lane.Tap : (active ? lane.ActiveHead : null) ?? lane.Head ?? lane.Tap;
         float h = sprite == null ? w * .24f : size * textures.Aspect(sprite);
-        float center = hit - Direction * (distance + (Mode.Centered ? 0 : h / 2));
+        float center = hit - Direction * (path.Head + (Mode.Centered ? 0 : h / 2));
         var accent = Accent(i, Mode.Keys);
-        if (tailDistance is float end)
+        if (hold)
         {
             var tail = (active ? lane.ActiveTail : null) ?? lane.Tail;
             float th = tail == null ? h : size * textures.Aspect(tail);
-            float target = hit - Direction * (end + (Mode.Centered ? 0 : th / 2));
-            float visual = SkinGeometry.CutTail(center, target, w, cut);
-            float from = center - Direction * Mode.BodyStart * w;
-            float to = visual - Direction * Mode.BodyStop * w;
-            if ((from - to) * Direction > 0)
+            var span = SkinGeometry.Hold(path, w, cut, Mode.Centered ? 0 : h / 2,
+                Mode.Centered ? 0 : th / 2, Mode.BodyStart, Mode.BodyStop);
+            float visual = hit - Direction * span.Tail;
+            float from = hit - Direction * span.Min, to = hit - Direction * span.Max;
+            if (span.Max > span.Min)
                 Body((active ? lane.ActiveBody : null) ?? lane.Body, lane.BodyStyle,
-                    x, Math.Min(from, to), w, Math.Abs(to - from), accent, beat);
-            if (tail != null) ImageAt(tail, x, visual, w, th, beat);
-            else if (!Mode.Centered) Bar(x, visual, w, th, accent);
+                    x, Math.Min(from, to), w, Math.Max(from, to), accent, beat);
+            if (visual >= -th && visual <= Size.Y + th)
+            {
+                if (tail != null) ImageAt(tail, x, visual, w, th, beat, path.FlipTail);
+                else if (!Mode.Centered) Bar(x, visual, w, th, accent);
+            }
         }
-        if (sprite != null) ImageAt(sprite, x, center, w, h, beat);
-        else Bar(x, center, w, h, accent);
+        if (center < -h || center > Size.Y + h) return;
+        if (kind != NoteKind.Mine)
+        {
+            if (sprite != null) ImageAt(sprite, x, center, w, h, beat);
+            else Bar(x, center, w, h, accent);
+        }
+        if (kind != NoteKind.Normal) DrawMarker(kind, x, center, w);
+    }
+
+    // Keep non-tap instructions legible even on skins without matching sprites.
+    protected void DrawMarker(NoteKind kind, float x, float y, float width)
+    {
+        float r = Math.Min(width * .22f, 23);
+        float stroke = Math.Max(2, r * .2f);
+        var center = new Vector2(x, y);
+        DrawCircle(center, r + 2, new Color(0x0b142affu), antialiased: true);
+        if (kind == NoteKind.Mine)
+        {
+            DrawCircle(center, r, new Color(0xf34964ffu), antialiased: true);
+            float d = r * .48f;
+            DrawLine(new(x - d, y - d), new(x + d, y + d), Colors.White, stroke, true);
+            DrawLine(new(x - d, y + d), new(x + d, y - d), Colors.White, stroke, true);
+        }
+        else if (kind == NoteKind.Lift)
+        {
+            float d = r * .55f;
+            DrawLine(new(x, y + d), new(x, y - d), Colors.White, stroke, true);
+            DrawLine(new(x, y - d), new(x - d, y), Colors.White, stroke, true);
+            DrawLine(new(x, y - d), new(x + d, y), Colors.White, stroke, true);
+        }
+        else if (kind == NoteKind.Roll)
+        {
+            for (int i = -1; i <= 1; i++)
+            {
+                float dx = i * r * .48f;
+                DrawLine(new(x + dx - r * .15f, y + r * .43f), new(x + dx + r * .15f, y - r * .43f),
+                    new Color(0xffcc54ffu), stroke, true);
+            }
+        }
     }
 
     private void Bar(float x, float y, float w, float h, Color color)
@@ -283,28 +331,36 @@ public partial class SkinField : Control
         DrawRect(new Rect2(x - w * .47f, y + h * .22f, w * .94f, h * .28f), color.Darkened(.23f));
     }
 
-    private void Body(Sprite? sprite, int style, float x, float y, float w, float h, Color accent, int beat)
+    private void Body(Sprite? sprite, int style, float x, float y, float w, float end, Color accent, int beat)
     {
+        // Subtracting a large offscreen portion from the full height can erase
+        // the visible part after a Quaver teleport. Clip each endpoint first.
+        float from = Math.Max(y, 0), to = Math.Min(end, Size.Y);
+        float visible = to - from;
+        if (visible <= 0) return;
         if (sprite == null)
         {
-            DrawRect(new Rect2(x - w * .39f, y, w * .78f, h), new Color(accent, .54f));
+            DrawRect(new Rect2(x - w * .39f, from, w * .78f, visible), new Color(accent, .54f));
             return;
         }
-        // Trim offscreen rows without resetting the repeat phase of a long Percy texture.
-        float topClip = Math.Max(-y, 0), bottomClip = Math.Max(y + h - Size.Y, 0);
-        float visible = h - topClip - bottomClip;
-        if (visible <= 0) return;
-        var rect = new Rect2(x - w / 2, y + topClip, w, visible);
-        float offset = sprite.Flip ? bottomClip : topClip;
+        var rect = new Rect2(x - w / 2, from, w, visible);
+        float offset = sprite.Flip ? end - to : from - y;
         float tile = textures.Aspect(sprite) * (Mode.HeightScale > 0 ? Mode.HeightScale * scale : w);
         if (style == 0 || tile < 1 || visible / tile > 512)
         {
+            float h = end - y;
             textures.Draw(this, sprite, rect, time, beat, offset / h, (offset + visible) / h);
             return;
         }
         // RepeatBottom (3), used by Percy skins, keeps the first transparent rows at the visual tail.
-        float phase = style switch { 2 => tile - h, 4 => (tile - h) / 2, _ => 0 };
-        phase = Mathf.PosMod(phase + offset, tile);
+        float center = (y + end) / 2;
+        float phase = style switch
+        {
+            2 => sprite.Flip ? y - to : from - end,
+            4 => tile / 2 + (sprite.Flip ? center - to : from - center),
+            _ => offset
+        };
+        phase = Mathf.PosMod(phase, tile);
         float used = 0;
         for (int i = 0; used < visible && i < 514; i++)
         {

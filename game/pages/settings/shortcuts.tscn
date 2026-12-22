@@ -1,0 +1,126 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/settings/shortcuts.gd" id="script"]
+[ext_resource type="Theme" path="res://pages/settings/drawer.tres" id="theme"]
+
+[sub_resource type="StyleBoxFlat" id="card"]
+bg_color = Color(0.176, 0.18, 0.235, 1)
+corner_radius_top_left = 22
+corner_radius_top_right = 22
+corner_radius_bottom_left = 22
+corner_radius_bottom_right = 22
+content_margin_left = 38
+content_margin_top = 30
+content_margin_right = 38
+content_margin_bottom = 28
+shadow_size = 28
+
+[sub_resource type="StyleBoxFlat" id="accent"]
+bg_color = Color(1, 0.4, 0.608, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_left = 8
+corner_radius_bottom_right = 8
+
+[node name="Shortcuts" type="ColorRect"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.035, 0.035, 0.12, 0.68)
+theme = ExtResource("theme")
+script = ExtResource("script")
+
+[node name="Card" type="PanelContainer" parent="."]
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -491.0
+offset_top = -426.0
+offset_right = 491.0
+offset_bottom = 426.0
+theme_override_styles/panel = SubResource("card")
+
+[node name="Rows" type="VBoxContainer" parent="Card"]
+theme_override_constants/separation = 18
+
+[node name="Header" type="HBoxContainer" parent="Card/Rows"]
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="Card/Rows/Header"]
+theme_type_variation = &"DrawerTitle"
+size_flags_horizontal = 3
+text = "keys.title"
+
+[node name="Sync" type="Button" parent="Card/Rows/Header"]
+unique_name_in_owner = true
+theme_type_variation = &"Link"
+mouse_default_cursor_shape = 2
+text = "keys.sync"
+
+[node name="Browse" type="Button" parent="Card/Rows/Header"]
+unique_name_in_owner = true
+theme_type_variation = &"Link"
+mouse_default_cursor_shape = 2
+text = "keys.browse"
+
+[node name="Guide" type="Label" parent="Card/Rows"]
+text = "keys.guide"
+theme_type_variation = &"Caption"
+
+[node name="Lanes" type="VBoxContainer" parent="Card/Rows"]
+unique_name_in_owner = true
+theme_override_constants/separation = 10
+
+[node name="Divider" type="ColorRect" parent="Card/Rows"]
+custom_minimum_size = Vector2(0, 2)
+color = Color(1, 1, 1, 0.09)
+
+[node name="Groups" type="HBoxContainer" parent="Card/Rows"]
+unique_name_in_owner = true
+theme_override_constants/separation = 38
+size_flags_vertical = 3
+
+[node name="Status" type="Label" parent="Card/Rows"]
+unique_name_in_owner = true
+autowrap_mode = 2
+custom_minimum_size = Vector2(0, 60)
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.61, 0.92, 0.9, 1)
+
+[node name="Footer" type="HBoxContainer" parent="Card/Rows"]
+theme_override_constants/separation = 14
+
+[node name="Reset" type="Button" parent="Card/Rows/Footer"]
+unique_name_in_owner = true
+theme_type_variation = &"Link"
+mouse_default_cursor_shape = 2
+text = "keys.reset"
+
+[node name="Spacer" type="Control" parent="Card/Rows/Footer"]
+size_flags_horizontal = 3
+
+[node name="Cancel" type="Button" parent="Card/Rows/Footer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(125, 54)
+mouse_default_cursor_shape = 2
+text = "keys.cancel"
+
+[node name="Apply" type="Button" parent="Card/Rows/Footer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(165, 54)
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("accent")
+theme_override_styles/hover = SubResource("accent")
+theme_override_styles/pressed = SubResource("accent")
+theme_override_colors/font_color = Color(0.11, 0.07, 0.16, 1)
+theme_override_colors/font_hover_color = Color(0.16, 0.09, 0.22, 1)
+theme_override_colors/font_focus_color = Color(0.11, 0.07, 0.16, 1)
+text = "keys.apply"
+
+[node name="Profile" type="FileDialog" parent="."]
+title = "keys.choose"
+file_mode = 0
+access = 2
+filters = PackedStringArray("client.realm,*.cfg ; osu!lazer / osu!stable", "client.realm ; osu!lazer", "*.cfg ; osu!stable")
+use_native_dialog = true
+size = Vector2i(950, 680)

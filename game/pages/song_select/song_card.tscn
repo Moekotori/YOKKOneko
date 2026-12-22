@@ -1,0 +1,59 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/song_select/song_card.gd" id="card"]
+[ext_resource type="Shader" path="res://pages/song_select/jacket.gdshader" id="surface"]
+
+[sub_resource type="ShaderMaterial" id="jacket"]
+resource_local_to_scene = true
+shader = ExtResource("surface")
+
+[node name="SongCard" type="BaseButton"]
+offset_right = 880.0
+offset_bottom = 112.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("card")
+
+[node name="Jacket" type="TextureRect" parent="."]
+anchor_right = 1
+anchor_bottom = 1
+offset_left = 0
+offset_top = 0
+offset_right = 0
+offset_bottom = 0
+material = SubResource("jacket")
+mouse_filter = 2
+expand_mode = 1
+
+[node name="Stripe" type="Control" parent="."]
+offset_left = 17
+offset_top = 20
+offset_right = 70
+offset_bottom = 92
+mouse_filter = 2
+
+[node name="Title" type="Label" parent="."]
+offset_left = 83
+offset_top = 12
+offset_right = 587
+offset_bottom = 64
+mouse_filter = 2
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+horizontal_alignment = 0
+theme_override_font_sizes/font_size = 34
+theme_type_variation = &"Heading"
+
+[node name="Artist" type="Label" parent="."]
+offset_left = 85
+offset_top = 59
+offset_right = 541
+offset_bottom = 97
+mouse_filter = 2
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+horizontal_alignment = 0
+theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(0.839,0.856,0.941,1)

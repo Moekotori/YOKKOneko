@@ -32,6 +32,13 @@ static class ModChecks
                 Check(mods.With(other.Id, true).Contains(other.Id), "toggle " + other.Key);
         }
         selection = new ModSelection();
+        selection.SetPlaybackRate(selection.PlaybackRate.Min);
+        Check(selection.Active.PlaybackRateMod == HalfTime && selection.PlaybackRate.Value == .5, "slow slider");
+        selection.SetPlaybackRate(1);
+        Check(selection.Active.PlaybackRateMod == null && selection.PlaybackRate.Value == 1, "neutral slider");
+        selection.SetPlaybackRate(selection.PlaybackRate.Max);
+        Check(selection.Active.PlaybackRateMod == DoubleTime && selection.PlaybackRate.Value == 2, "fast slider");
+        selection.Clear();
         selection.Toggle("random");
         selection.Change("random", "seed", -34);
         selection.Toggle("cover");
@@ -47,6 +54,9 @@ static class ModChecks
         Check(!restored.Load("{bad") && restored.Active.RandomSeed == -34, "invalid preferences");
         restored.Toggle("wind-down");
         Check(restored.Active.FixedRateMod == null && restored.Active.ChangesAudioPitch, "rate defaults");
+        restored.SetPlaybackRate(1.23);
+        Check(restored.Active.PlaybackRateMod == WindDown && restored.PlaybackRate.Value == restored.Active.TimeRampInitialRate,
+            "slider does not override a ramp");
         restored.Toggle("adaptive-speed");
         restored.Toggle("cinema");
         Check(!restored.Active.HasAdaptiveSpeed && restored.Active.IsCinema, "automation conflicts");

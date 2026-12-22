@@ -76,7 +76,7 @@ internal static class LazerLibrary
                 {
                     scan.Add(new(ChartSource.Lazer, new(file.FullName), sha, metadata,
                         files.Get(metadata.AudioName), files.Get(metadata.BackgroundName), null,
-                        file.Length, file.LastWriteTimeUtc.Ticks, md5, localId));
+                        file.Length, file.LastWriteTimeUtc.Ticks, md5, localId) { LazerDatabase = database });
                 }
             }
         }

@@ -1,37 +1,60 @@
 namespace YokkoNeko.Core.Play;
 
+public enum NoteKind : byte { Normal, Roll, Lift, Mine }
+
 public readonly record struct Note(int Lane, int StartMs, int EndMs)
 {
     public byte BeatColor { get; init; }
     public HitSample Sample { get; init; }
+    public NoteKind Kind { get; init; }
+    public int ScrollGroup { get; init; }
     public bool IsHold => EndMs > StartMs;
 }
 
-public readonly record struct HitSample(byte Flags, byte Normal, byte Addition, byte Volume);
+public readonly record struct HitSample(byte Flags, byte Normal, byte Addition, byte Volume)
+{
+    public bool Muted { get; init; }
+    public int Layer { get; init; }
+    public int SampleIndex { get; init; }
+}
 
-// Notes never overlap within one lane. The judgement cursor is also the first visible candidate.
+// One-based references leave zero available for a skin-only hit.
+public readonly record struct SampleLayer(int File, byte Volume, int Next, byte Replaces);
+public readonly record struct SampleCue(double At, int Layer);
+public sealed record ChartSamples(string[] Files, SampleLayer[] Layers, SampleCue[] Cues)
+{
+    public static ChartSamples Empty { get; } = new([], [], []);
+}
+
+// Lanes stay in judgement order even when their visual positions cross.
 public sealed class PlayChart
 {
     private readonly Note[][] lanes;
+    private readonly int[]? stackSizes;
+    public bool HasStacks => stackSizes != null;
+    internal int StackSize(int lane) => stackSizes?[lane] ?? 0;
     public int Keys => lanes.Length;
     public int Count { get; }
     public int EndMs { get; }
     public int StartMs { get; } = int.MaxValue;
     public ChartTiming Timing { get; }
+    public ChartSamples Samples { get; }
     public double DrainRate { get; }
     public double OverallDifficulty { get; }
 
     public PlayChart(int keys, IEnumerable<Note> notes, ChartTiming? timing = null,
-        double drainRate = 5, double overallDifficulty = 5)
+        double drainRate = 5, double overallDifficulty = 5, ChartSamples? samples = null, bool allowStacks = false)
     {
         Timing = timing ?? ChartTiming.Default;
+        Samples = samples ?? ChartSamples.Empty;
         DrainRate = Math.Clamp(drainRate, 0, 10);
         OverallDifficulty = Math.Clamp(overallDifficulty, 0, 10);
         if (keys is not (4 or 7)) throw new ArgumentOutOfRangeException(nameof(keys));
         var columns = Enumerable.Range(0, keys).Select(_ => new List<Note>()).ToArray();
         foreach (var note in notes)
         {
-            if ((uint)note.Lane >= keys || note.StartMs < -1000 || note.EndMs < note.StartMs ||
+            if ((uint)note.Lane >= keys || (uint)note.ScrollGroup >= Timing.ScrollGroupCount ||
+                note.StartMs < -1000 || note.EndMs < note.StartMs ||
                 note.EndMs > 86_400_000 || ++Count > 250_000)
                 throw new InvalidDataException("音符位置、时间或数量超出支持范围");
             columns[note.Lane].Add(note);
@@ -43,13 +66,35 @@ public sealed class PlayChart
         for (int i = 0; i < keys; i++)
         {
             var column = columns[i];
-            column.Sort((a, b) => a.StartMs.CompareTo(b.StartMs));
-            for (int j = 1; j < column.Count; j++)
-                if (column[j].StartMs < column[j - 1].EndMs || column[j].StartMs == column[j - 1].StartMs)
-                    throw new InvalidDataException($"第 {i + 1} 轨存在重叠音符");
-            lanes[i] = column.ToArray();
+            // Keep file order for simultaneous heads, including their sample layers.
+            lanes[i] = column.OrderBy(n => n.StartMs).ToArray();
+            for (int j = 0; j < lanes[i].Length; j++)
+            {
+                int last = LastConnected(lanes[i], j, out _);
+                if (last == j) continue;
+                if (!allowStacks || last - j >= 4096)
+                    throw new InvalidDataException($"第 {i + 1} 轨存在不支持的重叠音符");
+                for (int k = j; k <= last; k++)
+                    if (lanes[i][k].Kind != NoteKind.Normal)
+                        throw new InvalidDataException("特殊音符不能与同轨音符重叠");
+                stackSizes ??= new int[keys];
+                stackSizes[i] = Math.Max(stackSizes[i], last - j + 1);
+                j = last;
+            }
         }
     }
 
     public ReadOnlySpan<Note> Lane(int lane) => lanes[lane];
+
+    // Only simultaneous starts or strictly overlapping holds share a press.
+    // A head on the exact tail is a separate action.
+    internal static int LastConnected(ReadOnlySpan<Note> lane, int first, out int end)
+    {
+        int last = first;
+        end = lane[first].EndMs;
+        while (last + 1 < lane.Length &&
+               (lane[last + 1].StartMs == lane[first].StartMs || lane[last + 1].StartMs < end))
+            end = Math.Max(end, lane[++last].EndMs);
+        return last;
+    }
 }

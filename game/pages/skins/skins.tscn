@@ -334,6 +334,79 @@ horizontal_alignment = 1
 vertical_alignment = 1
 visible = false
 
+[node name="Choices" type="Panel" parent="."]
+visible = false
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -500.0
+offset_top = -386.0
+offset_right = 500.0
+offset_bottom = 386.0
+theme = SubResource("controls")
+theme_override_styles/panel = SubResource("paper")
+
+[node name="Title" type="Label" parent="Choices"]
+offset_left = 52.0
+offset_top = 34.0
+offset_right = 948.0
+offset_bottom = 100.0
+theme_override_font_sizes/font_size = 38
+theme_override_colors/font_color = Color(0.067,0.153,0.38,1)
+text = "skins.choose_config"
+vertical_alignment = 1
+
+[node name="Source" type="Label" parent="Choices"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+offset_left = 54.0
+offset_top = 102.0
+offset_right = 946.0
+offset_bottom = 145.0
+theme_override_font_sizes/font_size = 23
+theme_override_colors/font_color = Color(0.27,0.385,0.58,1)
+text_overrun_behavior = 3
+
+[node name="Configurations" type="ItemList" parent="Choices"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+offset_left = 52.0
+offset_top = 164.0
+offset_right = 948.0
+offset_bottom = 626.0
+theme_override_font_sizes/font_size = 26
+theme_override_styles/panel = SubResource("list")
+theme_override_styles/selected = SubResource("gold")
+theme_override_styles/selected_focus = SubResource("gold")
+theme_override_colors/font_color = Color(0.067,0.153,0.38,1)
+theme_override_colors/font_selected_color = Color(0.067,0.153,0.38,1)
+theme_override_colors/font_hovered_color = Color(0.067,0.153,0.38,1)
+theme_override_colors/font_hovered_selected_color = Color(0.067,0.153,0.38,1)
+theme_override_constants/v_separation = 16
+fixed_column_width = 828
+
+[node name="Cancel" type="Button" parent="Choices"]
+unique_name_in_owner = true
+offset_left = 52.0
+offset_top = 660.0
+offset_right = 247.0
+offset_bottom = 728.0
+theme_override_font_sizes/font_size = 26
+text = "common.cancel"
+mouse_default_cursor_shape = 2
+
+[node name="Install" type="Button" parent="Choices"]
+unique_name_in_owner = true
+offset_left = 682.0
+offset_top = 660.0
+offset_right = 948.0
+offset_bottom = 728.0
+theme_override_font_sizes/font_size = 26
+theme_override_styles/normal = SubResource("gold")
+text = "skins.import_selected"
+mouse_default_cursor_shape = 2
+
 [node name="Library" type="Node" parent="." node_paths=PackedStringArray("Preview")]
 script = ExtResource("store")
 Preview = NodePath("../Panel/Preview")
@@ -346,7 +419,7 @@ one_shot = true
 mode_overrides_title = false
 access = 2
 file_mode = 0
-filters = PackedStringArray("*.osk,*.zip,*.smzip ; osu!mania / Etterna")
+filters = PackedStringArray("*.osk,*.zip,*.smzip,*.realm ; osu! / lazer / Etterna", "*.realm ; osu!lazer")
 use_native_dialog = true
 
 [node name="Directory" type="FileDialog" parent="."]

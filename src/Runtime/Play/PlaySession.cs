@@ -15,6 +15,7 @@ public sealed class PlaySession
     private readonly MutedTrack? muted;
     private int nextInput;
     public PlayChart Chart { get; }
+    public ScrollView Scroll { get; }
     public ManiaModSet Mods { get; }
     public Judgement Judge { get; private set; } = null!;
     public double Rate { get; private set; }
@@ -26,19 +27,28 @@ public sealed class PlaySession
     private bool restoring;
     private int regrip;
     private SkinSoundBank? sounds;
+    private ChartSoundBank? chartSounds;
     private readonly double[] laneHits = new double[7];
     public double LastPressHit(int lane) => laneHits[lane];
 
-    public async Task PrepareSoundsAsync(SkinSession skins, SkinMode mode, CancellationToken token)
+    public async Task PrepareSoundsAsync(SkinSession? skins, SkinMode? mode, CancellationToken token,
+        string[]? paths = null)
     {
-        if (audio.Samples != null && !Mods.IsCinema)
-            sounds = await skins.BindSoundsAsync(mode, audio.Samples, token).ConfigureAwait(false);
+        if (audio.Samples is not { } output) return;
+        if (skins != null && mode != null && !Mods.IsCinema)
+            sounds = await skins.BindSoundsAsync(mode, output, token, paths).ConfigureAwait(false);
+        if (paths == null || !paths.Any(p => p.Length > 0)) return;
+        if (sounds == null)
+            await output.PrepareSamplesAsync(paths.Where(p => p.Length > 0).ToArray(), token).ConfigureAwait(false);
+        chartSounds = new(output, Chart.Samples, paths);
     }
 
     public async ValueTask ReleaseSoundsAsync()
     {
         if (sounds != null) await sounds.ReleaseAsync().ConfigureAwait(false);
+        else if (chartSounds != null) await audio.Samples!.PrepareSamplesAsync([]).ConfigureAwait(false);
         sounds = null;
+        chartSounds = null;
     }
 
     public PlaySession(PlayChart chart, AudioSession audio, AudioEngineStartRequest track, ManiaModSet? mods = null)
@@ -47,6 +57,7 @@ public sealed class PlaySession
         this.track = track;
         Mods = mods ?? ManiaModSet.Empty;
         Chart = ManiaBeatmapModTransformer.Apply(chart, Mods);
+        Scroll = new(Chart, Mods.Contains(ManiaModId.ConstantSpeed));
         automatic = Mods.IsAutomation ? ManiaBeatmapModTransformer.AutoInputs(Chart) : [];
         if (Mods.HasDynamicRate && audio.Rate == null) throw new NotSupportedException("当前输出不支持动态变速");
         if (Mods.Contains(ManiaModId.Muted))
@@ -60,6 +71,7 @@ public sealed class PlaySession
             Judge = new(Chart, Mods);
             Array.Fill(laneHits, double.NegativeInfinity);
             nextInput = 0;
+            chartSounds?.Restart();
             Rate = Mods.PlaybackRate;
             PausesLeft = Mods.Contains(ManiaModId.NoPause) ? Mods.NoPauseAllowedPauses : int.MaxValue;
         }
@@ -118,6 +130,7 @@ public sealed class PlaySession
         Advance(lane, down);
         // Transport commands stay out of the input event path.
         if (lane >= 0) return;
+        chartSounds?.Advance(PositionMs);
         muted?.Update(PositionMs, Judge.Result.Combo, Chart.Timing.LastBeat(PositionMs), Rate);
         if (Mods.HasDynamicRate)
         {
@@ -134,7 +147,7 @@ public sealed class PlaySession
     private void Advance(int lane, bool down)
     {
         int combo = Judge.Result.Combo;
-        if (automatic.Length > 0)
+        if (Mods.IsAutomation)
         {
             while (nextInput < automatic.Length && automatic[nextInput].TimeMs <= PositionMs)
                 ApplyInput(automatic[nextInput++]);
@@ -149,10 +162,13 @@ public sealed class PlaySession
     {
         if (Judge.Apply(input) is not { } note) return;
         laneHits[input.Lane] = input.TimeMs;
-        sounds?.Hit(note.Sample, Chart.Timing.SamplePointAt(note.StartMs));
+        if (note.Sample.Muted || sounds == null && chartSounds == null) return;
+        var point = Chart.Timing.SamplePointAt(note.StartMs);
+        int replaced = chartSounds?.Hit(note.Sample, point) ?? 0;
+        sounds?.Hit(note.Sample, point, replaced);
     }
 
     public bool IsDown(int lane) => restoring && !Mods.IsAutomation ? (regrip & (1 << lane)) != 0 : Judge.IsDown(lane);
     public double DisplayTimeMs => restoring ? Judge.TimeMs : PositionMs;
-    public double ScrollPosition(double ms) => Mods.Contains(ManiaModId.ConstantSpeed) ? ms : Chart.Timing.ScrollPosition(ms);
+    public double ScrollPosition(double ms, int group = 0) => Scroll.Position(ms, group);
 }

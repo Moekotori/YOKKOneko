@@ -1,0 +1,102 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/play/mods/rate.gd" id="speed"]
+[ext_resource type="Theme" path="res://pages/settings/drawer.tres" id="drawer"]
+
+[sub_resource type="StyleBoxEmpty" id="empty"]
+
+[node name="Rate" type="Control"]
+mouse_filter = 2
+script = ExtResource("speed")
+
+[node name="Heading" type="Label" parent="."]
+offset_left = 34
+offset_top = 0
+offset_right = 434
+offset_bottom = 42
+mouse_filter = 2
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 25
+text = "mods.rate"
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="Minus" type="Button" parent="."]
+offset_left = 0
+offset_top = 76
+offset_right = 56
+offset_bottom = 132
+mouse_default_cursor_shape = 2
+text = "−"
+theme_override_font_sizes/font_size = 32
+
+[node name="Plus" type="Button" parent="."]
+offset_left = 378
+offset_top = 76
+offset_right = 434
+offset_bottom = 132
+mouse_default_cursor_shape = 2
+text = "+"
+theme_override_font_sizes/font_size = 32
+
+[node name="Entry" type="LineEdit" parent="."]
+offset_left = 72
+offset_top = 48
+offset_right = 290
+offset_bottom = 155
+alignment = 2
+select_all_on_focus = true
+theme_override_styles/normal = SubResource("empty")
+theme_override_styles/focus = SubResource("empty")
+theme_override_font_sizes/font_size = 79
+theme_override_colors/font_color = Color(1,0.98,1,1)
+theme_override_colors/caret_color = Color(1,0.51,0.67,1)
+
+[node name="Unit" type="Label" parent="."]
+offset_left = 302
+offset_top = 59
+offset_right = 356
+offset_bottom = 164
+mouse_filter = 2
+theme_type_variation = &"Hero"
+theme_override_font_sizes/font_size = 48
+theme_override_colors/font_color = Color(1.0, 0.5529, 0.7255, 1.0)
+text = "×"
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="Slider" type="HSlider" parent="."]
+offset_left = 0
+offset_top = 153
+offset_right = 434
+offset_bottom = 201
+mouse_default_cursor_shape = 2
+theme = ExtResource("drawer")
+
+[node name="Ticks" type="Control" parent="."]
+offset_left = 25
+offset_top = 194
+offset_right = 409
+offset_bottom = 249
+mouse_filter = 2
+
+[node name="Presets" type="HBoxContainer" parent="."]
+offset_left = 0
+offset_top = 265
+offset_right = 434
+offset_bottom = 316
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="Pitch" type="HBoxContainer" parent="."]
+offset_left = 0
+offset_top = 344
+offset_right = 434
+offset_bottom = 400
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="Title" type="Label" parent="Pitch"]
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 22
+text = "mods.pitch"

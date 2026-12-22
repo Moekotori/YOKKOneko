@@ -71,6 +71,25 @@ public sealed class ModSelection
 
     public void Clear() => Active = ManiaModSet.Empty;
 
+    public ModOption PlaybackRate => new("rate", Active.PlaybackRate, .5, 2, .01);
+
+    // Song-select shortcuts edit the same rate Mod as the full panel.
+    public void SetPlaybackRate(double value)
+    {
+        if (Active.HasDynamicRate || !double.IsFinite(value) || value < PlaybackRate.Min || value > PlaybackRate.Max) return;
+        value = Math.Round(value, 2);
+        var current = Active.FixedRateMod;
+        if (value == 1)
+        {
+            if (current.HasValue) Active = Active.With(current.Value, false);
+            return;
+        }
+        var target = value < 1 ? current == Daycore ? Daycore : HalfTime
+            : current == Nightcore ? Nightcore : DoubleTime;
+        if (current != target) Active = Active.With(target, true);
+        Change(OsuManiaModParityCatalog.Get(target).Key, "rate", value);
+    }
+
     public void Toggle(string key)
     {
         var id = Id(key);

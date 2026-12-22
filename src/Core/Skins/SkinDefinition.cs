@@ -1,3 +1,5 @@
+using YokkoNeko.Core.Play;
+
 namespace YokkoNeko.Core.Skins;
 
 public sealed record SkinDefinition(string Name, string Author, string Format, SkinMode[] Modes);
@@ -10,7 +12,7 @@ public sealed record SkinMode(
     float BodyStart = 0, float BodyStop = 0, Sprite?[]? Ratings = null, float ScorePosition = 160,
     Sprite? StageLight = null, float LightPosition = 413, float? ColumnStart = null, float ColumnRight = 0,
     SkinHud? Hud = null, LaneCover[]? Covers = null, SkinMenus? Menus = null, Sprite? Top = null,
-    float BarHeight = 0, uint BarColor = 0xffffff80, bool LayeredSounds = true)
+    float BarHeight = 0, uint BarColor = 0xffffff80, bool LayeredSounds = true, bool InterfaceOnly = false)
 {
     public int Keys => Lanes.Length;
     public static SkinMode Default(int keys) => new(Enumerable.Range(0, keys)
@@ -47,4 +49,20 @@ public static class SkinGeometry
     // Move the visual tail only. A short hold can collapse to its head, never reverse.
     public static float CutTail(float head, float tail, float width, float cut) =>
         tail + Math.Clamp(head - tail, -width * cut, width * cut);
+
+    // Work in receptor-relative distances so the same span works for both skin directions.
+    // A tail cut shortens an endpoint, never a turnaround in the middle of a hold.
+    public static (float Min, float Max, float Tail) Hold(in NotePlacement path, float width, float cut,
+        float headOffset = 0, float tailOffset = 0, float bodyStart = 0, float bodyStop = 0)
+    {
+        float head = path.Head + headOffset;
+        float tail = CutTail(head, path.Tail + tailOffset, width, cut);
+        bool backwards = path.Tail < path.Head;
+        float signedWidth = backwards ? -width : width;
+        float from = head + bodyStart * signedWidth, to = tail + bodyStop * signedWidth;
+        float min = backwards ? to : from, max = backwards ? from : to;
+        if (path.Min < Math.Min(path.Head, path.Tail)) min = Math.Min(min, path.Min + headOffset);
+        if (path.Max > Math.Max(path.Head, path.Tail)) max = Math.Max(max, path.Max + headOffset);
+        return (min, max, tail);
+    }
 }

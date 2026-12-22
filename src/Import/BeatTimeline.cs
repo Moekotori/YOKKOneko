@@ -1,0 +1,147 @@
+using YokkoNeko.Core.Play;
+
+namespace YokkoNeko.Import;
+
+// Malody and simfiles place events on beats. Resolve them once in double precision,
+// then round only the final note endpoints to the game's millisecond clock.
+internal sealed class BeatEvents
+{
+    internal sealed class Change
+    {
+        public double? Bpm, Scroll, BarBeats;
+        public double StopMs, DelayMs;
+        public double WarpEnd = double.NegativeInfinity, FakeEnd = double.NegativeInfinity;
+    }
+
+    private readonly SortedDictionary<double, Change> events = new() { [0] = new() };
+
+    public Change At(double beat)
+    {
+        if (!double.IsFinite(beat) || Math.Abs(beat) > 10_000_000)
+            throw new InvalidDataException("无效的节拍位置");
+        if (events.TryGetValue(beat, out var entry)) return entry;
+        if (events.Count >= 250_000) throw new InvalidDataException("谱面时间点过多");
+        return events[beat] = new();
+    }
+
+    public void Warp(double beat, double length)
+    {
+        if (length <= 0) return;
+        // Simfiles write row boundaries as rounded decimal beats (e.g. 0.667).
+        // Snap the end too, or the first note after a warp can be swallowed.
+        double end = Math.Round((beat + length) * 48) / 48;
+        if (end <= beat) return;
+        At(end);
+        var point = At(beat);
+        point.WarpEnd = Math.Max(end, point.WarpEnd);
+    }
+
+    public BeatTimeline Build(CancellationToken token)
+    {
+        double bpm = events.Values.FirstOrDefault(e => e.Bpm.HasValue)?.Bpm ?? 120;
+        double after = 0, previous = 0, period = 0, scroll = 1, bar = 4;
+        double warpEnd = double.NegativeInfinity, fakeEnd = double.NegativeInfinity;
+        var entries = new BeatTimeline.Part[events.Count];
+        int i = 0;
+        double origin = 0;
+        foreach (var (beat, point) in events)
+        {
+            token.ThrowIfCancellationRequested();
+            double before = after + Math.Max(0, beat - Math.Max(previous, warpEnd)) * period;
+            if (beat == 0) origin = before;
+            bpm = point.Bpm ?? bpm;
+            if (!double.IsFinite(bpm) || bpm is <= 0 or > 10_000_000 || point.StopMs < 0 || point.DelayMs < 0)
+                throw new InvalidDataException("无效的 BPM 或停顿");
+            period = 60_000 / bpm;
+            warpEnd = Math.Max(warpEnd, point.WarpEnd);
+            fakeEnd = Math.Max(fakeEnd, point.FakeEnd);
+            scroll = point.Scroll ?? scroll;
+            bar = point.BarBeats ?? bar;
+            if (!double.IsFinite(bar) || bar is < (1d / 48) or > 1024)
+                throw new InvalidDataException("无效的小节长度");
+            double row = before + point.DelayMs;
+            after = row + point.StopMs;
+            if (!double.IsFinite(after)) throw new InvalidDataException("谱面时间超出支持范围");
+            entries[i++] = new(beat, before, row, after, period, scroll, bar, warpEnd > beat, fakeEnd);
+            previous = beat;
+        }
+        return new(entries, origin);
+    }
+}
+
+internal sealed class BeatTimeline(BeatTimeline.Part[] parts, double origin)
+{
+    internal readonly record struct Part(double Beat, double Before, double Row, double After,
+        double Period, double Scroll, double BarBeats, bool Warped, double FakeEnd);
+
+    public double InitialBpm => 60_000 / parts[0].Period;
+
+    private Part At(double beat)
+    {
+        int lo = 0, hi = parts.Length;
+        while (lo + 1 < hi)
+        {
+            int mid = (lo + hi) / 2;
+            if (parts[mid].Beat <= beat) lo = mid;
+            else hi = mid;
+        }
+        return parts[lo];
+    }
+
+    public double Time(double beat)
+    {
+        var p = At(beat);
+        if (beat == p.Beat) return p.Row - origin;
+        if (beat < p.Beat) return p.Before + (beat - p.Beat) * p.Period - origin;
+        return p.After + (p.Warped ? 0 : (beat - p.Beat) * p.Period) - origin;
+    }
+
+    public bool Judged(double beat)
+    {
+        var p = At(beat);
+        return beat >= p.FakeEnd && (!p.Warped || beat == p.Beat && p.Before < p.After);
+    }
+
+    public ChartTiming Timing(double offset, double lastBeat, IEnumerable<ScrollFactor>? factors = null)
+    {
+        var points = new List<TimingChange>();
+        var changes = new List<ScrollChange>();
+        var bars = new List<double>();
+        int barCount = 0;
+        double adjustment = offset - origin;
+        double bar = 0, barBeats = 4;
+        double initial = parts[0].Period;
+        foreach (var p in parts)
+        {
+            while (bar < p.Beat - .000001 && bar <= lastBeat)
+            {
+                AddBar(bar);
+                bar += barBeats;
+            }
+            if (p.BarBeats != barBeats) (bar, barBeats) = (Math.Max(0, p.Beat), p.BarBeats);
+            double phase = (p.Beat - Math.Floor(p.Beat)) * p.Period;
+            if (p.Before < p.After)
+            {
+                points.Add(new(p.Before + adjustment, p.Period)
+                    { BeatOrigin = p.Before + adjustment - phase, Paused = true });
+                changes.Add(new(p.Before + adjustment, 0));
+            }
+            points.Add(new(p.After + adjustment, p.Period) { BeatOrigin = p.After + adjustment - phase });
+            changes.Add(new(p.After + adjustment, p.Scroll * initial / p.Period));
+        }
+        while (bar <= lastBeat)
+        {
+            AddBar(bar);
+            bar += barBeats;
+        }
+        return new(points, [new ScrollTrack(changes[0].Velocity, changes, factors)], bars.ToArray());
+
+        void AddBar(double beat)
+        {
+            // A warp can collapse millions of bars to the same timestamp.
+            if (++barCount > 250_000) throw new InvalidDataException("小节线过多");
+            double at = Time(beat) + offset;
+            if (bars.Count == 0 || at > bars[^1] + .00001) bars.Add(at);
+        }
+    }
+}

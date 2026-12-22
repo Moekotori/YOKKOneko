@@ -39,7 +39,7 @@ func _ready() -> void:
 	$Skins.library.MenuLoaded.connect($Home.apply_menu_skin)
 	$Skins.library.RefreshMenu()
 	$Skins.visibility_changed.connect(_skin_visibility)
-	get_window().files_dropped.connect(_drop_skin)
+	get_window().files_dropped.connect(_drop_file)
 	$Home.play_requested.connect(_enter_play)
 	$Audio.DevicesReady.connect($Output.show_devices)
 	$Output.apply_requested.connect(_apply)
@@ -50,14 +50,28 @@ func _skin_visibility() -> void:
 	if not $Skins.visible:
 		$Skins.library.RefreshMenu()
 
-func _drop_skin(paths: PackedStringArray) -> void:
-	if paths.size() == 1 and $Home.visible and not $Output.visible and ($Home.can_process() or $Skins.visible):
+func _drop_file(paths: PackedStringArray) -> void:
+	if paths.size() != 1 or not $Home.visible or $Output.visible:
+		return
+	if $Skins.visible:
 		$Skins.import_skin(paths[0])
+		return
+	if not $Home.can_process():
+		return
+	var path := paths[0]
+	if $Home.drop_shortcuts(path):
+		return
+	# ZIP, SMZIP and folders can contain skins. PLAY accepts them as chart sources.
+	if path.get_extension().to_lower() in ["osu", "osz", "mc", "mcz", "qua", "qp", "sm", "ssc"] \
+			or path.get_file().to_lower() in ["osu!.db", "collection.db", "client.realm"]:
+		_enter_play(path)
+	else:
+		$Skins.import_skin(path)
 
 func _gain() -> float:
 	return 0.0 if volume_db <= -80 else db_to_linear(volume_db)
 
-func _enter_play() -> void:
+func _enter_play(source := "") -> void:
 	$Home.process_mode = Node.PROCESS_MODE_DISABLED
 	$Watch.stop()
 	_queued_start = -1.0
@@ -78,7 +92,7 @@ func _enter_play() -> void:
 	page.bind_skins($Skins.library)
 	page.apply_menu_skin($Home.menu_skin)
 	$Skins.library.MenuLoaded.connect(page.apply_menu_skin)
-	page.open($Audio, _output)
+	page.open($Audio, _output, $Home.menu_preferences(), source)
 
 func _leave_play(page: Control) -> void:
 	page.queue_free()

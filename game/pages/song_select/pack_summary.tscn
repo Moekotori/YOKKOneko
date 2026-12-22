@@ -1,0 +1,21 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/song_select/pack_summary.gd" id="summary"]
+
+[node name="PackSummary" type="Control"]
+visible = false
+offset_right = 886
+offset_bottom = 790
+mouse_filter = 2
+script = ExtResource("summary")
+
+[node name="Title" type="Label" parent="."]
+offset_left = 0
+offset_top = 35
+offset_right = 852
+offset_bottom = 127
+mouse_filter = 1
+theme_type_variation = &"Hero"
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3

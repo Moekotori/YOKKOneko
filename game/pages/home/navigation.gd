@@ -2,7 +2,7 @@ extends Control
 ## A single cursor follows either the keyboard or the pointer.
 var motion := true
 var _selected := 0
-const SHORTCUTS := ["S", "E", "L"]
+var hotkeys := ["", "", ""]
 const WIDE := preload("res://assets/fonts/audiowide.ttf")
 const SERIF := preload("res://assets/fonts/title-serif.ttf")
 const LATIN := preload("res://assets/fonts/outfit.ttf")
@@ -48,6 +48,10 @@ func apply_type(style: int) -> void:
 		title.modulate.a = 1.0 if style == 1 else 0.88
 		english.modulate.a = 0.74 if bilingual and style == 1 else 1.0
 
+func bind_keys(profile: RefCounted) -> void:
+	hotkeys = [profile.label("select"), profile.label("editor"), profile.label("online")]
+	choose(_selected, true)
+
 func _hover(index: int) -> void:
 	var owner := get_viewport().gui_get_focus_owner()
 	if owner != null and owner != entries[index]:
@@ -72,10 +76,10 @@ func choose(index: int, immediate := false) -> void:
 		_slide.tween_property(caption, "modulate", ink, seconds)
 		var hotkey := entries[i].get_node("Hotkey") as Panel
 		hotkey.visible = not OS.has_feature("mobile")
-		hotkey.size.x = 86 if selected else 42
+		hotkey.size.x = 86 if selected else maxi(42, hotkeys[i].length() * 13 + 12)
 		hotkey.position.x = 562 - hotkey.size.x
 		var key := hotkey.get_node("Key") as Label
-		key.text = "ENTER" if selected else SHORTCUTS[i]
+		key.text = "ENTER" if selected else hotkeys[i]
 		key.size.x = hotkey.size.x
 		key.modulate = Color("#12285c") if selected else Color("#405779")
 		hotkey.modulate = Color.WHITE

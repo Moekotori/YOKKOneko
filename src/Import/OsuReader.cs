@@ -5,16 +5,19 @@ namespace YokkoNeko.Import;
 
 internal static class OsuReader
 {
-    public static ChartMetadata? Read(ReadOnlySpan<char> text, CancellationToken token, List<Note>? objects = null, List<TimingChange>? timing = null)
+    public static ChartMetadata? Read(ReadOnlySpan<char> text, CancellationToken token, ChartBody? body,
+        bool legacyTiming = false)
     {
+        var objects = body?.Notes;
+        List<float>? positions = body == null ? null : [];
+        var timing = new OsuTiming(body != null || legacyTiming);
         var fields = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         string section = "";
         string? background = null;
         bool objectsSection = false;
         Span<Range> ranges = stackalloc Range[5];
-        List<(double Start, double Period)>? beats = objects == null ? null : [];
         int version = 0, notes = 0, holds = 0;
-        double bpm = 0, end = double.MinValue, start = double.MaxValue;
+        double end = double.MinValue, start = double.MaxValue;
         foreach (var raw in text.EnumerateLines())
         {
             token.ThrowIfCancellationRequested();
@@ -42,43 +45,25 @@ internal static class OsuReader
                     if (value.Length > 0) fields[key] = value;
                     break;
 
-                case "[Events]" when background == null:
+                case "[Events]" when background == null || body != null:
                     var kind = Next(ref line);
-                    if (kind.SequenceEqual("0") || kind.Equals("Background", StringComparison.OrdinalIgnoreCase))
+                    if (background == null && (kind.SequenceEqual("0") || kind.Equals("Background", StringComparison.OrdinalIgnoreCase)))
                     {
                         Next(ref line);
-                        int close = line.StartsWith("\"") ? line[1..].IndexOf('"') : -1;
-                        background = close >= 0
-                            ? line.Slice(1, close).ToString()
-                            : Next(ref line).ToString();
+                        background = Filename(ref line);
+                    }
+                    else if (body != null && (kind.SequenceEqual("5") || kind.Equals("Sample", StringComparison.OrdinalIgnoreCase)))
+                    {
+                        double when = ChartReader.Number(Next(ref line)) + (version < 5 ? 24 : 0);
+                        var layer = Next(ref line);
+                        if (layer.SequenceEqual("1") || layer.SequenceEqual("2")) break; // Fail / Pass storyboard layers.
+                        string name = Filename(ref line);
+                        body.Cue(when, name, int.TryParse(Next(ref line), out int gainValue) ? gainValue : 100);
                     }
                     break;
 
-                case "[TimingPoints]" when bpm == 0 || beats != null:
-                    var at = Next(ref line);
-                    double beatLength = ChartReader.Number(Next(ref line));
-                    if (timing != null && beatLength != 0)
-                    {
-                        double startTime = ChartReader.Number(at) + (version < 5 ? 24 : 0);
-                        if (Math.Abs(startTime) > 100_000_000 || timing.Count >= 250_000)
-                            throw new InvalidDataException("谱面时间点超出支持范围");
-                        int.TryParse(Next(ref line), out int meter);
-                        byte.TryParse(Next(ref line), out byte bank);
-                        Next(ref line);
-                        byte.TryParse(Next(ref line), out byte volume);
-                        Next(ref line);
-                        int.TryParse(Next(ref line), out int effects);
-                        timing.Add(new(startTime, beatLength)
-                        {
-                            Meter = meter > 0 ? meter : 4, OmitFirstBar = (effects & 8) != 0, SampleSet = bank,
-                            Volume = volume is > 0 and <= 100 ? volume : (byte)100
-                        });
-                    }
-                    if (beatLength > 0)
-                    {
-                        if (bpm == 0) bpm = 60000 / beatLength;
-                        beats?.Add((ChartReader.Number(at), beatLength));
-                    }
+                case "[TimingPoints]":
+                    timing.Add(line, version < 5 ? 24 : 0);
                     break;
 
                 case "[HitObjects]":
@@ -91,30 +76,62 @@ internal static class OsuReader
                         throw new InvalidDataException("Invalid osu! hit object.");
                     var sound = Next(ref line);
                     var sample = line;
-                    if ((type & (128 | 8)) != 0)
+                    bool spinner = (type & 8) != 0;
+                    if ((type & 128) != 0)
                     {
                         var tail = sample;
                         int split = tail.IndexOf(':');
                         sample = split >= 0 ? tail[(split + 1)..] : default;
-                        double release = ChartReader.Number(split < 0 ? tail : tail[..split]);
+                        // Legacy mania animation maps can give a hold a zero or
+                        // negative duration. Lazer keeps its head at the original time.
+                        var valueText = split < 0 ? tail : tail[..split];
+                        double release = valueText.IsEmpty ? head : ChartReader.Number(valueText);
                         time = Math.Max(time, release);
-                        if ((type & 128) != 0) holds++;
+                        if (time > head) holds++;
+                    }
+                    else if (spinner)
+                    {
+                        double until = ChartReader.Number(Next(ref sample));
+                        if (fields.GetValueOrDefault("Mode") != "3") time = Math.Max(time, until);
+                        else if (until - time >= 100) { time = until; holds++; }
+                    }
+                    else if ((type & 2) != 0 && fields.GetValueOrDefault("Mode") == "3")
+                    {
+                        // Old mania-specific maps can encode a hold as a slider. Only these
+                        // scans need a timing table. Keep the normal summary path lightweight.
+                        if (body == null && !legacyTiming) return Read(text, token, null, legacyTiming: true);
+                        Next(ref sample); // path
+                        if (!int.TryParse(Next(ref sample), out int spans) || spans is < 1 or > 9000)
+                            throw new InvalidDataException("无效的 osu!mania 滑条重复次数");
+                        var length = Next(ref sample);
+                        double pixels = length.IsEmpty ? 0 : ChartReader.Number(length);
+                        double ms = head + (version < 5 ? 24 : 0);
+                        double multiplier = Math.Clamp(Number("SliderMultiplier", 1.4), .4, 3.6);
+                        double duration = pixels * spans * timing.SliderPeriod(ms) / (100 * multiplier);
+                        if (duration is < 0 or > 86_400_000) throw new InvalidDataException("无效的 osu!mania 滑条时长");
+                        time += Math.Truncate(duration);
+                        if (time > head) holds++;
+                        Next(ref sample); // edge sounds
+                        Next(ref sample); // edge banks
                     }
                     if (objects != null)
                     {
-                        if (objects.Count >= 250_000 || (type & (1 | 128)) == 0 ||
-                            !int.TryParse(x, out int position) || position is < 0 or > 512 ||
-                            head < -1000 || time > 86_400_000 || ((type & 128) != 0 && time <= head))
+                        if (objects.Count >= 250_000 || head < -1000 || time > 86_400_000)
                             throw new InvalidDataException("不支持的 osu!mania 音符");
-                        // Keep the raw x until CircleSize and file version are known.
+                        // Preserve fractional x coordinates until the key count is known.
+                        positions!.Add(spinner ? -1 : (float)Math.Clamp(ChartReader.Number(x), 0, 512));
                         byte.TryParse(sound, out byte flags);
                         int count = sample.Split(ranges, ':');
                         byte normal = 0, addition = 0, gain = 0;
+                        int index = 0;
                         if (count > 0) byte.TryParse(sample[ranges[0]], out normal);
                         if (count > 1) byte.TryParse(sample[ranges[1]], out addition);
+                        if (count > 2) int.TryParse(sample[ranges[2]], out index);
                         if (count > 3) byte.TryParse(sample[ranges[3]], out gain);
-                        objects.Add(new(position, (int)head, (int)time)
-                            { Sample = new(flags, normal, addition, gain) });
+                        int custom = count > 4 && !sample[ranges[4]].IsEmpty
+                            ? body!.Layer(sample[ranges[4]].Trim().ToString(), gain) : 0;
+                        objects.Add(new(0, (int)head, (int)time)
+                            { Sample = new(flags, normal, addition, gain) { Layer = custom, SampleIndex = index } });
                     }
                     end = Math.Max(end, time);
                     notes++;
@@ -122,7 +139,7 @@ internal static class OsuReader
             }
         }
 
-        if (!objectsSection || version <= 0 || !double.IsFinite(bpm) ||
+        if (!objectsSection || version <= 0 ||
             (notes == 0 && !fields.ContainsKey("Title") && !fields.ContainsKey("TitleUnicode")))
             throw new InvalidDataException("Missing osu! header, hit objects section or invalid timing.");
         ChartFormat format = fields.GetValueOrDefault("Mode", "0") switch
@@ -141,24 +158,27 @@ internal static class OsuReader
         int? keys = mania ? (int)Math.Round(cs) : null;
         if (keys is < 1 or > 20)
             throw new InvalidDataException("Invalid osu!mania key count.");
+        int offset = version < 5 ? 24 : 0;
+        timing.Prepare();
+        double common = mania ? timing.CommonPeriod(end + offset) : 0;
         if (objects != null)
         {
             if (keys is not (4 or 7)) throw new InvalidDataException("请选择 4K 或 7K 的 osu!mania 谱面");
-            int offset = version < 5 ? 24 : 0;
             byte defaultSet = fields.GetValueOrDefault("SampleSet", "Normal").ToLowerInvariant() switch
                 { "soft" => 2, "drum" => 3, _ => 1 };
-            if (timing != null)
-                for (int i = 0; i < timing.Count; i++)
-                    if (timing[i].SampleSet is < 1 or > 3)
-                        timing[i] = timing[i] with { SampleSet = defaultSet };
-            beats!.Sort((a, b) => a.Start.CompareTo(b.Start));
+            body!.Timing = timing.Build(start + offset, end + offset, common, defaultSet,
+                Math.Clamp(Number("SliderMultiplier", 1.4), .4, 3.6), token);
+            var samples = new OsuSamples(body, defaultSet);
+            var spinners = new OsuSpinnerLanes(Number("HPDrainRate", 5), cs, od, Number("ApproachRate", od));
             for (int i = 0; i < objects.Count; i++)
             {
+                token.ThrowIfCancellationRequested();
                 var n = objects[i];
-                int lane = Math.Min(keys.Value - 1, n.Lane * keys.Value / 512);
+                int lane = positions![i] < 0 ? spinners.Next(keys.Value) :
+                    Math.Min(keys.Value - 1, (int)(positions[i] / (512f / keys.Value)));
                 objects[i] = n with { Lane = lane, StartMs = n.StartMs + offset, EndMs = n.EndMs + offset,
-                    BeatColor = BeatColor(beats, n.StartMs), Sample = timing?.Count == 0 && n.Sample.Normal == 0
-                        ? n.Sample with { Normal = defaultSet } : n.Sample };
+                    BeatColor = timing.Color(n.StartMs + offset),
+                    Sample = samples.Bind(n.Sample, body.Timing.SamplePointAt(n.StartMs + offset)) };
             }
         }
 
@@ -170,32 +190,23 @@ internal static class OsuReader
             fields.GetValueOrDefault("Title") ?? fields.GetValueOrDefault("TitleUnicode") ?? "Untitled",
             fields.GetValueOrDefault("Artist") ?? fields.GetValueOrDefault("ArtistUnicode") ?? "Unknown",
             fields.GetValueOrDefault("Creator", "Unknown"), fields.GetValueOrDefault("Version", ""),
-            keys, notes, holds, bpm > 0 ? bpm : null, notes == 0 ? null : end + (version < 5 ? 24 : 0),
+            keys, notes, holds, timing.InitialBpm, notes == 0 ? null : end + offset,
             fields.GetValueOrDefault("AudioFilename")?.Trim('"'), background, Id("PreviewTime", 0),
             TitleUnicode: fields.GetValueOrDefault("TitleUnicode"), ArtistUnicode: fields.GetValueOrDefault("ArtistUnicode"),
             BeatmapId: Id("BeatmapID"), BeatmapSetId: Id("BeatmapSetID"),
+            CommonBpm: mania && timing.InitialBpm.HasValue ? 60000 / common : null,
             PlayableLengthMs: mania && notes > 0 ? end - start : null,
             Osu: new(fields.GetValueOrDefault("Source", ""), fields.GetValueOrDefault("Tags", ""),
                 cs, od, Number("ApproachRate", od), Number("HPDrainRate", 5)));
     }
 
-    // Etterna's note-colour order: quarters, eighths, triplets, sixteenths, etc.
-    private static byte BeatColor(List<(double Start, double Period)> beats, int ms)
+    private static string Filename(ref ReadOnlySpan<char> line)
     {
-        if (beats.Count == 0) return 0;
-        int lo = 0, hi = beats.Count;
-        while (lo + 1 < hi)
-        {
-            int mid = (lo + hi) / 2;
-            if (beats[mid].Start <= ms) lo = mid;
-            else hi = mid;
-        }
-        var point = beats[lo];
-        int row = (int)Math.Round((ms - point.Start) / point.Period * 48);
-        ReadOnlySpan<int> steps = [48, 24, 16, 12, 8, 6, 4];
-        for (byte i = 0; i < steps.Length; i++)
-            if (row % steps[i] == 0) return i;
-        return 7;
+        if (!line.StartsWith("\"") || line[1..].IndexOf('"') is not (>= 0 and var close)) return Next(ref line).ToString();
+        string name = line.Slice(1, close).ToString();
+        line = line[(close + 2)..].TrimStart();
+        if (line.StartsWith(",")) line = line[1..];
+        return name;
     }
 
     private static ReadOnlySpan<char> Next(ref ReadOnlySpan<char> line)

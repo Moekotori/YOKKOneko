@@ -7,17 +7,19 @@ public readonly record struct PlayInput(double TimeMs, int Lane, bool Down);
 
 public readonly record struct Result(int Perfect, int Great, int Good, int Miss, int Combo, int MaxCombo)
 {
-    public int Count => Perfect + Great + Good + Miss;
-    public double Accuracy => Count == 0 ? 1 : Points / Count;
+    public int AvoidedMines { get; init; }
+    public int Count => Perfect + Great + Good + Miss + AvoidedMines;
+    public double Accuracy => Count == AvoidedMines ? 1 : Points / (Count - AvoidedMines);
     internal double Points => (Perfect * 10 + Great * 7 + Good * 3) / 10.0;
-    public int Score(int total) => (int)Math.Round(Points * 1_000_000 / total);
+    public int Score(int total) => total == AvoidedMines ? 1_000_000 :
+        (int)Math.Round(Points * 1_000_000 / (total - AvoidedMines));
 
     internal Result Add(Grade grade)
     {
         int combo = grade == Grade.Miss ? 0 : Combo + 1;
         return new(Perfect + (grade == Grade.Perfect ? 1 : 0), Great + (grade == Grade.Great ? 1 : 0),
             Good + (grade == Grade.Good ? 1 : 0), Miss + (grade == Grade.Miss ? 1 : 0),
-            combo, Math.Max(MaxCombo, combo));
+            combo, Math.Max(MaxCombo, combo)) { AvoidedMines = AvoidedMines };
     }
 }
 
@@ -37,6 +39,13 @@ public sealed class Judgement
         mods ??= ManiaModSet.Empty;
         cursors = new int[chart.Keys];
         heads = new Grade?[chart.Keys];
+        rollExpiry = new double[chart.Keys];
+        if (chart.HasStacks)
+        {
+            stacks = new StackedLane?[chart.Keys];
+            for (int i = 0; i < chart.Keys; i++)
+                if (chart.StackSize(i) > 0) stacks[i] = new(chart.StackSize(i));
+        }
         multiplier = mods.ScoreMultiplier;
         noRelease = mods.Contains(ManiaModId.NoRelease);
         Health = new(chart, mods);
@@ -61,8 +70,11 @@ public sealed class Judgement
     }
 
     public const int WindowMs = 135;
+    public const int RollIntervalMs = 500;
     private readonly int[] cursors;
     private readonly Grade?[] heads;
+    private readonly StackedLane?[]? stacks;
+    private readonly double[] rollExpiry;
     private int pressed;
     public Result Result { get; private set; }
     public Grade LastGrade { get; private set; }
@@ -89,23 +101,96 @@ public sealed class Judgement
         var notes = Remaining(lane);
         if (notes.IsEmpty) return null;
         var next = notes[0];
+        if (next.Kind == NoteKind.Mine && input.Down && notes.Length > 1 && notes[1].Kind != NoteKind.Mine &&
+            TimeMs >= (next.StartMs + notes[1].StartMs) * .5)
+        {
+            // A dense jack can put the next valid press inside the mine's late window.
+            // A key held at the mine's row has already been caught by Advance().
+            AvoidMine(lane);
+            next = notes[1];
+        }
+        if (next.Kind == NoteKind.Mine)
+        {
+            if (input.Down && Math.Abs(TimeMs - next.StartMs) <= perfect) Finish(lane, Grade.Miss, TimeMs);
+            return null;
+        }
+        if (next.Kind == NoteKind.Lift)
+        {
+            if (input.Down) return null;
+            var lift = Rate(TimeMs - next.StartMs);
+            if (lift == Grade.Miss) return null;
+            Finish(lane, lift, TimeMs);
+            return next;
+        }
+        if (next.Kind == NoteKind.Roll && Holding(lane))
+        {
+            if (!input.Down) return null;
+            rollExpiry[lane] = TimeMs + RollIntervalMs;
+            return next;
+        }
         if (input.Down)
         {
             var grade = Rate(TimeMs - next.StartMs);
             if (grade == Grade.Miss) return null;
-            if (next.IsHold && TimeMs < next.EndMs)
+            if (stacks?[lane] is { } stack && stack.Begin(chart.Lane(lane), cursors[lane]))
+            {
                 heads[lane] = grade;
+                CompleteTails(lane, stack, Math.Max(TimeMs, next.StartMs), TimeMs);
+                return next;
+            }
+            if (next.IsHold && TimeMs < next.EndMs)
+            {
+                heads[lane] = grade;
+                if (next.Kind == NoteKind.Roll) rollExpiry[lane] = TimeMs + RollIntervalMs;
+            }
             else
                 Finish(lane, grade, TimeMs);
             return next;
         }
         else if (heads[lane] is { } head)
         {
-            var tail = Rate(TimeMs - next.EndMs);
-            if (noRelease && tail != Grade.Miss) tail = Grade.Perfect;
-            Finish(lane, (Grade)Math.Max((int)head, (int)tail), TimeMs);
+            if (stacks?[lane] is { Active: true } stack) ReleaseStack(lane, stack, false);
+            else Finish(lane, ReleaseGrade(head, next.EndMs), TimeMs);
         }
         return null;
+    }
+
+    private Grade ReleaseGrade(Grade head, int end)
+    {
+        var tail = Rate(TimeMs - end);
+        if (noRelease && tail != Grade.Miss) tail = Grade.Perfect;
+        return (Grade)Math.Max((int)head, (int)tail);
+    }
+
+    private void CompleteTails(int lane, StackedLane stack, double through, double at)
+    {
+        var notes = chart.Lane(lane);
+        while (!Failed && stack.Active && stack.NextEnd <= through)
+        {
+            ref readonly var note = ref notes[stack.Pop()];
+            Record(heads[lane]!.Value, at, note.EndMs);
+        }
+        while (cursors[lane] < stack.After && notes[cursors[lane]].EndMs <= through)
+            cursors[lane]++;
+        if (!stack.Active) heads[lane] = null;
+    }
+
+    private void ReleaseStack(int lane, StackedLane stack, bool lost)
+    {
+        var notes = chart.Lane(lane);
+        // An early release can only settle heads that the press already covered.
+        // Later heads remain playable, including after an interrupted re-grip.
+        double covered = Math.Max(TimeMs, notes[stack.First].StartMs);
+        int next = stack.After;
+        while (!Failed && stack.Active)
+        {
+            int index = stack.Pop();
+            ref readonly var note = ref notes[index];
+            if (note.StartMs > covered) next = Math.Min(next, index);
+            else Record(lost ? Grade.Miss : ReleaseGrade(heads[lane]!.Value, note.EndMs), TimeMs, note.EndMs);
+        }
+        cursors[lane] = next;
+        heads[lane] = null;
     }
 
     // Re-grip held notes during the resume countdown. Other keys must be lifted before a new hit.
@@ -113,7 +198,11 @@ public sealed class Judgement
     {
         pressed = downMask;
         for (int i = 0; i < chart.Keys; i++)
-            if (!Failed && Holding(i) && !IsDown(i)) Finish(i, Grade.Miss, TimeMs);
+            if (!Failed && Holding(i) && !IsDown(i) && Remaining(i)[0].Kind != NoteKind.Roll)
+            {
+                if (stacks?[i] is { Active: true } stack) ReleaseStack(i, stack, true);
+                else Finish(i, Grade.Miss, TimeMs);
+            }
     }
 
     // Resolve in deadline order across columns even after a long frame. Heads include the late
@@ -130,7 +219,14 @@ public sealed class Judgement
             {
                 var notes = Remaining(i);
                 if (notes.IsEmpty) continue;
-                double due = Holding(i) ? notes[0].EndMs : Math.BitIncrement((double)notes[0].StartMs + good);
+                ref readonly var note = ref notes[0];
+                double due = note.Kind switch
+                {
+                    NoteKind.Mine => IsDown(i) ? note.StartMs : Math.BitIncrement(note.StartMs + perfect),
+                    NoteKind.Roll when Holding(i) => Math.Min(note.EndMs, Math.BitIncrement(rollExpiry[i])),
+                    _ when stacks?[i] is { Active: true } stack => stack.NextEnd,
+                    _ => Holding(i) ? note.EndMs : Math.BitIncrement(note.StartMs + good)
+                };
                 if (due <= timeMs && due < deadline)
                 {
                     deadline = due;
@@ -138,20 +234,41 @@ public sealed class Judgement
                 }
             }
             if (first < 0) break;
-            Finish(first, heads[first] ?? Grade.Miss, deadline);
+            if (stacks?[first] is { Active: true } active)
+            {
+                CompleteTails(first, active, deadline, deadline);
+                continue;
+            }
+            ref readonly var next = ref Remaining(first)[0];
+            if (next.Kind == NoteKind.Mine && !IsDown(first))
+            {
+                // Avoidance advances the lane without granting free combo, health or accuracy.
+                AvoidMine(first);
+                continue;
+            }
+            bool dropped = next.Kind == NoteKind.Roll && deadline < next.EndMs;
+            Finish(first, dropped ? Grade.Miss : heads[first] ?? Grade.Miss, deadline);
         }
         Adaptive?.Advance(timeMs);
     }
 
+    private void AvoidMine(int lane)
+    {
+        cursors[lane]++;
+        Result = Result with { AvoidedMines = Result.AvoidedMines + 1 };
+    }
+
     private void Finish(int lane, Grade grade, double at)
     {
-        if (Adaptive != null)
-        {
-            var note = Remaining(lane)[0];
-            Adaptive.Apply(Holding(lane) ? note.EndMs : note.StartMs, at, grade);
-        }
+        ref readonly var note = ref Remaining(lane)[0];
+        Record(grade, at, Holding(lane) ? note.EndMs : note.StartMs);
         cursors[lane]++;
         heads[lane] = null;
+    }
+
+    private void Record(Grade grade, double at, int objectTime)
+    {
+        Adaptive?.Apply(objectTime, at, grade);
         Result = Result.Add(grade);
         Health.Apply(grade, Result);
         LastGrade = grade;

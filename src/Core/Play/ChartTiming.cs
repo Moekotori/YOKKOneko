@@ -5,8 +5,12 @@ public readonly record struct TimingChange(double At, double Period)
 {
     public int Meter { get; init; } = 4;
     public bool OmitFirstBar { get; init; }
+    public bool Hidden { get; init; }
     public byte SampleSet { get; init; }
+    public int SampleIndex { get; init; }
     public byte Volume { get; init; } = 100;
+    public double? BeatOrigin { get; init; }
+    public bool Paused { get; init; }
 }
 
 public sealed class ChartTiming
@@ -17,10 +21,20 @@ public sealed class ChartTiming
     private readonly TimingChange[] measures;
     private readonly double[] firstBars;
     private readonly TimingChange[] points;
+    private readonly ScrollTrack[] tracks;
+    private readonly double[]? bars;
+    public bool LegacyLongNotes { get; init; }
+    public bool HasExplicitBars => bars is { Length: > 0 };
+    public int ScrollGroupCount => Math.Max(1, tracks.Length);
+    public bool NeedsVisibilityIndex => tracks.Length > 1 || tracks.Length == 1 && tracks[0].NeedsIndex;
+    internal ReadOnlySpan<double> BarTimes => bars;
 
-    public ChartTiming(IEnumerable<TimingChange> changes)
+    public ChartTiming(IEnumerable<TimingChange> changes, ScrollTrack[]? scrollTracks = null, double[]? barTimes = null,
+        double? referencePeriod = null)
     {
-        points = changes.OrderBy(p => p.At).ToArray();
+        tracks = scrollTracks ?? [];
+        bars = barTimes;
+        points = changes.OrderBy(p => p.At).ThenBy(p => p.Period < 0).ToArray();
         measures = points.Where(p => p.Period > 0).ToArray();
         firstBars = new double[measures.Length + 1];
         firstBars[^1] = double.PositiveInfinity;
@@ -28,21 +42,22 @@ public sealed class ChartTiming
         {
             var measure = measures[i];
             double candidate = measure.At + (measure.OmitFirstBar ? BarLength(measure) : 0);
-            firstBars[i] = i + 1 < measures.Length && candidate >= measures[i + 1].At - .00001
+            firstBars[i] = measure.Hidden || i + 1 < measures.Length && candidate >= measures[i + 1].At - .00001
                 ? firstBars[i + 1] : candidate;
         }
         var first = points.FirstOrDefault(p => p.Period > 0);
         double initial = first.Period > 0 ? Math.Clamp(first.Period, 1, 60000) : 500;
         segments = new Segment[points.Length + 1];
-        var last = segments[0] = new(0, first.At, initial, 0, 1);
+        double baseline = referencePeriod.HasValue ? Math.Clamp(referencePeriod.Value, 1, 60000) : initial;
+        var last = segments[0] = new(0, first.At, initial, 0, baseline / initial);
         for (int i = 0; i < points.Length; i++)
         {
             var (at, value) = points[i];
             double position = last.Position + (at - last.At) * last.Speed;
             double period = value > 0 ? Math.Clamp(value, 1, 60000) : last.Period;
-            double velocity = value < 0 ? Math.Clamp(-100 / value, .1, 10) : 1;
-            last = segments[i + 1] = new(at, value > 0 ? at : last.BeatOrigin, period,
-                position, Math.Clamp(initial / period * velocity, .01, 100));
+            double velocity = value < 0 ? Math.Clamp(-100 / value, .01, 10) : 1;
+            last = segments[i + 1] = new(at, points[i].BeatOrigin ?? (value > 0 ? at : last.BeatOrigin), period,
+                position, Math.Clamp(baseline / period * velocity, .00001, 100));
         }
     }
 
@@ -71,8 +86,14 @@ public sealed class ChartTiming
     // The next red timing point starts its own measure. Inherited SV points do not reset the meter.
     public double NextBar(double after)
     {
+        if (bars != null)
+        {
+            int index = Array.BinarySearch(bars, after);
+            index = index < 0 ? ~index : index + 1;
+            return index < bars.Length ? bars[index] : double.PositiveInfinity;
+        }
         int next = UpperBound(measures, after);
-        if (next > 0)
+        if (next > 0 && !measures[next - 1].Hidden)
         {
             var current = measures[next - 1];
             double step = BarLength(current);
@@ -87,13 +108,29 @@ public sealed class ChartTiming
 
     public double LastBeat(double ms)
     {
-        var s = At(ms);
+        int index = UpperBound(points, ms);
+        var s = segments[index];
+        if (index > 0 && points[index - 1].Paused) ms = s.At;
         return s.BeatOrigin + Math.Floor((ms - s.BeatOrigin) / s.Period) * s.Period;
     }
 
-    public double ScrollPosition(double ms)
+    public double ScrollScale(double ms, int group = 0) => tracks.Length == 0 ? 1 : tracks[group].Scale(ms);
+
+    public bool ScrollReversed(double ms, int group = 0) =>
+        tracks.Length > 0 && tracks[group].IsReversed(ms);
+
+    public ScrollBounds ScrollRange(double start, double end, int group = 0) => Extent(start, end, group).Bounds;
+
+    internal ScrollExtent Extent(double start, double end, int group) =>
+        tracks.Length > 0 ? tracks[group].Extent(start, end, LegacyLongNotes)
+            : ScrollExtent.Between(Point(start, 0), Point(end, 0));
+
+    public double ScrollPosition(double ms, int group = 0) => Point(ms, group).Value;
+
+    internal ScrollPoint Point(double ms, int group)
     {
+        if (tracks.Length > 0) return tracks[group].Point(ms);
         var s = At(ms);
-        return s.Position + (ms - s.At) * s.Speed;
+        return new(s.Position + (ms - s.At) * s.Speed);
     }
 }

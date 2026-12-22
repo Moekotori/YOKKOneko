@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using YokkoNeko.Core;
 
 namespace YokkoNeko.Library;
@@ -13,14 +12,14 @@ public static class ChartDetails
         => Task.Run(() =>
         {
             using var input = File.OpenRead(chart.File.Path);
-            using var archive = chart.File.Entry == null ? null : new ZipArchive(input, ZipArchiveMode.Read, true);
+            using var archive = ChartArchive.Open(input, chart.File, token);
             var entry = archive?.GetEntry(chart.File.Entry!);
             if (archive != null && entry == null) throw new InvalidDataException("Missing chart in archive.");
             long length = entry?.Length ?? input.Length;
             if (length is <= 0 or > ChartIndexer.MaxChartBytes) throw new InvalidDataException("Invalid chart size.");
             using var member = entry?.Open();
-            var extension = chart.Source == ChartSource.Lazer ? ".osu" : Path.GetExtension(chart.File.Entry ?? chart.File.Path);
-            var (metadata, hash, md5) = ChartIndexer.Parse(member ?? input, (int)length, extension, token);
+            var (all, hash, md5) = ChartIndexer.Parse(member ?? input, (int)length, chart.Extension, token);
+            var metadata = all.FirstOrDefault(m => m.DifficultyIndex == chart.Metadata.DifficultyIndex);
             if (metadata == null || (chart.Sha256 != null ? hash != chart.Sha256 :
                 md5 == null || !md5.Equals(chart.OsuMd5, StringComparison.OrdinalIgnoreCase)))
                 throw new InvalidDataException("Chart changed. Refresh the library before reading details.");
@@ -30,7 +29,7 @@ public static class ChartDetails
                 background = LibraryPaths.LocalAsset(Path.GetDirectoryName(chart.File.Path)!, name) ?? background;
             var info = metadata with
             {
-                CommonBpm = chart.Metadata.CommonBpm,
+                CommonBpm = chart.Metadata.CommonBpm ?? metadata.CommonBpm,
                 PlayableLengthMs = chart.Metadata.PlayableLengthMs ?? metadata.PlayableLengthMs,
                 BeatmapId = chart.Metadata.BeatmapId ?? metadata.BeatmapId,
                 BeatmapSetId = chart.Metadata.BeatmapSetId ?? metadata.BeatmapSetId,

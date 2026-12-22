@@ -27,35 +27,72 @@ public static class ManiaBeatmapModTransformer
             for (int j = 0; j < column.Length; j++)
             {
                 var note = column[j] with { Lane = target };
-                if (invert)
+                if (invert && note.Kind is NoteKind.Normal or NoteKind.Roll)
                 {
                     if (j + 1 == column.Length) break;
                     int next = column[j + 1].StartMs;
                     double gap = Math.Min((next - note.StartMs) / 2d, chart.Timing.PeriodAt(next) / 4);
                     note = note with { EndMs = next - (int)Math.Floor(gap) };
                 }
-                if (taps) note = note with { EndMs = note.StartMs };
+                if (taps && note.IsHold) note = note with { EndMs = note.StartMs, Kind = NoteKind.Normal };
                 notes.Add(note);
             }
         }
         if (notes.Count == 0) throw new InvalidDataException("反转需要至少一轨有两个音符，请关闭 IN");
-        return new(chart.Keys, notes, chart.Timing, chart.DrainRate, chart.OverallDifficulty);
+        return new(chart.Keys, notes, chart.Timing, chart.DrainRate, chart.OverallDifficulty, chart.Samples,
+            allowStacks: chart.HasStacks);
     }
 
     public static PlayInput[] AutoInputs(PlayChart chart)
     {
-        var inputs = new PlayInput[2 * chart.Count];
-        int index = 0;
+        // Count roll pulses before allocating. A long roll must not grow and copy the
+        // entire input trace, and mines never require a generated key event.
+        const int interval = Judgement.RollIntervalMs / 2;
+        int pairs = chart.Count;
+        for (int i = 0; i < chart.Keys; i++)
+        {
+            var notes = chart.Lane(i);
+            for (int j = 0; j < notes.Length; j++)
+            {
+                ref readonly var note = ref notes[j];
+                if (note.Kind == NoteKind.Mine) pairs--;
+                if (note.Kind == NoteKind.Roll) pairs += (note.EndMs - note.StartMs - 1) / interval;
+                if (chart.StackSize(i) == 0) continue;
+                int last = PlayChart.LastConnected(notes, j, out _);
+                pairs -= last - j;
+                j = last;
+            }
+        }
+        var inputs = new PlayInput[2 * pairs];
+        int cursor = 0;
         for (int i = 0; i < chart.Keys; i++)
         {
             var lane = chart.Lane(i);
             for (int j = 0; j < lane.Length; j++)
             {
                 var note = lane[j];
-                double release = note.IsHold ? note.EndMs : note.StartMs + 45;
-                if (j + 1 < lane.Length) release = Math.Min(release, lane[j + 1].StartMs);
-                inputs[index++] = new(note.StartMs, i, true);
-                inputs[index++] = new(release, i, false);
+                if (note.Kind == NoteKind.Mine) continue;
+                if (note.Kind == NoteKind.Lift)
+                {
+                    double press = note.StartMs - 45;
+                    if (j > 0) press = Math.Max(press, (lane[j - 1].EndMs + note.StartMs) * .5);
+                    inputs[cursor++] = new(press, i, true);
+                    inputs[cursor++] = new(note.StartMs, i, false);
+                    continue;
+                }
+                int tail = note.EndMs;
+                if (chart.StackSize(i) > 0) j = PlayChart.LastConnected(lane, j, out tail);
+                double release = tail > note.StartMs ? tail : note.StartMs + 45;
+                if (tail == note.StartMs && j + 1 < lane.Length)
+                    release = Math.Min(release, (note.StartMs + lane[j + 1].StartMs) * .5);
+                inputs[cursor++] = new(note.StartMs, i, true);
+                if (note.Kind == NoteKind.Roll)
+                    for (int pulse = note.StartMs + interval; pulse < note.EndMs; pulse += interval)
+                    {
+                        inputs[cursor++] = new(pulse - 45, i, false);
+                        inputs[cursor++] = new(pulse, i, true);
+                    }
+                inputs[cursor++] = new(release, i, false);
             }
         }
         Array.Sort(inputs, static (a, b) =>

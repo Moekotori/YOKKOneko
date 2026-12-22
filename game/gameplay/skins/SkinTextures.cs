@@ -65,7 +65,7 @@ internal sealed class SkinTextures : IDisposable
     // Source interval is relative to one atlas cell. Split only where a GPU texture ends.
     public void Draw(CanvasItem canvas, Sprite sprite, Rect2 rect, double time, int beat = 0,
         float start = 0, float end = 1, Color? tint = null, int? cell = null, float endX = 1,
-        bool loop = true, bool mirror = false)
+        bool loop = true, bool mirror = false, bool flipY = false)
     {
         if (endX <= 0 || rect.Size.X <= 0) return;
         double elapsed = Math.Max(0, time) * sprite.Fps;
@@ -77,12 +77,20 @@ internal sealed class SkinTextures : IDisposable
         int row = sprite.BeatColors ? beat % sprite.Rows : 0;
         float width = (float)sheet.Width / sprite.Columns, height = (float)sheet.Height / sprite.Rows;
         float from = height * (row + start), to = height * (row + end);
-        if (to <= from || rect.Size.Y <= 0) return;
-        bool transform = sprite.Flip || sprite.Rotation != 0 || mirror;
+        if (end < start || rect.Size.Y <= 0) return;
+        // A stretched hold may cover the entire field with a fraction of one
+        // texel. Sample inside its own atlas cell even if the UVs round equal.
+        if (to <= from)
+        {
+            from = Math.Clamp(MathF.Floor(from), row * height, row * height + Math.Max(0, height - 1));
+            to = from + Math.Min(1, height);
+        }
+        bool flip = sprite.Flip ^ flipY;
+        bool transform = flip || sprite.Rotation != 0 || mirror;
         if (transform)
         {
             canvas.DrawSetTransform(rect.GetCenter(), Mathf.DegToRad(sprite.Rotation),
-                new Vector2(mirror ? -1 : 1, sprite.Flip ? -1 : 1));
+                new Vector2(mirror ? -1 : 1, flip ? -1 : 1));
             rect.Position = -rect.Size / 2;
         }
         int stride = sheet.Parts[0].GetHeight();

@@ -1,5 +1,7 @@
 using Realms;
 using Realms.Schema;
+using System.Security.Cryptography;
+using System.Text;
 using YokkoNeko.Library;
 
 internal static class LazerFixture
@@ -7,7 +9,19 @@ internal static class LazerFixture
     public static async Task Verify(string root)
     {
         var dbPath = Path.Combine(root, "client.realm");
-        string chart = new('a', 64), audio = new('b', 64);
+        var data = Encoding.UTF8.GetBytes("""
+            osu file format v14
+            [General]
+            AudioFilename: music.ogg
+            Mode: 3
+            [Difficulty]
+            CircleSize: 7
+            [TimingPoints]
+            0,500,4,1,2,100,1,0
+            [HitObjects]
+            50,192,500,1,0,0:0:0:0:
+            """);
+        string chart = Convert.ToHexString(SHA256.HashData(data)), audio = new('b', 64), sample = new('c', 64);
         string Blob(string hash)
         {
             string folder = Directory.CreateDirectory(Path.Combine(root, "files", hash[..1], hash[..2])).FullName;
@@ -16,7 +30,9 @@ internal static class LazerFixture
             return path;
         }
         string chartPath = Blob(chart), audioPath = Blob(audio);
-        CreateDatabase(dbPath, chart, audio);
+        File.WriteAllBytes(chartPath, data);
+        File.WriteAllText(Blob(sample), "hit sound");
+        CreateDatabase(dbPath, chart, audio, sample);
         var stamp = File.GetLastWriteTimeUtc(dbPath);
         foreach (string path in new[] { root, dbPath, Path.Combine(root, "files") })
         {
@@ -30,6 +46,10 @@ internal static class LazerFixture
             if (item.Source != ChartSource.Lazer || item.File.Path != chartPath || item.Audio?.Path != audioPath ||
                 item.Metadata is not { Keys: 7, Title: "Song", NoteCount: 15, HoldCount: 3, CommonBpm: 155 } ||
                 File.GetLastWriteTimeUtc(dbPath) != stamp) throw new Exception("lazer mount");
+            using (var files = PlayFiles.Open(item, default))
+                if (File.ReadAllText(files.SamplePaths.Single()) != "hit sound" ||
+                    !files.SamplePaths.Single().EndsWith(".ogg", StringComparison.OrdinalIgnoreCase))
+                    throw new Exception("lazer sample bank");
             if (path == dbPath) continue;
             File.Move(dbPath, dbPath + ".offline");
             if ((await mount.RefreshAsync()).IsComplete || mount.Snapshot != result)
@@ -56,7 +76,7 @@ internal static class LazerFixture
         await changed.Task.WaitAsync(TimeSpan.FromSeconds(4));
     }
 
-    private static void CreateDatabase(string path, string chart, string audio)
+    private static void CreateDatabase(string path, string chart, string audio, string sample)
     {
         static Property Text(string key) => Property.Primitive(key, RealmValueType.String);
         static Property Int(string key) => Property.Primitive(key, RealmValueType.Int);
@@ -123,11 +143,14 @@ internal static class LazerFixture
             meta.DynamicApi.Set("Title", "Song");
             meta.DynamicApi.Set("AudioFile", "music.ogg");
             api.CreateEmbeddedObjectForProperty(meta, "Author").DynamicApi.Set("Username", "Creator");
-            var usage = api.AddEmbeddedObjectToList(set.GetList<IEmbeddedObject>("Files"));
-            usage.DynamicApi.Set("Filename", "Music.ogg");
-            var file = api.CreateObject("File");
-            file.DynamicApi.Set("Hash", audio);
-            usage.DynamicApi.Set("File", RealmValue.Object(file));
+            foreach (var (name, hash) in new[] { ("Music.ogg", audio), ("Normal-HitNormal2.ogg", sample) })
+            {
+                var usage = api.AddEmbeddedObjectToList(set.GetList<IEmbeddedObject>("Files"));
+                usage.DynamicApi.Set("Filename", name);
+                var file = api.CreateObject("File");
+                file.DynamicApi.Set("Hash", hash);
+                usage.DynamicApi.Set("File", RealmValue.Object(file));
+            }
         });
     }
 }

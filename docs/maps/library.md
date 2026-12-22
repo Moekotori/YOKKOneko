@@ -26,7 +26,7 @@ if (sets.Count > 0)
 
 ## 曲包与自动同步
 
-- [Sets](../../src/Library/BeatmapSet.cs) 对应谱集，按标题排序。lazer 使用本地谱集 GUID。挂有 stable 数据库的本地 osu! 谱面按实际曲包目录归组。其余散谱和 OSZ 在各自目录或包内目录按谱集 ID 区分，缺少 ID 时按艺人、标题和音频名分组。BMS 按目录归组。难度依次按模式、键数、已有星级、OD、BMS 级别和物件数排列。
+- [Sets](../../src/Library/BeatmapSet.cs) 对应谱集，按标题排序。lazer 使用本地谱集 GUID。挂有 stable 数据库的本地 osu! 谱面按实际曲包目录归组。BMS 按目录归组。SM / SSC 按目录、艺人和标题归组，同一首曲子的不同难度可以使用不同音轨。其余散谱和曲包按格式、所在目录及谱集 ID 区分，缺少 ID 时按艺人、标题和音频名分组。难度按模式、键数、已有星级、OD、级别和物件数排列。
 - [Collections](../../src/Library/OsuCollection.cs) 从 stable 的 collection.db 或 lazer 的 BeatmapCollection 读取。按 osu! MD5 精确匹配难度，保留原顺序和缺失项校验值，重复副本优先使用已解包文件。自定义 Songs 目录应挂载 stable 安装目录，以便同时找到配置和收藏夹。
 - [文件监听](../../src/Library/LibraryWatcher.cs) 合并约 150 ms 内的通知。[目录增量](../../src/Library/FolderDelta.cs) 仅访问变动的顶层曲包，重查资源，复用其余曲包。溢出、路径变化或根目录散谱变化可触发完整核对。lazer 监听数据库和 files，另每 2 秒检查一次数据库头以发现内存映射写入，变动后重读 Realm 索引。监听间隔不含实际扫描耗时。
 
@@ -42,14 +42,16 @@ if (sets.Count > 0)
 | 入口 | 输入和处理 |
 | --- | --- |
 | [路径解析](../../src/Library/LibraryPaths.cs) · [目录遍历](../../src/Library/FolderSource.cs) | 指定曲库目录、单个文件、osu!stable 安装目录或 Songs。安装目录优先读当前用户配置，其次读最近修改的 osu!.*.cfg 中的 BeatmapDirectory。递归时跳过重解析点和无关文件。 |
-| [本地索引](../../src/Library/ChartIndexer.cs) · [OSZ](../../src/Library/OszSource.cs) | 复用缓冲区。单谱上限 16 MiB，单包内参与扫描的谱面合计上限 128 MiB。包内每张 .osu 独立索引，不接受越界路径。 |
+| [本地索引](../../src/Library/ChartIndexer.cs) · [压缩包](../../src/Library/ChartArchive.cs) | 复用缓冲区。单谱上限 16 MiB，单包内参与扫描的谱面合计上限 128 MiB。包内各谱面独立索引，不接受越界路径。 |
+| [四种可玩格式与曲包](charts.md) · [统一入口](../../src/Import/ChartReader.cs) | Malody Key、Etterna / StepMania、Quaver 与 osu!mania 共用索引。SM / SSC 同一文件按原始难度编号分别缓存、检索和开局。 |
+| [Quaver YAML](../../src/Import/QuaverDocument.cs) · [转换](../../src/Import/QuaverReader.cs) | .qua 或 .qp 中的 4K / 7K 无转盘谱。扫描时读取音符摘要和主 BPM，开局时解析[分组变速与长条](play.md#quaver-变速)。 |
 | [osu!](../../src/Import/OsuReader.cs) | osu!mania 从 CircleSize 取键数，osu!standard 单列且键数留空。太鼓和接水果按原模式收录。空白草稿标记 IsEmpty。记录初始 BPM 和最后物件时间，未推算 standard 滑条尾。 |
 | [BMS 语法](../../src/Import/BmsDocument.cs) · [统计](../../src/Import/BmsReader.cs) | .bms、.bme、.bml。UTF-8，失败后按 CP932。统计普通键、长条和 LNOBJ，单独标记转盘，处理小节长度、变速、STOP。RANDOM 固定取 1，事件上限 25 万。键数按扩展名和使用的通道推断。仅单个 BGM 事件提供整曲音频候选，多采样混音和 LNTYPE 2 尚未实现。 |
 | [lazer 数据库](../../src/Library/LazerLibrary.cs) · [摘要](../../src/Library/LazerMetadata.cs) · [资源](../../src/Library/LazerFiles.cs) | 传数据目录、client.realm 或相邻的 files 目录。每次只读遍历 Realm，跳过待删除谱集和隐藏难度。使用数据库的 SHA-256、常用 BPM 和可玩时长，按谱集解析资源哈希，检查文件存在，不打开每个谱面正文。源库结构变化可能需要适配。 |
 
 ## 快速验证
 
-仓库根目录执行，使用支持 net8.0 的 .NET SDK。首次还原由 [Library 工程](../../src/Library/YokkoNeko.Library.csproj) 引入 Realm 20.1.0。无需旧工程、真实曲库或音频设备。
+仓库根目录执行，使用支持 net8.0 的 .NET SDK。首次还原由 [Library 工程](../../src/Library/YokkoNeko.Library.csproj) 引入 Realm 20.1.0，[Import 工程](../../src/Import/YokkoNeko.Import.csproj) 引入 YamlDotNet 18.1.2。无需旧工程、真实曲库或音频设备。
 
 ```powershell
 dotnet build src/Library -c Release

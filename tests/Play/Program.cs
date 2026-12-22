@@ -9,7 +9,11 @@ static void Check(bool pass, string label)
     if (!pass) throw new Exception(label);
 }
 
+await SelectionChecks.Run();
+if (args is ["--selection"]) return;
 await ModChecks.Run();
+await FormatChecks.Run();
+await QuaverScrollChecks.Run();
 
 var scroll = new ManiaScroll(33);
 Check(Math.Abs(scroll.TimeMs - 11485d / 33) < 0.0001, "mania reference scroll time");
@@ -121,7 +125,7 @@ try
 finally { File.Delete(path); }
 Console.WriteLine("Play checks passed");
 
-sealed class Clock : IAudioEngine, ITimestampedAudioClock, IAudioRateControl, IAudioMixControl
+class Clock : IAudioEngine, ITimestampedAudioClock, IAudioRateControl, IAudioMixControl
 {
     public AudioEngineStartRequest? Request { get; private set; }
     public double PlaybackRate { get; private set; } = 1;

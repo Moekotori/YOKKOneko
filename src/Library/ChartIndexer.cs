@@ -7,85 +7,95 @@ using YokkoNeko.Import;
 namespace YokkoNeko.Library;
 
 internal sealed class ChartIndexer(ScanBuilder scan, CancellationToken token,
-    Dictionary<LibraryFile, IndexedChart>? shared = null)
+    Dictionary<LibraryFile, IndexedChart>? shared = null,
+    Dictionary<LibraryFile, List<IndexedChart>>? sharedExtras = null)
 {
     public const int MaxChartBytes = 16 * 1024 * 1024;
     private readonly Dictionary<LibraryFile, IndexedChart> cache = shared ?? new();
+    private readonly Dictionary<LibraryFile, List<IndexedChart>> extras = sharedExtras ?? new();
 
     // All seeding finishes before a folder walk starts. Workers only read this table.
-    public ChartIndexer ForWorker(ScanBuilder worker) => new(worker, token, cache);
+    public ChartIndexer ForWorker(ScanBuilder worker) => new(worker, token, cache, extras);
 
     public void SeedChart(IndexedChart chart, HashSet<string>? changes)
     {
-        if (changes?.Contains(chart.File.Path) != true) cache.TryAdd(chart.File, chart);
+        if (changes?.Contains(chart.File.Path) == true || cache.TryAdd(chart.File, chart)) return;
+        if (!extras.TryGetValue(chart.File, out var more)) extras[chart.File] = more = [];
+        more.Add(chart);
     }
 
     public void Seed(ScanResult? previous, HashSet<string>? changes)
     {
         if (previous == null) return;
         cache.EnsureCapacity(previous.Charts.Count);
+        var errors = previous.Issues.Select(i => i.File).ToHashSet();
         foreach (var chart in previous.Charts)
         {
             token.ThrowIfCancellationRequested();
-            SeedChart(chart, changes);
+            if (!errors.Contains(chart.File)) SeedChart(chart, changes);
         }
     }
 
     public void ReadChart(ChartSource source, LibraryFile file, FileInfo container, string extension,
-        ZipArchiveEntry? member, Func<string, LibraryFile?> resolve)
+        ZipArchiveEntry? member, Func<string, LibraryFile?> resolve, Func<LibraryFile?> singleTrack)
     {
         token.ThrowIfCancellationRequested();
         try
         {
             long size = container.Length, ticks = container.LastWriteTimeUtc.Ticks;
-            ChartMetadata? metadata;
-            string? sha;
-            string? md5;
             if (cache.TryGetValue(file, out var old) && old.FileSize == size &&
                 old.LastWriteUtcTicks == ticks && old.Source == source)
             {
-                metadata = old.Metadata;
-                sha = old.Sha256;
-                md5 = old.OsuMd5;
-                scan.Reuse();
+                Reuse(old);
+                if (extras.TryGetValue(file, out var more))
+                    foreach (var sibling in more) Reuse(sibling);
             }
             else if (source == ChartSource.Local && size is > 0 and <= MaxChartBytes &&
                 scan.Stable?.Find(file.Path, ticks) is { } row && !scan.ForceRead(file.Path))
             {
-                metadata = row.Metadata;
-                md5 = row.Md5;
-                sha = null;
+                Add(row.Metadata, null, row.Md5);
             }
             else
             {
                 long length = member?.Length ?? size;
                 if (length is <= 0 or > MaxChartBytes) throw new InvalidDataException("Invalid chart size.");
                 using var stream = member?.Open() ?? container.OpenRead();
-                (metadata, sha, md5) = Parse(stream, (int)length, extension, token);
-                if (metadata == null)
-                {
-                    scan.Skip(file);
-                    return;
-                }
+                var (difficulties, sha, md5) = Parse(stream, (int)length, extension, token,
+                    reason => scan.Warning(file, reason));
+                if (difficulties.Count == 0) scan.Skip(file);
+                foreach (var metadata in difficulties) Add(metadata, sha, md5);
             }
 
-            LibraryFile? Asset(string? raw, bool audio = false)
+            void Reuse(IndexedChart previous)
             {
-                if (LibraryPaths.RelativeName(raw) is not { } name) return null;
-                var found = resolve(name);
-                if (found == null && audio && metadata.Format == ChartFormat.Bms)
-                {
-                    foreach (string ext in new[] { ".ogg", ".wav", ".mp3", ".flac" })
-                        if (resolve(Path.ChangeExtension(name, ext)) is { } alternative) return alternative;
-                }
-                return found;
+                scan.Reuse();
+                Add(previous.Metadata, previous.Sha256, previous.OsuMd5);
             }
 
-            var background = Asset(metadata.BackgroundName);
-            if (source == ChartSource.Local && metadata.Osu != null)
-                background ??= scan.Stable?.Cover(metadata.BeatmapSetId);
-            scan.Add(new(source, file, sha, metadata, Asset(metadata.AudioName, true),
-                background, Asset(metadata.PreviewName, true), size, ticks, md5));
+            void Add(ChartMetadata metadata, string? sha, string? md5)
+            {
+                token.ThrowIfCancellationRequested();
+                LibraryFile? Asset(string? raw, bool audio = false)
+                {
+                    if (LibraryPaths.RelativeName(raw) is not { } name) return null;
+                    var found = resolve(name);
+                    if (found == null && audio && metadata.Format is ChartFormat.Bms or ChartFormat.Etterna)
+                    {
+                        foreach (string ext in new[] { ".ogg", ".wav", ".mp3", ".flac" })
+                            if (resolve(Path.ChangeExtension(name, ext)) is { } alternative) return alternative;
+                    }
+                    return found;
+                }
+
+                var background = Asset(metadata.BackgroundName);
+                if (source == ChartSource.Local && metadata.Osu != null)
+                    background ??= scan.Stable?.Cover(metadata.BeatmapSetId);
+                var track = Asset(metadata.AudioName, true);
+                if (metadata.Format == ChartFormat.Etterna && string.IsNullOrWhiteSpace(metadata.AudioName))
+                    track = singleTrack();
+                scan.Add(new(source, file, sha, metadata, track, background,
+                    Asset(metadata.PreviewName, true), size, ticks, md5));
+            }
         }
         catch (Exception e) when (ScanBuilder.FileError(e))
         {
@@ -94,8 +104,8 @@ internal sealed class ChartIndexer(ScanBuilder scan, CancellationToken token,
         }
     }
 
-    internal static (ChartMetadata?, string, string?) Parse(Stream input, int length, string extension,
-        CancellationToken token)
+    internal static (IReadOnlyList<ChartMetadata>, string, string?) Parse(Stream input, int length, string extension,
+        CancellationToken token, Action<string>? warning = null)
     {
         byte[] buffer = ArrayPool<byte>.Shared.Rent(length);
         try
@@ -107,10 +117,10 @@ internal sealed class ChartIndexer(ScanBuilder scan, CancellationToken token,
                 input.ReadExactly(bytes.Slice(pos, Math.Min(length - pos, 65536)));
             }
             if (input.ReadByte() != -1) throw new InvalidDataException("Chart size changed during scan.");
-            var metadata = ChartReader.Read(bytes, extension, token);
+            var metadata = ChartReader.ReadAll(bytes, extension, token, warning);
             // MD5 is osu!'s collection lookup key. SHA-256 remains the content identity.
-            return (metadata, metadata == null ? "" : Convert.ToHexString(SHA256.HashData(bytes)),
-                metadata == null || metadata.Format == ChartFormat.Bms ? null : Convert.ToHexString(MD5.HashData(bytes)));
+            return (metadata, metadata.Count == 0 ? "" : Convert.ToHexString(SHA256.HashData(bytes)),
+                metadata.Count == 0 || metadata[0].Osu == null ? null : Convert.ToHexString(MD5.HashData(bytes)));
         }
         finally
         {

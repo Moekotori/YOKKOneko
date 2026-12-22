@@ -1,19 +1,28 @@
-extends Button
+extends CheckButton
+## Use the same slanted handle and colors as the settings drawer.
+var _track := StyleBoxFlat.new()
+var _thumb := StyleBoxFlat.new()
 
 func _ready() -> void:
-	custom_minimum_size = Vector2(72, 48)
-	toggle_mode = true
+	theme = preload("res://pages/settings/drawer.tres")
+	custom_minimum_size = Vector2(68, 48)
 	mouse_default_cursor_shape = CURSOR_POINTING_HAND
-	theme_type_variation = &"Tab"
+	_track.set_corner_radius_all(5)
+	_track.set_border_width_all(2)
+	_track.skew = Vector2(0.22, 0)
+	_thumb.set_corner_radius_all(2)
+	_thumb.skew = _track.skew
+	for event in [mouse_entered, mouse_exited, focus_entered, focus_exited]:
+		event.connect(queue_redraw)
 
 func _draw() -> void:
-	var active := button_pressed
-	var middle := size / 2
-	var fill := Color("65e9d1") if active else Color("43516c")
-	if is_hovered():
-		fill = fill.lightened(0.15)
-	draw_line(middle - Vector2(15, 0), middle + Vector2(15, 0), fill, 36)
-	for sign_x in [-1, 1]:
-		draw_circle(middle + Vector2(15 * sign_x, 0), 18, fill, true, -1, true)
-	draw_circle(middle + Vector2(15 if active else -15, 0), 13,
-		Color("13253a") if active else Color("e0e7f7"), true, -1, true)
+	var center := size / 2
+	var tint := get_theme_color("on" if button_pressed else "off")
+	if is_hovered() or has_focus():
+		tint = tint.lerp(get_theme_color("hover"), 0.65)
+	_track.border_color = tint
+	_track.bg_color = tint if button_pressed else get_theme_color("well")
+	draw_style_box(_track, Rect2(center - Vector2(25, 11), Vector2(50, 22)))
+	_thumb.bg_color = Color.WHITE if button_pressed else tint
+	var offset := Vector2(15 if button_pressed else -15, 0)
+	draw_style_box(_thumb, Rect2(center + offset - Vector2(4.5, 6), Vector2(9, 12)))

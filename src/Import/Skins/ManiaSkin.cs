@@ -2,28 +2,57 @@ using YokkoNeko.Core.Skins;
 
 namespace YokkoNeko.Import.Skins;
 
-internal sealed class ManiaSkin(SkinSource source, IniSection general, IniSection fonts, IniSection colors, bool preferStandard)
+internal sealed class ManiaSkin(SkinSource source, IniSection general, IniSection fonts, IniSection colors,
+    bool preferStandard, string presetFolder)
 {
     private static readonly string[] standard = [".png", "@2x.png", ".jpg", "@2x.jpg", ".jpeg", ".webp"];
     private static readonly string[] retina = ["@2x.png", ".png", "@2x.jpg", ".jpg", ".jpeg", ".webp"];
     private readonly Dictionary<string, Sprite?> cache = new(StringComparer.OrdinalIgnoreCase);
 
-    public static SkinDefinition Read(SkinSource source, string label, bool preferStandard)
+    public static SkinDefinition Read(SkinSource source, string label, bool preferStandard, string ini)
     {
-        var sections = IniSection.Parse(source.Text("skin.ini"));
+        var text = source.Text(ini);
+        var sections = IniSection.Parse(text);
+        string file = Path.GetFileName(ini).ToLowerInvariant();
+        if (file != "skin.ini" && !sections.Any(s => s.Name == "mania"))
+        {
+            if (file is not ("4k.ini" or "7k.ini") ||
+                !sections[0].Keys.Any(k => k.StartsWith("NoteImage", StringComparison.OrdinalIgnoreCase)
+                    || k.Equals("ColumnWidth", StringComparison.OrdinalIgnoreCase)))
+                throw new InvalidDataException("所选配置没有可用的 Mania 轨道。");
+            // Standalone key-count snippets replace only the lane layout. Preserve
+            // the parent skin's fonts, colours and general settings, never its key binds.
+            sections = IniSection.Parse(source.Text("skin.ini"));
+            sections.RemoveAll(s => s.Name == "mania");
+            sections.Add(IniSection.Parse($"[Mania]\nKeys: {file[0]}\n{text}")[1]);
+        }
         var general = sections.FirstOrDefault(s => s.Name == "general") ?? new IniSection("");
         IniSection Section(string name) => sections.FirstOrDefault(s => s.Name == name) ?? new(name);
-        var skin = new ManiaSkin(source, general, Section("fonts"), Section("colours"), preferStandard);
+        var skin = new ManiaSkin(source, general, Section("fonts"), Section("colours"), preferStandard,
+            ini[..(ini.LastIndexOf('/') + 1)]);
         var mania = sections.Where(s => s.Name == "mania").ToArray();
         var modes = new List<SkinMode>();
+        SkinMode? common = null;
         foreach (int keys in new[] { 4, 7 })
         {
             var section = mania.FirstOrDefault(s => s.Number("Keys", 0) == keys);
             if (section == null && mania.Length > 0) continue;
             var mode = skin.Mode(section ?? new("mania"), keys);
+            common ??= mode;
             if (mode.Lanes.Any(l => l.Tap != null || l.Head != null || l.Body != null || l.Key != null)
                 || section != null && (mode.Bottom != null || mode.Hint != null || mode.Left != null ||
                     mode.Right != null || section.ContainsKey("ColumnWidth"))) modes.Add(mode);
+        }
+        // An osu! skin without a Mania section can still provide an entire interface.
+        // Never invent a second key count for a skin with a dedicated layout.
+        if (mania.Length == 0 && modes.Count == 0 && common is { Menus: { } menus, Hud: { } hud }
+            && source.Has("skin.ini") && menus.Selection().Concat(menus.Round()).Concat(hud.Sprites()).Any(s => s != null))
+        {
+            foreach (int keys in new[] { 4, 7 })
+                modes.Add(SkinMode.Default(keys) with
+                {
+                    Hud = hud, Menus = menus, InterfaceOnly = true, LayeredSounds = common.LayeredSounds
+                });
         }
         return new(general.Value("Name", label), general.Value("Author"), "osu!mania", modes.ToArray());
     }
@@ -63,13 +92,28 @@ internal sealed class ManiaSkin(SkinSource source, IniSection general, IniSectio
         return flip && sprite != null ? sprite with { Flip = true } : sprite;
     }
 
+    private Sprite? ColumnImage(string path, int keys, bool flip)
+    {
+        var exact = SpriteFor(path, flip);
+        if (exact != null) return exact;
+        path = path.Replace('\\', '/').Trim('"');
+        int start = path.LastIndexOf('/') + 1;
+        // Presets sometimes ship the images that would be copied alongside skin.ini.
+        // Match by filename only in the selected preset, never in arbitrary sibling folders.
+        if (presetFolder.Length > start && presetFolder.StartsWith(path[..start], StringComparison.OrdinalIgnoreCase)
+            && SpriteFor(presetFolder + path[start..], flip) is { } local) return local;
+        string keyFolder = $"{keys}k/";
+        return start > keyFolder.Length && path.StartsWith(keyFolder, StringComparison.OrdinalIgnoreCase)
+            ? SpriteFor(keyFolder + path[start..], flip) : null;
+    }
+
     private Sprite? ColumnSprite(string configured, string fallback, int keys, string related, bool flip)
     {
         // Exact paths win. Only search conventional folders for the missing part, never other key counts.
-        var image = SpriteFor(configured, flip);
+        var image = ColumnImage(configured, keys, flip);
         if (image != null) return image;
         if (!configured.Equals(fallback, StringComparison.OrdinalIgnoreCase) &&
-            SpriteFor(fallback, flip) is { } standard) return standard;
+            ColumnImage(fallback, keys, flip) is { } standard) return standard;
         string folder = related.Replace('\\', '/');
         int slash = folder.LastIndexOf('/');
         string? parent = slash > 0 ? folder[..slash] : null;
@@ -77,6 +121,13 @@ internal sealed class ManiaSkin(SkinSource source, IniSection general, IniSectio
         {
             if (dir == null) continue;
             if (SpriteFor($"{dir}/{fallback}", flip) is { } candidate) return candidate;
+        }
+        if (fallback.StartsWith("mania-key", StringComparison.Ordinal))
+        {
+            string prefix = $"{keys}k/keys/";
+            string state = fallback.EndsWith('D') ? "D" : "";
+            return SpriteFor(prefix + fallback, flip) ?? SpriteFor(prefix + fallback["mania-".Length..], flip)
+                ?? SpriteFor(prefix + "key1" + state, flip);
         }
         return null;
     }
@@ -158,10 +209,15 @@ internal sealed class ManiaSkin(SkinSource source, IniSection general, IniSectio
                 note + suffix, keys, suffix == "L" ? s.Value($"NoteImage{i}") : bodyPath, Flip("Note", suffix));
             var tap = Part("");
             var head = Part("H") ?? tap;
-            var tail = Part("T") ?? head;
+            // Some replacement folders include a common noteL/noteT pair with the
+            // per-column tap sprites, while their ini still refers to a removed set.
+            Sprite? Shared(string suffix) => presetFolder.Length > 0 && SpriteFor(presetFolder + note) != null
+                ? SpriteFor(presetFolder + "note" + suffix, Flip("Note", suffix)) : null;
+            var tail = Part("T") ?? Shared("T") ?? head;
+            var body = Part("L") ?? Shared("L");
             var idle = ColumnSprite(s.Value($"KeyImage{i}", key), key, keys, s.Value($"KeyImage{i}D"), Flip("Key"));
             lanes[i] = new(width[i], i == keys - 1 ? 0 : Math.Max(gap[i], 1 - width[i]),
-                s.Color($"Colour{i + 1}", 0x000000ff), tap, head, Part("L"), tail, idle,
+                s.Color($"Colour{i + 1}", 0x000000ff), tap, head, body, tail, idle,
                 ColumnSprite(s.Value($"KeyImage{i}D", key + "D"), key + "D", keys,
                     s.Value($"KeyImage{i}"), Flip("Key", "D")) ?? idle,
                 Style(s.Value($"NoteBodyStyle{i}"), bodyStyle),

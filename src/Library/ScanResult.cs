@@ -2,10 +2,13 @@ using YokkoNeko.Core;
 
 namespace YokkoNeko.Library;
 
-public enum ChartSource { Local, Osz, Lazer }
+public enum ChartSource { Local, Osz, Lazer, Archive }
 
-// Path is always a local file. For .osz, Entry is its original ZIP member name.
-public sealed record LibraryFile(string Path, string? Entry = null);
+// For a ZIP of map sets, Container locates the inner package and Entry its original member.
+public sealed record LibraryFile(string Path, string? Entry = null)
+{
+    public string? Container { get; init; }
+}
 
 public sealed record IndexedChart(
     ChartSource Source,
@@ -18,7 +21,19 @@ public sealed record IndexedChart(
     long FileSize,
     long LastWriteUtcTicks,
     string? OsuMd5 = null,
-    Guid? LazerSetId = null);
+    Guid? LazerSetId = null)
+{
+    internal string Extension => Source == ChartSource.Lazer ? ".osu" : Path.GetExtension(File.Entry ?? File.Path);
+    internal string? LazerDatabase { get; init; }
+    public string FormatName => Metadata.Format switch
+    {
+        ChartFormat.OsuMania => "osu!mania",
+        ChartFormat.Malody => "Malody",
+        ChartFormat.Quaver => "Quaver",
+        ChartFormat.Etterna => "Etterna",
+        _ => Metadata.Format.ToString()
+    };
+}
 
 public sealed record ScanIssue(LibraryFile File, string Reason);
 public sealed record StableSyncStats(int MatchedPaths, int MissingPaths, int UnusableEntries,

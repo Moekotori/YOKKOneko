@@ -1,0 +1,90 @@
+extends SceneTree
+## Windows .NET. No player settings, chart scan or audio output required.
+const Profile := preload("res://app/shortcuts.gd")
+var errors := 0
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+func _check(ok: bool, label: String) -> void:
+	if not ok:
+		errors += 1
+		printerr(label)
+
+func _key(code: Key, physical := KEY_NONE) -> void:
+	for down in [true, false]:
+		var e := InputEventKey.new()
+		e.pressed = down
+		e.keycode = code
+		e.physical_keycode = physical
+		root.push_input(e, true)
+
+func _run() -> void:
+	root.size = Vector2i(1280, 720)
+	var drawer = load("res://pages/settings/drawer.tscn").instantiate()
+	drawer.hide()
+	root.add_child(drawer)
+	drawer.shortcuts = Profile.new()
+	drawer.open(0.55, false, false, true, false, 0.68, 0.68, 0.55)
+	await process_frame
+	drawer.list.navigate(3)
+	await process_frame
+	_check(drawer.get_node("%Tabs/Keyboard").button_pressed, "Keyboard tab")
+	drawer.get_node("%EditKeys").pressed.emit()
+	var ui = drawer.get_node("Shortcuts")
+	await process_frame
+	_check(ui.get_node("Card").get_global_rect().encloses(ui.get_node("%Apply").get_global_rect()), "Apply fits")
+	ui._buttons["4K"][0].pressed.emit()
+	_key(KEY_A, KEY_F)
+	_check(ui._draft["4K"] == [KEY_F, KEY_D, KEY_J, KEY_K], "Physical lane swap")
+	ui._buttons.retry[0].pressed.emit()
+	_key(KEY_D)
+	_check(ui.get_node("%Apply").disabled, "Retry cannot take over a lane")
+	ui._buttons.retry[0].pressed.emit()
+	_key(KEY_ESCAPE)
+	_check(ui.visible and not ui._target, "Escape cancels capture")
+	ui.get_node("%Reset").pressed.emit()
+	_check(ui._draft == Profile.DEFAULTS, "Reset")
+	var temp := FileAccess.create_temp(FileAccess.READ_WRITE, "osu", "cfg")
+	temp.store_string("ManiaLayouts4K = Z X OemPeriod OemQuestion\nManiaLayouts7K = A S D Space L Oem1 Oem7\nkeyQuickRetry = Oemtilde\nkeyPause = Back\nkeyIncreaseSpeed = F8\nManiaLayouts4KSplit = A B C D\n")
+	var path := temp.get_path_absolute()
+	temp.close()
+	await ui.read_profile(path)
+	_check(ui._draft["4K"] == [KEY_Z, KEY_X, KEY_PERIOD, KEY_SLASH], "Stable 4K punctuation")
+	_check(ui._draft["7K"] == [KEY_A, KEY_S, KEY_D, KEY_SPACE, KEY_L, KEY_SEMICOLON, KEY_APOSTROPHE], "Stable 7K")
+	_check(ui._draft.retry == [KEY_QUOTELEFT] and ui._draft.faster == [KEY_F8] and ui._draft.pause == [KEY_BACKSPACE], "Stable shortcuts")
+	_check(drawer.shortcuts.values == Profile.DEFAULTS, "Import remains a draft")
+	var saved := FileAccess.create_temp(FileAccess.READ_WRITE, "neko", "cfg")
+	var file := saved.get_path_absolute()
+	saved.close()
+	var profile := Profile.new()
+	_check(profile.apply(ui._draft, ui._source, file), "Save isolated profile")
+	var restored := Profile.new()
+	restored.restore(file)
+	_check(restored.values == ui._draft and restored.source == ui._source, "Restore keys and sync source")
+	_key(KEY_ESCAPE)
+	_check(not drawer.editing_keys and drawer.shortcuts.values == Profile.DEFAULTS, "Cancel import")
+	drawer.queue_free()
+	await process_frame
+
+	var play = load("res://pages/play/play.tscn").instantiate()
+	root.add_child(play)
+	play.get_node("Mods").preview = true
+	restored.values.mods = [KEY_F6]
+	play._bind_keys(restored)
+	var select = play.get_node("Select")
+	_check(select.info.get_node("Scores/Keys")._names[4] == ["Z", "X", ".", "/"], "Preview keycaps")
+	select.bars.query.grab_focus()
+	_key(KEY_F6)
+	_check(not play.get_node("Mods").visible, "Typing suppresses shortcuts")
+	select.bars.query.release_focus()
+	_key(KEY_F1)
+	_check(not play.get_node("Mods").visible, "Old binding removed")
+	_key(KEY_F6)
+	_check(play.get_node("Mods").visible, "Rebound Mods opens")
+	_key(KEY_F6)
+	_check(not play.get_node("Mods").visible, "Rebound Mods closes")
+	play.queue_free()
+	await process_frame
+	print("Shortcuts: %d errors" % errors)
+	quit(1 if errors else 0)

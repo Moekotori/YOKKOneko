@@ -8,6 +8,14 @@ signal fine_changed(enabled: bool)
 @export var compact := false
 var _cmod := false
 var _shown := ""
+var shortcuts := preload("res://app/shortcuts.gd").new()
+var _step := 0.0
+
+func bind_keys(profile: RefCounted) -> void:
+	shortcuts = profile
+	$Less.tooltip_text = tr("speed.less") % shortcuts.label("slower")
+	$More.tooltip_text = tr("speed.more") % shortcuts.label("faster")
+	$Micro.tooltip_text = tr("speed.step") % [_step, shortcuts.label("slower"), shortcuts.label("faster")]
 
 func _ready() -> void:
 	$Unit.visible = not compact
@@ -36,7 +44,8 @@ func configure(limits: PackedFloat64Array, cmod: bool, fine: bool) -> void:
 	$Fine.min_value = limits[0]
 	$Fine.step = limits[2]
 	$Fine.set_block_signals(false)
-	$Micro.tooltip_text = tr("speed.step") % limits[2]
+	_step = limits[2]
+	bind_keys(shortcuts)
 
 func display(value: float) -> void:
 	$Fine.set_value_no_signal(value)

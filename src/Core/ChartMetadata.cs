@@ -1,6 +1,6 @@
 namespace YokkoNeko.Core;
 
-public enum ChartFormat { Bms, OsuMania, OsuStandard, OsuTaiko, OsuCatch }
+public enum ChartFormat { Bms, OsuMania, OsuStandard, OsuTaiko, OsuCatch, Malody, Quaver, Etterna }
 
 // A single difficulty. Keys excludes scratch and is null before standard conversion.
 // Local charts expose initial BPM and last note time. Lazer caches common BPM
@@ -28,7 +28,9 @@ public sealed record ChartMetadata(
     string? PlayLevel = null,
     double? CommonBpm = null,
     double? PlayableLengthMs = null,
-    OsuDifficulty? Osu = null)
+    OsuDifficulty? Osu = null,
+    // Physical chart block within a multi-difficulty file, including skipped blocks.
+    int DifficultyIndex = 0)
 {
     public bool IsEmpty => NoteCount == 0;
 }

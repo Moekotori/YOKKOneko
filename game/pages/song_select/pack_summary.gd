@@ -1,0 +1,84 @@
+extends Control
+## The first few songs are direct links into the current pack, never a second song list.
+signal song_requested(id: int, chart: int)
+const UI := preload("res://pages/song_select/palette.gd")
+const TRACK := preload("res://pages/song_select/pack_track.gd")
+const LIMIT := 5
+var _pack: Dictionary
+var _reveal: Tween
+var _accent := UI.PINK
+
+func _ready() -> void:
+	for i in LIMIT:
+		var button := TRACK.new()
+		add_child(button)
+		button.position = Vector2(0, 209 + i * 92)
+		button.pressed.connect(_open.bind(button))
+		button.hide()
+
+func _open(button: BaseButton) -> void:
+	song_requested.emit(button.song, button.chart)
+
+func reset() -> void:
+	hide()
+	_pack = {}
+	for i in LIMIT:
+		var item := get_child(1 + i)
+		item.cover = null
+		item.hide()
+
+func present(pack: Dictionary, tracks: Array, resolve: Callable, motion: bool) -> void:
+	var changed: bool = _pack.get("id", -1) != pack.id or not visible
+	_pack = pack
+	_accent = UI.PACK_COLORS[pack.kind]
+	show()
+	$Title.text = pack.title
+	$Title.tooltip_text = pack.title
+	var width: float = $Title.get_theme_font("font").get_string_size(pack.title, HORIZONTAL_ALIGNMENT_LEFT, -1, 68).x
+	$Title.add_theme_font_size_override("font_size", clampi(floori(68 * 820 / maxf(width, 1.0)), 39, 68))
+	for i in LIMIT:
+		var button := get_child(i + 1)
+		button.visible = i < tracks.size()
+		if button.visible:
+			button.show_track(tracks[i], resolve.call(tracks[i]), _accent, motion, i if changed else -1)
+		else:
+			button.cover = null
+	if _reveal:
+		_reveal.kill()
+	position.x = 48
+	modulate.a = 1.0
+	if motion and changed:
+		_reveal = create_tween().set_parallel().set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
+		_reveal.tween_property(self, "position:x", 48, 0.32).from(20)
+		_reveal.tween_property(self, "modulate:a", 1.0, 0.23).from(0.18)
+	queue_redraw()
+
+func jacket(index: int, texture: Texture2D) -> void:
+	for i in LIMIT:
+		var button := get_child(1 + i)
+		if button.visible and button.chart == index:
+			button.cover = texture
+
+func _draw() -> void:
+	if _pack.is_empty():
+		return
+	var strong := get_theme_font("strong", "Song")
+	var body := get_theme_font("body", "Song")
+	UI.icon(self, UI.PACK_ICONS[_pack.kind], Vector2(16, 19), 28, _accent)
+	draw_string(strong, Vector2(42, 27), tr(UI.PACK_LABELS[_pack.kind]), HORIZONTAL_ALIGNMENT_LEFT, 560, 22, _accent)
+	var counts := tr("select.pack_counts") % [_pack.songs, _pack.four + _pack.seven]
+	draw_string(strong, Vector2(4, 156), counts, HORIZONTAL_ALIGNMENT_LEFT, -1, 22)
+	var x := 4.0 + strong.get_string_size(counts, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
+	for pair in [["4K", _pack.four, UI.PINK], ["7K", _pack.seven, Color("c59aff")]]:
+		if pair[1] == 0:
+			continue
+		x += 22
+		draw_line(Vector2(x, 140), Vector2(x, 157), Color("c7cbe953"), 2.0)
+		draw_string(strong, Vector2(x + 22, 156), pair[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 20, pair[2])
+		draw_string(body, Vector2(x + 60, 156), str(pair[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 21, UI.LIGHT)
+		x += 60 + body.get_string_size(str(pair[1]), HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x
+	draw_line(Vector2(0, 189), Vector2(568, 189), Color("c7cbe92f"), 1.0)
+	draw_line(Vector2(0, 189), Vector2(50, 189), _accent, 3.0)
+	if _pack.songs > LIMIT:
+		draw_string(body, Vector2(4, 702), tr("select.pack_more") % (_pack.songs - LIMIT),
+			HORIZONTAL_ALIGNMENT_LEFT, 540, 20, UI.LIGHT)

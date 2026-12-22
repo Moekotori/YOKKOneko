@@ -32,6 +32,25 @@ internal sealed class LazerFiles(string root)
 
     public LibraryFile? Get(string? name) => name == null ? null : assets.GetValueOrDefault(name.Replace('\\', '/'));
 
+    // Reopen only the selected set. Retaining every sample name during a library scan
+    // would keep large parts of the Realm file index alive in managed memory.
+    public static LazerFiles? ForSamples(IndexedChart chart, IEnumerable<string> names, CancellationToken token)
+    {
+        if (chart.LazerDatabase is not { } dbPath || chart.LazerSetId is not { } id) return null;
+        try
+        {
+            using var db = Realm.GetInstance(new RealmConfiguration(dbPath) { IsReadOnly = true, IsDynamic = true });
+            var set = db.DynamicApi.All("BeatmapSet").Filter("ID == $0", id).AsEnumerable().FirstOrDefault();
+            if (set == null) return null;
+            var result = new LazerFiles(Path.GetDirectoryName(dbPath)!);
+            foreach (string name in names) result.Request(name);
+            result.Resolve(set.DynamicApi, token);
+            return result;
+        }
+        catch (Exception e) when (e is Realms.Exceptions.RealmException or InvalidOperationException ||
+                                   ScanBuilder.FileError(e)) { return null; }
+    }
+
     public string? Blob(string hash) =>
         hash is { Length: 64 } && hash.AsSpan().IndexOfAnyExcept("0123456789abcdefABCDEF") < 0
             ? Path.Combine(root, "files", hash[..1], hash[..2], hash) : null;

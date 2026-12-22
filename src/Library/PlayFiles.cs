@@ -6,32 +6,46 @@ using YokkoNeko.Import;
 
 namespace YokkoNeko.Library;
 
-// Owns at most one temporary track for the lifetime of this difficulty (including retries).
+// Owns only the selected difficulty's temporary audio, including across retries.
 public sealed class PlayFiles : IDisposable
 {
     public PlayChart Chart { get; }
-    public string AudioPath { get; }
-    private readonly bool temporary;
+    public string AudioPath { get; private set; } = "";
+    public string[] SamplePaths { get; }
+    private readonly TrackFiles temporary = new();
 
-    private PlayFiles(PlayChart chart, string audioPath, bool temporary)
-        => (Chart, AudioPath, this.temporary) = (chart, audioPath, temporary);
+    private PlayFiles(PlayChart chart)
+    {
+        Chart = chart;
+        SamplePaths = new string[chart.Samples.Files.Length];
+        Array.Fill(SamplePaths, "");
+    }
 
-    private static string Extension(IndexedChart chart) =>
-        Path.GetExtension(chart.Metadata.AudioName ?? "").ToLowerInvariant();
+    internal static bool IsAudio(string path) => Path.GetExtension(path).ToLowerInvariant() is ".mp3" or ".ogg" or ".wav";
+
+    internal static string TrackName(IndexedChart chart) => chart.Source == ChartSource.Lazer
+        ? chart.Metadata.AudioName ?? "" : chart.Audio!.Entry ?? chart.Audio.Path;
 
     public static bool Supported(IndexedChart chart) =>
-        chart.Metadata is { Format: ChartFormat.OsuMania, Keys: 4 or 7, NoteCount: not 0 } && chart.Audio != null &&
-        Extension(chart) is ".mp3" or ".ogg" or ".wav";
+        chart.Metadata is { Format: ChartFormat.OsuMania or ChartFormat.Malody or ChartFormat.Quaver or ChartFormat.Etterna,
+            Keys: 4 or 7, HasScratch: false, NoteCount: not 0 } && chart.Audio != null && IsAudio(TrackName(chart));
 
-    public static PlayFiles Open(IndexedChart chart, CancellationToken token)
+    // Preview only needs the timeline. Do not extract the soundtrack or any hit samples.
+    public static PlayChart ReadNotes(IndexedChart chart, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
-        if (!Supported(chart)) throw new InvalidDataException("需要 4K / 7K 谱面及 MP3、OGG 或 WAV 音频");
         using var file = File.OpenRead(chart.File.Path);
-        using var archive = chart.File.Entry == null ? null : new ZipArchive(file, ZipArchiveMode.Read, true);
-        ZipArchiveEntry? Find(LibraryFile source) => archive?.GetEntry(source.Entry!) ??
-            (archive == null ? null : throw new InvalidDataException("压缩包内缺少文件，请重新扫描"));
-        var entry = Find(chart.File);
+        using var archive = ChartArchive.Open(file, chart.File, token);
+        return ReadNotes(chart, file, archive, token);
+    }
+
+    private static ZipArchiveEntry? Find(ZipArchive? archive, LibraryFile source) =>
+        archive?.GetEntry(source.Entry!) ??
+        (archive == null ? null : throw new InvalidDataException("压缩包内缺少文件，请重新扫描"));
+
+    private static PlayChart ReadNotes(IndexedChart chart, Stream file, ZipArchive? archive, CancellationToken token)
+    {
+        var entry = Find(archive, chart.File);
         long length = entry?.Length ?? file.Length;
         if (length is <= 0 or > ChartIndexer.MaxChartBytes) throw new InvalidDataException("谱面大小无效");
         using var member = entry?.Open();
@@ -41,28 +55,29 @@ public sealed class PlayFiles : IDisposable
         var digest = chart.Sha256 != null ? SHA256.HashData(bytes) : MD5.HashData(bytes);
         if (!Convert.ToHexString(digest).Equals(chart.Sha256 ?? chart.OsuMd5, StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException("谱面内容已变动，请重新扫描");
-        var notes = ChartReader.ReadMania(bytes, token);
-        var audio = chart.Audio!;
-        if (chart.Source == ChartSource.Local) return new(notes, audio.Path, false);
+        return ChartReader.ReadPlayable(bytes, chart.Extension, chart.Metadata.DifficultyIndex, token);
+    }
 
-        // Native decoders need a real filename with an extension. Never use archive names as paths.
-        var song = Find(audio);
-        using var input = song?.Open() ?? File.OpenRead(audio.Path);
-        long remaining = song?.Length ?? input.Length;
-        if (remaining is <= 0 or > 256 * 1024 * 1024) throw new InvalidDataException("音频为空或超过 256 MiB");
-        var result = new PlayFiles(notes, Path.Combine(Path.GetTempPath(), $"yokko-{Guid.NewGuid():N}{Extension(chart)}"), true);
+    public static PlayFiles Open(IndexedChart chart, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        if (!Supported(chart)) throw new InvalidDataException("需要 4K / 7K 谱面及 MP3、OGG 或 WAV 音频");
+        using var file = File.OpenRead(chart.File.Path);
+        using var archive = ChartArchive.Open(file, chart.File, token);
+        var notes = ReadNotes(chart, file, archive, token);
+        var audio = chart.Audio!;
+        var result = new PlayFiles(notes);
         try
         {
-            using var output = File.Open(result.AudioPath, FileMode.CreateNew, FileAccess.Write, FileShare.None);
-            var buffer = new byte[65536];
-            while (remaining > 0)
+            if (chart.Source == ChartSource.Local) result.AudioPath = audio.Path;
+            else
             {
-                token.ThrowIfCancellationRequested();
-                int count = (int)Math.Min(buffer.Length, remaining);
-                input.ReadExactly(buffer.AsSpan(0, count));
-                output.Write(buffer, 0, count);
-                remaining -= count;
+                var song = Find(archive, audio);
+                using var input = song?.Open() ?? File.OpenRead(audio.Path);
+                long lengthBytes = song?.Length ?? input.Length;
+                result.AudioPath = result.temporary.Extract(input, lengthBytes, chart, token);
             }
+            if (result.SamplePaths.Length > 0) result.ResolveSamples(chart, archive, token);
             return result;
         }
         catch
@@ -72,8 +87,63 @@ public sealed class PlayFiles : IDisposable
         }
     }
 
-    public void Dispose()
+    private void ResolveSamples(IndexedChart chart, ZipArchive? archive, CancellationToken token)
     {
-        if (temporary) File.Delete(AudioPath);
+        var names = Chart.Samples.Files;
+        string folder = Path.GetDirectoryName(chart.File.Path)!;
+        bool osu = chart.Metadata.Format == ChartFormat.OsuMania;
+        var lazer = LazerFiles.ForSamples(chart, names.SelectMany(n => SampleNames(n, osu)), token);
+        var packed = new Dictionary<string, ZipArchiveEntry>(StringComparer.OrdinalIgnoreCase);
+        if (archive != null)
+        {
+            string prefix = ChartArchive.Folder(LibraryPaths.RelativeName(chart.File.Entry)!);
+            foreach (var entry in archive.Entries)
+            {
+                token.ThrowIfCancellationRequested();
+                if (LibraryPaths.RelativeName(entry.FullName) is { } path &&
+                    path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) && IsAudio(path))
+                    packed.TryAdd(path[prefix.Length..], entry);
+            }
+        }
+        long budget = 64 * 1024 * 1024;
+        for (int i = 0; i < names.Length; i++)
+        {
+            token.ThrowIfCancellationRequested();
+            foreach (string name in SampleNames(names[i], osu))
+            {
+                try
+                {
+                    var entry = packed.GetValueOrDefault(name);
+                    var path = chart.Source == ChartSource.Local
+                        ? LibraryPaths.LocalAsset(folder, name)?.Path : lazer?.Get(name)?.Path;
+                    if (entry == null && path == null) continue;
+                    long length = entry?.Length ?? new FileInfo(path!).Length;
+                    if (length is <= 0 or > 16 * 1024 * 1024 || length > budget) continue;
+                    budget -= length;
+                    if (chart.Source == ChartSource.Local) SamplePaths[i] = path!;
+                    else
+                    {
+                        using var input = entry?.Open() ?? File.OpenRead(path!);
+                        SamplePaths[i] = temporary.Copy(input, length, name, token);
+                    }
+                    break;
+                }
+                catch (Exception e) when (ScanBuilder.FileError(e)) { /* Optional. Keep the skin fallback. */ }
+            }
+        }
     }
+
+    private static IEnumerable<string> SampleNames(string raw, bool osu)
+    {
+        if (LibraryPaths.RelativeName(raw) is not { } name) yield break;
+        if (IsAudio(name)) yield return name;
+        else if (Path.HasExtension(name)) yield break;
+        if (!osu) yield break;
+        // osu! indexes a sample bank by stem, so normal-hitnormal2 may also be OGG or MP3.
+        foreach (string extension in new[] { ".wav", ".ogg", ".mp3" })
+            if (!name.EndsWith(extension, StringComparison.OrdinalIgnoreCase))
+                yield return Path.ChangeExtension(name, extension);
+    }
+
+    public void Dispose() => temporary.Dispose();
 }

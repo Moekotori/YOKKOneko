@@ -28,9 +28,18 @@ func _run() -> void:
 		await process_frame
 		var chinese: bool = code == "zh_CN"
 		_check(tr("settings.title") == ("设置" if chinese else "Settings"), "Translation")
-		_check(drawer.get_node("Drawer/Banner/English").visible == chinese, "Banner")
+		var title := drawer.get_node("%Header/Title") as Label
+		_check(title.is_visible_in_tree() and title.tr(title.text) == tr("settings.title"), "Drawer title")
+		_check(search.tr(search.placeholder_text) == ("搜索设置" if chinese else "Search settings"), "Search hint")
 		_check(home.get_node("Menu/Play/Caption/Title").visible == chinese, "Menu")
 		_check(drawer.get_node("%Hint").text == tr("settings.track") % 128, "Track BPM")
+		_check(drawer.get_node("%Level").tooltip_text == tr("settings.percent_hint") % [0, 100], "Volume limits")
+		_check(drawer.get_node("%ScaleLevel").tooltip_text == tr("settings.percent_hint") % [40, 100], "Scale limits")
+		var wave := drawer.get_node("%Wave")
+		wave.preview_changed.emit(0.5)
+		_check(" / " in drawer.get_node("%Hint").text, "Seek preview")
+		wave.preview_changed.emit(-1)
+		_check(drawer.get_node("%Hint").text == tr("settings.track") % 128, "BPM after seek preview")
 		_check(buffers.selected == 2 and buffers.get_item_text(2) == tr("audio.frames") % 64, "Buffer")
 		for query in ["language", "语言", "English"]:
 			search.text = query
