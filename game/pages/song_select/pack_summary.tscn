@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://pages/song_select/pack_summary.gd" id="summary"]
+[ext_resource type="Script" path="res://pages/song_select/action.gd" id="action"]
 
 [node name="PackSummary" type="Control"]
 visible = false
@@ -19,3 +20,32 @@ theme_type_variation = &"Hero"
 vertical_alignment = 1
 clip_text = true
 text_overrun_behavior = 3
+
+[node name="Tracks" type="Control" parent="."]
+offset_top = 209
+offset_right = 580
+offset_bottom = 663
+mouse_filter = 2
+
+[node name="Prev" type="BaseButton" parent="."]
+offset_left = 460
+offset_top = 669
+offset_right = 512
+offset_bottom = 721
+focus_mode = 0
+mouse_default_cursor_shape = 2
+tooltip_text = "select.prev"
+script = ExtResource("action")
+glyph = "up"
+pixels = 26
+
+[node name="Next" type="BaseButton" parent="."]
+offset_left = 518
+offset_top = 669
+offset_right = 570
+offset_bottom = 721
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+glyph = "down"
+pixels = 26

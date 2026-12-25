@@ -45,12 +45,44 @@ internal static class PackChecks
                 using var play = PlayFiles.Open(chart, default);
                 Check(play.Chart.Keys == 4 && track.SequenceEqual(File.ReadAllBytes(play.AudioPath)), "nested play audio");
             }
+            await StableCollection(root, assets);
         }
         finally
         {
             foreach (var file in root.GetFiles()) file.Delete();
             root.Delete();
         }
+    }
+
+    private static async Task StableCollection(DirectoryInfo root, string assets)
+    {
+        foreach (string stem in new[] { "blue_signal", "waterfall" })
+            foreach (string suffix in new[] { "_4k.osu", "_7k.osu", ".ogg" })
+                File.Copy(Path.Combine(assets, stem + suffix), Path.Combine(root.FullName, stem + suffix));
+        var scan = await ChartScanner.ScanAsync(root.FullName);
+        string Hash(string file) => scan.Charts.Single(c => Path.GetFileName(c.File.Path) == file).OsuMd5!;
+        var database = Path.Combine(root.FullName, "collection.db");
+        using (var writer = new BinaryWriter(File.Create(database)))
+        {
+            writer.Write(20241201);
+            writer.Write(1);
+            writer.Write((byte)11);
+            writer.Write("Training");
+            writer.Write(4);
+            foreach (string hash in new[] { Hash("waterfall_7k.osu"), Hash("blue_signal_4k.osu"),
+                         Hash("waterfall_7k.osu"), new string('f', 32) })
+            {
+                writer.Write((byte)11);
+                writer.Write(hash);
+            }
+        }
+        var library = new SongIndex(await ChartScanner.ScanAsync(database));
+        var pack = library.QueryPacks("training", 0, PackKind.Collection).Single();
+        Check(pack is { Four: 1, Seven: 1, Songs.Length: 2 }, "stable duplicate and missing entries");
+        var songs = library.Query("", 0, SongShelf.Packs, SongOrder.Title, new SongHistory(root.FullName), pack: pack.Id);
+        Check(songs.Select(s => library.Charts[s.Charts.Single()].Metadata.Title).SequenceEqual(["Waterfall", "Blue Signal"]),
+            "stable order and exact difficulties");
+        Check(library.QueryPacks("blue", 7, PackKind.Collection).Length == 0, "no uncollected sibling difficulty");
     }
 
     private static void Write(ZipArchive zip, string name, byte[] data)

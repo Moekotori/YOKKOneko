@@ -10,14 +10,64 @@
 [ext_resource type="Script" path="res://pages/home/waveform.gd" id="wave"]
 [ext_resource type="Script" path="res://pages/settings/music.gd" id="music"]
 [ext_resource type="Script" path="res://pages/settings/sections.gd" id="nav"]
+[ext_resource type="Script" path="res://pages/settings/row_cursor.gd" id="cursor"]
 [ext_resource type="Script" path="res://pages/settings/switch.gd" id="switch"]
 [ext_resource type="Script" path="res://pages/settings/percentage.gd" id="percent"]
 [ext_resource type="Script" path="res://pages/settings/slider.gd" id="slider"]
 [ext_resource type="PackedScene" path="res://pages/settings/masthead.tscn" id="masthead"]
 [ext_resource type="Texture2D" path="res://pages/settings/ribbon.svg" id="ribbon"]
+[ext_resource type="Texture2D" path="res://pages/settings/horizons.svg" id="horizons"]
 [ext_resource type="Shader" path="res://pages/settings/wake.gdshader" id="swash"]
 [ext_resource type="AnimationLibrary" path="res://pages/settings/entrance.tres" id="reveal"]
 [ext_resource type="Script" path="res://pages/settings/entrance.gd" id="pose"]
+
+[sub_resource type="AtlasTexture" id="art_audio"]
+atlas = ExtResource("horizons")
+region = Rect2(0, 0, 512, 160)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="art_video"]
+atlas = ExtResource("horizons")
+region = Rect2(0, 160, 512, 160)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="art_appearance"]
+atlas = ExtResource("horizons")
+region = Rect2(0, 320, 512, 160)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="art_keyboard"]
+atlas = ExtResource("horizons")
+region = Rect2(0, 480, 512, 160)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="boat"]
+atlas = ExtResource("horizons")
+region = Rect2(0, 640, 512, 220)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="ripples"]
+atlas = ExtResource("horizons")
+region = Rect2(0, 860, 512, 100)
+filter_clip = true
+
+[sub_resource type="Gradient" id="row_light"]
+offsets = PackedFloat32Array(0, 0.1, 0.55, 1)
+colors = PackedColorArray(0.3, 0.8, 1, 0.2, 0.3, 0.73, 1, 0.12, 0.4, 0.47, 1, 0.1, 0.4, 0.47, 1, 0)
+
+[sub_resource type="GradientTexture2D" id="row_wash"]
+gradient = SubResource("row_light")
+width = 460
+height = 2
+
+[sub_resource type="Gradient" id="fold"]
+colors = PackedColorArray(0.038, 0.044, 0.091, 0.54, 0.038, 0.044, 0.091, 0)
+
+[sub_resource type="GradientTexture2D" id="shadow"]
+gradient = SubResource("fold")
+width = 2
+height = 24
+fill_to = Vector2(0, 1)
 
 [sub_resource type="ShaderMaterial" id="shade"]
 resource_local_to_scene = true
@@ -81,14 +131,8 @@ filter_clip = true
 [sub_resource type="ButtonGroup" id="categories"]
 resource_local_to_scene = true
 
-[sub_resource type="StyleBoxFlat" id="mark"]
-bg_color = Color(1, 0.4, 0.608, 1)
-corner_radius_top_left = 5
-corner_radius_top_right = 5
-corner_radius_bottom_left = 5
-corner_radius_bottom_right = 5
-
 [node name="Settings" type="ColorRect"]
+anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 color = Color(0.025, 0.03, 0.125, 1)
@@ -200,17 +244,19 @@ tooltip_text = "settings.edited_hint"
 icon = SubResource("edits")
 alignment = 0
 
-[node name="ChangedMark" type="Panel" parent="Drawer/Sidebar/Edited"]
+[node name="ChangedMark" type="Label" parent="Drawer/Sidebar/Edited"]
 unique_name_in_owner = true
 visible = false
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -26.0
-offset_top = 28.0
-offset_right = -18.0
-offset_bottom = 36.0
+anchor_bottom = 1.0
+offset_left = -54.0
+offset_right = -22.0
+pivot_offset = Vector2(16, 32)
 mouse_filter = 2
-theme_override_styles/panel = SubResource("mark")
+theme_type_variation = &"EditCount"
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="Music" type="Control" parent="Drawer/Sidebar"]
 unique_name_in_owner = true
@@ -361,7 +407,6 @@ offset_left = 210.0
 offset_top = 84.0
 horizontal_scroll_mode = 0
 vertical_scroll_mode = 4
-follow_focus = true
 script = ExtResource("nav")
 
 [node name="Inset" type="MarginContainer" parent="Drawer/Scroll"]
@@ -383,6 +428,20 @@ theme_override_constants/separation = 19
 [node name="Title" type="Label" parent="Drawer/Scroll/Inset/Sections/Audio/Fields"]
 theme_type_variation = &"SectionTitle"
 text = "settings.audio"
+
+[node name="Horizon" type="TextureRect" parent="Drawer/Scroll/Inset/Sections/Audio/Fields/Title"]
+modulate = Color(1, 1, 1, 0.45)
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -232.0
+offset_top = -22.0
+offset_right = 24.0
+offset_bottom = 58.0
+pivot_offset = Vector2(256, 40)
+mouse_filter = 2
+texture_filter = 4
+texture = SubResource("art_audio")
+expand_mode = 1
 
 [node name="Rows" type="VBoxContainer" parent="Drawer/Scroll/Inset/Sections/Audio/Fields"]
 theme_override_constants/separation = 12
@@ -476,6 +535,20 @@ theme_override_constants/separation = 19
 theme_type_variation = &"SectionTitle"
 text = "settings.display"
 
+[node name="Horizon" type="TextureRect" parent="Drawer/Scroll/Inset/Sections/Video/Fields/Title"]
+modulate = Color(1, 1, 1, 0.45)
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -232.0
+offset_top = -22.0
+offset_right = 24.0
+offset_bottom = 58.0
+pivot_offset = Vector2(256, 40)
+mouse_filter = 2
+texture_filter = 4
+texture = SubResource("art_video")
+expand_mode = 1
+
 [node name="Rows" type="VBoxContainer" parent="Drawer/Scroll/Inset/Sections/Video/Fields"]
 theme_override_constants/separation = 12
 
@@ -542,6 +615,20 @@ theme_override_constants/separation = 19
 [node name="Title" type="Label" parent="Drawer/Scroll/Inset/Sections/Appearance/Fields"]
 theme_type_variation = &"SectionTitle"
 text = "settings.appearance"
+
+[node name="Horizon" type="TextureRect" parent="Drawer/Scroll/Inset/Sections/Appearance/Fields/Title"]
+modulate = Color(1, 1, 1, 0.45)
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -232.0
+offset_top = -22.0
+offset_right = 24.0
+offset_bottom = 58.0
+pivot_offset = Vector2(256, 40)
+mouse_filter = 2
+texture_filter = 4
+texture = SubResource("art_appearance")
+expand_mode = 1
 
 [node name="Rows" type="VBoxContainer" parent="Drawer/Scroll/Inset/Sections/Appearance/Fields"]
 theme_override_constants/separation = 12
@@ -636,6 +723,20 @@ theme_override_constants/separation = 19
 theme_type_variation = &"SectionTitle"
 text = "keys.title"
 
+[node name="Horizon" type="TextureRect" parent="Drawer/Scroll/Inset/Sections/Keyboard/Fields/Title"]
+modulate = Color(1, 1, 1, 0.45)
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -232.0
+offset_top = -22.0
+offset_right = 24.0
+offset_bottom = 58.0
+pivot_offset = Vector2(256, 40)
+mouse_filter = 2
+texture_filter = 4
+texture = SubResource("art_keyboard")
+expand_mode = 1
+
 [node name="Rows" type="VBoxContainer" parent="Drawer/Scroll/Inset/Sections/Keyboard/Fields"]
 
 [node name="KeyRow" type="Control" parent="Drawer/Scroll/Inset/Sections/Keyboard/Fields/Rows"]
@@ -662,12 +763,52 @@ alignment = 0
 icon = SubResource("arrow")
 icon_alignment = 2
 
+[node name="JudgementRow" type="Control" parent="Drawer/Scroll/Inset/Sections/Keyboard/Fields/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 88)
+mouse_filter = 1
+metadata/keywords = "判定 规则 长条 松键 毫秒 准确率 judgement timing windows release bms osu! malody etterna quaver od justice"
+
+[node name="Label" type="Label" parent="Drawer/Scroll/Inset/Sections/Keyboard/Fields/Rows/JudgementRow"]
+anchor_right = 1.0
+offset_bottom = 32.0
+text = "keys.judgement"
+vertical_alignment = 1
+
+[node name="EditJudgement" type="Button" parent="Drawer/Scroll/Inset/Sections/Keyboard/Fields/Rows/JudgementRow"]
+unique_name_in_owner = true
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = 36.0
+mouse_default_cursor_shape = 2
+theme_type_variation = &"Link"
+text = "judge.edit"
+alignment = 0
+icon = SubResource("arrow")
+icon_alignment = 2
+
+[node name="RowCursor" type="Node2D" parent="Drawer/Scroll/Inset"]
+unique_name_in_owner = true
+modulate = Color(1, 1, 1, 0)
+script = ExtResource("cursor")
+wash = SubResource("row_wash")
+
 [node name="Header" type="ColorRect" parent="Drawer"]
 unique_name_in_owner = true
 anchor_right = 1.0
 offset_left = 210.0
 offset_bottom = 164.0
 color = Color(0.149, 0.161, 0.255, 1)
+
+[node name="Shadow" type="TextureRect" parent="Drawer/Header"]
+modulate = Color(1, 1, 1, 0)
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_bottom = 24.0
+mouse_filter = 2
+texture = SubResource("shadow")
+expand_mode = 1
 
 [node name="Masthead" parent="Drawer/Header" instance=ExtResource("masthead")]
 unique_name_in_owner = true
@@ -720,20 +861,47 @@ mouse_filter = 2
 [node name="Empty" type="VBoxContainer" parent="Drawer"]
 unique_name_in_owner = true
 visible = false
+anchor_top = 0.36
 anchor_right = 1.0
+anchor_bottom = 0.36
 offset_left = 246.0
-offset_top = 202.0
+offset_top = -84.0
 offset_right = -30.0
-offset_bottom = 310.0
+offset_bottom = 186.0
 theme_override_constants/separation = 10
 
+[node name="Bay" type="Control" parent="Drawer/Empty"]
+custom_minimum_size = Vector2(256, 160)
+size_flags_horizontal = 4
+mouse_filter = 2
+
+[node name="Ripples" type="TextureRect" parent="Drawer/Empty/Bay"]
+offset_top = 104.0
+offset_right = 256.0
+offset_bottom = 154.0
+pivot_offset = Vector2(128, 0)
+mouse_filter = 2
+texture_filter = 4
+texture = SubResource("ripples")
+expand_mode = 1
+
+[node name="Boat" type="TextureRect" parent="Drawer/Empty/Bay"]
+offset_right = 256.0
+offset_bottom = 110.0
+pivot_offset = Vector2(128, 98)
+mouse_filter = 2
+texture_filter = 4
+texture = SubResource("boat")
+expand_mode = 1
+
 [node name="Message" type="Label" parent="Drawer/Empty"]
+horizontal_alignment = 1
 autowrap_mode = 3
 text = "settings.empty"
 
 [node name="All" type="Button" parent="Drawer/Empty"]
 custom_minimum_size = Vector2(0, 52)
-size_flags_horizontal = 0
+size_flags_horizontal = 4
 mouse_default_cursor_shape = 2
 theme_type_variation = &"ShowAll"
 text = "settings.show_all"

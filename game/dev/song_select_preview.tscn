@@ -3,13 +3,22 @@
 [ext_resource type="Script" path="res://dev/song_select_preview.gd" id="sample"]
 [ext_resource type="PackedScene" path="res://pages/song_select/song_select.tscn" id="page"]
 [ext_resource type="PackedScene" path="res://pages/play/mods/mods.tscn" id="mods"]
+[ext_resource type="PackedScene" path="res://pages/play/judgement/judgement.tscn" id="judgement"]
+[ext_resource type="PackedScene" path="res://pages/downloads/downloads.tscn" id="downloads"]
 
 [node name="SongSelectPreview" type="Node"]
 script = ExtResource("sample")
 
 [node name="Select" parent="." instance=ExtResource("page")]
 
+[node name="Downloads" parent="." instance=ExtResource("downloads")]
+visible = false
+
 [node name="Mods" parent="." instance=ExtResource("mods")]
+visible = false
+preview = true
+
+[node name="Judgement" parent="." instance=ExtResource("judgement")]
 visible = false
 preview = true
 

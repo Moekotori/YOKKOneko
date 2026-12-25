@@ -60,14 +60,37 @@ internal sealed class FolderSource(ChartIndexer index, ScanBuilder scan, Cancell
     }
 
     private static bool IsChart(ReadOnlySpan<char> extension) =>
-        ChartReader.IsPlayableFormat(extension) || ChartArchive.IsPackage(extension) || ChartReader.IsBms(extension);
+        ChartReader.IsPlayableFormat(extension) || ChartArchive.IsPackage(extension);
+
+    // An explicitly opened .osb is a set entry point, never a playable difficulty.
+    // Limit the scan to sibling beatmaps and prefer a matching filename stem.
+    public void ReadStoryboard(string path)
+    {
+        string directory = Path.GetDirectoryName(path)!;
+        string stem = Path.GetFileNameWithoutExtension(path);
+        var assets = new LocalAssets(directory);
+        var maps = new List<FileInfo>();
+        var matching = new List<FileInfo>();
+        foreach (var map in new DirectoryInfo(directory).EnumerateFiles("*.osu", new EnumerationOptions
+                 { AttributesToSkip = FileAttributes.ReparsePoint, MatchCasing = MatchCasing.CaseInsensitive }))
+        {
+            token.ThrowIfCancellationRequested();
+            maps.Add(map);
+            if (map.Name.StartsWith(stem + " [", StringComparison.OrdinalIgnoreCase) ||
+                map.Name.Equals(stem + ".osu", StringComparison.OrdinalIgnoreCase)) matching.Add(map);
+        }
+        foreach (var map in matching.Count == 0 ? maps : matching)
+            index.ReadChart(ChartSource.Local, new(map.FullName), map, map.Extension, null,
+                assets.Resolve, assets.SingleTrack, Path.GetFileName(path));
+        if (maps.Count == 0) scan.Warning(new(path), "故事板需要同目录的 .osu 谱面");
+    }
 
     public bool Visit(FileInfo file, LocalAssets assets)
     {
         string ext = file.Extension;
         if (ChartArchive.IsPackage(ext))
             ChartArchive.Read(file, index, scan, token);
-        else if (ChartReader.IsBms(ext) || ChartReader.IsPlayableFormat(ext))
+        else if (ChartReader.IsPlayableFormat(ext))
             index.ReadChart(ChartSource.Local, new(file.FullName), file, ext, null, assets.Resolve, assets.SingleTrack);
         else return false;
         return true;

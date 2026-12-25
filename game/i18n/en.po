@@ -376,6 +376,18 @@ msgstr "Built-in"
 msgid "select.file"
 msgstr "Open chart or pack"
 
+msgid "select.replay"
+msgstr "Import replay"
+
+msgid "play.replay"
+msgstr "Replay · %s"
+
+msgid "play.rewatch"
+msgstr "Watch again    %s"
+
+msgid "play.replay_hint"
+msgstr "The replay will resume after the countdown.\nWatching a replay won’t add a personal score."
+
 msgid "select.folder"
 msgstr "Open library"
 
@@ -483,6 +495,21 @@ msgstr "Speed  %s"
 
 msgid "skins.title"
 msgstr "Lane skins"
+
+msgid "skins.local"
+msgstr "Import local osu! skins"
+
+msgid "skins.local_hint"
+msgstr "Import all presets from common installations, exports and OneDrive. Keep current selections."
+
+msgid "skins.local_reading"
+msgstr "Importing local osu! skins and presets…"
+
+msgid "skins.local_empty"
+msgstr "No skins found in common locations. Choose a folder or skin pack manually."
+
+msgid "skins.local_result"
+msgstr "Added %d presets · Skipped %d duplicates · Failed %d"
 
 msgid "skins.package"
 msgstr "Import pack"
@@ -683,7 +710,7 @@ msgid "mods.CL"
 msgstr "Classic"
 
 msgid "mods.desc.CL"
-msgstr "Use classic timing windows with a ±16.5 ms Perfect at normal speed."
+msgstr "Use classic windows for Neko and osu!mania presets. Custom windows take priority."
 
 msgid "mods.NF"
 msgstr "No Fail"
@@ -1028,6 +1055,9 @@ msgstr "Background dim"
 msgid "select.motion"
 msgstr "Motion"
 
+msgid "select.storyboard"
+msgstr "osu! storyboard"
+
 msgid "select.view"
 msgstr "View artwork"
 
@@ -1223,8 +1253,857 @@ msgstr "Open pack   Enter"
 msgid "select.back_packs"
 msgstr "Back to packs   Esc"
 
+msgid "select.back_songs"
+msgstr "Back to songs   Esc"
+
+msgid "select.source_order"
+msgstr "Default order"
+
 msgid "select.find_pack"
 msgstr "Find packs or songs"
 
 msgid "select.double_play"
 msgstr "Double-click to play"
+
+msgid "studio.close"
+msgstr "Close"
+
+msgid "library.manage"
+msgstr "Manage library"
+
+msgid "library.title"
+msgstr "Music library"
+
+msgid "library.hint"
+msgstr "Choose a source to browse it. Removing it keeps your files intact."
+
+msgid "library.add"
+msgstr "Add folder"
+
+msgid "library.all"
+msgstr "Browse all"
+
+msgid "library.refresh"
+msgstr "Rescan"
+
+msgid "library.empty"
+msgstr "Add a folder of charts to get started."
+
+msgid "library.remove"
+msgstr "Remove"
+
+msgid "studio.interrupted"
+msgstr "Keyboard input was interrupted. Hold active notes again when resuming."
+
+msgid "keys.judgement"
+msgstr "Judgement"
+
+msgid "judge.edit"
+msgstr "Edit hit windows and holds"
+
+msgid "judge.windows"
+msgstr "Hit windows   /   ms"
+
+msgid "judge.probe"
+msgstr "Slide along the ruler to try a hit"
+
+msgid "judge.probe_hint"
+msgstr "Arrow keys move by 1 ms. Hold Shift for 0.1 ms. Home returns to zero."
+
+msgid "judge.link"
+msgstr "Link sides"
+
+msgid "judge.link_tip"
+msgstr "Editing one side also updates the other side of this grade."
+
+msgid "judge.grade"
+msgstr "Grade"
+
+msgid "judge.early"
+msgstr "Early"
+
+msgid "judge.late"
+msgstr "Late"
+
+msgid "judge.effective"
+msgstr "Effective"
+
+msgid "judge.combo"
+msgstr "Keeps combo"
+
+msgid "judge.breaks"
+msgstr "Breaks combo"
+
+msgid "judge.r0"
+msgstr "RANK   /   Very hard"
+
+msgid "judge.r1"
+msgstr "RANK   /   Hard"
+
+msgid "judge.r2"
+msgstr "RANK   /   Normal"
+
+msgid "judge.r3"
+msgstr "RANK   /   Easy"
+
+msgid "judge.r4"
+msgstr "RANK   /   Very easy"
+
+msgid "judge.width"
+msgstr "Window width"
+
+msgid "judge.justice"
+msgstr "Judge   /   J4 to Justice"
+
+msgid "judge.difficulty"
+msgstr "Difficulty   /   A easiest, E hardest"
+
+msgid "judge.auto"
+msgstr "Auto-match"
+
+msgid "judge.od"
+msgstr "Difficulty  /  OD"
+
+msgid "judge.no_od"
+msgstr "No OD, use preset"
+
+msgid "judge.auto_tip"
+msgstr "Match the nearest preset to the chart OD or BMS rank. Manual edits lock this version."
+
+msgid "judge.matched"
+msgstr "Based on osu!mania 300 / 200. Edit to lock the preset."
+
+msgid "judge.matched_bms"
+msgstr "Based on GREAT and GOOD for this BMS rank."
+
+msgid "judge.reset_all"
+msgstr "Reset all"
+
+msgid "judge.reset_all_tip"
+msgstr "Click Apply to clear custom judgements, switch back to Neko and enable Auto-match for every rule."
+
+msgid "judge.reset_all_done"
+msgstr "Defaults restored. Apply to save or cancel to undo."
+
+msgid "judge.follow"
+msgstr "Use chart"
+
+msgid "judge.release"
+msgstr "Release leniency"
+
+msgid "judge.grace"
+msgstr "Press again within %s ms of letting go to keep the hold."
+
+msgid "judge.timed"
+msgstr "Release between −%s and +%s ms. Holding past this window misses the tail."
+
+msgid "judge.keep"
+msgstr "Hold to the end. Releasing up to %s ms early keeps the head grade."
+
+msgid "judge.hold"
+msgstr "Hold to the end or release up to %s ms early. The lower grade counts."
+
+msgid "judge.timeout"
+msgstr "After +%s ms  ·  %s"
+
+msgid "judge.miss_band"
+msgstr "Early MISS from −%s ms"
+
+msgid "judge.reset"
+msgstr "Reset preset"
+
+msgid "judge.cancel"
+msgstr "Cancel"
+
+msgid "judge.apply"
+msgstr "Apply"
+
+msgid "judge.tip"
+msgstr "Type values in ms. PgUp / PgDn switches rules."
+
+msgid "judge.edited"
+msgstr "* Custom values are saved per version and difficulty."
+
+msgid "judge.adjusted"
+msgstr "Mods change the timing. See the Effective column."
+
+msgid "judge.invalid"
+msgstr "Value restored. Enter increasing widths above 0 and up to 500 ms."
+
+msgid "judge.invalid_od"
+msgstr "Enter an OD from 0 to 10."
+
+msgid "judge.invalid_release"
+msgstr "Release leniency ranges from 50% to 200%."
+
+msgid "judge.save_error"
+msgstr "Could not save. Check your disk space and write permissions."
+
+msgid "judge.desc.Neko"
+msgstr "Default YOKKO Neko rules. Taps and holds each count once."
+
+msgid "judge.desc.Bms7"
+msgstr "7KEY has a wider late BAD. PGREAT earns 2, GREAT earns 1. Lane count stays the same."
+
+msgid "judge.desc.Bms5"
+msgstr "5KEY has symmetric windows. PGREAT earns 2, GREAT earns 1. Lane count stays the same."
+
+msgid "judge.desc.OsuStable"
+msgstr "Only early hits can score 50. Holds combine both ends. MAX and 300 score equally."
+
+msgid "judge.desc.OsuLazer"
+msgstr "Holds score both ends. Releases get 1.5× the hit window by default. MAX earns 305."
+
+msgid "judge.desc.MalodyPc"
+msgstr "4 PC keeps chart-time windows at all speeds. Holds use the head grade."
+
+msgid "judge.desc.MalodyV"
+msgstr "V has wider windows. BEST, COOL and GOOD earn 100%, 75% and 25%."
+
+msgid "judge.desc.MalodyPro"
+msgstr "V Pro uses tighter windows and keeps real-time widths at different speeds."
+
+msgid "judge.desc.Etterna"
+msgstr "Wife3 scores the exact offset. Judge sets the curve. Grades affect combo."
+
+msgid "judge.desc.Quaver"
+msgstr "Holds score both ends. Releases get 1.5× the hit window by default. OKAY costs points."
+
+msgid "judge.scoring.Neko"
+msgstr "Accuracy   ·   100%  /  70%  /  30%"
+
+msgid "judge.scoring.Etterna"
+msgstr "Wife3    /    GOOD & BAD break combo"
+
+msgid "judge.scoring.Quaver"
+msgstr "Standard    /    6 grades"
+
+msgid "judge.open"
+msgstr "Judgement    %s"
+
+msgid "judge.result"
+msgstr "Accuracy   %.2f%%         Max combo   %d"
+
+msgid "studio.button"
+msgstr "Play setup"
+
+msgid "studio.title"
+msgstr "Play setup"
+
+msgid "studio.hint"
+msgstr "Practice, offsets and mix  ·  F5"
+
+msgid "studio.offset_tip"
+msgstr "Offsets use chart milliseconds. Increase judgement offset for late hits. Visual delay only moves the notes."
+
+msgid "studio.density"
+msgstr "Peak %.0f notes/s   ·   Jacks %.0f%%   Chords %.0f%%   Holds %.0f%%"
+
+msgid "studio.global"
+msgstr "Global judgement offset"
+
+msgid "studio.song"
+msgstr "Difficulty offset"
+
+msgid "studio.stable"
+msgstr "Include stable offsets (%+d ms)"
+
+msgid "studio.visual"
+msgstr "Visual delay"
+
+msgid "studio.line"
+msgstr "Hit line shift (480 units)"
+
+msgid "studio.width"
+msgstr "Lane width"
+
+msgid "studio.music"
+msgstr "Music volume"
+
+msgid "studio.hits"
+msgstr "Hit sound volume"
+
+msgid "studio.raw"
+msgstr "Windows Raw Input (foreground only)"
+
+msgid "studio.apply"
+msgstr "Apply"
+
+msgid "studio.reset"
+msgstr "Reset"
+
+msgid "studio.save_error"
+msgstr "Couldn't save. Check local storage."
+
+msgid "studio.practice"
+msgstr "Practice"
+
+msgid "studio.watch"
+msgstr "Watch replay"
+
+msgid "studio.speed"
+msgstr "Replay speed"
+
+msgid "studio.watch_tip"
+msgstr "Choose a speed to resume. Input and judgement stay on the recorded timeline."
+
+msgid "studio.practice_tip"
+msgstr "Set times in seconds. Press any hold crossing the start again. Practice scores stay out of history."
+
+msgid "studio.from"
+msgstr "From"
+
+msgid "studio.to"
+msgstr "To"
+
+msgid "studio.loop"
+msgstr "Loop automatically"
+
+msgid "studio.full"
+msgstr "Full song"
+
+msgid "studio.back10"
+msgstr "Back 10 s"
+
+msgid "studio.around"
+msgstr "Around ±5 s"
+
+msgid "studio.start"
+msgstr "Start practice"
+
+msgid "studio.range_error"
+msgstr "The end must follow the start."
+
+msgid "studio.report"
+msgstr "Analysis"
+
+msgid "studio.comparison"
+msgstr "Previous best %07d    ·    %+d points    /    %+.2f percentage points"
+
+msgid "studio.first"
+msgstr "No previous score with this chart and ruleset."
+
+msgid "studio.unsigned"
+msgstr "This performance is excluded from personal scores."
+
+msgid "studio.early"
+msgstr "Early  %d"
+
+msgid "studio.median"
+msgstr "Median  %+d ms"
+
+msgid "studio.late"
+msgstr "Late  %d"
+
+msgid "studio.precision"
+msgstr "Mean %+.1f ms    ·    SD %.1f ms    ·    %d heads, excluding misses and releases"
+
+msgid "studio.curve"
+msgstr "Accuracy over time   %.2f%%     /     Neko estimate   %.2f"
+
+msgid "studio.trace_error"
+msgstr "Replay not saved · %s"
+
+msgid "studio.trace_failed"
+msgstr "Replay not saved"
+
+msgid "studio.correct"
+msgstr "Set chart offset to %+d ms"
+
+msgid "studio.corrected"
+msgstr "Offset saved. Select the chart again to apply it."
+
+msgid "studio.empty"
+msgstr "No data yet"
+
+msgid "stats.title"
+msgstr "Personal records"
+
+msgid "stats.note"
+msgstr "Saved scores on this device. Unavailable duration and difficulty data in older scores are excluded."
+
+msgid "stats.rounds"
+msgstr "%d clears"
+
+msgid "stats.total"
+msgstr "Points  %d"
+
+msgid "stats.time"
+msgstr "Time  %02d:%02d:%02d"
+
+msgid "stats.no_scores"
+msgstr "Complete a song to see your progress here."
+
+msgid "stats.recent"
+msgstr "Recent accuracy    /    Overall %.2f%%    ·    Best combo %d"
+
+msgid "stats.4k"
+msgstr "4K   ·   %d clears"
+
+msgid "stats.7k"
+msgstr "7K   ·   %d clears"
+
+msgid "stats.explain"
+msgstr "Each point averages Neko difficulty × accuracy² over up to ten clears per mode. The charts show the last 40 clears."
+
+msgid "edit.title"
+msgstr "Chart editor"
+
+msgid "edit.open"
+msgstr "Choose audio"
+
+msgid "edit.export_to"
+msgstr "Select an export folder"
+
+msgid "edit.undo"
+msgstr "Undo"
+
+msgid "edit.redo"
+msgstr "Redo"
+
+msgid "edit.save"
+msgstr "Save draft"
+
+msgid "edit.export"
+msgstr "Export .osz"
+
+msgid "edit.song"
+msgstr "Title"
+
+msgid "edit.artist"
+msgstr "Artist"
+
+msgid "edit.version"
+msgstr "Difficulty"
+
+msgid "edit.offset"
+msgstr "Grid origin"
+
+msgid "edit.snap"
+msgstr "Beat division"
+
+msgid "edit.hold"
+msgstr "Hold steps"
+
+msgid "edit.erase"
+msgstr "Erase"
+
+msgid "edit.hint"
+msgstr "Tap to place or remove. Drag vertically for holds. Set a hold length to span measures. Scroll or use Page Up and Page Down."
+
+msgid "edit.format"
+msgstr "Exports contain the audio, taps, holds and a single BPM. Special notes, keysounds, timing changes and visuals are omitted."
+
+msgid "edit.preview"
+msgstr "Listen here"
+
+msgid "edit.stop"
+msgstr "Stop"
+
+msgid "edit.bar"
+msgstr "Bar"
+
+msgid "edit.play"
+msgstr "Open export"
+
+msgid "edit.summary"
+msgstr "%dK    /    %d notes    /    %.2f s"
+
+msgid "edit.dirty"
+msgstr "Autosave pending"
+
+msgid "edit.saved"
+msgstr "Draft saved"
+
+msgid "edit.restored"
+msgstr "Local draft restored"
+
+msgid "edit.imported"
+msgstr "Editing a copy of this chart"
+
+msgid "edit.new"
+msgstr "Tap the grid to start your chart"
+
+msgid "edit.overlap"
+msgstr "That note overlaps another or extends beyond the allowed range"
+
+msgid "edit.saved_to"
+msgstr "Exported to %s"
+
+msgid "edit.selected"
+msgstr "Edit chart"
+
+msgid "net.title"
+msgstr "Online lobby"
+
+msgid "net.button"
+msgstr "Online"
+
+msgid "net.select"
+msgstr "Select a chart before joining a match."
+
+msgid "net.board"
+msgstr "Leaderboard"
+
+msgid "net.board_hint"
+msgstr "Personal bests with matching rules and Mods"
+
+msgid "net.room_hint"
+msgstr "2 to 8 players. Pick the same chart and rules, then join with an invite code."
+
+msgid "net.invite"
+msgstr "8-character code"
+
+msgid "net.join"
+msgstr "Join"
+
+msgid "net.create"
+msgstr "Create room"
+
+msgid "net.logout"
+msgstr "Sign out"
+
+msgid "net.pending"
+msgstr "Connecting…"
+
+msgid "net.share_tip"
+msgstr "Send input timing, chart ID and rules to this server to publish the recomputed result."
+
+msgid "net.share"
+msgstr "Submit score"
+
+msgid "net.best"
+msgstr "Submit best"
+
+msgid "net.description"
+msgstr "Sign in for multiplayer and replay-verified leaderboards. You can use your own HTTPS server."
+
+msgid "net.server"
+msgstr "Server"
+
+msgid "net.address"
+msgstr "HTTPS service address"
+
+msgid "net.name"
+msgstr "Player"
+
+msgid "net.name_hint"
+msgstr "3–20 letters, digits or underscores"
+
+msgid "net.password"
+msgstr "Password"
+
+msgid "net.password_hint"
+msgstr "12–128 characters"
+
+msgid "net.session"
+msgstr "Only the server address is saved. Sign in again after leaving song selection."
+
+msgid "net.login"
+msgstr "Sign in"
+
+msgid "net.register"
+msgstr "Create account"
+
+msgid "net.no_scores"
+msgstr "No scores posted yet."
+
+msgid "net.back"
+msgstr "Back to lobby"
+
+msgid "net.refresh"
+msgstr "Refresh"
+
+msgid "net.ready"
+msgstr "Ready"
+
+msgid "net.wait"
+msgstr "Waiting"
+
+msgid "net.room"
+msgstr "Multiplayer"
+
+msgid "net.owner"
+msgstr "Host  %s"
+
+msgid "net.copy"
+msgstr "Copy code"
+
+msgid "net.cancel"
+msgstr "Not ready"
+
+msgid "net.auto"
+msgstr "Play starts when everyone is ready. Keep this window open to stay ready."
+
+msgid "net.late"
+msgstr "Missed the start. Wait for the next round."
+
+msgid "net.reset"
+msgstr "Next round"
+
+msgid "net.leave"
+msgstr "Leave room"
+
+msgid "net.err.address"
+msgstr "Use HTTPS, or a loopback address for local play."
+
+msgid "net.err.server"
+msgstr "Server unavailable. Try again later."
+
+msgid "net.err.connection"
+msgstr "Could not connect. Check the address and server status."
+
+msgid "net.err.credentials"
+msgstr "Check the username and password length."
+
+msgid "net.err.name_taken"
+msgstr "That name is taken."
+
+msgid "net.err.invalid"
+msgstr "Invalid name or password."
+
+msgid "net.err.expired"
+msgstr "Session expired. Sign in again."
+
+msgid "net.err.busy"
+msgstr "Too many requests. Try again soon."
+
+msgid "net.err.unknown_chart"
+msgstr "This chart is unavailable on the server. Pick another chart."
+
+msgid "net.err.no_room"
+msgstr "Room not found or closed."
+
+msgid "net.err.locked"
+msgstr "The room is full, in progress or unavailable."
+
+msgid "net.err.mismatch"
+msgstr "Match the host's chart, judgement profile and Mods."
+
+msgid "net.err.automation"
+msgstr "Autoplay is excluded from multiplayer and ranking."
+
+msgid "net.err.trace"
+msgstr "This replay is invalid or too large."
+
+msgid "net.err.failed"
+msgstr "The server could not verify a clear."
+
+msgid "net.err.rules"
+msgstr "This configuration is unsupported."
+
+msgid "studio.score_failed"
+msgstr "Score was not saved to disk"
+
+msgid "edit.save_failed"
+msgstr "Could not save the draft"
+
+msgid "edit.keep_changes"
+msgstr "Some changes are unsaved. Keep editing to retry, or discard those changes and close."
+
+msgid "edit.keep"
+msgstr "Keep editing"
+
+msgid "edit.discard"
+msgstr "Discard and close"
+
+msgid "download.title"
+msgstr "Get charts"
+
+msgid "download.hint"
+msgstr "Find osu!mania or BMS charts, or paste a package link"
+
+msgid "download.osu_query"
+msgstr "Title, artist, set ID, osu! link or direct OSZ URL"
+
+msgid "download.bms_query"
+msgstr "Title, artist, BMS SEARCH page or direct ZIP URL"
+
+msgid "download.osu_hint"
+msgstr "Search by Mino   ·   Downloads by Sayobot"
+
+msgid "download.bms_hint"
+msgstr "BMS SEARCH   ·   ZIP packages with samples"
+
+msgid "download.filters"
+msgstr "Filters"
+
+msgid "download.reset"
+msgstr "Reset"
+
+msgid "download.keys"
+msgstr "Keys"
+
+msgid "download.all"
+msgstr "All"
+
+msgid "download.stars"
+msgstr "Star rating"
+
+msgid "download.level"
+msgstr "Play level"
+
+msgid "download.any"
+msgstr "Any"
+
+msgid "download.clear_range"
+msgstr "Clear"
+
+msgid "download.variable"
+msgstr "Variable"
+
+msgid "download.min"
+msgstr "Min"
+
+msgid "download.max"
+msgstr "Max"
+
+msgid "download.range_keys"
+msgstr "Drag either end. Use Left and Right to adjust, Up and Down to switch ends."
+
+msgid "download.example"
+msgstr "Try a combined search"
+
+msgid "download.apply_example"
+msgstr "Apply these filters to your search"
+
+msgid "download.shortcut"
+msgstr "Ctrl + F to search, Alt + ← / → to turn pages"
+
+msgid "download.recent"
+msgstr "Recent charts"
+
+msgid "download.results"
+msgstr "Results"
+
+msgid "download.count"
+msgstr "%d on this page"
+
+msgid "download.more"
+msgstr "No matches on this page. Try the next page."
+
+msgid "download.automatic"
+msgstr "Pick a difficulty automatically"
+
+msgid "download.choose"
+msgstr "Choose difficulty"
+
+msgid "download.resolve"
+msgstr "Look up the author’s package link when downloading"
+
+msgid "download.osu_keys"
+msgstr "Choose 4K or 7K, e.g. key=4."
+
+msgid "download.bms_keys"
+msgstr "Choose 5K or 7K for BMS, e.g. key=7."
+
+msgid "download.bms_level"
+msgstr "BMS uses play levels. Try level=6-10."
+
+msgid "download.osu_stars"
+msgstr "osu!mania uses star ratings. Try stars=3-5."
+
+msgid "download.range"
+msgstr "Check the difficulty range. The minimum cannot exceed the maximum."
+
+msgid "download.direct_filter"
+msgstr "Reset the filters to open this link."
+
+msgid "download.no_link"
+msgstr "No direct link available. Open the source page."
+
+msgid "download.search"
+msgstr "Search"
+
+msgid "download.get"
+msgstr "Download"
+
+msgid "download.prev"
+msgstr "Previous page"
+
+msgid "download.next"
+msgstr "Next page"
+
+msgid "download.page"
+msgstr "Page %d"
+
+msgid "download.visit"
+msgstr "Source page"
+
+msgid "download.source"
+msgstr "Open the source page in your browser"
+
+msgid "download.select"
+msgstr "Select"
+
+msgid "download.library"
+msgstr "My downloads"
+
+msgid "download.cancel"
+msgstr "Cancel"
+
+msgid "download.canceling"
+msgstr "Canceling…"
+
+msgid "download.loading"
+msgstr "Finding charts…"
+
+msgid "download.empty"
+msgstr "No matches. Try another keyword or link."
+
+msgid "download.none"
+msgstr "No charts downloaded yet."
+
+msgid "download.connecting"
+msgstr "Connecting…"
+
+msgid "download.checking"
+msgstr "Checking charts and audio files…"
+
+msgid "download.bytes"
+msgstr "%.1f MiB downloaded"
+
+msgid "download.added"
+msgstr "Added to library   ·   %s"
+
+msgid "download.canceled"
+msgstr "Download canceled."
+
+msgid "download.link"
+msgstr "Invalid link. Use a public HTTPS package URL."
+
+msgid "download.query"
+msgstr "Check the search text or link."
+
+msgid "download.busy"
+msgstr "Too many requests. Please try again later."
+
+msgid "download.service"
+msgstr "Cannot read the catalog. Retry or paste a direct package URL."
+
+msgid "download.unavailable"
+msgstr "File unavailable or access restricted. Check the source page."
+
+msgid "download.webpage"
+msgstr "The host returned a web page. Check the source page or use a direct URL."
+
+msgid "download.size"
+msgstr "Packages must be 512 MiB or smaller."
+
+msgid "download.archive"
+msgstr "Invalid or incomplete package. Use an OSZ or ZIP file."
+
+msgid "download.no_mania"
+msgstr "No matching osu!mania 4K / 7K chart with audio found."
+
+msgid "download.no_bms"
+msgstr "No single-player BMS chart with samples. Try a complete package."
+
+msgid "download.timeout"
+msgstr "Connection timed out. Please retry."
+
+msgid "download.network"
+msgstr "Cannot reach the host. Check your connection and retry."
+
+msgid "download.storage"
+msgstr "Cannot save the package. Check free space and folder permissions."

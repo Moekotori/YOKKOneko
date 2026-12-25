@@ -33,6 +33,14 @@ public sealed record ChartMetadata(
     int DifficultyIndex = 0)
 {
     public bool IsEmpty => NoteCount == 0;
+    // BMS #RANK is independent of PLAYLEVEL. -1 records a missing or invalid header.
+    public int? BmsRank { get; init; }
+    public bool? HasBmsSamples { get; init; }
+    // Keep the source width in the scan. Five-key BMS uses the middle of the 7K layout.
+    public int PlayKeys => PlayableKeys(Format, Keys ?? 0);
+    public static int PlayableKeys(ChartFormat format, int keys) => format == ChartFormat.Bms && keys == 5 ? 7 : keys;
+    // Native replay lookup only. Never used for history or cache identity.
+    public string? ReplayKey { get; init; }
 }
 
 public sealed record OsuDifficulty(string Source, string Tags, double CircleSize, double OverallDifficulty,

@@ -17,10 +17,29 @@ internal static class LibraryPaths
         var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
         if (IsStableFile(root)) root = Path.GetDirectoryName(root)!;
         if (Path.GetFileName(root).Equals("files", StringComparison.OrdinalIgnoreCase) &&
-            Path.GetDirectoryName(root) is { } parent && IsLazer(parent))
-            root = parent;
+            Path.GetDirectoryName(root) is { } parent && LazerDatabase(parent) is { } adjacent)
+            return adjacent;
+        bool storage = Path.GetFileName(root).Equals("storage.ini", StringComparison.OrdinalIgnoreCase);
+        if (storage) root = Path.GetDirectoryName(root)!;
         if (!Directory.Exists(root)) return root;
-        if (IsLazer(root)) return Path.Combine(root, "client.realm");
+        var redirect = new FileInfo(Path.Combine(root, "storage.ini"));
+        if (redirect is { Exists: true, Length: > 0 and <= 65536 } &&
+            !redirect.Attributes.HasFlag(FileAttributes.ReparsePoint))
+        {
+            foreach (string line in File.ReadLines(redirect.FullName))
+            {
+                int equals = line.IndexOf('=');
+                if (equals <= 0 || !line[..equals].Trim().Equals("FullPath", StringComparison.OrdinalIgnoreCase))
+                    continue;
+                string target = line[(equals + 1)..].Trim().Trim('"');
+                if (target.Length == 0) break;
+                if (Path.IsPathFullyQualified(target) && !target.StartsWith(@"\\") && !target.StartsWith("//") &&
+                    LazerDatabase(Path.GetFullPath(target)) is { } moved) return moved;
+                throw new InvalidDataException("找不到 storage.ini 指定的 lazer 曲库");
+            }
+        }
+        if (LazerDatabase(root) is { } database) return database;
+        if (storage) throw new InvalidDataException("找不到 lazer 数据库");
 
         // Only interpret settings at an explicitly selected stable installation.
         var config = Directory.EnumerateFiles(root, "osu!.*.cfg")
@@ -44,9 +63,26 @@ internal static class LibraryPaths
             ? songs : root;
     }
 
-    private static bool IsLazer(string root) =>
-        File.Exists(Path.Combine(root, "client.realm")) || File.Exists(Path.Combine(root, "client.realm.lock"))
-        || Directory.Exists(Path.Combine(root, "client.realm.management"));
+    public static bool IsLazerDatabase(string path)
+    {
+        string name = Path.GetFileName(path);
+        return name.Equals("client.realm", StringComparison.OrdinalIgnoreCase) ||
+               name.StartsWith("client_", StringComparison.OrdinalIgnoreCase) &&
+               name.EndsWith(".realm", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static string? LazerDatabase(string root)
+    {
+        string main = Path.Combine(root, "client.realm");
+        if (File.Exists(main)) return main;
+        if (Directory.Exists(Path.Combine(root, "files")))
+        {
+            string[] variants = Directory.EnumerateFiles(root, "client_*.realm").Take(2).ToArray();
+            if (variants.Length == 1) return variants[0];
+            if (variants.Length > 1) throw new InvalidDataException("发现多个 lazer 数据库，请直接选择所需的 .realm 文件");
+        }
+        return File.Exists(main + ".lock") || Directory.Exists(main + ".management") ? main : null;
+    }
 
     public static string? RelativeName(string? path)
     {

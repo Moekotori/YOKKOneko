@@ -32,6 +32,7 @@ func _ready() -> void:
 	$Drawer.dismissed.connect(_finish)
 	shortcuts.restore()
 	%EditKeys.pressed.connect(_edit_keys)
+	%EditJudgement.pressed.connect(_edit_judgement)
 	list.register_reset(%KeyRow, _edit_keys.bind(true))
 	list.changed(%KeyRow, shortcuts.values != Profile.DEFAULTS)
 	for code in Language.OPTIONS:
@@ -82,9 +83,27 @@ func bind_menu_beat(clock: Callable) -> void:
 func drop_shortcuts(path: String) -> bool:
 	if not editing_keys:
 		return false
+	if not _editor.has_method("read_profile"):
+		return true
 	if path.get_extension().to_lower() == "cfg" or path.get_file().to_lower() == "client.realm":
 		_editor.read_profile(path)
 	return true
+
+func _edit_judgement() -> void:
+	var scene := load("res://pages/play/judgement/judgement.tscn") as PackedScene
+	_editor = scene.instantiate()
+	_editor.hide()
+	$Drawer.process_mode = PROCESS_MODE_DISABLED
+	$Drawer.hide()
+	add_child(_editor)
+	_editor.closed.connect(func(_caption: String) -> void:
+		_editor.queue_free()
+		_editor = null
+		$Drawer.show()
+		$Drawer.process_mode = PROCESS_MODE_INHERIT
+		%EditJudgement.grab_focus()
+	)
+	_editor.open({}, %Motion.button_pressed)
 
 func _edit_keys(reset := false) -> void:
 	_editor = preload("res://pages/settings/shortcuts.tscn").instantiate()
@@ -157,7 +176,7 @@ func open(gain: float, muted: bool, motion: bool, mascot: bool, fullscreen: bool
 	%Masthead.configure(%Music.visible, motion)
 	_closing = false
 	show()
-	list.clear()
+	list.clear(true)
 	if not OS.has_feature("mobile"):
 		search.grab_focus()
 	$Drawer.reveal(motion)
@@ -246,6 +265,8 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	var focus := get_viewport().gui_get_focus_owner()
+	if (focus == search and search.has_ime_text()) or language.get_popup().visible:
+		return
 	if focus == %Level or focus == %ScaleLevel:
 		if event.keycode == KEY_ESCAPE:
 			focus.cancel()
@@ -260,9 +281,13 @@ func _input(event: InputEvent) -> void:
 			if search.text.is_empty() and not %Edited.button_pressed:
 				close()
 			else:
-				list.clear()
+				list.show_all()
 	elif event.ctrl_pressed and event.keycode in [KEY_1, KEY_2, KEY_3, KEY_4]:
+		search.grab_focus()
 		list.navigate(event.keycode - KEY_1)
+	elif event.keycode in [KEY_UP, KEY_DOWN] and not event.is_command_or_control_pressed() and not event.alt_pressed:
+		if not list.move_focus(1 if event.keycode == KEY_DOWN else -1):
+			return
 	elif (event.keycode == KEY_SLASH and not search.has_focus()) or (event.ctrl_pressed and event.keycode == KEY_F):
 		search.grab_focus()
 		search.select_all()

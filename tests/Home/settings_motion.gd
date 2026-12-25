@@ -79,9 +79,14 @@ func _run() -> void:
 	_expect(header.position.y > folded and header.position.y < 0, "Filter unfolds the header")
 	search.text = "music vol"
 	search.text_changed.emit(search.text)
+	_expect(is_equal_approx(_drawer.get_node("%Volume").modulate.a, 1.0), "A surviving result stays bright")
 	for frame in 15:
 		await process_frame
 	_expect(is_zero_approx(header.position.y) and art.is_processing(), "Clock resumes with the header")
+	_drawer.list.show_all()
+	await create_timer(0.36).timeout
+	_expect(_drawer.list.scroll_vertical == 140 and search.has_focus(), "Restore the exact pre-search scroll")
+	_expect(header.position.y == folded and not art.is_processing(), "Header and clock follow the restored list")
 	_drawer.close()
 	entrance.advance(0.3)
 	_open()
@@ -93,6 +98,14 @@ func _run() -> void:
 	_open(false)
 	_expect(not entrance.is_playing() and not art.is_processing(), "Motion off stays idle")
 	_expect(is_zero_approx(panel.position.x) and is_equal_approx(_drawer.self_modulate.a, 1), "Instant open")
+	await process_frame
+	var cursor := _drawer.get_node("%RowCursor") as Node2D
+	var mute := _drawer.get_node("%Mute") as CheckButton
+	mute.grab_focus()
+	_expect(is_equal_approx(cursor.modulate.a, 1.0) and absf(cursor.global_position.y - mute.global_position.y) < 8.0,
+			"Motion off places the row highlight immediately")
+	search.grab_focus()
+	_expect(is_zero_approx(cursor.modulate.a), "Highlight leaves with keyboard focus")
 	_drawer.queue_free()
 	await process_frame
 	print("Settings motion: %d errors" % _errors)

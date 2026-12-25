@@ -3,6 +3,7 @@ using Realms.Schema;
 using System.Security.Cryptography;
 using System.Text;
 using YokkoNeko.Library;
+using YokkoNeko.Library.Selection;
 
 internal static class LazerFixture
 {
@@ -32,9 +33,20 @@ internal static class LazerFixture
         string chartPath = Blob(chart), audioPath = Blob(audio);
         File.WriteAllBytes(chartPath, data);
         File.WriteAllText(Blob(sample), "hit sound");
+        File.WriteAllText(Blob(new('e', 64)), """
+            [Events]
+            Sprite,Foreground,Centre,"sb\star.png",320,240
+             F,0,0,1000,1
+            Sample,500,3,"Normal-HitNormal2.wav",70
+            """);
+        // A 1px BMP with a .png name occurs in legacy particle effects.
+        byte[] bitmap = Convert.FromHexString("424D3A000000000000003600000028000000010000000100000001001800000000000400000000000000000000000000000000000000FFFFFF00");
+        File.WriteAllBytes(Blob(new('f', 64)), bitmap);
         CreateDatabase(dbPath, chart, audio, sample);
         var stamp = File.GetLastWriteTimeUtc(dbPath);
-        foreach (string path in new[] { root, dbPath, Path.Combine(root, "files") })
+        var redirect = Directory.CreateDirectory(Path.Combine(root, "portable")).FullName;
+        File.WriteAllText(Path.Combine(redirect, "storage.ini"), "FullPath = " + root);
+        foreach (string path in new[] { root, dbPath, Path.Combine(root, "files"), redirect, Path.Combine(redirect, "storage.ini") })
         {
             using var mount = await LibraryMount.MountAsync(path);
             var result = mount.Snapshot;
@@ -43,13 +55,22 @@ internal static class LazerFixture
             if (result.Sets.Single().Difficulties.Single() != item ||
                 result.Collections.Single().Charts.Single() != item || item.Metadata.Osu?.StarRating != 5.5)
                 throw new Exception("lazer grouping");
+            var songs = new SongIndex(result);
+            if (songs.Packs is not [{ Kind: PackKind.Collection, Name: "Pack", Seven: 1 }, { Kind: PackKind.LazerSet, Seven: 1 }] ||
+                songs.QueryPacks("pack song", 7, PackKind.Collection).Single().Songs.Single().Charts.Single() != 0 ||
+                songs.QueryPacks("", 4, PackKind.Collection).Length != 0 ||
+                songs.QueryPacks("pack keys=7 stars>=5.5 bpm<156", 0, PackKind.Collection).Length != 1 ||
+                songs.QueryPacks("pack stars>5.5", 0, PackKind.Collection).Length != 0)
+                throw new Exception("lazer pack membership");
             if (item.Source != ChartSource.Lazer || item.File.Path != chartPath || item.Audio?.Path != audioPath ||
                 item.Metadata is not { Keys: 7, Title: "Song", NoteCount: 15, HoldCount: 3, CommonBpm: 155 } ||
                 File.GetLastWriteTimeUtc(dbPath) != stamp) throw new Exception("lazer mount");
             using (var files = PlayFiles.Open(item, default))
-                if (File.ReadAllText(files.SamplePaths.Single()) != "hit sound" ||
-                    !files.SamplePaths.Single().EndsWith(".ogg", StringComparison.OrdinalIgnoreCase))
-                    throw new Exception("lazer sample bank");
+                if (files.SamplePaths.Any(p => File.ReadAllText(p) != "hit sound" ||
+                    !p.EndsWith(".ogg", StringComparison.OrdinalIgnoreCase)) ||
+                    files.Chart.Samples.Cues is not [{ At: 500 }] || files.Chart.Storyboard?.Sprites.Length != 1 ||
+                    !bitmap.SequenceEqual(files.TakeStoryboardImages().Single()!))
+                    throw new Exception("lazer sample bank and shared storyboard");
             if (path == dbPath) continue;
             File.Move(dbPath, dbPath + ".offline");
             if ((await mount.RefreshAsync()).IsComplete || mount.Snapshot != result)
@@ -57,6 +78,35 @@ internal static class LazerFixture
             File.Move(dbPath + ".offline", dbPath);
         }
 
+        using (var portable = await LibraryMount.MountAsync(redirect, autoSync: false))
+        {
+            string alternate = Directory.CreateDirectory(Path.Combine(root, "moved")).FullName;
+            var settings = Path.Combine(redirect, "storage.ini");
+            File.WriteAllText(settings, "FullPath = " + alternate);
+            var original = portable.Snapshot;
+            if ((await portable.RefreshAsync()).IsComplete || portable.Snapshot != original)
+                throw new Exception("offline storage.ini target replaced a working library");
+            var moved = Path.Combine(alternate, "client.realm");
+            File.Copy(dbPath, moved);
+            var newChart = Path.Combine(alternate, Path.GetRelativePath(root, chartPath));
+            Directory.CreateDirectory(Path.GetDirectoryName(newChart)!);
+            File.Copy(chartPath, newChart);
+            var reloaded = await portable.RefreshAsync();
+            if (!reloaded.IsComplete || reloaded.Charts.Single().File.Path != newChart || portable.Snapshot != reloaded)
+                throw new Exception("storage.ini refresh");
+            File.WriteAllText(settings, "FullPath = " + root);
+        }
+        string variant = Path.Combine(root, "client_42.realm");
+        File.Copy(dbPath, variant);
+        if ((await ChartScanner.ScanAsync(variant)).Charts.Count != 1) throw new Exception("explicit versioned Realm");
+        File.Move(dbPath, dbPath + ".offline");
+        try
+        {
+            if ((await ChartScanner.ScanAsync(root)).Charts.Count != 1) throw new Exception("versioned Realm detection");
+            File.Copy(variant, Path.Combine(root, "client_43.realm"));
+            if ((await ChartScanner.ScanAsync(root)).IsComplete) throw new Exception("ambiguous Realm detection");
+        }
+        finally { File.Move(dbPath + ".offline", dbPath); }
         using var live = await LibraryMount.MountAsync(root);
         var changed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         live.Refreshed += update =>
@@ -143,7 +193,8 @@ internal static class LazerFixture
             meta.DynamicApi.Set("Title", "Song");
             meta.DynamicApi.Set("AudioFile", "music.ogg");
             api.CreateEmbeddedObjectForProperty(meta, "Author").DynamicApi.Set("Username", "Creator");
-            foreach (var (name, hash) in new[] { ("Music.ogg", audio), ("Normal-HitNormal2.ogg", sample) })
+            foreach (var (name, hash) in new[] { ("Music.ogg", audio), ("Normal-HitNormal2.ogg", sample),
+                         ("Shared.OSB", new string('e', 64)), ("SB/Star.png", new string('f', 64)) })
             {
                 var usage = api.AddEmbeddedObjectToList(set.GetList<IEmbeddedObject>("Files"));
                 usage.DynamicApi.Set("Filename", name);

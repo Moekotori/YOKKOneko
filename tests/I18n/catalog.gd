@@ -68,8 +68,8 @@ func _check_sources(folder: String, base: Translation) -> void:
 		var path := folder.path_join(file)
 		for token in _key.search_all(FileAccess.get_file_as_string(path)):
 			var id := token.get_string(1)
-			# osu! database filenames also match the module.message pattern.
-			if id in ["client.realm", "collection.db"]:
+			# osu! library and skin filenames also match the module.message pattern.
+			if id in ["client.realm", "collection.db", "storage.ini", "skin.ini"]:
 				continue
 			# Dynamic keys such as "mods.fail." + reason reference a family.
 			if id.ends_with("."):

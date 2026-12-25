@@ -19,6 +19,22 @@ var _pending_pattern := false
 var _use_density := false
 var _lanes: Array = []
 var _duration := 0.0
+var _background := false
+var _restart := false
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED:
+		_background = true
+		if _preview and _chart >= 0 and not _preview.Paused():
+			_restart = true
+			$Sample.stop()
+			_preview.StopPreview()
+	elif what == NOTIFICATION_APPLICATION_RESUMED:
+		_background = false
+		if _restart and _preview and _chart >= 0:
+			_preview.Listen(_chart)
+			$Sample.start()
+		_restart = false
 
 func _ready() -> void:
 	$Prev.pressed.connect(move_requested.emit.bind(-1))
@@ -83,6 +99,9 @@ func select(index: int, wave: int, sample_duration: float) -> void:
 		else:
 			$Stamp.text = "0:00 / " + UI.clock(30.0 if wave == 0 else 35.0)
 		return
+	if _background:
+		_restart = true
+		return
 	_preview.Listen(index)
 	$Sample.start()
 	_tick()
@@ -144,6 +163,7 @@ func _seek(fraction: float) -> void:
 		$Sample.start()
 
 func suspend() -> void:
+	_restart = false
 	$Sample.stop()
 	$Cue.hide()
 	_lanes = []

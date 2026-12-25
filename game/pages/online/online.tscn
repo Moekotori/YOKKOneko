@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/online/online.gd" id="page"]
+[ext_resource type="Script" path="res://bridge/OnlineBridge.cs" id="model"]
+[ext_resource type="PackedScene" path="res://components/studio_sheet.tscn" id="sheet"]
+
+[node name="Online" type="Node"]
+script = ExtResource("page")
+
+[node name="Model" type="Node" parent="."]
+script = ExtResource("model")
+
+[node name="View" parent="." instance=ExtResource("sheet")]
+
+[node name="Refresh" type="Timer" parent="."]
+wait_time = 1.0

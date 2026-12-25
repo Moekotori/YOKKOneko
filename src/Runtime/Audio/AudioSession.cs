@@ -10,6 +10,33 @@ public sealed class AudioSession(IAudioEngine engine) : IAsyncDisposable
     internal IPreparedAudioSamplePlayback? Samples => engine as IPreparedAudioSamplePlayback;
     internal IAudioRateControl? Rate => engine as IAudioRateControl;
     private AudioEngineStartRequest? current;
+    private volatile Skins.MenuSoundBank? activeMenu;
+    public Skins.MenuSoundBank? Menu { get; set; }
+    public bool Click(int kind) => activeMenu is { } menu && menu == Menu && menu.Trigger(kind);
+
+    // Menu and chart playback share one native prepared set. Swap only while stopped.
+    public async ValueTask ClearMenuAsync(CancellationToken token)
+    {
+        if (activeMenu == null || Samples == null) return;
+        activeMenu = null;
+        await Samples.PrepareSamplesAsync([], token).ConfigureAwait(false);
+    }
+
+    public async ValueTask PlayMenuAsync(AudioEngineStartRequest request, CancellationToken token)
+    {
+        var menu = Menu;
+        if (activeMenu != menu && Samples is { } output)
+        {
+            await ClearMenuAsync(token).ConfigureAwait(false);
+            if (menu != null)
+            {
+                await menu.BindAsync(output, token).ConfigureAwait(false);
+                activeMenu = menu;
+            }
+        }
+        if (request.AudioPath.Length != 0 || menu?.HasSounds == true)
+            await PlayAsync(request, token).ConfigureAwait(false);
+    }
     public bool IsPaused { get; private set; }
     public double DurationMilliseconds { get; private set; }
     public double TimeAt(AudioEngineSnapshot snapshot, long timestamp, long frequency) =>

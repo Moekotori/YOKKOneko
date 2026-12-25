@@ -26,6 +26,7 @@ var _drag_time := 0
 var _drag_velocity := 0.0
 var _spring: Tween
 var _motion := true
+var _covers := PackedInt32Array()
 var _pull := 0.0:
 	set(value):
 		_pull = value
@@ -97,7 +98,9 @@ func _input(event: InputEvent) -> void:
 				_drag_velocity = 0.0
 				_drag_time = Time.get_ticks_msec()
 		elif _touch_id == (event.index if event is InputEventScreenTouch else -2):
-			if _dragged and _motion and Time.get_ticks_msec() - _drag_time < 72 and absf(_drag_velocity) > 1.05:
+			# A completed card step must not turn into a second skip on release.
+			var flick := absf(_step_y) > 18.0 and signf(_step_y) == signf(_drag_velocity)
+			if _dragged and _motion and flick and Time.get_ticks_msec() - _drag_time < 72 and absf(_drag_velocity) > 1.05:
 				drag_requested.emit(1 if _drag_velocity < 0 else -1)
 			_touch_id = -1
 			_settle()
@@ -152,9 +155,7 @@ func present(catalog: Node, count: int, position_index: int, difficulty: int, in
 	$Less.position = Vector2(8, $Count.position.y - 49)
 	$More.position = Vector2(8, $Count.position.y + 43)
 	var wanted := {}
-	var thumbs := PackedInt32Array()
-	for track in samples:
-		thumbs.push_back(track.index)
+	_covers.clear()
 	for delta in range(-span, span + 1):
 		var row := position_index + delta
 		if count >= 5:
@@ -168,7 +169,7 @@ func present(catalog: Node, count: int, position_index: int, difficulty: int, in
 			continue
 		var data: Dictionary = info if delta == 0 else catalog.Row(row)
 		wanted[data.id] = [row, delta, top, data]
-		thumbs.push_back(data.index)
+		_covers.push_back(data.index)
 	var free: Array = []
 	var retained := {}
 	for card in $Cards.get_children():
@@ -177,7 +178,7 @@ func present(catalog: Node, count: int, position_index: int, difficulty: int, in
 		else:
 			card.hide()
 			free.push_back(card)
-	catalog.KeepCovers(thumbs, info.get("index", -1))
+	retain_covers(catalog, info.get("index", -1), samples)
 	for id in wanted:
 		var spec: Array = wanted[id]
 		var distance := absi(spec[1])
@@ -208,6 +209,12 @@ func present(catalog: Node, count: int, position_index: int, difficulty: int, in
 			_marker_y = target.y
 	_last = info.get("id", -1)
 
+func retain_covers(catalog: Node, active: int, samples: Array) -> void:
+	var visible_ids := _covers.duplicate()
+	for track in samples:
+		visible_ids.push_back(track.index)
+	catalog.KeepCovers(visible_ids, active)
+
 func beat(phase: float) -> void:
 	if _active and _active.visible:
 		_active.beat(phase)
@@ -219,6 +226,7 @@ func jacket(index: int, texture: Texture2D) -> void:
 				card.set_jacket(texture)
 
 func clear() -> void:
+	_covers.clear()
 	_last = -1
 	_marker_y = -1
 	_folded = false

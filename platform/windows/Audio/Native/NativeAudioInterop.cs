@@ -167,6 +167,13 @@ internal static partial class NativeAudioInterop
         NativeAudioSafeHandle engine,
         ref NativeAudioStatus status);
 
+    [LibraryImport(LibraryName, EntryPoint = "yokko_audio_open_mobile")]
+    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    internal static partial NativeAudioResult OpenMobile(
+        NativeAudioSafeHandle engine,
+        in NativeAudioOutputConfig config,
+        ref NativeAudioOutputStatus status);
+
     [LibraryImport(LibraryName, EntryPoint = "yokko_audio_open_wasapi")]
     [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
     internal static partial NativeAudioResult OpenWasapi(
@@ -399,6 +406,7 @@ internal enum NativeAudioBackendMode
     WasapiShared = 1,
     WasapiExclusive = 2,
     Asio = 3,
+    Mobile = 4,
 }
 
 internal enum NativeAudioSampleFormat

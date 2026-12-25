@@ -4,6 +4,8 @@ sealed class SampleOutput : IPreparedAudioSamplePlayback
 {
     public string[] Prepared = [];
     public readonly List<double> Gains = [];
+    public readonly Dictionary<uint, double> Loops = new();
+    private uint sequence;
     public ValueTask PrepareSamplesAsync(IReadOnlyCollection<string> paths, CancellationToken token)
     {
         Prepared = paths.ToArray();
@@ -23,6 +25,10 @@ sealed class SampleOutput : IPreparedAudioSamplePlayback
     public bool TriggerSample(string path) => throw new NotSupportedException();
     public bool TriggerSample(string path, double gain) => throw new NotSupportedException();
     public uint StartLoopingSample(string path, double gain) => throw new NotSupportedException();
-    public uint StartLoopingPreparedSample(PreparedAudioSampleHandle handle, double gain) => throw new NotSupportedException();
-    public bool StopLoopingSample(uint id) => throw new NotSupportedException();
+    public uint StartLoopingPreparedSample(PreparedAudioSampleHandle handle, double gain)
+    {
+        Loops.Add(++sequence, gain);
+        return sequence;
+    }
+    public bool StopLoopingSample(uint id) => Loops.Remove(id);
 }

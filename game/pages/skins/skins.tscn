@@ -93,6 +93,17 @@ text = "skins.title"
 vertical_alignment = 1
 
 
+[node name="Local" type="Button" parent="Panel"]
+unique_name_in_owner = true
+offset_left = 369
+offset_top = 38
+offset_right = 675
+offset_bottom = 104
+theme_override_font_sizes/font_size = 25
+text = "skins.local"
+tooltip_text = "skins.local_hint"
+mouse_default_cursor_shape = 2
+
 [node name="Close" type="Button" parent="Panel"]
 unique_name_in_owner = true
 offset_left = 1340

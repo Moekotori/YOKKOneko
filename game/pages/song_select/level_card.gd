@@ -57,7 +57,7 @@ func configure(item: Dictionary, index: int, selected: bool, motion: bool) -> vo
 	$Name.text = item.version
 	$Name.add_theme_font_size_override("font_size", 21 if item.version.length() > 18 else 23)
 	tooltip_text = "%dK   /   %s    ·    %s" % [item.keys, item.version, tr("select.double_play")] if item.version.length() > 18 else ""
-	if fresh:
+	if fresh or not motion:
 		if _light:
 			_light.kill()
 		_over = 1.0 if is_hovered() else 0.0

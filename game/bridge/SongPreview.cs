@@ -1,4 +1,3 @@
-#if GODOT_WINDOWS
 using System;
 using System.Threading;
 using System.Threading.Tasks;
@@ -13,9 +12,11 @@ namespace YokkoNeko.Bridge;
 public partial class SongPreview : Node
 {
     [Signal] public delegate void StoppedEventHandler(string error);
+    [Signal] public delegate void RatedEventHandler(int index, double stars, double nps, double jacks, double chords, double holds, int end);
     [Signal] public delegate void PatternReadyEventHandler(int index, Godot.Collections.Array<int[]> lanes, byte[] density);
     private CancellationTokenSource? pattern;
     private PreviewSession player = null!;
+    private MixTrack mix = null!;
     private SongCatalog catalog = null!;
     private ModBridge mods = null!;
     private AudioEngineStartRequest output = null!;
@@ -28,6 +29,7 @@ public partial class SongPreview : Node
     public void Bind(AudioBridge audio, SongCatalog songs, ModBridge modSelector, int mode, string device, int hz, int frames)
     {
         player = new(audio.Session);
+        mix = audio.MixTrack;
         catalog = songs;
         mods = modSelector;
         output = new("", (AudioBackendKind)mode, device, hz, frames);
@@ -44,18 +46,18 @@ public partial class SongPreview : Node
         var chart = catalog.Selected(index);
         var active = mods.Active;
         var pitch = active.ChangesAudioPitch ? AudioPitchMode.ScaleWithRate : AudioPitchMode.Preserve;
-        var next = (chart.Audio, active.PlaybackRate, pitch, active.FixedAudioFrequencyScale);
+        var next = (TrackFiles.PreviewSource(chart), active.PlaybackRate, pitch, active.FixedAudioFrequencyScale);
         if (current == next && player.Error == null) return;
         current = next;
         ownsOutput = true;
         player.Start(token =>
         {
-            var files = new TrackFiles();
+            var (path, files) = TrackFiles.OpenPreview(chart, mix, token);
             try
             {
                 var request = output with
                 {
-                    AudioPath = files.Open(chart, token),
+                    AudioPath = path,
                     StartMilliseconds = Math.Max(0, chart.Metadata.PreviewTimeMs ?? 0),
                     PlaybackRate = active.PlaybackRate, PitchMode = pitch, FixedFrequencyScale = active.FixedAudioFrequencyScale
                 };
@@ -74,16 +76,19 @@ public partial class SongPreview : Node
         var active = mods.Active;
         try
         {
-            var data = await Task.Run(() =>
+            var (data, rating, last) = await Task.Run(() =>
             {
                 var raw = PlayFiles.ReadNotes(chart, request.Token);
                 request.Token.ThrowIfCancellationRequested();
-                return ChartPreview.Build(ManiaBeatmapModTransformer.Apply(raw, active), duration * 1000, request.Token);
+                var transformed = ManiaBeatmapModTransformer.Apply(raw, active);
+                return (ChartPreview.Build(transformed, duration * 1000, request.Token),
+                    YokkoNeko.Core.Play.ChartDifficulty.Calculate(transformed, active, request.Token), transformed.EndMs);
             }, request.Token);
             if (request.IsCancellationRequested) return;
             var lanes = new Godot.Collections.Array<int[]>();
             foreach (var lane in data.Lanes) lanes.Add(lane);
             EmitSignal(SignalName.PatternReady, index, lanes, data.Density);
+            EmitSignal(SignalName.Rated, index, rating.Stars, rating.PeakNps, rating.Jacks, rating.Chords, rating.Holds, last);
         }
         catch (OperationCanceledException) { }
         catch (Exception ex) { if (!request.IsCancellationRequested) GD.PushWarning(ex.Message); }
@@ -137,4 +142,3 @@ public partial class SongPreview : Node
         catch (Exception ex) { GD.PushWarning(ex.Message); }
     }
 }
-#endif

@@ -1,5 +1,3 @@
-using System.Globalization;
-
 namespace YokkoNeko.Core.Mods;
 
 /// <summary>
@@ -9,75 +7,6 @@ namespace YokkoNeko.Core.Mods;
 /// </summary>
 public sealed class ManiaModSet : IEquatable<ManiaModSet>
 {
-    private static readonly ManiaModId[] rateMods =
-    [
-        ManiaModId.HalfTime,
-        ManiaModId.Daycore,
-        ManiaModId.DoubleTime,
-        ManiaModId.Nightcore,
-    ];
-
-    private static readonly ManiaModId[] holdRuleMods =
-    [
-        ManiaModId.NoRelease,
-        ManiaModId.HoldOff,
-    ];
-
-    private static readonly ManiaModId[] visibilityMods =
-    [
-        ManiaModId.FadeIn,
-        ManiaModId.Hidden,
-        ManiaModId.Cover,
-        ManiaModId.Flashlight,
-    ];
-
-    private static readonly ManiaModId[] failRuleMods =
-    [
-        ManiaModId.NoFail,
-        ManiaModId.SuddenDeath,
-        ManiaModId.Perfect,
-    ];
-
-    private static readonly ManiaModId[] gaugeMods =
-    [
-        ManiaModId.IidxHardGauge,
-        ManiaModId.Lr2HardGauge,
-        ManiaModId.BeatorajaHardGauge,
-    ];
-
-    private static readonly ManiaModId[] difficultyRuleMods =
-    [
-        ManiaModId.Easy,
-        ManiaModId.HardRock,
-    ];
-
-    private static readonly ManiaModId[] automationMods =
-    [
-        ManiaModId.Autoplay,
-        ManiaModId.Cinema,
-    ];
-
-    private static readonly ManiaModId[] keyMods =
-    [
-        ManiaModId.Key1,
-        ManiaModId.Key2,
-        ManiaModId.Key3,
-        ManiaModId.Key4,
-        ManiaModId.Key5,
-        ManiaModId.Key6,
-        ManiaModId.Key7,
-        ManiaModId.Key8,
-        ManiaModId.Key9,
-        ManiaModId.Key10,
-    ];
-
-    private static readonly ManiaModId[] variableRateMods =
-    [
-        ManiaModId.WindUp,
-        ManiaModId.WindDown,
-        ManiaModId.AdaptiveSpeed,
-    ];
-
     private readonly ManiaModId[] mods;
 
     public static ManiaModSet Empty { get; } = new([]);
@@ -260,22 +189,13 @@ public sealed class ManiaModSet : IEquatable<ManiaModSet>
             ? noPauseAllowedPauses
             : 0;
 
-        int selectedRateMods = this.mods.Count(rateMods.Contains);
-        if (selectedRateMods > 1)
-        {
-            throw new ArgumentException(
-                "Only one fixed-rate Mod may be selected.",
-                nameof(mods));
-        }
-        ManiaModId? fixedRateMod = this.mods
-            .Where(rateMods.Contains)
-            .Cast<ManiaModId?>()
-            .FirstOrDefault();
+        ManiaModCompatibility.ValidateFixedRate(this.mods);
+        ManiaModId? fixedRateMod = FixedRateMod;
         if (fixedRateMod is ManiaModId selectedFixedRateMod)
         {
             double speedChange =
                 fixedRateSpeedChange
-                ?? defaultFixedRateFor(selectedFixedRateMod);
+                ?? DefaultFixedRateFor(selectedFixedRateMod);
             double minimum = isSlowRateMod(selectedFixedRateMod)
                 ? 0.5
                 : 1.01;
@@ -303,127 +223,7 @@ public sealed class ManiaModSet : IEquatable<ManiaModSet>
             FixedRateAdjustPitch = false;
         }
 
-        int selectedHoldRuleMods = this.mods.Count(holdRuleMods.Contains);
-        if (selectedHoldRuleMods > 1)
-        {
-            throw new ArgumentException(
-                "No Release and Hold Off are mutually exclusive.",
-                nameof(mods));
-        }
-
-        if (this.mods.Count(visibilityMods.Contains) > 1)
-        {
-            throw new ArgumentException(
-                "Fade In, Hidden, Cover and Flashlight are mutually exclusive.",
-                nameof(mods));
-        }
-
-        if (this.mods.Count(failRuleMods.Contains) > 1)
-        {
-            throw new ArgumentException(
-                "No Fail, Sudden Death and Perfect are mutually exclusive.",
-                nameof(mods));
-        }
-
-        if (this.mods.Count(gaugeMods.Contains) > 1)
-        {
-            throw new ArgumentException(
-                "Only one health gauge may be selected.",
-                nameof(mods));
-        }
-
-        if (Contains(ManiaModId.NoFail)
-            && this.mods.Any(gaugeMods.Contains))
-        {
-            throw new ArgumentException(
-                "No Fail is incompatible with hard health gauges.",
-                nameof(mods));
-        }
-
-        if (Contains(ManiaModId.NoPause)
-            && Contains(ManiaModId.NoFail))
-        {
-            throw new ArgumentException(
-                "No Pause and No Fail are mutually exclusive.",
-                nameof(mods));
-        }
-
-        if (this.mods.Count(difficultyRuleMods.Contains) > 1)
-        {
-            throw new ArgumentException(
-                "Easy and Hard Rock are mutually exclusive.",
-                nameof(mods));
-        }
-
-        if (Contains(ManiaModId.DifficultyAdjust)
-            && this.mods.Any(difficultyRuleMods.Contains))
-        {
-            throw new ArgumentException(
-                "Difficulty Adjust is incompatible with Easy and Hard Rock.",
-                nameof(mods));
-        }
-
-        if (this.mods.Count(automationMods.Contains) > 1)
-        {
-            throw new ArgumentException(
-                "Autoplay and Cinema are mutually exclusive.",
-                nameof(mods));
-        }
-
-        if (this.mods.Count(keyMods.Contains) > 1)
-        {
-            throw new ArgumentException(
-                "Only one Mania key conversion Mod may be selected.",
-                nameof(mods));
-        }
-
-        if (this.mods.Count(variableRateMods.Contains) > 1)
-        {
-            throw new ArgumentException(
-                "Wind Up, Wind Down and Adaptive Speed are mutually exclusive.",
-                nameof(mods));
-        }
-        if (this.mods.Any(variableRateMods.Contains)
-            && this.mods.Any(rateMods.Contains))
-        {
-            throw new ArgumentException(
-                "Fixed and dynamic rate Mods are mutually exclusive.",
-                nameof(mods));
-        }
-        if (Contains(ManiaModId.AdaptiveSpeed)
-            && this.mods.Any(automationMods.Contains))
-        {
-            throw new ArgumentException(
-                "Adaptive Speed is incompatible with automation Mods.",
-                nameof(mods));
-        }
-
-        if (Contains(ManiaModId.Invert)
-            && this.mods.Any(holdRuleMods.Contains))
-        {
-            throw new ArgumentException(
-                "Invert is incompatible with Hold Off and No Release.",
-                nameof(mods));
-        }
-
-        if (Contains(ManiaModId.Cinema)
-            && (this.mods.Any(failRuleMods.Contains)
-                || Contains(ManiaModId.AccuracyChallenge)))
-        {
-            throw new ArgumentException(
-                "Cinema is incompatible with fail-condition Mods.",
-                nameof(mods));
-        }
-
-        if (Contains(ManiaModId.AccuracyChallenge)
-            && (Contains(ManiaModId.Easy)
-                || Contains(ManiaModId.NoFail)
-                || Contains(ManiaModId.Perfect)))
-        {
-            throw new ArgumentException(
-                "Accuracy Challenge is incompatible with Easy, No Fail and Perfect.",
-                nameof(mods));
-        }
+        ManiaModCompatibility.ValidateRemaining(this.mods);
     }
 
     public IReadOnlyList<ManiaModId> Mods { get; }
@@ -475,7 +275,7 @@ public sealed class ManiaModSet : IEquatable<ManiaModSet>
     public int NoPauseAllowedPauses { get; }
 
     public ManiaGaugeMode GaugeMode => mods
-        .Where(gaugeMods.Contains)
+        .Where(ManiaModCompatibility.IsGauge)
         .Select(static mod => mod switch
         {
             ManiaModId.IidxHardGauge => ManiaGaugeMode.IidxHard,
@@ -493,12 +293,12 @@ public sealed class ManiaModSet : IEquatable<ManiaModSet>
         Contains(ManiaModId.AdaptiveSpeed);
 
     public ManiaModId? FixedRateMod => mods
-        .Where(rateMods.Contains)
+        .Where(ManiaModCompatibility.IsFixedRate)
         .Select(static mod => (ManiaModId?)mod)
         .FirstOrDefault();
 
     public ManiaModId? PlaybackRateMod => HasDynamicRate
-        ? mods.First(variableRateMods.Contains)
+        ? mods.First(ManiaModCompatibility.IsVariableRate)
         : FixedRateMod;
 
     public bool HasDualStages => Contains(ManiaModId.DualStages);
@@ -506,7 +306,7 @@ public sealed class ManiaModSet : IEquatable<ManiaModSet>
     public bool HasDynamicRate => HasTimeRamp || HasAdaptiveSpeed;
 
     public int? KeyConversionTarget => mods
-        .Where(keyMods.Contains)
+        .Where(ManiaModCompatibility.IsKey)
         .Select(static mod => mod switch
         {
             ManiaModId.Key1 => 1,
@@ -530,7 +330,7 @@ public sealed class ManiaModSet : IEquatable<ManiaModSet>
             ? TimeRampInitialRate
             : HasAdaptiveSpeed
                 ? AdaptiveInitialRate
-                : mods.Any(rateMods.Contains)
+                : mods.Any(ManiaModCompatibility.IsFixedRate)
                     ? FixedRateSpeedChange
                     : 1;
 
@@ -653,258 +453,27 @@ public sealed class ManiaModSet : IEquatable<ManiaModSet>
             : 0.6 + value;
     }
 
-    public string Fingerprint => IsEmpty
-        ? "nm"
-        : string.Join(
-            '+',
-            mods.Select(mod =>
-            {
-                string key = OsuManiaModParityCatalog.Get(mod).Key;
-                return mod switch
-                {
-                    ManiaModId.Random =>
-                        $"{key}:{RandomSeed}",
-                    ManiaModId.Cover =>
-                        $"{key}:"
-                        + CoverCoverage.ToString(
-                            "R",
-                            CultureInfo.InvariantCulture)
-                        + ":"
-                        + (CoverDirection
-                           == ManiaCoverDirection.AlongScroll
-                            ? "along"
-                            : "against"),
-                    ManiaModId.Flashlight =>
-                        $"{key}:"
-                        + FlashlightSizeMultiplier.ToString(
-                            "R",
-                            CultureInfo.InvariantCulture)
-                        + ":"
-                        + (FlashlightComboBasedSize
-                            ? "combo"
-                            : "fixed"),
-                    ManiaModId.AccuracyChallenge =>
-                        $"{key}:"
-                        + AccuracyChallengeMinimum.ToString(
-                            "R",
-                            CultureInfo.InvariantCulture)
-                        + ":"
-                        + (AccuracyChallengeMode
-                           == ManiaAccuracyMode.MaximumAchievable
-                            ? "maximum"
-                            : "standard"),
-                    ManiaModId.Perfect
-                        when PerfectRequirePerfectHits =>
-                        $"{key}:require-perfect",
-                    ManiaModId.HalfTime
-                        or ManiaModId.DoubleTime
-                        when !FixedRateSpeedChange.Equals(
-                                  defaultFixedRateFor(mod))
-                             || FixedRateAdjustPitch =>
-                        $"{key}:"
-                        + FixedRateSpeedChange.ToString(
-                            "R",
-                            CultureInfo.InvariantCulture)
-                        + ":"
-                        + (FixedRateAdjustPitch
-                            ? "pitch"
-                            : "tempo"),
-                    ManiaModId.Daycore
-                        or ManiaModId.Nightcore
-                        when !FixedRateSpeedChange.Equals(
-                            defaultFixedRateFor(mod)) =>
-                        $"{key}:"
-                        + FixedRateSpeedChange.ToString(
-                            "R",
-                            CultureInfo.InvariantCulture),
-                    ManiaModId.DifficultyAdjust =>
-                        $"{key}:hp="
-                        + formatOptional(
-                            DifficultyAdjustDrainRate)
-                        + ":od="
-                        + formatOptional(
-                            DifficultyAdjustOverallDifficulty)
-                        + ":"
-                        + (DifficultyAdjustExtendedLimits
-                            ? "extended"
-                            : "normal"),
-                    ManiaModId.Muted =>
-                        $"{key}:"
-                        + (MutedInverse ? "inverse" : "normal")
-                        + ":"
-                        + (MutedMetronome ? "metronome" : "no-metronome")
-                        + $":combo={MutedComboCount}:"
-                        + (MutedAffectsHitSounds
-                            ? "hitsounds"
-                            : "music-only"),
-                    ManiaModId.WindUp or ManiaModId.WindDown =>
-                        $"{key}:"
-                        + TimeRampInitialRate.ToString(
-                            "R",
-                            CultureInfo.InvariantCulture)
-                        + ">"
-                        + TimeRampFinalRate.ToString(
-                            "R",
-                            CultureInfo.InvariantCulture)
-                        + ":"
-                        + (TimeRampAdjustPitch
-                            ? "pitch"
-                            : "tempo"),
-                    ManiaModId.AdaptiveSpeed =>
-                        $"{key}:initial="
-                        + AdaptiveInitialRate.ToString(
-                            "R",
-                            CultureInfo.InvariantCulture)
-                        + ":"
-                        + (AdaptiveAdjustPitch ? "pitch" : "tempo"),
-                    ManiaModId.NoPause =>
-                        $"{key}:{NoPauseAllowedPauses}",
-                    _ => key,
-                };
-            }));
+    public string Fingerprint => ManiaModText.Fingerprint(this);
 
     public IReadOnlyList<string> Acronyms =>
         mods.Select(static mod =>
                 OsuManiaModParityCatalog.Get(mod).Acronym)
             .ToArray();
 
-    public IReadOnlyList<string> DisplayLabels =>
-        mods.Select(mod =>
-            mod switch
-            {
-                ManiaModId.Random => $"RD #{RandomSeed}",
-                ManiaModId.Cover =>
-                    $"CO {CoverCoverage * 100:0}% "
-                    + (CoverDirection == ManiaCoverDirection.AlongScroll
-                        ? "ALONG"
-                        : "AGAINST"),
-                ManiaModId.Flashlight =>
-                    $"FL {FlashlightSizeMultiplier:0.00}×"
-                    + (FlashlightComboBasedSize ? " COMBO" : string.Empty),
-                ManiaModId.AccuracyChallenge =>
-                    "AC "
-                    + (AccuracyChallengeMinimum * 100).ToString(
-                        "0.0",
-                        CultureInfo.InvariantCulture)
-                    + "% "
-                    + (AccuracyChallengeMode
-                       == ManiaAccuracyMode.MaximumAchievable
-                        ? "MAX"
-                        : "CURRENT"),
-                ManiaModId.Perfect
-                    when PerfectRequirePerfectHits => "PF MAX",
-                ManiaModId.HalfTime
-                    or ManiaModId.Daycore
-                    or ManiaModId.DoubleTime
-                    or ManiaModId.Nightcore
-                    when !FixedRateSpeedChange.Equals(
-                              defaultFixedRateFor(mod))
-                         || FixedRateAdjustPitch =>
-                    $"{OsuManiaModParityCatalog.Get(mod).Acronym} "
-                    + $"{FixedRateSpeedChange:0.00}×"
-                    + (FixedRateAdjustPitch ? " PITCH" : string.Empty),
-                ManiaModId.DifficultyAdjust =>
-                    difficultyAdjustDisplayLabel(),
-                ManiaModId.Muted =>
-                    $"MU {(MutedInverse ? "IN" : "OUT")}{MutedComboCount}"
-                    + (MutedMetronome ? " MET" : string.Empty)
-                    + (MutedAffectsHitSounds ? " KEYS" : string.Empty),
-                ManiaModId.WindUp or ManiaModId.WindDown =>
-                    $"{OsuManiaModParityCatalog.Get(mod).Acronym} "
-                    + $"{TimeRampInitialRate:0.00}→{TimeRampFinalRate:0.00}"
-                    + (TimeRampAdjustPitch ? " PITCH" : " TEMPO"),
-                ManiaModId.AdaptiveSpeed =>
-                    $"AS {AdaptiveInitialRate:0.00}"
-                    + (AdaptiveAdjustPitch ? " PITCH" : " TEMPO"),
-                ManiaModId.NoPause =>
-                    $"NP {NoPauseAllowedPauses}",
-                _ => OsuManiaModParityCatalog.Get(mod).Acronym,
-            })
-            .ToArray();
+    public IReadOnlyList<string> DisplayLabels => ManiaModText.DisplayLabels(this);
 
     public bool Contains(ManiaModId mod) => Array.IndexOf(mods, mod) >= 0;
 
     public ManiaModSet With(ManiaModId mod, bool enabled)
     {
-        var next = mods.ToList();
-        next.Remove(mod);
-
-        if (enabled)
-        {
-            if (rateMods.Contains(mod))
-            {
-                next.RemoveAll(rateMods.Contains);
-                next.RemoveAll(variableRateMods.Contains);
-            }
-            if (holdRuleMods.Contains(mod))
-                next.RemoveAll(holdRuleMods.Contains);
-            if (visibilityMods.Contains(mod))
-                next.RemoveAll(visibilityMods.Contains);
-            if (failRuleMods.Contains(mod))
-                next.RemoveAll(failRuleMods.Contains);
-            if (gaugeMods.Contains(mod))
-                next.RemoveAll(gaugeMods.Contains);
-            if (difficultyRuleMods.Contains(mod))
-                next.RemoveAll(difficultyRuleMods.Contains);
-            if (automationMods.Contains(mod))
-                next.RemoveAll(automationMods.Contains);
-            if (keyMods.Contains(mod))
-                next.RemoveAll(keyMods.Contains);
-            if (variableRateMods.Contains(mod))
-            {
-                next.RemoveAll(variableRateMods.Contains);
-                next.RemoveAll(rateMods.Contains);
-            }
-            if (mod == ManiaModId.AdaptiveSpeed)
-                next.RemoveAll(automationMods.Contains);
-            else if (automationMods.Contains(mod))
-                next.Remove(ManiaModId.AdaptiveSpeed);
-            if (mod == ManiaModId.Invert)
-                next.RemoveAll(holdRuleMods.Contains);
-            else if (holdRuleMods.Contains(mod))
-                next.Remove(ManiaModId.Invert);
-            if (mod == ManiaModId.DifficultyAdjust)
-                next.RemoveAll(difficultyRuleMods.Contains);
-            else if (difficultyRuleMods.Contains(mod))
-                next.Remove(ManiaModId.DifficultyAdjust);
-            if (mod == ManiaModId.AccuracyChallenge)
-            {
-                next.Remove(ManiaModId.Easy);
-                next.Remove(ManiaModId.NoFail);
-                next.Remove(ManiaModId.Perfect);
-            }
-            else if (mod is ManiaModId.Easy
-                     or ManiaModId.NoFail
-                     or ManiaModId.Perfect)
-            {
-                next.Remove(ManiaModId.AccuracyChallenge);
-            }
-            if (mod == ManiaModId.Cinema)
-            {
-                next.RemoveAll(failRuleMods.Contains);
-                next.Remove(ManiaModId.AccuracyChallenge);
-            }
-            else if (failRuleMods.Contains(mod)
-                     || mod == ManiaModId.AccuracyChallenge)
-            {
-                next.Remove(ManiaModId.Cinema);
-            }
-            if (mod == ManiaModId.NoPause)
-                next.Remove(ManiaModId.NoFail);
-            else if (mod == ManiaModId.NoFail)
-                next.Remove(ManiaModId.NoPause);
-            if (mod == ManiaModId.NoFail)
-                next.RemoveAll(gaugeMods.Contains);
-            else if (gaugeMods.Contains(mod))
-                next.Remove(ManiaModId.NoFail);
-
-            next.Add(mod);
-        }
-
         // Retain only the settings for active, compatible Mods. Newly enabled
         // rate Mods start at their own defaults, including the pitch switch.
         var entries = ManiaModConfigurationCodec.Capture(this).Mods
-            .Where(e => next.Contains(OsuManiaModParityCatalog.ByKey(e.Key).Id)).ToList();
+            .Where(e =>
+            {
+                var current = OsuManiaModParityCatalog.ByKey(e.Key).Id;
+                return enabled ? !ManiaModCompatibility.Conflicts(current, mod) : current != mod;
+            }).ToList();
         if (enabled && !Contains(mod))
             entries.Add(new(OsuManiaModParityCatalog.Get(mod).Key));
         return ManiaModConfigurationCodec.Restore(new(ManiaModConfigurationEnvelope.CurrentSchemaVersion, entries));
@@ -999,30 +568,9 @@ public sealed class ManiaModSet : IEquatable<ManiaModSet>
         }
     }
 
-    private static string formatOptional(double? value) =>
-        value?.ToString("R", CultureInfo.InvariantCulture) ?? "map";
-
     private static bool isSlowRateMod(ManiaModId mod) =>
         mod is ManiaModId.HalfTime or ManiaModId.Daycore;
 
-    private static double defaultFixedRateFor(ManiaModId mod) =>
+    internal static double DefaultFixedRateFor(ManiaModId mod) =>
         isSlowRateMod(mod) ? 0.75 : 1.5;
-
-    private string difficultyAdjustDisplayLabel()
-    {
-        string hp = DifficultyAdjustDrainRate is double drain
-            ? " HP"
-              + drain.ToString("0.0", CultureInfo.InvariantCulture)
-            : string.Empty;
-        string od =
-            DifficultyAdjustOverallDifficulty is double difficulty
-                ? " OD"
-                  + difficulty.ToString(
-                      "0.0",
-                      CultureInfo.InvariantCulture)
-                : string.Empty;
-        return hp.Length == 0 && od.Length == 0
-            ? "DA"
-            : "DA" + hp + od;
-    }
 }

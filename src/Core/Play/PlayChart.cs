@@ -1,3 +1,5 @@
+using YokkoNeko.Core.Storyboards;
+
 namespace YokkoNeko.Core.Play;
 
 public enum NoteKind : byte { Normal, Roll, Lift, Mine }
@@ -20,7 +22,7 @@ public readonly record struct HitSample(byte Flags, byte Normal, byte Addition, 
 
 // One-based references leave zero available for a skin-only hit.
 public readonly record struct SampleLayer(int File, byte Volume, int Next, byte Replaces);
-public readonly record struct SampleCue(double At, int Layer);
+public readonly record struct SampleCue(double At, int Layer, StoryLayer StoryLayer = StoryLayer.Background);
 public sealed record ChartSamples(string[] Files, SampleLayer[] Layers, SampleCue[] Cues)
 {
     public static ChartSamples Empty { get; } = new([], [], []);
@@ -32,13 +34,20 @@ public sealed class PlayChart
     private readonly Note[][] lanes;
     private readonly int[]? stackSizes;
     public bool HasStacks => stackSizes != null;
+    public int MaxStackSize => stackSizes?.Max() ?? 0;
     internal int StackSize(int lane) => stackSizes?[lane] ?? 0;
     public int Keys => lanes.Length;
     public int Count { get; }
+    internal int MineCount { get; }
+    internal int NormalHolds { get; }
     public int EndMs { get; }
     public int StartMs { get; } = int.MaxValue;
     public ChartTiming Timing { get; }
     public ChartSamples Samples { get; }
+    public Storyboard? Storyboard { get; init; }
+    public int AudioLeadInMs { get; init; }
+    // Shift from the source replay's origin into the decoded chart's timeline.
+    public double ReplayOffsetMs { get; init; }
     public double DrainRate { get; }
     public double OverallDifficulty { get; }
 
@@ -58,6 +67,8 @@ public sealed class PlayChart
                 note.EndMs > 86_400_000 || ++Count > 250_000)
                 throw new InvalidDataException("音符位置、时间或数量超出支持范围");
             columns[note.Lane].Add(note);
+            if (note.Kind == NoteKind.Mine) MineCount++;
+            if (note.Kind == NoteKind.Normal && note.IsHold) NormalHolds++;
             StartMs = Math.Min(StartMs, note.StartMs);
             EndMs = Math.Max(EndMs, note.EndMs);
         }
@@ -88,12 +99,13 @@ public sealed class PlayChart
 
     // Only simultaneous starts or strictly overlapping holds share a press.
     // A head on the exact tail is a separate action.
+    internal static bool SharesPress(int start, int end, int next) => next == start || next < end;
+
     internal static int LastConnected(ReadOnlySpan<Note> lane, int first, out int end)
     {
         int last = first;
         end = lane[first].EndMs;
-        while (last + 1 < lane.Length &&
-               (lane[last + 1].StartMs == lane[first].StartMs || lane[last + 1].StartMs < end))
+        while (last + 1 < lane.Length && SharesPress(lane[first].StartMs, end, lane[last + 1].StartMs))
             end = Math.Max(end, lane[++last].EndMs);
         return last;
     }

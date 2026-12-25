@@ -14,6 +14,8 @@ internal static class StableFixture
         File.WriteAllText(chart, mania);
         File.WriteAllText(Path.Combine(set.FullName, "music.ogg"), "");
         File.WriteAllText(Path.Combine(set.FullName, "bg,1.jpg"), "");
+        File.WriteAllText(Path.Combine(set.FullName, "Unit - Sample (Alice).osb"),
+            "[Events]\nSprite,Foreground,Centre,\"particle.png\",320,240\n F,0,100,500,1");
         string cover = Path.Combine(root.CreateSubdirectory("Data/bt").FullName, "45l.jpg");
         File.WriteAllText(cover, "");
         File.WriteAllText(Path.Combine(set.FullName, "draft.osu"), mania[..mania.IndexOf("64,192", StringComparison.Ordinal)]
@@ -95,6 +97,9 @@ internal static class StableFixture
         var details = await item.ReadDetailsAsync();
         if (details.Sha256 == null || details.Metadata.EndTimeMs != 1500 || details.Background?.Path != Path.Combine(set.FullName, "bg,1.jpg"))
             throw new Exception("stable details");
+        using (var opened = PlayFiles.Open(item, default))
+            if (opened.Chart.Storyboard?.Sprites.Length != 1)
+                throw new Exception("shared storyboard from stable summary");
         var changed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         mount.Refreshed += result =>
         {

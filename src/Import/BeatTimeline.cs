@@ -75,6 +75,7 @@ internal sealed class BeatTimeline(BeatTimeline.Part[] parts, double origin)
         double Period, double Scroll, double BarBeats, bool Warped, double FakeEnd);
 
     public double InitialBpm => 60_000 / parts[0].Period;
+    public double BpmAt(double beat) => 60_000 / At(beat).Period;
 
     private Part At(double beat)
     {

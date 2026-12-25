@@ -18,7 +18,7 @@ func _ready() -> void:
 func _draw() -> void:
 	var center := size / 2
 	var tint := get_theme_color("on" if button_pressed else "off")
-	if is_hovered() or has_focus():
+	if is_hovered() or has_focus(true):
 		tint = tint.lerp(get_theme_color("hover"), 0.65)
 	_track.border_color = tint
 	_track.bg_color = tint if button_pressed else get_theme_color("well")

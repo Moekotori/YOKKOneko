@@ -12,7 +12,10 @@ public abstract partial class AudioBridge : Node
     private IAudioEngine engine = null!;
     private AudioSession session = null!;
     internal AudioSession Session => session;
+    internal Library.MixTrack MixTrack { get; set; } = null!;
     private Task operation = Task.CompletedTask;
+    private Task idle = Task.CompletedTask;
+    private CancellationTokenSource? idleStop;
 
     protected void Bind(IAudioEngine output)
     {
@@ -22,13 +25,49 @@ public abstract partial class AudioBridge : Node
 
     public bool Busy() => !operation.IsCompleted;
 
+    public void SetMenuSkin(SkinBridge skin) => session.Menu = skin.MenuSounds;
+    public bool MenuActive() => !idle.IsCompleted;
+    public void Click(int kind) => session.Click(kind);
+
+    public void HomeClick(int kind, int mode, string id, int hz, int frames)
+    {
+        if (Busy() || session.Menu == null || ((IAudioMixControl)engine).HitSoundVolume <= 0) return;
+        if (MenuActive() || session.IsPaused || session.Snapshot.Status.IsRunning)
+        {
+            session.Click(kind);
+            return;
+        }
+        // Only a user gesture may open the endpoint on a silent home screen.
+        idleStop?.Dispose();
+        idleStop = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
+        var token = idleStop.Token;
+        idle = Task.Run(async () =>
+        {
+            try
+            {
+                await session.PlayMenuAsync(new("", (AudioBackendKind)mode, id, hz, frames), token);
+                if (!token.IsCancellationRequested && session.Click(kind))
+                    await Task.Delay(950, token);
+            }
+            catch (OperationCanceledException) { }
+            catch (Exception ex) { GD.PushWarning(ex.Message); }
+            finally { await session.StopAsync(); }
+        });
+    }
+
     public string ErrorMessage() => operation.Exception?.GetBaseException().Message ?? "";
 
     private void Submit(Func<CancellationToken, ValueTask> action)
     {
         if (Busy()) throw new InvalidOperationException("Audio command already in progress.");
         var token = lifetime.Token;
-        operation = Task.Run(async () => await action(token).ConfigureAwait(false), token);
+        idleStop?.Cancel();
+        var pending = idle;
+        operation = Task.Run(async () =>
+        {
+            await pending.ConfigureAwait(false);
+            await action(token).ConfigureAwait(false);
+        }, token);
     }
 
     public void PlayTrack(string path, int mode, string id, int hz, int frames, double seconds, double volume)
@@ -36,7 +75,7 @@ public abstract partial class AudioBridge : Node
         Submit(token =>
         {
             SetGain(volume);
-            return session.PlayAsync(new(path, (AudioBackendKind)mode, id, hz, frames, seconds * 1000), token);
+            return session.PlayMenuAsync(new(path, (AudioBackendKind)mode, id, hz, frames, seconds * 1000), token);
         });
     }
 
@@ -100,11 +139,12 @@ public abstract partial class AudioBridge : Node
     {
         lifetime.Cancel();
         // Worker operations never await the scene thread. Release the driver before unloading the assembly.
-        try { operation.GetAwaiter().GetResult(); }
+        try { Task.WhenAll(operation, idle).GetAwaiter().GetResult(); }
         catch (OperationCanceledException) { }
         catch (Exception ex) { GD.PushWarning(ex.Message); }
         try { session?.DisposeAsync().AsTask().GetAwaiter().GetResult(); }
         catch (Exception ex) { GD.PushWarning(ex.Message); }
+        idleStop?.Dispose();
         lifetime.Dispose();
     }
 }

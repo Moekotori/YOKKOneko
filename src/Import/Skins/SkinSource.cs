@@ -138,6 +138,11 @@ public sealed class SkinSource : IDisposable
             throw new InvalidDataException("没有可用的 4K / 7K 音符贴图，请检查模式和资源路径。");
         string preset = ConfigurationLabel(ini);
         if (preset.Length > 0) definition = definition with { Name = $"{definition.Name} · {preset}" };
+        if (osu) definition = definition with
+        {
+            ImageNames = assets.Select(key => key.StartsWith(root, StringComparison.OrdinalIgnoreCase)
+                && key.Length - root.Length <= 1024 ? key[root.Length..] : "").ToArray()
+        };
         return definition;
     }
 

@@ -1,4 +1,3 @@
-#if GODOT_WINDOWS
 using System;
 using System.Diagnostics;
 using Godot;
@@ -7,6 +6,7 @@ using YokkoNeko.Core.Play;
 using YokkoNeko.Core.Mods;
 using YokkoNeko.Core.Skins;
 using YokkoNeko.Runtime.Skins;
+using YokkoNeko.Runtime.Play;
 
 namespace YokkoNeko.Gameplay;
 
@@ -61,22 +61,75 @@ public partial class PlayField : SkinField
         four = Array.ConvertAll(fourKeys, key => (Key)key);
         seven = Array.ConvertAll(sevenKeys, key => (Key)key);
     }
-    private static readonly string[] Names = ["PERFECT", "GREAT", "GOOD", "MISS"];
-    private static readonly Color[] Grades = [new("87fff1"), new("80ccff"), new("ffcb64"), new("ff7699")];
+    private static readonly Color[] Grades = [new("87fff1"), new("80ccff"), new("ffcb64"),
+        new("c6a3ff"), new("ff985f"), new("ff7699")];
+    private Sprite? SkinRating(Judgement judge)
+    {
+        if (!custom || Layout.Plain || Mode.Ratings is not { Length: 6 } ratings) return null;
+        if (judge.Rules.Family == JudgeFamily.Osu) return ratings[(int)judge.LastGrade];
+        if (judge.Rules.Family != JudgeFamily.Neko) return null;
+        return judge.LastGrade switch
+        {
+            Grade.Perfect => ratings[0] ?? ratings[1], Grade.Great => ratings[1] ?? ratings[2],
+            Grade.Good => ratings[3] ?? ratings[4], _ => ratings[5]
+        };
+    }
     private static readonly Color Mint = new("60f3e0"), Pink = new("ff86ad"), Sky = new("96cbff");
     private readonly int[] fingers = new int[32], held = new int[7];
     private readonly bool[] keyboard = new bool[7];
+    private IRoundKeyboard? device;
+    private int rawMask;
+    public bool RawInputActive() => rawMask != 0;
+    public bool LanePressed(int lane) =>
+        (uint)lane < keys.Length && bridge?.Live is { } play && play.IsDown(lane);
+    public string KeyboardStatus() => !RawInputEnabled ? "disabled" : device?.Status ?? "not-bound";
+    public bool RawInputEnabled { get; set; } = true;
+    internal void ConnectKeyboard(IRoundKeyboard source)
+    {
+        device?.Dispose();
+        device = source;
+    }
+
+    internal void EndCapture()
+    {
+        device?.End();
+        rawMask = 0;
+    }
+
+    public override void _ExitTree()
+    {
+        device?.Dispose();
+        device = null;
+        base._ExitTree();
+    }
+
+    internal void DrainKeyboard(long until)
+    {
+        if (rawMask == 0 || device == null) return;
+        if (device.Overflowed)
+        {
+            EndCapture();
+            GD.PushWarning("Lane input stream interrupted. Paused to clear held keys.");
+            bridge.InputInterrupted();
+            return;
+        }
+        while (rawMask != 0 && device.TryRead(until, out var edge))
+        {
+            keyboard[edge.Lane] = edge.Down;
+            Dispatch(edge.Timestamp, edge.Lane, edge.Down);
+        }
+    }
     private readonly double[] flashes = new double[7];
     private PlayBridge bridge = null!;
     private Key[] keys = [];
     private Font font = null!;
     private string[] captions = [];
-    private int previousCount, lastRate;
+    private int previousCount, previousCombo, lastRate;
     private Label modifiers = null!;
     private string codes = "";
-    private float Width => keys.Length == 4 ? 154 : 120;
+    private float Width => Math.Min((keys.Length == 4 ? 154 : 120) * WidthScale, Size.X / Math.Max(1, keys.Length));
     private float Left => (Size.X - Width * keys.Length) / 2;
-    private float Line => Size.Y * ManiaScroll.DefaultHitFraction;
+    private float Line => Size.Y * (ManiaScroll.DefaultHitFraction + HitShift / 480f);
     [Export] public Label Score { get; set; } = null!;
     [Export] public Label Accuracy { get; set; } = null!;
     [Export] public Label Combo { get; set; } = null!;
@@ -98,6 +151,8 @@ public partial class PlayField : SkinField
         var play = source.Live!;
         modifiers = GetNode<Label>("Modifiers");
         codes = string.Join("  ", play.Mods.Acronyms);
+        if (play.Profile != JudgementProfile.Default)
+            codes = play.Judge.Rules.Label + (codes.Length == 0 ? "" : "\n" + codes);
         lastRate = -1;
         foreach (var child in GetChildren())
             if (child is Control control && control.Name != "Pause")
@@ -108,6 +163,9 @@ public partial class PlayField : SkinField
         Array.Fill(fingers, -1);
         Array.Clear(held);
         Array.Clear(keyboard);
+        EndCapture();
+        if (RawInputEnabled && device != null && !play.HasRecordedInput)
+            rawMask = device.Begin(Array.ConvertAll(keys, k => (int)k));
         Array.Fill(flashes, double.NegativeInfinity);
         previousCount = -1;
         burstMilestone = play.Judge.Result.Combo / 100;
@@ -120,14 +178,22 @@ public partial class PlayField : SkinField
     public override void _Input(InputEvent e)
     {
         long at = Stopwatch.GetTimestamp();
-        if (!IsVisibleInTree() || bridge?.Live == null || bridge.Live.Mods.IsAutomation) return;
+        if (!IsVisibleInTree() || bridge?.Live == null || bridge.Live.HasRecordedInput) return;
+        DrainKeyboard(at);
+        if (bridge.Live == null) return;
         int lane;
         bool down;
         if (e is InputEventKey key)
         {
             if (key.Echo) return;
             lane = Array.IndexOf(keys, key.PhysicalKeycode == Key.None ? key.Keycode : key.PhysicalKeycode);
-            if (lane < 0 || key.Pressed == keyboard[lane]) return;
+            if (lane < 0) return;
+            if ((rawMask & (1 << lane)) != 0)
+            {
+                GetViewport().SetInputAsHandled();
+                return;
+            }
+            if (key.Pressed == keyboard[lane]) return;
             keyboard[lane] = down = key.Pressed;
         }
         else if (e is InputEventScreenTouch touch && (uint)touch.Index < fingers.Length)
@@ -150,6 +216,11 @@ public partial class PlayField : SkinField
         }
         else return;
         GetViewport().SetInputAsHandled();
+        Dispatch(at, lane, down);
+    }
+
+    private void Dispatch(long at, int lane, bool down)
+    {
         if (down ? ++held[lane] == 1 : --held[lane] == 0)
         {
             bridge.InputAt(at, lane, down);
@@ -165,30 +236,31 @@ public partial class PlayField : SkinField
         var judge = play.Judge;
         var result = judge.Result;
         int rate = (int)Math.Round(play.Rate * 100);
-        if (lastRate != rate || previousCount != result.Count && judge.Health.Enabled)
+        int count = result.Count + result.HoldDrops + result.EmptyPresses;
+        if (lastRate != rate || previousCount != count && judge.Health.Enabled)
         {
             lastRate = rate;
-            modifiers.Text = play.Mods.IsEmpty ? "" : $"{codes}    {play.Rate:F2}×";
+            modifiers.Text = play.Mods.IsEmpty ? codes : $"{codes}    {play.Rate:F2}×";
             if (judge.Health.Enabled)
                 modifiers.Text += $"\nHP  {judge.Health.Value:P0}" + (judge.Health.Lives > 0 ? $"    +{judge.Health.Lives}" : "");
         }
-        if (previousCount != result.Count)
+        if (previousCount != count || previousCombo != result.Combo)
         {
             int milestone = result.Combo / 100;
             if (milestone > burstMilestone) burstTime = judge.LastHitMs;
             burstMilestone = milestone;
-            previousCount = result.Count;
+            previousCount = count;
+            previousCombo = result.Combo;
             Score.Text = scoreText = judge.Score.ToString("D7");
             Accuracy.Text = accuracyText = FormattableString.Invariant($"{result.Accuracy * 100:F2}%");
             Combo.Text = comboText = result.Combo == 0 ? "" : result.Combo.ToString();
             Score.Visible = !custom || Hud?.Score == null;
             Accuracy.Visible = Score.Visible || Hud?.Score?.Glyphs[10] == null || Hud.Score.Glyphs[11] == null;
             Combo.Visible = !custom || Hud?.Combo == null;
-            Rating.Text = Names[(int)judge.LastGrade];
+            Rating.Text = judge.LastName;
             Rating.SelfModulate = Grades[(int)judge.LastGrade];
         }
-        Rating.Visible = play.DisplayTimeMs - judge.LastHitMs < 440 &&
-            (!custom || Layout.Plain || Mode.Ratings?[(int)judge.LastGrade] == null);
+        Rating.Visible = play.DisplayTimeMs - judge.LastHitMs < 440 && SkinRating(judge) == null;
         int countdown = (int)Math.Ceiling(play.CountdownMs / 500);
         if (countdown != lastCountdown)
         {
@@ -223,11 +295,12 @@ public partial class PlayField : SkinField
                 if (KeysBehind) Receptor(i, down);
                 var notes = play.Chart.Lane(i);
                 int first = notes.Length - play.Judge.Remaining(i).Length;
-                bool held = play.Judge.Holding(i);
-                foreach (int n in view.VisibleNotes(i, first, held))
+                int heldEnd = play.Judge.HeldEndIndex(i);
+                foreach (int n in view.VisibleNotes(i, first, heldEnd))
                 {
+                    if (play.Judge.Hidden(i, n)) continue;
                     ref readonly var note = ref notes[n];
-                    bool active = n == first && held;
+                    bool active = n < heldEnd || play.Judge.HeldAhead(i, n);
                     DrawNote(i, view.Project(note, active), note.BeatColor, note.IsHold, active, note.Kind);
                 }
                 if (!KeysBehind) Receptor(i, down);
@@ -243,7 +316,7 @@ public partial class PlayField : SkinField
                 if (play.Judge.Holding(i)) Effect(i, true, age);
             }
             double elapsed = now - play.Judge.LastHitMs;
-            if (!Layout.Plain && elapsed is >= 0 and < 440 && Mode.Ratings?[(int)play.Judge.LastGrade] is { } rating)
+            if (elapsed is >= 0 and < 440 && SkinRating(play.Judge) is { } rating)
                 DrawRating(rating, elapsed / 1000);
             if (Hud is { } hud)
             {
@@ -275,11 +348,12 @@ public partial class PlayField : SkinField
             DrawRect(new(x, line - 3, w, 6), Colors.White);
             var notes = play.Chart.Lane(i);
             int first = notes.Length - play.Judge.Remaining(i).Length;
-            bool held = play.Judge.Holding(i);
-            foreach (int n in view.VisibleNotes(i, first, held))
+            int heldEnd = play.Judge.HeldEndIndex(i);
+            foreach (int n in view.VisibleNotes(i, first, heldEnd))
             {
+                if (play.Judge.Hidden(i, n)) continue;
                 ref readonly var note = ref notes[n];
-                bool holding = n == first && held;
+                bool holding = n < heldEnd || play.Judge.HeldAhead(i, n);
                 var path = view.Project(note, holding);
                 float head = line - path.Head;
                 if (note.IsHold)
@@ -357,4 +431,3 @@ public partial class PlayField : SkinField
     private void DrawProgress(double now, int endMs) =>
         DrawRect(new(0, 0, Size.X * (float)Math.Clamp(now / Math.Max(1, endMs), 0, 1), 7), Mint);
 }
-#endif

@@ -75,13 +75,15 @@ func configure(index: int, data: Dictionary, selected: bool, art: Texture2D, ski
 		_surface.set_shader_parameter("focused", strength)
 	$Stripe.queue_redraw()
 	queue_redraw()
-	if fresh:
+	if fresh or not motion:
 		if _light:
 			_light.kill()
-		_roll = 0.0
-	if _shine and not selected:
+		_roll = 1.0 if is_hovered() else 0.0
+	if _shine and (not selected or not motion):
 		_shine.kill()
 		_surface.set_shader_parameter("shine", -1.0)
+	if not motion:
+		_phase = 0.0
 	if highlight and motion:
 		if _shine:
 			_shine.kill()

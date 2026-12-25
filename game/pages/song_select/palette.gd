@@ -26,10 +26,18 @@ static func level(value: float) -> Color:
 	return Color("ff996d")
 
 static func icon(node: CanvasItem, name: String, center: Vector2, width: float, color := Color.WHITE) -> void:
-	if name in ["stack", "archive", "album"]:
+	if name in ["stack", "archive", "album", "download", "external"]:
 		var s := width / 24.0
 		node.draw_set_transform(center, 0, Vector2(s, s))
-		if name == "archive":
+		if name == "download":
+			node.draw_line(Vector2(0,-10), Vector2(0,4), color, 2.2, true)
+			node.draw_polyline(PackedVector2Array([Vector2(-6,-2),Vector2(0,4),Vector2(6,-2)]), color, 2.2, true)
+			node.draw_polyline(PackedVector2Array([Vector2(-9,3),Vector2(-9,9),Vector2(9,9),Vector2(9,3)]), color, 2.2, true)
+		elif name == "external":
+			node.draw_polyline(PackedVector2Array([Vector2(0,-8),Vector2(8,-8),Vector2(8,0)]), color, 2.0, true)
+			node.draw_line(Vector2(-2,2), Vector2(8,-8), color, 2.0, true)
+			node.draw_polyline(PackedVector2Array([Vector2(-3,-7),Vector2(-8,-7),Vector2(-8,8),Vector2(7,8),Vector2(7,3)]), color, 2.0, true)
+		elif name == "archive":
 			node.draw_polyline(PackedVector2Array([Vector2(-9,-4),Vector2(-8,8),Vector2(8,8),Vector2(9,-4)]), color, 2.0, true)
 			node.draw_rect(Rect2(-10, -9, 20, 5), color, false, 2.0, true)
 			node.draw_line(Vector2(-3,0), Vector2(3,0), color, 2.0, true)

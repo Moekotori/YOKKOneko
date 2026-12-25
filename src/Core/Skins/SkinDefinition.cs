@@ -2,7 +2,11 @@ using YokkoNeko.Core.Play;
 
 namespace YokkoNeko.Core.Skins;
 
-public sealed record SkinDefinition(string Name, string Author, string Format, SkinMode[] Modes);
+public sealed record SkinDefinition(string Name, string Author, string Format, SkinMode[] Modes)
+{
+    // Optional for packages installed before support for osu! UseSkinSprites.
+    public string[]? ImageNames { get; init; }
+}
 
 public sealed record SkinMode(
     SkinLane[] Lanes, float HitPosition = 402, bool UpsideDown = false, bool KeysUnderNotes = true,
@@ -21,7 +25,10 @@ public sealed record SkinMode(
 
 // Colours are packed RGBA. Each frame is an index into the installed skin's private asset table.
 public sealed record Sprite(int[] Frames, float Fps = 0, int Columns = 1, int Rows = 1,
-    float Rotation = 0, bool Flip = false, bool BeatColors = false, bool HiDpi = false);
+    float Rotation = 0, bool Flip = false, bool BeatColors = false, bool HiDpi = false)
+{
+    public AtlasAnimation? Animation { get; init; }
+}
 
 public sealed record SkinLane(float Width, float Gap, uint Color,
     Sprite? Tap = null, Sprite? Head = null, Sprite? Body = null, Sprite? Tail = null,

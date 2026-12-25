@@ -1,14 +1,34 @@
 <Project Sdk="Godot.NET.Sdk/4.6.3">
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework Condition="'$(GodotTargetPlatform)' == 'android' or '$(GodotTargetPlatform)' == 'ios'">net10.0</TargetFramework>
+    <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
     <EnableDynamicLoading>true</EnableDynamicLoading>
     <Nullable>enable</Nullable>
   </PropertyGroup>
+  <ItemGroup Condition="'$(GodotTargetPlatform)' == 'windows'">
+    <Compile Include="../platform/windows/Video/MediaFoundationVideo.cs" Link="Platform/MediaFoundationVideo.cs" />
+    <PackageReference Include="NAudio.Wasapi" Version="2.2.1" />
+  </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="../src/Library/YokkoNeko.Library.csproj" Condition="'$(GodotTargetPlatform)' == 'windows'" />
+    <Compile Include="../platform/windows/Input/RawLaneKeyboard.cs" Link="Platform/RawLaneKeyboard.cs"
+             Condition="'$(GodotTargetPlatform)' == 'windows'" />
+    <ProjectReference Include="../src/Library/YokkoNeko.Library.csproj" />
     <ProjectReference Include="../src/Library/Skins/YokkoNeko.Skins.csproj" />
     <ProjectReference Include="../src/Runtime/YokkoNeko.Runtime.csproj" />
-    <ProjectReference Include="../platform/windows/Audio/YokkoNeko.Audio.Windows.csproj"
-                      Condition="'$(GodotTargetPlatform)' == 'windows'" />
+    <ProjectReference Include="../platform/online/YokkoNeko.Online.csproj" />
+    <ProjectReference Include="../platform/windows/Audio/YokkoNeko.Audio.Windows.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(GodotTargetPlatform)' == 'android'">
+    <None Include="../build/android/audio/arm64-v8a/libyokko_audio_native.so"
+          Link="libyokko_audio_native.so" CopyToPublishDirectory="Always" Condition="'$(RuntimeIdentifier)' == 'android-arm64'" />
+    <None Include="../build/android/audio/x86_64/libyokko_audio_native.so"
+          Link="libyokko_audio_native.so" CopyToPublishDirectory="Always" Condition="'$(RuntimeIdentifier)' == 'android-x64'" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(GodotTargetPlatform)' == 'ios'">
+    <DirectPInvoke Include="yokko_audio_native" />
+    <NativeLibrary Include="../build/ios/$(RuntimeIdentifier)/libyokko_audio_native.a" />
+    <LinkerArg Include="-framework AudioToolbox -framework AVFoundation -framework Foundation -lc++" />
+    <TrimmerRootAssembly Include="YokkoNeko.Core;YokkoNeko.Runtime;YokkoNeko.Import;YokkoNeko.Library;YokkoNeko.Skins;YokkoNeko.Online" />
   </ItemGroup>
 </Project>

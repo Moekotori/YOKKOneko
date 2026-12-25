@@ -10,6 +10,7 @@ namespace YokkoNeko.Gameplay;
 public partial class SkinField : Control
 {
     private readonly SkinTextures textures = new();
+    internal SkinTextures Textures => textures;
     protected SkinLayout Layout { get; private set; }
     protected bool FocusLanes { get; set; }
     protected SkinHud? Hud => Layout.Plain ? null : Mode.Hud;
@@ -28,7 +29,16 @@ public partial class SkinField : Control
     private double time;
     private float scale, hit, origin, total, cut;
     protected float Cut => cut;
-    protected float Travel => Size.Y * Mode.HitPosition / 480;
+    protected float WidthScale { get; private set; } = 1;
+    protected float HitShift { get; private set; }
+    protected float Travel => Size.Y * Math.Clamp(Mode.HitPosition + HitShift, 24, 470) / 480;
+    public void ConfigureLanes(float widthPercent, float shift)
+    {
+        WidthScale = Math.Clamp(widthPercent, 60, 145) / 100f;
+        HitShift = Math.Clamp(shift, -120, 60);
+        LayoutLanes();
+        QueueRedraw();
+    }
     private int Direction => Mode.UpsideDown ? -1 : 1;
     private static Color Accent(int i, int keys) => new(keys == 7 && i == 3 ? 0xffda57ffu :
         (keys == 4 ? i == 1 || i == 2 : i % 2 == 1) ? 0x68dcffffu : 0xf5f9ffffu);
@@ -75,10 +85,10 @@ public partial class SkinField : Control
         float width = 0;
         foreach (var lane in Mode.Lanes) width += lane.Width + lane.Gap;
         width -= Mode.Lanes[^1].Gap;
-        (origin, total) = SkinGeometry.Stage(Size.X, Size.Y / 480, width,
+        (origin, total) = SkinGeometry.Stage(Size.X, Size.Y / 480 * WidthScale, width,
             Layout.Center || FocusLanes ? null : Mode.ColumnStart, Mode.ColumnRight);
         scale = total / width;
-        hit = Size.Y * Mode.HitPosition / 480;
+        hit = Travel;
         if (Mode.UpsideDown) hit = Size.Y - hit;
     }
 

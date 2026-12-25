@@ -13,6 +13,7 @@ internal sealed class EtternaSkin
     private readonly Dictionary<string, string> theme = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, Sprite> images = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, string> redirects = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, AtlasAnimation> animations = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, string> buttons, rotation, elements, rotateParts;
     private readonly IniSection display;
 
@@ -48,8 +49,9 @@ internal sealed class EtternaSkin
             if (ext is ".redir" or ".sprite")
             {
                 var text = source.Text(path);
-                var target = ext == ".sprite" ? IniSection.Parse(text).Select(s => s.Value("Texture"))
-                    .FirstOrDefault(t => t.Length != 0) : text.Split('\n')[0].Trim();
+                var info = ext == ".sprite" ? IniSection.Parse(text).FirstOrDefault(s => s.Value("Texture").Length > 0) : null;
+                if (info != null && EtternaAnimation.Table(info) is { } animation) animations[stem] = animation;
+                var target = ext == ".sprite" ? info?.Value("Texture") : text.Split('\n')[0].Trim();
                 if (!string.IsNullOrEmpty(target)) redirects[stem] = Normalize(Path.GetFileNameWithoutExtension(target));
                 continue;
             }
@@ -96,7 +98,7 @@ internal sealed class EtternaSkin
     public static SkinDefinition Read(SkinSource source, string label)
     {
         var skin = new EtternaSkin(source);
-        var names = skin.images.Keys.Concat(skin.redirects.Keys).Concat(skin.buttons.Keys).ToArray();
+        var names = skin.images.Keys.Concat(skin.redirects.Keys).Concat(skin.actors.Keys).Concat(skin.buttons.Keys).ToArray();
         bool keyboard = names.Any(n => Regex.IsMatch(n, @"^(key[1-7]?|space|white|blue)( |$)", RegexOptions.IgnoreCase));
         bool dance = names.Any(n => Regex.IsMatch(n, @"^(down|left|up|right)( |$)", RegexOptions.IgnoreCase));
         var modes = new List<SkinMode>();
@@ -108,19 +110,26 @@ internal sealed class EtternaSkin
     private Sprite? Find(string name)
     {
         string key = Normalize(name);
+        AtlasAnimation? animation = null;
+        Sprite Use(Sprite value) => animation != null && animation.Cells.All(c => c < value.Columns * value.Rows)
+            ? value with { Animation = animation } : value;
         for (int i = 0; i < 12; i++)
         {
-            if (images.TryGetValue(key, out var sprite)) return sprite;
+            animation ??= animations.GetValueOrDefault(key);
+            if (images.TryGetValue(key, out var sprite) && !actors.ContainsKey(key)) return Use(sprite);
             if (redirects.TryGetValue(key, out var next)) { key = next; continue; }
             // Common actor files refer to a separate texture, e.g. "_arrow 1x8".
             if (!actors.TryGetValue(key, out var actor)) break;
-            string code = source.Text(actor);
+            string code = Regex.Replace(source.Text(actor), @"--[^\r\n]*", "");
+            animation ??= EtternaAnimation.Actor(code);
             foreach (Match m in Regex.Matches(code, """GetPath\s*\(\s*['"]([^'"\r\n]+)['"]\s*,\s*['"]([^'"\r\n]*)['"]""",
                          RegexOptions.NonBacktracking | RegexOptions.IgnoreCase))
                 if (images.TryGetValue(Normalize(m.Groups[1].Value + " " + m.Groups[2].Value), out var named))
-                    return named;
-            foreach (Match m in Regex.Matches(code, """['"](_[^'"\r\n]+)['"]""", RegexOptions.NonBacktracking))
-                if (images.TryGetValue(Normalize(m.Groups[1].Value), out var texture)) return texture;
+                    return Use(named);
+            foreach (Match m in Regex.Matches(code, """['"]([^'"\r\n]+)['"]""", RegexOptions.NonBacktracking))
+                if (images.TryGetValue(Normalize(Path.GetFileNameWithoutExtension(m.Groups[1].Value)), out var texture))
+                    return Use(texture);
+            if (sprite != null) return Use(sprite);
             break;
         }
         return null;

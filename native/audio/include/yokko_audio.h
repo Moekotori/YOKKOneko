@@ -91,6 +91,7 @@ extern "C"
         YOKKO_AUDIO_BACKEND_WASAPI_SHARED = 1,
         YOKKO_AUDIO_BACKEND_WASAPI_EXCLUSIVE = 2,
         YOKKO_AUDIO_BACKEND_ASIO = 3,
+        YOKKO_AUDIO_BACKEND_MOBILE = 4,
     } yokko_audio_backend_mode;
 
     typedef enum yokko_audio_sample_format
@@ -329,6 +330,11 @@ extern "C"
      * the first registered 64-bit driver.
      */
     YOKKO_AUDIO_API yokko_audio_result YOKKO_AUDIO_CALL yokko_audio_open_asio(
+        yokko_audio_engine* engine,
+        const yokko_audio_output_config* config,
+        yokko_audio_output_status* status);
+
+    YOKKO_AUDIO_API yokko_audio_result YOKKO_AUDIO_CALL yokko_audio_open_mobile(
         yokko_audio_engine* engine,
         const yokko_audio_output_config* config,
         yokko_audio_output_status* status);

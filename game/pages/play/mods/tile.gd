@@ -49,12 +49,12 @@ func _feedback() -> void:
 		return
 	if _tween:
 		_tween.kill()
-	var over := is_hovered() or has_focus()
+	var over := is_hovered() or has_focus(true)
 	_tween = create_tween().set_trans(Tween.TRANS_QUART if _down else Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_tween.tween_property(self, "_lift", -0.65 if _down else (1.0 if over else 0.0), 0.07 if _down else 0.22)
 
 func _draw() -> void:
-	var over := is_hovered() or has_focus()
+	var over := is_hovered() or has_focus(true)
 	if button_pressed or over:
 		# Match the illuminated wedge on the song-select bar.
 		var corners := PackedVector2Array([Vector2(49, 0), Vector2(223, 0), Vector2(190, 186), Vector2(9, 186)])
@@ -76,5 +76,5 @@ func _draw() -> void:
 		UI.icon(self, "spark", Vector2(187, 116 + _lift * 4), 22, Color("ffdf77"))
 	elif over:
 		draw_line(Vector2(26, 186), Vector2(190, 186), Color(UI.PINK, 0.7), 2.0, true)
-	if has_focus() and not is_hovered():
+	if has_focus(true) and not is_hovered():
 		draw_style_box(_focus, Rect2(Vector2.ZERO, size))

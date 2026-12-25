@@ -31,13 +31,17 @@ internal sealed class ManiaSkin(SkinSource source, IniSection general, IniSectio
         var skin = new ManiaSkin(source, general, Section("fonts"), Section("colours"), preferStandard,
             ini[..(ini.LastIndexOf('/') + 1)]);
         var mania = sections.Where(s => s.Name == "mania").ToArray();
+        // Replacement INIs may still reference deleted variants. Only borrow missing
+        // sprites from the same key count in this skin's main configuration.
+        var parent = !ini.Equals("skin.ini", StringComparison.OrdinalIgnoreCase)
+            ? IniSection.Parse(source.Text("skin.ini")).Where(s => s.Name == "mania").ToArray() : [];
         var modes = new List<SkinMode>();
         SkinMode? common = null;
         foreach (int keys in new[] { 4, 7 })
         {
             var section = mania.FirstOrDefault(s => s.Number("Keys", 0) == keys);
             if (section == null && mania.Length > 0) continue;
-            var mode = skin.Mode(section ?? new("mania"), keys);
+            var mode = skin.Mode(section ?? new("mania"), keys, parent.FirstOrDefault(s => s.Number("Keys", 0) == keys));
             common ??= mode;
             if (mode.Lanes.Any(l => l.Tap != null || l.Head != null || l.Body != null || l.Key != null)
                 || section != null && (mode.Bottom != null || mode.Hint != null || mode.Left != null ||
@@ -184,7 +188,7 @@ internal sealed class ManiaSkin(SkinSource source, IniSection general, IniSectio
         "3" or "repeatbottom" => 3, "4" or "repeattopandbottom" => 4, _ => fallback
     };
 
-    private SkinMode Mode(IniSection s, int keys)
+    private SkinMode Mode(IniSection s, int keys, IniSection? parent)
     {
         float[] width = s.List("ColumnWidth", keys, 30, 5);
         float[] gap = s.List("ColumnSpacing", keys, 0, -100);
@@ -205,16 +209,36 @@ internal sealed class ManiaSkin(SkinSource source, IniSection general, IniSectio
                 return reverse && s.Flag(name + i + suffix, s.Flag(name + i, s.Flag(name, true)));
             }
             string bodyPath = s.Value($"NoteImage{i}L");
-            Sprite? Part(string suffix) => ColumnSprite(s.Value($"NoteImage{i}{suffix}", note + suffix),
-                note + suffix, keys, suffix == "L" ? s.Value($"NoteImage{i}") : bodyPath, Flip("Note", suffix));
+            Sprite? Part(string suffix)
+            {
+                string field = $"NoteImage{i}{suffix}";
+                bool flip = Flip("Note", suffix);
+                var image = ColumnSprite(s.Value(field, note + suffix), note + suffix, keys,
+                    suffix == "L" ? s.Value($"NoteImage{i}") : bodyPath, flip);
+                if (image == null && parent?.Value(field) is { Length: > 0 } original)
+                    image = ColumnImage(original, keys, flip);
+                return image;
+            }
             var tap = Part("");
-            var head = Part("H") ?? tap;
+            var head = Part("H");
+            // Some sets put a complete 1/2/3 hold-head palette beside the receptors,
+            // while the declared 7K tap names point to files that are no longer there.
+            string keyPath = s.Value($"KeyImage{i}").Replace('\\', '/');
+            if (tap == null && keys == 7 && keyPath.Contains('/'))
+            {
+                string prefix = keyPath[..(keyPath.LastIndexOf('/') + 1)] + "mania-note";
+                if (SpriteFor(prefix + "1H") != null && SpriteFor(prefix + "2H") != null && SpriteFor(prefix + "3H") != null)
+                    tap = SpriteFor(prefix + (type == 'S' ? '3' : type) + "H", Flip("Note"));
+            }
+            head ??= tap;
             // Some replacement folders include a common noteL/noteT pair with the
             // per-column tap sprites, while their ini still refers to a removed set.
             Sprite? Shared(string suffix) => presetFolder.Length > 0 && SpriteFor(presetFolder + note) != null
                 ? SpriteFor(presetFolder + "note" + suffix, Flip("Note", suffix)) : null;
             var tail = Part("T") ?? Shared("T") ?? head;
             var body = Part("L") ?? Shared("L");
+            if (body == null && source.Has($"{keys}k/notes/{note}.png"))
+                body = SpriteFor($"{keys}k/notes/mania-note1L", Flip("Note", "L"));
             var idle = ColumnSprite(s.Value($"KeyImage{i}", key), key, keys, s.Value($"KeyImage{i}D"), Flip("Key"));
             lanes[i] = new(width[i], i == keys - 1 ? 0 : Math.Max(gap[i], 1 - width[i]),
                 s.Color($"Colour{i + 1}", 0x000000ff), tap, head, body, tail, idle,
@@ -237,8 +261,7 @@ internal sealed class ManiaSkin(SkinSource source, IniSection general, IniSectio
             SpriteFor(s.Value("StageRight", "mania-stage-right")),
             SpriteFor(s.Value("StageBottom", "mania-stage-bottom"), reverse),
             s.Flag("JudgementLine"), s.Color("ColourJudgementLine", 0xffffffff),
-            Ratings: [Rating("300g") ?? Rating("300"), Rating("300") ?? Rating("200"),
-                Rating("100") ?? Rating("50"), Rating("0")],
+            Ratings: [Rating("300g"), Rating("300"), Rating("200"), Rating("100"), Rating("50"), Rating("0")],
             ScorePosition: s.Number("ScorePosition", 160),
             StageLight: light == null ? null : light with { Fps = s.Number("LightFramePerSecond", 24, 1, 1000) },
             LightPosition: s.Number("LightPosition", 413),

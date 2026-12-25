@@ -13,6 +13,7 @@ namespace yokko::audio
 {
     class AsioOutput;
     class WasapiOutput;
+    class MobileOutput;
 
     class AudioEngine
     {
@@ -91,6 +92,7 @@ namespace yokko::audio
         yokko_audio_result open_asio(
             const yokko_audio_output_config& config,
             yokko_audio_output_status& status) noexcept;
+        yokko_audio_result open_mobile(const yokko_audio_output_config& config, yokko_audio_output_status& status) noexcept;
         void close_output() noexcept;
 
         [[nodiscard]] uint32_t sample_rate() const noexcept
@@ -226,15 +228,8 @@ namespace yokko::audio
         std::atomic<uint64_t> sample_telemetry_dropped_{0};
         std::unique_ptr<WasapiOutput> output_;
         std::unique_ptr<AsioOutput> asio_output_;
+#ifdef YOKKO_MOBILE_AUDIO
+        std::unique_ptr<MobileOutput> mobile_output_;
+#endif
     };
 }
-
-struct yokko_audio_engine
-{
-    explicit yokko_audio_engine(const yokko_audio_config& config)
-        : implementation(config)
-    {
-    }
-
-    yokko::audio::AudioEngine implementation;
-};

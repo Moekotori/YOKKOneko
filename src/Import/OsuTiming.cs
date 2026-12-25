@@ -11,7 +11,7 @@ internal sealed class OsuTiming(bool detailed)
     private readonly record struct Row(TimingChange Point, double Velocity, bool Kiai);
     private readonly List<Row> rows = [];
     private readonly List<TimingChange> beats = [];
-    private bool ordered = true, prepared;
+    private bool ordered = true, prepared, blockEnded;
     private int count;
 
     public double? InitialBpm => beats.Count == 0 ? null : 60000 / beats[0].Period;
@@ -22,7 +22,6 @@ internal sealed class OsuTiming(bool detailed)
         int n = text.Split(parts, ',');
         if (n < 2 || ++count > 250_000) throw new InvalidDataException("无效的 osu! 时间点或数量过多");
         bool red = n < 7 || text[parts[6]].Trim().StartsWith("1");
-        if (!red && !detailed) return;
         // The legacy decoder discards a row outside its numeric parse range.
         // Clamping a sentinel like 1e53 to a 60000 ms beat creates a false stop.
         if (!double.TryParse(text[parts[0]], NumberStyles.Float, CultureInfo.InvariantCulture, out double at) ||
@@ -30,6 +29,13 @@ internal sealed class OsuTiming(bool detailed)
             !double.TryParse(text[parts[1]], NumberStyles.Float, CultureInfo.InvariantCulture, out double raw) ||
             Math.Abs(raw) > int.MaxValue || red && double.IsNaN(raw)) return;
         at += offset;
+        if (!red && !detailed)
+        {
+            // Scans omit inherited controls, but a different timestamp still
+            // separates two red blocks which would otherwise be merged.
+            if (rows.Count > 0 && rows[^1].Point.At != at) blockEnded = true;
+            return;
+        }
         // An inherited NaN disables slider ticks and restores normal scroll speed.
         double speed = raw < 0 ? Math.Clamp(-100 / raw, .01, 10) : 1;
         int meter = n > 2 && int.TryParse(text[parts[2]], out int m) && m > 0 ? m : 4;
@@ -42,7 +48,7 @@ internal sealed class OsuTiming(bool detailed)
             Meter = meter, OmitFirstBar = (flags & 8) != 0, SampleSet = bank, SampleIndex = index, Volume = volume
         };
         var row = new Row(point, speed, (flags & 1) != 0);
-        if (rows.Count > 0 && rows[^1].Point.At == at)
+        if (!blockEnded && rows.Count > 0 && rows[^1].Point.At == at)
         {
             var previous = rows[^1];
             if (!red) rows[^1] = WithEffect(previous.Point, row);
@@ -50,10 +56,10 @@ internal sealed class OsuTiming(bool detailed)
         }
         else
         {
-            if (rows.Count > 0 && rows[^1].Point.At > at) ordered = false;
+            if (rows.Count > 0 && rows[^1].Point.At >= at) ordered = false;
             rows.Add(row);
         }
-        prepared = false;
+        blockEnded = prepared = false;
     }
 
     private static Row WithEffect(TimingChange beat, Row effect) => beat.Period < 0 ? effect : effect with

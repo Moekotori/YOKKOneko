@@ -45,6 +45,13 @@ func _ready() -> void:
 	$Select.chosen.connect(func(_i: int, _chart: Dictionary) -> void: _notice())
 	$Select.back.connect(get_tree().quit)
 	$Select.mod_requested.connect(_open_mods)
+	$Select.downloads_requested.connect($Downloads.open)
+	$Downloads.closed.connect($Select.downloads_closed)
+	$Select.judgement_requested.connect($Judgement.open.bind($Mods.model))
+	$Select.judgement_context_changed.connect(func(chart: Dictionary) -> void:
+		$Select.set_judgement_caption($Judgement.for_chart(chart, $Mods.model))
+	)
+	$Judgement.closed.connect($Select.show_judgement)
 	$Select.rate_requested.connect($Mods.set_playback_rate)
 	$Mods.applied.connect($Select.show_mods)
 	$Select.preview_only(_notice)
@@ -69,7 +76,7 @@ func _notice() -> void:
 	$Select.status.show()
 	$Notice.start()
 
-func Scan(_path: String) -> void:
+func Scan(_path: String, _root_name := "") -> void:
 	Scanned.emit("")
 
 func Filter(text: String, keys: int, shelf: int, order: int, selected: int, pack := -1, kind := 0) -> void:
@@ -81,7 +88,11 @@ func Filter(text: String, keys: int, shelf: int, order: int, selected: int, pack
 			var p: Array = PACKS[id]
 			if kind != 0 and p[1] != kind:
 				continue
-			var tracks := _songs("" if p[0].containsn(text) else text, keys, 0, id)
+			var terms := PackedStringArray()
+			for word in text.split(" ", false):
+				if not p[0].containsn(word):
+					terms.append(word)
+			var tracks := _songs(" ".join(terms), keys, 0, id)
 			if tracks.is_empty():
 				continue
 			var four := 0
@@ -106,6 +117,7 @@ func Filter(text: String, keys: int, shelf: int, order: int, selected: int, pack
 
 func _songs(text: String, keys: int, shelf: int, pack: int) -> Array:
 	var songs := []
+	var terms := text.split(" ", false)
 	for id in (RECENT if shelf == 2 else range(SONGS.size())):
 		if shelf == 1 and not _likes.has(id):
 			continue
@@ -117,7 +129,12 @@ func _songs(text: String, keys: int, shelf: int, pack: int) -> Array:
 				continue
 			var chart: Array = s[6][j]
 			var haystack := "%s %s %s %dK %s" % [s[0], s[1], s[2], chart[0], chart[1]]
-			if (keys == 0 or chart[0] == keys) and (text.strip_edges().is_empty() or haystack.containsn(text.strip_edges())):
+			var matches: bool = keys == 0 or chart[0] == keys
+			for word in terms:
+				if not haystack.containsn(word):
+					matches = false
+					break
+			if matches:
 				ids.append(id * 10 + j)
 				values.append(chart[2])
 		if ids:
@@ -128,8 +145,8 @@ func _songs(text: String, keys: int, shelf: int, pack: int) -> Array:
 		songs.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return entries.find(a.index) < entries.find(b.index))
 	return songs
 
-func PackSongs(position: int, limit: int) -> Array:
-	var tracks: Array = _rows[position].tracks.slice(0, limit)
+func PackSongs(position: int, limit: int, start := 0) -> Array:
+	var tracks: Array = _rows[position].tracks.slice(start, start + limit)
 	for track in tracks:
 		var d: Array = SONGS[track.id][6][track.index % 10]
 		track.keys = d[0]
@@ -151,6 +168,7 @@ func Level(position: int, level: int) -> Dictionary:
 	var d: Array = s[6][index % 10]
 	return {"title": s[0], "artist": s[1], "creator": s[2], "bpm": s[4], "length": s[5],
 		"index": index, "version": d[1], "keys": d[0], "level": d[2], "unit": "star",
+		"od": [4.0, 9.0, 6.5, 10.0][index % 10],
 		"taps": d[3] - d[4], "holds": d[4], "grade": d[5],
 		"focus": [0.39, 0.19, 0.37, 0.52, 0.43, 0.43][s[3]] if s[3] >= 0 else 0.5}
 

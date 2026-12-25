@@ -32,9 +32,14 @@ public sealed record SkinSelection(Guid Four = default, Guid Seven = default, in
     }
 }
 public sealed record SkinPixels(int Width, int Height, byte[][] Strips);
-public sealed record PreparedSkin(SkinMode Mode, Dictionary<int, SkinPixels> Images);
+public sealed record PreparedSkin(SkinMode Mode, Dictionary<int, SkinPixels> Images)
+{
+    public string[]? ImageNames { get; init; }
+}
 public enum SkinNotice { None, RestoredDefault, MissingNotes, InterfaceOnly, MissingBodies }
-public sealed record SkinView(SkinSelection Selection, SkinInfo[] Installed, PreparedSkin Skin, SkinNotice Notice);
+public sealed record SkinView(SkinSelection Selection, SkinInfo[] Installed, PreparedSkin Skin, SkinNotice Notice,
+    SkinImportReport? ImportReport = null);
+public sealed record SkinImportReport(int Added, int Duplicates, string[] Errors);
 
 public interface ISkinStore
 {
@@ -44,17 +49,24 @@ public interface ISkinStore
     (SkinInfo? Installed, (string Id, string Label)[] Choices) Install(string path, string? configuration, CancellationToken token);
     PreparedSkin Prepare(Guid id, int keys, CancellationToken token);
     PreparedSkin? PrepareMenu(CancellationToken token);
-    ISkinSounds OpenSounds(Guid id, CancellationToken token);
+    ISkinSounds OpenSounds(Guid id, CancellationToken token, bool menu = false);
     void Remove(Guid id);
 }
 
 // Commands are serialized by the caller. Only commit selection after a successful load.
-public sealed class SkinSession(ISkinStore store)
+public sealed class SkinSession(ISkinStore store, Func<CancellationToken, SkinImportReport>? importLocal = null)
 {
     private SkinSelection? current;
     private SkinSelection Current => current ??= store.Restore();
 
     public PreparedSkin? PrepareMenu(CancellationToken token) => store.PrepareMenu(token);
+
+    public MenuSoundBank? MenuSounds()
+    {
+        var choice = Current;
+        return choice.Selected == Guid.Empty || choice.Layout.Plain || choice.Layout.MuteHits
+            ? null : new MenuSoundBank(store, choice.Selected);
+    }
 
     public async Task<SkinSoundBank?> BindSoundsAsync(SkinMode mode, IPreparedAudioSamplePlayback output,
         CancellationToken token, string[]? chartPaths = null)
@@ -88,6 +100,13 @@ public sealed class SkinSession(ISkinStore store)
     }
 
     public SkinView Open(CancellationToken token) => Load(Current, token, recover: true);
+    public bool CanImportLocal => importLocal != null;
+    public SkinView ImportLocal(CancellationToken token)
+    {
+        if (importLocal == null) throw new NotSupportedException();
+        var report = importLocal(token);
+        return Open(token) with { ImportReport = report };
+    }
     public SkinView SwitchMode(int keys, CancellationToken token) =>
         Load(Current with { Keys = keys is 4 or 7 ? keys : throw new ArgumentOutOfRangeException(nameof(keys)) },
             token, recover: true);

@@ -1,4 +1,5 @@
 using YokkoNeko.Core.Play;
+using YokkoNeko.Core.Storyboards;
 
 namespace YokkoNeko.Import;
 
@@ -7,6 +8,12 @@ internal sealed class ChartBody
 {
     public List<Note> Notes { get; } = [];
     public ChartTiming? Timing { get; set; }
+    public bool ReadStoryboard { get; init; }
+    public ReadOnlyMemory<byte> SharedStoryboard { get; init; }
+    public Storyboard? Storyboard { get; set; }
+    public int AudioLeadInMs { get; set; }
+    public int SampleLimit { get; init; } = 512;
+    public double ReplayOffsetMs { get; set; }
     private readonly Dictionary<string, int> paths = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<SampleLayer> layers = [];
     private readonly List<SampleCue> cues = [];
@@ -16,7 +23,7 @@ internal sealed class ChartBody
         if (string.IsNullOrWhiteSpace(path)) return next;
         if (!paths.TryGetValue(path, out int index))
         {
-            if (paths.Count >= 512) return next;
+            if (paths.Count >= SampleLimit) return next;
             paths[path] = index = paths.Count;
         }
         if (layers.Count >= 500_000) throw new InvalidDataException("谱面采样过多");
@@ -24,12 +31,12 @@ internal sealed class ChartBody
         return layers.Count;
     }
 
-    public void Cue(double at, string? path, int volume)
+    public void Cue(double at, string? path, int volume, StoryLayer storyLayer = StoryLayer.Background)
     {
         if (volume <= 0 || string.IsNullOrWhiteSpace(path)) return;
         if (!double.IsFinite(at) || Math.Abs(at) > 86_400_000) throw new InvalidDataException("采样时间无效");
         int layer = Layer(path, volume);
-        if (layer != 0) cues.Add(new(at, layer));
+        if (layer != 0) cues.Add(new(at, layer, storyLayer));
     }
 
     public ChartSamples Samples() => layers.Count == 0 ? ChartSamples.Empty :
@@ -38,6 +45,7 @@ internal sealed class ChartBody
 
 internal sealed class NoteSummary(ChartBody? body, int keys)
 {
+    public string? ReplayKey { get; set; }
     public int Count { get; private set; }
     public int Holds { get; private set; }
     private int first = int.MaxValue, last = int.MinValue;

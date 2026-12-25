@@ -2,6 +2,13 @@
 /build/
 /game/.godot/
 /game/.mono/
+/game/.godot/export_credentials.cfg
+/game/export_credentials.cfg
+/game/android/build/
+/game/android/.build_version
+/server/*.db*
+*.keystore
+*.jks
 **/bin/
 **/obj/
 *.user

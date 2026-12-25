@@ -18,9 +18,10 @@ func _ready() -> void:
 	backend.item_selected.connect(_filter)
 	device.item_selected.connect(func(_index: int) -> void: %Apply.disabled = device.get_selected_metadata() == null)
 	%Apply.pressed.connect(_apply)
-	for label in ["audio.shared", "audio.exclusive", "ASIO"]:
+	var mobile := OS.has_feature("mobile")
+	for label in [("AAudio" if OS.has_feature("android") else "RemoteIO")] if mobile else ["audio.shared", "audio.exclusive", "ASIO"]:
 		backend.add_item(label)
-	for hz in RATES:
+	for hz in RATES.slice(0, 2) if mobile else RATES:
 		rate.add_item("%d Hz" % hz)
 	_update_buffers()
 
@@ -49,7 +50,7 @@ func open(settings: Dictionary, status: String) -> void:
 		popup_centered()
 
 func report(message: String) -> void:
-	%Status.text = message if message else "audio.asio_hint"
+	%Status.text = message if message else ("audio.default" if OS.has_feature("mobile") else "audio.asio_hint")
 
 func refresh_status(message: String) -> void:
 	if not _loading and not _error and not %Apply.disabled and %Status.text != message:

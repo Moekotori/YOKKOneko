@@ -1,6 +1,10 @@
 extends Control
 
 signal play_requested
+signal library_requested
+signal editor_requested(song: Dictionary)
+signal online_requested
+signal menu_cue(kind: int)
 
 const PREFS := "user://home.cfg"
 const SOUND := preload("res://assets/icons/sound.svg")
@@ -28,12 +32,21 @@ var _focusable: Array[Control] = []
 func _ready() -> void:
 	for part in $Menu.get_children():
 		_rest_x[part] = part.position.x
-	for section in [$Menu, $Tools, $Player, $Profile]:
+	for section in [$Menu, $Tools, $Player]:
 		for control in section.find_children("*", "Button", true, false):
 			_focusable.append(control)
 	$SaveDelay.timeout.connect(_save)
-	$Menu/Logo.configure(player, [$Menu/Play, $Menu/Editor, $Menu/Online, $Menu/Cursor, $Mist, $Profile, $Tools])
+	$Spectrum.configure(player)
+	$Menu/Logo.configure(player, [$Menu/Play, $Menu/Editor, $Menu/Online, $Menu/Cursor, $Mist, $Tools])
 	sheet.visibility_changed.connect(_focus_sheet)
+	sheet.visibility_changed.connect(func() -> void:
+		if not sheet.visible:
+			menu_cue.emit(1)
+	)
+	settings.visibility_changed.connect(func() -> void:
+		if not settings.visible:
+			menu_cue.emit(1)
+	)
 	settings.visibility_changed.connect(_focus_sheet)
 	settings.shortcuts_changed.connect(_show_shortcuts)
 	_show_shortcuts()
@@ -43,7 +56,6 @@ func _ready() -> void:
 	$Menu/Play.pressed.connect(_open.bind("select"))
 	$Menu/Editor.pressed.connect(_open.bind("editor"))
 	$Menu/Online.pressed.connect(_open.bind("online"))
-	$Profile/Stats.pressed.connect(_open.bind("profile"))
 	$Tools/Settings.pressed.connect(_open.bind("options"))
 	$Tools/Library.pressed.connect(_open.bind("library"))
 	$Player/Pick.pressed.connect(_open.bind("songs"))
@@ -104,10 +116,10 @@ func layout_home() -> void:
 		inset = inset.max(margin + Vector2(16,16))
 	var dock_y := size.y - 110 - inset.y
 	$EdgeLight.offset_top = -177 - inset.y * 2.0
-	$Profile.position = Vector2(inset.x, dock_y)
 	var tools_width := 212 if OS.has_feature("mobile") else 356
 	$Tools.position = Vector2(size.x - inset.x - tools_width + 14, dock_y + 8)
-	player.position = Vector2(inset.x + 120, dock_y)
+	$Spectrum.offset_right = $Tools.position.x - size.x - 12
+	player.position = Vector2(size.x - inset.x - player.size.x, 32 + inset.y)
 	# Canvas items already scale with DPI. Recompose only for changes in aspect.
 	var wide := clampf((size.aspect() - 16.0/9.0) / 0.6, 0, 1)
 	var zoom := maxf(size.x / 1920, size.y / 1080)
@@ -152,6 +164,20 @@ func replay() -> void:
 
 func _open(which: String) -> void:
 	$Menu/Logo.expand()
+	if which in ["options", "songs", "quit"]:
+		menu_cue.emit(0)
+	if which == "online" and online_requested.has_connections():
+		$ExitHold.cancel()
+		online_requested.emit()
+		return
+	if which == "editor" and editor_requested.has_connections():
+		$ExitHold.cancel()
+		editor_requested.emit(player.TRACKS[player.index])
+		return
+	if which == "library" and library_requested.has_connections():
+		$ExitHold.cancel()
+		library_requested.emit()
+		return
 	if which == "select" and play_requested.has_connections():
 		$ExitHold.cancel()
 		play_requested.emit()
@@ -236,6 +262,7 @@ func _set_motion(enabled: bool, save := true) -> void:
 	if not enabled and _mascot_fade:
 		_mascot_fade.custom_step(1.0)
 	$Menu/Logo.motion = enabled
+	$Spectrum.motion = enabled
 	$Menu.motion = enabled
 	$Desk/Mascot.motion = enabled
 	for item in find_children("*", "Button", true, false):
@@ -315,6 +342,8 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			sheet.hide()
 		elif $Menu/Logo.listening:
 			$Menu/Logo.expand()
+		elif OS.has_feature("android"):
+			_open("quit")
 		else:
 			$ExitHold.arm()
 	elif event.keycode == KEY_F11:

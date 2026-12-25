@@ -85,7 +85,7 @@ internal static class SimfileReader
                     Get("MUSIC"), Get("BACKGROUND") ?? Get("BANNER") ?? Get("JACKET"),
                     Preview(Get("SAMPLESTART")), Get("PREVIEW"), roman == null ? null : title,
                     romanArtist == null ? null : artist, PlayLevel: level, PlayableLengthMs: summary.Length,
-                    DifficultyIndex: index));
+                    DifficultyIndex: index) { ReplayKey = summary.ReplayKey });
             }
             catch (InvalidDataException ex) when (selected == null)
             {

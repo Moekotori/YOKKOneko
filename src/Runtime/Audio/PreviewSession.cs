@@ -21,7 +21,7 @@ public sealed class PreviewSession(AudioSession audio)
             token.ThrowIfCancellationRequested();
             var next = open(token);
             lease = next.Lease;
-            try { await audio.PlayAsync(next.Track, token).ConfigureAwait(false); }
+            try { await audio.PlayMenuAsync(next.Track, token).ConfigureAwait(false); }
             catch
             {
                 await Release().ConfigureAwait(false);

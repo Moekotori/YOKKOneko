@@ -1,0 +1,194 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/downloads/filters.gd" id="filter"]
+[ext_resource type="Script" path="res://pages/downloads/rating_range.gd" id="slider"]
+[ext_resource type="Script" path="res://pages/song_select/action.gd" id="action"]
+
+[sub_resource type="StyleBoxFlat" id="rail"]
+bg_color = Color(0.087, 0.097, 0.188, 1)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_right = 18
+corner_radius_bottom_left = 18
+content_margin_left = 22
+content_margin_right = 22
+content_margin_top = 16
+content_margin_bottom = 22
+
+[node name="Filters" type="PanelContainer"]
+custom_minimum_size = Vector2(358, 0)
+theme_override_styles/panel = SubResource("rail")
+script = ExtResource("filter")
+
+[node name="Column" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Header" type="HBoxContainer" parent="Column"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 48)
+
+[node name="Title" type="Label" parent="Column/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 26
+text = "download.filters"
+
+[node name="Reset" type="Button" parent="Column/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(85, 44)
+theme_override_font_sizes/font_size = 19
+mouse_default_cursor_shape = 2
+flat = true
+text = "download.reset"
+
+[node name="TopLine" type="ColorRect" parent="Column"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 1)
+color = Color(0.68, 0.74, 0.94, 0.15)
+
+[node name="Keys" type="Label" parent="Column"]
+layout_mode = 2
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 21
+text = "download.keys"
+
+[node name="Modes" type="HBoxContainer" parent="Column"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 52)
+theme_override_constants/separation = 8
+
+[node name="All" type="Button" parent="Column/Modes"]
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 21
+text = "download.all"
+
+[node name="Short" type="Button" parent="Column/Modes"]
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 21
+text = "4K"
+
+[node name="Seven" type="Button" parent="Column/Modes"]
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 21
+text = "7K"
+
+[node name="RangeTitle" type="HBoxContainer" parent="Column"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 42)
+
+[node name="Rating" type="Label" parent="Column/RangeTitle"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 21
+text = "download.stars"
+
+[node name="ClearRating" type="Button" parent="Column/RangeTitle"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(84, 40)
+flat = true
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 18
+text = "download.any"
+
+[node name="Bounds" type="HBoxContainer" parent="Column"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 48)
+theme_override_constants/separation = 12
+
+[node name="Minimum" type="LineEdit" parent="Column/Bounds"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 1
+virtual_keyboard_type = 3
+max_length = 6
+select_all_on_focus = true
+theme_override_font_sizes/font_size = 20
+placeholder_text = "download.min"
+accessibility_name = "download.min"
+
+[node name="Dash" type="Label" parent="Column/Bounds"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.61, 0.64, 0.8, 1)
+text = "—"
+
+[node name="Maximum" type="LineEdit" parent="Column/Bounds"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 1
+virtual_keyboard_type = 3
+max_length = 6
+select_all_on_focus = true
+theme_override_font_sizes/font_size = 20
+placeholder_text = "download.max"
+accessibility_name = "download.max"
+
+[node name="Range" type="Control" parent="Column"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 56)
+focus_mode = 2
+mouse_default_cursor_shape = 2
+tooltip_text = "download.range_keys"
+accessibility_name = "download.range_keys"
+script = ExtResource("slider")
+
+[node name="Bands" type="GridContainer" parent="Column"]
+unique_name_in_owner = true
+layout_mode = 2
+columns = 4
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+
+[node name="Spacer" type="Control" parent="Column"]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+
+[node name="Rule" type="ColorRect" parent="Column"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 1)
+color = Color(0.68, 0.74, 0.94, 0.15)
+
+[node name="Tip" type="Label" parent="Column"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.73, 0.77, 0.89, 1)
+theme_override_font_sizes/font_size = 18
+text = "download.example"
+
+[node name="Example" type="Button" parent="Column"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 48)
+theme_override_font_sizes/font_size = 19
+mouse_default_cursor_shape = 2
+tooltip_text = "download.apply_example"
+text = "key=4 stars>=3 stars<5"
+
+[node name="Library" type="BaseButton" parent="Column"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 55)
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+glyph = "folder"
+pixels = 24
+caption = "download.library"
+accessibility_name = "download.library"

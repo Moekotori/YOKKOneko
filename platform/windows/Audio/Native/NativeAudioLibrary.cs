@@ -11,6 +11,8 @@ internal static class NativeAudioLibrary
 
     internal static void EnsureLoaded()
     {
+        // Android resolves the packaged .so via the loader. iOS links the same ABI into the app.
+        if (OperatingSystem.IsAndroid() || OperatingSystem.IsIOS()) return;
         if (loadedHandle != 0)
             return;
 
@@ -42,7 +44,7 @@ internal static class NativeAudioLibrary
     {
         get
         {
-            if (!OperatingSystem.IsWindows())
+            if (!OperatingSystem.IsWindows() && !OperatingSystem.IsAndroid() && !OperatingSystem.IsIOS())
                 return false;
 
             try
@@ -62,6 +64,8 @@ internal static class NativeAudioLibrary
     {
         get
         {
+            if (OperatingSystem.IsAndroid() || OperatingSystem.IsIOS())
+                return NativeAudioInterop.GetSampleTelemetryAbiVersion() == NativeAudioInterop.SampleTelemetryAbiVersion;
             EnsureLoaded();
             int cached = Volatile.Read(ref sampleTelemetrySupport);
             if (cached >= 0)

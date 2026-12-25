@@ -1,0 +1,112 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/editor/editor.gd" id="code"]
+[ext_resource type="Script" path="res://bridge/DraftBridge.cs" id="model"]
+[ext_resource type="Script" path="res://pages/editor/grid.gd" id="grid"]
+[ext_resource type="Theme" path="res://pages/song_select/theme.tres" id="theme"]
+[ext_resource type="Texture2D" path="res://assets/home/seaside.png" id="art"]
+
+[node name="Editor" type="Control"]
+anchors_preset = 15
+anchor_right = 1
+anchor_bottom = 1
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("theme")
+script = ExtResource("code")
+
+[node name="Draft" type="Node" parent="."]
+script = ExtResource("model")
+
+[node name="Art" type="TextureRect" parent="."]
+anchor_right = 1
+anchor_bottom = 1
+texture = ExtResource("art")
+expand_mode = 1
+stretch_mode = 6
+self_modulate = Color(0.25,0.24,0.35,1)
+mouse_filter = 2
+
+[node name="Workspace" type="VBoxContainer" parent="."]
+anchor_right = 1
+anchor_bottom = 1
+offset_left = 68
+offset_top = 38
+offset_right = -68
+offset_bottom = -38
+theme_override_constants/separation = 20
+
+[node name="Toolbar" type="HBoxContainer" parent="Workspace"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="Workspace/Toolbar"]
+layout_mode = 2
+theme_type_variation = &"Hero"
+theme_override_font_sizes/font_size = 39
+size_flags_horizontal = 3
+text = "edit.title"
+text_overrun_behavior = 3
+
+[node name="Body" type="HBoxContainer" parent="Workspace"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 28
+
+[node name="Paper" type="Panel" parent="Workspace/Body"]
+layout_mode = 2
+custom_minimum_size = Vector2(555, 0)
+
+[node name="Scroll" type="ScrollContainer" parent="Workspace/Body/Paper"]
+anchor_right = 1
+anchor_bottom = 1
+offset_left = 28
+offset_right = -28
+offset_top = 23
+offset_bottom = -25
+horizontal_scroll_mode = 0
+follow_focus = true
+
+[node name="Tools" type="VBoxContainer" parent="Workspace/Body/Paper/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 14
+
+[node name="Grid" type="Control" parent="Workspace/Body"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_default_cursor_shape = 3
+script = ExtResource("grid")
+
+[node name="Footer" type="HBoxContainer" parent="Workspace"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Status" type="Label" parent="Workspace/Footer"]
+layout_mode = 2
+size_flags_horizontal = 3
+text_overrun_behavior = 3
+theme_override_colors/font_color = Color(0.87,0.86,0.97,1)
+
+[node name="OpenAudio" type="FileDialog" parent="."]
+title = "edit.open"
+file_mode = 0
+access = 2
+filters = PackedStringArray("*.wav,*.mp3,*.ogg ; Audio")
+size = Vector2i(980,660)
+
+[node name="SaveTo" type="FileDialog" parent="."]
+title = "edit.export_to"
+file_mode = 2
+access = 2
+size = Vector2i(980,660)
+
+[node name="Autosave" type="Timer" parent="."]
+one_shot = true
+wait_time = 1.1
+
+[node name="Unsaved" type="ConfirmationDialog" parent="."]
+title = "edit.save_failed"
+dialog_text = "edit.keep_changes"
+ok_button_text = "edit.discard"
+cancel_button_text = "edit.keep"

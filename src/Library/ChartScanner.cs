@@ -10,7 +10,7 @@ public static class ChartScanner
     }
 
     internal static ScanResult Run(string path, ScanResult? previous, IProgress<ScanProgress>? progress,
-        CancellationToken token, HashSet<string>? changes = null)
+        CancellationToken token, HashSet<string>? changes = null, bool requireLazer = false)
     {
         var scan = new ScanBuilder(progress, changes);
         string? database = null;
@@ -18,17 +18,23 @@ public static class ChartScanner
         try
         {
             root = LibraryPaths.ResolveRoot(path);
-            if (Path.GetFileName(root).Equals("client.realm", StringComparison.OrdinalIgnoreCase))
+            if (LibraryPaths.IsLazerDatabase(root))
             {
                 database = root;
                 if (File.Exists(root)) LazerLibrary.Read(root, scan, token);
                 else scan.Incomplete(root, "Missing lazer database.");
             }
+            else if (requireLazer) scan.Incomplete(path, "Missing lazer database.");
             else
             {
                 var index = new ChartIndexer(scan, token);
                 var source = new FolderSource(index, scan, token);
-                if (!File.Exists(root))
+                if (root.EndsWith(".osb", StringComparison.OrdinalIgnoreCase) && !Directory.Exists(root))
+                {
+                    if (!File.Exists(root)) scan.Incomplete(root, "Missing storyboard.");
+                    else source.ReadStoryboard(root);
+                }
+                else if (!File.Exists(root))
                 {
                     string selected = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
                     string owner = LibraryPaths.CollectionOwner(selected, root);

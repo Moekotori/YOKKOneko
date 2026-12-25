@@ -107,9 +107,12 @@ internal sealed class QuaverDocument
             if (++records > 750_000) throw new InvalidDataException("Quaver 事件过多");
             if (scroll && p.TryConsume<AnchorAlias>(out var alias))
             {
+                // Scans skip named groups, which may own this anchor. Resolve
+                // references only when constructing all groups for gameplay.
+                if (!playing) continue;
                 if (scrollAnchors == null || !scrollAnchors.TryGetValue(alias.Value, out var change))
                     throw new InvalidDataException("无效的 Quaver 变速事件引用");
-                if (playing) AddScroll(change.At, change.Value);
+                AddScroll(change.At, change.Value);
                 continue;
             }
             double start = 0, end = 0, bpm = 0, multiplier = 0;
@@ -173,8 +176,9 @@ internal sealed class QuaverDocument
             if (section != "HitObjects") start = (float)start;
             if (scroll)
             {
+                if (!playing) continue;
                 if (!anchor.IsEmpty) (scrollAnchors ??= [])[anchor] = (start, multiplier);
-                if (playing) AddScroll(start, multiplier);
+                AddScroll(start, multiplier);
                 continue;
             }
             switch (section)

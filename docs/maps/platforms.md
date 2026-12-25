@@ -11,16 +11,24 @@
 
 ## 工具链与最短命令
 
-Windows 首页原生音频使用 [音频地图](audio.md) 的启动和构建入口。其余平台按实际验证补充。
+正式入口由 [neko_player 导出特性](../../game/project.godot)选用，开发时按[音频地图](audio.md)启动。Godot 预览继续使用独立首页。Windows [故事板视频](storyboard.md)使用系统 Media Foundation，托管互操作依赖由游戏工程按 Windows 目标还原。无需另装播放器。
 
 | 项目 | 当前决定 | 首次落地时记录 |
 | --- | --- | --- |
-| Godot | [Godot 4.6.3 .NET](../../game/YokkoNeko.csproj) | 编辑器精确版本、匹配的导出模板、项目入口、单场景预览 |
-| C# | Runtime、Core、Import 和 Library 目标 net8.0 | [曲库构建和短测](library.md#快速验证)，不依赖 Godot 或原生音频 |
+| Godot | [Godot 4.6.3 .NET](https://godotengine.org/download/archive/4.6.3-stable/) | 对应版本的 .NET 导出模板，设置 `GODOT4` 或使用 PATH。先打开 `game/project.godot` 导入资源 |
+| C# | Core、Runtime、Import、Library、桌面游戏为 net8.0，移动游戏和服务器为 net10.0 | 运行 `dotnet build game/YokkoNeko.csproj`，平台条件见[项目文件](../../game/YokkoNeko.csproj) |
 | C++ | 音频使用 CMake 3.25+ 和 VS 2022 x64 | 构建工具版本、目标架构、缓存目录、原生库装配方式 |
-| Windows | 首个桌面目标 | 运行、调试和桌面打包入口 |
-| Android | 尽早用 ARM64 真机验证 | JDK、SDK、NDK、导出预设、安装与日志命令 |
-| iOS | 在 macOS 上验证 | Xcode、SDK、导出预设、签名配置来源和真机运行步骤 |
+| Windows | VS 2022 x64，CMake 3.25+ | `./scripts/export.ps1 -Platform Windows` 默认含 ASIO，缺 SDK 可加 `-WasapiOnly` |
+| Android | JDK 17、Android SDK 36、Build Tools 36.1.0、NDK 27.2、CMake、Ninja | 设 `JAVA_HOME`、`ANDROID_HOME`，多个 NDK 可用 `ANDROID_NDK_ROOT` 指定。Godot 编辑器的 Android SDK 和 Java 路径应一致 |
+| iOS | macOS、Xcode、iOS SDK、CMake、.NET 10 | 在本机配置签名团队，运行 `bash scripts/export-ios.sh`，用 Xcode 完成签名和部署 |
+
+## 导出与自检
+
+- [预设](../../game/export_presets.cfg)均使用正式入口。导出插件将内置的两首 OGG、四个谱面原文件和摘要写入包中，[启动时](../../game/app/bundled_music.gd)安装到应用私有目录。桌面发布时带上 EXE、同名 PCK 和完整的 `data_YokkoNeko_windows_x86_64` 文件夹。
+- [导出脚本](../../scripts/export.ps1)产物在 `build/windows` 与 `build/android`。Windows 使用 Release，隔离启动后比对内置文件摘要。[Android 音频脚本](../../scripts/build-android-audio.ps1)先构建 ARM64 原生库，再由 Godot 安装所需 Gradle 模板并打包。执行 `./scripts/export.ps1 -Platform Android`，调试包为 `build/android/YOKKO-Neko.apk`。最低 API 26，目标 API 36。用 `adb install -r -t build/android/YOKKO-Neko.apk` 安装到测试机。正式签名需要在本机另行配置，再传 `-Release`。
+- Windows 导出后可运行 [便携包短测](../../tests/Package/windows.ps1) `./tests/Package/windows.ps1`，也可用 `-Package` 指定解压目录。脚本隔离用户数据，以静音单音符谱和定向窗口消息检查选曲、WASAPI 开局、结算和 YNR 落盘。此项使用 Godot 后备按键，Raw Input 绑定由[游玩短测](../../tests/SongSelect/round.gd)另行检查。
+- [iOS 脚本](../../scripts/export-ios.sh)分别为真机和模拟器准备静态音频库，目标是导出 Xcode 工程压缩包。Windows 上只检查了脚本语法和 iOS 条件下关闭 AOT 的托管构建。尚需验证 Objective-C++ 编译、NativeAOT、JSON 元数据、原生链接及签名。
+- 参考 [Windows 导出](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_windows.html)、[Android 导出](https://docs.godotengine.org/en/4.6/tutorials/export/exporting_for_android.html) 和[渲染器](https://docs.godotengine.org/en/4.6/tutorials/rendering/renderers.html)。
 
 ## 平台接入表
 
@@ -28,9 +36,9 @@ Windows 首页原生音频使用 [音频地图](audio.md) 的启动和构建入�
 
 | 平台 | 输入和交互 | 音频路径 | 验证状态 |
 | --- | --- | --- | --- |
-| Windows | 键盘按下与抬起、Raw Input、失焦释放 | [WASAPI 共享、独占与 ASIO](audio.md) | Windows x64 Release 原生库静音短测通过 |
-| Android | 多指 ID、取消事件、安全区、系统返回 | Oboe / AAudio | 未导出、未真机验证 |
-| iOS | 多指 ID、取消事件、安全区、系统手势 | Core Audio / Audio Unit | 未导出、未真机验证 |
+| Windows | 前台 Raw Input、Godot 后备输入、失焦自动暂停 | [WASAPI 共享、独占与 ASIO](audio.md) | x64 独立包可启动。开发版 2K 静音短局已验证 Raw Input 绑定和模拟多指 |
+| Android | 触点 ID、取消、系统返回、安全区及切后台处理 | [AAudio](../../native/audio/src/aaudio_output.cpp) | API 36 x86_64 模拟器通过 ARM 转译和宿主 GPU 运行 ARM64 调试 APK。已触控选曲和 7K 开局，验证暂停、后台关流、继续和返回。真机及多指待测 |
+| iOS | 共用触点跟踪、安全区和前后台处理 | [RemoteIO](../../native/audio/src/remoteio_output.mm) | 待 macOS 导出和真机验证 |
 
 ## 首次跨平台验证
 

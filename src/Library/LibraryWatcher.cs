@@ -22,11 +22,15 @@ internal sealed class LibraryWatcher : IDisposable
         Resolved = resolved;
         try
         {
-            if (Path.GetFileName(resolved).Equals("client.realm", StringComparison.OrdinalIgnoreCase))
+            if (LibraryPaths.IsLazerDatabase(resolved))
             {
                 database = resolved;
                 string parent = Path.GetDirectoryName(resolved)!;
-                Watch(parent, "client.realm", false);
+                if (Path.GetFileName(selected).Equals("storage.ini", StringComparison.OrdinalIgnoreCase))
+                    Watch(Path.GetDirectoryName(selected)!, "storage.ini", false);
+                else if (Directory.Exists(selected) && !Path.GetFileName(selected).Equals("files", StringComparison.OrdinalIgnoreCase))
+                    Watch(selected, "storage.ini", false);
+                Watch(parent, Path.GetFileName(resolved), false);
                 Watch(Path.Combine(parent, "files"), "*", true);
                 header = ReadHeader();
                 // Memory-mapped Realm commits can bypass file modification notifications.
@@ -45,6 +49,8 @@ internal sealed class LibraryWatcher : IDisposable
                 }
                 if (selected != resolved) Watch(owner, "osu!.*.cfg", false);
             }
+            else if (resolved.EndsWith(".osb", StringComparison.OrdinalIgnoreCase))
+                Watch(Path.GetDirectoryName(resolved)!, "*", false);
             else Watch(Path.GetDirectoryName(resolved)!, Path.GetFileName(resolved), false);
         }
         catch

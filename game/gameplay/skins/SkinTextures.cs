@@ -44,6 +44,30 @@ internal sealed class SkinTextures : IDisposable
     public float LegacyHeight(Sprite sprite) => sheets[sprite.Frames[0]].Height / (sprite.HiDpi ? 3.2f : 1.6f);
     public float LegacyWidth(Sprite sprite) => sheets[sprite.Frames[0]].Width / (sprite.HiDpi ? 3.2f : 1.6f);
 
+    // Only expose textures already resident for this key mode. Never open paths
+    // supplied by a map against the filesystem or the original skin directory.
+    public Dictionary<string, (ImageTexture Image, float Scale)> StorySprites(string[] names)
+    {
+        var result = new Dictionary<string, (ImageTexture, float)>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (id, sheet) in sheets)
+        {
+            if ((uint)id >= names.Length || string.IsNullOrEmpty(names[id]) || sheet.Parts.Length != 1) continue;
+            string name = names[id].Replace('\\', '/');
+            int dot = name.LastIndexOf('.');
+            string stem = dot > name.LastIndexOf('/') ? name[..dot] : name;
+            bool hd = stem.EndsWith("@2x", StringComparison.OrdinalIgnoreCase);
+            var sprite = (sheet.Parts[0], hd ? .5f : 1);
+            result.TryAdd(name, sprite);
+            if (hd)
+            {
+                stem = stem[..^3];
+                result.TryAdd(stem + name[(stem.Length + 3)..], sprite);
+            }
+            result.TryAdd(stem, sprite);
+        }
+        return result;
+    }
+
     public Texture2D? Single(Sprite? sprite, bool trim = false)
     {
         if (sprite == null || !sheets.TryGetValue(sprite.Frames[0], out var sheet)
@@ -73,8 +97,14 @@ internal sealed class SkinTextures : IDisposable
         var sheet = sheets[sprite.Frames[frame]];
         int column = cell != null ? cell.Value % sprite.Columns :
             sprite.BeatColors && sprite.Rows == 1 ? beat % sprite.Columns :
-            (int)(time * 8 % sprite.Columns);
+            (int)(Math.Max(0, time) * 8 % sprite.Columns);
         int row = sprite.BeatColors ? beat % sprite.Rows : 0;
+        if (sprite.Animation is { } timeline)
+        {
+            int index = Math.Clamp(timeline.Cell(time, loop), 0, sprite.Rows * sprite.Columns - 1);
+            column = index % sprite.Columns;
+            row = index / sprite.Columns;
+        }
         float width = (float)sheet.Width / sprite.Columns, height = (float)sheet.Height / sprite.Rows;
         float from = height * (row + start), to = height * (row + end);
         if (end < start || rect.Size.Y <= 0) return;

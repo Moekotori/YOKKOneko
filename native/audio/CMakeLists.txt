@@ -5,8 +5,15 @@ project(YokkoAudioNative VERSION 0.1.0 LANGUAGES CXX)
 include(CTest)
 find_package(Threads REQUIRED)
 
-add_library(yokko_audio_native SHARED
+if(IOS)
+    enable_language(OBJCXX)
+    set(YOKKO_AUDIO_LINKAGE STATIC)
+else()
+    set(YOKKO_AUDIO_LINKAGE SHARED)
+endif()
+add_library(yokko_audio_native ${YOKKO_AUDIO_LINKAGE}
     include/yokko_audio.h
+    src/audio_abi.cpp
     src/audio_engine.cpp
     src/audio_engine.hpp
     src/asio_output.hpp
@@ -69,6 +76,18 @@ else()
 endif()
 
 target_compile_features(yokko_audio_native PRIVATE cxx_std_20)
+if(ANDROID OR IOS)
+    target_compile_definitions(yokko_audio_native PRIVATE YOKKO_MOBILE_AUDIO=1)
+    if(ANDROID)
+        target_sources(yokko_audio_native PRIVATE src/aaudio_output.cpp)
+        target_link_libraries(yokko_audio_native PRIVATE aaudio)
+        target_link_options(yokko_audio_native PRIVATE "-Wl,-z,max-page-size=16384")
+    else()
+        target_sources(yokko_audio_native PRIVATE src/remoteio_output.mm)
+        set_target_properties(yokko_audio_native PROPERTIES OBJCXX_STANDARD 20 POSITION_INDEPENDENT_CODE TRUE)
+        target_link_libraries(yokko_audio_native PRIVATE "-framework AudioToolbox" "-framework AVFoundation" "-framework Foundation")
+    endif()
+endif()
 target_compile_definitions(yokko_audio_native PRIVATE YOKKO_AUDIO_NATIVE_BUILD)
 target_include_directories(yokko_audio_native
     PUBLIC

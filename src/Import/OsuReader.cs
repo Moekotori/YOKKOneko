@@ -10,6 +10,7 @@ internal static class OsuReader
     {
         var objects = body?.Notes;
         List<float>? positions = body == null ? null : [];
+        Dictionary<string, int>? customLayers = null;
         var timing = new OsuTiming(body != null || legacyTiming);
         var fields = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         string section = "";
@@ -45,20 +46,19 @@ internal static class OsuReader
                     if (value.Length > 0) fields[key] = value;
                     break;
 
-                case "[Events]" when background == null || body != null:
+                case "[Events]" when background == null:
                     var kind = Next(ref line);
-                    if (background == null && (kind.SequenceEqual("0") || kind.Equals("Background", StringComparison.OrdinalIgnoreCase)))
+                    if (kind.SequenceEqual("0") || kind.Equals("Background", StringComparison.OrdinalIgnoreCase))
                     {
                         Next(ref line);
                         background = Filename(ref line);
                     }
-                    else if (body != null && (kind.SequenceEqual("5") || kind.Equals("Sample", StringComparison.OrdinalIgnoreCase)))
+                    else if (kind.SequenceEqual("1") || kind.Equals("Video", StringComparison.OrdinalIgnoreCase))
                     {
-                        double when = ChartReader.Number(Next(ref line)) + (version < 5 ? 24 : 0);
-                        var layer = Next(ref line);
-                        if (layer.SequenceEqual("1") || layer.SequenceEqual("2")) break; // Fail / Pass storyboard layers.
-                        string name = Filename(ref line);
-                        body.Cue(when, name, int.TryParse(Next(ref line), out int gainValue) ? gainValue : 100);
+                        Next(ref line);
+                        string image = Filename(ref line);
+                        if (Path.GetExtension(image).ToLowerInvariant() is ".png" or ".jpg" or ".jpeg" or ".webp" or ".bmp")
+                            background = image;
                     }
                     break;
 
@@ -128,8 +128,19 @@ internal static class OsuReader
                         if (count > 1) byte.TryParse(sample[ranges[1]], out addition);
                         if (count > 2) int.TryParse(sample[ranges[2]], out index);
                         if (count > 3) byte.TryParse(sample[ranges[3]], out gain);
-                        int custom = count > 4 && !sample[ranges[4]].IsEmpty
-                            ? body!.Layer(sample[ranges[4]].Trim().ToString(), gain) : 0;
+                        int custom = 0;
+                        if (count > 4 && !sample[ranges[4]].IsEmpty)
+                        {
+                            // Gain belongs to the hit. Reuse the layer so simultaneous
+                            // identical references can share one prepared voice.
+                            string file = sample[ranges[4]].Trim().ToString();
+                            customLayers ??= new(StringComparer.OrdinalIgnoreCase);
+                            if (!customLayers.TryGetValue(file, out custom))
+                            {
+                                custom = body!.Layer(file, 0);
+                                if (custom != 0) customLayers.Add(file, custom);
+                            }
+                        }
                         objects.Add(new(0, (int)head, (int)time)
                             { Sample = new(flags, normal, addition, gain) { Layer = custom, SampleIndex = index } });
                     }
@@ -166,7 +177,8 @@ internal static class OsuReader
             if (keys is not (4 or 7)) throw new InvalidDataException("请选择 4K 或 7K 的 osu!mania 谱面");
             byte defaultSet = fields.GetValueOrDefault("SampleSet", "Normal").ToLowerInvariant() switch
                 { "soft" => 2, "drum" => 3, _ => 1 };
-            body!.Timing = timing.Build(start + offset, end + offset, common, defaultSet,
+            body!.ReplayOffsetMs = offset;
+            body.Timing = timing.Build(start + offset, end + offset, common, defaultSet,
                 Math.Clamp(Number("SliderMultiplier", 1.4), .4, 3.6), token);
             var samples = new OsuSamples(body, defaultSet);
             var spinners = new OsuSpinnerLanes(Number("HPDrainRate", 5), cs, od, Number("ApproachRate", od));
@@ -180,6 +192,10 @@ internal static class OsuReader
                     BeatColor = timing.Color(n.StartMs + offset),
                     Sample = samples.Bind(n.Sample, body.Timing.SamplePointAt(n.StartMs + offset)) };
             }
+            if (int.TryParse(fields.GetValueOrDefault("AudioLeadIn"), out int lead))
+                body.AudioLeadInMs = Math.Clamp(lead, 0, 30_000);
+            body.Storyboard = OsuStoryboard.Read(text, body, version, background,
+                fields.GetValueOrDefault("WidescreenStoryboard") == "1", fields.GetValueOrDefault("UseSkinSprites") == "1", token);
         }
 
         int? Id(string name, int minimum = 1) =>
@@ -200,7 +216,7 @@ internal static class OsuReader
                 cs, od, Number("ApproachRate", od), Number("HPDrainRate", 5)));
     }
 
-    private static string Filename(ref ReadOnlySpan<char> line)
+    internal static string Filename(ref ReadOnlySpan<char> line)
     {
         if (!line.StartsWith("\"") || line[1..].IndexOf('"') is not (>= 0 and var close)) return Next(ref line).ToString();
         string name = line.Slice(1, close).ToString();
@@ -209,7 +225,7 @@ internal static class OsuReader
         return name;
     }
 
-    private static ReadOnlySpan<char> Next(ref ReadOnlySpan<char> line)
+    internal static ReadOnlySpan<char> Next(ref ReadOnlySpan<char> line)
     {
         int comma = line.IndexOf(',');
         var field = comma < 0 ? line : line[..comma];

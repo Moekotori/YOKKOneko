@@ -1,4 +1,5 @@
 using YokkoNeko.Core.Play;
+using System.Security.Cryptography;
 
 namespace YokkoNeko.Import;
 
@@ -23,6 +24,8 @@ internal static class SimfileRows
     {
         var grid = timing.Grid;
         var summary = new NoteSummary(body, keys);
+        using var key = body == null ? IncrementalHash.CreateHash(HashAlgorithmName.SHA1) : null;
+        Span<byte> keyRow = stackalloc byte[20];
         var samples = body == null ? [] : sampleNames?.Split(',', StringSplitOptions.TrimEntries) ?? [];
         Span<Hold?> holds = stackalloc Hold?[7];
         holds.Clear();
@@ -48,6 +51,23 @@ internal static class SimfileRows
                     throw new InvalidDataException("SM / SSC 同一难度的轨道数不一致");
                 double beat = measure * 4d + Math.Round(index++ * 192d / count) / 48;
                 bool judged = grid.Judged(beat);
+                if (key != null && judged)
+                {
+                    // Etterna Steps::GenerateChartKey uses note types and BPM on nonempty
+                    // rows. Hold tails live on the head and are empty in NoteData.
+                    for (int i = 0; i < keys; i++)
+                        keyRow[i] = (byte)(row[i].Kind switch
+                        {
+                            '1' => '1', '2' or '4' => '2', 'M' => '4', 'L' => '5',
+                            'K' => '6', 'F' => '7', _ => '0'
+                        });
+                    if (keyRow[..keys].ContainsAnyExcept((byte)'0'))
+                    {
+                        int bpm = (int)((float)grid.BpmAt(beat) + 0.374643f);
+                        bpm.TryFormat(keyRow[keys..], out int digits, provider: System.Globalization.CultureInfo.InvariantCulture);
+                        key.AppendData(keyRow[..(keys + digits)]);
+                    }
+                }
                 double at = grid.Time(beat) + timing.Offset;
                 lastBeat = beat;
                 for (int lane = 0; lane < keys; lane++)
@@ -79,7 +99,12 @@ internal static class SimfileRows
             }
             if (++measure > 250_000) throw new InvalidDataException("SM / SSC 小节数量超出支持范围");
         }
-        if (body != null) body.Timing = grid.Timing(timing.Offset, lastBeat, timing.Factors);
+        if (key != null) summary.ReplayKey = "X" + Convert.ToHexString(key.GetHashAndReset());
+        if (body != null)
+        {
+            body.ReplayOffsetMs = timing.Offset;
+            body.Timing = grid.Timing(timing.Offset, lastBeat, timing.Factors);
+        }
         return summary;
     }
 

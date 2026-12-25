@@ -12,20 +12,14 @@ public sealed class NativeAudioEngine :
     IAudioRateControl,
     ITimestampedAudioClock
 {
-    private const int outputChannels = 2;
-    private const int decodeBlockFrames = 4096;
-    private const long maximumPreparedSampleBytes = 256L * 1024 * 1024;
+    private const int OutputChannels = 2;
     private readonly AsioBufferPolicy asioBuffers = new();
     private readonly SemaphoreSlim lifecycle = new(1, 1);
-    private readonly object preparedSampleOwner = new();
-    private PreparedSampleSet preparedSampleSet = PreparedSampleSet.Empty;
-    private ActiveSampleSet? activeSampleSet;
-    private int preparedSampleGeneration;
+    private readonly NativeSampleBank sampleBank = new();
 
     private NativeAudioCore? core;
     private DecodedAudioSource? source;
-    private CancellationTokenSource? feederCancellation;
-    private Task? feederTask;
+    private PcmFeeder? feeder;
     private AudioEngineStartRequest? activeRequest;
     private NativeAudioOutputStatus outputStatus;
     private AudioEngineStatus status = stoppedStatus;
@@ -40,36 +34,7 @@ public sealed class NativeAudioEngine :
 
     public static bool IsAvailable => NativeAudioLibrary.IsAvailable;
 
-    public static IReadOnlyList<AudioBackendCapabilities> SupportedBackends
-    {
-        get
-        {
-            bool available = IsAvailable;
-            bool asioAvailable = available && NativeAsioDevices.IsBackendAvailable;
-            return
-            [
-                new(
-                    AudioBackendKind.WasapiExclusive,
-                    true,
-                    true,
-                    false,
-                    "Yokko native event-driven WASAPI exclusive output.", available),
-                new(
-                    AudioBackendKind.SharedWasapi,
-                    false,
-                    false,
-                    false,
-                    "Yokko native WASAPI shared output.", available),
-                new(
-                    AudioBackendKind.Asio,
-                    true,
-                    true,
-                    true,
-                    "Yokko native output-only ASIO driver path.",
-                    asioAvailable),
-            ];
-        }
-    }
+    public static IReadOnlyList<AudioBackendCapabilities> SupportedBackends => NativeOutputDevices.SupportedBackends;
 
     public AudioEngineStatus Status
         => Snapshot.Status;
@@ -95,9 +60,9 @@ public sealed class NativeAudioEngine :
                     status with
                     {
                         IsRunning =
-                            native.State == NativeAudioState.Running && feederTask?.IsFaulted != true,
+                            native.State == NativeAudioState.Running && feeder?.Completion.IsFaulted != true,
                         IsFaulted =
-                            native.State == NativeAudioState.Faulted || feederTask?.IsFaulted == true,
+                            native.State == NativeAudioState.Faulted || feeder?.Completion.IsFaulted == true,
                         HasUnderrun = native.UnderrunCount > 0,
                         UnderrunCount = native.UnderrunCount,
                         SharedTargetFrames = (int)native.SharedTargetFrames,
@@ -174,74 +139,21 @@ public sealed class NativeAudioEngine :
     public IReadOnlyList<AudioBackendCapabilities> Backends
         => SupportedBackends;
 
-    public async ValueTask<IReadOnlyList<AudioDeviceInfo>> GetOutputDevicesAsync(
-        CancellationToken cancellationToken = default)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-        return await Task.Run<IReadOnlyList<AudioDeviceInfo>>(
-            () =>
-            {
-                IReadOnlyList<NativeWasapiDevice> wasapiDevices;
-                NativeAudioException? wasapiFailure = null;
-                try
-                {
-                    wasapiDevices = NativeWasapiDevices.Enumerate();
-                }
-                catch (NativeAudioException ex)
-                {
-                    wasapiFailure = ex;
-                    wasapiDevices = [];
-                }
-                IReadOnlyList<NativeAsioDevice> asioDevices;
-                try
-                {
-                    asioDevices = NativeAsioDevices.Enumerate();
-                }
-                catch (NativeAudioException)
-                {
-                    // Optional ASIO discovery must never hide otherwise valid
-                    // Windows endpoints.
-                    asioDevices = [];
-                }
-                if (wasapiFailure != null && asioDevices.Count == 0)
-                    throw wasapiFailure;
-                return wasapiDevices
-                       .SelectMany(device => new[]
-                       {
-                           new AudioDeviceInfo(
-                               device.Id,
-                               device.Name,
-                               AudioBackendKind.WasapiExclusive,
-                               [],
-                               [],
-                               device.IsDefault),
-                           new AudioDeviceInfo(
-                               device.Id,
-                               device.Name,
-                               AudioBackendKind.SharedWasapi,
-                               [],
-                               [],
-                               device.IsDefault),
-                       })
-                       .Concat(asioDevices.Select(device =>
-                           new AudioDeviceInfo(
-                               device.Id,
-                               device.Name,
-                               AudioBackendKind.Asio,
-                               [],
-                               [],
-                               device.IsDefault)))
-                       .ToArray();
-            },
-            cancellationToken).ConfigureAwait(false);
-    }
+    public ValueTask<IReadOnlyList<AudioDeviceInfo>> GetOutputDevicesAsync(
+        CancellationToken cancellationToken = default) =>
+        NativeOutputDevices.GetOutputDevicesAsync(cancellationToken);
 
     public async ValueTask StartAsync(
         AudioEngineStartRequest request,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
-        if (request.PreferredBackend is not (AudioBackendKind.SharedWasapi
+        if (NativeOutputDevices.Mobile) request = request with
+        {
+            PreferredBackend = AudioBackendKind.Mobile, DeviceId = null,
+            PreferredSampleRate = request.PreferredSampleRate == 44100 ? 44100 : 48000
+        };
+        else if (request.PreferredBackend is not (AudioBackendKind.SharedWasapi
             or AudioBackendKind.WasapiExclusive or AudioBackendKind.Asio))
             throw new ArgumentOutOfRangeException(nameof(request.PreferredBackend));
         if (request.PreferredSampleRate != 0 && request.PreferredSampleRate is < 8000 or > 384000)
@@ -253,7 +165,7 @@ public sealed class NativeAudioEngine :
             throw new ArgumentOutOfRangeException(nameof(request.StartMilliseconds));
         if (!IsAvailable)
             throw new PlatformNotSupportedException(
-                "Yokko native audio is available only on a built Windows desktop runtime.");
+                "Native audio library unavailable or incompatible with this device.");
         if (!double.IsFinite(request.PlaybackRate)
             || request.PlaybackRate is < 0.25 or > 4)
         {
@@ -318,52 +230,7 @@ public sealed class NativeAudioEngine :
         try
         {
             throwIfDisposed();
-            int generation = nextPreparedSampleGeneration();
-            Volatile.Write(
-                ref preparedSampleSet,
-                PreparedSampleSet.EmptyFor(generation));
-            Volatile.Write(ref activeSampleSet, null);
-            var samples = new List<PreparedSample>();
-            var slotsByPath = new Dictionary<string, int>(
-                StringComparer.OrdinalIgnoreCase);
-            long preparedBytes = 0;
-
-            foreach (string path in samplePaths
-                         .Where(static path => !string.IsNullOrWhiteSpace(path))
-                         .Select(Path.GetFullPath)
-                         .Where(File.Exists)
-                         .Distinct(StringComparer.OrdinalIgnoreCase))
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-
-                try
-                {
-                    DecodedAudioSample sample = await Task.Run(
-                        () => DecodedAudioSample.Decode(path),
-                        cancellationToken).ConfigureAwait(false);
-                    long sampleBytes =
-                        (long)sample.Samples.Length * sizeof(float);
-                    if (preparedBytes > maximumPreparedSampleBytes - sampleBytes)
-                        break;
-
-                    slotsByPath.Add(path, samples.Count);
-                    samples.Add(new PreparedSample(sample));
-                    preparedBytes += sampleBytes;
-                }
-                catch (Exception exception)
-                    when (exception is not OperationCanceledException)
-                {
-                    // A missing, corrupt, or unsupported optional keysound must
-                    // not prevent the backing track from starting.
-                }
-            }
-
-            Volatile.Write(
-                ref preparedSampleSet,
-                new PreparedSampleSet(
-                    generation,
-                    slotsByPath,
-                    samples.ToArray()));
+            await sampleBank.PrepareAsync(samplePaths, cancellationToken).ConfigureAwait(false);
         }
         finally
         {
@@ -396,239 +263,30 @@ public sealed class NativeAudioEngine :
             : 0;
     }
 
-    public bool TryGetPreparedSampleHandle(
-        string samplePath,
-        out PreparedAudioSampleHandle handle)
-    {
-        handle = default;
-        if (string.IsNullOrWhiteSpace(samplePath))
-            return false;
+    public bool TryGetPreparedSampleHandle(string samplePath, out PreparedAudioSampleHandle handle) =>
+        sampleBank.TryGetPreparedSampleHandle(samplePath, out handle);
 
-        string path;
-        try
-        {
-            path = Path.GetFullPath(samplePath);
-        }
-        catch
-        {
-            return false;
-        }
+    public bool TriggerPreparedSample(PreparedAudioSampleHandle handle, double gain) =>
+        sampleBank.TriggerPreparedSample(handle, gain);
 
-        PreparedSampleSet prepared = Volatile.Read(ref preparedSampleSet);
-        if (!prepared.SlotsByPath.TryGetValue(path, out int slot))
-            return false;
+    public bool TriggerPreparedSample(PreparedAudioSampleHandle handle, double gain, AudioSampleBus bus) =>
+        sampleBank.TriggerPreparedSample(handle, gain, bus);
 
-        handle = new PreparedAudioSampleHandle(
-            preparedSampleOwner,
-            prepared.Generation,
-            slot);
-        return true;
-    }
+    public bool SupportsSampleTriggerTelemetry => NativeSampleTelemetry.Supported;
 
     public bool TriggerPreparedSample(
-        PreparedAudioSampleHandle handle,
-        double gain)
-    {
-        if (!tryGetActiveSample(
-                handle,
-                gain,
-                out NativeAudioCore? current,
-                out uint sampleId)
-            || current is null)
-        {
-            return false;
-        }
+        PreparedAudioSampleHandle handle, double gain, long captureTimestamp,
+        long timestampFrequency, out ulong traceId) =>
+        sampleBank.TriggerPreparedSample(handle, gain, captureTimestamp, timestampFrequency, out traceId);
 
-        try
-        {
-            return current.TriggerSample(sampleId, (float)gain);
-        }
-        catch (Exception exception)
-            when (exception is ObjectDisposedException or NativeAudioException)
-        {
-            return false;
-        }
-    }
+    public bool TryDequeueSampleTriggerTelemetry(out AudioSampleTriggerTelemetry telemetry) =>
+        NativeSampleTelemetry.TryDequeue(core, out telemetry);
 
-    public bool TriggerPreparedSample(
-        PreparedAudioSampleHandle handle,
-        double gain,
-        AudioSampleBus bus)
-    {
-        if (bus == AudioSampleBus.HitSound)
-            return TriggerPreparedSample(handle, gain);
-        if (bus != AudioSampleBus.Music)
-            return false;
+    public AudioSampleTriggerTelemetryStatus SampleTriggerTelemetryStatus =>
+        NativeSampleTelemetry.GetStatus(core);
 
-        if (!tryGetActiveSample(
-                handle,
-                gain,
-                out NativeAudioCore? current,
-                out uint sampleId)
-            || current is null)
-        {
-            return false;
-        }
-
-        try
-        {
-            return current.TriggerMusicSample(sampleId, (float)gain);
-        }
-        catch (Exception exception)
-            when (exception is ObjectDisposedException or NativeAudioException)
-        {
-            return false;
-        }
-    }
-
-    public bool SupportsSampleTriggerTelemetry
-    {
-        get
-        {
-            try
-            {
-                return NativeAudioLibrary.HasSampleTriggerTelemetry;
-            }
-            catch
-            {
-                return false;
-            }
-        }
-    }
-
-    public bool TriggerPreparedSample(
-        PreparedAudioSampleHandle handle,
-        double gain,
-        long captureTimestamp,
-        long timestampFrequency,
-        out ulong traceId)
-    {
-        traceId = 0;
-        if (!tryGetActiveSample(
-                handle,
-                gain,
-                out NativeAudioCore? current,
-                out uint sampleId)
-            || current is null)
-        {
-            return false;
-        }
-
-        try
-        {
-            return current.TriggerSampleTraced(
-                sampleId,
-                (float)gain,
-                captureTimestamp,
-                timestampFrequency,
-                out traceId);
-        }
-        catch (Exception exception)
-            when (exception is ObjectDisposedException or NativeAudioException)
-        {
-            traceId = 0;
-            return false;
-        }
-    }
-
-    public bool TryDequeueSampleTriggerTelemetry(
-        out AudioSampleTriggerTelemetry telemetry)
-    {
-        telemetry = default;
-        NativeAudioCore? current = core;
-        if (current == null)
-            return false;
-
-        try
-        {
-            if (!current.TryDequeueSampleTriggerTelemetry(
-                    out NativeAudioSampleTriggerTelemetry native)
-                || native.SampleRate == 0
-                || native.EnqueueTime100ns < native.CaptureTime100ns
-                || native.CallbackTime100ns < native.EnqueueTime100ns)
-            {
-                return false;
-            }
-
-            double captureToEnqueue =
-                toMilliseconds(
-                    native.EnqueueTime100ns - native.CaptureTime100ns);
-            double enqueueToCallback =
-                toMilliseconds(
-                    native.CallbackTime100ns - native.EnqueueTime100ns);
-            double captureToCallback =
-                toMilliseconds(
-                    native.CallbackTime100ns - native.CaptureTime100ns);
-            double estimatedOutputLatency =
-                native.EstimatedOutputLatencyFrames * 1000.0
-                / native.SampleRate;
-            telemetry = new AudioSampleTriggerTelemetry(
-                native.TraceId,
-                native.SampleId,
-                captureToEnqueue,
-                enqueueToCallback,
-                captureToCallback,
-                captureToCallback + estimatedOutputLatency,
-                native.FirstOutputFramePosition);
-            return true;
-        }
-        catch (Exception exception)
-            when (exception is ObjectDisposedException or NativeAudioException)
-        {
-            return false;
-        }
-    }
-
-    public AudioSampleTriggerTelemetryStatus SampleTriggerTelemetryStatus
-    {
-        get
-        {
-            NativeAudioCore? current = core;
-            if (current == null)
-                return default;
-
-            try
-            {
-                NativeAudioSampleTelemetryStatus native =
-                    current.GetSampleTelemetryStatus();
-                return new AudioSampleTriggerTelemetryStatus(
-                    native.Capacity,
-                    native.PendingCount,
-                    native.DroppedCount);
-            }
-            catch (Exception exception)
-                when (exception is ObjectDisposedException
-                    or NativeAudioException)
-            {
-                return default;
-            }
-        }
-    }
-
-    public uint StartLoopingPreparedSample(
-        PreparedAudioSampleHandle handle,
-        double gain)
-    {
-        if (!tryGetActiveSample(
-                handle,
-                gain,
-                out NativeAudioCore? current,
-                out uint sampleId)
-            || current is null)
-        {
-            return 0;
-        }
-
-        try
-        {
-            return current.StartLoopingSample(sampleId, (float)gain);
-        }
-        catch (Exception exception)
-            when (exception is ObjectDisposedException or NativeAudioException)
-        {
-            return 0;
-        }
-    }
+    public uint StartLoopingPreparedSample(PreparedAudioSampleHandle handle, double gain) =>
+        sampleBank.StartLoopingPreparedSample(handle, gain);
 
     public bool StopLoopingSample(uint loopId)
     {
@@ -644,34 +302,6 @@ public sealed class NativeAudioEngine :
         {
             return false;
         }
-    }
-
-    private bool tryGetActiveSample(
-        PreparedAudioSampleHandle handle,
-        double gain,
-        out NativeAudioCore? current,
-        out uint sampleId)
-    {
-        current = null;
-        sampleId = 0;
-        if (!handle.BelongsTo(preparedSampleOwner)
-            || !double.IsFinite(gain)
-            || gain is < 0 or > 1)
-        {
-            return false;
-        }
-
-        ActiveSampleSet? active = Volatile.Read(ref activeSampleSet);
-        if (active == null
-            || active.Generation != handle.Generation
-            || (uint)handle.Slot >= active.SampleIds.Length)
-        {
-            return false;
-        }
-
-        current = active.Core;
-        sampleId = active.SampleIds[handle.Slot];
-        return sampleId != 0;
     }
 
     public void SetMixVolumes(
@@ -761,11 +391,7 @@ public sealed class NativeAudioEngine :
             }
             finally
             {
-                Volatile.Write(ref activeSampleSet, null);
-                Volatile.Write(
-                    ref preparedSampleSet,
-                    PreparedSampleSet.EmptyFor(
-                        nextPreparedSampleGeneration()));
+                sampleBank.Clear();
             }
         }
         finally
@@ -786,8 +412,7 @@ public sealed class NativeAudioEngine :
                              : 48000);
         if (currentSource != null)
         {
-            playbackBaseMilliseconds =
-                currentSource.CurrentTime.TotalMilliseconds;
+            playbackBaseMilliseconds = currentSource.StartMilliseconds;
         }
         // Prepend silence on the producer side. Even the first note uses the device clock.
         int leadFrames = currentSource == null ? 0 : (int)Math.Round(request.LeadInMilliseconds * 0.001 * sampleRate);
@@ -814,7 +439,7 @@ public sealed class NativeAudioEngine :
 
         core = new NativeAudioCore(
             (uint)sampleRate,
-            outputChannels,
+            OutputChannels,
             ringFrames,
             startupFrames);
         core.SetMixVolumes(
@@ -826,22 +451,7 @@ public sealed class NativeAudioEngine :
         core.SetMusicSamplePlaybackRate((float)request.PlaybackRate);
         metronomeSampleId = core.RegisterMetronomeSample(
             createMetronomeClick(sampleRate));
-        PreparedSampleSet prepared = Volatile.Read(ref preparedSampleSet);
-        var sampleIds = new uint[prepared.Samples.Length];
-        long outputBytes = 0;
-        for (int slot = 0; slot < prepared.Samples.Length; slot++)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            DecodedAudioSample sample = prepared.Samples[slot].Sample;
-            float[] pcm = PrepareHitSampleForOutput(sample, sampleRate);
-            outputBytes += (long)pcm.Length * sizeof(float);
-            if (outputBytes > maximumPreparedSampleBytes)
-                throw new InvalidDataException("Output keysounds exceed 256 MiB.");
-            sampleIds[slot] = core.RegisterSample(pcm);
-        }
-        Volatile.Write(
-            ref activeSampleSet,
-            new ActiveSampleSet(prepared.Generation, core, sampleIds));
+        sampleBank.Activate(core, sampleRate, cancellationToken);
 
         if (currentSource == null)
         {
@@ -849,20 +459,15 @@ public sealed class NativeAudioEngine :
         }
         else
         {
-            var primed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            // Start cancellation has no ownership over playback after StartAsync returns.
-            feederCancellation = new CancellationTokenSource();
-            var token = feederCancellation.Token;
-            var target = core;
-            feederTask = Task.Run(() => feedPcmAsync(currentSource, target, primed, leadFrames, token));
-            await primed.Task.WaitAsync(cancellationToken).ConfigureAwait(false);
+            feeder = new PcmFeeder(currentSource, core, leadFrames, OutputChannels);
+            await feeder.Primed.WaitAsync(cancellationToken).ConfigureAwait(false);
         }
         cancellationToken.ThrowIfCancellationRequested();
         core.Start();
 
         // Never silently change the selected clock or its latency model.
         AudioBackendKind activeBackend = request.PreferredBackend;
-        outputStatus = activeBackend == AudioBackendKind.Asio
+        outputStatus = NativeOutputDevices.Mobile ? core.OpenMobile(preferredBufferFrames) : activeBackend == AudioBackendKind.Asio
             ? core.OpenAsio(request.DeviceId, preferredBufferFrames)
             : core.OpenWasapi(
                 activeBackend == AudioBackendKind.SharedWasapi
@@ -873,7 +478,7 @@ public sealed class NativeAudioEngine :
 
         status = new AudioEngineStatus(
                 activeBackend,
-                resolveDeviceName(
+                NativeOutputDevices.ResolveDeviceName(
                     request.DeviceId,
                     activeBackend),
                 (int)outputStatus.SampleRate,
@@ -882,7 +487,7 @@ public sealed class NativeAudioEngine :
                     ? 0
                     : outputStatus.LatencyFrames * 1000.0
                       / outputStatus.SampleRate,
-                activeBackend != AudioBackendKind.SharedWasapi,
+                !NativeOutputDevices.Mobile && activeBackend != AudioBackendKind.SharedWasapi,
                 true,
                 false,
                 false,
@@ -904,115 +509,23 @@ public sealed class NativeAudioEngine :
             };
     }
 
-    private static string resolveDeviceName(
-        string? deviceId,
-        AudioBackendKind backend)
-    {
-        if (backend != AudioBackendKind.Asio)
-        {
-            return string.IsNullOrWhiteSpace(deviceId)
-                ? "Default Windows output"
-                : deviceId;
-        }
-
-        try
-        {
-            IReadOnlyList<NativeAsioDevice> devices =
-                NativeAsioDevices.Enumerate();
-            if (string.IsNullOrWhiteSpace(deviceId))
-            {
-                return devices.FirstOrDefault()?.Name
-                       ?? "Default ASIO driver";
-            }
-
-            return devices.FirstOrDefault(
-                       device => device.Id == deviceId)?.Name
-                   ?? deviceId;
-        }
-        catch (NativeAudioException)
-        {
-            return string.IsNullOrWhiteSpace(deviceId)
-                ? "Default ASIO driver"
-                : deviceId;
-        }
-    }
-
-    private static async Task feedPcmAsync(
-        DecodedAudioSource source,
-        NativeAudioCore core,
-        TaskCompletionSource primed,
-        int leadFrames,
-        CancellationToken cancellationToken)
-    {
-        var samples = new float[decodeBlockFrames * outputChannels];
-        int sampleCount = 0;
-        int sampleOffset = 0;
-        try
-        {
-            while (true)
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-                if (sampleOffset >= sampleCount)
-                {
-                    if (leadFrames > 0)
-                    {
-                        int frames = Math.Min(leadFrames, decodeBlockFrames);
-                        sampleCount = frames * outputChannels;
-                        leadFrames -= frames;
-                    }
-                    else sampleCount = source.Read(samples);
-                    sampleOffset = 0;
-                    if (sampleCount == 0)
-                    {
-                        core.FinishPcm();
-                        primed.TrySetResult();
-                        return;
-                    }
-                }
-
-                uint accepted = core.Submit(samples.AsSpan(sampleOffset, sampleCount - sampleOffset));
-                sampleOffset += checked((int)accepted * outputChannels);
-                if (!primed.Task.IsCompleted && core.GetStatus().State == NativeAudioState.Primed)
-                    primed.TrySetResult();
-
-                if (accepted == 0)
-                {
-                    // Sleep only a fraction of the buffered duration, capped for prompt cancellation.
-                    uint frames = core.GetStatus().BufferedFrames;
-                    int delay = Math.Clamp((int)(frames * 250L / source.SampleRate), 1, 12);
-                    await Task.Delay(delay, cancellationToken).ConfigureAwait(false);
-                }
-            }
-        }
-        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-        {
-            primed.TrySetCanceled(cancellationToken);
-        }
-        catch (Exception exception)
-        {
-            primed.TrySetException(exception);
-            throw;
-        }
-    }
-
     private async Task stopCurrentAsync()
     {
-        Volatile.Write(ref activeSampleSet, null);
+        sampleBank.Deactivate();
         streamId++;
         try
         {
-            feederCancellation?.Cancel();
+            feeder?.Cancel();
             if (core != null && outputStatus.BufferFrames > 0 &&
                 activeRequest is { PreferredBackend: AudioBackendKind.Asio, PreferredBufferSize: <= 0 })
                 asioBuffers.Observe(activeRequest.DeviceId, outputStatus.BufferFrames, core.GetStatus());
-            if (feederTask != null)
-                await feederTask.ConfigureAwait(false);
+            if (feeder != null)
+                await feeder.Completion.ConfigureAwait(false);
         }
         finally
         {
-            feederTask = null;
-            feederCancellation?.Dispose();
-            feederCancellation = null;
+            feeder?.Dispose();
+            feeder = null;
             // SafeHandle destruction closes either endpoint even after a decoder failure.
             core?.Dispose();
             core = null;
@@ -1032,52 +545,10 @@ public sealed class NativeAudioEngine :
         ObjectDisposedException.ThrowIf(disposed, this);
     }
 
-    private int nextPreparedSampleGeneration()
-    {
-        int generation = unchecked(++preparedSampleGeneration);
-        if (generation == 0)
-            generation = ++preparedSampleGeneration;
-        return generation;
-    }
-
-    private sealed record PreparedSample(DecodedAudioSample Sample);
-
-    private sealed class PreparedSampleSet
-    {
-        internal static PreparedSampleSet Empty { get; } = EmptyFor(0);
-
-        internal PreparedSampleSet(
-            int generation,
-            Dictionary<string, int> slotsByPath,
-            PreparedSample[] samples)
-        {
-            Generation = generation;
-            SlotsByPath = slotsByPath;
-            Samples = samples;
-        }
-
-        internal int Generation { get; }
-
-        internal Dictionary<string, int> SlotsByPath { get; }
-
-        internal PreparedSample[] Samples { get; }
-
-        internal static PreparedSampleSet EmptyFor(int generation) =>
-            new(
-                generation,
-                new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase),
-                []);
-    }
-
-    private sealed record ActiveSampleSet(
-        int Generation,
-        NativeAudioCore Core,
-        uint[] SampleIds);
-
     private static float[] createMetronomeClick(int sampleRate)
     {
         int frameCount = Math.Max(1, sampleRate / 50);
-        var samples = new float[frameCount * outputChannels];
+        var samples = new float[frameCount * OutputChannels];
         for (int frame = 0; frame < frameCount; frame++)
         {
             double progress = frame / (double)frameCount;
@@ -1085,8 +556,8 @@ public sealed class NativeAudioEngine :
                 Math.Sin(2 * Math.PI * 1760 * frame / sampleRate)
                 * Math.Pow(1 - progress, 4)
                 * 0.32);
-            samples[frame * outputChannels] = sample;
-            samples[frame * outputChannels + 1] = sample;
+            samples[frame * OutputChannels] = sample;
+            samples[frame * OutputChannels + 1] = sample;
         }
 
         return samples;
@@ -1097,11 +568,6 @@ public sealed class NativeAudioEngine :
         if (!double.IsFinite(volume) || volume is < 0 or > 1)
             throw new ArgumentOutOfRangeException(name);
     }
-
-    internal static float[] PrepareHitSampleForOutput(
-        DecodedAudioSample sample,
-        int outputSampleRate)
-        => sample.GetSamplesAt(outputSampleRate);
 
     private double scaledPlaybackTime(double outputTimeMilliseconds) =>
         rateTimeline.Map(outputTimeMilliseconds);
@@ -1124,9 +590,6 @@ public sealed class NativeAudioEngine :
             (long)native.PositionObservationTime100ns,
             10_000_000);
     }
-
-    private static double toMilliseconds(ulong ticks100ns) =>
-        ticks100ns / 10_000.0;
 
     private static readonly AudioEngineStatus stoppedStatus = new(
         AudioBackendKind.Fallback,

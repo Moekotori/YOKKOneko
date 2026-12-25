@@ -9,6 +9,11 @@ public static class RasterHeader
     {
         if (d.Length >= 24 && ReadUInt64BigEndian(d) == 0x89504e470d0a1a0a && d[12..16].SequenceEqual("IHDR"u8))
             return (ReadInt32BigEndian(d[16..]), ReadInt32BigEndian(d[20..]));
+        if (d.Length >= 54 && d.StartsWith("BM"u8) && ReadUInt32LittleEndian(d[14..]) >= 40)
+        {
+            int height = ReadInt32LittleEndian(d[22..]);
+            if (height != int.MinValue) return (ReadInt32LittleEndian(d[18..]), Math.Abs(height));
+        }
         if (d.Length >= 30 && d.StartsWith("RIFF"u8) && d[8..15].SequenceEqual("WEBPVP8"u8))
         {
             if (d[15] == 'X') return ((ReadInt32LittleEndian(d[24..]) & 0xffffff) + 1,
@@ -28,6 +33,6 @@ public static class RasterHeader
                 i += 2 + ReadUInt16BigEndian(d[(i + 2)..]);
             }
         }
-        throw new InvalidDataException("图片损坏或格式不支持，请使用 PNG、JPEG 或 WebP。");
+        throw new InvalidDataException("图片损坏或格式不支持，请使用 PNG、JPEG、BMP 或 WebP。");
     }
 }

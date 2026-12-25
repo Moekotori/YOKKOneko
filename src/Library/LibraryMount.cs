@@ -24,7 +24,7 @@ public sealed class LibraryMount : IDisposable
     }
 
     public static Task<LibraryMount> MountAsync(string path, IProgress<ScanProgress>? progress = null,
-        CancellationToken cancellationToken = default, bool autoSync = true)
+        CancellationToken cancellationToken = default, bool autoSync = true, ScanResult? seed = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         var mount = new LibraryMount(Path.GetFullPath(path), autoSync);
@@ -34,7 +34,7 @@ public sealed class LibraryMount : IDisposable
             {
                 // Queue changes before scanning so imports during initial indexing aren't lost.
                 if (autoSync) mount.ConfigureWatcher(null);
-                var initial = ChartScanner.Run(mount.Root, null, progress, cancellationToken);
+                var initial = ChartScanner.Run(mount.Root, seed, progress, cancellationToken);
                 mount.snapshot = initial;
                 if (mount.watcher is { } listener) _ = listener.ListenAsync(mount);
                 return mount;
@@ -85,8 +85,10 @@ public sealed class LibraryMount : IDisposable
 
         try
         {
-            var result = await Task.Run(() => ChartScanner.Run(previous.LazerDatabase ?? Root,
-                previous, progress, next.Token, paths), next.Token).ConfigureAwait(false);
+            // Re-resolve storage.ini after a lazer library move. While the database
+            // is offline, never replace the last snapshot with a walk of blob files.
+            var result = await Task.Run(() => ChartScanner.Run(Root, previous, progress, next.Token,
+                paths, requireLazer: previous.LazerDatabase != null), next.Token).ConfigureAwait(false);
             lock (gate)
             {
                 next.Token.ThrowIfCancellationRequested();

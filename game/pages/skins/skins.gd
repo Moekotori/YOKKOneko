@@ -26,6 +26,9 @@ func _ready() -> void:
 	library.Loaded.connect(_loaded)
 	library.Finished.connect(_finished)
 	library.ConfigurationsFound.connect(_offer)
+	library.LocalImported.connect(_local_imported)
+	%Local.visible = library.CanImportLocal()
+	%Local.pressed.connect(_import_local)
 	configurations.item_activated.connect(_install)
 	%Install.pressed.connect(_install)
 	%Cancel.pressed.connect(_cancel_offer)
@@ -62,6 +65,21 @@ func open() -> void:
 func _browse(dialog: FileDialog, title_key: String) -> void:
 	dialog.title = tr(title_key)
 	dialog.popup_centered_ratio(0.76)
+
+func _import_local() -> void:
+	if _busy:
+		return
+	await _flush()
+	_importing = true
+	_wait("skins.local_reading")
+	library.ImportLocal()
+
+func _local_imported(added: int, duplicates: int, errors: PackedStringArray) -> void:
+	if added + duplicates + errors.size() == 0:
+		_notice = tr("skins.local_empty")
+	else:
+		_notice = tr("skins.local_result") % [added, duplicates, errors.size()]
+	status.tooltip_text = "\n".join(errors)
 
 func import_skin(path: String, configuration := "") -> void:
 	if _busy or $Confirm.visible or $Choices.visible:
@@ -149,7 +167,8 @@ func _wait(message := "skins.loading") -> void:
 	_busy = true
 	_return_to_list = list.has_focus() or _importing
 	status.text = message
-	for control in [%Close, %Four, %Seven, %File, %Folder, %Remove]:
+	status.tooltip_text = ""
+	for control in [%Close, %Four, %Seven, %File, %Folder, %Local, %Options, %Remove]:
 		control.disabled = true
 	cut.editable = false
 	display.set_busy(true)
@@ -170,7 +189,7 @@ func _choose(index: int) -> void:
 	library.SelectSkin(list.get_item_metadata(index).id)
 
 func _confirm() -> void:
-	$Confirm.dialog_text = tr("skins.confirm") % list.get_item_metadata(_selected).name
+	$Confirm.dialog_text = tr("skins.confirm") % list.get_item_text(_selected)
 	$Confirm.popup_centered()
 
 func _remove() -> void:
@@ -190,12 +209,16 @@ func _loaded(items: Array, keys: int, id: String, amount: float, notice: String,
 	_selected = 0
 	list.add_item("YOKKO Neko")
 	list.set_item_metadata(0, {"id":"", "name":"YOKKO Neko", "format":"skins.default", "author":""})
+	var counts := {}
 	for item in items:
 		if not keys in item.keys:
 			continue
-		var index := list.add_item(item.name)
+		var number := int(counts.get(item.name, 0)) + 1
+		counts[item.name] = number
+		var label: String = item.name if number == 1 else "%d · %s" % [number, item.name]
+		var index := list.add_item(label)
 		list.set_item_metadata(index, item)
-		list.set_item_tooltip(index, "%s  ·  %s  ·  %s" % [item.format, item.name, item.author])
+		list.set_item_tooltip(index, "%s  ·  %s  ·  %s" % [item.format, label, item.author])
 		if item.id == id:
 			_selected = index
 	var active: Dictionary = list.get_item_metadata(_selected)
@@ -222,7 +245,7 @@ func _finished(error: String) -> void:
 	if list.item_count:
 		list.select(_selected)
 		list.ensure_current_is_visible()
-	for control in [%Close, %Four, %Seven, %File, %Folder]:
+	for control in [%Close, %Four, %Seven, %File, %Folder, %Local, %Options]:
 		control.disabled = false
 	%Remove.disabled = _selected == 0
 	cut.editable = true
@@ -247,7 +270,6 @@ func _finished(error: String) -> void:
 			preview.SetCut(_saved_cut)
 	else:
 		status.text = _notice if _notice else "skins.drop"
-		status.tooltip_text = ""
 	_view(%View.selected)
 	if retry_open:
 		_load_error = error
@@ -262,6 +284,7 @@ func _update_preview() -> void:
 	preview.set_process(preview.is_visible_in_tree())
 
 func _options(active: bool) -> void:
+	%Local.visible = not active and library.CanImportLocal()
 	for item in [%List, %Credit, %File, %Folder, %Status]:
 		item.visible = not active
 	display.visible = active

@@ -1,4 +1,3 @@
-#if GODOT_WINDOWS
 using System;
 using System.Collections.Generic;
 using System.Threading;
@@ -23,7 +22,9 @@ internal sealed class SongCovers
 
     public Texture2D? Get(int index, bool full, IndexedChart chart)
     {
-        if (chart.Background is { } file)
+        // Data/bt is only a stable thumbnail. Resolve the original event image
+        // when a full wallpaper is requested, even if the thumbnail is cached.
+        if (chart.Background is { } file && (!full || chart.Sha256 != null))
         {
             var asset = new Asset(file, full);
             if (cache.TryGetValue(asset, out var texture))
@@ -78,7 +79,8 @@ internal sealed class SongCovers
             await decoders.WaitAsync(token);
             try
             {
-                if (chart.Background == null) chart = await chart.ReadDetailsAsync(token);
+                if (chart.Background == null || slot.Full && chart.Sha256 == null)
+                    chart = await chart.ReadDetailsAsync(token);
                 if (chart.Background is not { } file || token.IsCancellationRequested) return;
                 var asset = new Asset(file, slot.Full);
                 if (!cache.TryGetValue(asset, out var texture))
@@ -113,12 +115,7 @@ internal sealed class SongCovers
         byte[] bytes = SongArtwork.Read(file, token);
         token.ThrowIfCancellationRequested();
         var image = new Image();
-        var status = bytes[0] switch
-        {
-            0x89 => image.LoadPngFromBuffer(bytes),
-            0xff => image.LoadJpgFromBuffer(bytes),
-            _ => image.LoadWebpFromBuffer(bytes)
-        };
+        var status = Gameplay.RasterImage.Decode(image, bytes);
         if (status != Error.Ok || token.IsCancellationRequested)
         {
             image.Dispose();
@@ -130,4 +127,3 @@ internal sealed class SongCovers
         return image;
     }
 }
-#endif

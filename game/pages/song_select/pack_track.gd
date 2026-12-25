@@ -37,14 +37,16 @@ func _ready() -> void:
 			_points.append(p + Vector2(8, 8))
 			_uvs.append(p / PHOTO)
 
-func show_track(data: Dictionary, art: Texture2D, accent: Color, motion: bool, stagger: int) -> void:
+func show_track(data: Dictionary, art: Texture2D, accent: Color, motion: bool, stagger: int, direction: int) -> void:
 	_data = data
 	song = data.id
 	chart = data.index
 	cover = art
 	_accent = accent
 	_motion = motion
-	tooltip_text = "%s  ·  %s" % [data.title, data.artist]
+	if not motion:
+		_light_up(1.0 if is_hovered() else 0.0)
+	tooltip_text = "%s  ·  %s" % [data.title, data.artist] if data.title.length() > 20 or data.artist.length() > 30 else ""
 	if _reveal:
 		_reveal.kill()
 	position.x = 0.0
@@ -53,6 +55,10 @@ func show_track(data: Dictionary, art: Texture2D, accent: Color, motion: bool, s
 		_reveal = create_tween().set_parallel().set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
 		_reveal.tween_property(self, "position:x", 0, 0.28).from(-35).set_delay(stagger * 0.034)
 		_reveal.tween_property(self, "modulate:a", 1.0, 0.19).from(0.0).set_delay(stagger * 0.034)
+	elif motion and direction != 0:
+		_reveal = create_tween().set_parallel().set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
+		_reveal.tween_property(self, "position:y", position.y, 0.19).from(position.y + direction * 25.0)
+		_reveal.tween_property(self, "modulate:a", 1.0, 0.13).from(0.4)
 
 func _light_up(value: float) -> void:
 	if _roll:

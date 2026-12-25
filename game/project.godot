@@ -3,13 +3,21 @@ config_version=5
 
 [application]
 config/name="YOKKO Neko"
+config/quit_on_go_back=false
 run/main_scene="res://pages/home/home.tscn"
-config/features=PackedStringArray("4.6", "GL Compatibility")
+run/main_scene.neko_player="res://app/windows.tscn"
+config/features=PackedStringArray("4.6", "C#", "GL Compatibility")
 config/icon="res://assets/home/avatar.png"
 boot_splash/bg_color=Color(0.89, 0.97, 1, 1)
 
 [autoload]
 Language="*res://app/language.gd"
+
+[audio]
+driver/driver.neko_player="Dummy"
+
+[editor_plugins]
+enabled=PackedStringArray("res://addons/neko_tracks/plugin.cfg")
 
 [display]
 window/size/viewport_width=1920
@@ -29,5 +37,8 @@ locale/translations=PackedStringArray("res://i18n/en.po", "res://i18n/zh_CN.po")
 [rendering]
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
+renderer/rendering_method.ios="mobile"
+rendering_device/fallback_to_opengl3=true
+textures/vram_compression/import_etc2_astc=true
 textures/canvas_textures/default_texture_filter=2
 environment/defaults/default_clear_color=Color(0.89, 0.97, 1, 1)

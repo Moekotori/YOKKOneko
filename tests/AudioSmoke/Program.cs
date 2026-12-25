@@ -20,6 +20,12 @@ Check(AsioBufferPolicy.NeedsMargin(timings), "Driver overload");
 timings = new NativeAudioStatus { CallbackDeadlineMissCount = 1 };
 Check(AsioBufferPolicy.NeedsMargin(timings), "Callback over budget");
 
+if (args is ["--bms"])
+{
+    BmsMixChecks.Run();
+    return;
+}
+
 var engine = new NativeAudioEngine();
 await using var session = new AudioSession(engine);
 Check(NativeAudioEngine.IsAvailable, "Audio DLL or ABI unavailable.");
@@ -63,6 +69,8 @@ try
             frames += read / 2;
         Check(Math.Abs(frames - 36000) < 8 && source.SampleRate == 48000, $"Resampling: {frames}");
     }
+    using (var tail = DecodedAudioSource.Open(path, playbackRate: 1.5, outputSampleRate: 48000, startMilliseconds: 1850))
+        Check(tail.StartMilliseconds == 1850 && tail.Read(new float[1024]) == 0, "Silent keysound tail after EOF");
 
     await engine.PrepareSamplesAsync([path]);
     Check(engine.TryGetPreparedSampleHandle(path, out var handle), "Prepare sample");

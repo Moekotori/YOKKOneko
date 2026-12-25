@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://pages/song_select/song_select.gd" id="page"]
+[ext_resource type="Script" path="res://pages/song_select/artwork.gd" id="viewer"]
 [ext_resource type="Script" path="res://pages/song_select/wallpaper.gd" id="art"]
 [ext_resource type="Shader" path="res://pages/song_select/wallpaper.gdshader" id="photo"]
 [ext_resource type="Theme" path="res://pages/song_select/theme.tres" id="theme"]
@@ -12,6 +13,9 @@
 [ext_resource type="PackedScene" path="res://pages/song_select/carousel.tscn" id="carousel"]
 [ext_resource type="PackedScene" path="res://pages/song_select/bars.tscn" id="bars"]
 [ext_resource type="PackedScene" path="res://pages/song_select/popovers.tscn" id="popovers"]
+[ext_resource type="PackedScene" path="res://components/studio_sheet.tscn" id="sheet"]
+[ext_resource type="Script" path="res://pages/song_select/source_dialog.gd" id="dialog"]
+[ext_resource type="Script" path="res://pages/song_select/sources.gd" id="roots"]
 
 [sub_resource type="ShaderMaterial" id="shade"]
 resource_local_to_scene = true
@@ -22,6 +26,7 @@ shader_parameter/dim = 0.17
 resource_local_to_scene = true
 shader = ExtResource("photo")
 shader_parameter/anchor = 0.5
+shader_parameter/arrival = 0.0
 
 [sub_resource type="ShaderMaterial" id="last"]
 resource_local_to_scene = true
@@ -38,13 +43,13 @@ offsets = PackedFloat32Array(0, 0.22, 0.7, 1)
 colors = PackedColorArray(1,1,1,0, 1,1,1,0.73, 1,0.81,0.91,0.46, 1,0.95,1,0)
 
 [node name="SongSelect" type="Control"]
+anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 theme = ExtResource("theme")
 script = ExtResource("page")
-clip_contents = true
 
 [node name="Cover" type="TextureRect" parent="." node_paths=PackedStringArray("previous")]
 material = SubResource("cover")
@@ -130,6 +135,10 @@ offset_right = 0
 offset_bottom = -90
 
 [node name="Bars" parent="Surface" instance=ExtResource("bars")]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
 
 [node name="Status" type="Label" parent="Surface"]
 anchor_top = 1
@@ -148,7 +157,23 @@ visible = false
 
 [node name="Popovers" parent="." instance=ExtResource("popovers")]
 
+[node name="Artwork" type="Node" parent="." node_paths=PackedStringArray("cover", "surface", "tint", "glints")]
+script = ExtResource("viewer")
+cover = NodePath("../Cover")
+surface = NodePath("../Surface")
+tint = NodePath("../Tint")
+glints = NodePath("../Glints")
+
+[node name="Library" type="Node" parent="."]
+script = ExtResource("roots")
+
+[node name="LibraryPanel" parent="." instance=ExtResource("sheet")]
+
+[node name="LibraryPoll" type="Timer" parent="."]
+wait_time = 0.8
+
 [node name="Browse" type="FileDialog" parent="."]
+script = ExtResource("dialog")
 mode_overrides_title = false
 access = 2
 use_native_dialog = true

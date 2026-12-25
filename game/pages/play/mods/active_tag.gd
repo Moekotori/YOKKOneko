@@ -15,7 +15,7 @@ func _ready() -> void:
 		event.connect(queue_redraw)
 
 func _draw() -> void:
-	if current or has_focus() or is_hovered():
+	if current or has_focus(true) or is_hovered():
 		draw_style_box(_plate if current else _hover, Rect2(Vector2.ZERO, size))
 	draw_texture_rect(stamp, Rect2(6, 3, 34, 34), false)
 	draw_string(get_theme_font("grade", "Song"), Vector2(39, 27), code, HORIZONTAL_ALIGNMENT_CENTER, 43, 19,

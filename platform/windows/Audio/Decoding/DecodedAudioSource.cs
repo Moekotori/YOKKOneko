@@ -36,10 +36,12 @@ internal sealed class DecodedAudioSource : IDisposable
     // already includes tempo changes, so the endpoint stays at the mix rate.
     internal int SampleRate => outputSampleRate;
     internal TimeSpan TotalTime => stream.TotalTime;
-    internal TimeSpan CurrentTime => stream.CurrentTime;
+    internal double StartMilliseconds { get; private init; }
+    private bool PastEnd { get; init; }
 
     internal int Read(float[] samples)
     {
+        if (PastEnd) return 0;
         lock (processingLock)
             return stereoProvider.Read(samples, 0, samples.Length);
     }
@@ -124,8 +126,12 @@ internal sealed class DecodedAudioSource : IDisposable
 
         try
         {
-            if (startMilliseconds > 0)
-                stream.CurrentTime = TimeSpan.FromMilliseconds(Math.Min(startMilliseconds, stream.TotalTime.TotalMilliseconds));
+            // A chart can continue with only keysounds after its backing track.
+            // Resuming there must preserve the requested clock origin and must
+            // not seek a decoder to an approximate last frame and replay it.
+            bool pastEnd = startMilliseconds > 0 && startMilliseconds >= stream.TotalTime.TotalMilliseconds;
+            if (startMilliseconds > 0 && !pastEnd)
+                stream.CurrentTime = TimeSpan.FromMilliseconds(startMilliseconds);
             if (outputSampleRate == 0)
                 outputSampleRate = stream.WaveFormat.SampleRate;
             ISampleProvider stereo = samples.WaveFormat.Channels switch
@@ -159,7 +165,11 @@ internal sealed class DecodedAudioSource : IDisposable
                 stereo,
                 rateProvider,
                 pitchMode,
-                fixedFrequencyScale);
+                fixedFrequencyScale)
+            {
+                StartMilliseconds = pastEnd ? startMilliseconds : stream.CurrentTime.TotalMilliseconds,
+                PastEnd = pastEnd
+            };
         }
         catch
         {

@@ -1,0 +1,57 @@
+extends SceneTree
+
+var problems := 0
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+func _check(ok: bool, message: String) -> void:
+	if not ok:
+		push_error(message)
+		problems += 1
+
+func _run() -> void:
+	var args := OS.get_cmdline_user_args()
+	if args.is_empty() or not args[0].begins_with("http://127.0.0.1:"):
+		quit(2)
+		return
+	var page := preload("res://pages/play/play.tscn").instantiate()
+	root.add_child(page)
+	var catalog := page.get_node("Catalog")
+	catalog.Scan("@builtin","")
+	await catalog.Scanned
+	catalog.Filter("",0,0,0,-1,-1,0)
+	var result: Array = await catalog.Listed
+	_check(result[0] >= 1, "builtin chart")
+	var chart: Dictionary = catalog.Level(0,0)
+	var lobby := page.get_node("Online")
+	var model := lobby.get_node("Model")
+	lobby.open(catalog,chart,page.get_node("Mods/Model"),page.get_node("Judgement/Model"),false)
+	await process_frame
+	lobby._endpoint.text = args[0]
+	lobby._name.text = "Test_Scene"
+	lobby._password.text = Crypto.new().generate_random_bytes(24).hex_encode()
+	lobby._auth(true)
+	var done: Array = await model.Completed
+	_check(done[2] == "" and model.Account() == "Test_Scene", "register")
+	lobby._board()
+	done = await model.Completed
+	_check(done[2] == "" and done[1].has("rows"), "board")
+	lobby._main()
+	lobby._command("create")
+	done = await model.Completed
+	_check(done[2] == "" and model.InRoom() and lobby._screen == "room", "create")
+	lobby._command("ready")
+	await model.Completed
+	_check(model.RoomState().players[0].ready,"ready")
+	lobby.view.close()
+	await model.Completed
+	_check(not model.InRoom(),"cancel on close")
+	lobby.open(catalog,chart,page.get_node("Mods/Model"),page.get_node("Judgement/Model"),false)
+	lobby._logout()
+	await model.Completed
+	_check(model.Account().is_empty(),"logout")
+	page.queue_free()
+	await process_frame
+	print("Online scene checks: ",problems," errors")
+	quit(int(problems != 0))

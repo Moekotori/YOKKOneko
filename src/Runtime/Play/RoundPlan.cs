@@ -1,0 +1,61 @@
+using YokkoNeko.Core.Play;
+
+namespace YokkoNeko.Runtime.Play;
+
+// All offsets are chart milliseconds, regardless of rate. Positive means later.
+// Presentation never feeds back into judgement or the replay trace.
+public sealed record RoundPlan(int GlobalMs = 0, int SongMs = 0, int StableMs = 0, int VisualMs = 0,
+    int MusicPercent = 100, int HitPercent = 100, PracticeRange? Practice = null)
+{
+    public int? RecordedOffset { get; init; }
+    public int OffsetMs => RecordedOffset is int recorded ? Math.Clamp(recorded, -3000, 3000) :
+        Math.Clamp(GlobalMs, -500, 500) + Math.Clamp(SongMs, -1000, 1000) + Math.Clamp(StableMs, -1500, 1500);
+    public int DisplayDelayMs => Math.Clamp(VisualMs, -500, 500);
+}
+
+public sealed record PracticeRange(int StartMs, int EndMs, bool Loop)
+{
+    public PlayChart Slice(PlayChart chart)
+    {
+        if (StartMs < 0 || StartMs >= EndMs || StartMs > chart.EndMs || EndMs > 86_400_001)
+            throw new InvalidDataException("练习区间超出谱面范围");
+        var notes = new List<Note>();
+        for (int i = 0; i < chart.Keys; i++)
+            foreach (var note in chart.Lane(i))
+            {
+                if (note.StartMs >= EndMs) break;
+                if (note.StartMs < StartMs && note.EndMs <= StartMs) continue;
+                notes.Add(note with { StartMs = Math.Max(StartMs, note.StartMs), EndMs = Math.Min(EndMs, note.EndMs) });
+            }
+        if (notes.Count == 0) throw new InvalidDataException("练习区间没有音符");
+        // Keep absolute coordinates for tempo, SV, storyboard and the device. Never replay skipped effects.
+        var samples = chart.Samples with { Cues = chart.Samples.Cues.Where(c => c.At >= StartMs && c.At < EndMs).ToArray() };
+        return new(chart.Keys, notes, chart.Timing, chart.DrainRate, chart.OverallDifficulty, samples, chart.HasStacks)
+            { Storyboard = chart.Storyboard };
+    }
+}
+
+public sealed class RoundRecording
+{
+    private readonly PlayInput[] buffer;
+    private int count;
+    public bool Overflowed { get; private set; }
+    public ReadOnlySpan<PlayInput> Inputs => buffer.AsSpan(0, count);
+
+    public RoundRecording(PlayChart chart)
+    {
+        long edges = chart.Count * 5L + 8192;
+        for (int lane = 0; lane < chart.Keys; lane++)
+            foreach (var note in chart.Lane(lane))
+                if (note.Kind == NoteKind.Roll) edges += (note.EndMs - note.StartMs) / 80;
+        buffer = new PlayInput[Math.Min(2_000_000, edges)];
+    }
+
+    public void Reset() { count = 0; Overflowed = false; }
+
+    public void Add(PlayInput input)
+    {
+        if (count == buffer.Length) { Overflowed = true; return; }
+        buffer[count++] = input;
+    }
+}

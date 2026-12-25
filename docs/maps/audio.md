@@ -1,4 +1,4 @@
-# Windows 音频
+# 原生音频
 
 [返回项目地图](../../MAP.md) · [平台地图](platforms.md)
 
@@ -6,7 +6,7 @@
 
 运行 [启动游戏.bat](../../启动游戏.bat) 或 `./scripts/preview.ps1 -NativeAudio`，进入 **设置 → 音频输出**。首次默认为系统默认设备、WASAPI 共享、48 kHz、自动低延迟。保留已有手动帧数，需在面板中改选“自动低延迟”才能启用自动策略。可切换 WASAPI 独占或 ASIO，选择设备、采样率和缓冲帧数。状态行显示实际打开的参数与驱动估算延迟。设备可能调整缓冲大小。播放中切换失败会报告错误并尝试恢复原输出，暂停或停止时保存的选择在下次播放才打开。配置保存在 `user://audio.cfg`。
 
-[Windows 场景](../../game/app/windows.tscn) 启动时用 `--audio-driver Dummy` 避免 Godot 自己占用默认输出。普通首页与 UI 实验室保留 Godot 试听，可直接预览，不触发 C++ 编译。没有选择播放前设备保持关闭，打开设置时才枚举。
+[正式场景](../../game/app/windows.tscn)使用 `Dummy` 作为 Godot 音频驱动，实际声音走原生输出。独立首页预览仍使用 Godot。设备按需打开，带菜单采样的皮肤可在点击时短暂开流。菜单、试听和打歌共用 [AudioSession](../../src/Runtime/Audio/AudioSession.cs)，离开页面时释放不再使用的样本。
 
 ## 调整延迟
 
@@ -28,9 +28,16 @@
 ## 模块与时间
 
 - [应用装配](../../game/app/windows.gd) 连接首页、[设置面板](../../game/components/audio_output/output.tscn) 和 [Bridge](../../game/bridge/AudioBridge.cs)。[AudioSession](../../src/Runtime/Audio/AudioSession.cs) 串行接收播放控制。暂停释放端点，恢复、定位和切换按歌曲毫秒重建流。输入映射使用同一流的 [快照](../../src/Runtime/Audio/AudioEngineSnapshot.cs) 与原始单调时间戳。用户判定偏移和画面补偿留给玩法层。
-- [Windows 引擎](../../platform/windows/Audio/NativeAudioEngine.cs) 在后台解码 WAV、MP3、OGG Vorbis，在变速前重采样到目标频率。按键音开局前准备并绑定句柄，复用时直接触发。原始样本和输出样本各限 256 MiB。歌曲结束后仍可混入按键音，调用方负责停止或换歌。
-- [C ABI](../../native/audio/include/yokko_audio.h) → [混音器](../../native/audio/src/audio_engine.cpp) → [WASAPI](../../native/audio/src/wasapi_output.cpp) / [ASIO](../../native/audio/src/asio_output.cpp)。单生产者环形缓冲传递 PCM，回调不进入托管代码。设备时钟驱动进度。ASIO 无有效位置时按驱动回调帧数推进，首个硬件计数归零。快照报告欠载、回调超期、驱动错误及阶段。
+- [托管引擎](../../platform/windows/Audio/NativeAudioEngine.cs)串行管理启停和时钟。[输出设备](../../platform/windows/Audio/NativeOutputDevices.cs)列出后端能力、端点和名称。[PCM 供给](../../platform/windows/Audio/PcmFeeder.cs)在后台读取解码器并写入前导静音与音乐，停流时取消任务并等待退出。WAV、MP3、OGG Vorbis 在变速前重采样到目标频率。
+- [键音样本库](../../platform/windows/Audio/NativeSampleBank.cs)按批次准备句柄，开流时绑定原生样本编号，停流时解除绑定。原始样本和输出样本在桌面端各限 256 MiB，移动端各限 64 MiB。[触发遥测](../../platform/windows/Audio/NativeSampleTelemetry.cs)换算时间戳并读取队列状态。歌曲结束后仍可混入按键音，调用方负责停止或换歌。
+- 在主音轨已结束的谱面尾段恢复时，[解码器](../../platform/windows/Audio/Decoding/DecodedAudioSource.cs)保留请求的谱面时间并停止提供音乐 PCM。端点时钟照常推进，前导和键音仍可用。已用 1 秒 WAV 离线检查 1.5 倍速越界定位，也在 Windows 共享输出下用时长 261.499 秒的 MP3 静音验证了 483.87 秒暂停续打。
+- [C ABI](../../native/audio/include/yokko_audio.h) → [参数校验与入口实现](../../native/audio/src/audio_abi.cpp) → [混音器](../../native/audio/src/audio_engine.cpp) → [WASAPI](../../native/audio/src/wasapi_output.cpp) / [ASIO](../../native/audio/src/asio_output.cpp)。单生产者环形缓冲传递 PCM，回调不进入托管代码。设备时钟驱动进度。ASIO 无有效位置时按驱动回调帧数推进，首个硬件计数归零。快照报告欠载、回调超期、驱动错误及阶段。
 
 ## 已验证和限制
 
-Windows x64 的 Release 原生库已通过原生、托管和 Godot 无界面短测。共享输出、USB DAC 独占及 ASIO 在 48 kHz 下均有设备回调，已验证设置切换及暂停恢复。只验证了静音开流和软件时钟。尚未验证听感、端到端硬件延迟、长时间稳定性、所有驱动、移动端或导出包。当前解码器需要磁盘路径，导出时需单独部署原始曲目或先从 PCK 释放至可读路径。
+Windows x64 的 Release 原生库已通过原生、托管和 Godot 无界面短测。共享输出、USB DAC 独占及 ASIO 在 48 kHz 下均有设备回调，已验证设置切换及暂停恢复。只验证了静音开流和软件时钟。独立导出包通过静音单音符短局和内置文件摘要对照。听感、端到端硬件延迟、长时间稳定性和所有驱动兼容性未测。
+
+## 出包和移动输出
+
+- [导出插件](../../game/addons/neko_tracks/plugin.gd)额外打包内置谱面和音频原始字节。[加载器](../../game/app/bundled_music.gd)按清单摘要分目录，校验文件后使用可读磁盘路径。编辑器沿用原资源路径。
+- [Android 适配器](../../native/audio/src/aaudio_output.cpp)使用 [AAudio](https://developer.android.com/ndk/guides/audio/aaudio/aaudio)，[iOS 适配器](../../native/audio/src/remoteio_output.mm)使用 [RemoteIO](https://developer.apple.com/documentation/audiotoolbox/kaudiounitsubtype_remoteio)。复用原生混音、队列与播放时钟。Android 模拟器已观察到启动、暂停关闭和恢复重开流。iOS 尚未编译原生部分。构建、设备和未验证范围见[平台地图](platforms.md)。

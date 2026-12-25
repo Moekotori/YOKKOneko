@@ -5,8 +5,10 @@ signal progress_changed(fraction: float)
 const DEFAULT_GAIN := 0.55
 const TRACKS := [
 	{"title": "Blue Signal", "bpm": 128, "stream": preload("res://assets/audio/blue_signal.ogg"),
+	"spectrum": preload("res://pages/home/spectrum/blue_signal.tres"),
 	"cover": preload("res://assets/home/blue-signal.png")},
 	{"title": "Waterfall", "bpm": 108, "stream": preload("res://assets/audio/waterfall.ogg"),
+	"spectrum": preload("res://pages/home/spectrum/waterfall.tres"),
 	"cover": preload("res://assets/home/waterfall-cute.png")}
 ]
 const PLAY := preload("res://assets/icons/play.svg")
@@ -48,8 +50,9 @@ func change(direction: int) -> void:
 func select(i: int, start := true) -> void:
 	index = i
 	audio.stream = TRACKS[index].stream
-	$Pick.tooltip_text = "%s  ·  %d BPM" % [TRACKS[index].title, TRACKS[index].bpm]
-	$Art/Cover.texture = TRACKS[index].cover
+	$Pick/Title.text = TRACKS[index].title
+	$Pick/Tempo.text = "%d BPM" % TRACKS[index].bpm
+	$Pick/Art/Cover.texture = TRACKS[index].cover
 	$Seek.peaks = ENVELOPES.SAMPLES[index]
 	$Seek.progress = 0
 	$Seek.tooltip_text = $Seek.time_text(0, audio.stream.get_length())
@@ -92,7 +95,10 @@ func preview_progress() -> float:
 	return $Seek.progress
 
 func visual_beat() -> float:
-	return audio.get_playback_position() * TRACKS[index].bpm / 60.0
+	return visual_seconds() * TRACKS[index].bpm / 60.0
+
+func visual_seconds() -> float:
+	return audio.get_playback_position()
 
 func set_level(value: float, silent: bool) -> void:
 	gain = value

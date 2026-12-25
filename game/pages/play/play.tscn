@@ -1,10 +1,18 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://pages/play/play.gd" id="page"]
+[ext_resource type="Script" path="res://pages/play/studio.gd" id="studio"]
+[ext_resource type="PackedScene" path="res://components/studio_sheet.tscn" id="studio_sheet"]
+[ext_resource type="PackedScene" path="res://pages/profile/profile.tscn" id="profile"]
+[ext_resource type="PackedScene" path="res://pages/online/online.tscn" id="online"]
+[ext_resource type="PackedScene" path="res://pages/downloads/downloads.tscn" id="downloads"]
+[ext_resource type="Script" path="res://app/ChartDownloader.cs" id="downloader"]
 [ext_resource type="Script" path="res://pages/play/skin_overlay.gd" id="skin_overlay"]
 [ext_resource type="Script" path="res://bridge/SongCatalog.cs" id="catalog"]
-[ext_resource type="Script" path="res://bridge/PlayBridge.cs" id="bridge"]
+[ext_resource type="Script" path="res://app/WindowsRound.cs" id="bridge"]
+[ext_resource type="Script" path="res://gameplay/StoryboardMovie.cs" id="movie"]
 [ext_resource type="Script" path="res://gameplay/PlayField.cs" id="field"]
+[ext_resource type="Script" path="res://gameplay/StoryboardCanvas.cs" id="storyboard"]
 [ext_resource type="FontFile" path="res://assets/fonts/han.ttf" id="han"]
 [ext_resource type="FontFile" path="res://assets/fonts/outfit.ttf" id="number"]
 [ext_resource type="Texture2D" path="res://assets/home/seaside.png" id="bg"]
@@ -12,8 +20,19 @@
 [ext_resource type="Script" path="res://bridge/SongPreview.cs" id="preview"]
 [ext_resource type="PackedScene" path="res://pages/play/scroll_speed.tscn" id="speed"]
 [ext_resource type="Script" path="res://app/play_speed.gd" id="prefs"]
+[ext_resource type="Script" path="res://app/play_visuals.gd" id="visuals"]
 
 [ext_resource type="PackedScene" path="res://pages/play/mods/mods.tscn" id="mods"]
+[ext_resource type="PackedScene" path="res://pages/play/judgement/judgement.tscn" id="judgement"]
+
+[sub_resource type="Shader" id="bgrx"]
+code = "shader_type canvas_item;
+void fragment() {
+	COLOR = vec4(texture(TEXTURE, UV).bgr, 1.0);
+}"
+
+[sub_resource type="ShaderMaterial" id="video_material"]
+shader = SubResource("bgrx")
 
 [sub_resource type="StyleBoxFlat" id="soft"]
 bg_color = Color(0.145, 0.259, 0.4, 0.937)
@@ -109,12 +128,17 @@ script = ExtResource("catalog")
 [node name="Preview" type="Node" parent="."]
 script = ExtResource("preview")
 
-[node name="Round" type="Node" parent="." node_paths=PackedStringArray("ModSelector")]
+[node name="Round" type="Node" parent="." node_paths=PackedStringArray("ModSelector", "RuleSelector", "Storyboard")]
 script = ExtResource("bridge")
+Storyboard = NodePath("../Storyboard")
 ModSelector = NodePath("../Mods/Model")
+RuleSelector = NodePath("../Judgement/Model")
 
 [node name="Scroll" type="Node" parent="."]
 script = ExtResource("prefs")
+
+[node name="Visuals" type="Node" parent="."]
+script = ExtResource("visuals")
 
 [node name="Art" type="TextureRect" parent="."]
 anchors_preset = 15
@@ -126,6 +150,27 @@ texture = ExtResource("bg")
 expand_mode = 1
 stretch_mode = 6
 
+[node name="Movie" type="TextureRect" parent="."]
+visible = false
+mouse_filter = 2
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+expand_mode = 1
+stretch_mode = 6
+material = SubResource("video_material")
+script = ExtResource("movie")
+
+[node name="Storyboard" type="Control" parent="." node_paths=PackedStringArray("Front", "Movie")]
+visible = false
+mouse_filter = 2
+clip_contents = true
+script = ExtResource("storyboard")
+Front = NodePath("../Field/StoryOverlay")
+Movie = NodePath("../Movie")
+
 [node name="Shade" type="ColorRect" parent="."]
 anchors_preset = 15
 anchor_right = 1.0
@@ -135,6 +180,12 @@ grow_vertical = 2
 color = Color(0.027, 0.086, 0.22, 0.796)
 
 [node name="Select" parent="." instance=ExtResource("picker")]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
 
 [node name="Field" type="Control" parent="." node_paths=PackedStringArray("Score", "Accuracy", "Combo", "Rating", "Countdown")]
 anchors_preset = 15
@@ -149,6 +200,11 @@ Accuracy = NodePath("Accuracy")
 Combo = NodePath("Combo")
 Rating = NodePath("Rating")
 Countdown = NodePath("Countdown")
+
+[node name="StoryOverlay" type="Control" parent="Field"]
+visible = false
+mouse_filter = 2
+clip_contents = true
 
 [node name="Heading" type="Label" parent="Field"]
 auto_translate_mode = 2
@@ -442,7 +498,7 @@ anchor_bottom = 0
 offset_left = 45
 offset_top = 335
 offset_right = 925
-offset_bottom = 515
+offset_bottom = 498
 text = ""
 vertical_alignment = 1
 horizontal_alignment = 1
@@ -453,6 +509,8 @@ theme_override_colors/font_color = Color(0.745, 0.839, 0.961, 1)
 autowrap_mode = 3
 
 [node name="ModSummary" type="Label" parent="Overlay/Card"]
+clip_text = true
+text_overrun_behavior = 3
 offset_left = 40
 offset_top = 492
 offset_right = 930
@@ -513,5 +571,53 @@ theme_override_styles/hover = SubResource("hover")
 theme_override_styles/pressed = SubResource("active")
 theme_override_styles/disabled = SubResource("soft")
 
+[node name="Analysis" type="Button" parent="Overlay/Card"]
+visible = false
+offset_left = 353
+offset_top = 556
+offset_right = 618
+offset_bottom = 644
+text = "studio.report"
+theme_override_font_sizes/font_size = 24
+focus_mode = 0
+
+[node name="Community" type="Button" parent="Overlay/Card"]
+visible = false
+offset_left = 758
+offset_top = 29
+offset_right = 939
+offset_bottom = 88
+text = "net.button"
+theme_override_font_sizes/font_size = 22
+focus_mode = 0
+
+[node name="Jump" type="Button" parent="Overlay/Card"]
+visible = false
+offset_left = 283
+offset_top = 465
+offset_right = 687
+offset_bottom = 531
+text = "studio.practice"
+theme_override_font_sizes/font_size = 22
+focus_mode = 0
+
+[node name="Studio" type="Node" parent="."]
+script = ExtResource("studio")
+
+[node name="Sheet" parent="." instance=ExtResource("studio_sheet")]
+
+[node name="Profile" parent="." instance=ExtResource("profile")]
+
+[node name="Online" parent="." instance=ExtResource("online")]
+
+[node name="Downloader" type="Node" parent="."]
+script = ExtResource("downloader")
+
+[node name="Downloads" parent="." instance=ExtResource("downloads")]
+visible = false
+
 [node name="Mods" parent="." instance=ExtResource("mods")]
+visible = false
+
+[node name="Judgement" parent="." instance=ExtResource("judgement")]
 visible = false

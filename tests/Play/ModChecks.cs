@@ -11,8 +11,46 @@ static class ModChecks
         if (!pass) throw new Exception("Mods: " + what);
     }
 
+    // Replay the selected chart through the same transport and input path as a real round.
+    // Clock uses the start snapshot plus an elapsed timestamp, with no device or real-time waits.
+    public static async Task PlayAll(PlayChart chart)
+    {
+        var clock = new Clock();
+        await using var audio = new AudioSession(clock);
+        foreach (var item in OsuManiaModParityCatalog.NativeMania)
+        {
+            var selection = new ModSelection();
+            selection.Toggle(item.Key);
+            if (item.Id == ManiaModId.Random) selection.Change(item.Key, "seed", -34);
+            var mods = selection.Active;
+            var play = new PlaySession(chart, audio, new("test", 0, "", 48000, 0), mods);
+            await play.StartAsync(false, default);
+            string label = $"{chart.Keys}K {item.Acronym}";
+            Check(play.Chart.Keys == chart.Keys && play.Mods.Contains(item.Id) &&
+                clock.Request!.PlaybackRate == mods.PlaybackRate && clock.Request.DynamicPlaybackRate == mods.HasDynamicRate &&
+                clock.Request.PitchMode == (mods.ChangesAudioPitch ? AudioPitchMode.ScaleWithRate : AudioPitchMode.Preserve) &&
+                clock.Request.FixedFrequencyScale == mods.FixedAudioFrequencyScale, label + " start");
+            long Stamp(double ms) => (long)Math.Round((ms - clock.PlaybackTimeMilliseconds) * 1000 / clock.PlaybackRate);
+            if (!mods.IsAutomation)
+                foreach (var input in ManiaBeatmapModTransformer.AutoInputs(play.Chart, mods))
+                    play.Tick(Stamp(input.TimeMs), 1_000_000, input.Lane, input.Down);
+            play.Tick(Stamp(play.Chart.EndMs + 3100), 1_000_000);
+            Check(play.Finished && !play.Judge.Failed && play.Judge.Result.Perfect == play.Judge.Total &&
+                play.Judge.Score == Math.Round(1_000_000 * mods.ScoreMultiplier), label + " finish " + play.Judge.Result);
+            if (mods.HasTimeRamp) Check(play.Rate == mods.TimeRampFinalRate, label + " final rate");
+            await play.StopAsync();
+            Check(clock.MusicVolume == .6 && clock.HitSoundVolume == 1 && clock.MetronomeVolume == 0, label + " reset");
+            await play.StartAsync(false, default);
+            Check(!play.Finished && play.Judge.Result.Count == 0 && play.Rate == mods.PlaybackRate &&
+                play.PausesLeft == (item.Id == NoPause ? mods.NoPauseAllowedPauses : int.MaxValue) &&
+                play.Mods.Fingerprint == mods.Fingerprint, label + " retry");
+            await play.StopAsync();
+        }
+    }
+
     public static async Task Run()
     {
+        CheckVisibility();
         var selection = new ModSelection();
         var available = OsuManiaModParityCatalog.NativeMania;
         Check(available.Count == 32, "native Mania only");
@@ -38,6 +76,11 @@ static class ModChecks
         Check(selection.Active.PlaybackRateMod == null && selection.PlaybackRate.Value == 1, "neutral slider");
         selection.SetPlaybackRate(selection.PlaybackRate.Max);
         Check(selection.Active.PlaybackRateMod == DoubleTime && selection.PlaybackRate.Value == 2, "fast slider");
+        selection.SetPlaybackRate(1.005);
+        Check(selection.PlaybackRate.Value == 1.01, "typed fixed rate at half step");
+        selection.Toggle("flashlight");
+        selection.Change("flashlight", "size", 1.025);
+        Check(selection.Active.FlashlightSizeMultiplier == 1.05, "typed FL size at half step");
         selection.Clear();
         selection.Toggle("random");
         selection.Change("random", "seed", -34);
@@ -67,6 +110,13 @@ static class ModChecks
         Check(!mirror.Lane(5)[0].IsHold && chart.Lane(1)[0].IsHold, "mirror + taps");
         var invert = ManiaBeatmapModTransformer.Apply(chart, new([Invert]));
         Check(invert.Count == 2 && invert.Lane(1)[0].EndMs == 400, "invert gap at BPM change");
+        foreach (int keys in new[] { 4, 7 })
+        {
+            var sparse = new PlayChart(keys, [new(0, 0, 300), new(1, 200, 200)]);
+            var kept = ManiaBeatmapModTransformer.Apply(sparse, new([Invert, Mirror]));
+            Check(kept.Count == 2 && kept.Lane(keys - 1)[0].EndMs == 300 &&
+                kept.Lane(keys - 2)[0].StartMs == 200, "sparse invert preserves notes and mirror");
+        }
         var shuffled = ManiaBeatmapModTransformer.Apply(chart, restored.Active);
         var again = ManiaBeatmapModTransformer.Apply(chart, restored.Active);
         for (int i = 0; i < 7; i++) Check(shuffled.Lane(i).SequenceEqual(again.Lane(i)), "seed");
@@ -77,20 +127,51 @@ static class ModChecks
         var strict = new Judgement(tap, new([Perfect], perfectRequirePerfectHits: true));
         strict.Apply(new(41, 0, true));
         Check(strict.Health.Failed == Failure.Perfect, "strict perfect");
+        var custom = new ModSelection();
+        custom.Toggle("difficulty-adjust");
+        custom.Change("difficulty-adjust", "od", 8.77);
+        custom.Change("difficulty-adjust", "hp", 6.43);
+        var adjusted = new Judgement(tap, custom.Active);
+        adjusted.Apply(new(30, 0, true));
+        Check(adjusted.Result.Great == 1 && custom.Active.DifficultyAdjustOverallDifficulty == 8.8 &&
+            custom.Active.DifficultyAdjustDrainRate == 6.4, "DA uses the displayed OD and HP steps");
         var sudden = new Judgement(chart, new([SuddenDeath]));
         sudden.Advance(2000);
         Check(sudden.Failed && sudden.Result.Count == 1, "stop at first failing deadline");
         var ac = new Judgement(chart, new([AccuracyChallenge]));
         ac.Advance(200);
         Check(ac.Health.Failed == Failure.Accuracy, "unreachable target");
+        var mines = new PlayChart(4, [new(0, 0, 0), new(1, 100, 100) { Kind = NoteKind.Mine },
+            new(2, 200, 200) { Kind = NoteKind.Mine }]);
+        ac = new(mines, new([AccuracyChallenge]));
+        ac.Apply(new(45, 0, true));
+        Check(ac.Health.Failed == Failure.Accuracy, "avoiding mines cannot raise a Great to 90%");
+        ac = new(mines, new([AccuracyChallenge]));
+        ac.Apply(new(0, 0, true));
+        ac.Apply(new(100, 1, true));
+        Check(ac.Health.Failed == Failure.Accuracy && ac.Result.Accuracy == .5, "hit mines lower AC");
+        var boundary = new PlayChart(4, Enumerable.Range(0, 10).Select(i => new Note(0, i * 250, i * 250)));
+        foreach (var mode in Enum.GetValues<ManiaAccuracyMode>())
+        {
+            ac = new(boundary, new([AccuracyChallenge], accuracyChallengeMinimum: .97, accuracyChallengeMode: mode));
+            for (int i = 0; i < 10; i++)
+            {
+                ac.Apply(new(i * 250 + (i == 9 ? 45 : 0), 0, true));
+                ac.Apply(new(i * 250 + 60, 0, false));
+            }
+            Check(!ac.Failed && ac.Result.Accuracy == .97, "exactly meeting AC " + mode);
+        }
         var nr = new Judgement(chart, new([NoRelease]));
         nr.Apply(new(0, 1, true));
         nr.Apply(new(400, 1, false));
         Check(nr.Result.Perfect == 1 && nr.Score == 225000, "no release and score");
         var many = new PlayChart(4, Enumerable.Range(0, 80).Select(i => new Note(0, i * 250, i * 250)));
-        var hard = new Judgement(many, new([IidxHardGauge]));
-        hard.Advance(30000);
-        Check(hard.Health.Failed == Failure.Health && hard.Result.Count < 20, "hard gauge");
+        foreach (var gauge in new[] { IidxHardGauge, Lr2HardGauge, BeatorajaHardGauge })
+        {
+            var hard = new Judgement(many, new([gauge]));
+            hard.Advance(30000);
+            Check(hard.Health.Failed == Failure.Health && hard.Result.Count < 20, "hard gauge " + gauge);
+        }
         var nf = new Judgement(many, new([HardRock, NoFail]));
         nf.Advance(30000);
         Check(!nf.Failed && nf.Health.Value == 0 && nf.Result.Count == many.Count, "no fail");
@@ -129,6 +210,75 @@ static class ModChecks
         Check(clock.PlaybackRate == 1.33 && clock.Clicks == 1, "ramp and click");
         await ramp.StopAsync();
         Check(clock.MusicVolume == .6 && clock.MetronomeVolume == 0, "restore menu gain");
+        foreach (int keys in new[] { 4, 7 })
+            CheckCombinations(SpecialNotes(keys));
+        var special = SpecialNotes(7);
+        foreach (var style in Enum.GetValues<JudgeStyle>())
+        foreach (var mod in new[] { Autoplay, Cinema })
+        {
+            var demo = new PlaySession(special, audio, track, new([mod, DoubleTime]), JudgementProfile.Preset(style));
+            await demo.StartAsync(false, default);
+            demo.Tick(4000, 1000);
+            Check(demo.Finished && demo.Judge.Result is { AvoidedMines: 3, HoldDrops: 0 } &&
+                demo.Judge.Result.Perfect == demo.Judge.Total - 3 && Enumerable.Range(0, 7).All(i => !demo.IsDown(i)),
+                $"{mod} {style} special notes {demo.Judge.Result}");
+            await demo.StopAsync();
+        }
         Console.WriteLine("Mod checks passed");
+    }
+
+    private static PlayChart SpecialNotes(int keys) => new(keys, [
+        new(0, 0, 0), new(0, 150, 150) { Kind = NoteKind.Lift },
+        new(1, 0, 300), new(1, 390, 390) { Kind = NoteKind.Lift },
+        new(2, 0, 600) { Kind = NoteKind.Roll }, new(2, 600, 600) { Kind = NoteKind.Lift },
+        new(3, 500, 500) { Kind = NoteKind.Mine }, new(3, 510, 510) { Kind = NoteKind.Mine }, new(3, 525, 525),
+        new(keys - 1, 0, 400), new(keys - 1, 400, 400) { Kind = NoteKind.Mine }
+    ]);
+
+    private static void CheckCombinations(PlayChart chart)
+    {
+        void Replay(ManiaModSet mods, JudgementProfile profile)
+        {
+            var converted = ManiaBeatmapModTransformer.Apply(chart, mods);
+            var judge = new Judgement(converted, mods, profile);
+            foreach (var input in ManiaBeatmapModTransformer.AutoInputs(converted, mods, profile))
+                judge.Apply(input);
+            judge.Advance(converted.EndMs + 1000);
+            Check(!judge.Failed && judge.Result is { AvoidedMines: 3, HoldDrops: 0, Accuracy: 1 } &&
+                judge.Result.Perfect == judge.Total - 3 && !Enumerable.Range(0, chart.Keys).Any(judge.IsDown),
+                $"{chart.Keys}K {profile.Style} {mods.Fingerprint} special notes {judge.Result}");
+        }
+
+        var available = OsuManiaModParityCatalog.NativeMania;
+        int pairs = 0;
+        for (int i = 0; i < available.Count; i++)
+        {
+            var single = new ManiaModSet([available[i].Id]);
+            foreach (var style in Enum.GetValues<JudgeStyle>()) Replay(single, JudgementProfile.Preset(style));
+            for (int j = i + 1; j < available.Count; j++)
+            {
+                var pair = single.With(available[j].Id, true);
+                if (!pair.Contains(available[i].Id)) continue;
+                Replay(pair, JudgementProfile.Default);
+                pairs++;
+            }
+        }
+        Check(pairs == 443, "compatible native Mod pair count");
+        Console.WriteLine($"{chart.Keys}K: all Mods across {Enum.GetValues<JudgeStyle>().Length} presets and {pairs} compatible pairs passed");
+    }
+
+    private static void CheckVisibility()
+    {
+        var fade = ManiaVisibilityPolicyResolver.Resolve(new([FadeIn]), 0);
+        var hidden = ManiaVisibilityPolicyResolver.Resolve(new([Hidden]), 200);
+        Check(fade.Mode == ManiaVisibilityMode.FadeIn && hidden.Mode == ManiaVisibilityMode.Hidden &&
+            fade.CoverDirection != hidden.CoverDirection && hidden.Coverage > fade.Coverage, "FI and HD");
+        var cover = ManiaVisibilityPolicyResolver.Resolve(new([Cover], coverCoverage: .7,
+            coverDirection: ManiaCoverDirection.AgainstScroll), 0);
+        Check(cover is { Mode: ManiaVisibilityMode.Cover, Coverage: .7, CoverDirection: ManiaCoverDirection.AgainstScroll },
+            "CO direction and coverage");
+        var light = new ManiaModSet([Flashlight], flashlightSizeMultiplier: 2, flashlightComboBasedSize: true);
+        Check(ManiaVisibilityPolicyResolver.Resolve(light, 0).FlashlightSize == 100 &&
+            ManiaVisibilityPolicyResolver.Resolve(light, 200).FlashlightSize == 62.5, "FL size and shrink");
     }
 }

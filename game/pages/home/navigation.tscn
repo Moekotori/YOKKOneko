@@ -4,19 +4,19 @@
 [ext_resource type="Script" path="res://pages/home/rhythm_logo.gd" id="2"]
 [ext_resource type="Texture2D" path="res://assets/home/wordmark.svg" id="3"]
 [ext_resource type="Texture2D" path="res://assets/home/cursor.svg" id="4"]
-[ext_resource type="FontFile" path="res://assets/fonts/audiowide.ttf" id="5"]
+[ext_resource type="FontFile" path="res://assets/fonts/outfit.ttf" id="5"]
+
+[sub_resource type="FontVariation" id="hint"]
+base_font = ExtResource("5")
+variation_opentype = {2003265652: 610.0}
+spacing_glyph = 1
 
 [sub_resource type="StyleBoxFlat" id="key"]
-bg_color = Color(0.97,0.99,1,0.82)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 3
-border_color = Color(0.08,0.22,0.46,0.48)
-corner_radius_top_left = 5
-corner_radius_top_right = 5
-corner_radius_bottom_right = 5
-corner_radius_bottom_left = 5
+bg_color = Color(1,1,1,0.95)
+corner_radius_top_left = 11
+corner_radius_top_right = 11
+corner_radius_bottom_right = 11
+corner_radius_bottom_left = 11
 
 [node name="Menu" type="Control"]
 offset_left = 0
@@ -54,7 +54,6 @@ mouse_filter = 2
 expand_mode = 1
 texture = ExtResource("4")
 
-
 [node name="Stroke" type="ColorRect" parent="Cursor"]
 offset_left = 86
 offset_top = 103
@@ -80,15 +79,13 @@ flat = true
 mouse_default_cursor_shape = 2
 
 [node name="Caption" type="HBoxContainer" parent="Play"]
-offset_left = 89
+offset_left = 83
 offset_top = 0
-offset_right = 499
+offset_right = 493
 offset_bottom = 106
 mouse_filter = 2
 theme_override_constants/separation = 24
 modulate = Color(0.06,0.18,0.43,1)
-scale = Vector2(1,1)
-pivot_offset = Vector2(0,53)
 
 [node name="English" type="Label" parent="Play/Caption"]
 offset_left = 0
@@ -123,7 +120,6 @@ offset_right = 562
 offset_bottom = 72
 mouse_filter = 2
 theme_override_styles/panel = SubResource("key")
-modulate = Color(0.1,0.18,0.42,1)
 
 [node name="Key" type="Label" parent="Play/Hotkey"]
 offset_left = 0
@@ -134,7 +130,8 @@ mouse_filter = 2
 text = "ENTER"
 vertical_alignment = 1
 horizontal_alignment = 1
-theme_override_font_sizes/font_size = 19
+theme_override_font_sizes/font_size = 17
+theme_override_fonts/font = SubResource("hint")
 theme_override_colors/font_color = Color(1,1,1,1)
 
 
@@ -147,15 +144,13 @@ flat = true
 mouse_default_cursor_shape = 2
 
 [node name="Caption" type="HBoxContainer" parent="Editor"]
-offset_left = 64
+offset_left = 83
 offset_top = 0
-offset_right = 474
+offset_right = 493
 offset_bottom = 106
 mouse_filter = 2
 theme_override_constants/separation = 24
 modulate = Color(0.06,0.18,0.43,1)
-scale = Vector2(0.79,0.79)
-pivot_offset = Vector2(0,53)
 
 [node name="English" type="Label" parent="Editor/Caption"]
 offset_left = 0
@@ -190,7 +185,6 @@ offset_right = 562
 offset_bottom = 72
 mouse_filter = 2
 theme_override_styles/panel = SubResource("key")
-modulate = Color(0.1,0.18,0.42,1)
 
 [node name="Key" type="Label" parent="Editor/Hotkey"]
 offset_left = 0
@@ -201,7 +195,8 @@ mouse_filter = 2
 text = "E"
 vertical_alignment = 1
 horizontal_alignment = 1
-theme_override_font_sizes/font_size = 19
+theme_override_font_sizes/font_size = 17
+theme_override_fonts/font = SubResource("hint")
 theme_override_colors/font_color = Color(1,1,1,1)
 
 
@@ -214,15 +209,13 @@ flat = true
 mouse_default_cursor_shape = 2
 
 [node name="Caption" type="HBoxContainer" parent="Online"]
-offset_left = 64
+offset_left = 83
 offset_top = 0
-offset_right = 474
+offset_right = 493
 offset_bottom = 106
 mouse_filter = 2
 theme_override_constants/separation = 24
 modulate = Color(0.06,0.18,0.43,1)
-scale = Vector2(0.79,0.79)
-pivot_offset = Vector2(0,53)
 
 [node name="English" type="Label" parent="Online/Caption"]
 offset_left = 0
@@ -257,7 +250,6 @@ offset_right = 562
 offset_bottom = 72
 mouse_filter = 2
 theme_override_styles/panel = SubResource("key")
-modulate = Color(0.1,0.18,0.42,1)
 
 [node name="Key" type="Label" parent="Online/Hotkey"]
 offset_left = 0
@@ -268,5 +260,6 @@ mouse_filter = 2
 text = "L"
 vertical_alignment = 1
 horizontal_alignment = 1
-theme_override_font_sizes/font_size = 19
+theme_override_font_sizes/font_size = 17
+theme_override_fonts/font = SubResource("hint")
 theme_override_colors/font_color = Color(1,1,1,1)

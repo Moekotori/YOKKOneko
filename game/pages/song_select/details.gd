@@ -1,16 +1,28 @@
 extends Control
 
 signal like_requested
+signal watch(id: String)
 const UI := preload("res://pages/song_select/palette.gd")
 var _level: Dictionary
 var _rate := 1.0
 var _reveal: Tween
 var _id := -1
 var _heart: Tween
+var _burst := 1.0:
+	set(value):
+		_burst = value
+		$Info.queue_redraw()
 
 func _ready() -> void:
+	$Scores.watch.connect(watch.emit)
 	$Info.draw.connect(_metadata)
 	$Info/Love.pressed.connect(like_requested.emit)
+
+func scroll_scores(at: Vector2, step: int) -> bool:
+	if not visible or not $Scores.get_global_rect().has_point(at):
+		return false
+	$Scores.scroll(step)
+	return true
 
 func bind_keys(profile: RefCounted) -> void:
 	$Info/Love.tooltip_text = tr("select.like") % profile.label("like")
@@ -40,10 +52,14 @@ func liked(value: bool, animate := false) -> void:
 	button.set_icon("like" if value else "heart")
 	if _heart:
 		_heart.kill()
+	_burst = 1.0
+	button.scale = Vector2.ONE
 	if animate:
 		button.pivot_offset = button.size / 2
 		_heart = create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		_heart.tween_property(button, "scale", Vector2.ONE, 0.31).from(Vector2.ONE * 0.62)
+		if value:
+			_heart.parallel().tween_property(self, "_burst", 1.0, 0.48).from(0.0).set_trans(Tween.TRANS_QUAD)
 
 func present(catalog: Node, group: Dictionary, data: Dictionary, rate: float, motion: bool) -> void:
 	visible = not data.is_empty()
@@ -68,7 +84,12 @@ func present(catalog: Node, group: Dictionary, data: Dictionary, rate: float, mo
 	liked(group.liked)
 	$Info.queue_redraw()
 	$Scores.present(catalog, data, motion)
-	if fresh and motion:
+	if not motion:
+		if _reveal:
+			_reveal.kill()
+		$Info.position.x = 0.0
+		$Info.modulate.a = 1.0
+	elif fresh:
 		if _reveal:
 			_reveal.kill()
 		_reveal = create_tween().set_parallel().set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
@@ -79,6 +100,13 @@ func _metadata() -> void:
 	if _level.is_empty():
 		return
 	var node := $Info
+	if _burst < 1.0:
+		var center: Vector2 = $Info/Love.get_rect().get_center()
+		for i in 8:
+			var dir := Vector2.from_angle(i * TAU / 8 + _burst * 0.25)
+			var point := center + dir * lerpf(11, 49, _burst)
+			var ink := UI.PINK if i % 2 == 0 else Color("ffe2a3")
+			node.draw_circle(point, 3.3 * (1.0 - _burst), ink, true, -1, true)
 	var strong := get_theme_font("strong", "Song")
 	var body := get_theme_font("body", "Song")
 	var artist: String = _level.artist
@@ -88,6 +116,10 @@ func _metadata() -> void:
 	var credit: String = _level.creator
 	if _level.get("format", ""):
 		credit = "%s   ·   %s" % [credit, _level.format] if credit else _level.format
+		if _level.get("source_keys", 0) == 5:
+			credit += "  5K → 7K"
+		if _level.get("auto_scratch", false):
+			credit += "  AUTO-SCR"
 	if credit:
 		UI.icon(node, "pen", Vector2(author_w + 58, 108), 21, UI.LIGHT)
 		node.draw_string(body, Vector2(author_w + 79, 116), credit, HORIZONTAL_ALIGNMENT_LEFT, 379, 21, UI.LIGHT)

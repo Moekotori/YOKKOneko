@@ -11,7 +11,7 @@ public sealed record SongPack(int Id, string Name, PackKind Kind, SongGroup[] So
         int four = 0, seven = 0;
         foreach (var song in songs)
             foreach (int chart in song.Charts)
-                if (index.Charts[chart].Metadata.Keys == 4) four++;
+                if (index.Charts[chart].Metadata.PlayKeys == 4) four++;
                 else seven++;
         return new(id, name, kind, songs, four, seven);
     }
@@ -19,7 +19,8 @@ public sealed record SongPack(int Id, string Name, PackKind Kind, SongGroup[] So
 
 internal static class SongPacks
 {
-    public static SongPack[] Build(ScanResult scan, SongIndex index, CancellationToken token)
+    public static SongPack[] Build(ScanResult scan, SongIndex index, CancellationToken token, string rootName,
+        IEnumerable<SongGroup>? members = null)
     {
         var packs = new List<SongPack>();
         var folders = new Dictionary<string, List<SongGroup>>(StringComparer.Ordinal);
@@ -35,6 +36,7 @@ internal static class SongPacks
                 var seen = new HashSet<int>();
                 foreach (var chart in collection.Charts)
                 {
+                    token.ThrowIfCancellationRequested();
                     if (!ids.TryGetValue(chart, out int id) || !seen.Add(id)) continue;
                     var song = index.GroupOf(id);
                     if (!bySong.TryGetValue(song.Id, out var row)) bySong.Add(song.Id, row = []);
@@ -46,7 +48,7 @@ internal static class SongPacks
             }
         }
 
-        foreach (var group in index.Groups)
+        foreach (var group in members ?? index.Groups)
         {
             token.ThrowIfCancellationRequested();
             var first = index.Charts[group.Charts[0]];
@@ -66,14 +68,15 @@ internal static class SongPacks
             string relative = Path.GetRelativePath(root, file);
             int slash = relative.IndexOf(Path.DirectorySeparatorChar);
             if (slash > 0) Append(folders, relative[..slash], group);
-            else if (first.File.Entry == null) Append(folders, Path.GetFileName(root), group);
+            else if (first.File.Entry == null) Append(folders, "", group);
         }
         foreach (var (name, songs) in folders.OrderBy(p => p.Key, StringComparer.OrdinalIgnoreCase))
         {
             token.ThrowIfCancellationRequested();
             var first = index.Charts[songs[0].Charts[0]].File;
             if (first.Entry != null && songs.All(g => index.Charts[g.Charts[0]].File.Path == first.Path)) continue;
-            Add(name, PackKind.Folder, songs.ToArray());
+            string title = name.Length > 0 ? name : rootName.Length > 0 ? rootName : Path.GetFileName(scan.ResolvedPath!);
+            Add(title.Length == 0 ? scan.ResolvedPath! : title, PackKind.Folder, songs.ToArray());
         }
         foreach (var (path, songs) in archives.OrderBy(p => Path.GetFileName(p.Key), StringComparer.OrdinalIgnoreCase))
         {

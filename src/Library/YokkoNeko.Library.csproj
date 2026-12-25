@@ -7,6 +7,7 @@
   <ItemGroup>
     <Compile Remove="Skins/**/*.cs" />
     <ProjectReference Include="../Import/YokkoNeko.Import.csproj" />
+    <ProjectReference Include="../Runtime/YokkoNeko.Runtime.csproj" />
     <!-- Only the dynamic, read-only Realm API is used. No model weaving. -->
     <PackageReference Include="Realm" Version="20.1.0" ExcludeAssets="build;buildTransitive;analyzers" />
     <PackageReference Include="Fody" Version="6.9.1" ExcludeAssets="all" PrivateAssets="all" />

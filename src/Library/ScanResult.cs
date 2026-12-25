@@ -25,12 +25,14 @@ public sealed record IndexedChart(
 {
     internal string Extension => Source == ChartSource.Lazer ? ".osu" : Path.GetExtension(File.Entry ?? File.Path);
     internal string? LazerDatabase { get; init; }
+    internal string? SelectedStoryboard { get; init; }
     public string FormatName => Metadata.Format switch
     {
         ChartFormat.OsuMania => "osu!mania",
         ChartFormat.Malody => "Malody",
         ChartFormat.Quaver => "Quaver",
         ChartFormat.Etterna => "Etterna",
+        ChartFormat.Bms => "BMS",
         _ => Metadata.Format.ToString()
     };
 }

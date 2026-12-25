@@ -17,7 +17,7 @@ public delegate (SkinSource? Source, (string Id, string Label)[] Choices) OpenSk
 public sealed class SkinStore(string folder, Func<byte[], bool, SkinPixels> decode, OpenSkinCatalog? openLazer = null) : ISkinStore
 {
     private string Preferences => Path.Combine(folder, "selection.json");
-    private string Package(Guid id) => Path.Combine(folder, $"{id:N}.skin");
+    internal string Package(Guid id) => Path.Combine(folder, $"{id:N}.skin");
     private const long MaxPixels = 32L << 20;
 
     public SkinSelection Restore()
@@ -179,7 +179,8 @@ public sealed class SkinStore(string folder, Func<byte[], bool, SkinPixels> deco
     private PreparedSkin Read(Guid id, int keys, CancellationToken token, bool menu)
     {
         using var zip = ZipFile.OpenRead(Package(id));
-        var mode = ReadDefinition(zip).Modes.FirstOrDefault(m => m.Keys == keys)
+        var definition = ReadDefinition(zip);
+        var mode = definition.Modes.FirstOrDefault(m => m.Keys == keys)
             ?? throw new InvalidDataException($"此皮肤没有 {keys}K 配置。");
         var images = new Dictionary<int, SkinPixels>();
         var interfaceArt = mode.Menus?.Round().OfType<Sprite>().SelectMany(s => s.Frames).ToHashSet();
@@ -195,9 +196,10 @@ public sealed class SkinStore(string folder, Func<byte[], bool, SkinPixels> deco
             bool singleTexture = menu || interfaceArt?.Contains(index) == true;
             images.Add(index, LegacyTiff.Matches(data) ? LegacyTiff.Read(data).Decode(data) : decode(data, singleTexture));
         }
-        return new(mode, images);
+        return new(mode, images) { ImageNames = definition.ImageNames };
     }
 
     public void Remove(Guid id) => File.Delete(Package(id));
-    public ISkinSounds OpenSounds(Guid id, CancellationToken token) => SkinSounds.Open(Package(id), token);
+    public ISkinSounds OpenSounds(Guid id, CancellationToken token, bool menu = false) =>
+        SkinSounds.Open(Package(id), token, menu);
 }

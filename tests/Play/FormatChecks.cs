@@ -155,7 +155,7 @@ internal static class FormatChecks
         finally { root.Delete(recursive: true); }
     }
 
-    private static void Replay(PlayChart chart)
+    internal static void Replay(PlayChart chart)
     {
         var inputs = ManiaBeatmapModTransformer.AutoInputs(chart);
         foreach (int step in new[] { 7, 33, 5000 })
@@ -366,7 +366,7 @@ internal static class FormatChecks
         Check(engine.Prepared == 0, "release chart samples");
     }
 
-    private sealed class SampleClock : Clock, IPreparedAudioSamplePlayback
+    internal sealed class SampleClock : Clock, IPreparedAudioSamplePlayback
     {
         public readonly List<double> Gains = [];
         public int Prepared;

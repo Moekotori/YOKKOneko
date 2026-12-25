@@ -4,7 +4,7 @@ using YokkoNeko.Runtime.Audio;
 namespace YokkoNeko.Runtime.Play;
 
 // Mix levels are relative to the user's output, including the generated click.
-internal sealed class MutedTrack(IAudioMixControl output, ManiaModSet mods)
+internal sealed class MutedTrack(IAudioMixControl output, ManiaModSet mods, RoundPlan plan)
 {
     private readonly double music = output.MusicVolume, hits = output.HitSoundVolume, click = output.MetronomeVolume;
     private ManiaMutedMix from, target, current;
@@ -13,6 +13,11 @@ internal sealed class MutedTrack(IAudioMixControl output, ManiaModSet mods)
 
     public void Start(bool resume)
     {
+        if (!mods.Contains(ManiaModId.Muted))
+        {
+            output.SetMixVolumes(music * MusicScale, hits * HitScale, click);
+            return;
+        }
         if (!resume)
         {
             combo = 0;
@@ -25,6 +30,7 @@ internal sealed class MutedTrack(IAudioMixControl output, ManiaModSet mods)
 
     public void Update(double time, int count, double beat, double rate)
     {
+        if (!mods.Contains(ManiaModId.Muted)) return;
         elapsed += Math.Max(0, time - lastTime) / rate;
         lastTime = time;
         if (current != target)
@@ -49,7 +55,9 @@ internal sealed class MutedTrack(IAudioMixControl output, ManiaModSet mods)
         }
     }
 
-    private void Apply() => output.SetMixVolumes(music * current.MusicVolume,
-        hits * current.HitSoundVolume, music * current.MetronomeVolume);
+    private double MusicScale => Math.Clamp(plan.MusicPercent, 0, 100) / 100d;
+    private double HitScale => Math.Clamp(plan.HitPercent, 0, 100) / 100d;
+    private void Apply() => output.SetMixVolumes(music * MusicScale * current.MusicVolume,
+        hits * HitScale * current.HitSoundVolume, music * MusicScale * current.MetronomeVolume);
     public void Restore() => output.SetMixVolumes(music, hits, click);
 }

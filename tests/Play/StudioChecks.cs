@@ -1,0 +1,120 @@
+using YokkoNeko.Core;
+using YokkoNeko.Core.Mods;
+using YokkoNeko.Core.Play;
+using YokkoNeko.Library.Selection;
+using YokkoNeko.Runtime.Play;
+using YokkoNeko.Runtime.Audio;
+
+internal static class StudioChecks
+{
+    private static void Check(bool condition, string message)
+    {
+        if (!condition) throw new Exception("studio: " + message);
+    }
+
+    public static async Task Run()
+    {
+        var queue = new LaneInputQueue();
+        queue.Capture(10, 3, true);
+        queue.Capture(11, 3, true);
+        queue.Capture(17, 3, false);
+        Check(!queue.TryRead(9, out _) && queue.TryRead(10, out var first) && first == new LaneInput(10,3,true) &&
+            !queue.TryRead(16, out _) && queue.TryRead(17, out var up) && !up.Down, "edge order and autorepeat");
+        for (int i = 0; i < 512; i++) queue.Capture(100 + i, 0, i % 2 == 0);
+        Check(queue.Overflowed, "visible input loss");
+        var chart = new PlayChart(4, [new(0, 100, 800), new(2, 1000, 1000), new(3, 1200, 1200)])
+            { ReplayOffsetMs = 145 };
+        var driver = new Clock();
+        await using var audio = new AudioSession(driver);
+        var track = new AudioEngineStartRequest("demo", 0, "", 48000, 0);
+        var plan = new RoundPlan(24, -7, 3, 45, 50, 30);
+        var profile = new JudgementProfile(Custom: new HitWindows(new(21, 20), new(55, 50), new(139, 128)));
+        var live = new PlaySession(chart, audio, track, profile: profile, plan: plan);
+        await live.StartAsync(false, default);
+        live.Tick(1620, 1000, 0, true);
+        Check(live.Judge.Holding(0) && live.Judge.TimeMs == 100 && live.DisplayTimeMs == 55, "offsets once");
+        Check(driver.MusicVolume == .3 && driver.HitSoundVolume == .3, "independent volume");
+        live.Tick(1820, 1000);
+        await live.StopAsync();
+        Check(driver.MusicVolume == .6 && driver.HitSoundVolume == 1, "menu mix restored");
+        await live.StartAsync(true, default);
+        Check(driver.Request!.StartMilliseconds == 320 && live.CountdownMs == 1500, "resume inverse mapping");
+        live.Tick(1000, 1000, 0, true);
+        live.Tick(2010, 1000, 0, false);
+        live.Tick(2190, 1000, 2, true);
+        live.Tick(2199, 1000, 2, false);
+        live.Tick(2410, 1000, 3, true);
+        live.Tick(3500, 1000);
+        Check(live.Finished && live.Judge.Result.Perfect == 3 && live.PlayedMs == 2300, "resume deterministic");
+        var analysis = live.Judge.Analysis!;
+        Check(analysis.Hits == 3 && analysis.Early == 1 && analysis.Late == 1 && analysis.MedianMs == 0 &&
+            analysis.Histogram().Sum() == 3 && analysis.Curve()[^1] == 1 && analysis.SpreadMs > 8, "timing");
+        await live.StopAsync();
+        var pair = new Judgement(new PlayChart(4, [new(0, 100, 100), new(1, 300, 300)]))
+            { Analysis = new(100, 300) };
+        pair.Apply(new(80, 0, true));
+        pair.Apply(new(320, 1, true));
+        Check(pair.Analysis.MedianMs == 0, "symmetric pairs do not suggest a biased offset");
+        var root = Directory.CreateTempSubdirectory("neko-studio");
+        try
+        {
+            var store = new ReplayStore(root.FullName);
+            string id = store.Save("key", ChartFormat.OsuMania, 4, 20, profile, live.Mods, live.Recording!.Inputs);
+            var saved = new ReplayStore(root.FullName).Open(id, "key", ChartFormat.OsuMania, 4);
+            Check(saved.Offset == 20 && saved.Replay.Profile == profile &&
+                saved.Replay.Inputs.SequenceEqual(live.Recording.Inputs), "file roundtrip");
+            foreach (double speed in new[] { .5, 1d, 2d })
+            {
+                var watch = new PlaySession(chart, audio, track, replay: saved.Replay,
+                    plan: new RoundPlan { RecordedOffset = saved.Offset });
+                watch.SetReplaySpeed(speed);
+                await watch.StartAsync(false, default);
+                watch.Tick(12000, 1000);
+                Check(watch.Judge.Result == live.Judge.Result && watch.Finished && !watch.CanRecord &&
+                    driver.PlaybackRate == speed, "exact watch at " + speed);
+                await watch.StopAsync();
+            }
+            var foreign = new PlayReplay(ChartFormat.OsuMania, "key", "other", 4, profile,
+                ManiaModSet.Empty, [new(-45, 0, true), new(655, 0, false), new(855, 2, true), new(1055, 3, true)]);
+            var imported = new PlaySession(chart, audio, track, replay: foreign);
+            await imported.StartAsync(false, default);
+            imported.Tick(12000, 1000);
+            Check(imported.Judge.Result.Perfect == 3, "only external inputs are translated from source time");
+            await imported.StopAsync();
+            var mods = new ManiaModSet([ManiaModId.DoubleTime, ManiaModId.Random],
+                randomSeed: 143, fixedRateSpeedChange: 1.25);
+            string empty = store.Save("key", ChartFormat.Malody, 4, 0, profile, mods, []);
+            Check(store.Open(empty, "key", ChartFormat.Malody, 4).Replay.Mods.Fingerprint == mods.Fingerprint, "empty round");
+            void Reject(string file, string identity)
+            {
+                try { store.Open(file, identity, ChartFormat.OsuMania, 4); throw new Exception("invalid replay opened"); }
+                catch (InvalidDataException) { }
+            }
+            Reject(id, "wrong");
+            Reject("../" + id, "key");
+            File.AppendAllText(Path.Combine(root.FullName, "replays", id + ".ynr"), "!");
+            Reject(id, "key");
+        }
+        finally { root.Delete(true); }
+        live.SetPractice(new(300, 1100, true));
+        await live.StartAsync(false, default);
+        Check(!live.CanRecord && live.Chart.Lane(0)[0].StartMs == 300 && live.Chart.Count == 2 &&
+            driver.Request.StartMilliseconds == 320 && live.CountdownMs == 1500, "practice slice");
+        live.Tick(1500, 1000, 0, true);
+        live.Tick(2200, 1000, 2, true);
+        live.Tick(2300, 1000);
+        Check(live.Finished && live.Judge.Result.Perfect == 2, "practice finish");
+        await live.StartAsync(false, default);
+        Check(live.Judge.Result.Count == 0 && live.PlayedMs == 0, "practice loop");
+        await live.StopAsync();
+        var dense = new PlayChart(7, Enumerable.Range(0, 80).Select(i => new Note(i % 3, i * 135, i * 135)));
+        var regular = ChartDifficulty.Calculate(dense, ManiaModSet.Empty);
+        var fast = ChartDifficulty.Calculate(dense, new ManiaModSet([ManiaModId.DoubleTime]));
+        Check(fast.Stars > regular.Stars && fast.PeakNps > regular.PeakNps, "speed strain");
+        var records = PlayerStats.Read([new("a", 123, .9, 12, 100, "") { Keys = 4, DurationMs = 1730, Difficulty = 2 },
+            new("b", 100, 1, 14, 101, "") { Keys = 7, DurationMs = 1500, Difficulty = 3 }]);
+        Check(records is { Points: 223, Combo: 14, TimeMs: 3230, FourKeys: 1, SevenKeys: 1 }
+            && records.FourTrend.Length == 1 && records.SevenTrend[0] == 3, "stats");
+        Console.WriteLine("Input, practice, calibration, local trace, results and skill checks passed");
+    }
+}

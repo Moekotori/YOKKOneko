@@ -22,7 +22,7 @@ public static class ChartReader
     public static bool IsPlayableFormat(ReadOnlySpan<char> extension) =>
         extension.Equals(".osu", StringComparison.OrdinalIgnoreCase) ||
         extension.Equals(".mc", StringComparison.OrdinalIgnoreCase) ||
-        extension.Equals(".qua", StringComparison.OrdinalIgnoreCase) || IsSimfile(extension);
+        extension.Equals(".qua", StringComparison.OrdinalIgnoreCase) || IsSimfile(extension) || IsBms(extension);
 
     public static PlayChart ReadMania(ReadOnlySpan<byte> bytes, CancellationToken token = default)
         => ReadPlayable(bytes, ".osu", 0, token);
@@ -32,16 +32,19 @@ public static class ChartReader
         => ReadPlayable(bytes, extension, IsSimfile(extension) ? Read(bytes, extension, token)?.DifficultyIndex ?? 0 : 0, token);
 
     public static PlayChart ReadPlayable(ReadOnlySpan<byte> bytes, string extension,
-        int difficultyIndex, CancellationToken token = default)
+        int difficultyIndex, CancellationToken token = default, ReadOnlyMemory<byte> sharedStoryboard = default,
+        bool readStoryboard = true)
     {
         if (!IsPlayableFormat(extension)) throw new InvalidDataException("不支持此谱面格式");
-        var body = new ChartBody();
+        var body = new ChartBody { ReadStoryboard = readStoryboard, SharedStoryboard = sharedStoryboard,
+            SampleLimit = IsBms(extension) ? 4096 : 512 };
         var data = Parse(bytes, extension, token, body, difficultyIndex, null).FirstOrDefault();
-        if (data?.Keys is not (4 or 7) || data.HasScratch)
+        if (data?.PlayKeys is not (4 or 7) || data.HasScratch && data.Format != ChartFormat.Bms)
             throw new InvalidDataException("请选择 4K 或 7K 键盘谱面");
-        return new PlayChart(data.Keys.Value, body.Notes, body.Timing,
+        return new PlayChart(data.PlayKeys, body.Notes, body.Timing,
             data.Osu?.DrainRate ?? 5, data.Osu?.OverallDifficulty ?? 5, body.Samples(),
-            allowStacks: data.Format == ChartFormat.OsuMania);
+            allowStacks: data.Format is ChartFormat.OsuMania or ChartFormat.Bms)
+            { Storyboard = body.Storyboard, AudioLeadInMs = body.AudioLeadInMs, ReplayOffsetMs = body.ReplayOffsetMs };
     }
 
     public static ChartMetadata? Read(ReadOnlySpan<byte> bytes, string extension, CancellationToken token = default)
@@ -63,7 +66,12 @@ public static class ChartReader
             var buffer = ArrayPool<char>.Shared.Rent(bytes.Length);
             try
             {
-                int length = Utf8.GetChars(bytes, buffer);
+                int length;
+                try { length = Utf8.GetChars(bytes, buffer); }
+                catch (DecoderFallbackException)
+                {
+                    length = CodePagesEncodingProvider.Instance.GetEncoding(932)!.GetChars(bytes, buffer);
+                }
                 metadata = OsuReader.Read(buffer.AsSpan(0, length).TrimStart('\uFEFF'), token, body);
             }
             finally
@@ -76,12 +84,14 @@ public static class ChartReader
         else if (extension.Equals(".qua", StringComparison.OrdinalIgnoreCase))
             metadata = QuaverReader.Read(Utf8.GetString(bytes).TrimStart('\uFEFF'), body, token);
         else if (IsBms(extension))
-            metadata = BmsReader.Read(LegacyText(bytes), extension.Equals(".bme", StringComparison.OrdinalIgnoreCase), token);
+            metadata = BmsReader.Read(LegacyText(bytes), extension.Equals(".bme", StringComparison.OrdinalIgnoreCase), body, token);
         else throw new InvalidDataException("Unsupported chart extension.");
+        if (body == null && metadata?.Format is ChartFormat.Malody or ChartFormat.Quaver)
+            metadata = metadata with { ReplayKey = Convert.ToHexString(System.Security.Cryptography.MD5.HashData(bytes)) };
         return metadata == null ? [] : [metadata];
     }
 
-    private static string LegacyText(ReadOnlySpan<byte> bytes)
+    internal static string LegacyText(ReadOnlySpan<byte> bytes)
     {
         try
         {

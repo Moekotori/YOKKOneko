@@ -127,7 +127,8 @@ try
         "blank.png", "mania-note1.png", "mania-note2.png", "mania-noteS.png" })
         File.WriteAllBytes(Path.Combine(directory, name), png);
     File.WriteAllBytes(Path.Combine(directory, "Notes/long.png"), PercyBody());
-    foreach (var sound in new[] { "soft-hitnormal.ogg", "drum-hitclap.wav", "combobreak.mp3" })
+    foreach (var sound in new[] { "soft-hitnormal.ogg", "drum-hitclap.wav", "combobreak.mp3",
+        "soft-sliderslide.wav", "normal-sliderwhistle.ogg", "menuclick.ogg", "menuback.wav" })
         File.WriteAllBytes(Path.Combine(directory, sound), [1, 2, 3]);
     for (int i = 0; i < 10; i++) File.WriteAllBytes(Path.Combine(directory, $"Notes/Number-{i}.png"), png);
     Directory.CreateDirectory(Path.Combine(directory, "lane cover", "fade"));
@@ -138,6 +139,8 @@ try
     ZipFile.CreateFromDirectory(directory, osk, CompressionLevel.Optimal, true);
     var view = Import(osk);
     var lane = view.Skin.Mode.Lanes[0];
+    Check(view.Skin.ImageNames?[lane.Tap!.Frames[0]].Equals("Notes/a-0@2x.png", StringComparison.OrdinalIgnoreCase) == true,
+        "retain relative skin sprite names for osu! storyboards");
     var strips = view.Skin.Images[lane.Body!.Frames[0]].Strips;
     Check(strips.Length == 2 && strips[0].Length == 4096 * 4 && strips[0].All(b => b == 0)
         && strips[1].SequenceEqual(new byte[] { 255, 128, 0, 128 }), "TIFF alpha and strip boundary");
@@ -154,13 +157,34 @@ try
     Check(view.Skin.Mode is { BarHeight: 3, BarColor: 0x7f4020c8 }, "barline settings");
     var output = new SampleOutput();
     var sounds = await session.BindSoundsAsync(view.Skin.Mode, output, default);
-    Check(sounds != null && output.Prepared.Length == 3 && !output.Prepared.Any(File.Exists), "temporary sample binding");
+    Check(sounds != null && output.Prepared.Length == 5 && !output.Prepared.Any(File.Exists), "temporary sample binding");
     sounds!.Hit(new(8, 0, 3, 0), new(0, 500) { SampleSet = 2, Volume = 40 });
     sounds.Hit(new(8, 2, 3, 80), new(0, 500));
     sounds.BreakCombo();
     Check(output.Gains.SequenceEqual(new[] { .4, .4, .8, .8, 1 }), "layered sample sets and inherited volume");
+    var hold = new Note(0, 100, 900) { Sample = new(2, 2, 3, 55) };
+    var holdJudge = new Judgement(new PlayChart(4, [hold]));
+    holdJudge.Apply(new(100, 0, true));
+    sounds.BeginHold(hold, new(0, 500));
+    sounds.SyncHolds(holdJudge);
+    sounds.SyncHolds(holdJudge);
+    Check(output.Loops.Count == 2 && output.Loops.Values.All(v => v == .55), "one loop per layer and no retrigger");
+    sounds.StopHolds(false);
+    Check(output.Loops.Count == 0, "pause clears loop voices");
+    holdJudge.Resume(1);
+    sounds.SyncHolds(holdJudge);
+    Check(output.Loops.Count == 2, "regrip restarts both loop voices");
+    holdJudge.Apply(new(900, 0, false));
+    sounds.SyncHolds(holdJudge);
+    Check(output.Loops.Count == 0, "no lingering sound at the tail");
     await sounds.ReleaseAsync();
     Check(output.Prepared.Length == 0, "release after round");
+    var menu = session.MenuSounds()!;
+    await menu.BindAsync(output, default);
+    Check(output.Prepared.Length == 2 && !output.Prepared.Any(File.Exists) && menu.Trigger(1) &&
+        menu.Trigger(3) && !menu.Trigger(7), "only menu sounds, click fallback and bounds");
+    session.SetDisplay(0, new(Plain: true));
+    Check(session.MenuSounds() == null, "plain menus skip skin sounds");
     Check(SkinGeometry.Stage(1920, 2.25f, 180, 120, 0) == (270f, 405f), "legacy stage placement");
     var layout = new SkinLayout(25, 10, true, false, 1);
     session.SetDisplay(.7f, layout);
@@ -284,7 +308,43 @@ try
     var picked = chooser.Import("client.realm", "selected/Bar/skin.ini", default).View!;
     Check(picked.Skin.Mode.Lanes.All(l => l is { Tap: not null, Body: not null } && l.Tail != l.Tap),
         "common long note art from the selected replacement folder");
+    var local = new SkinSession(catalog, token => SkinBatch.Install(catalog,
+        [Path.Combine(root, "broken.osk"), "client.realm", collection], token));
+    var batch = local.ImportLocal(default);
+    Check(batch.ImportReport is { Added: 4, Duplicates: 1, Errors.Length: 1 } &&
+        batch.Installed.Length == 5 && batch.Selection == picked.Selection && catalog.Restore() == picked.Selection,
+        "batch continues past failures, expands archive and lazer presets, preserves selection");
+    Check(local.ImportLocal(default).ImportReport is { Added: 0, Duplicates: 5, Errors.Length: 1 }
+        && catalog.List().Length == 5, "repeat local import skips identical packages");
+    using (var cancelled = new CancellationTokenSource())
+    {
+        cancelled.Cancel();
+        try { local.ImportLocal(cancelled.Token); throw new Exception("cancelled import continued"); }
+        catch (OperationCanceledException) { }
+    }
     chooser.RemoveCurrent(default);
+
+    var repair = Directory.CreateDirectory(Path.Combine(root, "repair")).FullName;
+    Directory.CreateDirectory(Path.Combine(repair, "keys"));
+    Directory.CreateDirectory(Path.Combine(repair, "7k", "notes"));
+    File.WriteAllText(Path.Combine(repair, "skin.ini"), "[Mania]\nKeys:7\nNoteImage0:original");
+    File.WriteAllText(Path.Combine(repair, "skin-alt.ini"), """
+        [Mania]
+        Keys:7
+        NoteImage0:missing
+        NoteImage1:alternate
+        KeyImage3:keys/key
+        """);
+    foreach (string stem in new[] { "original", "alternate", "keys/mania-note1H", "keys/mania-note2H",
+        "keys/mania-note3H", "7k/notes/mania-note2", "7k/notes/mania-note1L" })
+        File.WriteAllBytes(Path.Combine(repair, stem + ".png"), png);
+    var repaired = Import(repair, "skin-alt.ini").Skin;
+    string Asset(Sprite sprite) => repaired.ImageNames![sprite.Frames[0]];
+    var fixedLanes = repaired.Mode.Lanes;
+    Check(Asset(fixedLanes[0].Tap!) == "original.png" && Asset(fixedLanes[1].Tap!) == "alternate.png"
+        && Asset(fixedLanes[1].Body!) == "7k/notes/mania-note1L.png"
+        && Asset(fixedLanes[3].Tap!) == "keys/mania-note3H.png", "repair only missing 7K parts within one skin");
+    session.RemoveCurrent(default);
 
     string variants = Directory.CreateDirectory(Path.Combine(root, "variants")).FullName;
     File.WriteAllText(Path.Combine(variants, "skin.ini"), "[General]\nName: Old\n[Mania]\nKeys:7\nColumnWidth:37");
@@ -317,13 +377,26 @@ try
         error("must never execute")
         """);
     File.WriteAllText(Path.Combine(dance, "Down Tap Note.redir"), "Circle");
+    File.WriteAllText(Path.Combine(dance, "Down Go Receptor.sprite"),
+        "[Sprite]\nTexture=_Pulse 3x1.png\nFrame0000=2\nDelay0000=0.25\nFrame0001=0\nDelay0001=0.5");
+    File.WriteAllText(Path.Combine(dance, "Down Tap Explosion.lua"), """
+        -- Frame=9, Delay=.3
+        return Def.Sprite{ Texture="_Bright 2x2.png", Frames={{ Frame = 1, Delay = .1 }, {Frame=3;Delay=.25}}, Loop=false }
+        """);
+    File.WriteAllText(Path.Combine(dance, "Down Hold Explosion.lua"), """
+        return Def.Sprite{ Texture="_Pulse 3x1.png", Frames=Sprite.LinearFrames(3, 1.5) }
+        """);
     foreach (var name in new[] { "_Circle 1x8 (doubleres).png", "Down Hold Body Active.png",
-        "Down Hold BottomCap Active.png", "Down Go Receptor.png" })
+        "Down Hold BottomCap Active.png", "_Pulse 3x1.png", "_Bright 2x2.png" })
         File.WriteAllBytes(Path.Combine(dance, name), png);
     string smzip = Path.Combine(root, "dance.smzip");
     ZipFile.CreateFromDirectory(Path.Combine(root, "bundle"), smzip, CompressionLevel.Fastest, true);
     var field = Import(smzip).Skin.Mode;
     Check(field.Top != null && field.Menus?.Results != null, "bundled Etterna static theme and cover");
+    Check(field.Lanes[0].Key?.Animation is { } keyAnim && keyAnim.Cell(.249, true) == 2 &&
+        keyAnim.Cell(.25, true) == 0 && keyAnim.Cell(.75, true) == 2 &&
+        field.Lanes[0].Flash?.Animation is { } flash && flash.Cell(.05, false) == 1 && flash.Cell(.8, true) == 3 &&
+        field.Lanes[0].Glow?.Animation?.Cell(1.1, true) == 2, "literal .sprite and Lua frame tables with nonuniform timing");
     Check(field is { Keys:4, BodyStop:-.5f } && field.Lanes[0].Tap is { Rows:8, Rotation:90 } &&
         field.Lanes[3].Tap!.Rotation == -90 && field.Lanes.All(l => l.ActiveBody != null && l.Key != null),
         "dance mapping, redir, metrics, animation grid");
@@ -353,9 +426,11 @@ try
         64,192,100,1,0
         64,192,350,1,0
         64,192,700,128,8,800:2:3:0:65:
+        192,192,3100,1,0
         """u8);
     Check(chart.Lane(0)[0].BeatColor == 0 && chart.Lane(0)[1].BeatColor == 1 &&
         chart.Lane(0)[2].BeatColor == 3, "beat rows across timing changes");
+    // The imported bar grid is finite. Keep both expected measures inside the map.
     Check(chart.Timing.NextBar(0) == 100 && chart.Timing.NextBar(100) == 1800 &&
         chart.Timing.NextBar(1800) == 3000, "barline skips first measure and ignores SV");
     Check(chart.Timing.SamplePointAt(350) is { SampleSet: 2, Volume: 55 } &&

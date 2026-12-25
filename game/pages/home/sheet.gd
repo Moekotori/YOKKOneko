@@ -10,6 +10,7 @@ var _origin: Control
 
 func _ready() -> void:
 	$Sheet/Close.pressed.connect(hide)
+	$Sheet/online/Profile.pressed.connect(_show_page.bind("profile", 0))
 	$Sheet/quit/Cancel.pressed.connect(hide)
 	$Sheet/quit/Confirm.pressed.connect(exit_requested.emit)
 	$Sheet/songs/First.pressed.connect(_pick.bind(0))

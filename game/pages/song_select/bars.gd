@@ -3,6 +3,20 @@ extends Control
 signal shelf_changed(index: int)
 signal keys_changed(keys: int)
 signal close_pack
+signal popup_requested(panel: String)
+signal downloads_requested
+signal art_requested
+signal fullscreen_requested
+signal studio_requested
+signal community_requested
+signal profile_requested
+signal back_requested
+signal mods_requested
+signal shuffle_requested
+signal judgement_requested
+signal start_requested
+
+const Profile := preload("res://app/shortcuts.gd")
 const UI := preload("res://pages/song_select/palette.gd")
 var _shelf := 0
 var _mode := 0
@@ -31,12 +45,31 @@ var motion := true
 @onready var _keys := [$Search/Any, $Search/Four, $Search/Seven]
 
 func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	$Header.draw.connect(_header)
 	$Footer.draw.connect(_footer)
 	$Search.draw.connect(_search)
-	$Clock.timeout.connect(_clock)
+	$Clock.timeout.connect(update_clock)
 	query.focus_entered.connect($Search.queue_redraw)
 	query.focus_exited.connect($Search.queue_redraw)
+	$Header/Open.pressed.connect(popup_requested.emit.bind("Sources"))
+	$Header/Volume.pressed.connect(popup_requested.emit.bind("Sound"))
+	$Header/Settings.pressed.connect(popup_requested.emit.bind("Display"))
+	$Search/Sort.pressed.connect(popup_requested.emit.bind("Sort"))
+	$Footer/Speed.pressed.connect(popup_requested.emit.bind("Scroll"))
+	$Header/Downloads.pressed.connect(downloads_requested.emit)
+	$Header/Brand.pressed.connect(art_requested.emit)
+	$Header/Fullscreen.pressed.connect(fullscreen_requested.emit)
+	$Header/Studio.pressed.connect(studio_requested.emit)
+	$Header/Rating.pressed.connect(studio_requested.emit)
+	$Header/Community.pressed.connect(community_requested.emit)
+	$Header/Profile.pressed.connect(profile_requested.emit)
+	$Footer/Back.pressed.connect(back_requested.emit)
+	$Footer/Mods.pressed.connect(mods_requested.emit)
+	$Footer/Shuffle.pressed.connect(shuffle_requested.emit)
+	$Footer/Judgement.pressed.connect(judgement_requested.emit)
+	$Footer/Start.pressed.connect(start_requested.emit)
+	loading()
 	$Header/PackBack.pressed.connect(close_pack.emit)
 	for i in _shelves.size():
 		_shelves[i].pressed.connect(shelf_changed.emit.bind(i))
@@ -44,7 +77,64 @@ func _ready() -> void:
 		_keys[i].pressed.connect(keys_changed.emit.bind([0, 4, 7][i]))
 	$Header/All.active = true
 	$Search/Any.active = true
-	_clock()
+	update_clock()
+
+func bind_keys(profile: Profile) -> void:
+	player.listen_hint = tr("select.listen") % profile.label("playback")
+	$Header/Brand.tooltip_text = tr("select.art") % profile.label("art")
+	$Header/Open.tooltip_text = tr("select.sources") % profile.label("sources")
+	$Header/Volume.tooltip_text = tr("select.volume") % profile.label("mute")
+	if not $Footer/Mods.active:
+		$Footer/Mods.tooltip_text = tr("select.mods") % profile.label("mods")
+	$Footer/Shuffle.tooltip_text = tr("select.shuffle") % [profile.label("random"), profile.label("random")]
+	$Footer/Speed.tooltip_text = tr("select.speed") % [profile.label("slower"), profile.label("faster")]
+	$Footer/Judgement.tooltip_text = tr("judge.open") % profile.label("judgement")
+
+func preview_only() -> void:
+	$Footer/Back.tooltip_text = "select.demo_exit"
+
+func set_muted(muted: bool) -> void:
+	$Header/Volume.set_icon("mute" if muted else "volume")
+
+func set_actions(studio: bool, online: bool, profile: bool) -> void:
+	$Header/Studio.visible = studio
+	$Header/Community.visible = online
+	$Header/Profile.visible = profile
+
+func set_downloads(enabled: bool) -> void:
+	$Header/Downloads.visible = enabled
+
+func loading() -> void:
+	$Footer/Start.disabled = true
+
+func listed(count: int, packs: bool) -> void:
+	$Search/Matches.text = str(count) if packs or not query.text.is_empty() else ""
+	$Footer/Start.disabled = count == 0
+	$Footer/Shuffle.disabled = count < 2
+
+func hide_rating() -> void:
+	$Header/Rating.hide()
+
+func show_rating(stars: float, tooltip: String) -> void:
+	$Header/Rating.show()
+	$Header/Rating.active = true
+	$Header/Rating.set_caption("Neko %.2f" % stars)
+	$Header/Rating.tooltip_text = tooltip
+
+func set_back_picture(picture: Texture2D) -> void:
+	$Footer/Back.picture = picture
+	$Footer/Back.queue_redraw()
+
+func set_judgement_caption(caption: String) -> void:
+	var button := $Footer/Judgement
+	button.active = caption != "Neko"
+	button.set_caption(caption if button.active else "keys.judgement")
+
+func show_mods(data: Dictionary, profile: Profile) -> void:
+	$Footer/Speed.set_caption("%.2f×" % data.rate)
+	$Footer/Mods.active = not data.codes.is_empty()
+	$Footer/Codes.text = data.codes
+	$Footer/Mods.tooltip_text = data.details if data.codes else tr("select.mods") % profile.label("mods")
 
 func enter() -> void:
 	if not motion:
@@ -66,7 +156,7 @@ func pack_mode(browsing: bool, name_text: String) -> void:
 	$Footer/Start.set_caption("OPEN" if browsing else "")
 	$Footer/Start.font_size = 39 if browsing else 40
 	$Footer/Start.tooltip_text = "select.open_pack" if browsing else "select.start"
-	$Footer/Back.tooltip_text = "select.back_packs" if name_text else "select.home"
+	$Footer/Back.tooltip_text = "select.back_songs" if browsing else ("select.back_packs" if name_text else "select.home")
 
 func filters(shelf: int, keys: int, sort: int) -> void:
 	var mode := 1 if keys == 4 else (2 if keys == 7 else 0)
@@ -99,17 +189,26 @@ func filters(shelf: int, keys: int, sort: int) -> void:
 		else:
 			_key_x = to
 
-func _clock() -> void:
+func update_clock() -> void:
 	var t := Time.get_time_dict_from_system()
 	$Header/Time.text = "%02d:%02d" % [t.hour, t.minute]
 	var full := get_window().mode in [Window.MODE_FULLSCREEN, Window.MODE_EXCLUSIVE_FULLSCREEN]
 	$Header/Fullscreen.set_icon("shrink" if full else "expand")
 
+var _first := Vector2.ZERO
+var _last := Vector2.ZERO
+
+func extend_background(first: Vector2, last: Vector2) -> void:
+	_first = first
+	_last = last
+	$Header.queue_redraw()
+	$Footer.queue_redraw()
+
 func _header() -> void:
 	var node := $Header
 	var w: float = node.size.x
-	node.draw_rect(Rect2(0, 0, w, 71), Color("101126e5"))
-	node.draw_line(Vector2(0, 71), Vector2(w, 71), Color("c6c6fd1c"), 1.0)
+	node.draw_rect(Rect2(-_first.x, -_first.y, w + _first.x + _last.x, 71 + _first.y), Color("101126e5"))
+	node.draw_line(Vector2(-_first.x, 71), Vector2(w + _last.x, 71), Color("c6c6fd1c"), 1.0)
 	node.draw_colored_polygon(PackedVector2Array([Vector2(_focus_x + 16, 0), Vector2(_focus_x + _focus_width + 18, 0), Vector2(_focus_x + _focus_width, 71), Vector2(_focus_x - 3, 71)]), Color("ff8caf13"))
 	node.draw_style_box(_line, Rect2(_focus_x, 67, _focus_width, 4))
 	for x in [505, w - 192]:
@@ -128,7 +227,7 @@ func _search() -> void:
 func _footer() -> void:
 	var node := $Footer
 	var w: float = node.size.x
-	node.draw_rect(Rect2(0, 0, w, 90), Color("0e1025f5"))
-	node.draw_line(Vector2(0, 0), Vector2(w, 0), Color("c8caff34"), 1.0)
+	node.draw_rect(Rect2(-_first.x, 0, w + _first.x + _last.x, 90 + _last.y), Color("0e1025f5"))
+	node.draw_line(Vector2(-_first.x, 0), Vector2(w + _last.x, 0), Color("c8caff34"), 1.0)
 	node.draw_line(Vector2(320, 28), Vector2(320, 62), Color("d5d2ff38"), 1.3)
 	node.draw_texture_rect(UI.FACETS, Rect2(w - 531, 0, 531, 90), false, Color(1, 1, 1, 0.038))

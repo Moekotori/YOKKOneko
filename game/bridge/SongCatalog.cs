@@ -1,4 +1,3 @@
-#if GODOT_WINDOWS
 using System;
 using System.Linq;
 using System.Threading;
@@ -22,50 +21,118 @@ public partial class SongCatalog : Node
     private SongGroup[] matches = [];
     private SongPack[] packRows = [];
     private SongHistory history = null!;
+    private MountedSongs? library;
+    private LibrarySources? roots;
+    private string demos = "";
+    private int focus = -1;
+    private bool dirty;
+    private Task saving = Task.CompletedTask;
+    private volatile string? saveError;
     private readonly SongCovers covers = new();
     private (int Index, IndexedChart? Chart) enriched = (-1, null);
     internal IndexedChart Selected(int index) => enriched.Index == index ? enriched.Chart! : source.Charts[index];
     internal SongHistory History => history;
+    internal IndexedChart[] Charts => source.Charts;
+    public bool IsReplayFile(string path) => YokkoNeko.Import.Replays.ReplayReader.Supports(path);
 
     public override void _Ready()
     {
+        demos = ProjectSettings.GlobalizePath("res://assets/audio");
         covers.Loaded += (i, full, texture) => EmitSignal(SignalName.CoverLoaded, i, full, texture);
         covers.Missing += i => EmitSignal(SignalName.CoverLoaded, i, true, default(Variant));
     }
 
-    public async void Scan(string path)
+    public void SetDemoFolder(string path) => demos = path;
+    public string[] Folders() => roots?.Roots ?? [];
+    public string ActiveSource() => roots?.Active ?? LibrarySources.BuiltIn;
+    public bool LibraryChanged() => scan == null && library?.Changed == true;
+    public int FocusChart() => focus;
+    public int FocusGroup() => focus < 0 ? -1 : source.GroupOf(focus).Id;
+    public string SaveError() => saveError ?? history?.Error ?? "";
+    public void Remember(int index)
+    {
+        if (roots == null || (uint)index >= source.Charts.Length || focus == index) return;
+        focus = index;
+        roots = roots with { Focus = SongHistory.Identity(source.Charts[index]) };
+        dirty = true;
+    }
+
+    public void StoreFocus()
+    {
+        if (!dirty || roots == null) return;
+        var path = ProjectSettings.GlobalizePath("user://song-select");
+        var state = roots;
+        dirty = false;
+        saving = saving.ContinueWith(_ =>
+        {
+            try { state.Save(path); saveError = null; }
+            catch (Exception e) { saveError = e.Message; }
+        }, TaskScheduler.Default);
+    }
+
+    public void RemoveFolder(int index)
+    {
+        if (roots == null) return;
+        roots = roots.Remove(index);
+        dirty = true;
+        StoreFocus();
+    }
+
+    public void Scan(string path, string rootName = "") => BeginScan(path, rootName, null);
+
+    public void ScanDownloads(string identity) =>
+        BeginScan(DownloadedCharts.Folder(ProjectSettings.GlobalizePath("user://song-select")), "", identity);
+
+    private async void BeginScan(string path, string rootName, string? downloaded)
     {
         Cancel(ref scan);
         Cancel(ref search);
         Cancel(ref details);
-        source = new([]);
-        matches = [];
-        packRows = [];
-        covers.Clear();
-        enriched = (-1, null);
         using var request = new CancellationTokenSource();
         scan = request;
         string message;
         var directory = ProjectSettings.GlobalizePath("user://song-select");
+        var mounted = library;
+        var current = roots;
+        MountedSongs? next = null;
+        bool refresh = path == "@update" && mounted != null;
         try
         {
-            var result = await ChartScanner.ScanAsync(path, cancellationToken: request.Token);
-            if (request.IsCancellationRequested) return;
-            var (songs, records) = await Task.Run(() => (new SongIndex(result, request.Token),
-                history ?? new SongHistory(directory, request.Token)), request.Token);
-            if (request.IsCancellationRequested) return;
-            source = songs;
-            history = records;
-            message = songs.Charts.Length == 0 ? Tr("select.no_supported") : records.Error ?? "";
-            if (!result.IsComplete || result.Issues.Count > 0)
+            var (result, records, settings) = await Task.Run(async () =>
             {
-                var reason = result.Issues.FirstOrDefault()?.Reason ?? message;
-                message = Tr("select.incomplete") + (reason.Length == 0 ? "" : $"  ·  {reason}");
+                var state = current ?? LibrarySources.Read(directory);
+                if (!refresh && path != "@restore")
+                    state = state.Select(rootName == "YOKKO Originals" ? LibrarySources.BuiltIn : path, rootName == "@add");
+                if (!string.IsNullOrEmpty(downloaded)) state = state with { Focus = downloaded };
+                next = refresh ? mounted! : await MountedSongs.OpenAsync(directory, state, demos, request.Token);
+                return (next.Read(state.Focus, request.Token), history ?? new SongHistory(directory, request.Token), state);
+            }, request.Token);
+            if (request.IsCancellationRequested) return;
+            if (downloaded != null && result.Songs.Charts.Length == 0)
+                throw new System.IO.DirectoryNotFoundException();
+            if (!refresh) library?.Dispose();
+            library = next;
+            roots = settings;
+            source = result.Songs;
+            focus = result.Focus;
+            history = records;
+            if (!refresh && (source.Charts.Length != 0 || settings.Active == LibrarySources.BuiltIn))
+            {
+                dirty = true;
+                StoreFocus();
             }
+            message = result.Warning is { } reason ? Tr("select.incomplete") + "  ·  " + reason :
+                source.Charts.Length == 0 ? Tr("select.no_supported") : SaveError();
         }
         catch (OperationCanceledException) when (request.IsCancellationRequested) { return; }
+        catch (System.IO.DirectoryNotFoundException) when (downloaded != null) { message = Tr("download.none"); }
         catch (Exception ex) { message = ex.Message; }
+        finally { if (!refresh && next != library) next?.Dispose(); }
         if (request.IsCancellationRequested) return;
+        matches = [];
+        packRows = [];
+        covers.Clear();
+        enriched = (-1, null);
         scan = null;
         EmitSignal(SignalName.Scanned, message);
     }
@@ -138,17 +205,17 @@ public partial class SongCatalog : Node
         };
     }
 
-    public Array<Dictionary> PackSongs(int position, int limit)
+    public Array<Dictionary> PackSongs(int position, int limit, int start = 0)
     {
         Array<Dictionary> samples = [];
-        foreach (var song in packRows[position].Songs.Take(limit))
+        foreach (var song in packRows[position].Songs.Skip(start).Take(limit))
         {
             int index = song.Charts[0];
             var m = source.Charts[index].Metadata;
             samples.Add(new()
             {
                 ["id"] = song.Id, ["index"] = index, ["title"] = Title(m), ["artist"] = Artist(m),
-                ["count"] = song.Charts.Length, ["keys"] = m.Keys!.Value, ["version"] = m.Difficulty
+                ["count"] = song.Charts.Length, ["keys"] = m.PlayKeys, ["version"] = m.Difficulty
             });
         }
         return samples;
@@ -166,10 +233,16 @@ public partial class SongCatalog : Node
         return new()
         {
             ["index"] = index, ["title"] = Title(m), ["artist"] = Artist(m),
+            ["identity"] = SongHistory.Identity(chart),
+            ["stable_ms"] = (m.Osu?.Stable?.LocalOffsetMs ?? 0) + (m.Osu?.Stable?.OnlineOffsetMs ?? 0),
+            ["end_ms"] = m.EndTimeMs ?? m.Osu?.Stable?.TotalTimeMs ?? SongIndex.LengthMs(m),
             ["format"] = chart.FormatName,
+            ["auto_scratch"] = m.HasScratch,
             ["has_art"] = chart.Background != null || source.CoverOf(index) != null || chart.Sha256 == null,
-            ["version"] = m.Difficulty, ["creator"] = m.Creator, ["keys"] = m.Keys!.Value,
-            ["bpm"] = m.CommonBpm ?? m.InitialBpm ?? 0, ["length"] = (m.PlayableLengthMs ?? m.EndTimeMs ?? 0) / 1000,
+            ["version"] = m.Difficulty, ["creator"] = m.Creator, ["keys"] = m.PlayKeys,
+            ["od"] = m.Osu == null ? -1 : Math.Clamp(m.Osu.OverallDifficulty, 0, 10),
+            ["bms_rank"] = m.BmsRank ?? -1, ["source_keys"] = m.Keys ?? 0,
+            ["bpm"] = m.CommonBpm ?? m.InitialBpm ?? 0, ["length"] = SongIndex.LengthMs(m) / 1000,
             ["taps"] = m.NoteCount.HasValue && m.HoldCount.HasValue ? Math.Max(0, m.NoteCount.Value - m.HoldCount.Value) : -1,
             ["holds"] = m.HoldCount ?? -1, ["level"] = SongIndex.Level(m),
             ["unit"] = m.Osu?.StarRating is > 0 ? "star" : m.Osu != null ? "OD" : "LV",
@@ -232,6 +305,8 @@ public partial class SongCatalog : Node
             {
                 ["grade"] = row.Grade, ["score"] = row.Score, ["accuracy"] = row.Accuracy * 100,
                 ["combo"] = row.Combo, ["played"] = row.Played, ["mods"] = row.Mods,
+                ["replay"] = row.ReplayId ?? "",
+                ["judgement"] = row.JudgementLabel ?? "Neko",
                 ["best"] = ReferenceEquals(row, best)
             });
         return new() { ["total"] = rows.Count, ["rows"] = displayed };
@@ -251,8 +326,10 @@ public partial class SongCatalog : Node
         Cancel(ref search);
         Cancel(ref details);
         covers.Clear();
+        StoreFocus();
+        library?.Dispose();
+        saving.GetAwaiter().GetResult();
         history?.FlushAsync().GetAwaiter().GetResult();
         if (history?.Error is { } error) GD.PushWarning(error);
     }
 }
-#endif

@@ -11,6 +11,15 @@ namespace YokkoNeko.Runtime.Play;
 public readonly record struct ModOption(string Name, double Value, double Min, double Max, double Step)
 {
     public ModOption(string name, bool on) : this(name, on ? 1 : 0, 0, 1, 0) { }
+
+    // Match the displayed decimal steps even at half steps such as 1.025 / 0.05.
+    internal double Snap(double value)
+    {
+        value = Math.Clamp(value, Min, Max);
+        if (Step == 0) return value;
+        decimal step = (decimal)Step;
+        return (double)(Math.Round((decimal)value / step, MidpointRounding.AwayFromZero) * step);
+    }
 }
 
 public sealed class ModSelection
@@ -77,7 +86,7 @@ public sealed class ModSelection
     public void SetPlaybackRate(double value)
     {
         if (Active.HasDynamicRate || !double.IsFinite(value) || value < PlaybackRate.Min || value > PlaybackRate.Max) return;
-        value = Math.Round(value, 2);
+        value = PlaybackRate.Snap(value);
         var current = Active.FixedRateMod;
         if (value == 1)
         {
@@ -154,7 +163,7 @@ public sealed class ModSelection
     {
         var option = Options(key).FirstOrDefault(o => o.Name == name);
         if (option.Name == null || !double.IsFinite(value)) return;
-        double v = Math.Clamp(Math.Round(value, option.Step == 1 ? 0 : 2), option.Min, option.Max);
+        double v = option.Snap(value);
         bool on = v >= .5;
         var entry = Capture(Active).Mods.Single(e => e.Key == key);
         var s = entry.Settings!;

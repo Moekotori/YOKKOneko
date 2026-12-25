@@ -6,8 +6,8 @@ var hotkeys := ["", "", ""]
 const WIDE := preload("res://assets/fonts/audiowide.ttf")
 const SERIF := preload("res://assets/fonts/title-serif.ttf")
 const LATIN := preload("res://assets/fonts/outfit.ttf")
-const HAN := preload("res://assets/fonts/han.ttf")
-@export_enum("Audiowide", "中文标题", "Outfit") var type_style := 0
+const HAN := preload("res://assets/fonts/menu-sc.ttf")
+@export_enum("Audiowide", "中文标题", "Outfit") var type_style := 2
 var _slide: Tween
 @onready var entries: Array[Button] = [$Play, $Editor, $Online]
 
@@ -19,9 +19,7 @@ func _ready() -> void:
 		row.mouse_entered.connect(_hover.bind(i))
 		row.focus_entered.connect(choose.bind(i))
 		row.pressed.connect(choose.bind(i))
-		row.get_node("Caption").pivot_offset = Vector2(0, row.size.y * 0.5)
 	apply_type(type_style)
-	choose(0, true)
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
@@ -29,24 +27,31 @@ func _notification(what: int) -> void:
 
 func apply_type(style: int) -> void:
 	type_style = style
+	var bilingual := TranslationServer.get_locale().get_slice("_", 0) != "en"
+	var weight := TextServerManager.get_primary_interface().name_to_tag("wght")
 	var latin := FontVariation.new()
 	latin.base_font = LATIN
-	latin.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): 780.0}
-	latin.spacing_glyph = 3 if style == 1 else -2
-	var bilingual := TranslationServer.get_locale().get_slice("_", 0) != "en"
+	latin.variation_opentype = {weight: 610.0}
+	latin.spacing_glyph = 3 if style == 1 and bilingual else 0
+	var han := FontVariation.new()
+	han.base_font = HAN
+	han.variation_opentype = {weight: 560.0}
+	han.spacing_glyph = 2
 	for row in entries:
 		var caption := row.get_node("Caption") as HBoxContainer
 		var english := caption.get_node("English") as Label
 		var title := caption.get_node("Title") as Label
 		title.visible = bilingual
 		caption.move_child(title, 0 if style == 1 else 1)
-		english.text = row.name.to_upper() if style != 2 else str(row.name)
+		english.text = str(row.name) if style == 2 else row.name.to_upper()
 		english.add_theme_font_override("font", WIDE if style == 0 else latin)
-		english.add_theme_font_size_override("font_size", 52 if not bilingual and style == 1 else [52, 23, 70][style])
-		title.add_theme_font_override("font", SERIF if style == 1 else HAN)
-		title.add_theme_font_size_override("font_size", 51 if style == 1 else 29)
-		title.modulate.a = 1.0 if style == 1 else 0.88
-		english.modulate.a = 0.74 if bilingual and style == 1 else 1.0
+		english.add_theme_font_size_override("font_size", [52, 23, 56][style] if bilingual else 52)
+		english.custom_minimum_size.x = 198 if style == 2 else 0
+		title.add_theme_font_override("font", SERIF if style == 1 else han)
+		title.add_theme_font_size_override("font_size", 51 if style == 1 else 25)
+		title.modulate.a = 0.84 if style == 2 else 1.0
+		english.modulate.a = 0.72 if bilingual and style == 1 else 1.0
+	choose(_selected, true)
 
 func bind_keys(profile: RefCounted) -> void:
 	hotkeys = [profile.label("select"), profile.label("editor"), profile.label("online")]
@@ -70,19 +75,17 @@ func choose(index: int, immediate := false) -> void:
 	for i in entries.size():
 		var caption := entries[i].get_node("Caption") as Control
 		var selected := i == index
-		var ink := Color("#102970") if selected else Color("#345482")
-		_slide.tween_property(caption, "position:x", 89.0 if selected else 64.0, seconds)
-		_slide.tween_property(caption, "scale", Vector2.ONE * (1.0 if selected else 0.79), seconds)
+		var ink := Color("#12399f") if selected else Color("#365178")
 		_slide.tween_property(caption, "modulate", ink, seconds)
 		var hotkey := entries[i].get_node("Hotkey") as Panel
 		hotkey.visible = not OS.has_feature("mobile")
-		hotkey.size.x = 86 if selected else maxi(42, hotkeys[i].length() * 13 + 12)
-		hotkey.position.x = 562 - hotkey.size.x
 		var key := hotkey.get_node("Key") as Label
 		key.text = "ENTER" if selected else hotkeys[i]
+		hotkey.size.x = maxf(38.0, key.get_minimum_size().x + 24.0)
+		hotkey.position.x = 562.0 - hotkey.size.x
 		key.size.x = hotkey.size.x
-		key.modulate = Color("#12285c") if selected else Color("#405779")
-		hotkey.modulate = Color.WHITE
+		key.self_modulate = ink
+		hotkey.self_modulate = Color("#d8eaff") if selected else Color("#e6f1fc")
 
 func navigate(event: InputEventKey) -> bool:
 	if $Logo.listening:

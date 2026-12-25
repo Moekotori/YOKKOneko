@@ -10,7 +10,7 @@ internal sealed class LazerFiles(string root)
 
     public void Request(string? name)
     {
-        if (!string.IsNullOrWhiteSpace(name)) assets.TryAdd(name.Replace('\\', '/'), null);
+        if (LibraryPaths.RelativeName(name) is { } path) assets.TryAdd(path, null);
     }
 
     public void Resolve(DynamicObjectApi set, CancellationToken token)
@@ -21,20 +21,22 @@ internal sealed class LazerFiles(string root)
         {
             token.ThrowIfCancellationRequested();
             var usage = item.DynamicApi;
-            string name = usage.Get<string>("Filename").Replace('\\', '/');
-            if (!assets.ContainsKey(name)) continue;
+            if (LibraryPaths.RelativeName(usage.Get<string>("Filename")) is not { } name ||
+                !assets.TryGetValue(name, out var existing) || existing != null) continue;
             string hash = usage.Get<IRealmObject>("File").DynamicApi.Get<string>("Hash");
-            if (Blob(hash) is { } path && File.Exists(path))
-                assets[name] = new LibraryFile(path);
+            if (Blob(hash) is not { } path || !File.Exists(path)) continue;
+            assets[name] = new LibraryFile(path);
             if (--remaining == 0) break;
         }
     }
 
-    public LibraryFile? Get(string? name) => name == null ? null : assets.GetValueOrDefault(name.Replace('\\', '/'));
+    public LibraryFile? Get(string? name) => LibraryPaths.RelativeName(name) is { } path
+        ? assets.GetValueOrDefault(path) : null;
+    public IEnumerable<string> Names => assets.Keys;
 
     // Reopen only the selected set. Retaining every sample name during a library scan
     // would keep large parts of the Realm file index alive in managed memory.
-    public static LazerFiles? ForSamples(IndexedChart chart, IEnumerable<string> names, CancellationToken token)
+    public static LazerFiles? ForPlay(IndexedChart chart, CancellationToken token)
     {
         if (chart.LazerDatabase is not { } dbPath || chart.LazerSetId is not { } id) return null;
         try
@@ -43,8 +45,15 @@ internal sealed class LazerFiles(string root)
             var set = db.DynamicApi.All("BeatmapSet").Filter("ID == $0", id).AsEnumerable().FirstOrDefault();
             if (set == null) return null;
             var result = new LazerFiles(Path.GetDirectoryName(dbPath)!);
-            foreach (string name in names) result.Request(name);
-            result.Resolve(set.DynamicApi, token);
+            foreach (var entry in set.DynamicApi.GetList<IEmbeddedObject>("Files"))
+            {
+                token.ThrowIfCancellationRequested();
+                if (result.assets.Count >= 100_000) break;
+                var usage = entry.DynamicApi;
+                if (LibraryPaths.RelativeName(usage.Get<string>("Filename")) is not { } name) continue;
+                string hash = usage.Get<IRealmObject>("File").DynamicApi.Get<string>("Hash");
+                if (result.Blob(hash) is { } path) result.assets.TryAdd(name, new(path));
+            }
             return result;
         }
         catch (Exception e) when (e is Realms.Exceptions.RealmException or InvalidOperationException ||

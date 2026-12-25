@@ -1,0 +1,154 @@
+using System.IO.Compression;
+using YokkoNeko.Core;
+using YokkoNeko.Core.Storyboards;
+using YokkoNeko.Import;
+
+namespace YokkoNeko.Library;
+
+// A short-lived, set-relative view of optional assets. Keep the selected inner
+// archive open for the entire load, never reopen the ZIP for individual frames.
+internal sealed class PlayAssets
+{
+    private readonly IndexedChart chart;
+    private readonly string folder;
+    private readonly LazerFiles? lazer;
+    private readonly Dictionary<string, ZipArchiveEntry> packed = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly string[] Extensions = [".png", ".jpg", ".jpeg", ".webp", ".bmp"];
+
+    public PlayAssets(IndexedChart chart, ZipArchive? archive, CancellationToken token)
+    {
+        this.chart = chart;
+        folder = Path.GetDirectoryName(chart.File.Path)!;
+        if (chart.Source == ChartSource.Lazer) lazer = LazerFiles.ForPlay(chart, token);
+        if (archive == null) return;
+        string prefix = ChartArchive.Folder(LibraryPaths.RelativeName(chart.File.Entry)!);
+        foreach (var entry in archive.Entries)
+        {
+            token.ThrowIfCancellationRequested();
+            if (entry.Name.Length > 0 && LibraryPaths.RelativeName(entry.FullName) is { } path &&
+                path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                packed.TryAdd(path[prefix.Length..], entry);
+        }
+    }
+
+    public (ZipArchiveEntry? Member, string? Path) Resolve(string raw)
+    {
+        if (LibraryPaths.RelativeName(raw) is not { } name) return default;
+        if (chart.Source == ChartSource.Local) return (null, LibraryPaths.LocalAsset(folder, name)?.Path);
+        return (packed.GetValueOrDefault(name), lazer?.Get(name)?.Path);
+    }
+
+    public ReadOnlyMemory<byte> SharedStoryboard(CancellationToken token)
+    {
+        if (chart.Metadata.Format != ChartFormat.OsuMania) return default;
+        try
+        {
+            long limit = 48L << 20;
+            if (chart.SelectedStoryboard is { } explicitlySelected)
+                return Read(explicitlySelected, limit, ref limit, token) ?? [];
+            var meta = chart.Metadata;
+            string title = string.IsNullOrWhiteSpace(meta.Artist) ? Path.GetFileNameWithoutExtension(meta.AudioName) ?? ""
+                : $"{meta.Artist} - {meta.Title}";
+            string author = string.IsNullOrWhiteSpace(meta.Creator) ? "" : $" ({meta.Creator})";
+            string main = Clean(title + author) + ".osb";
+            string alt = Clean(title) + ".osb";
+            string? single = null, fallback = null;
+            int count = 0;
+            IEnumerable<string> names = chart.Source == ChartSource.Local
+                ? Directory.EnumerateFiles(folder, "*.osb", new EnumerationOptions
+                    { MatchCasing = MatchCasing.CaseInsensitive, AttributesToSkip = FileAttributes.ReparsePoint })
+                    .Select(p => Path.GetFileName(p))
+                : lazer?.Names ?? packed.Keys;
+            foreach (var name in names)
+            {
+                token.ThrowIfCancellationRequested();
+                if (name.Contains('/') || !name.EndsWith(".osb", StringComparison.OrdinalIgnoreCase)) continue;
+                if (name.Equals(main, StringComparison.OrdinalIgnoreCase))
+                {
+                    fallback = name;
+                    break;
+                }
+                if (name.Equals(alt, StringComparison.OrdinalIgnoreCase)) fallback = name;
+                single = name;
+                count++;
+            }
+            // Unsubmitted and renamed sets often have an arbitrary single .osb.
+            // Never merge several different shared scripts from the same folder.
+            string? selected = fallback ?? (count == 1 ? single : null);
+            if (selected == null) return default;
+            return Read(selected, limit, ref limit, token) ?? [];
+        }
+        catch (Exception e) when (ScanBuilder.FileError(e)) { return default; }
+
+        static string Clean(string text) =>
+            new(text.Where(c => !char.IsControl(c) && !"<>:\"/\\|?*".Contains(c)).ToArray());
+    }
+
+    public string? OpenVideo(StoryVideo video, TrackFiles temporary, CancellationToken token)
+    {
+        if (Path.GetExtension(video.Path).ToLowerInvariant() is not (".mp4" or ".m4v" or ".mov" or ".avi" or
+            ".wmv" or ".asf" or ".mkv" or ".webm" or ".mpg" or ".mpeg" or ".flv" or ".ogv")) return null;
+        try
+        {
+            var (member, path) = Resolve(video.Path);
+            if (member == null && path == null) return null;
+            long length = member?.Length ?? new FileInfo(path!).Length;
+            if (length is <= 0 or > 512L << 20) return null;
+            if (chart.Source == ChartSource.Local) return path;
+            using var stream = member?.Open() ?? File.OpenRead(path!);
+            return temporary.Copy(stream, length, video.Path, token);
+        }
+        catch (Exception e) when (ScanBuilder.FileError(e)) { return null; }
+    }
+
+    public byte[]?[] ReadImages(Storyboard board, CancellationToken token)
+    {
+        var result = new byte[]?[board.Images.Length];
+        long bytes = 128L << 20, pixels = 64L << 20;
+        for (int i = 0; i < result.Length && bytes > 0 && pixels > 0; i++)
+        {
+            token.ThrowIfCancellationRequested();
+            if (LibraryPaths.RelativeName(board.Images[i]) is not { } name) continue;
+            try
+            {
+                byte[]? data = null;
+                if (Path.HasExtension(name))
+                {
+                    if (Array.Exists(Extensions, ext => name.EndsWith(ext, StringComparison.OrdinalIgnoreCase)))
+                        data = Read(name, 16L << 20, ref bytes, token);
+                }
+                else
+                {
+                    foreach (string ext in Extensions)
+                        if ((data = Read(name + ext, 16L << 20, ref bytes, token)) != null) break;
+                }
+                if (data == null) continue;
+                var (w, h) = RasterHeader.Size(data);
+                long size = (long)w * h;
+                if (w is <= 0 or > 16384 || h is <= 0 or > 16384 || size > (16L << 20) || size > pixels)
+                    continue;
+                pixels -= size;
+                result[i] = data;
+            }
+            catch (Exception e) when (ScanBuilder.FileError(e)) { /* A missing frame is transparent. */ }
+        }
+        return result;
+    }
+
+    private byte[]? Read(string name, long limit, ref long budget, CancellationToken token)
+    {
+        var (member, path) = Resolve(name);
+        if (member == null && path == null) return null;
+        long size = member?.Length ?? new FileInfo(path!).Length;
+        if (size <= 0 || size > limit || size > budget) return null;
+        budget -= size;
+        using var stream = member?.Open() ?? File.OpenRead(path!);
+        var bytes = new byte[size];
+        for (int pos = 0; pos < bytes.Length; pos += 65536)
+        {
+            token.ThrowIfCancellationRequested();
+            stream.ReadExactly(bytes.AsSpan(pos, Math.Min(65536, bytes.Length - pos)));
+        }
+        return bytes;
+    }
+}

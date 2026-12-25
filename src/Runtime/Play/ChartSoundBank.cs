@@ -1,4 +1,5 @@
 using YokkoNeko.Core.Play;
+using YokkoNeko.Core.Storyboards;
 using YokkoNeko.Runtime.Audio;
 
 namespace YokkoNeko.Runtime.Play;
@@ -22,14 +23,27 @@ internal sealed class ChartSoundBank
                 handles[i] = handle;
     }
 
-    public void Restart() => nextCue = 0;
+    public void Restart(int from = int.MinValue)
+    {
+        int left = 0, right = samples.Cues.Length;
+        while (left < right)
+        {
+            int mid = left + (right - left) / 2;
+            if (samples.Cues[mid].At < from) left = mid + 1;
+            else right = mid;
+        }
+        nextCue = left;
+    }
 
-    public void Advance(double ms)
+    public void Advance(double ms, bool passing)
     {
         // A malformed stack of simultaneous effects must not monopolise a frame.
         int budget = 128;
         while (budget-- > 0 && nextCue < samples.Cues.Length && samples.Cues[nextCue].At <= ms)
-            Trigger(samples.Cues[nextCue++].Layer, 0, true);
+        {
+            ref readonly var cue = ref samples.Cues[nextCue++];
+            if (Storyboard.LayerEnabled(cue.StoryLayer, passing)) Trigger(cue.Layer, 0, true);
+        }
     }
 
     public int Hit(HitSample hit, TimingChange point) =>

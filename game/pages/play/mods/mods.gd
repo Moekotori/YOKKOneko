@@ -1,7 +1,8 @@
 extends Control
 
 signal applied(data: Dictionary)
-var shortcuts := preload("res://app/shortcuts.gd").new()
+const Profile := preload("res://app/shortcuts.gd")
+var shortcuts := Profile.new()
 
 const FILE := "user://mania-mods.cfg"
 const GROUPS := {
@@ -119,7 +120,11 @@ func _gui_input(event: InputEvent) -> void:
 func _input(event: InputEvent) -> void:
 	if not is_visible_in_tree() or not (event is InputEventKey and event.pressed and not event.echo):
 		return
-	if event.keycode == KEY_ESCAPE or (not get_viewport().gui_get_focus_owner() is LineEdit and shortcuts.action(event, ["mods"]) == "mods"):
+	var editing := get_viewport().gui_get_focus_owner() is LineEdit
+	var shortcut := shortcuts.action(event, ["mods"]) == "mods"
+	var code := Profile.physical(event)
+	var function_key := code >= KEY_F1 and code <= KEY_F35
+	if code == KEY_ESCAPE or (shortcut and (not editing or function_key)):
 		get_viewport().set_input_as_handled()
 		_close()
 		return
@@ -170,6 +175,7 @@ func _draw_tab() -> void:
 	tabs.draw_style_box(_underline, Rect2(x + 22, 105, width - 44, 5))
 
 func _switch_tab(index: int, animate := true) -> void:
+	var previous := _group
 	var focus := get_viewport().gui_get_focus_owner()
 	var slot := focus.get_index() % 8 if focus and $Body/Grid.is_ancestor_of(focus) else -1
 	_group = index
@@ -182,14 +188,18 @@ func _switch_tab(index: int, animate := true) -> void:
 	if slot >= 0:
 		$Body/Grid.get_child(index * 8 + slot).grab_focus()
 	elif focus and $Body/Tabs.is_ancestor_of(focus):
-		$Body/Tabs.get_child(index).grab_focus()
+		if focus.has_focus(true):
+			$Body/Tabs.get_child(index).grab_focus()
+		else:
+			focus.release_focus()
 	if _page_tween:
 		_page_tween.kill()
 	$Body/Grid.modulate.a = 1.0
-	if _motion and animate:
+	$Body/Grid.position.x = 44.0
+	if _motion and animate and previous != index:
 		_page_tween = create_tween().set_parallel().set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
 		_page_tween.tween_property($Body/Grid, "modulate:a", 1.0, 0.16).from(0.0)
-		_page_tween.tween_property($Body/Grid, "position:x", 44.0, 0.22).from(60.0)
+		_page_tween.tween_property($Body/Grid, "position:x", 44.0, 0.22).from(60.0 if index > previous else 28.0)
 
 func _hint(code: String) -> void:
 	if code.is_empty() and not _selected.is_empty():
@@ -291,9 +301,12 @@ func _show_detail(item: Dictionary, data: Dictionary) -> void:
 	var adjust_rate: bool = not data.dynamic and (options.is_empty() or _selected == _rate_key)
 	detail.visible = not adjust_rate
 	$Body/Rate.visible = adjust_rate
-	$Body/Stats/Rate.visible = not adjust_rate
-	$Body/Stats/RateCaption.visible = not adjust_rate
-	detail.get_node("Options").display([] if adjust_rate else options, _editing == "random")
+	var show_rate := not adjust_rate and _editing != _rate_key
+	$Body/Stats/Rate.visible = show_rate
+	$Body/Stats/RateCaption.visible = show_rate
+	$Body/Stats/RateCaption.text = "mods.start" if data.dynamic else "mods.rate"
+	detail.get_node("Options").display([] if adjust_rate else options, _editing == "random",
+		Vector2(data.rate_min, data.rate_max))
 	if adjust_rate:
 		$Body/Rate.display(data, model.Options(_rate_key) if _rate_key else [])
 	else:

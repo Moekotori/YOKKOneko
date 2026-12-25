@@ -1,0 +1,94 @@
+namespace YokkoNeko.Core.Play;
+
+// Etterna selects the closest row, not necessarily the first unresolved row.
+// Keep skipped notes playable until their own deadline. Only unstacked lanes use
+// this index. A stacked lane follows the chart's shared physical press contract.
+internal sealed class EtternaLane
+{
+    private readonly bool[] settled;
+    private readonly int[] mines;
+    private int first, nextMine;
+    private double expiry;
+    public int Sustain { get; private set; } = -1;
+    public int FirstVisible => Sustain < 0 ? first : Math.Min(first, Sustain);
+    public int DueIndex { get; private set; }
+
+    public EtternaLane(ReadOnlySpan<Note> notes)
+    {
+        settled = new bool[notes.Length];
+        int count = 0;
+        foreach (ref readonly var note in notes)
+            if (note.Kind == NoteKind.Mine) count++;
+        mines = new int[count];
+        for (int i = 0, j = 0; i < notes.Length; i++)
+            if (notes[i].Kind == NoteKind.Mine) mines[j++] = i;
+    }
+
+    public bool Hidden(int index) => settled[index] && index != Sustain;
+
+    public int Closest(ReadOnlySpan<Note> notes, double time, bool down, JudgementRules rules)
+    {
+        int selected = -1;
+        double best = double.PositiveInfinity;
+        double early = Math.Max(rules.Windows.Early, rules.Mine.Early);
+        // Integer starts in a non-overlapping lane bound this search by the active window.
+        for (int i = first; i < notes.Length; i++)
+        {
+            ref readonly var note = ref notes[i];
+            if (time < note.StartMs - early) break;
+            if (settled[i] || down == (note.Kind == NoteKind.Lift)) continue;
+            if (note.Kind == NoteKind.Mine)
+            {
+                if (time < note.StartMs - rules.Mine.Early || time > note.StartMs) continue;
+            }
+            else if (time < note.StartMs - rules.Windows.Early || time > note.StartMs + rules.Windows.Late)
+                continue;
+            double distance = Math.Abs(time - note.StartMs);
+            if (distance <= best)
+            {
+                selected = i;
+                best = distance;
+            }
+            if (note.StartMs >= time) break;
+        }
+        return selected;
+    }
+
+    public void Settle(int index)
+    {
+        settled[index] = true;
+        while (first < settled.Length && settled[first]) first++;
+        while (nextMine < mines.Length && settled[mines[nextMine]]) nextMine++;
+    }
+
+    public void Start(int index, double time, bool roll, JudgementRules rules)
+    {
+        Sustain = index;
+        expiry = roll ? time + rules.RollMs : double.PositiveInfinity;
+    }
+
+    public void Grip(bool down, double time, JudgementRules rules) =>
+        expiry = down ? double.PositiveInfinity : Math.Min(expiry, time + rules.HoldGraceMs);
+
+    public void End() => Sustain = -1;
+
+    // A missed tap can expire after a later mine or even a short hold's tail.
+    public double Deadline(ReadOnlySpan<Note> notes, bool down, JudgementRules rules)
+    {
+        DueIndex = first;
+        double due = first < notes.Length ? Math.BitIncrement(notes[first].StartMs + rules.LateTimeout)
+            : double.PositiveInfinity;
+        if (nextMine < mines.Length)
+        {
+            int index = mines[nextMine];
+            double mine = down ? notes[index].StartMs : Math.BitIncrement((double)notes[index].StartMs);
+            if (mine < due) { due = mine; DueIndex = index; }
+        }
+        if (Sustain >= 0)
+        {
+            double tail = Math.Min(notes[Sustain].EndMs, Math.BitIncrement(expiry));
+            if (tail <= due) { due = tail; DueIndex = Sustain; }
+        }
+        return due;
+    }
+}

@@ -6,7 +6,7 @@ const Switch := preload("res://pages/play/mods/switch.gd")
 var _fields := {}
 var _sliders: Dictionary[String, HSlider] = {}
 
-func display(options: Array, reroll: bool) -> void:
+func display(options: Array, reroll: bool, speed_range: Vector2) -> void:
 	_fields.clear()
 	_sliders.clear()
 	for child in get_children():
@@ -40,6 +40,10 @@ func display(options: Array, reroll: bool) -> void:
 		if key != "seed":
 			var slider := HSlider.new()
 			slider.custom_minimum_size.y = 42
+			# Use the same scale for both ramp endpoints. The model keeps them ordered.
+			if key in ["start", "end"]:
+				slider.max_value = speed_range.y
+				slider.min_value = speed_range.x
 			slider.theme = preload("res://pages/settings/drawer.tres")
 			slider.mouse_default_cursor_shape = CURSOR_POINTING_HAND
 			add_child(slider)
@@ -119,8 +123,9 @@ func sync(options: Array) -> void:
 			if _sliders.has(option.name):
 				var slider := _sliders[option.name]
 				slider.set_block_signals(true)
-				slider.max_value = option.max
-				slider.min_value = option.min
+				if option.name not in ["start", "end"]:
+					slider.max_value = option.max
+					slider.min_value = option.min
 				slider.step = option.step
 				slider.value = option.value
 				slider.set_block_signals(false)

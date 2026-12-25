@@ -22,6 +22,6 @@
     <InternalsVisibleTo Include="AudioSmoke" />
     <None Include="../../../build/audio/$(AudioNativeConfiguration)/yokko_audio_native.dll"
           Link="yokko_audio_native.dll" CopyToOutputDirectory="PreserveNewest"
-          Condition="Exists('../../../build/audio/$(AudioNativeConfiguration)/yokko_audio_native.dll')" />
+          Condition="'$(GodotTargetPlatform)' != 'android' and '$(GodotTargetPlatform)' != 'ios' and Exists('../../../build/audio/$(AudioNativeConfiguration)/yokko_audio_native.dll')" />
   </ItemGroup>
 </Project>

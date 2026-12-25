@@ -3,7 +3,33 @@ namespace YokkoNeko.Library;
 // The preview and gameplay each own their lease until the decoder releases its path.
 public sealed class TrackFiles : IDisposable
 {
+    public static LibraryFile PreviewSource(IndexedChart chart) => chart.Metadata.Format == Core.ChartFormat.Bms
+        ? chart.Preview is { } p && PlayFiles.IsAudio(p.Entry ?? p.Path) ? p : chart.File
+        : chart.Audio!;
+
+    public static (string Path, IDisposable Lease) OpenPreview(IndexedChart chart, MixTrack mix, CancellationToken token)
+    {
+        var source = PreviewSource(chart);
+        if (source == chart.File)
+        {
+            var play = PlayFiles.Open(chart, token, storyboard: false, mix: mix, preview: true);
+            return (play.AudioPath, play);
+        }
+        var files = new TrackFiles();
+        try { return (files.Open(chart with { Audio = source }, token), files); }
+        catch { files.Dispose(); throw; }
+    }
+
     private readonly List<string> temporary = [];
+
+    internal string Wave(Action<Stream> write)
+    {
+        string path = Path.Combine(Path.GetTempPath(), $"yokko-{Guid.NewGuid():N}.wav");
+        using var output = File.Open(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+        temporary.Add(path);
+        write(output);
+        return path;
+    }
 
     public string Open(IndexedChart chart, CancellationToken token)
     {

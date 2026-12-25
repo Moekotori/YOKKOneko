@@ -1,34 +1,59 @@
 extends Control
-## The first few songs are direct links into the current pack, never a second song list.
+## Only five song shortcuts are bound, even for a collection with thousands of charts.
 signal song_requested(id: int, chart: int)
+signal window_changed
 const UI := preload("res://pages/song_select/palette.gd")
 const TRACK := preload("res://pages/song_select/pack_track.gd")
 const LIMIT := 5
 var _pack: Dictionary
 var _reveal: Tween
 var _accent := UI.PINK
+var _first := 0
+var _shown := 0
+var _anchor := Vector3i(-1, -1, -1)
 
 func _ready() -> void:
+	$Prev.pressed.connect(scroll.bind(-LIMIT))
+	$Next.pressed.connect(scroll.bind(LIMIT))
 	for i in LIMIT:
 		var button := TRACK.new()
-		add_child(button)
-		button.position = Vector2(0, 209 + i * 92)
+		$Tracks.add_child(button)
+		button.position = Vector2(0, i * 92)
 		button.pressed.connect(_open.bind(button))
 		button.hide()
 
 func _open(button: BaseButton) -> void:
 	song_requested.emit(button.song, button.chart)
 
-func reset() -> void:
+func reset(clear_window := true) -> void:
 	hide()
 	_pack = {}
-	for i in LIMIT:
-		var item := get_child(1 + i)
+	if clear_window:
+		_anchor = Vector3i(-1, -1, -1)
+	for item in $Tracks.get_children():
 		item.cover = null
 		item.hide()
 
+func start_for(pack: Dictionary) -> int:
+	var next := Vector3i(pack.id, pack.index, pack.songs)
+	if next != _anchor:
+		_anchor = next
+		_first = 0
+	return _first
+
+func can_scroll(at: Vector2) -> bool:
+	return visible and _pack.songs > LIMIT and $Tracks.get_global_rect().grow_individual(0, 0, 0, 60).has_point(at)
+
+func scroll(step: int) -> void:
+	var target := clampi(_first + step, 0, maxi(0, _pack.songs - LIMIT))
+	if _first != target:
+		_first = target
+		window_changed.emit()
+
 func present(pack: Dictionary, tracks: Array, resolve: Callable, motion: bool) -> void:
 	var changed: bool = _pack.get("id", -1) != pack.id or not visible
+	var direction := 0 if changed else signi(_first - _shown)
+	_shown = _first
 	_pack = pack
 	_accent = UI.PACK_COLORS[pack.kind]
 	show()
@@ -36,11 +61,17 @@ func present(pack: Dictionary, tracks: Array, resolve: Callable, motion: bool) -
 	$Title.tooltip_text = pack.title
 	var width: float = $Title.get_theme_font("font").get_string_size(pack.title, HORIZONTAL_ALIGNMENT_LEFT, -1, 68).x
 	$Title.add_theme_font_size_override("font_size", clampi(floori(68 * 820 / maxf(width, 1.0)), 39, 68))
+	$Prev.visible = pack.songs > LIMIT
+	$Next.visible = pack.songs > LIMIT
+	$Prev.disabled = _first == 0
+	$Next.disabled = _first + LIMIT >= pack.songs
+	$Next.tooltip_text = "" if $Next.disabled else tr("select.pack_more") % (pack.songs - LIMIT - _first)
 	for i in LIMIT:
-		var button := get_child(i + 1)
+		var button := $Tracks.get_child(i)
+		button.position.y = i * 92
 		button.visible = i < tracks.size()
 		if button.visible:
-			button.show_track(tracks[i], resolve.call(tracks[i]), _accent, motion, i if changed else -1)
+			button.show_track(tracks[i], resolve.call(tracks[i]), _accent, motion, i if changed else -1, direction)
 		else:
 			button.cover = null
 	if _reveal:
@@ -54,8 +85,7 @@ func present(pack: Dictionary, tracks: Array, resolve: Callable, motion: bool) -
 	queue_redraw()
 
 func jacket(index: int, texture: Texture2D) -> void:
-	for i in LIMIT:
-		var button := get_child(1 + i)
+	for button in $Tracks.get_children():
 		if button.visible and button.chart == index:
 			button.cover = texture
 
@@ -80,5 +110,11 @@ func _draw() -> void:
 	draw_line(Vector2(0, 189), Vector2(568, 189), Color("c7cbe92f"), 1.0)
 	draw_line(Vector2(0, 189), Vector2(50, 189), _accent, 3.0)
 	if _pack.songs > LIMIT:
-		draw_string(body, Vector2(4, 702), tr("select.pack_more") % (_pack.songs - LIMIT),
-			HORIZONTAL_ALIGNMENT_LEFT, 540, 20, UI.LIGHT)
+		var counter := "%d–%d  /  %d" % [_shown + 1, _shown + LIMIT, _pack.songs]
+		draw_string(strong, Vector2(4, 702), counter, HORIZONTAL_ALIGNMENT_LEFT, 260, 19, UI.LIGHT)
+		var start := 26.0 + strong.get_string_size(counter, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x
+		var length := 439.0 - start
+		var thumb := maxf(18.0, length * LIMIT / _pack.songs)
+		var left: float = start + (length - thumb) * _shown / (_pack.songs - LIMIT)
+		draw_line(Vector2(start, 695), Vector2(439, 695), Color("d8d8ff38"), 3.0)
+		draw_line(Vector2(left, 695), Vector2(left + thumb, 695), _accent, 3.0)

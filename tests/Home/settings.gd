@@ -21,6 +21,8 @@ func _run() -> void:
 	_expect(search.has_focus(), "Search on open")
 	var number := drawer.get_node("%Level") as LineEdit
 	var gain := drawer.get_node("%Gain") as HSlider
+	var count := drawer.get_node("%ChangedMark") as Label
+	var previous_count := count.text.to_int()
 	_button("%Level", true)
 	await process_frame
 	_button("%Level", false)
@@ -28,6 +30,7 @@ func _run() -> void:
 	_expect(number.text == "73" and search.text.is_empty(), "Typing replaces the percentage")
 	_key(KEY_ENTER)
 	_expect(gain.value == 73 and number.text == "73%", "Confirm volume")
+	_expect(count.visible and count.text.to_int() == previous_count + 1, "Edited reflects the new override")
 	_mouse("%Level")
 	await _type_number("23")
 	_key(KEY_ESCAPE)
@@ -38,6 +41,7 @@ func _run() -> void:
 	_expect(gain.value == 73 and number.text == "73%", "Reject out-of-range volume")
 	_mouse("%Volume/Restore")
 	_expect(gain.value == 55 and number.text == "55%", "Restore refreshes the percentage")
+	_expect(count.text.to_int() == previous_count, "Edited reflects the restore")
 	_mouse("%Gain", MOUSE_BUTTON_WHEEL_DOWN)
 	var middle := list.scroll_vertical
 	_expect(middle > 0 and tabs.get_child(1).button_pressed, "First wheel step selects Display")
@@ -66,11 +70,49 @@ func _run() -> void:
 	var edit_keys := drawer.get_node("%EditKeys") as Button
 	_expect(tabs.get_child(3).button_pressed and list.get_global_rect().encloses(edit_keys.get_global_rect()),
 			"Keyboard controls visible")
-
+	var origin := list.scroll_vertical
 	search.grab_focus()
+	_expect(search.find_next_valid_focus() == edit_keys, "Tab targets the current category")
 	search.text = "volume"
 	search.text_changed.emit(search.text)
 	_expect(search.find_next_valid_focus() == drawer.get_node("%Gain"), "Tab to search result")
+	await process_frame
+	_key(KEY_ENTER)
+	_expect(gain.has_focus(), "Enter focuses the first result without activating it")
+	_key(KEY_RIGHT)
+	_expect(gain.value == 56, "Horizontal arrows still adjust the slider")
+	_key(KEY_LEFT)
+	_key(KEY_DOWN)
+	_expect(search.has_focus(), "Down past the final result returns to search")
+	_key(KEY_UP)
+	_expect(gain.has_focus(), "Up also enters a result")
+	_key(KEY_ESCAPE)
+	_expect(search.has_focus(), "Escape leaves the filtered field and returns focus to search")
+	await process_frame
+	await process_frame
+	_expect(list.scroll_vertical == origin and tabs.get_child(3).button_pressed,
+			"Clearing a temporary query returns to the prior category")
+	_key(KEY_DOWN)
+	_expect(edit_keys.has_focus(), "Down enters the current category")
+	_key(KEY_UP)
+	_expect(drawer.get_node("%ScaleSlider").has_focus() and tabs.get_child(2).button_pressed,
+			"Up follows the visible rows across categories")
+	# The focused field can belong to a different section from the nearest
+	# scroll stop when several groups are visible at the same time.
+	search.grab_focus()
+	search.text = "volume"
+	search.text_changed.emit(search.text)
+	await process_frame
+	_key(KEY_ESCAPE)
+	await process_frame
+	await process_frame
+	_expect(tabs.get_child(2).button_pressed and list.scroll_vertical == origin,
+			"Preserve a keyboard-selected category independently of the scroll offset")
+	drawer.get_node("%ScaleSlider").grab_focus()
+	_key(KEY_UP)
+	_key(KEY_UP)
+	_expect(drawer.get_node("%Motion").has_focus(), "Keyboard navigation skips unavailable skins")
+	search.grab_focus()
 	search.text = "audio asio"
 	search.text_changed.emit(search.text)
 	await process_frame
@@ -94,10 +136,21 @@ func _run() -> void:
 	_expect(drawer.get_node("%Empty/All").is_visible_in_tree(), "Return from empty changes")
 	_mouse("%Empty/All")
 	_expect(search.has_focus() and not drawer.get_node("%Edited").button_pressed, "Leave the changed filter")
+	await create_timer(0.36).timeout
+	_expect(tabs.get_child(1).button_pressed and list.scroll_vertical == middle,
+			"Return from the final changed setting, including when motion is enabled")
 	search.text = "no-such-option"
 	search.text_changed.emit(search.text)
 	await process_frame
 	_expect(search.find_next_valid_focus() == drawer.get_node("%Empty/All"), "Tab from empty search")
+	_key(KEY_3, 0, true)
+	_key(KEY_4, 0, true)
+	await create_timer(0.36).timeout
+	_expect(list.scroll_vertical == origin and tabs.get_child(3).button_pressed,
+			"Last shortcut while clearing a filter selects and scrolls to the same section")
+	search.text = "no-such-option"
+	search.text_changed.emit(search.text)
+	await process_frame
 	_mouse("%Empty/All")
 	_expect(search.text.is_empty() and drawer.get_node("%Gain").is_visible_in_tree(), "Return to the full list")
 	drawer.queue_free()
@@ -122,10 +175,11 @@ func _type_number(value: String) -> void:
 	for digit in value:
 		_key(digit.unicode_at(0), digit.unicode_at(0))
 
-func _key(code: Key, character := 0) -> void:
+func _key(code: Key, character := 0, ctrl := false) -> void:
 	for down in [true, false]:
 		var event := InputEventKey.new()
 		event.keycode = code
+		event.ctrl_pressed = ctrl
 		event.unicode = character
 		event.pressed = down
 		root.push_input(event)

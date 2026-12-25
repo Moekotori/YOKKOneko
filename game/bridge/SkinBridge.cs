@@ -15,6 +15,7 @@ public abstract partial class SkinBridge : Node
         float cut, string notice, Godot.Collections.Dictionary display, string[] variants);
     [Signal] public delegate void MenuLoadedEventHandler(Godot.Collections.Dictionary art);
     [Signal] public delegate void ConfigurationsFoundEventHandler(string path, string[] ids, string[] labels);
+    [Signal] public delegate void LocalImportedEventHandler(int added, int duplicates, string[] errors);
     [Signal] public delegate void FinishedEventHandler(string error);
     [Export] public SkinField Preview { get; set; } = null!;
     private SkinSession session = null!;
@@ -33,6 +34,8 @@ public abstract partial class SkinBridge : Node
 
     protected void Bind(SkinSession value) => session = value;
     public void OpenLibrary() => Run(session.Open);
+    public bool CanImportLocal() => session.CanImportLocal;
+    public void ImportLocal() => Run(session.ImportLocal);
     public void ImportSkin(string path, string configuration = "")
     {
         (string Id, string Label)[] choices = [];
@@ -51,16 +54,19 @@ public abstract partial class SkinBridge : Node
         Run(_ => { session.SetDisplay(cut, new(top, bottom, center, plain, variant, muteHits)); return null; });
 
     private readonly SkinTextures menu = new();
+    internal MenuSoundBank? MenuSounds { get; private set; }
     private int revision;
     public async void RefreshMenu()
     {
         int generation = ++revision;
         var token = lifetime.Token;
         PreparedSkin? skin = null;
-        try { skin = await Worker(session.PrepareMenu, token); }
+        MenuSoundBank? sounds = null;
+        try { (skin, sounds) = await Worker(t => (session.PrepareMenu(t), session.MenuSounds()), token); }
         catch (OperationCanceledException) { return; }
         catch (Exception ex) { GD.PushWarning(ex.Message); }
         if (token.IsCancellationRequested || generation != revision) return;
+        MenuSounds = sounds;
         var art = new Godot.Collections.Dictionary();
         menu.Dispose();
         if (skin?.Mode.Menus is { } ui)
@@ -117,6 +123,8 @@ public abstract partial class SkinBridge : Node
                 view.Selection.Selected == Guid.Empty ? "" : view.Selection.Selected.ToString(),
                 view.Selection.Cut, notice, display,
                 view.Skin.Mode.Covers?.Select(c => c.Name).ToArray() ?? Array.Empty<string>());
+            if (view.ImportReport is { } report)
+                EmitSignal(SignalName.LocalImported, report.Added, report.Duplicates, report.Errors);
         }
         catch (Exception ex) { error = ex.Message; }
         finally

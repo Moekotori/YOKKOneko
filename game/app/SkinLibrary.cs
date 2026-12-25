@@ -9,23 +9,20 @@ public partial class SkinLibrary : Bridge.SkinBridge
 {
     public override void _Ready()
     {
-        OpenSkinCatalog? catalog = null;
+        string folder = ProjectSettings.GlobalizePath("user://skins");
 #if GODOT_WINDOWS
-        catalog = Library.LazerSkins.Open;
+        var store = new SkinStore(folder, Decode, Library.LazerSkins.Open);
+        Bind(new SkinSession(store, token => SkinBatch.Install(store, Library.OsuSkinLocations.Find(token), token)));
+#else
+        Bind(new SkinSession(new SkinStore(folder, Decode)));
 #endif
-        Bind(new SkinSession(new SkinStore(ProjectSettings.GlobalizePath("user://skins"), Decode, catalog)));
     }
 
     // Worker-local CPU images only. Texture creation belongs to the main thread.
     private static SkinPixels Decode(byte[] bytes, bool singleTexture)
     {
         using var image = new Image();
-        var result = bytes[0] switch
-        {
-            0x89 => image.LoadPngFromBuffer(bytes),
-            0xff => image.LoadJpgFromBuffer(bytes),
-            _ => image.LoadWebpFromBuffer(bytes)
-        };
+        var result = Gameplay.RasterImage.Decode(image, bytes);
         if (result != Error.Ok) throw new InvalidDataException("无法解码皮肤图片。");
         image.Convert(Image.Format.Rgba8);
         int width = image.GetWidth(), height = image.GetHeight();

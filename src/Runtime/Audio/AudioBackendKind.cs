@@ -6,4 +6,5 @@ public enum AudioBackendKind
     WasapiExclusive,
     Asio,
     Fallback,
+    Mobile,
 }

@@ -5,6 +5,8 @@
 [ext_resource type="PackedScene" path="res://pages/play/scroll_speed.tscn" id="speed"]
 
 [node name="Popovers" type="Control"]
+anchors_preset = 15
+z_index = 3
 visible = false
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -16,7 +18,7 @@ script = ExtResource("popups")
 offset_left = 424
 offset_top = 82
 offset_right = 682
-offset_bottom = 270
+offset_bottom = 432
 visible = false
 
 [node name="File" type="BaseButton" parent="Sources"]
@@ -59,6 +61,47 @@ glyph = "disc"
 pixels = 24
 kind = ""
 caption = "select.demos"
+font_size = 21
+
+[node name="Replay" type="BaseButton" parent="Sources"]
+offset_left = 15
+offset_top = 175
+offset_right = 243
+offset_bottom = 227
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+glyph = "history"
+pixels = 24
+kind = ""
+caption = "select.replay"
+font_size = 21
+
+[node name="Library" type="BaseButton" parent="Sources"]
+offset_left = 15
+offset_top = 229
+offset_right = 243
+offset_bottom = 281
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+glyph = "library"
+pixels = 24
+kind = ""
+caption = "library.manage"
+font_size = 21
+
+[node name="Downloads" type="BaseButton" parent="Sources"]
+offset_left = 15
+offset_top = 283
+offset_right = 243
+offset_bottom = 335
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+glyph = "download"
+pixels = 24
+caption = "download.title"
 font_size = 21
 
 [node name="Sort" type="Panel" parent="."]
@@ -146,7 +189,7 @@ anchor_right = 1
 offset_left = -494
 offset_top = 82
 offset_right = -134
-offset_bottom = 298
+offset_bottom = 353
 visible = false
 
 [node name="Dim" type="Label" parent="Display"]
@@ -198,11 +241,25 @@ kind = ""
 caption = "select.motion"
 font_size = 21
 
-[node name="Artwork" type="BaseButton" parent="Display"]
+[node name="Storyboard" type="BaseButton" parent="Display"]
 offset_left = 15
 offset_top = 151
 offset_right = 345
 offset_bottom = 204
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+glyph = "check"
+pixels = 26
+kind = ""
+caption = "select.storyboard"
+font_size = 21
+
+[node name="Artwork" type="BaseButton" parent="Display"]
+offset_left = 15
+offset_top = 206
+offset_right = 345
+offset_bottom = 259
 focus_mode = 0
 mouse_default_cursor_shape = 2
 script = ExtResource("action")

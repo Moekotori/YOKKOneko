@@ -7,10 +7,7 @@ namespace YokkoNeko.Library.Skins;
 // Only fixed filenames are copied. A skin cannot choose a destination path.
 internal sealed class SkinSounds : ISkinSounds
 {
-    private static readonly string[] names =
-        (from bank in new[] { "normal", "soft", "drum" }
-         from sample in new[] { "normal", "whistle", "finish", "clap" }
-         select $"{bank}-hit{sample}").Append("combobreak").ToArray();
+    private static readonly string[] names = SkinSoundBank.Names.ToArray();
     private static readonly string[] extensions = [".wav", ".ogg", ".mp3"];
     private readonly Dictionary<int, string> files = new();
     public IReadOnlyDictionary<int, string> Paths => files;
@@ -34,14 +31,15 @@ internal sealed class SkinSounds : ISkinSounds
             }
     }
 
-    public static SkinSounds Open(string package, CancellationToken token)
+    public static SkinSounds Open(string package, CancellationToken token, bool menu)
     {
         var samples = new SkinSounds();
         try
         {
             using var zip = ZipFile.OpenRead(package);
             int remaining = 16 << 20;
-            for (int slot = 0; slot < names.Length; slot++)
+            int limit = menu ? names.Length : SkinSoundBank.MenuStart;
+            for (int slot = menu ? SkinSoundBank.MenuStart : 0; slot < limit; slot++)
                 foreach (string ext in extensions)
                 {
                     token.ThrowIfCancellationRequested();

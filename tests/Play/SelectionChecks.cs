@@ -15,9 +15,11 @@ internal static class SelectionChecks
     {
         string path = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../game/assets/audio"));
         var scan = await ChartScanner.ScanAsync(path);
-        var library = new SongIndex(scan);
+        var library = new SongIndex(scan, rootName: "YOKKO Originals");
         Check(library.Packs is [{ Kind: PackKind.Folder, Four: 2, Seven: 2 }], "directory pack");
+        Check(library.QueryPacks("originals", 7, PackKind.Folder) is [{ Four: 0, Seven: 2 }], "named folder search");
         await PackChecks.Run(path);
+        await LibraryChecks.Run(path);
         var folder = Directory.CreateTempSubdirectory("yokko-selection-");
         try
         {
@@ -48,6 +50,36 @@ internal static class SelectionChecks
             Check(history.For(identity) is [{ Grade: "S", Mods: "DT" }, { Grade: "C" }] &&
                 history.For(other).Count == 0 && history.For(SongHistory.Identity(library.Charts[seven])).Count == 0,
                 "keep every run and isolate difficulty histories");
+
+            var log = Path.Combine(folder.FullName, "scores.jsonl");
+            File.AppendAllText(log, "{\"Chart\":\"interrupted");
+            var exact = new ManiaModSet([ManiaModId.DoubleTime, ManiaModId.Random],
+                randomSeed: 382, fixedRateSpeedChange: 1.25);
+            history = new SongHistory(folder.FullName);
+            history.Record(new(identity, 980000, .98, 75, 345, string.Join(" ", exact.DisplayLabels))
+            {
+                Configuration = ManiaModConfigurationCodec.Capture(exact), Fingerprint = exact.Fingerprint
+            });
+            await history.FlushAsync();
+            history = new SongHistory(folder.FullName);
+            var saved = history.For(identity);
+            Check(saved.Count == 3 && saved[^1].Mods.Contains("1.25") &&
+                ManiaModConfigurationCodec.Restore(saved[^1].Configuration!).Fingerprint == exact.Fingerprint,
+                "append after torn row keeps exact rate and seed");
+            File.WriteAllText(log, File.ReadAllText(log).TrimEnd('\r', '\n'));
+            history.Record(new(identity, 990000, .99, 76, 456, ""));
+            await history.FlushAsync();
+            Check(new SongHistory(folder.FullName).For(identity).Count == 4, "append after missing newline");
+            using (File.Open(log, FileMode.Open, FileAccess.Read, FileShare.None))
+            {
+                history.Record(new(identity, 980000, .98, 71, 457, ""));
+                await history.FlushAsync();
+                Check(history.ScoreError != null, "report a locked score file");
+            }
+            history.Record(new(identity, 990001, .99, 76, 458, ""));
+            await history.FlushAsync();
+            Check(history.ScoreError == null && new SongHistory(folder.FullName).For(identity).Count == 5,
+                "fresh writes recover after file unlock");
 
             var notes = PlayFiles.ReadNotes(chart, default);
             var timeline = ChartPreview.Build(notes, 30_000);

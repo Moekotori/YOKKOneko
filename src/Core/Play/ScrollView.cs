@@ -74,12 +74,18 @@ public sealed class ScrollView
     }
 
     // The scratch span is valid until the next lane query.
-    public ReadOnlySpan<int> VisibleNotes(int lane, int first, bool holding)
+    public ReadOnlySpan<int> VisibleNotes(int lane, int first, bool holding) =>
+        VisibleNotes(lane, first, first + (holding ? 1 : 0));
+
+    public ReadOnlySpan<int> VisibleNotes(int lane, int first, int heldEnd)
     {
         var notes = chart.Lane(lane);
         if (first >= notes.Length) return [];
         int count = 0;
-        if (holding) visible[count++] = first++;
+        // A shorter nested hold or tap may have finished before the first hold.
+        // Only pin covered heads whose tails have not yet been consumed.
+        for (; first < heldEnd; first++)
+            if (notes[first].IsHold && notes[first].EndMs > now) visible[count++] = first;
         if (indices == null)
         {
             for (int i = first; i < notes.Length; i++)

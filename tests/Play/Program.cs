@@ -9,11 +9,37 @@ static void Check(bool pass, string label)
     if (!pass) throw new Exception(label);
 }
 
+if (args is ["--mods"])
+{
+    await ModChecks.Run();
+    return;
+}
+if (args is [] or ["--bms"]) await BmsChecks.Run();
+if (args is ["--bms"]) return;
+if (args is ["--storyboard", ..])
+{
+    await StoryboardChecks.Run(args[1..]);
+    return;
+}
+if (args is ["--replay", ..])
+{
+    await ReplayChecks.Run(args[1..]);
+    return;
+}
+if (args is [] or ["--editor"]) await DraftChecks.Run();
+if (args is ["--editor"]) return;
+if (args is [] or ["--studio"]) await StudioChecks.Run();
+if (args is ["--studio"]) return;
+await JudgementChecks.Run();
+if (args is ["--judgement"]) return;
 await SelectionChecks.Run();
 if (args is ["--selection"]) return;
 await ModChecks.Run();
+await ReplayChecks.Run([]);
 await FormatChecks.Run();
 await QuaverScrollChecks.Run();
+await OsuScrollChecks.Run();
+await StoryboardChecks.Run([]);
 
 var scroll = new ManiaScroll(33);
 Check(Math.Abs(scroll.TimeMs - 11485d / 33) < 0.0001, "mania reference scroll time");
@@ -50,7 +76,8 @@ foreach (var item in scan.Charts.Where(PlayFiles.Supported))
         Check(result.Perfect == chart.Count && result.MaxCombo == chart.Count && result.Score(chart.Count) == 1_000_000,
             $"failed {item.Metadata.Title} {chart.Keys}K / {step}");
     }
-    Console.WriteLine($"{item.Metadata.Title} {chart.Keys}K: {chart.Count} notes");
+    await ModChecks.PlayAll(chart);
+    Console.WriteLine($"{item.Metadata.Title} {chart.Keys}K: {chart.Count} notes, all 32 Mods passed");
 }
 
 static Result Replay(PlayChart chart, PlayInput[] inputs, double step)

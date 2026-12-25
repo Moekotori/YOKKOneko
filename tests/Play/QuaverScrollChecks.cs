@@ -161,6 +161,14 @@ static class QuaverScrollChecks
         Check(held.Head == 0 && held.Tail == 483.75f && held.Max == held.Tail &&
             view.Project(chart.Lane(1)[0], false).Head == .25f && view.VisibleNotes(1, 0, false).SequenceEqual([0]),
             "subpixel distances after a jump larger than the exact integer range of a double");
+        var zoom = ScrollTrack.FromKeyframes(1, [], [new(0, 3e38f), new(100, -3e38f)]);
+        var extreme = new PlayChart(4, [new(0, 100, 200)], new ChartTiming([], [zoom]));
+        var projected = new ScrollView(extreme, false);
+        projected.BeginFrame(0, 2, -20, 80);
+        var large = projected.Project(extreme.Lane(0)[0], false);
+        Check(float.IsFinite(large.Head + large.Tail) && large.Head > 80 &&
+            extreme.Timing.ScrollScale(50) == 0 && extreme.Timing.ScrollScale(75) < 0,
+            "opposite finite SSF endpoints cannot overflow interpolation or projection");
         foreach (var invalid in new[] { jump.Replace("*warp", "*missing"), jump.Replace("1.28e18", "1e30") })
         {
             try { Read(invalid); }
@@ -231,6 +239,21 @@ static class QuaverScrollChecks
             """);
         Check(groups.Timing.ScrollGroupCount == 2 && groups.Timing.ScrollPosition(200) == 100 &&
             groups.Timing.ScrollPosition(200, groups.Lane(1)[0].ScrollGroup) == 0, "implicit global and NaN SV");
+        const string shared = """
+            Mode: Keys4
+            BPMDoesNotAffectScrollVelocity: true
+            InitialScrollVelocity: 1
+            TimingPoints: [{Bpm: 120}]
+            TimingGroups:
+              Named: !ScrollGroup
+                ScrollVelocities: [&back {StartTime: 100, Multiplier: -1}]
+            SliderVelocities: [*back]
+            HitObjects: [{Lane: 1, StartTime: 250}, {Lane: 2, StartTime: 250, TimingGroup: Named}]
+            """;
+        var reused = Read(shared);
+        Check(ChartReader.Read(Encoding.UTF8.GetBytes(shared), ".qua") is { NoteCount: 2 } &&
+            reused.Timing.ScrollPosition(250) == -50 && reused.Timing.ScrollPosition(250, 1) == -150,
+            "a named group can supply an anchor to the root on scan and play");
         var triple = Read("""
             Mode: Keys4
             TimingPoints: [{StartTime: 0.25, Bpm: 157.25, Signature: Triple}]

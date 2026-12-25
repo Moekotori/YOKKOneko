@@ -284,6 +284,16 @@ internal sealed class NativeAudioCore : IDisposable
         return status;
     }
 
+    internal NativeAudioOutputStatus OpenMobile(uint bufferFrames)
+    {
+        var config = new NativeAudioOutputConfig(NativeAudioBackendMode.Mobile, 0, bufferFrames);
+        var info = NativeAudioOutputStatus.Create();
+        var result = NativeAudioInterop.OpenMobile(getHandle(), config, ref info);
+        if (result != NativeAudioResult.Ok)
+            throw new NativeAudioException($"Device output failed ({result}, {info.BackendError}, stage {info.BackendErrorStage}).");
+        return info;
+    }
+
     internal NativeAudioOutputStatus OpenWasapi(
         NativeAudioBackendMode backend,
         string? deviceId,

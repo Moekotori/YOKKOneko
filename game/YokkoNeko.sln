@@ -1,0 +1,21 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "YokkoNeko", "YokkoNeko.csproj", "{2F4FE1A0-09E7-4D94-B05A-0069B161F9CF}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		ExportDebug|Any CPU = ExportDebug|Any CPU
+		ExportRelease|Any CPU = ExportRelease|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{2F4FE1A0-09E7-4D94-B05A-0069B161F9CF}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{2F4FE1A0-09E7-4D94-B05A-0069B161F9CF}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{2F4FE1A0-09E7-4D94-B05A-0069B161F9CF}.ExportDebug|Any CPU.ActiveCfg = ExportDebug|Any CPU
+		{2F4FE1A0-09E7-4D94-B05A-0069B161F9CF}.ExportDebug|Any CPU.Build.0 = ExportDebug|Any CPU
+		{2F4FE1A0-09E7-4D94-B05A-0069B161F9CF}.ExportRelease|Any CPU.ActiveCfg = ExportRelease|Any CPU
+		{2F4FE1A0-09E7-4D94-B05A-0069B161F9CF}.ExportRelease|Any CPU.Build.0 = ExportRelease|Any CPU
+	EndGlobalSection
+EndGlobal

@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/profile/profile.gd" id="page"]
+[ext_resource type="Script" path="res://bridge/ProfileBridge.cs" id="bridge"]
+[ext_resource type="PackedScene" path="res://components/studio_sheet.tscn" id="sheet"]
+
+[node name="Profile" type="Node"]
+script = ExtResource("page")
+
+[node name="Model" type="Node" parent="."]
+script = ExtResource("bridge")
+
+[node name="View" parent="." instance=ExtResource("sheet")]

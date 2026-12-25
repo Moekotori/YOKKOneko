@@ -19,6 +19,10 @@ internal sealed class ChartIndexer(ScanBuilder scan, CancellationToken token,
 
     public void SeedChart(IndexedChart chart, HashSet<string>? changes)
     {
+        if (chart.Metadata is { Format: ChartFormat.Bms } bms && (bms.BmsRank == null || bms.HasBmsSamples == null)) return;
+        // Older cached summaries lack the replay lookup key. Reparse these files once.
+        if (chart.Metadata is { ReplayKey: null, Format: ChartFormat.Malody or ChartFormat.Quaver or ChartFormat.Etterna })
+            return;
         if (changes?.Contains(chart.File.Path) == true || cache.TryAdd(chart.File, chart)) return;
         if (!extras.TryGetValue(chart.File, out var more)) extras[chart.File] = more = [];
         more.Add(chart);
@@ -37,7 +41,8 @@ internal sealed class ChartIndexer(ScanBuilder scan, CancellationToken token,
     }
 
     public void ReadChart(ChartSource source, LibraryFile file, FileInfo container, string extension,
-        ZipArchiveEntry? member, Func<string, LibraryFile?> resolve, Func<LibraryFile?> singleTrack)
+        ZipArchiveEntry? member, Func<string, LibraryFile?> resolve, Func<LibraryFile?> singleTrack,
+        string? selectedStoryboard = null)
     {
         token.ThrowIfCancellationRequested();
         try
@@ -89,12 +94,15 @@ internal sealed class ChartIndexer(ScanBuilder scan, CancellationToken token,
 
                 var background = Asset(metadata.BackgroundName);
                 if (source == ChartSource.Local && metadata.Osu != null)
-                    background ??= scan.Stable?.Cover(metadata.BeatmapSetId);
+                    background ??= scan.StableCover(metadata.BeatmapSetId);
                 var track = Asset(metadata.AudioName, true);
                 if (metadata.Format == ChartFormat.Etterna && string.IsNullOrWhiteSpace(metadata.AudioName))
                     track = singleTrack();
+                var preview = Asset(metadata.PreviewName, true);
+                if (metadata.Format == ChartFormat.Bms && preview == null)
+                    preview = Asset("preview.ogg", true);
                 scan.Add(new(source, file, sha, metadata, track, background,
-                    Asset(metadata.PreviewName, true), size, ticks, md5));
+                    preview, size, ticks, md5) { SelectedStoryboard = selectedStoryboard });
             }
         }
         catch (Exception e) when (ScanBuilder.FileError(e))

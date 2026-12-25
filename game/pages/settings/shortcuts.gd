@@ -24,7 +24,7 @@ func _ready() -> void:
 		for i in _draft[mode].size():
 			_key(row, mode, i)
 	_group("keys.home", ["select", "editor", "online", "library", "options"])
-	_group("keys.selection", ["mods", "random", "like", "art", "sources"])
+	_group("keys.selection", ["mods", "random", "like", "art", "sources", "judgement"])
 	_group("keys.controls", ["playback", "mute", "pause", "retry", "slower", "faster"])
 	%Apply.pressed.connect(_apply)
 	%Cancel.pressed.connect(_close)

@@ -6,11 +6,12 @@ const DEFAULTS := {
 	"7K": [KEY_S, KEY_D, KEY_F, KEY_SPACE, KEY_J, KEY_K, KEY_L],
 	"pause": [KEY_ESCAPE], "retry": [KEY_R], "slower": [KEY_F3], "faster": [KEY_F4],
 	"mods": [KEY_F1], "random": [KEY_F2], "like": [KEY_F], "art": [KEY_V], "sources": [KEY_O],
+	"judgement": [KEY_F6],
 	"playback": [KEY_P], "mute": [KEY_M],
 	"select": [KEY_S], "editor": [KEY_E], "online": [KEY_L], "library": [KEY_B], "options": [KEY_O],
 }
 const HOME := ["select", "editor", "online", "library", "options", "playback", "mute"]
-const SELECT := ["mods", "random", "like", "art", "sources", "playback", "mute", "slower", "faster"]
+const SELECT := ["mods", "random", "like", "art", "sources", "playback", "mute", "slower", "faster", "judgement"]
 const ROUND := ["pause", "retry", "slower", "faster"]
 const MENUS := [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_F11, KEY_TAB]
 var values := DEFAULTS.duplicate(true)
@@ -78,6 +79,12 @@ func restore(path := FILE) -> void:
 		var row: Variant = prefs.get_value("bindings", id, draft[id])
 		if row is Array:
 			draft[id] = row
+	# Keep older bindings intact if F6 was already assigned to a selection action.
+	if not prefs.has_section_key("bindings", "judgement"):
+		for code in range(KEY_F6, KEY_F24 + 1):
+			draft.judgement = [code]
+			if conflict(draft).is_empty():
+				break
 	if conflict(draft).is_empty():
 		values = draft
 	var last: Variant = prefs.get_value("osu", "source", "")

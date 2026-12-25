@@ -1,0 +1,466 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/play/judgement/judgement.gd" id="page"]
+[ext_resource type="Script" path="res://bridge/JudgementBridge.cs" id="model"]
+[ext_resource type="Theme" path="res://pages/song_select/theme.tres" id="theme"]
+[ext_resource type="Script" path="res://pages/song_select/action.gd" id="action"]
+[ext_resource type="Shader" path="res://pages/play/mods/shade.gdshader" id="shade"]
+[ext_resource type="Script" path="res://pages/play/judgement/ruler.gd" id="ruler"]
+[ext_resource type="PackedScene" path="res://pages/play/judgement/window_value.tscn" id="stepper"]
+[ext_resource type="Theme" path="res://pages/settings/drawer.tres" id="drawer"]
+[ext_resource type="Script" path="res://pages/settings/slider.gd" id="slider"]
+[ext_resource type="Script" path="res://pages/play/mods/switch.gd" id="switch"]
+[ext_resource type="Texture2D" path="res://pages/song_select/facets.svg" id="facets"]
+
+[sub_resource type="ShaderMaterial" id="blur"]
+shader = ExtResource("shade")
+
+[sub_resource type="StyleBoxFlat" id="surface"]
+bg_color = Color(0.092, 0.098, 0.184, 1)
+corner_radius_top_left = 26
+corner_radius_top_right = 26
+corner_radius_bottom_left = 26
+corner_radius_bottom_right = 26
+
+[node name="Judgement" type="Control"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+z_index = 6
+theme = ExtResource("theme")
+script = ExtResource("page")
+
+[node name="Model" type="Node" parent="."]
+script = ExtResource("model")
+
+[node name="Shade" type="ColorRect" parent="."]
+material = SubResource("blur")
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Body" type="Panel" parent="."]
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -708
+offset_top = -419
+offset_right = 708
+offset_bottom = 419
+pivot_offset = Vector2(708,419)
+clip_children = 2
+theme_override_styles/panel = SubResource("surface")
+
+[node name="Side" type="ColorRect" parent="Body"]
+offset_left = 0
+offset_top = 103
+offset_right = 490
+offset_bottom = 748
+mouse_filter = 2
+color = Color(0.072,0.079,0.161,1)
+
+[node name="TopLine" type="ColorRect" parent="Body"]
+offset_left = 0
+offset_top = 102
+offset_right = 1416
+offset_bottom = 103
+mouse_filter = 2
+color = Color(0.77,0.8,1,0.16)
+
+[node name="Divider" type="ColorRect" parent="Body"]
+offset_left = 490
+offset_top = 103
+offset_right = 491
+offset_bottom = 748
+mouse_filter = 2
+color = Color(0.77,0.8,1,0.16)
+
+[node name="HoldLine" type="ColorRect" parent="Body"]
+offset_left = 44
+offset_top = 491
+offset_right = 448
+offset_bottom = 492
+mouse_filter = 2
+color = Color(0.77,0.8,1,0.16)
+
+[node name="Title" type="Label" parent="Body"]
+offset_left = 44
+offset_top = 0
+offset_right = 281
+offset_bottom = 102
+text = "keys.judgement"
+theme_override_font_sizes/font_size = 38
+theme_type_variation = &"Heading"
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="Tabs" type="HBoxContainer" parent="Body"]
+offset_left = 277
+offset_top = 0
+offset_right = 1329
+offset_bottom = 102
+theme_override_constants/separation = 5
+mouse_filter = 2
+
+[node name="Close" type="BaseButton" parent="Body"]
+offset_left = 1338
+offset_top = 22
+offset_right = 1397
+offset_bottom = 81
+script = ExtResource("action")
+mouse_default_cursor_shape = 2
+caption = ""
+glyph = "x"
+kind = ""
+font_size = 22
+
+[node name="Preset" type="Label" parent="Body"]
+offset_left = 44
+offset_top = 113
+offset_right = 466
+offset_bottom = 166
+theme_override_font_sizes/font_size = 36
+theme_override_colors/font_color = Color(1,0.51,0.67,1)
+theme_type_variation = &"Hero"
+horizontal_alignment = 0
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="Matching" type="Label" parent="Body"]
+offset_left = 44
+offset_top = 166
+offset_right = 381
+offset_bottom = 214
+theme_override_font_sizes/font_size = 21
+theme_override_colors/font_color = Color(0.46,0.93,0.84,1)
+vertical_alignment = 1
+mouse_filter = 1
+
+[node name="Follow" type="CheckButton" parent="Body"]
+offset_left = 386
+offset_top = 166
+offset_right = 454
+offset_bottom = 214
+script = ExtResource("switch")
+tooltip_text = "judge.auto_tip"
+
+[node name="Description" type="Label" parent="Body"]
+offset_left = 44
+offset_top = 216
+offset_right = 448
+offset_bottom = 284
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(0.82,0.84,0.94,1)
+horizontal_alignment = 0
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="Variants" type="HBoxContainer" parent="Body"]
+offset_left = 44
+offset_top = 296
+offset_right = 448
+offset_bottom = 348
+theme_override_constants/separation = 5
+mouse_filter = 2
+
+[node name="Scoring" type="Label" parent="Body"]
+offset_left = 44
+offset_top = 288
+offset_right = 448
+offset_bottom = 340
+theme_type_variation = &"Heading"
+theme_override_colors/font_color = Color(0.46,0.93,0.84,1)
+theme_override_font_sizes/font_size = 20
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="LevelTitle" type="Label" parent="Body"]
+offset_left = 44
+offset_top = 356
+offset_right = 448
+offset_bottom = 402
+theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(0.686,0.706,0.812,1)
+theme_type_variation = &"Heading"
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="Levels" type="HBoxContainer" parent="Body"]
+offset_left = 44
+offset_top = 409
+offset_right = 448
+offset_bottom = 463
+theme_override_constants/separation = 5
+mouse_filter = 2
+
+[node name="Od" parent="Body" instance=ExtResource("stepper")]
+offset_left = 243
+offset_top = 355
+offset_right = 448
+offset_bottom = 405
+
+
+[node name="OdSlider" type="HSlider" parent="Body"]
+offset_left = 44
+offset_top = 414
+offset_right = 448
+offset_bottom = 457
+theme = ExtResource("drawer")
+mouse_default_cursor_shape = 2
+scrollable = false
+max_value = 100
+value = 50
+
+[node name="ReleaseLabel" type="Label" parent="Body"]
+offset_left = 44
+offset_top = 513
+offset_right = 234
+offset_bottom = 567
+text = "judge.release"
+theme_override_font_sizes/font_size = 22
+theme_type_variation = &"Heading"
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="Release" parent="Body" instance=ExtResource("stepper")]
+offset_left = 243
+offset_top = 515
+offset_right = 448
+offset_bottom = 565
+
+
+[node name="ReleaseSlider" type="HSlider" parent="Body"]
+offset_left = 44
+offset_top = 577
+offset_right = 448
+offset_bottom = 620
+theme = ExtResource("drawer")
+mouse_default_cursor_shape = 2
+scrollable = false
+min_value = 50
+max_value = 200
+value = 100
+script = ExtResource("slider")
+baseline = 100
+
+[node name="HoldHint" type="Label" parent="Body"]
+offset_left = 44
+offset_top = 627
+offset_right = 449
+offset_bottom = 719
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(0.686,0.706,0.812,1)
+horizontal_alignment = 0
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="Heading" type="Label" parent="Body"]
+offset_left = 535
+offset_top = 124
+offset_right = 809
+offset_bottom = 184
+text = "judge.windows"
+theme_override_font_sizes/font_size = 26
+theme_type_variation = &"Heading"
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="Readout" type="Label" parent="Body"]
+offset_left = 804
+offset_top = 124
+offset_right = 1134
+offset_bottom = 184
+theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(1,0.51,0.67,1)
+theme_type_variation = &"Heading"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="LinkLabel" type="Label" parent="Body"]
+offset_left = 1110
+offset_top = 124
+offset_right = 1300
+offset_bottom = 184
+text = "judge.link"
+theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(0.686,0.706,0.812,1)
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="Link" type="CheckButton" parent="Body"]
+offset_left = 1311
+offset_top = 130
+offset_right = 1379
+offset_bottom = 178
+script = ExtResource("switch")
+button_pressed = true
+
+[node name="Ruler" type="Control" parent="Body"]
+offset_left = 535
+offset_top = 194
+offset_right = 1373
+offset_bottom = 312
+script = ExtResource("ruler")
+focus_mode = 2
+mouse_default_cursor_shape = 2
+tooltip_text = "judge.probe_hint"
+
+[node name="Grade" type="Label" parent="Body"]
+offset_left = 541
+offset_top = 327
+offset_right = 698
+offset_bottom = 370
+text = "judge.grade"
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(0.686,0.706,0.812,1)
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="Early" type="Label" parent="Body"]
+offset_left = 700
+offset_top = 327
+offset_right = 905
+offset_bottom = 370
+text = "judge.early"
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(0.686,0.706,0.812,1)
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Late" type="Label" parent="Body"]
+offset_left = 930
+offset_top = 327
+offset_right = 1135
+offset_bottom = 370
+text = "judge.late"
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(0.686,0.706,0.812,1)
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Effective" type="Label" parent="Body"]
+offset_left = 1141
+offset_top = 327
+offset_right = 1373
+offset_bottom = 370
+text = "judge.effective"
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(0.686,0.706,0.812,1)
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="TableLine" type="ColorRect" parent="Body"]
+offset_left = 535
+offset_top = 370
+offset_right = 1373
+offset_bottom = 371
+mouse_filter = 2
+color = Color(0.77,0.8,1,0.16)
+
+[node name="Rows" type="VBoxContainer" parent="Body"]
+offset_left = 535
+offset_top = 376
+offset_right = 1375
+offset_bottom = 696
+mouse_filter = 2
+theme_override_constants/separation = 2
+
+[node name="Timeout" type="Label" parent="Body"]
+offset_left = 541
+offset_top = 692
+offset_right = 1377
+offset_bottom = 741
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.686,0.706,0.812,1)
+horizontal_alignment = 0
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="Footer" type="ColorRect" parent="Body"]
+offset_left = 0
+offset_top = 748
+offset_right = 1416
+offset_bottom = 838
+mouse_filter = 2
+color = Color(0.055,0.063,0.145,1)
+
+[node name="Facets" type="TextureRect" parent="Body"]
+offset_left = 885
+offset_top = 748
+offset_right = 1416
+offset_bottom = 838
+mouse_filter = 2
+texture = ExtResource("facets")
+expand_mode = 1
+modulate = Color(1,1,1,0.04)
+
+[node name="BottomLine" type="ColorRect" parent="Body"]
+offset_left = 0
+offset_top = 748
+offset_right = 1416
+offset_bottom = 749
+mouse_filter = 2
+color = Color(0.77,0.8,1,0.16)
+
+[node name="Status" type="Label" parent="Body"]
+offset_left = 44
+offset_top = 751
+offset_right = 610
+offset_bottom = 835
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(0.686,0.706,0.812,1)
+horizontal_alignment = 0
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="Reset" type="BaseButton" parent="Body"]
+offset_left = 622
+offset_top = 759
+offset_right = 811
+offset_bottom = 827
+script = ExtResource("action")
+mouse_default_cursor_shape = 2
+caption = "judge.reset"
+glyph = ""
+kind = ""
+font_size = 22
+
+[node name="ResetAll" type="BaseButton" parent="Body"]
+offset_left = 817
+offset_top = 759
+offset_right = 1009
+offset_bottom = 827
+script = ExtResource("action")
+mouse_default_cursor_shape = 2
+caption = "judge.reset_all"
+tooltip_text = "judge.reset_all_tip"
+glyph = ""
+kind = ""
+font_size = 22
+
+[node name="Cancel" type="BaseButton" parent="Body"]
+offset_left = 1018
+offset_top = 759
+offset_right = 1151
+offset_bottom = 827
+script = ExtResource("action")
+mouse_default_cursor_shape = 2
+caption = "judge.cancel"
+glyph = ""
+kind = ""
+font_size = 22
+
+[node name="Apply" type="BaseButton" parent="Body"]
+offset_left = 1160
+offset_top = 748
+offset_right = 1416
+offset_bottom = 838
+script = ExtResource("action")
+mouse_default_cursor_shape = 2
+caption = "judge.apply"
+glyph = "check"
+kind = "start"
+font_size = 28
