@@ -181,6 +181,16 @@ internal static partial class NativeAudioInterop
         in NativeAudioOutputConfig config,
         ref NativeAudioOutputStatus status);
 
+    [LibraryImport(LibraryName, EntryPoint = "yokko_audio_open_wasapi_checked")]
+    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    internal static partial NativeAudioResult OpenWasapiChecked(
+        NativeAudioSafeHandle engine,
+        in NativeAudioOutputConfig config,
+        ref NativeAudioOutputStatus status,
+        SafeWaitHandle cancelEvent,
+        uint maxPeriodUs,
+        uint verifiedFrames);
+
     [LibraryImport(LibraryName, EntryPoint = "yokko_audio_open_asio")]
     [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
     internal static partial NativeAudioResult OpenAsio(
@@ -196,6 +206,15 @@ internal static partial class NativeAudioInterop
     [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
     internal static partial NativeAudioResult GetWasapiDeviceCount(
         out uint deviceCount);
+
+    [LibraryImport(LibraryName, EntryPoint = "yokko_audio_get_wasapi_default_id")]
+    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    internal static unsafe partial NativeAudioResult GetWasapiDefaultId(char* deviceId, uint capacity);
+
+    [LibraryImport(LibraryName, EntryPoint = "yokko_audio_get_wasapi_mix_rate",
+        StringMarshalling = StringMarshalling.Utf16)]
+    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    internal static partial NativeAudioResult GetWasapiMixRate(string? deviceId, out uint sampleRate);
 
     [LibraryImport(LibraryName, EntryPoint = "yokko_audio_get_wasapi_device_info")]
     [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
@@ -415,4 +434,5 @@ internal enum NativeAudioSampleFormat
     Pcm32 = 2,
     Pcm24In32 = 3,
     Pcm16 = 4,
+    Pcm24Packed = 5,
 }

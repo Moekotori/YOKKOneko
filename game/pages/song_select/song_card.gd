@@ -6,6 +6,7 @@ var chart := -1
 var group := -1
 var folded := false
 var _kind := 0
+var _layout: Dictionary
 var _count := 0
 var _tail_x := 765.0
 var _accent := UI.PINK
@@ -51,17 +52,22 @@ func configure(index: int, data: Dictionary, selected: bool, art: Texture2D, ski
 	chart = data.index
 	group = data.id
 	_kind = data.get("kind", 0)
+	_layout = skin.get("selection_layout", {})
+	_surface.set_shader_parameter("corner", _layout.get("Mapset.CornerRadius", 22.0))
 	_count = data.count
 	_accent = UI.PACK_COLORS[_kind]
-	_levels = data.get("levels", PackedFloat32Array())
-	_od_keys = data.get("od_keys", PackedInt32Array())
+	if selected and not _kind:
+		_accent = skin.get("border_color", skin.get("accent", _accent))
+	update_stars(data)
 	$Title.text = data.title
-	$Artist.text = data.artist if not _kind else "%s    ·    %s" % [tr(UI.PACK_LABELS[_kind]), tr("select.pack_counts") % [data.songs, data.four + data.seven]]
-	$Artist.self_modulate = _accent.lightened(0.38) if _kind else Color.WHITE
+	$Artist.text = data.artist if not _kind else "%s    ·    %s" % [tr(UI.PACK_LABELS[_kind]), tr("select.pack_counts") % [data.songs, data.four + data.seven + data.get("nine", 0) + data.get("dp", 0)]]
+	$Artist.self_modulate = _accent.lightened(0.38) if _kind else skin.get("artist_color", Color.WHITE)
 	$Title.self_modulate = skin.get("active" if selected else "inactive", Color.WHITE)
 	tooltip_text = data.title + "  ·  " + $Artist.text if data.title.length() > 23 or $Artist.text.length() > 34 else ""
 	set_jacket(art if _kind else skin.get("row", art))
 	_surface.set_shader_parameter("custom_row", not _kind and skin.has("row"))
+	var paper: Color = skin.get("row_color", Color.TRANSPARENT)
+	_surface.set_shader_parameter("row_color", skin.get("selected_color", paper) if selected else paper)
 	_surface.set_shader_parameter("accent", _accent)
 	_aura.shadow_color = Color(_accent, 0.37)
 	_sheet.bg_color = Color("22263d").lerp(_accent, 0.24 if selected else 0.07)
@@ -90,6 +96,11 @@ func configure(index: int, data: Dictionary, selected: bool, art: Texture2D, ski
 		_shine = create_tween()
 		_shine.tween_method(_sweep, -0.20, 1.23, 0.52)
 
+func update_stars(data: Dictionary) -> void:
+	_levels = data.get("levels", PackedFloat32Array())
+	_od_keys = data.get("od_keys", PackedInt32Array())
+	$Stripe.queue_redraw()
+
 func set_jacket(texture: Texture2D) -> void:
 	$Jacket.texture = texture if texture else UI.FACETS
 	_surface.set_shader_parameter("missing", texture == null)
@@ -113,9 +124,9 @@ func place(target: Vector2, height: float, opacity: float, fresh: bool, delay: f
 	$Stripe.position.y = (height - 72.0) * 0.5
 	$Title.position.y = (height - 112.0) * 0.5 + (16 if small else 12)
 	$Artist.position.y = (height - 112.0) * 0.5 + (54 if small else 59)
-	$Title.add_theme_font_size_override("font_size", 36 if _active else (27 if small else 32))
+	$Title.add_theme_font_size_override("font_size", int(_layout.get("Mapset.TitleFontSize", 36 if _active else (27 if small else 32))))
 	$Title.size.x = 488 if _kind else 504
-	$Artist.add_theme_font_size_override("font_size", 19 if small else 22)
+	$Artist.add_theme_font_size_override("font_size", int(_layout.get("Mapset.ArtistFontSize", 19 if small else 22)))
 	if _move:
 		_move.kill()
 	if not _motion:

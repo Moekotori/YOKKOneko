@@ -25,7 +25,7 @@ internal sealed class StableDatabase
         path = file.FullName;
         length = file.Length;
         modified = file.LastWriteTimeUtc.Ticks;
-        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete,
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete,
             131072, FileOptions.SequentialScan);
         using var input = new BinaryReader(stream, Encoding.UTF8);
         Version = input.ReadInt32();

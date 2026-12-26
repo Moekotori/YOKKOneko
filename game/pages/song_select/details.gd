@@ -17,9 +17,10 @@ func _ready() -> void:
 	$Scores.watch.connect(watch.emit)
 	$Info.draw.connect(_metadata)
 	$Info/Love.pressed.connect(like_requested.emit)
+	$Info/Pattern.toggled.connect(func(expanded: bool) -> void: $Scores.visible = not expanded)
 
 func scroll_scores(at: Vector2, step: int) -> bool:
-	if not visible or not $Scores.get_global_rect().has_point(at):
+	if not visible or not $Scores.visible or not $Scores.get_global_rect().has_point(at):
 		return false
 	$Scores.scroll(step)
 	return true
@@ -30,12 +31,26 @@ func bind_keys(profile: RefCounted) -> void:
 
 func enable_motion(enabled: bool) -> void:
 	$Scores/Keys.enable(enabled)
+	$Info/Pattern.motion = enabled
 
 func enable_preview(enabled: bool) -> void:
 	$Scores/Keys.has_audio = enabled
 
 func load_pattern(lanes: Array) -> void:
 	$Scores/Keys.load_pattern(lanes)
+
+func update_stars(data: Dictionary) -> void:
+	_level = data
+	$Info.queue_redraw()
+
+func show_skills(profile: Dictionary) -> void:
+	$Info/Pattern.present(profile)
+
+func collapse_skills() -> bool:
+	if not $Info/Pattern.button_pressed:
+		return false
+	$Info/Pattern.button_pressed = false
+	return true
 
 func tick(seconds: float) -> void:
 	$Scores/Keys.tick(seconds)
@@ -110,16 +125,14 @@ func _metadata() -> void:
 	var strong := get_theme_font("strong", "Song")
 	var body := get_theme_font("body", "Song")
 	var artist: String = _level.artist
-	var version: String = "%dK · %s" % [_level.keys, _level.version]
+	var version: String = "%s · %s" % [_level.get("layout", "%dK" % _level.keys), _level.version]
 	var author_w := minf(399, strong.get_string_size(artist, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x)
 	node.draw_string(strong, Vector2(3, 117), artist, HORIZONTAL_ALIGNMENT_LEFT, 405, 26, UI.LIGHT)
 	var credit: String = _level.creator
 	if _level.get("format", ""):
 		credit = "%s   ·   %s" % [credit, _level.format] if credit else _level.format
-		if _level.get("source_keys", 0) == 5:
+		if _level.get("source_keys", 0) == 5 and not _level.get("scratch", false):
 			credit += "  5K → 7K"
-		if _level.get("auto_scratch", false):
-			credit += "  AUTO-SCR"
 	if credit:
 		UI.icon(node, "pen", Vector2(author_w + 58, 108), 21, UI.LIGHT)
 		node.draw_string(body, Vector2(author_w + 79, 116), credit, HORIZONTAL_ALIGNMENT_LEFT, 379, 21, UI.LIGHT)

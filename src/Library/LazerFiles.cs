@@ -13,7 +13,7 @@ internal sealed class LazerFiles(string root)
         if (LibraryPaths.RelativeName(name) is { } path) assets.TryAdd(path, null);
     }
 
-    public void Resolve(DynamicObjectApi set, CancellationToken token)
+    public void Resolve(DynamicObjectApi set, CancellationToken token, LazerDelta? delta)
     {
         int remaining = assets.Count;
         if (remaining == 0) return;
@@ -24,8 +24,10 @@ internal sealed class LazerFiles(string root)
             if (LibraryPaths.RelativeName(usage.Get<string>("Filename")) is not { } name ||
                 !assets.TryGetValue(name, out var existing) || existing != null) continue;
             string hash = usage.Get<IRealmObject>("File").DynamicApi.Get<string>("Hash");
-            if (Blob(hash) is not { } path || !File.Exists(path)) continue;
-            assets[name] = new LibraryFile(path);
+            if (Blob(hash) is not { } path) continue;
+            var asset = delta?.Asset(path);
+            if (asset == null && !File.Exists(path)) continue;
+            assets[name] = asset ?? new LibraryFile(path);
             if (--remaining == 0) break;
         }
     }

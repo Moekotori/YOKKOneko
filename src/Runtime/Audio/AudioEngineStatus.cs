@@ -32,6 +32,9 @@ public readonly record struct AudioEngineStatus(
 
     public bool AutomaticAsioBuffer { get; init; }
 
+    public ExclusiveOutputIssue ExclusiveFallbackReason { get; init; }
+    public bool WasapiExclusiveFallback => ExclusiveFallbackReason != ExclusiveOutputIssue.None;
+
     public int DevicePeriodFrames { get; init; }
 
     public bool UsesWasapiSharedExplicitPeriod { get; init; }

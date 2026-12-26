@@ -84,12 +84,16 @@ static func badge(node: Control, rect: Rect2, data: Dictionary) -> void:
 	var x := rect.position.x
 	var font := node.get_theme_font("grade", "Song")
 	var caption := String.num(value, 2).trim_suffix(".0") if value > 0 else "–"
-	if unit == "star":
+	if unit in ["star", "pending", "unrated"]:
 		icon(node, "star", Vector2(x + 21, center.y), 19, INK)
-		caption = "%.2f" % value
+		caption = ("%.2f" % value) if unit == "star" else ("…" if unit == "pending" else "–")
 	else:
 		node.draw_string(node.get_theme_font("strong", "Song"), Vector2(x + 6, center.y + 6), unit, HORIZONTAL_ALIGNMENT_CENTER, 30, 16, INK)
 	node.draw_string(font, Vector2(x + 32, center.y + 8), caption, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x - 41, 22 if caption.length() < 5 else 17, INK)
+
+# Rate presets and chart OD can still have a second decimal digit.
+static func adjustment_value(value: float) -> String:
+	return "%.1f" % value if is_equal_approx(value, snappedf(value, 0.1)) else "%.2f" % value
 
 static func clock(seconds: float) -> String:
 	var total := maxi(0, floori(seconds))

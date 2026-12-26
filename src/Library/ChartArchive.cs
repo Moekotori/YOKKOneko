@@ -70,6 +70,7 @@ internal static class ChartArchive
     {
         try
         {
+            if (index.ReusePackage(package)) return;
             using var input = package.OpenRead();
             Span<byte> prefixBytes = stackalloc byte[5];
             if (input.Read(prefixBytes) == 5 && prefixBytes.SequenceEqual("HTTP/"u8))

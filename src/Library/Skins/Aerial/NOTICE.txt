@@ -1,0 +1,13 @@
+aerial by McEndu, Copyright (C) 2021 McEndu.
+https://github.com/mcendu/aerial/tree/417a763a1bf34c104db60d9885e70465fec30560
+
+These files are distributed under GNU GPL version 3 or later. See LICENSE.txt.
+The original editable SVG sources, PNGs and license are included unmodified.
+
+note.svg, note.png     play/textures/note/default.{svg,png}
+light.svg, light.png   play/textures/light/default.{svg,png}
+
+YOKKO Neko crops the PNGs at load time and styles the caps and ribbons
+for different key widths, charge notes and double play. The adapted art
+is available under the same license. The stage and HUD are drawn by the
+game. No upstream scripts, fonts, backgrounds or music are included.

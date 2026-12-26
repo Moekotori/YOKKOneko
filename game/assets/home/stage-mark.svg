@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="816" height="160" viewBox="0 0 816 160">
+  <defs>
+    <path id="k" d="M0 0H40V60L93 0H141L77 73L144 155H93L40 86V155H0Z"/>
+    <circle id="o" r="59" stroke="#fff" stroke-width="40" fill="none"/>
+  </defs>
+  <g transform="translate(23 2) skewX(-10)" fill="#fff">
+    <path d="M0 0H46L81 61L116 0H161L101 99V155H60V99Z"/>
+    <use xlink:href="#o" x="237" y="77"/>
+    <use xlink:href="#k" x="332"/>
+    <use xlink:href="#k" x="483"/>
+    <use xlink:href="#o" x="709" y="77"/>
+    <path d="M704 58H714V72H728V82H714V96H704V82H690V72H704Z"/>
+  </g>
+</svg>

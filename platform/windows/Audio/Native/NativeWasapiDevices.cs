@@ -7,6 +7,39 @@ internal sealed record NativeWasapiDevice(
 
 internal static class NativeWasapiDevices
 {
+    internal static unsafe string? DefaultId()
+    {
+        NativeAudioLibrary.EnsureLoaded();
+        const int capacity = 512;
+        char* id = stackalloc char[capacity];
+        try
+        {
+            return NativeAudioInterop.GetWasapiDefaultId(id, capacity) == NativeAudioResult.Ok
+                ? new string(id) : null;
+        }
+        catch (EntryPointNotFoundException)
+        {
+            // Older v14 libraries can still open explicitly requested exclusive streams.
+            try { return Enumerate().FirstOrDefault(device => device.IsDefault)?.Id; }
+            catch (NativeAudioException) { return null; }
+        }
+    }
+
+    // Resolve on each new WASAPI stream so a change of default device also
+    // updates the decoder and the prepared samples. Never change OS settings.
+    internal static int SharedRate(string? deviceId)
+    {
+        NativeAudioLibrary.EnsureLoaded();
+        try
+        {
+            if (NativeAudioInterop.GetWasapiMixRate(deviceId, out uint hz) == NativeAudioResult.Ok
+                && hz is >= 8000 and <= 384000)
+                return (int)hz;
+        }
+        catch (EntryPointNotFoundException) { } // Older compatible audio DLL.
+        return 48000;
+    }
+
     internal static unsafe IReadOnlyList<NativeWasapiDevice> Enumerate()
     {
         NativeAudioLibrary.EnsureLoaded();

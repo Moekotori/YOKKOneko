@@ -13,17 +13,24 @@ public static class ManiaBeatmapModTransformer
         bool mirror = mods.Contains(ManiaModId.Mirror);
         if (!invert && !taps && !mirror && !mods.RandomSeed.HasValue) return chart;
 
-        // Match YOKKO's seeded global permutation, then mirror the target lanes.
+        // Keep turntables fixed and shuffle the two keyboard decks independently.
         var lanes = Enumerable.Range(0, chart.Keys).ToArray();
-        if (mods.RandomSeed is int seed)
+        var random = mods.RandomSeed is int seed ? new Random(seed) : null;
+        var bms = chart.Bms;
+        bool separate = bms.Manual || bms.Double;
+        int width = separate ? bms.Width : chart.Keys;
+        for (int side = 0; side < bms.Sides; side++)
         {
-            var random = new Random(seed);
-            lanes = lanes.OrderBy(_ => random.Next()).ToArray();
+            int first = (separate ? bms.FirstKey : 0) + side * width;
+            if (random != null)
+                Enumerable.Range(first, width).OrderBy(_ => random.Next()).ToArray().CopyTo(lanes, first);
+            if (mirror)
+                for (int j = first; j < first + width; j++) lanes[j] = 2 * first + width - 1 - lanes[j];
         }
         var notes = new List<Note>(chart.Count);
         for (int i = 0; i < lanes.Length; i++)
         {
-            int target = mirror ? chart.Keys - 1 - lanes[i] : lanes[i];
+            int target = lanes[i];
             var column = chart.Lane(i);
             for (int j = 0; j < column.Length; j++)
             {
@@ -39,9 +46,13 @@ public static class ManiaBeatmapModTransformer
                 notes.Add(note);
             }
         }
-        return new(chart.Keys, notes, chart.Timing, chart.DrainRate, chart.OverallDifficulty, chart.Samples,
-            allowStacks: chart.HasStacks)
-            { Storyboard = chart.Storyboard, AudioLeadInMs = chart.AudioLeadInMs, ReplayOffsetMs = chart.ReplayOffsetMs };
+        var samples = chart.Samples;
+        if (samples.KeyChanges.Length > 0)
+            samples = samples with { KeyChanges = Array.ConvertAll(samples.KeyChanges, k => k with { Lane = lanes[k.Lane] }) };
+        return new(chart.Keys, notes, chart.Timing, chart.DrainRate, chart.OverallDifficulty, samples,
+            allowStacks: chart.HasStacks, bms: bms, minimumEndMs: bms.Automatic ? chart.EndMs : 0)
+            { Storyboard = chart.Storyboard, AudioLeadInMs = chart.AudioLeadInMs, ReplayOffsetMs = chart.ReplayOffsetMs,
+                HoldMode = chart.HoldMode };
     }
 
     // IN normally drops each column's last head. With no gap anywhere that would
@@ -62,7 +73,7 @@ public static class ManiaBeatmapModTransformer
     {
         // Count roll pulses before allocating. A long roll must not grow and copy the
         // entire input trace, and mines never require a generated key event.
-        var rules = new JudgementRules(profile ?? JudgementProfile.Default, chart.OverallDifficulty, mods);
+        var rules = new JudgementRules(profile ?? JudgementProfile.Default, chart.OverallDifficulty, mods, chart.ChargeNotes);
         int interval = (int)(rules.RollMs / 2);
         int pairs = 0;
         for (int i = 0; i < chart.Keys; i++)

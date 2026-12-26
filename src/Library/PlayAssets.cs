@@ -84,7 +84,26 @@ internal sealed class PlayAssets
             new(text.Where(c => !char.IsControl(c) && !"<>:\"/\\|?*".Contains(c)).ToArray());
     }
 
-    public string? OpenVideo(StoryVideo video, TrackFiles temporary, CancellationToken token)
+    public StoryVideo[] OpenVideos(Storyboard board, TrackFiles temporary, CancellationToken token)
+    {
+        var paths = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
+        var clips = new List<StoryVideo>();
+        long budget = 1024L << 20;
+        foreach (var video in board.Videos)
+        {
+            token.ThrowIfCancellationRequested();
+            if (LibraryPaths.RelativeName(video.Path) is not { } name) continue;
+            if (!paths.TryGetValue(name, out var path))
+            {
+                if (paths.Count >= 256) continue;
+                paths[name] = path = OpenVideo(video, temporary, token, ref budget);
+            }
+            if (path != null) clips.Add(video with { Path = path });
+        }
+        return clips.ToArray();
+    }
+
+    private string? OpenVideo(StoryVideo video, TrackFiles temporary, CancellationToken token, ref long budget)
     {
         if (Path.GetExtension(video.Path).ToLowerInvariant() is not (".mp4" or ".m4v" or ".mov" or ".avi" or
             ".wmv" or ".asf" or ".mkv" or ".webm" or ".mpg" or ".mpeg" or ".flv" or ".ogv")) return null;
@@ -93,7 +112,8 @@ internal sealed class PlayAssets
             var (member, path) = Resolve(video.Path);
             if (member == null && path == null) return null;
             long length = member?.Length ?? new FileInfo(path!).Length;
-            if (length is <= 0 or > 512L << 20) return null;
+            if (length is <= 0 or > 512L << 20 || length > budget) return null;
+            budget -= length;
             if (chart.Source == ChartSource.Local) return path;
             using var stream = member?.Open() ?? File.OpenRead(path!);
             return temporary.Copy(stream, length, video.Path, token);

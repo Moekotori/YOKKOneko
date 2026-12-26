@@ -17,8 +17,16 @@ public readonly record struct StoryCommand(StoryProperty Property, byte Easing, 
             return Start == End || time >= Start && time < End ? Vector3.One : Vector3.Zero;
         if (time < Start) return From;
         if (time >= End || From == To) return To;
-        return Vector3.Lerp(From, To, StoryEasing.At(Easing, (time - Start) / (End - Start)));
+        // Keep the eased fraction and delta in double precision until the
+        // final component. Rounding early shifts thin moving edges.
+        double amount = StoryEasing.At(Easing, (time - Start) / (End - Start));
+        if (Property == StoryProperty.Colour) return StoryColour.Lerp(From, To, (float)amount);
+        float x = Interpolate(From.X, To.X, amount);
+        return Property == StoryProperty.VectorScale ? new(x, Interpolate(From.Y, To.Y, amount), 0) : new(x, 0, 0);
     }
+
+    private static float Interpolate(float from, float to, double amount) =>
+        (float)(from + ((double)to - from) * amount);
 }
 
 // One immutable block of local-time transforms. Arbitrary seeks and very long
@@ -26,14 +34,21 @@ public readonly record struct StoryCommand(StoryProperty Property, byte Easing, 
 public sealed class StorySequence
 {
     private readonly StoryCommand[] keys;
+    private readonly StoryLoop[] loops;
     public double Start { get; }
     public double End { get; }
+    internal double FirstPassEnd { get; }
+    internal double VisibleStart { get; }
+    internal bool HasScale { get; }
+    private readonly double firstFade = double.PositiveInfinity, firstVisibleFade = double.PositiveInfinity;
+    private readonly bool startsTransparent;
     public int Count => keys.Length;
     public double Duration => End - Start;
 
-    public StorySequence(List<StoryCommand> commands)
+    public StorySequence(List<StoryCommand> commands, StoryLoop[]? children = null)
     {
-        if (commands.Count == 0) throw new ArgumentException("Empty command group.");
+        loops = children ?? [];
+        if (commands.Count == 0 && loops.Length == 0) throw new ArgumentException("Empty command group.");
         keys = commands.ToArray();
         Start = double.PositiveInfinity;
         End = double.NegativeInfinity;
@@ -42,7 +57,33 @@ public sealed class StorySequence
             keys[i] = keys[i] with { Index = i };
             Start = Math.Min(Start, keys[i].Start);
             End = Math.Max(End, keys[i].End);
+            if (keys[i].Property == StoryProperty.Scale) HasScale = true;
+            if (keys[i].Property != StoryProperty.Alpha) continue;
+            if (keys[i].Start < firstFade)
+            {
+                firstFade = keys[i].Start;
+                startsTransparent = keys[i].From.X == 0;
+            }
+            if (keys[i].From.X > 0 || keys[i].To.X > 0)
+                firstVisibleFade = Math.Min(firstVisibleFade, keys[i].Start);
         }
+        FirstPassEnd = End;
+        foreach (ref readonly var loop in loops.AsSpan())
+        {
+            var child = loop.Sequence;
+            Start = Math.Min(Start, loop.Offset + child.Start);
+            FirstPassEnd = Math.Max(FirstPassEnd, loop.Offset + child.FirstPassEnd);
+            End = Math.Max(End, loop.Offset + child.End + child.Duration * (loop.Iterations - 1));
+            HasScale |= child.HasScale;
+            if (loop.Offset + child.firstFade < firstFade)
+            {
+                firstFade = loop.Offset + child.firstFade;
+                startsTransparent = child.startsTransparent;
+            }
+            firstVisibleFade = Math.Min(firstVisibleFade, loop.Offset + child.firstVisibleFade);
+        }
+        // Animation time still starts at the earliest transform, even while invisible.
+        VisibleStart = startsTransparent ? firstVisibleFade : Start;
         if (keys.Length > 1) Array.Sort(keys, static (a, b) =>
         {
             int order = (int)a.Property - (int)b.Property;
@@ -104,6 +145,19 @@ public sealed class StorySequence
                 case StoryProperty.FlipY: pose.FlipY = value.X > 0; break;
             }
         }
+        if (loops.Length == 0) return applied;
+        double iteration = repeat > 1 && Duration > 0
+            ? Math.Clamp(Math.Floor((ms - offset - Start) / Duration), 0, repeat - 1) : 0;
+        double current = offset + iteration * Duration;
+        foreach (ref readonly var loop in loops.AsSpan())
+        {
+            double origin = current + loop.Offset;
+            // A delayed child may still hold values from the preceding parent
+            // cycle. The preceding cycle is complete, so this never walks repeats.
+            if (iteration > 0 && ms < origin + loop.Sequence.End)
+                applied |= loop.Sequence.Apply(ms, ref pose, stamps, origin - Duration, loop.Iterations, triggered);
+            applied |= loop.Sequence.Apply(ms, ref pose, stamps, origin, loop.Iterations, triggered);
+        }
         return applied;
     }
 }
@@ -114,6 +168,8 @@ public struct StoryPose
     public Vector3 Colour;
     public float Rotation, Alpha;
     public bool Additive;
+    public bool ReverseOriginX => (Scale.X < 0) ^ (Uniform < 0);
+    public bool ReverseOriginY => (Scale.Y < 0) ^ (Uniform < 0);
     internal bool FlipX, FlipY;
     internal float Uniform;
 

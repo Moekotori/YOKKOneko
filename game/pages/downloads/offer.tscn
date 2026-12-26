@@ -1,105 +1,107 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://pages/downloads/offer.gd" id="code"]
+[ext_resource type="Script" path="res://pages/downloads/sleeve.gd" id="art"]
 [ext_resource type="Script" path="res://pages/song_select/action.gd" id="icon"]
+[ext_resource type="Script" path="res://pages/downloads/offer_art.gd" id="cover"]
+[ext_resource type="Shader" path="res://pages/downloads/offer_art.gdshader" id="blend"]
 
-[sub_resource type="StyleBoxFlat" id="row"]
-bg_color = Color(0.096, 0.11, 0.207, 1)
-corner_radius_top_left = 14
-corner_radius_top_right = 14
-corner_radius_bottom_right = 14
-corner_radius_bottom_left = 14
-content_margin_left = 15
-content_margin_right = 14
-content_margin_top = 8
-content_margin_bottom = 8
+[sub_resource type="ShaderMaterial" id="art_mat"]
+resource_local_to_scene = true
+shader = ExtResource("blend")
+shader_parameter/hover = 0.0
 
-[node name="Offer" type="PanelContainer"]
-custom_minimum_size = Vector2(0, 88)
-theme_override_styles/panel = SubResource("row")
+[node name="Offer" type="BaseButton"]
+custom_minimum_size = Vector2(0, 99)
+size_flags_horizontal = 3
+mouse_default_cursor_shape = 2
 script = ExtResource("code")
 
-[node name="Line" type="HBoxContainer" parent="."]
-layout_mode = 2
-theme_override_constants/separation = 12
+[node name="Sleeve" type="Control" parent="."]
+anchor_right = 0.29
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("art")
 
-[node name="Key" type="Label" parent="Line"]
+[node name="Art" type="TextureRect" parent="."]
+visible = false
+material = SubResource("art_mat")
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture_filter = 4
+expand_mode = 1
+stretch_mode = 0
+script = ExtResource("cover")
+
+[node name="Text" type="VBoxContainer" parent="."]
+anchor_left = 0.29
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 9.0
+offset_right = -15.0
+mouse_filter = 2
+alignment = 1
+theme_override_constants/separation = 1
+
+[node name="Title" type="Label" parent="Text"]
 layout_mode = 2
-custom_minimum_size = Vector2(76, 54)
-size_flags_vertical = 4
-horizontal_alignment = 1
-vertical_alignment = 1
+auto_translate_mode = 2
 theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 21
+theme_override_colors/font_shadow_color = Color(0.035, 0.04, 0.1, 0.47)
+theme_override_constants/shadow_offset_y = 2
+clip_text = true
+text_overrun_behavior = 3
 
-[node name="Text" type="VBoxContainer" parent="Line"]
+[node name="Artist" type="Label" parent="Text"]
+layout_mode = 2
+auto_translate_mode = 2
+theme_override_font_sizes/font_size = 17
+theme_override_colors/font_color = Color(0.79, 0.79, 0.88, 1)
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="Gap" type="Control" parent="Text"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 2)
+mouse_filter = 2
+
+[node name="Stats" type="HBoxContainer" parent="Text"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="Keys" type="Label" parent="Text/Stats"]
+layout_mode = 2
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.79, 0.76, 0.88, 1)
+
+[node name="Bands" type="Control" parent="Text/Stats"]
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Summary" type="Label" parent="Text/Stats"]
 layout_mode = 2
 size_flags_horizontal = 3
-alignment = 1
-theme_override_constants/separation = 2
-
-[node name="Title" type="Label" parent="Line/Text"]
-layout_mode = 2
 auto_translate_mode = 2
-theme_type_variation = &"Heading"
-theme_override_font_sizes/font_size = 24
+theme_override_font_sizes/font_size = 16
 clip_text = true
 text_overrun_behavior = 3
-mouse_filter = 1
 
-[node name="Artist" type="Label" parent="Line/Text"]
-layout_mode = 2
-auto_translate_mode = 2
-theme_override_font_sizes/font_size = 18
-theme_override_colors/font_color = Color(0.7, 0.74, 0.87, 1)
-clip_text = true
-text_overrun_behavior = 3
-mouse_filter = 1
-
-[node name="Stats" type="Label" parent="Line"]
-layout_mode = 2
-custom_minimum_size = Vector2(100, 0)
-horizontal_alignment = 2
-vertical_alignment = 1
-theme_override_font_sizes/font_size = 17
-theme_override_colors/font_color = Color(0.7, 0.74, 0.87, 1)
-clip_text = true
-
-[node name="Rating" type="MenuButton" parent="Line"]
-layout_mode = 2
-custom_minimum_size = Vector2(205, 48)
-size_flags_vertical = 4
+[node name="Fetch" type="BaseButton" parent="."]
+mouse_filter = 2
+modulate = Color(1, 1, 1, 0)
+anchor_left = 1.0
+anchor_top = 0.68
+anchor_right = 1.0
+anchor_bottom = 0.68
+offset_left = -51.0
+offset_top = -26.0
+offset_right = -3.0
+offset_bottom = 26.0
 mouse_default_cursor_shape = 2
-theme_override_font_sizes/font_size = 19
-flat = false
-alignment = 1
-clip_text = true
-text_overrun_behavior = 3
-focus_mode = 2
-
-[node name="Summary" type="Label" parent="Line"]
-layout_mode = 2
-auto_translate_mode = 2
-custom_minimum_size = Vector2(280, 0)
-theme_override_font_sizes/font_size = 19
-horizontal_alignment = 2
-clip_text = true
-text_overrun_behavior = 3
-mouse_filter = 1
-
-[node name="Link" type="BaseButton" parent="Line"]
-layout_mode = 2
-custom_minimum_size = Vector2(52, 52)
 script = ExtResource("icon")
-glyph = "external"
-pixels = 23
-mouse_default_cursor_shape = 2
-tooltip_text = "download.source"
-accessibility_name = "download.source"
-
-[node name="Fetch" type="Button" parent="Line"]
-layout_mode = 2
-size_flags_vertical = 4
-custom_minimum_size = Vector2(120, 52)
-mouse_default_cursor_shape = 2
-theme_override_font_sizes/font_size = 20
-text = "download.get"
+glyph = "download"
+pixels = 22

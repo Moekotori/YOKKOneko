@@ -70,6 +70,16 @@ func _ready() -> void:
 func caption() -> String:
 	return model.Caption()
 
+func quick_od(value: float, automatic: bool) -> void:
+	var before: String = model.SerializePreferences()
+	if automatic:
+		model.SetAutomatic(true)
+	elif not is_finite(value) or not model.SetOd(roundi(value * 10)):
+		return
+	if not _save():
+		model.Restore(before)
+		push_warning(tr("judge.save_error"))
+
 func for_chart(chart: Dictionary, mods: Node) -> String:
 	model.SetContext(chart.get("od", -1.0), chart.get("bms_rank", -1), chart.get("source_keys", 0), mods)
 	if visible:
@@ -173,7 +183,9 @@ func _sync(preset := false) -> void:
 	$Body/Follow.set_pressed_no_signal(_data.automatic)
 	$Body/Follow.queue_redraw()
 	var match_text := tr("judge.follow" if _data.family == "Osu" and _data.source_rank < 0 else "judge.auto")
-	if _data.source_rank >= 0:
+	if _data.matched_od >= 0:
+		match_text = "OD " + _ms(_data.matched_od) + " ≈ " + _data.label
+	elif _data.source_rank >= 0:
 		match_text += "   ·   BMS R%d ≈ %s" % [_data.source_rank, _data.suggestion]
 	elif _data.source_od >= 0:
 		match_text += "   ·   OD " + _ms(_data.source_od)
@@ -327,13 +339,17 @@ func _apply() -> void:
 	if _invalid:
 		_invalid = false
 		return
-	if not preview:
-		var prefs := ConfigFile.new()
-		prefs.set_value("gameplay", "rules", model.SerializePreferences())
-		if prefs.save(preferences_path) != OK:
-			_error("judge.save_error")
-			return
+	if not _save():
+		_error("judge.save_error")
+		return
 	_finish()
+
+func _save() -> bool:
+	if preview:
+		return true
+	var prefs := ConfigFile.new()
+	prefs.set_value("gameplay", "rules", model.SerializePreferences())
+	return prefs.save(preferences_path) == OK
 
 func _cancel() -> void:
 	var focus := get_viewport().gui_get_focus_owner()

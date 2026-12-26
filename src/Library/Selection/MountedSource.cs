@@ -1,0 +1,135 @@
+using YokkoNeko.Library.Index;
+
+namespace YokkoNeko.Library.Selection;
+
+// A source starts with a disk snapshot or a live mount. The old snapshot is
+// retained only until a complete scan takes over, including when a drive goes offline.
+internal sealed class MountedSource(string root, ScanResult? seed, Action changed) : IDisposable
+{
+    private readonly object gate = new();
+    private LibraryMount? mount;
+    private ScanResult? fallback = seed;
+    private ScanResult? saved = seed;
+    private string? failure;
+    private bool disposed;
+    private static readonly ScanResult Waiting = new([], [], default, false) { IsOpening = true };
+
+    public bool NeedsValidation => mount == null;
+    public bool HasIndex { get; } = seed is { Charts.Count: > 0 };
+    public bool Watching(string path)
+    {
+        if (!LibrarySources.Paths.Equals(root, path)) return false;
+        lock (gate) return !disposed && failure == null && mount?.Watching == true;
+    }
+
+    public void Preview(ScanResult batch)
+    {
+        lock (gate)
+        {
+            if (mount != null || disposed) return;
+            fallback = batch;
+            changed();
+        }
+    }
+
+    public async Task ConnectAsync(bool watch, bool background, CancellationToken token,
+        IProgress<ScanProgress>? progress = null, bool rebuild = false)
+    {
+        var previous = fallback;
+        var next = await LibraryMount.MountAsync(root, progress, autoSync: watch, seed: previous,
+            cancellationToken: token, rebuild: rebuild).ConfigureAwait(false);
+        try
+        {
+            var first = next.Snapshot;
+            bool same = previous != null && ReferenceEquals(previous.Charts, first.Charts);
+            lock (gate)
+            {
+                if (disposed) { next.Dispose(); return; }
+                next.Refreshed += Refreshed;
+                var current = next.Snapshot;
+                same &= ReferenceEquals(first, current);
+                if (current.IsComplete)
+                {
+                    fallback = null;
+                    saved = same ? current : null;
+                }
+                else
+                {
+                    failure = current.Issues.FirstOrDefault()?.Reason;
+                    if (fallback is { IsComplete: false }) fallback = null;
+                }
+                mount = next;
+                if (background && (!same || next.WatchError != null)) changed();
+            }
+        }
+        catch { next.Dispose(); throw; }
+    }
+
+    private void Refreshed(ScanResult result)
+    {
+        lock (gate)
+        {
+            if (disposed) return;
+            if (result.IsComplete)
+            {
+                if (failure == null && fallback == null && ReferenceEquals(result.Charts, saved?.Charts))
+                {
+                    saved = result;
+                    return;
+                }
+                fallback = null;
+                failure = null;
+            }
+            else
+            {
+                var error = result.Issues.FirstOrDefault()?.Reason;
+                if (error == failure) return;
+                failure = error;
+            }
+            changed();
+        }
+    }
+
+    public void ReportFailure(string message)
+    {
+        lock (gate)
+        {
+            if (disposed) return;
+            failure = message;
+            if (fallback is not { IsComplete: true })
+                fallback = new([], [new(new(root), message)], default, false);
+            changed();
+        }
+    }
+
+    public ScanResult Read(string? directory, ref string? warning, CancellationToken token)
+    {
+        ScanResult scan;
+        ScanResult? last;
+        lock (gate)
+        {
+            ObjectDisposedException.ThrowIf(disposed, this);
+            scan = fallback ?? mount?.Snapshot ?? Waiting;
+            warning ??= failure ?? scan.Issues.FirstOrDefault()?.Reason ?? mount?.WatchError;
+            if (failure != null) return scan with { IsOffline = true };
+            last = saved;
+            if (directory == null || !scan.IsComplete || ReferenceEquals(scan, last)) return scan;
+        }
+        if (last == null || !IndexSnapshot.Same(last, scan, token))
+            SongIndexCache.Save(directory, root, scan, token);
+        lock (gate)
+            if (!disposed && ReferenceEquals(mount?.Snapshot, scan)) saved = scan;
+        return scan;
+    }
+
+    public void Dispose()
+    {
+        lock (gate)
+        {
+            disposed = true;
+            if (mount != null) mount.Refreshed -= Refreshed;
+            mount?.Dispose();
+            fallback = saved = null;
+        }
+    }
+}

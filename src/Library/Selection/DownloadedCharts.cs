@@ -13,13 +13,21 @@ public sealed class DownloadedCharts(string directory) : IChartStore
 
     private string Target(ChartOffer item)
     {
-        if (item.SetId > 0) return Path.Combine(Folder(directory), $"osu-{item.SetId}");
+        string prefix = item.Format == ChartFormat.OsuMania ? "osu" : item.Format.ToString().ToLowerInvariant();
+        if (item.SetId > 0) return Path.Combine(Folder(directory), $"{prefix}-{item.SetId}");
         var source = (item.Page ?? item.File!).AbsoluteUri;
         var id = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(source)))[..24];
-        return Path.Combine(Folder(directory), (item.Format == ChartFormat.Bms ? "bms-" : "osu-") + id);
+        return Path.Combine(Folder(directory), prefix + "-" + id);
     }
 
-    private static string Extension(ChartOffer item) => item.Format == ChartFormat.Bms ? ".zip" : ".osz";
+    private static string Extension(ChartOffer item) => item.Format switch
+    {
+        ChartFormat.OsuMania => item.IsOsuPack ? ".zip" : ".osz",
+        ChartFormat.Quaver => ".qp",
+        ChartFormat.Malody => ".mcz",
+        ChartFormat.Etterna => ".smzip",
+        _ => ".zip"
+    };
 
     private string? Existing(ChartOffer item)
     {
@@ -52,7 +60,11 @@ public sealed class DownloadedCharts(string directory) : IChartStore
             var folder = Directory.CreateDirectory(Target(item));
             string title = new(result.Title.Where(c => !char.IsControl(c) && !"<>:\"/\\|?*".Contains(c))
                 .Take(72).ToArray());
-            string prefix = item.Format == ChartFormat.Bms ? "BMS" : item.SetId > 0 ? $"osu! {item.SetId}" : "osu!";
+            string prefix = item.Format switch
+            {
+                ChartFormat.Bms => "BMS", ChartFormat.OsuMania => "osu!", _ => item.Format.ToString()
+            };
+            if (item.SetId > 0) prefix += $" {item.SetId}";
             string path = Path.Combine(folder.FullName, $"{prefix} - {title.TrimEnd(' ', '.')}{Extension(item)}");
             token.ThrowIfCancellationRequested();
             try { File.Move(temp, path); }
@@ -67,6 +79,8 @@ public sealed class DownloadedCharts(string directory) : IChartStore
         var scan = ChartScanner.Run(path, null, null, token);
         if (!scan.IsComplete || scan.Charts.Count == 0 && scan.Issues.Count > 0)
             throw new DownloadException("archive");
+        if (item.IsOsuPack && item.SongCount > 0 && !CompletePack(scan, item.SongCount))
+            throw new DownloadException("pack_incomplete", retryable: true);
         foreach (var chart in scan.Charts)
         {
             token.ThrowIfCancellationRequested();
@@ -79,22 +93,42 @@ public sealed class DownloadedCharts(string directory) : IChartStore
             try
             {
                 if (PlayFiles.HasPackedMusic(chart, token))
-                    return new(SongHistory.Identity(chart), string.IsNullOrWhiteSpace(m.TitleUnicode)
-                        ? m.Title : m.TitleUnicode, existing);
+                {
+                    string song = string.IsNullOrWhiteSpace(m.TitleUnicode) ? m.Title : m.TitleUnicode;
+                    string title = item.IsOsuPack || item.SongCount > 1 ? item.Title : song;
+                    return new(SongHistory.Identity(chart), title, existing);
+                }
             }
             catch (Exception e) when (ScanBuilder.FileError(e) || e is FormatException)
             {
                 // A broken difficulty must not hide another working chart in a pack.
             }
         }
-        throw new DownloadException(item.Format == ChartFormat.Bms ? "no_bms" : "no_mania");
+        throw new DownloadException(item.Format switch
+        {
+            ChartFormat.Bms => "no_bms", ChartFormat.OsuMania => "no_mania", _ => "no_keys"
+        });
+    }
+
+    // A generated ZIP can have a valid directory yet omit one or more sets. Count sets,
+    // not difficulties, including OSZs whose key modes the player cannot open.
+    private static bool CompletePack(ScanResult scan, int expected)
+    {
+        var members = scan.Charts.Where(c => c.Metadata.Format == ChartFormat.OsuMania && c.Audio != null)
+            .Select(c => c.File).Concat(scan.SkippedFiles)
+            .Select(file => file.Container)
+            .Where(name => name?.EndsWith(".osz", StringComparison.OrdinalIgnoreCase) == true)
+            .Distinct(StringComparer.OrdinalIgnoreCase).Count();
+        if (members > 0) return members >= expected;
+        return scan.Charts.Where(c => c.Metadata.Format == ChartFormat.OsuMania && c.Audio != null)
+            .Select(c => c.Metadata.BeatmapSetId).Where(id => id > 0).Distinct().Count() >= expected;
     }
 
     private static bool Matches(IndexedChart chart, ChartDifficulty difficulty)
     {
         var m = chart.Metadata;
         if (m.Keys != difficulty.Keys) return false;
-        if (m.Format == ChartFormat.OsuMania)
+        if (m.Format is ChartFormat.OsuMania or ChartFormat.Quaver)
         {
             if (m.BeatmapId > 0 && difficulty.Id > 0) return m.BeatmapId == difficulty.Id;
             return difficulty.Name.Length > 0 && difficulty.Name.Equals(m.Difficulty, StringComparison.OrdinalIgnoreCase);

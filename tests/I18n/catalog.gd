@@ -35,6 +35,10 @@ func _initialize() -> void:
 				_fail("%s absent from fallback" % key)
 	for folder in ["app", "bridge", "components", "dev", "gameplay", "pages"]:
 		_check_sources("res://" + folder, base)
+	# The controller editor builds its command labels from the active shortcut list.
+	for action: String in preload("res://app/shortcuts.gd").ROUND:
+		if base.get_message("keys." + action) == &"":
+			_fail("Missing controller action " + action)
 	# Mod names and descriptions are assembled from the menu's actual codes.
 	var groups: Dictionary = preload("res://pages/play/mods/mods.gd").GROUPS
 	for group in groups:
@@ -68,11 +72,15 @@ func _check_sources(folder: String, base: Translation) -> void:
 		var path := folder.path_join(file)
 		for token in _key.search_all(FileAccess.get_file_as_string(path)):
 			var id := token.get_string(1)
-			# osu! library and skin filenames also match the module.message pattern.
-			if id in ["client.realm", "collection.db", "storage.ini", "skin.ini"]:
+			# Filenames and the osu.direct mirror name also match the module.message pattern.
+			if id in ["client.realm", "collection.db", "storage.ini", "skin.ini", "osu.direct"]:
 				continue
 			# Dynamic keys such as "mods.fail." + reason reference a family.
-			if id.ends_with("."):
+			if id == "offset.scope_":
+				for tab: String in preload("res://pages/play/offset/offset.gd").TABS:
+					if base.get_message(id + tab) == &"":
+						_fail("%s references missing %s" % [path, id + tab])
+			elif id.ends_with("."):
 				if not Array(base.get_message_list()).any(func(key): return key.begins_with(id)):
 					_fail("%s references missing prefix %s" % [path, id])
 			elif base.get_message(id) == &"":

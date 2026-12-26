@@ -2,7 +2,9 @@ extends Node2D
 ## One highlight in the scrolling content. It follows the list for free and
 ## never changes a control's bounds, input area or accessibility semantics.
 signal focused(row: Control, section: int)
-@export var wash: Texture2D
+var _wash := StyleBoxFlat.new()
+var _left := 0.0
+var _width := 0.0
 
 class Entry:
 	var row: Control
@@ -23,6 +25,8 @@ var _height := 0.0:
 		queue_redraw()
 
 func _ready() -> void:
+	_wash.set_corner_radius_all(15)
+	_wash.bg_color = Color(0.21, 0.45, 1.0, 0.065)
 	get_viewport().gui_focus_changed.connect(_focus_changed)
 	%Motion.toggled.connect(_motion_changed)
 
@@ -116,6 +120,9 @@ func _leave(entry: Entry) -> void:
 		_aim(_find(focus) if focus and focus.has_focus(true) else null)
 
 func _aim(entry: Entry) -> void:
+	# The keyboard has individual hover and focus styles for each key.
+	if entry and entry.row == %KeyRow:
+		entry = null
 	if entry == _current:
 		return
 	_current = entry
@@ -129,6 +136,8 @@ func _aim(entry: Entry) -> void:
 		else:
 			modulate.a = 0.0
 		return
+	_left = entry.row.global_position.x - global_position.x - 13.0
+	_width = entry.row.size.x + 26.0
 	var y := entry.row.global_position.y - (get_parent() as Control).global_position.y - 5.0
 	var height := entry.row.size.y + 10.0
 	if not motion or modulate.a < 0.05 or absf(position.y - y) > 260.0:
@@ -155,9 +164,4 @@ func clear() -> void:
 func _draw() -> void:
 	if _height <= 0.0:
 		return
-	draw_texture_rect(wash, Rect2(0, 0, wash.get_width(), _height), false)
-	var mid := _height * 0.5
-	draw_colored_polygon(PackedVector2Array([
-		Vector2(0, 0), Vector2(4, 0), Vector2(4, mid - 8),
-		Vector2(10, mid), Vector2(4, mid + 8), Vector2(4, _height), Vector2(0, _height)
-	]), Color("6ce9ff"))
+	draw_style_box(_wash, Rect2(_left, 0, _width, _height))

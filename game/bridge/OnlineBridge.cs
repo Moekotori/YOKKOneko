@@ -51,7 +51,7 @@ public partial class OnlineBridge : Node
         var judge = rules.Request.Resolve(new(chart.Osu?.OverallDifficulty, chart.BmsRank, chart.Keys ?? 0), active);
         setup = new(id, ManiaModConfigurationCodec.Capture(active), judge);
         string fingerprint = active.Fingerprint;
-        var candidates = catalog.History.For(id).Where(s => s.ReplayId != null);
+        var candidates = catalog.History.For(id).Where(s => s.ReplayId != null && s.Keys == chart.LaneCount);
         var row = trace.Length > 0 ? candidates.FirstOrDefault(s => s.ReplayId == trace) :
             candidates.Where(s => s.Fingerprint == fingerprint && s.Judgement == judge).MaxBy(s => s.Score);
         if (row is { Configuration: not null, Judgement: not null, ReplayId: not null })
@@ -114,7 +114,7 @@ public partial class OnlineBridge : Node
         Run("submit", async token =>
         {
             string key = SongHistory.Identity(chart);
-            var replay = traces.Open(id, key, chart.Metadata.Format, chart.Metadata.PlayKeys).Replay;
+            var replay = traces.Open(id, key, chart.Metadata.Format, chart.Metadata.LaneCount).Replay;
             var rules = new MatchRules(key, ManiaModConfigurationCodec.Capture(replay.Mods), replay.Profile);
             return await connection!.Submit(new(rules, replay.Inputs.ToArray(), code, number), token).ConfigureAwait(false);
         });

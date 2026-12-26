@@ -8,7 +8,7 @@ namespace YokkoNeko.Import.Skins;
 internal static class EtternaAnimation
 {
     private const RegexOptions Options = RegexOptions.IgnoreCase | RegexOptions.NonBacktracking | RegexOptions.CultureInvariant;
-    private static readonly Regex Frames = new(@"\bFrame\s*=\s*(\d{1,4})\s*[,;]\s*Delay\s*=\s*([.0-9]{1,12})", Options);
+    private static readonly Regex Frames = new(@"\bFrame([0-9]{0,4})\s*=\s*([0-9]{1,4})\s*[,;]\s*Delay([0-9]{0,4})\s*=\s*([.0-9]{1,12})", Options);
     private static readonly Regex Linear = new(@"\bSprite\.LinearFrames\s*\(\s*(\d{1,4})\s*,\s*([.0-9]{1,12})\s*\)", Options);
     private static readonly Regex Stop = new(@"\b(?:loop|SetLooping)\s*(?:=|\()\s*false\b", Options);
 
@@ -32,8 +32,11 @@ internal static class EtternaAnimation
         var values = new List<(int, double)>();
         foreach (Match item in Frames.Matches(code))
         {
-            if (!Number(item.Groups[2].Value, out double length)) break;
-            values.Add((int.Parse(item.Groups[1].Value, CultureInfo.InvariantCulture), length));
+            // Numbered frame tables can repeat in sibling actors. Only take the first sequence.
+            string index = item.Groups[1].Value;
+            if (index != item.Groups[3].Value || index.Length > 0 && int.Parse(index) != values.Count ||
+                !Number(item.Groups[4].Value, out double length)) break;
+            values.Add((int.Parse(item.Groups[2].Value, CultureInfo.InvariantCulture), length));
             if (values.Count == 256) break;
         }
         if (values.Count == 0 && Linear.Match(code) is { Success: true } m &&
@@ -47,7 +50,7 @@ internal static class EtternaAnimation
         double.TryParse(text, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out result) &&
         double.IsFinite(result) && result is > 0 and <= 600;
 
-    private static AtlasAnimation? Build(List<(int Cell, double Delay)> frames, bool loop)
+    internal static AtlasAnimation? Build(List<(int Cell, double Delay)> frames, bool loop)
     {
         if (frames.Count == 0) return null;
         var cells = new int[frames.Count];

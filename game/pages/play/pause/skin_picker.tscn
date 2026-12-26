@@ -1,0 +1,100 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/play/pause/skin_picker.gd" id="picker"]
+[ext_resource type="Script" path="res://pages/play/pause/action.gd" id="action"]
+[ext_resource type="Texture2D" path="res://pages/play/pause/jersey.svg" id="jersey"]
+
+[sub_resource type="StyleBoxFlat" id="well"]
+bg_color = Color(0.05,0.05,0.116,0.74)
+content_margin_left = 22
+content_margin_right = 22
+content_margin_top = 14
+content_margin_bottom = 14
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_left = 16
+corner_radius_bottom_right = 16
+
+[sub_resource type="StyleBoxFlat" id="selected"]
+bg_color = Color(1,0.51,0.67,0.16)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_left = 10
+corner_radius_bottom_right = 10
+expand_margin_left = 10
+expand_margin_right = 10
+
+[sub_resource type="StyleBoxEmpty" id="clear"]
+
+[node name="SkinPicker" type="Control"]
+script = ExtResource("picker")
+
+[node name="Mark" type="TextureRect" parent="."]
+modulate = Color(1,0.51,0.67,1)
+texture = ExtResource("jersey")
+expand_mode = 1
+stretch_mode = 5
+offset_top = 48
+offset_right = 48
+offset_bottom = 112
+mouse_filter = 2
+
+[node name="Heading" type="Label" parent="."]
+offset_left = 62
+offset_top = 40
+offset_right = 480
+offset_bottom = 120
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 44
+vertical_alignment = 1
+text = "play.skin"
+
+[node name="Back" type="BaseButton" parent="."]
+offset_left = 532
+offset_top = 50
+offset_right = 661
+offset_bottom = 110
+script = ExtResource("action")
+caption = "common.back"
+glyph = "back"
+quiet = true
+
+[node name="List" type="ItemList" parent="."]
+auto_translate_mode = 2
+offset_top = 140
+offset_right = 640
+offset_bottom = 494
+theme_override_constants/v_separation = 18
+theme_override_constants/line_separation = 5
+theme_override_font_sizes/font_size = 24
+theme_override_styles/panel = SubResource("well")
+theme_override_styles/focus = SubResource("clear")
+theme_override_styles/selected = SubResource("selected")
+theme_override_styles/selected_focus = SubResource("selected")
+theme_override_styles/cursor = SubResource("clear")
+theme_override_styles/cursor_unfocused = SubResource("clear")
+theme_override_colors/font_selected_color = Color(1,0.8,0.9,1)
+allow_reselect = true
+allow_search = true
+mouse_default_cursor_shape = 2
+text_overrun_behavior = 3
+
+[node name="Info" type="Label" parent="."]
+offset_top = 502
+offset_right = 640
+offset_bottom = 580
+theme_override_font_sizes/font_size = 20
+autowrap_mode = 3
+max_lines_visible = 2
+text_overrun_behavior = 3
+vertical_alignment = 1
+
+[node name="Apply" type="BaseButton" parent="."]
+offset_top = 590
+offset_right = 640
+offset_bottom = 690
+script = ExtResource("action")
+caption = "play.skin_apply"
+glyph = "check"
+primary = true
+key = "Enter"

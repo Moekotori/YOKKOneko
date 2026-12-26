@@ -30,6 +30,9 @@ window/handheld/orientation=0
 [dotnet]
 project/assembly_name="YokkoNeko"
 
+[gui]
+theme/custom_font="res://themes/fonts/body.tres"
+
 [internationalization]
 locale/fallback="en"
 locale/translations=PackedStringArray("res://i18n/en.po", "res://i18n/zh_CN.po")

@@ -5,7 +5,8 @@
 
 [ext_resource type="Theme" path="res://themes/home.tres" id="1"]
 [ext_resource type="Script" path="res://pages/home/home.gd" id="2"]
-[ext_resource type="Texture2D" path="res://assets/home/seaside.png" id="3"]
+[ext_resource type="Texture2D" path="res://assets/home/stage.svg" id="3"]
+[ext_resource type="Texture2D" path="res://assets/home/stage-mark.svg" id="mark"]
 [ext_resource type="Texture2D" path="res://assets/home/shadow.svg" id="4"]
 [ext_resource type="PackedScene" path="res://pages/home/mascot.tscn" id="5"]
 [ext_resource type="PackedScene" path="res://pages/home/player.tscn" id="16"]
@@ -41,7 +42,7 @@ grow_vertical = 2
 theme = ExtResource("1")
 script = ExtResource("2")
 
-[node name="Seaside" type="TextureRect" parent="."]
+[node name="Backdrop" type="TextureRect" parent="."]
 offset_left = 0
 offset_top = 0
 offset_right = 0
@@ -52,7 +53,24 @@ texture = ExtResource("3")
 anchor_right = 1.0
 anchor_bottom = 1.0
 
-[node name="Mist" type="ColorRect" parent="."]
+[node name="Mist" type="Control" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Mark" type="TextureRect" parent="Mist"]
+anchor_left = 0.555
+anchor_right = 0.972
+anchor_top = 0.16
+anchor_bottom = 0.305
+mouse_filter = 2
+texture = ExtResource("mark")
+expand_mode = 1
+stretch_mode = 5
+self_modulate = Color(1, 1, 1, 0.155)
+
+[node name="SkinContrast" type="ColorRect" parent="Mist"]
+visible = false
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
@@ -67,6 +85,7 @@ offset_bottom = 933
 mouse_filter = 2
 
 [node name="Shadow" type="TextureRect" parent="Desk"]
+self_modulate = Color(1, 1, 1, 0.52)
 offset_left = -330
 offset_top = -47
 offset_right = 330
@@ -86,13 +105,14 @@ offset_bottom = 35
 offset_left = 94
 offset_top = 130
 offset_right = 778
-offset_bottom = 790
+offset_bottom = 903
 
 [node name="EdgeLight" type="ColorRect" parent="."]
+visible = false
 anchor_top = 1.0
 anchor_bottom = 1.0
 anchor_right = 1.0
-offset_top = -177
+offset_top = -116
 mouse_filter = 2
 material = SubResource("fade")
 
@@ -102,8 +122,8 @@ texture_filter = 2
 anchor_top = 1.0
 anchor_bottom = 1.0
 anchor_right = 1.0
-offset_top = -128.0
-offset_right = -400.0
+offset_top = -60.0
+offset_right = -256.0
 mouse_filter = 2
 expand_mode = 1
 script = ExtResource("bands")
@@ -115,10 +135,11 @@ offset_right = 1874
 offset_bottom = 134
 
 [node name="Tools" instance=ExtResource("tools") parent="."]
-offset_left = 1532
-offset_top = 978
+modulate = Color(0.05, 0.17, 0.48, 1)
+offset_left = 1676
+offset_top = 995
 offset_right = 1888
-offset_bottom = 1058
+offset_bottom = 1075
 
 [node name="ExitHold" type="ProgressBar" parent="."]
 visible = false

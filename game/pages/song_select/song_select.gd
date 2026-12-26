@@ -4,12 +4,15 @@ signal chosen(index: int, details: Dictionary)
 signal back
 signal mod_requested
 signal judgement_requested(chart: Dictionary, motion: bool)
-signal judgement_context_changed(chart: Dictionary)
+signal chart_changed(chart: Dictionary)
+signal offset_requested(chart: Dictionary, motion: bool)
 signal studio_requested(chart: Dictionary, motion: bool)
 signal profile_requested(motion: bool)
 signal online_requested(chart: Dictionary)
 signal downloads_requested(motion: bool)
+signal skins_dropped(paths: PackedStringArray)
 signal rate_requested(value: float)
+signal od_requested(value: float, automatic: bool)
 signal level_changed(gain: float, muted: bool)
 signal motion_changed(enabled: bool)
 signal fullscreen_requested
@@ -21,11 +24,14 @@ const CatalogBrowser := preload("res://pages/song_select/catalog_browser.gd")
 const ACTION := preload("res://pages/song_select/action.gd")
 const Navigation := preload("res://pages/song_select/navigation.gd")
 const Shuffle := preload("res://pages/song_select/shuffle.gd")
+const LIBRARY_ACTIVE_POLL := 0.10
+@onready var _library_idle_poll: float = $LibraryPoll.wait_time
 @onready var artwork := $Artwork
 @onready var bars := $Surface/Bars
 @onready var carousel := $Surface/Carousel
 @onready var info := $Surface/Details
 @onready var summary := $Surface/PackSummary
+@onready var _page_layout := preload("res://pages/song_select/quaver_layout.gd").new($Surface, info, summary, carousel, bars)
 @onready var popups := $Popovers
 @onready var speed := $Popovers/Scroll/Speed
 @onready var status := $Surface/Status
@@ -67,10 +73,12 @@ func _ready() -> void:
 	$Browse.file_selected.connect(_browser.open_file)
 	$Browse.folder_selected.connect(_browser.scan)
 	$Library.scan_requested.connect(_browser.scan)
+	$Library.osu_requested.connect(_browser.mount_osu)
 	$Library.add_requested.connect(_browse.bind(6))
 	$Library.download_requested.connect(_downloads)
 	$LibraryPoll.timeout.connect(_poll_library)
 	$LibraryPanel.visibility_changed.connect(_update_drag)
+	$Drop.Identified.connect(_identified)
 	get_window().files_dropped.connect(_drop_chart)
 	bars.query.text_changed.connect(_browser.queue_filter)
 	bars.shelf_changed.connect(_tab)
@@ -78,12 +86,15 @@ func _ready() -> void:
 	bars.keys_changed.connect(navigation.set_keys)
 	bars.player.move_requested.connect(_song)
 	bars.player.pattern_loaded.connect(info.load_pattern)
+	bars.player.skills_loaded.connect(info.show_skills)
 	bars.player.playhead_changed.connect(_preview_tick)
 	bars.popup_requested.connect(popups.toggle)
+	speed.visibility_changed.connect(func() -> void: bars.set_speed_open(speed.is_visible_in_tree()))
 	bars.downloads_requested.connect(_downloads)
 	bars.art_requested.connect(_view)
 	bars.fullscreen_requested.connect(_fullscreen)
 	bars.studio_requested.connect(_studio)
+	bars.offset_requested.connect(_offset)
 	bars.community_requested.connect(community)
 	bars.profile_requested.connect(_profile)
 	bars.back_requested.connect(_back)
@@ -104,8 +115,9 @@ func _ready() -> void:
 	popups.open_requested.connect(_browse)
 	popups.sort_changed.connect(navigation.set_sort)
 	popups.rate_requested.connect(rate_requested.emit)
+	popups.od_requested.connect(od_requested.emit)
 	popups.view_requested.connect(_view)
-	popups.dim_changed.connect(artwork.set_dim)
+	popups.menu_dim_changed.connect(artwork.set_dim)
 	popups.motion_changed.connect(_set_motion)
 	popups.volume_changed.connect(_volume)
 	popups.visibility_changed.connect(_update_drag)
@@ -120,7 +132,6 @@ func configure(preferences: Dictionary) -> void:
 func preview_only(notice: Callable) -> void:
 	_sample_notice = notice
 	bars.preview_only()
-	popups.preview_only()
 
 func _set_motion(value: bool, save := true) -> void:
 	_motion = value
@@ -147,14 +158,14 @@ func _fullscreen() -> void:
 		get_window().mode = Window.MODE_WINDOWED if get_window().mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
 	bars.update_clock()
 
-func bind(catalog: Node, preview: Node = null, source := "") -> void:
+func bind(catalog: Node, preview: Node = null, source := "", files := {}) -> void:
 	_catalog = catalog
 	_preview = preview
 	bars.player.bind(preview)
 	bars.set_actions(studio_requested.has_connections(), online_requested.has_connections(),
-		profile_requested.has_connections())
-	if preview and preview.has_signal("Rated"):
-		preview.Rated.connect(_rated)
+		profile_requested.has_connections(), offset_requested.has_connections())
+	if catalog.has_signal("StarsLoaded"):
+		catalog.StarsLoaded.connect(_stars_loaded)
 	info.enable_preview(preview != null)
 	bars.enter()
 	_browser.bind(catalog, navigation, $Debounce)
@@ -163,8 +174,11 @@ func bind(catalog: Node, preview: Node = null, source := "") -> void:
 	_catalog.DetailsLoaded.connect(_details_ready)
 	if _browser.managed:
 		$Library.bind(_catalog, $LibraryPanel)
+		if _catalog.has_signal("LibraryUpdateAvailable"):
+			_catalog.LibraryUpdateAvailable.connect(_poll_library)
+		$LibraryPoll.timeout.connect(_browser.poll_progress)
 		$LibraryPoll.start()
-	_browser.start(source)
+	_browser.start(source, files)
 
 func manage_library() -> void:
 	if _browser.managed:
@@ -190,9 +204,10 @@ func fit_safe_area(first: Vector2, last: Vector2) -> void:
 	bars.extend_background(first, last)
 
 func _poll_library() -> void:
-	if _busy() or artwork.viewing or popups.visible or $Browse.visible:
-		return
-	_browser.poll()
+	var idle: bool = not (_busy() or $Drop.Inspecting or artwork.viewing or popups.visible or $Browse.visible)
+	var interval := LIBRARY_ACTIVE_POLL if idle and _browser.poll() else _library_idle_poll
+	if not is_equal_approx($LibraryPoll.wait_time, interval):
+		$LibraryPoll.start(interval)
 
 func _browse(source: int) -> void:
 	if source == 5 and downloads_requested.has_connections():
@@ -210,39 +225,58 @@ func _browse(source: int) -> void:
 	$Browse.choose(source)
 
 func _drop_chart(paths: PackedStringArray) -> void:
-	if _sample_notice.is_valid():
+	if paths and _can_drop():
+		$Drop.Inspect(paths)
+
+func _can_drop() -> bool:
+	return _browser.managed and not _sample_notice.is_valid() and not _suspended \
+		and is_visible_in_tree() and can_process() and not $Browse.visible
+
+func _identified(files: Dictionary) -> void:
+	if not _can_drop():
 		return
-	if paths.size() != 1 or not _catalog or _suspended or not is_visible_in_tree() or not can_process() or $Browse.visible:
-		return
+	var add: bool = $LibraryPanel.visible
+	$LibraryPanel.close()
 	popups.close()
-	if DirAccess.dir_exists_absolute(paths[0]):
-		_browser.scan(paths[0])
+	if artwork.viewing:
+		_view()
+	bars.query.release_focus()
+	if files.songs or files.replay:
+		_browser.drop_files(files, add)
+	elif files.skins and skins_dropped.has_connections():
+		skins_dropped.emit(files.skins)
 	else:
-		_browser.open_file(paths[0])
+		_status("library.unsupported")
 
 func _replay(path: String) -> void:
 	if not _suspended:
 		bars.query.release_focus()
 		chosen.emit(_chart.get("index", -1), {"replay_path": path})
 
-func _clear_selection() -> void:
+func _clear_selection(updating: bool) -> void:
+	$Drop.Cancel()
 	$Listen.stop()
 	_shuffle.clear()
 	_group = {}
 	_chart = {}
-	judgement_context_changed.emit(_chart)
+	chart_changed.emit(_chart)
 	_count = 0
 	info.clear()
 	summary.reset()
 	carousel.clear()
 	bars.player.suspend()
 	if _preview:
-		_preview.StopPreview()
+		if updating:
+			_preview.InvalidateSelection()
+		else:
+			_preview.StopPreview()
 	bars.loading()
 	_status("select.loading")
 
 func _source_ready(builtin: bool, group: int, chart: int) -> void:
 	artwork.builtin = builtin
+	if _browser.managed:
+		$LibraryPoll.start(LIBRARY_ACTIVE_POLL)
 	_filter(group, chart)
 
 func _status(message: String) -> void:
@@ -353,7 +387,7 @@ func _like() -> void:
 func _refresh() -> void:
 	_group = _catalog.Row(_position) if _count else {}
 	_chart = _catalog.Level(_position, _level) if _count else {}
-	judgement_context_changed.emit(_chart)
+	chart_changed.emit(_chart)
 	if _browser.managed and _count and not navigation.browsing():
 		_catalog.Remember(_chart.index)
 	_layout()
@@ -362,6 +396,7 @@ func _refresh() -> void:
 	if restart or not _count:
 		bars.hide_rating()
 	if _count:
+		_show_rating()
 		_catalog.RequestDetails(_chart.index)
 		artwork.present(_chart, _skin)
 		if restart:
@@ -398,6 +433,8 @@ func _layout() -> void:
 		info.present(_catalog, _group, _chart, _rate, _motion)
 
 func _resize() -> void:
+	if is_node_ready():
+		_page_layout.apply(size, _skin)
 	if is_node_ready() and _catalog and _count and not _busy():
 		_layout.call_deferred()
 
@@ -431,13 +468,17 @@ func _cover_ready(index: int, full: bool, texture: Texture2D) -> void:
 func _details_ready(index: int) -> void:
 	if _chart.get("index") == index and not _suspended and not _browser.filtering:
 		_chart = _catalog.Level(_position, _level)
-		judgement_context_changed.emit(_chart)
+		_show_rating()
+		chart_changed.emit(_chart)
 		if not navigation.browsing():
 			info.present(_catalog, _group, _chart, _rate, _motion)
 
 func apply_menu_skin(art: Dictionary) -> void:
 	_skin = art
+	_page_layout.apply(size, art)
 	bars.set_back_picture(art.get("back"))
+	if not _count:
+		artwork.clear(_skin)
 	if _count and not _suspended:
 		_layout()
 		artwork.present(_chart, _skin)
@@ -451,6 +492,8 @@ func _back() -> void:
 		_view()
 	elif popups.visible:
 		popups.close()
+	elif info.visible and info.collapse_skills():
+		return
 	elif bars.query.has_focus() or bars.query.text:
 		bars.query.release_focus()
 		bars.query.clear()
@@ -475,13 +518,31 @@ func _watch(id: String) -> void:
 	if not _busy() and _chart.has("index"):
 		chosen.emit(_chart.index, {"replay_path": "@local:" + id})
 
-func _rated(index: int, stars: float, peak: float, jacks: float, chords: float, holds: float, end_ms: int) -> void:
-	if _chart.get("index", -1) != index or _suspended:
+func ratings_changed() -> void:
+	bars.hide_rating()
+	if _catalog and not _suspended:
+		_filter()
+
+func _stars_loaded() -> void:
+	if not _count or _suspended or _browser.loading or _browser.filtering:
 		return
-	var tooltip := tr("studio.density") % [peak, jacks * 100, chords * 100, holds * 100]
-	bars.show_rating(stars, tooltip)
-	_chart["rating"] = tooltip
-	_chart["end_ms"] = end_ms
+	_chart = _catalog.Level(_position, _level)
+	_show_rating()
+	if not navigation.browsing():
+		_group = _catalog.Row(_position)
+		info.update_stars(_chart)
+		carousel.update_stars(_catalog, _position, _level)
+
+func _show_rating() -> void:
+	if not _chart.get("star_system", ""):
+		bars.hide_rating()
+		return
+	var title := "%s  %.2f" % [_chart.star_system, _chart.level]
+	if _chart.source_level > 0:
+		title += "    ·    %s  %.2f" % [_chart.source_unit, _chart.source_level]
+	var summary_text := tr("studio.density") % [_chart.nps, _chart.jacks * 100, _chart.chords * 100, _chart.ln_ratio * 100]
+	_chart.rating = title + "    ·    " + summary_text
+	bars.show_rating(_chart.star_system, _chart.level, title + "\n" + summary_text)
 
 func _profile() -> void:
 	if not _busy():
@@ -498,6 +559,14 @@ func _studio() -> void:
 		suspend_for_mods()
 		studio_requested.emit(_chart, _motion)
 
+func offset_chart() -> Dictionary:
+	return {} if navigation.browsing() else _chart
+
+func _offset() -> void:
+	if not _busy() and offset_requested.has_connections():
+		suspend_for_mods()
+		offset_requested.emit(offset_chart(), _motion)
+
 func _mods() -> void:
 	if not _suspended:
 		menu_cue.emit(0)
@@ -508,14 +577,16 @@ func _judgement() -> void:
 		suspend_for_mods()
 		judgement_requested.emit(_chart, _motion)
 
-func show_judgement(caption: String) -> void:
-	process_mode = Node.PROCESS_MODE_INHERIT
-	set_judgement_caption(caption)
+func flash_speed() -> void:
+	if not popups.visible and not artwork.viewing:
+		bars.flash_speed(speed.caption())
 
-func set_judgement_caption(caption: String) -> void:
-	bars.set_judgement_caption(caption)
+func set_judgement(data: Dictionary) -> void:
+	bars.set_judgement_caption(data.label)
+	popups.show_od(data)
 
 func suspend_for_mods() -> String:
+	$Drop.Cancel()
 	bars.query.release_focus()
 	popups.close()
 	process_mode = Node.PROCESS_MODE_DISABLED
@@ -528,14 +599,16 @@ func show_mods(data: Dictionary) -> void:
 	if signature != _mod_signature:
 		_mod_signature = signature
 		bars.player.suspend()
-	popups.show_rate(_rate, data.get("dynamic", false))
+	popups.show_rate(data)
 	bars.show_mods(data, shortcuts)
 	if _count and not _busy():
 		_refresh()
 
 func suspend() -> void:
+	$Drop.Cancel()
 	_suspended = true
 	if _browser.managed:
+		_catalog.CancelFilter()
 		_catalog.StoreFocus()
 	$Listen.stop()
 	bars.player.suspend()
@@ -636,6 +709,7 @@ func _input(event: InputEvent) -> void:
 				match shortcuts.action(event, Profile.SELECT):
 					"mods": _mods()
 					"judgement": _judgement()
+					"offset": _offset()
 					"random": _random(event.shift_pressed)
 					"like": _like()
 					"art": _view()

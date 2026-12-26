@@ -17,6 +17,7 @@ var _closing := false
 var _ready_to_edit := false
 var _updating := false
 var _listening := false
+var _exclusive_preview := false
 var _files := ""
 var _pending: Callable
 var _keys := 4
@@ -36,6 +37,8 @@ var _switch: Button
 var _play: Button
 
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and _exclusive_preview and _listening:
+		_stop()
 	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_CLOSE_REQUEST] and is_node_ready():
 		_stop()
 		if _dirty or draft.Busy():
@@ -96,6 +99,7 @@ func _ready() -> void:
 	_status("select.loading")
 
 func bind(audio: Node, output: Dictionary) -> void:
+	_exclusive_preview = output.mode == 1
 	draft.Bind(audio, output.mode, output.id, output.hz, output.frames)
 
 func fit_safe_area(first: Vector2, last: Vector2) -> void:

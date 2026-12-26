@@ -144,12 +144,26 @@ func present(catalog: Node, count: int, position_index: int, difficulty: int, in
 	$Count.visible = overflow
 	var start := clampi(difficulty - 2, 0, maxi(0, total - WINDOW))
 	var level_height := visible_levels * LEVEL_STEP
+	var v2: Dictionary = skin.get("selection_layout", {})
+	var row_height := 112.0
+	var gap := 9.0
+	var level_step := float(LEVEL_STEP)
+	var level_start := 119.0
 	var center := roundf((size.y - level_height - 112) * 0.5)
 	# Only add the outer pair if both cards fit clear of the top search and footer.
 	var span := 3 if count >= 7 and center >= 304.0 else 2
 	var pitch := minf(SONG_STEP, floorf((center - 5.0) / span))
 	if count < 5:
 		center += clampf((2 * position_index + 1 - count) * 60.5, -115.0, 115.0)
+	if not v2.is_empty():
+		gap = minf(v2["List.Gap"] / scale.y, size.y * 0.035)
+		row_height = clampf(v2["List.SingleDifficultyRowHeight" if total == 1 else "Mapset.Height"] / scale.y, 72, maxf(72, size.y * 0.28))
+		level_step = minf(v2["Difficulty.Height"] / scale.y + gap, (size.y - row_height - gap * 2) / maxi(1, visible_levels))
+		level_height = roundi(visible_levels * level_step)
+		center = (size.y - level_height - row_height) * 0.5
+		level_start = row_height + gap
+		pitch = row_height + gap
+		span = mini(3, (count - 1) / 2) if count >= 5 else 3
 	$Count.text = "%d/%d" % [difficulty + 1, total]
 	$Count.position = Vector2(4, center + 104 + level_height / 2.0 - 8)
 	$Less.position = Vector2(8, $Count.position.y - 49)
@@ -158,20 +172,25 @@ func present(catalog: Node, count: int, position_index: int, difficulty: int, in
 	_covers.clear()
 	for delta in range(-span, span + 1):
 		var row := position_index + delta
-		if count >= 5:
+		if count >= 5 and (v2.is_empty() or count >= 7):
 			row = posmod(row, count)
 		if row < 0 or row >= count:
 			continue
 		var top := center + delta * pitch
 		if delta > 0:
-			top += 119 + level_height - pitch
-		if top < -52 or top > size.y - 55:
+			top += level_start + level_height - pitch
+		if not v2.is_empty() and (top + row_height <= 0 or top >= size.y):
+			continue
+		if v2.is_empty() and (top < -52 or top > size.y - 55):
 			continue
 		var data: Dictionary = info if delta == 0 else catalog.Row(row)
 		wanted[data.id] = [row, delta, top, data]
 		_covers.push_back(data.index)
 	var free: Array = []
 	var retained := {}
+	var rating_ids := PackedInt32Array()
+	if count > 0:
+		rating_ids.append(info.index)
 	for card in $Cards.get_children():
 		if card.visible and wanted.has(card.group):
 			retained[card.group] = card
@@ -185,14 +204,17 @@ func present(catalog: Node, count: int, position_index: int, difficulty: int, in
 		var fresh := not retained.has(id)
 		var card: BaseButton = free.pop_back() if fresh else retained[id]
 		var target := Vector2(60 + (37 + distance * 22 + distance * distance * 4 if distance else 0), spec[2])
+		if not v2.is_empty():
+			target.x = 60
 		var opacity := 1.0 if distance == 0 else (0.94 if distance == 1 else 0.81)
 		card.show()
 		if distance == 0:
 			_active = card
-		card.configure(spec[0], spec[3], distance == 0, resolve.call(spec[3]), _skin, motion)
+		var banner: Texture2D = resolve.call(spec[3]) if v2.get("List.ShowBanners", 1) else null
+		card.configure(spec[0], spec[3], distance == 0, banner, _skin, motion)
 		card.z_index = 1 if distance == 0 else 0
 		card.folded = _folded and distance == 0
-		card.place(target, 112 if distance == 0 else pitch - 9.0, opacity, fresh, distance * 0.038 if _last == -1 else 0.0)
+		card.place(target, row_height if distance == 0 else pitch - gap, opacity, fresh, distance * 0.038 if _last == -1 else 0.0)
 	for i in WINDOW:
 		var row := $Rows.get_child(i)
 		if i >= visible_levels:
@@ -201,13 +223,32 @@ func present(catalog: Node, count: int, position_index: int, difficulty: int, in
 		var entering: bool = _last != info.id or not row.visible or row.disabled
 		var level := start + i
 		var chosen := level == difficulty
-		row.configure(catalog.Level(position_index, level), level, chosen, motion)
-		var target := Vector2(91 if chosen else 118, center + 119 + i * LEVEL_STEP)
+		var item: Dictionary = catalog.Level(position_index, level)
+		row.configure(item, level, chosen, motion, skin)
+		if not chosen:
+			rating_ids.append(item.index)
+		var target := Vector2(91 if chosen or not v2.is_empty() else 118, center + level_start + i * level_step)
 		var glide := _marker_y - target.y if chosen and not entering and _marker_y >= 0 else 0.0
-		row.place(target, i if entering else -1, glide)
+		row.place(target, i if entering else -1, glide, (level_step - gap) / 62.0 if not v2.is_empty() else 1.0)
 		if chosen:
 			_marker_y = target.y
 	_last = info.get("id", -1)
+	if catalog.has_method("RequestStars"):
+		for spec: Array in wanted.values():
+			for id: int in spec[3].get("rating_ids", PackedInt32Array()):
+				if not rating_ids.has(id):
+					rating_ids.append(id)
+		catalog.RequestStars(rating_ids)
+
+func update_stars(catalog: Node, position_index: int, difficulty: int) -> void:
+	if _pack_mode:
+		return
+	for row in $Rows.get_children():
+		if row.visible and not row.disabled:
+			row.configure(catalog.Level(position_index, row.level), row.level, row.level == difficulty, _motion, _skin)
+	for card in $Cards.get_children():
+		if card.visible:
+			card.update_stars(catalog.Row(card.row))
 
 func retain_covers(catalog: Node, active: int, samples: Array) -> void:
 	var visible_ids := _covers.duplicate()
@@ -220,6 +261,8 @@ func beat(phase: float) -> void:
 		_active.beat(phase)
 
 func jacket(index: int, texture: Texture2D) -> void:
+	if not _skin.get("selection_layout", {}).get("List.ShowBanners", 1):
+		return
 	if _pack_mode or not _skin.has("row"):
 		for card in $Cards.get_children():
 			if card.visible and card.chart == index:

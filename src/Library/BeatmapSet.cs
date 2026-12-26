@@ -19,19 +19,17 @@ public sealed record BeatmapSet(string Key, IReadOnlyList<IndexedChart> Difficul
             if (!groups.TryGetValue(key, out var bucket)) groups[key] = bucket = [];
             bucket.Add(chart);
         }
-        var sets = new List<BeatmapSet>(groups.Count + kept.Count);
-        sets.AddRange(kept);
+        var sets = new List<BeatmapSet>(groups.Count);
         foreach (var (key, difficulties) in groups)
         {
             difficulties.Sort(CompareDifficulty);
             sets.Add(new(key, difficulties.AsReadOnly()));
         }
-        sets.Sort(static (a, b) =>
+        return ScanOrder.Merge(kept, sets, static (a, b) =>
         {
             int result = string.Compare(a.Metadata.Title, b.Metadata.Title, StringComparison.OrdinalIgnoreCase);
             return result != 0 ? result : string.CompareOrdinal(a.Key, b.Key);
-        });
-        return sets.AsReadOnly();
+        }, token).AsReadOnly();
     }
 
     private static string Identity(IndexedChart chart, bool stable)
@@ -52,7 +50,7 @@ public sealed record BeatmapSet(string Key, IReadOnlyList<IndexedChart> Difficul
         return $"local:{family}:{folder}\0{m.Artist}\0{m.Title}\0{m.AudioName}";
     }
 
-    private static int CompareDifficulty(IndexedChart a, IndexedChart b)
+    internal static int CompareDifficulty(IndexedChart a, IndexedChart b)
     {
         var x = a.Metadata;
         var y = b.Metadata;

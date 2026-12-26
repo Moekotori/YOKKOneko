@@ -20,7 +20,7 @@ var _over := 0.0:
 	set(value):
 		_over = value
 		_hover.bg_color = Color(_tone, 0.115 * value)
-		$Name.position.x = 216.0 + value * 7
+		$Name.position.x = (255.0 if _data.get("scratch", false) else 216.0) + value * 7
 		queue_redraw()
 var _fill := 1.0:
 	set(value):
@@ -47,7 +47,7 @@ func _highlight(value: float) -> void:
 	else:
 		_over = value
 
-func configure(item: Dictionary, index: int, selected: bool, motion: bool) -> void:
+func configure(item: Dictionary, index: int, selected: bool, motion: bool, skin: Dictionary = {}) -> void:
 	var fresh: bool = _data.get("index", -1) != item.index
 	_data = item
 	level = index
@@ -55,8 +55,14 @@ func configure(item: Dictionary, index: int, selected: bool, motion: bool) -> vo
 	_selected = selected
 	_tone = UI.chart_tone(item.level, item.unit, item.keys)
 	$Name.text = item.version
+	$Name.position.x = (255.0 if item.get("scratch", false) else 216.0) + _over * 7
+	$Name.size.x = 472.0 - $Name.position.x
 	$Name.add_theme_font_size_override("font_size", 21 if item.version.length() > 18 else 23)
 	tooltip_text = "%dK   /   %s    ·    %s" % [item.keys, item.version, tr("select.double_play")] if item.version.length() > 18 else ""
+	if item.get("star_system", ""):
+		tooltip_text += ("\n" if tooltip_text else "") + "%s  %.2f" % [item.star_system, item.level]
+		if item.source_level > 0:
+			tooltip_text += "    ·    %s  %.2f" % [item.source_unit, item.source_level]
 	if fresh or not motion:
 		if _light:
 			_light.kill()
@@ -68,7 +74,11 @@ func configure(item: Dictionary, index: int, selected: bool, motion: bool) -> vo
 			_entry.tween_property(self, "_fill", 1.0, 0.38).from(0.0)
 		else:
 			_fill = 1.0
-	if selected:
+	$Name.self_modulate = skin.get("level_text", Color.WHITE)
+	if skin.has("selection_layout"):
+		var radius := int(skin.selection_layout["Difficulty.CornerRadius"])
+		_panel = UI.panel(skin.level_selected if selected else skin.level_paper, radius, _tone if selected else Color.TRANSPARENT)
+	elif selected:
 		_panel = UI.panel(Color("262338f2").lerp(_tone, 0.19), 16, _tone, 2, Color(_tone, 0.24), 10)
 	else:
 		_panel = UI.panel(Color("25273cea"), 16, Color("e9edff12"))
@@ -89,15 +99,15 @@ func retire(animate: bool, order: int) -> void:
 	_move.tween_property(self, "position:x", position.x + 46, 0.135)
 	_move.chain().tween_callback(hide)
 
-func place(target: Vector2, stagger: int, glide: float) -> void:
+func place(target: Vector2, stagger: int, glide: float, height_scale := 1.0) -> void:
 	if _move:
 		_move.kill()
 	show()
 	disabled = false
 	mouse_filter = MOUSE_FILTER_STOP
 	_offset = glide if _motion else 0.0
-	pivot_offset = Vector2(12, 31)
-	scale.y = 1.0
+	pivot_offset = Vector2(12, 31 if height_scale == 1 else 0)
+	scale.y = height_scale
 	if not _motion:
 		position = target
 		modulate.a = 1.0
@@ -111,7 +121,7 @@ func place(target: Vector2, stagger: int, glide: float) -> void:
 	_move.tween_property(self, "position", target, 0.24).set_delay(delay)
 	_move.tween_property(self, "modulate:a", 1.0, 0.15).set_delay(delay)
 	if stagger >= 0:
-		_move.tween_property(self, "scale:y", 1.0, 0.29).from(0.76).set_delay(delay)
+		_move.tween_property(self, "scale:y", height_scale, 0.29).from(0.76 * height_scale).set_delay(delay)
 	if not is_zero_approx(glide):
 		_move.tween_property(self, "_offset", 0.0, 0.22).set_trans(Tween.TRANS_BACK)
 
@@ -132,7 +142,9 @@ func _draw() -> void:
 		draw_rect(Rect2(3, 12, 3, 38), Color(_tone, 0.65))
 	UI.badge(self, Rect2(16, 13, 98, 36), _data)
 	UI.icon(self, "piano", Vector2(151, 31), 26, UI.LIGHT)
-	draw_string(get_theme_font("body", "Song"), Vector2(171, 39), "%dK" % _data.keys, HORIZONTAL_ALIGNMENT_LEFT, 43, 21, UI.LIGHT)
+	var disc: bool = _data.get("scratch", false)
+	var mode: String = _data.layout if disc else "%dK" % _data.keys
+	draw_string(get_theme_font("body", "Song"), Vector2(171, 39), mode, HORIZONTAL_ALIGNMENT_LEFT, 80 if disc else 43, 18 if disc else 21, UI.PINK if disc else UI.LIGHT)
 	for i in 10:
 		var x := 494 + i * 12
 		var color := _tone if i < roundi(_data.level) else Color("edeaff1c")

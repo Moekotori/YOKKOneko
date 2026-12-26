@@ -1,0 +1,95 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/play/pause/count_in.gd" id="control"]
+[ext_resource type="Theme" path="res://pages/play/stepper.tres" id="stepper"]
+
+[sub_resource type="StyleBoxEmpty" id="clear"]
+
+[sub_resource type="StyleBoxEmpty" id="baseline"]
+content_margin_top = 10.0
+
+[sub_resource type="Gradient" id="invisible"]
+colors = PackedColorArray(0,0,0,0, 0,0,0,0)
+
+[sub_resource type="GradientTexture2D" id="segment"]
+gradient = SubResource("invisible")
+width = 64
+height = 12
+
+[node name="CountIn" type="HSlider"]
+custom_minimum_size = Vector2(0, 48)
+mouse_default_cursor_shape = 2
+scrollable = false
+theme_override_styles/slider = SubResource("clear")
+theme_override_styles/grabber_area = SubResource("clear")
+theme_override_styles/grabber_area_highlight = SubResource("clear")
+theme_override_icons/grabber = SubResource("segment")
+theme_override_icons/grabber_highlight = SubResource("segment")
+script = ExtResource("control")
+
+[node name="Row" type="HBoxContainer" parent="."]
+anchor_right = 1.0
+offset_top = -58
+theme_override_constants/separation = 4
+
+[node name="Title" type="Label" parent="Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 22
+text = "play.preparation"
+
+[node name="Less" type="Button" parent="Row"]
+custom_minimum_size = Vector2(52,52)
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme = ExtResource("stepper")
+text = "−"
+
+[node name="Time" type="HBoxContainer" parent="Row"]
+custom_minimum_size = Vector2(134,58)
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 6
+
+[node name="Value" type="Label" parent="Row/Time"]
+layout_mode = 2
+theme = ExtResource("stepper")
+theme_override_colors/font_color = Color(1,0.51,0.67,1)
+theme_override_font_sizes/font_size = 40
+
+[node name="Unit" type="Label" parent="Row/Time"]
+layout_mode = 2
+theme_type_variation = &"Heading"
+theme_override_styles/normal = SubResource("baseline")
+theme_override_colors/font_color = Color(1,0.61,0.73,1)
+theme_override_font_sizes/font_size = 26
+text = "s"
+
+[node name="More" type="Button" parent="Row"]
+custom_minimum_size = Vector2(52,52)
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme = ExtResource("stepper")
+text = "+"
+
+[node name="Trailing" type="HBoxContainer" parent="Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 2
+
+[node name="Reset" type="Button" parent="Row/Trailing"]
+layout_mode = 2
+custom_minimum_size = Vector2(110,48)
+size_flags_vertical = 4
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(0.82,0.84,0.96,1)
+theme_override_colors/font_disabled_color = Color(0.63,0.66,0.78,1)
+focus_mode = 0
+mouse_default_cursor_shape = 2
+flat = true
+text = "studio.reset"

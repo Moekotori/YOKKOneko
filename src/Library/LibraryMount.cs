@@ -1,3 +1,5 @@
+using YokkoNeko.Library.Index;
+
 namespace YokkoNeko.Library;
 
 // One mount per external root. Files remain owned by the source application.
@@ -5,10 +7,12 @@ public sealed class LibraryMount : IDisposable
 {
     private readonly object gate = new();
     private CancellationTokenSource? active;
+    private CancellationTokenSource? reconnect;
     private ScanResult? snapshot;
     private LibraryWatcher? watcher;
     private bool disposed;
     private readonly bool autoSync;
+    private readonly bool cachedLazer;
 
     public string Root { get; }
     public ScanResult Snapshot => Volatile.Read(ref snapshot) ?? throw new ObjectDisposedException(nameof(LibraryMount));
@@ -17,26 +21,32 @@ public sealed class LibraryMount : IDisposable
     // Raised on the worker thread. Incomplete attempts have diagnostics but do not replace Snapshot.
     public event Action<ScanResult>? Refreshed;
 
-    private LibraryMount(string root, bool autoSync)
+    private LibraryMount(string root, bool autoSync, bool cachedLazer)
     {
         Root = root;
         this.autoSync = autoSync;
+        this.cachedLazer = cachedLazer;
     }
 
     public static Task<LibraryMount> MountAsync(string path, IProgress<ScanProgress>? progress = null,
-        CancellationToken cancellationToken = default, bool autoSync = true, ScanResult? seed = null)
+        CancellationToken cancellationToken = default, bool autoSync = true, ScanResult? seed = null, bool rebuild = false)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
-        var mount = new LibraryMount(Path.GetFullPath(path), autoSync);
+        var mount = new LibraryMount(Path.GetFullPath(path), autoSync, seed?.LazerDatabase != null);
         return Task.Run(() =>
         {
             try
             {
                 // Queue changes before scanning so imports during initial indexing aren't lost.
                 if (autoSync) mount.ConfigureWatcher(null);
-                var initial = ChartScanner.Run(mount.Root, seed, progress, cancellationToken);
+                var initial = ChartScanner.Run(mount.Root, rebuild ? null : seed, progress, cancellationToken,
+                    requireLazer: seed?.LazerDatabase != null, readFiles: rebuild);
+                // Keep the verified scanner state (including the live stable database),
+                // but share the rows already being displayed instead of retaining two libraries.
+                if (seed != null && IndexSnapshot.Same(seed, initial, cancellationToken))
+                    initial = initial with { Charts = seed.Charts, Sets = seed.Sets, Collections = seed.Collections };
                 mount.snapshot = initial;
-                if (mount.watcher is { } listener) _ = listener.ListenAsync(mount);
+                if (autoSync) mount.StartListening();
                 return mount;
             }
             catch
@@ -49,16 +59,42 @@ public sealed class LibraryMount : IDisposable
 
     private void ConfigureWatcher(string? resolved)
     {
+        reconnect?.Cancel();
+        reconnect = null;
+        watcher?.Dispose();
+        watcher = null;
         try
         {
-            var next = new LibraryWatcher(Root, resolved ?? LibraryPaths.ResolveRoot(Root));
-            watcher?.Dispose();
-            watcher = next;
+            watcher = new LibraryWatcher(Root, resolved ?? LibraryPaths.ResolveRoot(Root));
             WatchError = null;
         }
         catch (Exception e) when (ScanBuilder.FileError(e))
         {
             WatchError = e.Message;
+        }
+    }
+
+    private void StartListening()
+    {
+        if (watcher != null) _ = watcher.ListenAsync(this);
+        else _ = ResumeAsync(reconnect = new CancellationTokenSource());
+    }
+
+    private async Task ResumeAsync(CancellationTokenSource request)
+    {
+        using (request)
+        {
+            LibraryWatcher next;
+            try { next = await LibraryWatcher.ReconnectAsync(Root, request.Token).ConfigureAwait(false); }
+            catch (OperationCanceledException) when (request.IsCancellationRequested) { return; }
+            lock (gate)
+            {
+                if (request.IsCancellationRequested) { next.Dispose(); return; }
+                reconnect = null;
+                watcher = next;
+                WatchError = null;
+                _ = next.ListenAsync(this, reconcile: true);
+            }
         }
     }
 
@@ -87,8 +123,14 @@ public sealed class LibraryMount : IDisposable
         {
             // Re-resolve storage.ini after a lazer library move. While the database
             // is offline, never replace the last snapshot with a walk of blob files.
+            // Realm also changes for scores, settings and skins. Suppress redisplay when
+            // the client wrote unrelated records. Local art/audio edits still invalidate views.
+            bool metadataOnly = previous.LazerDatabase != null || paths is { Count: > 0 } &&
+                paths.All(path => LibraryPaths.IsStableFile(path));
             var result = await Task.Run(() => ChartScanner.Run(Root, previous, progress, next.Token,
-                paths, requireLazer: previous.LazerDatabase != null), next.Token).ConfigureAwait(false);
+                paths, requireLazer: cachedLazer || previous.LazerDatabase != null), next.Token).ConfigureAwait(false);
+            if (automatic && metadataOnly && previous.IsComplete && IndexSnapshot.Same(previous, result, next.Token))
+                result = result with { Charts = previous.Charts, Sets = previous.Sets, Collections = previous.Collections };
             lock (gate)
             {
                 next.Token.ThrowIfCancellationRequested();
@@ -97,9 +139,8 @@ public sealed class LibraryMount : IDisposable
                     Volatile.Write(ref snapshot, result);
                     if (autoSync && (watcher == null || watcher.Lost || watcher.Resolved != result.ResolvedPath))
                     {
-                        var old = watcher;
                         ConfigureWatcher(result.ResolvedPath);
-                        if (watcher != old && watcher != null) _ = watcher.ListenAsync(this);
+                        StartListening();
                     }
                 }
             }
@@ -119,6 +160,8 @@ public sealed class LibraryMount : IDisposable
         {
             disposed = true;
             active?.Cancel();
+            reconnect?.Cancel();
+            reconnect = null;
             watcher?.Dispose();
             watcher = null;
             Refreshed = null;

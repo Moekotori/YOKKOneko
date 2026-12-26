@@ -29,6 +29,9 @@ internal sealed class MediaFoundationVideo : IVideoDecoder
     private bool started;
     public int Width { get; private set; }
     public int Height { get; private set; }
+    public int SourceWidth { get; }
+    public int SourceHeight { get; }
+    public double DurationMs { get; }
     public bool BottomUp { get; private set; }
 
     public MediaFoundationVideo(string path)
@@ -48,12 +51,15 @@ internal sealed class MediaFoundationVideo : IVideoDecoder
             finally { Release(attributes); }
             reader.SetStreamSelection(MF_SOURCE_READER_ALL_STREAMS, false);
             reader.SetStreamSelection(Video, true);
+            DurationMs = ReadDuration(reader);
             reader.GetNativeMediaType(Video, 0, out var source);
             try
             {
                 var (width, height) = Size(source);
                 if (width <= 0 || height <= 0 || width > 8192 || height > 8192 || (long)width * height > 4096 * 2160)
                     throw new InvalidDataException("Unsupported source video dimensions.");
+                SourceWidth = width;
+                SourceHeight = height;
                 double scale = Math.Min(1, Math.Min(1920d / width, 1080d / height));
                 Width = Math.Max(2, (int)(width * scale) & ~1);
                 Height = Math.Max(2, (int)(height * scale) & ~1);
@@ -71,6 +77,25 @@ internal sealed class MediaFoundationVideo : IVideoDecoder
             CheckFormat();
         }
         catch { Dispose(); throw; }
+    }
+
+    private static double ReadDuration(IMFSourceReader source)
+    {
+        // MF_PD_DURATION is a VT_UI8 in hundred-nanosecond units. Some
+        // containers omit it. End-of-stream still controls actual visibility.
+        IntPtr value = Marshal.AllocCoTaskMem(24);
+        try
+        {
+            Marshal.WriteInt64(value, 0, 0);
+            Marshal.WriteInt64(value, 8, 0);
+            Marshal.WriteInt64(value, 16, 0);
+            if (source.GetPresentationAttribute(MF_SOURCE_READER_MEDIASOURCE, MF_PD_DURATION, value) >= 0 &&
+                Marshal.ReadInt16(value) == (short)VarEnum.VT_UI8 && Marshal.ReadInt64(value, 8) is > 0 and var ticks)
+                return ticks / 10000d;
+        }
+        catch (COMException) { }
+        finally { Marshal.FreeCoTaskMem(value); }
+        return double.PositiveInfinity;
     }
 
     private static (int, int) Size(IMFMediaType type)

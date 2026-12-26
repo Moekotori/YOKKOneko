@@ -1,33 +1,26 @@
 [gd_resource type="Theme" format=3]
 
 [ext_resource type="FontFile" path="res://assets/fonts/outfit.ttf" id="latin"]
-[ext_resource type="FontFile" path="res://assets/fonts/han.ttf" id="han"]
+[ext_resource type="FontFile" path="res://assets/fonts/MiSansVF.ttf" id="han"]
+[ext_resource type="FontVariation" path="res://themes/fonts/body.tres" id="body"]
+[ext_resource type="FontVariation" path="res://themes/fonts/bold.tres" id="strong"]
 
-[sub_resource type="SystemFont" id="fallback"]
-font_names = PackedStringArray("Microsoft YaHei UI", "Noto Sans CJK SC", "Yu Gothic UI", "Malgun Gothic")
-font_weight = 600
-
-[sub_resource type="FontVariation" id="body"]
-base_font = ExtResource("latin")
-variation_opentype = {2003265652: 520.0}
-fallbacks = Array[Font]([SubResource("fallback"), ExtResource("han")])
-
-[sub_resource type="FontVariation" id="strong"]
-base_font = ExtResource("latin")
-variation_opentype = {2003265652: 730.0}
-fallbacks = Array[Font]([SubResource("fallback"), ExtResource("han")])
+[sub_resource type="FontVariation" id="heroCJK"]
+base_font = ExtResource("han")
+variation_opentype = {2003265652: 630.0}
+variation_transform = Transform2D(1, 0.119, 0, 1, 0, 0)
 
 [sub_resource type="FontVariation" id="hero"]
 base_font = ExtResource("latin")
 variation_opentype = {2003265652: 820.0}
-fallbacks = Array[Font]([SubResource("fallback"), ExtResource("han")])
+fallbacks = Array[Font]([SubResource("heroCJK")])
 variation_transform = Transform2D(1, 0.119, 0, 1, 0, 0)
 spacing_glyph = -2
 
 [sub_resource type="FontVariation" id="grade"]
 base_font = ExtResource("latin")
 variation_opentype = {2003265652: 900.0}
-fallbacks = Array[Font]([SubResource("fallback"), ExtResource("han")])
+fallbacks = Array[Font]([SubResource("heroCJK")])
 variation_transform = Transform2D(1, 0.18, 0, 1, 0, 0)
 spacing_glyph = -1
 
@@ -67,14 +60,14 @@ content_margin_left = 15
 content_margin_right = 15
 
 [resource]
-default_font = SubResource("body")
+default_font = ExtResource("body")
 default_font_size = 22
-Song/fonts/body = SubResource("body")
-Song/fonts/strong = SubResource("strong")
+Song/fonts/body = ExtResource("body")
+Song/fonts/strong = ExtResource("strong")
 Song/fonts/hero = SubResource("hero")
 Song/fonts/grade = SubResource("grade")
 Heading/base_type = &"Label"
-Heading/fonts/font = SubResource("strong")
+Heading/fonts/font = ExtResource("strong")
 Hero/base_type = &"Label"
 Hero/fonts/font = SubResource("hero")
 Hero/colors/font_shadow_color = Color(0.03, 0.02, 0.06, 0.24)

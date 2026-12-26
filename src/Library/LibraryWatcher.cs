@@ -11,7 +11,7 @@ internal sealed class LibraryWatcher : IDisposable
     private readonly Channel<string> pending = Channel.CreateBounded<string>(1024);
     private readonly string? database;
     private readonly Timer? timer;
-    private byte[]? header;
+    private volatile byte[]? header;
     private int overflow;
     private int lost;
     public string Resolved { get; }
@@ -22,6 +22,9 @@ internal sealed class LibraryWatcher : IDisposable
         Resolved = resolved;
         try
         {
+            // Watching a missing directory as a single file in its parent would
+            // miss every nested import when the drive comes back.
+            if (!Path.Exists(resolved)) throw new DirectoryNotFoundException(resolved);
             if (LibraryPaths.IsLazerDatabase(resolved))
             {
                 database = resolved;
@@ -34,7 +37,7 @@ internal sealed class LibraryWatcher : IDisposable
                 Watch(Path.Combine(parent, "files"), "*", true);
                 header = ReadHeader();
                 // Memory-mapped Realm commits can bypass file modification notifications.
-                timer = new Timer(CheckDatabase, null, 2000, 2000);
+                timer = new Timer(CheckDatabase, null, 500, 500);
             }
             else if (Directory.Exists(resolved))
             {
@@ -81,11 +84,12 @@ internal sealed class LibraryWatcher : IDisposable
     {
         try
         {
-            using var stream = new FileStream(database!, FileMode.Open, FileAccess.Read,
-                FileShare.ReadWrite | FileShare.Delete, 1);
-            byte[] bytes = new byte[32];
-            stream.ReadExactly(bytes);
-            return bytes;
+            using var file = File.OpenHandle(database!, FileMode.Open, FileAccess.Read,
+                FileShare.ReadWrite | FileShare.Delete);
+            Span<byte> bytes = stackalloc byte[32];
+            if (RandomAccess.Read(file, bytes, 0) != bytes.Length) return null;
+            var previous = header;
+            return bytes.SequenceEqual(previous) ? previous : bytes.ToArray();
         }
         catch (Exception e) when (ScanBuilder.FileError(e)) { return null; }
     }
@@ -113,12 +117,27 @@ internal sealed class LibraryWatcher : IDisposable
 
     public bool Lost => Volatile.Read(ref lost) != 0;
 
-    public async Task ListenAsync(LibraryMount mount)
+    // Retry attachment without repeatedly walking a large, unwatchable source.
+    public static async Task<LibraryWatcher> ReconnectAsync(string root, CancellationToken token)
+    {
+        for (int delay = 500; ; delay = Math.Min(delay * 2, 30000))
+        {
+            await Task.Delay(delay, token).ConfigureAwait(false);
+            if (!Path.Exists(root)) continue;
+            try { return new LibraryWatcher(root, LibraryPaths.ResolveRoot(root)); }
+            catch (Exception e) when (ScanBuilder.FileError(e)) { }
+        }
+    }
+
+    public async Task ListenAsync(LibraryMount mount, bool reconcile = false)
     {
         var token = stop.Token;
         int retryMs = 500;
         try
         {
+            // A client may be replacing its database at the first open. Reconcile
+            // once the writer releases it even if the OS posts no further event.
+            if (reconcile || !mount.Snapshot.IsComplete) Enqueue("");
             while (await pending.Reader.WaitToReadAsync(token).ConfigureAwait(false))
             {
                 await Task.Delay(150, token).ConfigureAwait(false);

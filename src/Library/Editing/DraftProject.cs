@@ -49,7 +49,7 @@ public sealed class DraftProject : IDisposable
 
     public static DraftProject Edit(string folder, IndexedChart source, CancellationToken token, MixTrack? mix = null)
     {
-        var files = PlayFiles.Open(source, token, storyboard: false, mix: mix);
+        var files = PlayFiles.Open(source, token, storyboard: false, mix: mix, autoScratch: true);
         try
         {
             var m = source.Metadata;

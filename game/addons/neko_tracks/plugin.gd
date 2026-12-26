@@ -9,7 +9,7 @@ class Tracks extends EditorExportPlugin:
 		# Import remaps .ogg to engine streams. The external decoder needs the original bytes.
 		var manifest := {}
 		for file in DirAccess.get_files_at("res://assets/audio"):
-			if file.get_extension().to_lower() not in ["ogg","mp3","wav","osu","qua","mc","sm","ssc","bms","bme","bml"]:
+			if file.get_extension().to_lower() not in ["ogg","mp3","wav","osu","qua","mc","sm","ssc","bms","bme","bml","bmson"]:
 				continue
 			var path := "res://assets/audio/" + file
 			var data := FileAccess.get_file_as_bytes(path)

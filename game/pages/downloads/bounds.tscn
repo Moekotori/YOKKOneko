@@ -1,0 +1,41 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/downloads/bounds.gd" id="bounds"]
+
+[node name="Bounds" type="HBoxContainer"]
+theme_override_constants/separation = 8
+script = ExtResource("bounds")
+
+[node name="Caption" type="Label" parent="."]
+layout_mode = 2
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.79, 0.77, 0.86, 1)
+
+[node name="Lower" type="LineEdit" parent="."]
+layout_mode = 2
+custom_minimum_size = Vector2(88, 44)
+size_flags_vertical = 4
+alignment = 1
+max_length = 7
+select_all_on_focus = true
+theme_override_font_sizes/font_size = 18
+placeholder_text = "download.min"
+accessibility_name = "download.min"
+
+[node name="Dash" type="Label" parent="."]
+layout_mode = 2
+theme_override_font_sizes/font_size = 17
+theme_override_colors/font_color = Color(0.58, 0.55, 0.68, 1)
+text = "–"
+
+[node name="Upper" type="LineEdit" parent="."]
+layout_mode = 2
+custom_minimum_size = Vector2(88, 44)
+size_flags_vertical = 4
+alignment = 1
+max_length = 7
+select_all_on_focus = true
+theme_override_font_sizes/font_size = 18
+placeholder_text = "download.max"
+accessibility_name = "download.max"

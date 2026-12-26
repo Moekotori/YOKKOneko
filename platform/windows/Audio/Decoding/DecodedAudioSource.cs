@@ -48,8 +48,7 @@ internal sealed class DecodedAudioSource : IDisposable
 
     internal void SetPlaybackRate(double playbackRate)
     {
-        if (!double.IsFinite(playbackRate)
-            || playbackRate is < 0.25 or > 4)
+        if (!AudioEngineStartRequest.SupportsRate(playbackRate))
         {
             throw new ArgumentOutOfRangeException(nameof(playbackRate));
         }
@@ -74,6 +73,12 @@ internal sealed class DecodedAudioSource : IDisposable
         }
     }
 
+    internal static DecodedAudioSource Calibration(int rate, float[] stereoClick)
+    {
+        var pulses = new CalibrationStream(rate, stereoClick);
+        return new(pulses, rate, pulses.ToSampleProvider(), null, AudioPitchMode.Preserve, null);
+    }
+
     internal static DecodedAudioSource Open(
         string audioPath,
         double playbackRate = 1,
@@ -83,8 +88,7 @@ internal sealed class DecodedAudioSource : IDisposable
         int outputSampleRate = 0,
         double startMilliseconds = 0)
     {
-        if (!double.IsFinite(playbackRate)
-            || playbackRate is < 0.25 or > 4)
+        if (!AudioEngineStartRequest.SupportsRate(playbackRate))
         {
             throw new ArgumentOutOfRangeException(nameof(playbackRate));
         }

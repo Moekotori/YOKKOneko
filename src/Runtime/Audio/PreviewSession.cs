@@ -8,7 +8,8 @@ public sealed class PreviewSession(AudioSession audio)
     private Task pending = Task.CompletedTask;
     private IDisposable? lease;
     public bool Busy => !pending.IsCompleted;
-    public string? Error => pending.Exception?.GetBaseException().Message;
+    public Exception? Failure => pending.Exception?.GetBaseException();
+    public string? Error => Failure?.Message;
     public bool Paused => !Busy && audio.IsPaused;
     public double Duration => Busy ? 0 : audio.DurationMilliseconds;
     public double Position => Busy ? 0 : audio.Snapshot.PlaybackTimeMilliseconds;

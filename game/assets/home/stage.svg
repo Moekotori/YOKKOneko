@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1920" height="1080" viewBox="0 0 1920 1080">
+  <defs>
+    <path id="cross" d="M-3 -12H3V-3H12V3H3V12H-3V3H-12V-3H-3Z"/>
+    <path id="spark" d="M0 -25Q2 -2 20 0Q2 2 0 25Q-2 2 -20 0Q-2 -2 0 -25Z"/>
+    <path id="dots" stroke-width="5" stroke-linecap="round" stroke-dasharray="0.1 15.9" d="M0 0H161M0 16H161M0 32H161M0 48H161M0 64H161M0 80H161"/>
+    <path id="ticks" stroke-width="8" stroke-dasharray="2 18" d="M0 0V159"/>
+    <path id="stripe" d="M0 0H11L-5 22H-16Z"/>
+  </defs>
+
+  <!-- Screen-printed cyan field. -->
+  <rect width="1920" height="1080" fill="#49ceed"/>
+  <path fill="#31c4e9" d="M790 1080L1920 496V1080Z"/>
+  <path fill="#21bce6" d="M1240 1080L1920 728V1080Z"/>
+  <g fill="none" stroke="#fff">
+    <path opacity=".52" stroke-width="2" d="M966 659L1920 163M854 951L1920 397M1511 1016L1920 803"/>
+    <path opacity=".85" stroke-width="6" d="M1680 522L1825 446M1042 620L1144 567"/>
+    <circle cx="1310" cy="666" r="408" stroke-width="2" opacity=".37"/>
+    <circle cx="1310" cy="666" r="346" stroke-width="3" stroke-dasharray="2 13.1" opacity=".74"/>
+    <circle cx="1310" cy="666" r="304" fill="#fff" fill-opacity=".125" stroke-opacity=".58" stroke-width="2"/>
+  </g>
+  <use xlink:href="#dots" x="1788" y="580" stroke="#fff" opacity=".48"/>
+  <use xlink:href="#dots" x="1110" y="41" stroke="#fff" opacity=".28"/>
+  <use xlink:href="#dots" x="877" y="862" stroke="#fff" opacity=".35"/>
+  <g fill="#fff">
+    <use xlink:href="#cross" transform="translate(1065 451) scale(1.24)"/>
+    <use xlink:href="#cross" x="1826" y="836"/>
+    <use xlink:href="#spark" transform="translate(1634 519) scale(1.26)"/>
+    <use xlink:href="#spark" transform="translate(986 775) scale(.74)"/>
+    <circle cx="1592" cy="371" r="6"/>
+    <circle cx="1003" cy="631" r="6"/>
+  </g>
+  <g fill="#ffe768">
+    <use xlink:href="#cross" transform="translate(1771 374) rotate(12)"/>
+    <use xlink:href="#spark" transform="translate(1030 751) scale(1.12)"/>
+    <circle cx="1701" cy="781" r="12"/>
+    <path d="M1762 477L1919 395V410L1762 492Z"/>
+  </g>
+  <g fill="#ff4084">
+    <circle cx="1102" cy="411" r="7"/>
+    <use xlink:href="#cross" transform="translate(1662 726) rotate(-10) scale(.75)"/>
+    <path d="M1831 459L1920 413V422L1831 468Z"/>
+  </g>
+
+  <!-- Ivory menu stock, cut at eleven degrees. -->
+  <path d="M0 0H1036L826 1080H0Z" fill="#fcfcf9"/>
+  <g transform="translate(1043 0) rotate(11)">
+    <path d="M0 -15V1115" stroke="#fff" stroke-width="3" opacity=".78"/>
+    <g stroke="#1577ae" opacity=".56">
+      <use xlink:href="#ticks" x="13" y="16"/>
+      <use xlink:href="#ticks" x="13" y="176"/>
+      <use xlink:href="#ticks" x="13" y="336"/>
+      <use xlink:href="#ticks" x="13" y="496"/>
+      <use xlink:href="#ticks" x="13" y="656"/>
+      <use xlink:href="#ticks" x="13" y="816"/>
+      <use xlink:href="#ticks" x="13" y="976"/>
+    </g>
+    <path d="M9 16V1080" stroke="white" stroke-width="26" stroke-dasharray="3 157"/>
+    <path d="M-6 58V134" stroke="#ff4381" stroke-width="10"/>
+    <path d="M-6 855V956" stroke="#ffe768" stroke-width="10"/>
+  </g>
+  <use xlink:href="#dots" transform="translate(810 414) scale(.58)" stroke="#22bbde" opacity=".22"/>
+  <use xlink:href="#dots" transform="translate(16 924) scale(.8)" stroke="#22bbde" opacity=".22"/>
+  <use xlink:href="#cross" x="85" y="84" fill="#ff4381"/>
+  <use xlink:href="#cross" transform="translate(147 64) scale(.68)" fill="#44c9e6"/>
+  <use xlink:href="#cross" transform="translate(846 483) scale(.84)" fill="#ff4381"/>
+  <g stroke="#173785" fill="none" opacity=".28" stroke-width="2">
+    <path d="M78 467H53V617M53 667V842H78M45 642H61M53 634V650"/>
+    <path d="M679 73H869M869 66V80M879 66V80M889 66V80"/>
+  </g>
+  <g transform="translate(656 932)" fill="#bfeef6">
+    <use xlink:href="#stripe"/>
+    <use xlink:href="#stripe" x="20"/>
+    <use xlink:href="#stripe" x="40"/>
+    <use xlink:href="#stripe" x="60" fill="#4ad0ed"/>
+    <use xlink:href="#stripe" x="80" fill="#ffe364"/>
+    <use xlink:href="#stripe" x="100" fill="#ff4381"/>
+  </g>
+</svg>

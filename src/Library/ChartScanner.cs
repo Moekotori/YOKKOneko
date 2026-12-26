@@ -10,18 +10,20 @@ public static class ChartScanner
     }
 
     internal static ScanResult Run(string path, ScanResult? previous, IProgress<ScanProgress>? progress,
-        CancellationToken token, HashSet<string>? changes = null, bool requireLazer = false)
+        CancellationToken token, HashSet<string>? changes = null, bool requireLazer = false, bool readFiles = false)
     {
-        var scan = new ScanBuilder(progress, changes);
+        var scan = new ScanBuilder(progress, changes, readFiles);
         string? database = null;
         string? root = null, collection = null;
         try
         {
             root = LibraryPaths.ResolveRoot(path);
+            if (progress is OpeningScan opening) opening.Root = root;
             if (LibraryPaths.IsLazerDatabase(root))
             {
                 database = root;
-                if (File.Exists(root)) LazerLibrary.Read(root, scan, token);
+                if (File.Exists(root)) LazerLibrary.Read(root, scan, token,
+                    LazerDelta.Create(root, previous, changes, token));
                 else scan.Incomplete(root, "Missing lazer database.");
             }
             else if (requireLazer) scan.Incomplete(path, "Missing lazer database.");

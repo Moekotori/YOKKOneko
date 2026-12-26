@@ -18,7 +18,8 @@ static async Task Reject(Func<Task> action, string reason)
     catch (DownloadException ex) when (ex.Message == reason) { }
 }
 
-static byte[] Package(bool bms, bool sound = true, int keys = 4, bool multiple = false)
+static byte[] Package(bool bms, bool sound = true, int keys = 4, bool multiple = false,
+    string? file = null, string? chart = null, int setId = 103)
 {
     const string bme = "#TITLE Local BMS\n#ARTIST Test\n#PLAYLEVEL 7\n#BPM 120\n#WAV01 sound.wav\n#00011:01\n#00119:01\n";
     string osu = $"""
@@ -27,12 +28,12 @@ static byte[] Package(bool bms, bool sound = true, int keys = 4, bool multiple =
         AudioFilename: sound.wav
         Mode: 3
         [Metadata]
-        Title:Local osu!
+        Title:{(setId == 103 ? "Local osu!" : $"Song {setId}")}
         Artist:Test
         Creator:Test
         Version:Normal
-        BeatmapSetID:103
-        BeatmapID:765
+        BeatmapSetID:{setId}
+        BeatmapID:{(setId == 103 ? 765 : setId * 10)}
         [Difficulty]
         CircleSize:{keys}
         [TimingPoints]
@@ -43,8 +44,8 @@ static byte[] Package(bool bms, bool sound = true, int keys = 4, bool multiple =
     using var bytes = new MemoryStream();
     using (var archive = new ZipArchive(bytes, ZipArchiveMode.Create, leaveOpen: true))
     {
-        using (var output = archive.CreateEntry(bms ? "set/map.bme" : "set/map.osu").Open())
-            output.Write(Encoding.UTF8.GetBytes(bms ? bme : osu));
+        using (var output = archive.CreateEntry("set/" + (file ?? (bms ? "map.bme" : "map.osu"))).Open())
+            output.Write(Encoding.UTF8.GetBytes(chart ?? (bms ? bme : osu)));
         if (multiple)
         {
             using var second = archive.CreateEntry("set/second.osu").Open();
@@ -93,6 +94,13 @@ try
     await Reject(() => Search(osu, "https://example.org/direct.osz?key=7 key=4"), "direct_filter");
     Check(mock.Calls == 0, "invalid filters not sent to directories");
     mock.Content = () => new StringContent("""
+        [{"bms":{"id":"dp","title":"Double"},"laneType":"B_14K","playlevel":8,
+          "packType":"INCLUDED","file":{"name":"dp.bme","extension":".bme"}}]
+        """);
+    Check(ChartQuery.Parse(bms, "key=10").Keys == 10 &&
+        (await Search(bms, "14K")).Items.Single().Difficulties.Single().Keys == 14 &&
+        mock.Last.Query.Contains("laneType=B_14K"), "BMS DP filter");
+    mock.Content = () => new StringContent("""
         [{"id":103,"artist":"Artist","title":"Local","creator":"Mapper","beatmaps":[
             {"mode":"mania","id":765,"cs":4,"version":"Normal","difficulty_rating":2.4},
             {"mode":"mania","id":766,"cs":7,"version":"Hard","difficulty_rating":4.103},
@@ -107,11 +115,7 @@ try
     var filtered = (await Search(osu, "Local keys=7 stars>=4.1 stars<5")).Items.Single();
     Check(filtered.Difficulties is [{ Id: 766, Rating: 4.1, Keys: 7 }] && filtered.KeyLabel == "7K" &&
         Uri.UnescapeDataString(mock.Last.Query).Contains("q=Local cs=7 stars>4.09 stars<5"), "remote and local filtering");
-    mock.Content = () => new StringContent("[" + string.Join(",", Enumerable.Range(1, 17)
-        .Select(i => "{\"id\":" + i + ",\"beatmaps\":[{\"mode\":\"mania\",\"cs\":" + (i < 3 ? 7 : 4) + "}]}")) + "]");
-    var page = await service.SearchAsync(osu, "key=4", 36, default);
-    Check(page.Next == 50 && page.Items.Length == 12 && page.Items.Last().SetId == 14 &&
-        mock.Last.Query.Contains("offset=36"), "next page advances by consumed upstream rows");
+    await BrowserChecks.Run(service, mock);
     mock.Content = () => new StringContent("""
         {"data":{"sid":103,"title":"Local","bid_data":[{"mode":3,"CS":4,"bid":765,"star":2.4}]}}
         """);
@@ -128,9 +132,11 @@ try
     mock.Content = () => new ByteArrayContent(Package(false));
     var one = await service.InstallAsync(set, progress.Add, default);
     Check(!one.Existing && one.Title == "Local osu!" && store.Contains(listing) &&
-        progress[0].Received == progress[0].Total && progress.Last().Checking, "streamed OSZ and progress");
+        progress.Any(p => p.Received > 0 && p.Received == p.Total && p.Source == "Sayobot") &&
+        progress.Last().Checking, "streamed OSZ and progress");
     int requests = mock.Calls;
     Check((await Install(listing)).Existing && mock.Calls == requests, "repeat without HTTP");
+    await FilterChecks.Run(service, mock);
 
     mock.Content = () => new StringContent("""
         [{"id":"no-zip","title":"Only page","downloads":[{"url":"https://example.org/archive.7z"}]},
@@ -143,8 +149,15 @@ try
         songs[1].File!.Query.Contains("id=def") && songs[2].File == null && songs[2].Page != null,
         "BMS direct ZIP, cloud share and page-only");
     await Reject(() => Install(songs[2]), "link");
+    mock.Content = () => new StringContent("""
+        [{"bms":{"id":"bms_a"},"laneType":"B_7K","playlevel":7,"difficulty":"HYPER","totalNotes":398,
+          "bpm":{"min":189,"max":189},"packType":"INCLUDED","file":{"name":"map.bme","extension":".bme"}}]
+        """);
+    var detail = await service.ContentsAsync(songs[0], default);
+    Check(mock.Last.AbsolutePath.EndsWith("/bms_a/patterns") && !detail.Filtered &&
+        detail.Difficulties is [{ Name: "map.bme", Caption: "HYPER", Bpm: 189, Notes: 398 }], "BMS detail lookup");
     mock.Content = () => new ByteArrayContent(Package(true));
-    var two = await Install(songs[0]);
+    var two = await Install(detail.SelectDifficulty(0));
     Check(two.Title == "Local BMS" && two.Identity != one.Identity, "BMS archive");
     var folder = DownloadedCharts.Folder(root.FullName);
     var state = new LibrarySources([], LibrarySources.BuiltIn).Select(folder) with { Focus = two.Identity };
@@ -222,7 +235,20 @@ try
         : new ByteArrayContent(Package(true));
     Check((await Install(sample.SelectDifficulty(0))).Title == two.Title, "filtered BMS resolves and opens");
     await Reject(() => Install(sample.SelectDifficulty(1)), "no_bms");
-    Console.WriteLine("Downloads: searches, redirects, OSZ/BMS install, focus, playback files and rejection checks passed.");
+    await MirrorChecks.Run(root.FullName, listing, sample.SelectDifficulty(0), Package(false), Package(true));
+    await GameChecks.Run(service, mock, folder, (file, text) => Package(false, file: file, chart: text));
+    using (var library = await MountedSongs.OpenAsync(root.FullName, state, ""))
+    {
+        var charts = library.Read(state.Focus).Songs.Charts;
+        Check(charts.Select(c => c.Metadata.Format).Distinct().Count() == 5, "all five games in the same library");
+        foreach (var chart in charts)
+        {
+            using var opened = PlayFiles.Open(chart, default, storyboard: false);
+            Check(opened.Chart.Count > 0 && File.Exists(opened.AudioPath), $"open {chart.FormatName}");
+        }
+    }
+    await PackChecks.Run(Path.Combine(root.FullName, "packs"), Package(false, multiple: true), Package(false, setId: 104));
+    Console.WriteLine("Downloads: five games, OSZ packs, mirror recovery, remount, playback files and rejection checks passed.");
 }
 finally { root.Delete(true); }
 

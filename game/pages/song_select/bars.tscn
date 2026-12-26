@@ -162,11 +162,26 @@ text_overrun_behavior = 3
 theme_type_variation = &"Heading"
 theme_override_font_sizes/font_size = 21
 
+[node name="Offset" type="BaseButton" parent="Header"]
+visible = false
+anchor_left = 1
+anchor_right = 1
+offset_left = -1135
+offset_right = -939
+offset_bottom = 69
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+glyph = "clock"
+pixels = 24
+caption = "keys.offset"
+font_size = 19
+
 [node name="Community" type="BaseButton" parent="Header"]
 visible = false
 anchor_left = 1
 anchor_right = 1
-offset_left = -956
+offset_left = -937
 offset_right = -781
 offset_bottom = 69
 focus_mode = 0
@@ -188,7 +203,7 @@ focus_mode = 0
 script = ExtResource("action")
 glyph = "star"
 pixels = 23
-caption = "Neko"
+caption = "Sunny"
 font_size = 20
 
 [node name="Studio" type="BaseButton" parent="Header"]
@@ -455,9 +470,25 @@ script = ExtResource("action")
 glyph = "speed"
 pixels = 32
 kind = ""
-caption = "1.00×"
+caption = "1.0×"
 font_size = 22
 tooltip_text = "select.speed"
+
+[node name="Hint" type="Label" parent="Footer/Speed"]
+visible = false
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -98
+offset_top = -88
+offset_right = 98
+offset_bottom = -26
+mouse_filter = 2
+theme_type_variation = &"Heading"
+theme_override_styles/normal = SubResource("scrub")
+theme_override_font_sizes/font_size = 24
+theme_override_colors/font_color = Color(1, 0.58, 0.72, 1)
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="Codes" type="Label" parent="Footer"]
 offset_left = 489

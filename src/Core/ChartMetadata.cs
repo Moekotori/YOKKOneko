@@ -36,8 +36,13 @@ public sealed record ChartMetadata(
     // BMS #RANK is independent of PLAYLEVEL. -1 records a missing or invalid header.
     public int? BmsRank { get; init; }
     public bool? HasBmsSamples { get; init; }
-    // Keep the source width in the scan. Five-key BMS uses the middle of the 7K layout.
+    // Selection filters group five-key BMS with 7K. Actual input widths include manual scratches.
     public int PlayKeys => PlayableKeys(Format, Keys ?? 0);
+    public int ScratchCount { get; init; }
+    public int ScratchHolds { get; init; }
+    public Play.BmsLayout Bms(bool automatic = false) => Format == ChartFormat.Bms
+        ? Play.BmsLayout.Resolve(Keys ?? 0, HasScratch, automatic, NoteCount ?? 0, ScratchCount) : default;
+    public int LaneCount => Format == ChartFormat.Bms ? Bms().Lanes : PlayKeys;
     public static int PlayableKeys(ChartFormat format, int keys) => format == ChartFormat.Bms && keys == 5 ? 7 : keys;
     // Native replay lookup only. Never used for history or cache identity.
     public string? ReplayKey { get; init; }

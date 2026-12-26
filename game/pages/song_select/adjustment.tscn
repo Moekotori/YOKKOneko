@@ -1,0 +1,56 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://pages/song_select/tuning.tres" id="theme"]
+[ext_resource type="PackedScene" path="res://pages/play/speed_rail.tscn" id="rail"]
+[ext_resource type="Script" path="res://pages/song_select/adjustment.gd" id="script"]
+[ext_resource type="Texture2D" path="res://pages/settings/symbols.svg" id="controls"]
+
+[sub_resource type="AtlasTexture" id="restore"]
+atlas = ExtResource("controls")
+region = Rect2(192, 48, 48, 48)
+filter_clip = true
+
+[node name="Adjustment" type="Control"]
+custom_minimum_size = Vector2(254, 96)
+theme = ExtResource("theme")
+script = ExtResource("script")
+
+[node name="Title" type="Label" parent="."]
+offset_left = 6
+offset_right = 124
+offset_bottom = 48
+vertical_alignment = 1
+
+[node name="Reset" type="Button" parent="."]
+visible = false
+anchor_left = 1
+anchor_right = 1
+offset_left = -138
+offset_right = -90
+offset_bottom = 48
+focus_mode = 0
+mouse_default_cursor_shape = 2
+icon = SubResource("restore")
+theme_override_constants/icon_max_width = 22
+theme_override_colors/icon_normal_color = Color(0.7, 0.7, 0.81, 1)
+theme_override_colors/icon_hover_color = Color(1, 0.58, 0.73, 1)
+icon_alignment = 1
+expand_icon = true
+
+[node name="Entry" type="LineEdit" parent="."]
+anchor_left = 1
+anchor_right = 1
+offset_left = -90
+offset_bottom = 48
+alignment = 2
+select_all_on_focus = true
+caret_blink = true
+placeholder_text = "—"
+
+[node name="Slider" parent="." instance=ExtResource("rail")]
+anchor_right = 1
+offset_top = 48
+offset_bottom = 96
+max_value = 10.0
+step = 0.1
+rail_style = 2

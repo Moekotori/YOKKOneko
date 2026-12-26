@@ -3,6 +3,24 @@ using System.Text;
 using YokkoNeko.Core;
 using YokkoNeko.Library;
 
+if (args is ["--fixture-lazer-writer"])
+{
+    LiveLazerChecks.WriteFixture();
+    return;
+}
+
+if (args is ["--first", var source])
+{
+    await LibraryPerformance.First(source);
+    return;
+}
+
+if (args is ["--perf", ..])
+{
+    await LibraryPerformance.Run(args.Length > 1 ? args[1] : null);
+    return;
+}
+
 if (args is ["--inspect", var directory])
 {
     var timer = System.Diagnostics.Stopwatch.StartNew();
@@ -98,6 +116,22 @@ const string bms = """
 var root = Directory.CreateTempSubdirectory("neko-scan-");
 try
 {
+    if (args is [] or ["--osu"])
+    {
+        await OsuMountChecks.Run(root.CreateSubdirectory("osu-mounts"), mania);
+        if (args is ["--osu"])
+        {
+            await LiveLazerChecks.Run();
+            return;
+        }
+    }
+    await SearchChecks.Verify(root.CreateSubdirectory("query").FullName);
+    await IndexChecks.Run(root.CreateSubdirectory("index"), mania);
+    if (args is ["--index"])
+    {
+        Console.WriteLine("PASS: library search, snapshot recovery and background validation");
+        return;
+    }
     string path = root.FullName;
     string bme = Path.Combine(path, "sparse.bme");
     File.WriteAllText(bme, "#TITLE Sparse\n#BPM 120\n#00003:F0\n#00111:01");
@@ -149,8 +183,10 @@ try
         && fromZip.All(c => c.Audio?.Entry == "set/Music.ogg"), "archive entries");
     var beat = result.Charts.Single(c => c.Metadata.Format == ChartFormat.Bms);
     Check(beat.Metadata is { Title: "テスト", Keys: 7, EndTimeMs: 2750, HasScratch: true,
-        NoteCount: 3, HoldCount: 2 } && beat.Preview != null && beat.Audio != null && beat.Background == null,
+        NoteCount: 4, ScratchCount: 1, ScratchHolds: 0, HoldCount: 2 } &&
+        beat.Preview != null && beat.Audio != null && beat.Background == null,
         "BMS timing, encoding, branches and assets");
+    await IndexChecks.RoundTrip(beat.File.Path);
 
     File.WriteAllText(Path.Combine(songs, "music.ogg"), "");
     File.Delete(package);
@@ -178,7 +214,7 @@ try
     await LazerFixture.Verify(root.CreateSubdirectory("lazer").FullName);
     await SyncFixture.Verify(root.CreateSubdirectory("stable"), mania);
     await StableFixture.Verify(root.CreateSubdirectory("stable-db"), mania);
-    Console.WriteLine("PASS: BMS, stable, OSZ, lazer, incremental mount and cancellation");
+    Console.WriteLine("PASS: library search, snapshot recovery, BMS, stable, OSZ, lazer, incremental mount and cancellation");
 }
 finally
 {

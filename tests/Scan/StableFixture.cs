@@ -109,9 +109,15 @@ internal static class StableFixture
         WriteDatabase(20261118, 6.25);
         await changed.Task.WaitAsync(TimeSpan.FromSeconds(3));
         mount.Dispose();
+        await IndexChecks.RoundTrip(db);
         var fresh = await ChartScanner.ScanAsync(root.FullName);
         if (fresh.StableDatabaseVersion != 20261118 || !fresh.Charts.Any(c => c.Metadata.Osu?.StarRating == 6.25))
             throw new Exception("stable restart");
+        File.WriteAllText(chart, mania.Replace("Title: Sample", "Title: Edited"));
+        File.SetLastWriteTimeUtc(chart, new(ticks, DateTimeKind.Utc));
+        using (var rebuilt = await LibraryMount.MountAsync(db, autoSync: false, seed: fresh, rebuild: true))
+            if (!rebuilt.Snapshot.Charts.Any(c => c.Metadata is { Title: "Edited", Osu.Stable: null } &&
+                c.Sha256 != null)) throw new Exception("rebuild reused a stale stable summary");
         File.AppendAllText(chart, "\n320,192,2500,1,0");
         File.SetLastWriteTimeUtc(chart, new DateTime(ticks + TimeSpan.TicksPerSecond, DateTimeKind.Utc));
         var edited = await ChartScanner.ScanAsync(root.FullName, fresh);

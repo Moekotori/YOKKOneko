@@ -1,0 +1,320 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/settings/key_test/key_test.gd" id="script"]
+[ext_resource type="Theme" path="res://pages/settings/panel.tres" id="theme"]
+[ext_resource type="Script" path="res://app/WindowsKeyProbe.cs" id="probe"]
+[ext_resource type="Script" path="res://pages/settings/key_test/PressTrace.cs" id="trace"]
+[ext_resource type="Script" path="res://pages/settings/key_test/key_table.gd" id="table"]
+[ext_resource type="Script" path="res://bridge/KeyTravelBridge.cs" id="sensor"]
+[ext_resource type="PackedScene" path="res://pages/settings/key_test/travel_panel.tscn" id="travel"]
+
+[sub_resource type="StyleBoxFlat" id="card"]
+bg_color = Color(1, 1, 1, 1)
+corner_radius_top_left = 24
+corner_radius_top_right = 24
+corner_radius_bottom_left = 24
+corner_radius_bottom_right = 24
+content_margin_left = 40
+content_margin_top = 34
+content_margin_right = 40
+content_margin_bottom = 32
+shadow_color = Color(0.08, 0.15, 0.36, 0.18)
+shadow_size = 28
+
+[sub_resource type="StyleBoxFlat" id="bar"]
+bg_color = Color(0.934, 0.956, 1, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_left = 14
+corner_radius_bottom_right = 14
+content_margin_left = 24
+content_margin_right = 24
+content_margin_top = 14
+content_margin_bottom = 14
+
+[sub_resource type="ButtonGroup" id="modes"]
+resource_local_to_scene = true
+
+[sub_resource type="ButtonGroup" id="exercises"]
+resource_local_to_scene = true
+
+[node name="KeyTest" type="ColorRect"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.045, 0.12, 0.29, 0.4)
+theme = ExtResource("theme")
+script = ExtResource("script")
+
+[node name="Probe" type="Node" parent="."]
+script = ExtResource("probe")
+
+[node name="Travel" type="Node" parent="Probe"]
+script = ExtResource("sensor")
+
+[node name="Center" type="CenterContainer" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Card" type="PanelContainer" parent="Center"]
+custom_minimum_size = Vector2(1210, 0)
+theme_override_styles/panel = SubResource("card")
+
+[node name="Body" type="VBoxContainer" parent="Center/Card"]
+theme_override_constants/separation = 16
+
+[node name="Header" type="HBoxContainer" parent="Center/Card/Body"]
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="Center/Card/Body/Header"]
+theme_type_variation = &"DrawerTitle"
+size_flags_horizontal = 3
+text = "probe.title"
+
+[node name="Four" type="Button" parent="Center/Card/Body/Header"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(86, 50)
+theme_type_variation = &"Primary"
+mouse_default_cursor_shape = 2
+toggle_mode = true
+button_group = SubResource("modes")
+button_pressed = true
+text = "4K"
+
+[node name="Seven" type="Button" parent="Center/Card/Body/Header"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(86, 50)
+theme_type_variation = &"Link"
+mouse_default_cursor_shape = 2
+toggle_mode = true
+button_group = SubResource("modes")
+text = "7K"
+
+[node name="More" type="OptionButton" parent="Center/Card/Body/Header"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(128, 50)
+mouse_default_cursor_shape = 2
+
+[node name="Modes" type="HBoxContainer" parent="Center/Card/Body"]
+unique_name_in_owner = true
+theme_override_constants/separation = 12
+
+[node name="Free" type="Button" parent="Center/Card/Body/Modes"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 48)
+theme_type_variation = &"Primary"
+mouse_default_cursor_shape = 2
+toggle_mode = true
+button_group = SubResource("exercises")
+button_pressed = true
+text = "probe.free"
+
+[node name="Rapid" type="Button" parent="Center/Card/Body/Modes"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(158, 48)
+theme_type_variation = &"Link"
+mouse_default_cursor_shape = 2
+toggle_mode = true
+button_group = SubResource("exercises")
+text = "probe.rapid"
+
+[node name="Steady" type="Button" parent="Center/Card/Body/Modes"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(165, 48)
+theme_type_variation = &"Link"
+mouse_default_cursor_shape = 2
+toggle_mode = true
+button_group = SubResource("exercises")
+text = "probe.steady"
+
+[node name="Depth" type="Button" parent="Center/Card/Body/Modes"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(150, 48)
+theme_type_variation = &"Link"
+mouse_default_cursor_shape = 2
+toggle_mode = true
+button_group = SubResource("exercises")
+text = "probe.depth"
+
+[node name="Space" type="Control" parent="Center/Card/Body/Modes"]
+size_flags_horizontal = 3
+
+[node name="Threshold" type="Label" parent="Center/Card/Body/Modes"]
+unique_name_in_owner = true
+theme_type_variation = &"Caption"
+text = "probe.threshold"
+
+[node name="Limit" type="OptionButton" parent="Center/Card/Body/Modes"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(148, 48)
+mouse_default_cursor_shape = 2
+
+[node name="Guide" type="Label" parent="Center/Card/Body"]
+unique_name_in_owner = true
+text = "probe.guide"
+autowrap_mode = 2
+
+[node name="Hardware" parent="Center/Card/Body" instance=ExtResource("travel")]
+unique_name_in_owner = true
+visible = false
+
+[node name="Summary" type="PanelContainer" parent="Center/Card/Body"]
+unique_name_in_owner = true
+theme_override_styles/panel = SubResource("bar")
+
+[node name="Values" type="HBoxContainer" parent="Center/Card/Body/Summary"]
+theme_override_constants/separation = 16
+
+[node name="Current" type="Label" parent="Center/Card/Body/Summary/Values"]
+text = "probe.held"
+
+[node name="Held" type="Label" parent="Center/Card/Body/Summary/Values"]
+unique_name_in_owner = true
+theme_type_variation = &"GroupTitle"
+size_flags_horizontal = 3
+
+[node name="Max" type="Label" parent="Center/Card/Body/Summary/Values"]
+unique_name_in_owner = true
+text = "probe.peak"
+
+[node name="Peak" type="Label" parent="Center/Card/Body/Summary/Values"]
+unique_name_in_owner = true
+theme_type_variation = &"GroupTitle"
+size_flags_horizontal = 3
+
+[node name="Total" type="Label" parent="Center/Card/Body/Summary/Values"]
+unique_name_in_owner = true
+text = "probe.total"
+
+[node name="Count" type="Label" parent="Center/Card/Body/Summary/Values"]
+unique_name_in_owner = true
+theme_type_variation = &"GroupTitle"
+size_flags_horizontal = 3
+
+[node name="Source" type="Label" parent="Center/Card/Body/Summary/Values"]
+unique_name_in_owner = true
+theme_type_variation = &"Caption"
+horizontal_alignment = 2
+
+[node name="Table" type="VBoxContainer" parent="Center/Card/Body"]
+unique_name_in_owner = true
+theme_override_constants/separation = 9
+script = ExtResource("table")
+
+[node name="Columns" type="HBoxContainer" parent="Center/Card/Body/Table"]
+theme_override_constants/separation = 12
+
+[node name="Key" type="Label" parent="Center/Card/Body/Table/Columns"]
+theme_type_variation = &"Caption"
+custom_minimum_size = Vector2(112, 32)
+horizontal_alignment = 1
+text = "probe.key"
+
+[node name="History" type="OptionButton" parent="Center/Card/Body/Table/Columns"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 42)
+theme_override_font_sizes/font_size = 17
+size_flags_horizontal = 3
+mouse_default_cursor_shape = 2
+
+[node name="Presses" type="Label" parent="Center/Card/Body/Table/Columns"]
+theme_type_variation = &"Caption"
+custom_minimum_size = Vector2(96, 0)
+horizontal_alignment = 1
+text = "probe.presses"
+
+[node name="Hold" type="Label" parent="Center/Card/Body/Table/Columns"]
+theme_type_variation = &"Caption"
+custom_minimum_size = Vector2(154, 0)
+horizontal_alignment = 1
+text = "probe.hold"
+
+[node name="Gap" type="Label" parent="Center/Card/Body/Table/Columns"]
+theme_type_variation = &"Caption"
+custom_minimum_size = Vector2(154, 0)
+horizontal_alignment = 1
+text = "probe.gap"
+
+[node name="Shortest" type="Label" parent="Center/Card/Body/Table/Columns"]
+theme_type_variation = &"Caption"
+custom_minimum_size = Vector2(154, 0)
+horizontal_alignment = 1
+text = "probe.shortest"
+
+[node name="Lane" type="HBoxContainer" parent="Center/Card/Body/Table"]
+theme_override_constants/separation = 12
+
+[node name="Key" type="Button" parent="Center/Card/Body/Table/Lane"]
+custom_minimum_size = Vector2(112, 51)
+theme_type_variation = &"KeyCap"
+mouse_filter = 2
+focus_mode = 0
+text_overrun_behavior = 3
+auto_translate_mode = 2
+
+[node name="Trace" type="Control" parent="Center/Card/Body/Table/Lane"]
+size_flags_horizontal = 3
+mouse_filter = 2
+script = ExtResource("trace")
+
+[node name="Presses" type="Label" parent="Center/Card/Body/Table/Lane"]
+custom_minimum_size = Vector2(96, 0)
+horizontal_alignment = 1
+
+[node name="Hold" type="Label" parent="Center/Card/Body/Table/Lane"]
+custom_minimum_size = Vector2(154, 0)
+horizontal_alignment = 1
+
+[node name="Gap" type="Label" parent="Center/Card/Body/Table/Lane"]
+custom_minimum_size = Vector2(154, 0)
+horizontal_alignment = 1
+
+[node name="Shortest" type="Label" parent="Center/Card/Body/Table/Lane"]
+custom_minimum_size = Vector2(154, 0)
+horizontal_alignment = 1
+
+[node name="Divider" type="ColorRect" parent="Center/Card/Body"]
+custom_minimum_size = Vector2(0, 2)
+color = Color(0.88, 0.92, 0.99, 1)
+
+[node name="Advice" type="HBoxContainer" parent="Center/Card/Body"]
+theme_override_constants/separation = 20
+
+[node name="Hint" type="Label" parent="Center/Card/Body/Advice"]
+unique_name_in_owner = true
+theme_type_variation = &"Caption"
+size_flags_horizontal = 3
+autowrap_mode = 2
+text = "probe.hint"
+
+[node name="Gear" type="Button" parent="Center/Card/Body/Advice"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(184, 46)
+theme_type_variation = &"Link"
+mouse_default_cursor_shape = 2
+text = "ROG Gear Link"
+tooltip_text = "https://gearlink.asus.com/"
+
+[node name="Footer" type="HBoxContainer" parent="Center/Card/Body"]
+theme_override_constants/separation = 14
+
+[node name="Status" type="Label" parent="Center/Card/Body/Footer"]
+unique_name_in_owner = true
+theme_type_variation = &"Caption"
+size_flags_horizontal = 3
+autowrap_mode = 2
+
+[node name="Reset" type="Button" parent="Center/Card/Body/Footer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(154, 54)
+theme_type_variation = &"Link"
+mouse_default_cursor_shape = 2
+text = "probe.reset"
+
+[node name="Done" type="Button" parent="Center/Card/Body/Footer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(145, 54)
+theme_type_variation = &"Primary"
+mouse_default_cursor_shape = 2
+text = "probe.done"

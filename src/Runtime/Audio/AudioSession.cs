@@ -10,6 +10,7 @@ public sealed class AudioSession(IAudioEngine engine) : IAsyncDisposable
     internal IPreparedAudioSamplePlayback? Samples => engine as IPreparedAudioSamplePlayback;
     internal IAudioRateControl? Rate => engine as IAudioRateControl;
     private AudioEngineStartRequest? current;
+    internal bool HasTrack => current != null;
     private volatile Skins.MenuSoundBank? activeMenu;
     public Skins.MenuSoundBank? Menu { get; set; }
     public bool Click(int kind) => activeMenu is { } menu && menu == Menu && menu.Trigger(kind);

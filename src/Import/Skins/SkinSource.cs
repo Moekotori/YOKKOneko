@@ -16,7 +16,13 @@ public sealed class SkinSource : IDisposable
     private int indexed;
     private string root = "";
     private readonly string name;
-    public string[] Configurations { get; }
+    private SkinConfiguration[] Options { get; }
+    public string[] Configurations => Options.Select(c => c.Key).ToArray();
+    public (string Id, string Label)[] Choices(string prefix) => Options.Length <= 1 ? [] :
+        Options.Select(c => (prefix + c.Key, c.Label)).ToArray();
+    private SkinConfiguration Option(string key) =>
+        Options.FirstOrDefault(c => c.Key.Equals(key, StringComparison.OrdinalIgnoreCase))
+        ?? throw new InvalidDataException("所选配置已不存在，请重新打开皮肤包。");
 
     static SkinSource() => Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 
@@ -28,7 +34,7 @@ public sealed class SkinSource : IDisposable
         this.token = token;
         foreach (var (key, file) in entries)
             Add(key, () => File.OpenRead(file));
-        Configurations = FindConfigurations();
+        Options = SkinConfiguration.Find(files.Keys);
     }
 
     private void Add(string key, Func<Stream> read)
@@ -46,10 +52,13 @@ public sealed class SkinSource : IDisposable
     public SkinSource(string path, CancellationToken token)
     {
         this.token = token;
+        if (File.Exists(path) && IsConfiguration(Path.GetFileName(path)))
+            path = Path.GetDirectoryName(Path.GetFullPath(path))!;
         bool directory = Directory.Exists(path);
         name = directory ? new DirectoryInfo(path).Name : Path.GetFileNameWithoutExtension(path);
         if (directory)
         {
+            Container = new DirectoryInfo(path).Parent?.Name.ToLowerInvariant() ?? "";
             var options = new EnumerationOptions { RecurseSubdirectories = true, MaxRecursionDepth = 12,
                 AttributesToSkip = FileAttributes.ReparsePoint, IgnoreInaccessible = false };
             foreach (var file in Directory.EnumerateFiles(path, "*", options))
@@ -58,8 +67,8 @@ public sealed class SkinSource : IDisposable
         else
         {
             string extension = Path.GetExtension(path).ToLowerInvariant();
-            if (extension is not (".zip" or ".osk" or ".smzip"))
-                throw new InvalidDataException("请选择 .osk、.zip、.smzip 或皮肤文件夹。");
+            if (extension is not (".zip" or ".osk" or ".smzip" or ".qs"))
+                throw new InvalidDataException("请选择 .osk、.qs、.zip、.smzip 或皮肤文件夹。");
             long maxSize = extension == ".zip" ? 1024 : 512;
             if (new FileInfo(path).Length > maxSize << 20) throw new InvalidDataException($"皮肤包超过 {maxSize} MiB。");
             zip = ZipFile.OpenRead(path);
@@ -75,70 +84,40 @@ public sealed class SkinSource : IDisposable
             }
             catch { zip.Dispose(); throw; }
         }
-        Configurations = FindConfigurations();
+        Options = SkinConfiguration.Find(files.Keys);
     }
 
-    private static string Dir(string key) => key[..(key.LastIndexOf('/') + 1)];
-    private static bool Main(string key) => Path.GetFileName(key).Equals("skin.ini", StringComparison.OrdinalIgnoreCase);
-    public static string ConfigurationLabel(string key) => Main(key) ? Dir(key).TrimEnd('/') : key;
-
-    private string[] FindConfigurations()
-    {
-        bool Configuration(string key)
-        {
-            if (!key.EndsWith(".ini", StringComparison.OrdinalIgnoreCase) || IsTheme(key)) return false;
-            if (Main(key)) return true;
-            // Optional replacement INIs are meaningful next to a skin. Ignore unrelated
-            // files such as credits.ini, desktop.ini and Etterna's metrics.ini.
-            string name = Path.GetFileNameWithoutExtension(key);
-            return (name.StartsWith("skin", StringComparison.OrdinalIgnoreCase) || name.ToLowerInvariant() is "4k" or "7k")
-                && files.ContainsKey(Dir(key) + "skin.ini");
-        }
-        return files.Keys.Where(Configuration).OrderBy(k => k.Count(c => c == '/'))
-            .ThenBy(Dir, StringComparer.OrdinalIgnoreCase).ThenByDescending(Main)
-            .ThenBy(k => k, StringComparer.OrdinalIgnoreCase).ToArray();
-    }
+    public static bool IsConfiguration(string name) => name.ToLowerInvariant() is "skin.ini" or "skin.yml" or "metrics.ini" or "noteskin.lua";
+    public static bool IsNoteAsset(string name) => name.StartsWith("mania-note", StringComparison.OrdinalIgnoreCase)
+        || name.StartsWith("note-hitobject-", StringComparison.OrdinalIgnoreCase)
+        || name.Contains("Tap Note", StringComparison.OrdinalIgnoreCase);
 
     public SkinDefinition Read(bool preferStandard = false, string? configuration = null)
     {
-        string ini = "skin.ini";
-        if (configuration != null)
-        {
-            if (!Configurations.Contains(configuration, StringComparer.OrdinalIgnoreCase))
-                throw new InvalidDataException("所选配置已不存在，请重新打开皮肤包。");
-            // A nested preset is written to replace the top-level skin.ini in osu!.
-            // Keep image and sample paths relative to that skin, isolated from its siblings.
-            root = Configurations.Select(Dir).First(dir => configuration.StartsWith(dir, StringComparison.OrdinalIgnoreCase));
-            ini = configuration[root.Length..];
-        }
+        if (Options.Length == 0) throw new InvalidDataException("未找到 osu!mania、Quaver 或 Etterna 皮肤。");
+        if (configuration == null && Options.Length > 1)
+            throw new InvalidDataException("包含多套皮肤，请选择要导入的皮肤。");
+        var choice = configuration == null ? Options[0] : Option(configuration);
+        root = choice.Root;
+        string ini = choice.Key.EndsWith(".ini", StringComparison.OrdinalIgnoreCase)
+            ? choice.Key[root.Length..] : "skin.ini";
+        var label = root.Length == 0 ? name : Path.GetFileName(root.TrimEnd('/'));
+        SkinDefinition definition;
+        if (choice.Kind == SkinKind.Etterna) definition = EtternaSkin.Read(this, label);
         else
         {
-            var roots = files.Keys.Where(k => !IsTheme(k)).Where(k => Path.GetFileName(k).ToLowerInvariant() is
-                "skin.ini" or "metrics.ini" or "noteskin.lua").Select(Dir).Distinct(StringComparer.OrdinalIgnoreCase)
-                .OrderBy(d => d.Length).ToArray();
-            if (roots.Length > 0)
-            {
-                root = roots[0];
-                if (roots.Any(d => !d.StartsWith(root, StringComparison.OrdinalIgnoreCase)))
-                    throw new InvalidDataException("包含多套皮肤，请选择要导入的皮肤。");
-            }
-            else
-            {
-                string? file = files.Keys.OrderBy(k => k.Length).FirstOrDefault(k =>
-                    Path.GetFileName(k).StartsWith("mania-note", StringComparison.OrdinalIgnoreCase)
-                    || Path.GetFileName(k).Contains("Tap Note", StringComparison.OrdinalIgnoreCase));
-                if (file == null) throw new InvalidDataException("未找到 osu!mania 或 Etterna 音符资源。");
-                root = Dir(file);
-            }
+            string text = Text(ini);
+            var sections = IniSection.Parse(text);
+            bool quaver = !sections.Any(s => s.Name == "mania") && (choice.Kind == SkinKind.Quaver ||
+                sections.Any(s => s.Name is "4k" or "7k" or "sharedk"));
+            definition = quaver ? QuaverSkin.Read(this, label, sections) :
+                ManiaSkin.Read(this, label, preferStandard, ini, text, sections);
         }
-        var label = root.Length == 0 ? name : Path.GetFileName(root.TrimEnd('/'));
-        bool osu = Has("skin.ini") || Names.Any(n => n.StartsWith("mania-note", StringComparison.OrdinalIgnoreCase));
-        var definition = osu ? ManiaSkin.Read(this, label, preferStandard, ini) : EtternaSkin.Read(this, label);
         if (definition.Modes.Length == 0)
             throw new InvalidDataException("没有可用的 4K / 7K 音符贴图，请检查模式和资源路径。");
-        string preset = ConfigurationLabel(ini);
+        string preset = choice.Key.EndsWith(".ini", StringComparison.OrdinalIgnoreCase) ? choice.Preset : "";
         if (preset.Length > 0) definition = definition with { Name = $"{definition.Name} · {preset}" };
-        if (osu) definition = definition with
+        if (definition.Format == "osu!mania") definition = definition with
         {
             ImageNames = assets.Select(key => key.StartsWith(root, StringComparison.OrdinalIgnoreCase)
                 && key.Length - root.Length <= 1024 ? key[root.Length..] : "").ToArray()
@@ -149,7 +128,7 @@ public sealed class SkinSource : IDisposable
     internal IEnumerable<string> Names => files.Keys
         .Where(k => k.StartsWith(root, StringComparison.OrdinalIgnoreCase)).Select(k => k[root.Length..]);
     internal bool Has(string key) => files.ContainsKey(root + key);
-    private static bool IsTheme(string path) =>
+    internal static bool IsTheme(string path) =>
         path.StartsWith("Themes/", StringComparison.OrdinalIgnoreCase) ||
         path.Contains("/Themes/", StringComparison.OrdinalIgnoreCase);
 
@@ -187,10 +166,18 @@ public sealed class SkinSource : IDisposable
     public byte[] ImageBytes(int index) => Bytes(assets[index], MaxImageBytes);
     public byte[]? SoundBytes(string name) => Has(name) ? Bytes(root + name, 4 << 20) : null;
 
-    internal string Text(string key)
+    internal string Root => root;
+    internal IEnumerable<string> Roots => Options.Select(c => c.Root);
+    private string Container { get; } = "";
+    internal string GameFolder => root.Length == 0 ? Container : name.ToLowerInvariant();
+    internal IEnumerable<string> IndexedNames => files.Keys;
+    internal int IndexedAsset(string path) => files.ContainsKey(path) ? Index(path) : throw new InvalidDataException();
+    internal string Text(string key) => IndexedText(root + key);
+
+    internal string IndexedText(string key)
     {
-        if (!Has(key)) return "";
-        byte[] bytes = Bytes(root + key, Math.Min(1 << 20, textBudget));
+        if (!files.ContainsKey(key)) return "";
+        byte[] bytes = Bytes(key, Math.Min(1 << 20, textBudget));
         textBudget -= bytes.Length;
         try
         {

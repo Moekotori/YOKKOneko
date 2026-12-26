@@ -8,6 +8,7 @@ signal downloads_requested
 signal art_requested
 signal fullscreen_requested
 signal studio_requested
+signal offset_requested
 signal community_requested
 signal profile_requested
 signal back_requested
@@ -22,6 +23,7 @@ var _shelf := 0
 var _mode := 0
 var _slide: Tween
 var _switch: Tween
+var _speed_hint: Tween
 var _focus_x := 123.0:
 	set(value):
 		_focus_x = value
@@ -61,6 +63,8 @@ func _ready() -> void:
 	$Header/Brand.pressed.connect(art_requested.emit)
 	$Header/Fullscreen.pressed.connect(fullscreen_requested.emit)
 	$Header/Studio.pressed.connect(studio_requested.emit)
+	$Header/Offset.pressed.connect(offset_requested.emit)
+	$Header.resized.connect(_fit_header)
 	$Header/Rating.pressed.connect(studio_requested.emit)
 	$Header/Community.pressed.connect(community_requested.emit)
 	$Header/Profile.pressed.connect(profile_requested.emit)
@@ -89,6 +93,7 @@ func bind_keys(profile: Profile) -> void:
 	$Footer/Shuffle.tooltip_text = tr("select.shuffle") % [profile.label("random"), profile.label("random")]
 	$Footer/Speed.tooltip_text = tr("select.speed") % [profile.label("slower"), profile.label("faster")]
 	$Footer/Judgement.tooltip_text = tr("judge.open") % profile.label("judgement")
+	$Header/Offset.tooltip_text = tr("offset.hint") % profile.label("offset")
 
 func preview_only() -> void:
 	$Footer/Back.tooltip_text = "select.demo_exit"
@@ -96,10 +101,32 @@ func preview_only() -> void:
 func set_muted(muted: bool) -> void:
 	$Header/Volume.set_icon("mute" if muted else "volume")
 
-func set_actions(studio: bool, online: bool, profile: bool) -> void:
+func set_actions(studio: bool, online: bool, profile: bool, timing: bool) -> void:
 	$Header/Studio.visible = studio
 	$Header/Community.visible = online
 	$Header/Profile.visible = profile
+	$Header/Offset.visible = timing
+	_fit_header()
+
+func set_timing_offset(ms: int) -> void:
+	$Header/Offset.active = ms != 0
+	$Header/Offset.set_caption(tr("offset.entry") % ("%+d" % ms if ms else "0"))
+
+func _fit_header() -> void:
+	var narrow: bool = $Header.size.x < 1860
+	$Header/Offset.offset_left = -1075 if narrow else -1135
+	$Header/Offset.font_size = 16 if narrow else 19
+	$Header/Offset.set_icon("" if narrow else "clock")
+	var edge: float = $Header.size.x + ($Header/Offset.offset_left if $Header/Offset.visible else $Header/Community.offset_left)
+	var compact := edge < 775
+	$Header/Downloads.size.x = 62 if compact else 182
+	$Header/Downloads.set_caption("" if compact else "download.title")
+	var pack := $Header/PackBack
+	if pack.visible:
+		pack.position.x = 585 if compact else 606
+		var width: float = get_theme_font("strong", "Song").get_string_size(pack.get_node("Name").text, HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x
+		pack.size.x = clampf(width + 110, 104, maxf(104, edge - pack.position.x - 8))
+		pack.get_node("Name").visible = pack.size.x >= 128
 
 func set_downloads(enabled: bool) -> void:
 	$Header/Downloads.visible = enabled
@@ -115,10 +142,10 @@ func listed(count: int, packs: bool) -> void:
 func hide_rating() -> void:
 	$Header/Rating.hide()
 
-func show_rating(stars: float, tooltip: String) -> void:
+func show_rating(system: String, stars: float, tooltip: String) -> void:
 	$Header/Rating.show()
 	$Header/Rating.active = true
-	$Header/Rating.set_caption("Neko %.2f" % stars)
+	$Header/Rating.set_caption("%s %.2f" % [system, stars])
 	$Header/Rating.tooltip_text = tooltip
 
 func set_back_picture(picture: Texture2D) -> void:
@@ -130,11 +157,34 @@ func set_judgement_caption(caption: String) -> void:
 	button.active = caption != "Neko"
 	button.set_caption(caption if button.active else "keys.judgement")
 
+func set_speed_open(open: bool) -> void:
+	$Footer/Speed.active = open
+	if open:
+		$Footer/Speed/Hint.hide()
+
+func flash_speed(caption: String) -> void:
+	var hint := $Footer/Speed/Hint
+	if _speed_hint:
+		_speed_hint.kill()
+	hint.text = caption
+	hint.modulate.a = 1.0
+	hint.show()
+	_speed_hint = create_tween()
+	_speed_hint.tween_interval(1.0)
+	if motion:
+		_speed_hint.tween_property(hint, "modulate:a", 0.0, 0.16)
+	_speed_hint.tween_callback(hint.hide)
+
 func show_mods(data: Dictionary, profile: Profile) -> void:
-	$Footer/Speed.set_caption("%.2f×" % data.rate)
+	$Footer/Speed.set_caption(UI.adjustment_value(data.rate) + "×")
 	$Footer/Mods.active = not data.codes.is_empty()
 	$Footer/Codes.text = data.codes
 	$Footer/Mods.tooltip_text = data.details if data.codes else tr("select.mods") % profile.label("mods")
+
+func place_filter(rect: Rect2, font_size: int) -> void:
+	$Search.position = rect.position if rect.has_area() else Vector2(size.x - 776, 99)
+	$Search.scale = rect.size / Vector2(737, 62) if rect.has_area() else Vector2.ONE
+	query.add_theme_font_size_override("font_size", font_size)
 
 func enter() -> void:
 	if not motion:
@@ -142,14 +192,13 @@ func enter() -> void:
 	var reveal := create_tween().set_parallel().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUART)
 	reveal.tween_property($Header, "position:y", 0.0, 0.3).from(-22.0)
 	reveal.tween_property($Footer, "position:y", size.y - 90, 0.34).from(size.y - 66)
-	reveal.tween_property($Search, "position:y", 99.0, 0.33).from(77.0)
+	reveal.tween_property($Search, "position:y", $Search.position.y, 0.33).from($Search.position.y - 22)
 	reveal.tween_property(self, "modulate:a", 1.0, 0.22).from(0.0)
 
 func pack_mode(browsing: bool, name_text: String) -> void:
 	$Header/PackBack.visible = not name_text.is_empty()
 	$Header/PackBack/Name.text = name_text
-	var width: float = get_theme_font("strong", "Song").get_string_size(name_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x
-	$Header/PackBack.size.x = minf(width + 110, 590)
+	_fit_header()
 	$Search/Sort.set_icon("sliders" if browsing else "sort")
 	$Search/Sort.tooltip_text = "select.pack_filter" if browsing else "select.sort"
 	query.placeholder_text = "select.find_pack" if browsing else "select.find"

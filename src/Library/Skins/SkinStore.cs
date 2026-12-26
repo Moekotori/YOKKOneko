@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using YokkoNeko.Core.Play;
 using YokkoNeko.Core.Skins;
 using YokkoNeko.Import.Skins;
 using YokkoNeko.Runtime.Skins;
@@ -72,10 +73,11 @@ public sealed class SkinStore(string folder, Func<byte[], bool, SkinPixels> deco
 
     private static IEnumerable<int> Used(SkinMode mode) => mode.Lanes.SelectMany(lane => lane.Sprites())
         .Concat([mode.Hint, mode.Left, mode.Right, mode.Bottom, mode.Top, mode.StageLight])
+        .Concat([mode.Stage?.Mask, mode.Stage?.TimingLine, mode.Stage?.TopCover, mode.Stage?.BottomCover])
         .Concat(mode.Ratings ?? []).Concat(mode.Hud?.Sprites() ?? [])
         .Concat(mode.Menus?.Round() ?? [])
         .Concat((mode.Covers ?? []).SelectMany(c => c.Idle.Concat(c.Pressed))).OfType<Sprite>()
-        .SelectMany(sprite => sprite.Frames).Distinct();
+        .SelectMany(sprite => sprite.Images()).Distinct();
 
     private static string CatalogPath(string directory)
     {
@@ -110,8 +112,8 @@ public sealed class SkinStore(string folder, Func<byte[], bool, SkinPixels> deco
             configuration = parts is { Length: 2 } ? parts[1] : null;
         }
         using var source = selected ?? new SkinSource(path, token);
-        if (configuration == null && source.Configurations.Length > 1)
-            return (null, source.Configurations.Select(c => (prefix + c, SkinSource.ConfigurationLabel(c))).ToArray());
+        if (configuration == null && source.Choices(prefix) is { Length: > 0 } choices)
+            return (null, choices);
         var definition = source.Read(configuration: configuration);
         var item = TryInstall(source, definition, token);
         if (item == null && definition.Format == "osu!mania")
@@ -128,9 +130,13 @@ public sealed class SkinStore(string folder, Func<byte[], bool, SkinPixels> deco
         {
             using (var zip = ZipFile.Open(temp, ZipArchiveMode.Create))
             {
-                if (definition.Format == "osu!mania") SkinSounds.Pack(source, zip);
+                if (definition.Format is "osu!mania" or "Quaver") SkinSounds.Pack(source, zip, definition.Format);
                 using (var metadata = zip.CreateEntry("skin.json").Open())
+                {
                     JsonSerializer.Serialize(metadata, definition, SkinJson.Default.SkinDefinition);
+                    if (metadata.Position > 4194304)
+                        throw new InvalidDataException("皮肤模型或动画数据超过 4 MiB。");
+                }
                 long bytesLeft = 128 << 20;
                 var sizes = new Dictionary<int, long>();
                 foreach (var mode in definition.Modes)
@@ -176,6 +182,14 @@ public sealed class SkinStore(string folder, Func<byte[], bool, SkinPixels> deco
 
     public PreparedSkin Prepare(Guid id, int keys, CancellationToken token) => Read(id, keys, token, false);
 
+    public IReadOnlyList<SkinInfo> BmsThemes { get; } = [Aerial.Info, GenericTheme.Info];
+    public PreparedSkin PrepareBms(Guid id, BmsLayout layout, BmsHoldMode holds, CancellationToken token)
+    {
+        if (id == Aerial.Info.Id) return Aerial.Load(layout, holds, decode, token);
+        if (id == GenericTheme.Info.Id) return GenericTheme.Load(layout, holds, decode, token);
+        throw new InvalidDataException("未知的 BMS 皮肤。");
+    }
+
     private PreparedSkin Read(Guid id, int keys, CancellationToken token, bool menu)
     {
         using var zip = ZipFile.OpenRead(Package(id));
@@ -196,7 +210,11 @@ public sealed class SkinStore(string folder, Func<byte[], bool, SkinPixels> deco
             bool singleTexture = menu || interfaceArt?.Contains(index) == true;
             images.Add(index, LegacyTiff.Matches(data) ? LegacyTiff.Read(data).Decode(data) : decode(data, singleTexture));
         }
-        return new(mode, images) { ImageNames = definition.ImageNames };
+        return new(mode, images)
+        {
+            ImageNames = definition.ImageNames, PackageId = id,
+            CreateActorUpdate = !menu && mode.Scripts is { } scripts ? () => new LiveNoteSkin(scripts).Update : null
+        };
     }
 
     public void Remove(Guid id) => File.Delete(Package(id));

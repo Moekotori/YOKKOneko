@@ -1,0 +1,13 @@
+[gd_resource type="FontVariation" format=3]
+
+[ext_resource type="FontFile" path="res://assets/fonts/outfit.ttf" id="latin"]
+[ext_resource type="FontFile" path="res://assets/fonts/MiSansVF.ttf" id="han"]
+
+[sub_resource type="FontVariation" id="chinese"]
+base_font = ExtResource("han")
+variation_opentype = {2003265652: 450.0}
+
+[resource]
+base_font = ExtResource("latin")
+variation_opentype = {2003265652: 650.0}
+fallbacks = Array[Font]([SubResource("chinese")])

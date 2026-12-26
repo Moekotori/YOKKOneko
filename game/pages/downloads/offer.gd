@@ -1,131 +1,158 @@
-extends PanelContainer
+extends BaseButton
 
-signal requested(index: int, difficulty: int)
+signal inspect(index: int)
+signal requested(index: int)
 signal source_requested(index: int)
+const Style := preload("res://pages/downloads/style.gd")
 const UI := preload("res://pages/song_select/palette.gd")
-const MINT := Color("77efcb")
-const BLUE := Color("82daf3")
+var _normal := UI.panel(Style.SURFACE, 10, Color("ffffff14"), 1)
+var _over := UI.panel(Color("393253"), 10, Color("ffb4d277"), 1)
+var _focus := UI.panel(Color.TRANSPARENT, 11, Style.ACCENT, 2)
 var _website := false
-var _bms := false
-var _tone := UI.PINK
-var _data: Dictionary
-var _choice := -1
-@onready var _popup := $Line/Rating.get_popup() as PopupMenu
+var _motion := false
+var _bands := PackedColorArray()
+var _art: Texture2D
+var _scale_step := -1
+var _touch := OS.has_feature("mobile") or DisplayServer.is_touchscreen_available()
+var _fade: Tween
+var _revealed := false
 
 func _ready() -> void:
-	$Line/Fetch.pressed.connect(_pressed)
-	$Line/Link.pressed.connect(func() -> void: source_requested.emit(get_index()))
-	$Line/Rating.draw.connect(func() -> void:
-		var size_px: Vector2 = $Line/Rating.size
-		UI.icon($Line/Rating, "down", Vector2(size_px.x - 20, size_px.y / 2), 16, UI.LIGHT))
-	$Line/Rating.about_to_popup.connect(_populate)
-	_popup.id_pressed.connect(_choose)
-	_popup.hide_on_checkable_item_selection = true
-	_popup.add_theme_font_size_override("font_size", 20)
-	_popup.add_theme_constant_override("v_separation", 18)
-	_popup.add_theme_constant_override("item_start_padding", 12)
-	_popup.add_theme_constant_override("item_end_padding", 18)
-	var box := UI.panel(Color("1d213e"), 14, Color("515675"))
-	box.set_content_margin_all(12)
-	_popup.add_theme_stylebox_override("panel", box)
-	_popup.add_theme_stylebox_override("hover", UI.panel(Color("45496a"), 8))
-	_popup.min_size = Vector2i(325, 0)
+	pressed.connect(func() -> void: inspect.emit(get_index()))
+	$Fetch.pressed.connect(_quick_action)
+	$Text/Stats/Bands.draw.connect(_draw_bands)
+	for control: BaseButton in [self, $Fetch]:
+		control.mouse_entered.connect(_reveal)
+		control.focus_entered.connect(_reveal)
+		# Recheck after the pointer or keyboard focus has crossed into the child.
+		control.mouse_exited.connect(_reveal, CONNECT_DEFERRED)
+		control.focus_exited.connect(_reveal, CONNECT_DEFERRED)
+	_reveal(true)
 
-func present(data: Dictionary, bms: bool, motion: bool) -> void:
-	_data = data
-	_bms = bms
-	_tone = BLUE if bms else UI.PINK
-	_popup.hide()
-	_popup.clear()
-	$Line/Text/Title.text = data.title
-	$Line/Text/Title.tooltip_text = data.title
-	$Line/Text/Artist.text = data.artist + ("   ·   " + data.credit if data.credit else "")
-	$Line/Text/Artist.tooltip_text = $Line/Text/Artist.text
-	$Line/Summary.text = data.summary
-	$Line/Summary.tooltip_text = data.summary
-	$Line/Summary.visible = data.maps.is_empty()
-	$Line/Summary.add_theme_color_override("font_color", UI.MUTED)
-	$Line/Rating.visible = not data.maps.is_empty()
-	$Line/Stats.visible = not data.maps.is_empty()
+func _hot() -> bool:
+	return not disabled and (is_hovered() or has_focus(true) or $Fetch.is_hovered() or $Fetch.has_focus(true))
+
+func _reveal(immediate := false) -> void:
+	queue_redraw()
+	$Art.highlight(_hot(), _motion and not immediate)
+	var show_action: bool = _touch or $Fetch.active or _hot()
+	if show_action == _revealed and not immediate:
+		return
+	_revealed = show_action
+	$Fetch.mouse_filter = MOUSE_FILTER_STOP if show_action else MOUSE_FILTER_IGNORE
+	if _fade:
+		_fade.kill()
+	var opacity := 1.0 if show_action else 0.0
+	if immediate or not _motion:
+		$Fetch.modulate.a = opacity
+	else:
+		_fade = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		_fade.tween_property($Fetch, "modulate:a", opacity, 0.12)
+
+func fit(columns: int, height: int) -> void:
+	custom_minimum_size.y = height
+	$Text.add_theme_constant_override("separation", 0 if height < 104 else 2)
+	$Text/Gap.custom_minimum_size.y = clampi((height - 98) / 4, 0, 7)
+	var step := mini(4 - columns, 1 if height < 110 else 2)
+	if step == _scale_step:
+		return
+	_scale_step = step
+	$Text/Title.add_theme_font_size_override("font_size", 21 + step * 2)
+	$Text/Artist.add_theme_font_size_override("font_size", 17 + step * 2)
+	for label: Label in [$Text/Stats/Keys, $Text/Stats/Summary]:
+		label.add_theme_font_size_override("font_size", 16 + step * 2)
+	$Fetch.offset_left = -51 - step * 5
+	$Fetch.offset_top = -25 - step * 3
+	$Fetch.offset_bottom = -$Fetch.offset_top
+	$Fetch.pixels = 22 + step * 2
+	$Fetch.queue_redraw()
+	# Only the lower two lines share space with the action. Long titles keep the full width.
+	var inset := StyleBoxEmpty.new()
+	inset.content_margin_right = $Text.offset_right - $Fetch.offset_left
+	$Text/Artist.add_theme_stylebox_override("normal", inset)
+	$Text/Stats/Summary.add_theme_stylebox_override("normal", inset)
+	_fit_title()
+
+func _fit_title() -> void:
+	if $Text/Stats.visible:
+		$Text/Title.remove_theme_stylebox_override("normal")
+	else:
+		$Text/Title.add_theme_stylebox_override("normal", $Text/Artist.get_theme_stylebox("normal"))
+
+func _draw() -> void:
+	if not $Art.visible:
+		draw_style_box(_over if _hot() else _normal, Rect2(Vector2.ZERO, size))
+	if has_focus(true) and not disabled:
+		draw_style_box(_focus, Rect2(Vector2(-2, -2), size + Vector2(4, 4)))
+
+func _draw_bands() -> void:
+	var node := $Text/Stats/Bands as Control
+	for i in _bands.size():
+		var p := Vector2(i * 7, node.size.y / 2 + 7)
+		node.draw_colored_polygon(PackedVector2Array([p, p + Vector2(5, 0),
+			p + Vector2(10, -14), p + Vector2(5, -14)]), _bands[i])
+
+func present(data: Dictionary, motion: bool) -> void:
+	_motion = motion
+	$Fetch.motion = motion
+	$Text/Title.text = data.title
+	$Text/Artist.text = Style.artist(data)
+	$Text/Stats/Keys.text = data.keys
+	$Text/Stats/Keys.visible = not data.keys.is_empty()
+	_bands.clear()
+	for i in mini(10, data.maps.size()):
+		_bands.append(Style.rating_color(data.game, data.maps[i].rating))
+	$Text/Stats/Bands.visible = not _bands.is_empty()
+	$Text/Stats/Bands.custom_minimum_size.x = _bands.size() * 7 + 3
+	$Text/Stats/Bands.queue_redraw()
+	$Text/Stats/Summary.text = data.credit if data.maps.is_empty() else data.rating
+	if data.get("tag", ""):
+		$Text/Stats/Summary.text = data.summary + ("   ·   " + data.credit if data.credit else "")
+	var color := _bands[0].lightened(0.23) if _bands.size() == 1 else Color("deddf6")
+	$Text/Stats/Summary.add_theme_color_override("font_color", color)
+	$Text/Stats.visible = not data.maps.is_empty() or not $Text/Stats/Summary.text.is_empty()
+	$Text/Gap.visible = $Text/Stats.visible
+	_fit_title()
 	_website = data.file.is_empty() and not data.get("pending", false)
-	$Line/Link.visible = data.page and not _website
-	$Line/Link.motion = motion
-	$Line/Fetch.tooltip_text = "download.source" if _website else ("download.resolve" if data.get("pending", false) else data.file)
-	_choose(0)
+	tooltip_text = data.title + "\n" + $Text/Artist.text
+	accessibility_name = data.title + "   " + $Text/Artist.text + "   " + data.keys + "   " + $Text/Stats/Summary.text
+	_art = data.get("art")
+	$Sleeve.visible = _art == null
+	$Sleeve.present(data.title, null, false, data.get("tag", ""))
+	$Art.present(_art, false)
 	mark_saved(data.installed)
+	lock(false)
 	show()
 
-func _populate() -> void:
-	_popup.clear()
-	_popup.add_radio_check_item(tr("download.automatic"), 0)
-	_popup.set_item_checked(0, _choice < 0)
-	_popup.add_separator()
-	for i in _data.maps.size():
-		var map: Dictionary = _data.maps[i]
-		var label := "%dK    %s     %s" % [map.keys, _rating(map.rating), map.name.left(38)]
-		_popup.add_radio_check_item(label, i + 1)
-		_popup.set_item_checked(i + 2, map.index == _choice)
-		_popup.set_item_tooltip(i + 2, map.name)
+func set_art(texture: Texture2D) -> void:
+	_art = texture
+	$Sleeve.visible = texture == null
+	$Art.present(texture, _motion)
 
-func _rating(value: float) -> String:
-	if value <= 0:
-		return "—"
-	return "Lv. " + String.num(value, 2).trim_suffix(".0") if _bms else "★ %.2f" % value
+func art() -> Texture2D:
+	return _art
 
-func _choose(id: int) -> void:
-	var key: String = _data.keys
-	var rating: String = _data.rating
-	_choice = -1
-	if not _data.maps.is_empty():
-		var map: Dictionary = _data.maps[id - 1] # The last (hardest) chart sets the overview colour.
-		if id > 0:
-			_choice = map.index
-			key = "%dK" % map.keys
-			rating = _rating(map.rating)
-		$Line/Rating.text = rating if rating else tr("download.choose")
-		$Line/Rating.tooltip_text = tr("download.choose") if id == 0 else map.name
-		var accent := UI.level(map.rating * (0.55 if _bms else 1.0))
-		_style_button($Line/Rating, accent, id > 0, 24)
-		var length := int(map.seconds)
-		var stats := PackedStringArray()
-		if map.get("variable", false):
-			stats.append(tr("download.variable"))
-		elif map.bpm > 0 and map.bpm < 10000:
-			stats.append("%d BPM" % roundi(map.bpm))
-		if length > 0:
-			stats.append("%d:%02d" % [length / 60, length % 60])
-		$Line/Stats.text = "\n".join(stats)
-	if key.is_empty():
-		key = "BMS" if _bms else "OSZ"
-	var tone := Color("b8a1ff") if key == "7K" else _tone
-	$Line/Key.text = key.replace(" / ", "/")
-	$Line/Key.add_theme_font_size_override("font_size", 18 if key.length() > 3 else 22)
-	$Line/Key.add_theme_color_override("font_color", tone)
-	$Line/Key.add_theme_stylebox_override("normal", UI.panel(Color(tone, 0.12), 11))
-
-func _style_button(button: Button, color: Color, selected: bool, margin := 0) -> void:
-	var normal := UI.panel(Color(color, 0.18 if selected else 0.1), 12, color if selected else Color.TRANSPARENT)
-	var over := UI.panel(Color(color, 0.23), 12, Color(color, 0.55))
-	normal.content_margin_right = margin
-	over.content_margin_right = margin
-	button.add_theme_stylebox_override("normal", normal)
-	button.add_theme_stylebox_override("hover", over)
-	button.add_theme_stylebox_override("pressed", over)
-	button.add_theme_color_override("font_color", color)
-	button.add_theme_color_override("font_hover_color", color.lightened(0.25))
-	button.add_theme_color_override("font_pressed_color", color.lightened(0.25))
+func reset() -> void:
+	_art = null
+	$Art.present(null, false)
+	$Sleeve.present("")
+	hide()
+	_reveal(true)
 
 func mark_saved(value: bool) -> void:
-	$Line/Fetch.text = "download.select" if value else ("download.visit" if _website else "download.get")
-	_style_button($Line/Fetch, MINT if value else (UI.MUTED if _website else _tone), false)
+	$Fetch.set_icon("check" if value else ("external" if _website else "download"))
+	$Fetch.active = value
+	$Fetch.tooltip_text = "download.select" if value else ("download.source" if _website else "download.get")
+	$Fetch.accessibility_name = $Fetch.tooltip_text
+	_reveal(true)
 
 func lock(busy: bool) -> void:
-	$Line/Fetch.disabled = busy
-	$Line/Link.disabled = busy
-	$Line/Rating.disabled = busy
+	disabled = busy
+	$Fetch.disabled = busy
+	_reveal(true)
 
-func _pressed() -> void:
+func _quick_action() -> void:
 	if _website:
 		source_requested.emit(get_index())
 	else:
-		requested.emit(get_index(), _choice)
+		requested.emit(get_index())

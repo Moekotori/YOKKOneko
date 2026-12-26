@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="740" viewBox="0 0 420 370">
+  <defs>
+    <linearGradient id="fluff" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#fff"/><stop offset=".75" stop-color="#fff"/><stop offset="1" stop-color="#e8f2ff"/>
+    </linearGradient>
+    <linearGradient id="earcup" x1="0" y1="0" x2=".55" y2="1">
+      <stop stop-color="#48dcff"/><stop offset="1" stop-color="#3885ff"/>
+    </linearGradient>
+    <linearGradient id="pad" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#fff"/><stop offset="1" stop-color="#a7d6ff"/>
+    </linearGradient>
+  </defs>
+  <!-- The sticks, keycaps and headphone cups share the two timing colours. -->
+  <ellipse cx="214" cy="334" rx="153" ry="16" fill="#6fb3f1" opacity=".21"/>
+  <g stroke="#162e69" stroke-linejoin="round" stroke-linecap="round" stroke-width="6">
+    <path d="M281 303c59 18 102-16 107-48 4-24-23-31-35-13-9 16-10 27-32 28l-36-6" fill="url(#fluff)"/>
+    <path d="M356 242q10-8 21 3m-28 10q10-5 18 1" fill="none" stroke="#85bdff" stroke-width="7"/>
+    <path d="M116 289c-1-26 18-54 44-70l104-4c29 11 49 42 49 76" fill="#429aff"/>
+    <path d="M160 239l48 64 46-67" fill="#d8f4ff"/>
+    <path d="M142 226c8 31 106 41 128-1" fill="none" stroke="#fb4e91" stroke-width="16"/>
+    <path d="M161 257l-3 16m97-18 5 15" fill="none" stroke="#fff" stroke-width="5"/>
+    <path d="M205 243l6 9 12 2-9 9 1 12-11-6-10 4 3-11-7-9 11-1z" stroke-width="4" fill="#ffdc57"/>
+    <g transform="rotate(-6 210 166)">
+      <!-- Outer headband behind the ears. -->
+      <path d="M88 165c0-162 238-172 244 0" fill="none" stroke-width="28"/>
+      <path d="M88 165c0-162 238-172 244 0" fill="none" stroke="#5481ff" stroke-width="17"/>
+      <path d="M161 55q40-19 88-5" fill="none" stroke="#acdeff" stroke-width="5"/>
+      <path d="M106 136c-3-27-1-83 8-89 9-6 44 18 67 32q29-5 56 0c22-11 59-36 68-28 8 7 10 63 8 83 12 14 17 34 15 54-4 44-57 64-121 62-74-2-114-25-115-67-1-18 4-34 14-47z" fill="url(#fluff)" stroke-width="7"/>
+      <path d="M122 114q-1-38 2-48 18 7 36 23-23 8-38 25zm138-24q18-13 34-19 3 12 2 44-17-17-36-25z" fill="#ff8fb2" stroke="none"/>
+      <path d="M126 100l2-24 20 14m128 0 14-11 2 17" fill="#ff669c" stroke="none"/>
+      <path d="M189 92q-1 11 3 19m14-21q0 13 3 22m14-20q1 10 3 15" fill="none" stroke="#96c4ff" stroke-width="8"/>
+      <path d="M136 186c-10 19-7 35 30 47 39 13 99 5 120-13-27 10-70 16-108 6-30-8-38-20-42-40" fill="#e2efff" stroke="none"/>
+      <!-- Soft closed eyes, cheeks and muzzle. -->
+      <g stroke-width="8" fill="none">
+        <path d="M145 161q14-16 29 0m70 0q13-16 27 0"/>
+      </g>
+      <ellipse cx="151" cy="184" rx="19" ry="11" fill="#ffbfd6" stroke="none"/>
+      <ellipse cx="268" cy="184" rx="19" ry="11" fill="#ffbfd6" stroke="none"/>
+      <path d="M145 180l-3 6m13-6-3 6m111-6-3 6m13-6-3 6" stroke="#ff6298" stroke-width="3.5"/>
+      <path d="M194 179q2 25 15 24 12 0 15-24" fill="#ff83ab" stroke-width="4.5"/>
+      <path d="M188 173c1 12 18 13 21 2 4 11 20 10 22-2" fill="#fff" stroke-width="5.5"/>
+      <path d="M206 170h6l-3 3z" fill="#162e69" stroke-width="4"/>
+      <path d="M129 196l-17 2m22 10-14 5m169-15 18 2m-23 8 13 6" fill="none" stroke-width="4"/>
+      <!-- Pink and blue cushions. -->
+      <g transform="rotate(-10 94 175)">
+        <rect x="82" y="127" width="39" height="86" rx="18" fill="#304687"/>
+        <rect x="74" y="126" width="31" height="86" rx="14" fill="#ff77ac"/>
+        <rect x="59" y="137" width="31" height="64" rx="15" fill="url(#earcup)"/>
+        <path d="M70 150v28" fill="none" stroke="#b8f8ff" stroke-width="5"/>
+      </g>
+      <g transform="rotate(10 326 175)">
+        <rect x="296" y="128" width="41" height="87" rx="17" fill="#304687"/>
+        <rect x="311" y="126" width="32" height="87" rx="15" fill="#ff77ac"/>
+        <rect x="324" y="135" width="37" height="68" rx="18" fill="url(#earcup)"/>
+        <path d="M336 149q10-5 13 6" fill="none" stroke="#b8f8ff" stroke-width="5"/>
+        <path d="M334 172h18m-9-9v18" stroke="#fff" stroke-width="5"/>
+      </g>
+    </g>
+    <path d="M337 197q31 35 3 54-11 7-11 30" fill="none" stroke-width="5"/>
+    <!-- Keyboard and alternating paws. -->
+    <path d="M73 291l36-20h201l37 21v26q0 15-16 15H91q-18 0-18-15z" fill="#6c8bea"/>
+    <path d="M86 277q4-6 14-6h221q10 0 14 6l12 20q-1 12-13 12H85q-11 0-13-11z" fill="url(#pad)" stroke-width="5"/>
+    <path d="M123 321h14m12 0h14m12 0h14" stroke="#dcffff" stroke-width="4"/>
+    <circle cx="317" cy="321" r="4" fill="#ffe753" stroke="none"/>
+    <path d="M95 280h92v11q0 6-8 6h-78q-8 0-6-8zm131 0h93v11q0 6-7 6h-79q-7 0-7-7z" fill="#385acc" stroke-width="4"/>
+    <path d="M98 265q3-5 10-5h70q8 0 9 7l2 12q1 7-8 7H99q-9 0-7-6z" fill="#62d8ff" stroke-width="4"/>
+    <path d="M225 266q0-6 8-6h70q8 0 10 5l8 16q1 5-8 5h-82q-9 0-8-7z" fill="#ff76a8" stroke-width="4"/>
+    <path d="M105 265l-1 8h26m126 1h32" fill="none" stroke="#fff" stroke-width="4"/>
+    <path d="M114 239q6-21 28-18c20 3 37 23 30 37-4 9-16 14-32 13-21-2-32-11-26-32z" fill="url(#fluff)"/>
+    <path d="M134 267q-3-6-1-11m15 12q-3-6-1-10" fill="none" stroke-width="4"/>
+    <g transform="rotate(19 277 224)">
+      <path d="M246 246c-7-24 1-55 25-56 24-2 37 16 32 39-4 19-18 26-31 30" fill="url(#fluff)"/>
+      <g fill="#ff87ab" stroke="none">
+        <circle cx="259" cy="212" r="4.5"/><circle cx="272" cy="205" r="5"/><circle cx="286" cy="210" r="5"/>
+        <path d="M265 224q6-12 15-1l6 8q1 7-8 7h-13q-12-3 0-14z"/>
+      </g>
+    </g>
+  </g>
+  <g fill="#ff4b8b">
+    <path d="M50 102c6 10-15 20-22 12-7-10 8-17 14-15l-5-32 35-13 7 36c2 12-21 16-23 7-2-8 8-13 15-13l-3-17-22 8z"/>
+    <path d="M352 54q4 18 17 19-14 4-17 21-5-17-18-21 14-4 18-19z"/>
+  </g>
+  <path d="M370 127q5-20 25-13l-2-32 11 5 5 31c-1 14-27 21-31 9" fill="#398afa" transform="rotate(12 391 105)"/>
+  <g fill="#ffcd3f" stroke="#fff" stroke-width="3" stroke-linejoin="round">
+    <path d="M46 211q5 23 24 27-21 4-24 27-5-22-24-27 20-5 24-27z"/>
+    <path d="M276 6l6 11 15-1-8 12 5 12-14-3-10 9-2-14-12-7 12-5z"/>
+  </g>
+  <path d="M86 35v19M77 44h18m284 135v15m-7-8h14" stroke="#39caff" stroke-width="5" stroke-linecap="round"/>
+  <path d="M77 224l9 9m-21 0 13 8m240-4-6 11m18-5-11 9" stroke="#ff578d" stroke-linecap="round" stroke-width="5"/>
+</svg>

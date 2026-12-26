@@ -10,13 +10,15 @@ public readonly record struct TimingChange(double At, double Period)
     public int SampleIndex { get; init; }
     public byte Volume { get; init; } = 100;
     public double? BeatOrigin { get; init; }
+    public double? BeatAtChange { get; init; }
     public bool Paused { get; init; }
 }
 
 public sealed class ChartTiming
 {
     public static ChartTiming Default { get; } = new([]);
-    private readonly record struct Segment(double At, double BeatOrigin, double Period, double Position, double Speed);
+    private readonly record struct Segment(double At, double BeatOrigin, double Period, double Position, double Speed,
+        double EffectBeat);
     private readonly Segment[] segments;
     private readonly TimingChange[] measures;
     private readonly double[] firstBars;
@@ -49,15 +51,18 @@ public sealed class ChartTiming
         double initial = first.Period > 0 ? Math.Clamp(first.Period, 1, 60000) : 500;
         segments = new Segment[points.Length + 1];
         double baseline = referencePeriod.HasValue ? Math.Clamp(referencePeriod.Value, 1, 60000) : initial;
-        var last = segments[0] = new(0, first.At, initial, 0, baseline / initial);
+        var last = segments[0] = new(0, first.At, initial, 0, baseline / initial,
+            (first.BeatAtChange ?? 0) - first.At / initial);
         for (int i = 0; i < points.Length; i++)
         {
             var (at, value) = points[i];
             double position = last.Position + (at - last.At) * last.Speed;
             double period = value > 0 ? Math.Clamp(value, 1, 60000) : last.Period;
             double velocity = value < 0 ? Math.Clamp(-100 / value, .01, 10) : 1;
+            double elapsed = i > 0 && points[i - 1].Paused ? 0 : (at - last.At) / last.Period;
             last = segments[i + 1] = new(at, points[i].BeatOrigin ?? (value > 0 ? at : last.BeatOrigin), period,
-                position, Math.Clamp(baseline / period * velocity, .00001, 100));
+                position, Math.Clamp(baseline / period * velocity, .00001, 100),
+                points[i].BeatAtChange ?? last.EffectBeat + elapsed);
         }
     }
 
@@ -105,6 +110,16 @@ public sealed class ChartTiming
     }
 
     public double PeriodAt(double ms) => At(ms).Period;
+
+    // Keep song beats continuous over BPM and scroll changes. Beat-based charts
+    // supply exact anchors where a warp skips beats without advancing the audio.
+    public double EffectBeat(double ms)
+    {
+        int index = UpperBound(points, ms);
+        var s = segments[index];
+        if (index > 0 && points[index - 1].Paused) ms = s.At;
+        return s.EffectBeat + (ms - s.At) / s.Period;
+    }
 
     public double LastBeat(double ms)
     {

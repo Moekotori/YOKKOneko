@@ -5,6 +5,8 @@ signal state_changed
 
 const PREFS := "user://audio.cfg"
 const Originals := preload("res://app/bundled_music.gd")
+var _visuals := preload("res://app/play_visuals.gd").new(true)
+var _tuning := preload("res://app/play_tuning.gd").new()
 var _originals := ""
 var stream: AudioStream
 var playing := false
@@ -12,7 +14,7 @@ var _paused := false
 var stream_paused: bool:
 	get: return _paused
 	set(value):
-		if value != stream_paused and not _working:
+		if value != stream_paused and not _working and (value or not _background):
 			$Audio.SetPaused(value)
 			_wait()
 var volume_db := -80.0:
@@ -23,7 +25,8 @@ var volume_db := -80.0:
 
 var _working := false
 var _queued_start := -1.0
-var _output := {"mode": 0, "id": "", "hz": 48000, "frames": 0}
+var _output := {"mode": 0, "id": "", "hz": 0 if OS.has_feature("windows") else 48000,
+	"frames": 0, "play_exclusive": false}
 var _candidate: Dictionary = {}
 var _live_status := false
 var _background := false
@@ -31,7 +34,9 @@ var _background := false
 func _notification(what: int) -> void:
 	if not is_node_ready():
 		return
-	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+	if what == NOTIFICATION_TRANSLATION_CHANGED:
+		_update_summary()
+	elif what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		if $Output.visible:
 			$Output.hide()
 			return
@@ -42,16 +47,18 @@ func _notification(what: int) -> void:
 			event.physical_keycode = KEY_ESCAPE
 			event.pressed = down
 			get_viewport().push_input(event)
-	elif what == NOTIFICATION_APPLICATION_PAUSED:
+	elif what == NOTIFICATION_APPLICATION_PAUSED or (what == NOTIFICATION_APPLICATION_FOCUS_OUT
+			and OS.has_feature("windows") and (_output.mode == 1 or _candidate.get("mode", -1) == 1)):
 		_background = true
 		_queued_start = -1.0
-		if $Home.visible and not _working:
+		if $Home.visible and not _working and not $Audio.Measuring:
 			if playing:
 				stream_paused = true
 			elif $Audio.MenuActive():
 				$Audio.StopOutput()
 				_wait()
-	elif what == NOTIFICATION_APPLICATION_RESUMED:
+	elif what == NOTIFICATION_APPLICATION_RESUMED or (what == NOTIFICATION_APPLICATION_FOCUS_IN
+			and OS.has_feature("windows")):
 		_background = false
 
 func _ready() -> void:
@@ -63,7 +70,18 @@ func _ready() -> void:
 			var value: Variant = prefs.get_value("output", key, _output[key])
 			if typeof(value) == typeof(_output[key]):
 				_output[key] = value
+	$Home.settings.visuals = _visuals
+	$Home.settings.tuning = _tuning
+	$Home.settings.offset_opened.connect(func(panel: Control) -> void:
+		panel.configure_audio($Audio, _output, $Home.settings.shortcuts)
+	)
+	$Audio.CalibrationEnded.connect(func() -> void:
+		if $Home.visible and is_inside_tree():
+			_wait()
+	)
 	$Home.bind_output(self, _open)
+	if _output.mode == 2 and _output.hz == 0:
+		_output.hz = 48000
 	if OS.has_feature("mobile"):
 		_output.mode = 0
 		_output.id = ""
@@ -76,67 +94,82 @@ func _ready() -> void:
 	$Home.menu_cue.connect(_home_cue)
 	$Skins.library.RefreshMenu()
 	$Skins.visibility_changed.connect(_skin_visibility)
+	$Drop.Identified.connect(_identified)
+	$DropNotice/Timeout.timeout.connect($DropNotice.hide)
 	get_window().files_dropped.connect(_drop_file)
 	$Home.play_requested.connect(_enter_play)
 	$Home.library_requested.connect(_enter_play.bind("", true))
 	$Home.editor_requested.connect(_editor)
 	$Home.online_requested.connect(_enter_play.bind("", false, true))
+	$Home.downloads_opened.connect(_bind_home_downloads)
 	$Audio.DevicesReady.connect($Output.show_devices)
 	$Output.apply_requested.connect(_apply)
 	$Watch.timeout.connect(_watch)
+	if OS.has_feature("windows") and OS.has_feature("neko_player"):
+		var updates := preload("res://app/WindowsUpdates.cs").new()
+		add_child(updates)
+		$Home.bind_updates(updates)
+
+func _bind_home_downloads(page: Control) -> void:
+	var model := preload("res://app/ChartDownloader.cs").new()
+	page.add_child(model)
+	page.move_child(model, 0)
+	page.bind(model)
+	page.closed.connect(func(browse: bool, identity: String) -> void:
+		if browse:
+			_enter_play("@downloads:" + identity)
+	)
 
 func _home_cue(kind: int) -> void:
-	if not _working and $Home.visible and $Home.can_process():
+	if not _background and not _working and $Home.visible and $Home.can_process():
 		$Audio.HomeClick(kind, _output.mode, _output.id, _output.hz, _output.frames)
 
 func _skin_visibility() -> void:
-	$Home.process_mode = Node.PROCESS_MODE_DISABLED if $Skins.visible else Node.PROCESS_MODE_INHERIT
+	if $Home.visible:
+		$Home.process_mode = Node.PROCESS_MODE_DISABLED if $Skins.visible else Node.PROCESS_MODE_INHERIT
+	$Drop.Cancel()
 	if not $Skins.visible:
 		$Skins.library.RefreshMenu()
 
 func _drop_file(paths: PackedStringArray) -> void:
-	if paths.size() != 1 or not $Home.visible or $Output.visible:
+	if paths.is_empty() or $Output.visible:
 		return
 	if $Skins.visible:
-		$Skins.import_skin(paths[0])
+		$Skins.import_files(paths)
 		return
-	if not $Home.can_process():
+	if not $Home.visible or not $Home.can_process():
 		return
-	var path := paths[0]
-	if $Home.drop_shortcuts(path):
+	$DropNotice.hide()
+	$Drop.Cancel()
+	if $Home.drop_shortcuts(paths[0]):
 		return
-	# Keep ambiguous folders and ZIPs available for skin import.
-	var file := path.get_file()
-	var etterna_input := file.begins_with("S") and file.trim_suffix("z").length() == 41 \
-			and file.trim_suffix("z").substr(1).is_valid_hex_number(false)
-	if path.get_extension().to_lower() in ["osu", "osz", "osb", "mc", "mcz", "qua", "qp", "sm", "ssc", "bms", "bme", "bml", "osr", "mr", "qr", "ettr", "gz"] or etterna_input \
-			or _is_osu_library(path):
-		_enter_play(path)
-	else:
-		$Skins.import_skin(path)
+	$Drop.Inspect(paths)
 
-func _is_osu_library(path: String) -> bool:
-	var name := path.get_file().to_lower()
-	if name in ["osu!.exe", "osu!.db", "collection.db", "client.realm", "storage.ini"] or name.match("client_*.realm"):
-		return true
-	if not DirAccess.dir_exists_absolute(path) or FileAccess.file_exists(path.path_join("skin.ini")):
-		return false
-	if FileAccess.file_exists(path.path_join("osu!.db")) or FileAccess.file_exists(path.path_join("osu!.exe")) \
-			or FileAccess.file_exists(path.path_join("storage.ini")) or name == "songs":
-		return true
-	var folder := path.get_base_dir() if name == "files" else path
-	if FileAccess.file_exists(folder.path_join("client.realm")):
-		return true
-	if DirAccess.dir_exists_absolute(folder.path_join("files")):
-		for file in DirAccess.get_files_at(folder):
-			if file.to_lower().match("client_*.realm"):
-				return true
-	return false
+func _identified(files: Dictionary) -> void:
+	if not $Home.visible or not $Home.can_process() or $Output.visible or $Skins.visible:
+		return
+	if files.songs or files.replay:
+		_enter_play("", false, false, files)
+	elif files.skins:
+		$Skins.import_files(files.skins)
+	else:
+		$DropNotice.show()
+		$DropNotice/Timeout.start()
+
+func _play_skins(paths: PackedStringArray, page: Control) -> void:
+	move_child($Skins, -1)
+	$Skins.import_files(paths)
+	if $Skins.visible:
+		page.process_mode = Node.PROCESS_MODE_DISABLED
+		await $Skins.visibility_changed
+		page.process_mode = Node.PROCESS_MODE_INHERIT
 
 func _gain() -> float:
 	return 0.0 if volume_db <= -80 else db_to_linear(volume_db)
 
 func _leave_menu() -> bool:
+	$Drop.Cancel()
+	$DropNotice.hide()
 	$Home.process_mode = Node.PROCESS_MODE_DISABLED
 	$Watch.stop()
 	_queued_start = -1.0
@@ -169,18 +202,22 @@ func _editor(song: Dictionary) -> void:
 	)
 	editor.music(_originals.path_join(song.stream.resource_path.get_file()),song.title,song.bpm)
 
-func _enter_play(source := "", manage := false, online := false) -> void:
+func _enter_play(source := "", manage := false, online := false, files := {}) -> void:
 	if not await _leave_menu():
 		return
 	var page := preload("res://pages/play/play.tscn").instantiate()
+	page.visuals = _visuals
+	page.tuning = _tuning
 	add_child(page)
+	page.round_activity.connect($Pacing.round_activity)
 	_keep_in_safe_area(page)
 	page.closed.connect(_leave_play.bind(page))
+	page.skins_dropped.connect(_play_skins.bind(page))
 	page.bind_skins($Skins.library)
 	page.set_originals(_originals)
 	page.apply_menu_skin($Home.menu_skin)
 	$Skins.library.MenuLoaded.connect(page.apply_menu_skin)
-	page.open($Audio, _output, $Home.menu_preferences(), source)
+	page.open($Audio, _output, $Home.menu_preferences(), source, files)
 	if manage:
 		page.manage_library()
 	elif online:
@@ -272,15 +309,15 @@ func _process(_delta: float) -> void:
 	$Audio.SetGain(_gain())
 	playing = $Audio.Running()
 	_paused = $Audio.Paused()
-	if _background and playing:
-		stream_paused = true
-		return
 	var error: String = $Audio.ErrorMessage()
 	if error:
 		_candidate = {}
 		_open(error)
 	elif not _candidate.is_empty():
 		_save_output()
+	if _background and playing:
+		stream_paused = true
+		return
 	if _queued_start >= 0:
 		var seconds := _queued_start
 		_queued_start = -1.0
@@ -291,6 +328,8 @@ func _process(_delta: float) -> void:
 	state_changed.emit()
 
 func _watch() -> void:
+	if $Audio.Measuring:
+		return
 	if not $Audio.Running():
 		$Watch.stop()
 		playing = false

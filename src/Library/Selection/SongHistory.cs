@@ -16,6 +16,8 @@ public sealed record LocalScore(string Chart, int Score, double Accuracy, int Co
     public int Keys { get; init; }
     public int DurationMs { get; init; }
     public double Difficulty { get; init; }
+    // Pre-Rebirth rows were always scored with the original Neko estimate.
+    public StarAlgorithm StarSystem { get; init; } = StarAlgorithm.Neko;
     public string? Title { get; init; }
     public string? ReplayId { get; init; }
     [JsonIgnore]
@@ -29,9 +31,9 @@ public sealed record LocalScore(string Chart, int Score, double Accuracy, int Co
 // can be read by a concurrent search. Serialize disk writes away from the game thread.
 public sealed class SongHistory
 {
-    private sealed record Shelves(HashSet<string> Favourites, Dictionary<string, long> Recent);
     private readonly string shelfFile, scoreFile;
-    private Shelves shelves = new([], []);
+    private SongShelves shelves = new([], []);
+    internal SongShelves Shelves => shelves;
     private readonly Dictionary<string, List<LocalScore>> scores = [];
     private Task pending = Task.CompletedTask;
     private volatile string? error, scoreError;
@@ -50,11 +52,15 @@ public sealed class SongHistory
             Directory.CreateDirectory(directory);
             if (File.Exists(shelfFile))
             {
-                var saved = JsonSerializer.Deserialize<Shelves>(File.ReadAllText(shelfFile));
-                if (saved is { Favourites: not null, Recent: not null }) shelves = saved;
+                var saved = JsonSerializer.Deserialize<SongShelves>(File.ReadAllText(shelfFile));
+                if (saved is { Favourites: not null, Recent: not null })
+                    shelves = saved with { Osu = saved.Osu?.WithComparers(StringComparer.OrdinalIgnoreCase) ?? shelves.Osu };
             }
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException) { error = e.Message; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or ArgumentException)
+        {
+            error = e.Message;
+        }
         try
         {
             if (!File.Exists(scoreFile)) return;
@@ -76,18 +82,38 @@ public sealed class SongHistory
     public static string Identity(IndexedChart chart) =>
         $"{(chart.OsuMd5 ?? chart.Sha256 ?? throw new InvalidDataException("Missing chart digest")).ToUpperInvariant()}-{chart.Metadata.DifficultyIndex}";
 
-    public void Toggle(string key)
+    // Restoration needs one lookup per snapshot. Parse once instead of constructing
+    // and uppercasing an identity string for every difficulty along the way.
+    internal static int Find(IndexedChart[] charts, string? identity, CancellationToken token)
     {
-        var favourites = new HashSet<string>(shelves.Favourites);
-        if (!favourites.Add(key)) favourites.Remove(key);
-        Save(shelves with { Favourites = favourites });
+        int dash = identity?.LastIndexOf('-') ?? -1;
+        if (dash <= 0 || !int.TryParse(identity.AsSpan(dash + 1), out int difficulty)) return -1;
+        var digest = identity.AsSpan(0, dash);
+        for (int i = 0; i < charts.Length; i++)
+        {
+            if ((i & 255) == 0) token.ThrowIfCancellationRequested();
+            var chart = charts[i];
+            if (chart.Metadata.DifficultyIndex == difficulty &&
+                digest.Equals(chart.OsuMd5 ?? chart.Sha256, StringComparison.OrdinalIgnoreCase)) return i;
+        }
+        return -1;
     }
 
-    public void Played(string key)
+    public void Toggle(string key) => Save(shelves.Toggle(key));
+    public void Played(string key) => Save(shelves.Played(key));
+    public bool Liked(SongIndex index, int groupId) => shelves.Favourites.Contains(shelves.Key(index, groupId));
+
+    public bool Toggle(SongIndex index, int groupId)
     {
-        var recent = new Dictionary<string, long>(shelves.Recent) { [key] = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() };
-        if (recent.Count > 500) recent.Remove(recent.MinBy(pair => pair.Value).Key);
-        Save(shelves with { Recent = recent });
+        var key = shelves.Key(index, groupId);
+        Save(shelves.Toggle(key).Link(index, groupId, key));
+        return shelves.Favourites.Contains(key);
+    }
+
+    public void Played(SongIndex index, int groupId)
+    {
+        var key = shelves.Key(index, groupId);
+        Save(shelves.Played(key).Link(index, groupId, key));
     }
 
     public IReadOnlyList<LocalScore> For(string chart) =>
@@ -123,7 +149,7 @@ public sealed class SongHistory
         rows.Add(score);
     }
 
-    private void Save(Shelves snapshot)
+    private void Save(SongShelves snapshot)
     {
         shelves = snapshot;
         Write(() =>

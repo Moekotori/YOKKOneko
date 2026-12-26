@@ -3,7 +3,8 @@ param(
     [ValidateSet("Windows", "Android")][string]$Platform = "Windows",
     [switch]$Release,
     [switch]$WasapiOnly,
-    [string]$Engine = $env:GODOT4
+    [string]$Engine = $env:GODOT4,
+    [string]$OutputDirectory
 )
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
@@ -15,6 +16,7 @@ if (!$Engine) {
 if (!$Engine) { throw "Set GODOT4 to Godot 4.6.3 .NET." }
 $Engine = (Resolve-Path -LiteralPath $Engine).Path
 $destination = Join-Path $root ("build/" + $Platform.ToLowerInvariant())
+if ($OutputDirectory) { $destination = [IO.Path]::GetFullPath($OutputDirectory) }
 $null = New-Item -ItemType Directory -Path $destination -Force
 $log = Join-Path $destination "export.log"
 $arguments = @("--headless", "--audio-driver", "Dummy", "--log-file", ('"' + $log + '"'))
@@ -27,6 +29,7 @@ if ($Platform -eq "Android") {
     $file = Join-Path $destination "YOKKO-Neko.apk"
     $mode = if ($Release) { "--export-release" } else { "--export-debug" }
 } else {
+    & (Join-Path $PSScriptRoot "build-minacalc.ps1")
     & (Join-Path $PSScriptRoot "build-audio.ps1") -WasapiOnly:$WasapiOnly
     if ($LASTEXITCODE) { throw "Windows audio build failed." }
     $file = Join-Path $destination "YOKKO Neko.exe"
@@ -55,7 +58,8 @@ if ($errorsFound) { throw "Godot reported export errors. Check $log." }
 if ($Platform -eq "Windows") {
     $data = Join-Path $destination "data_YokkoNeko_windows_x86_64"
     $pck = [System.IO.Path]::ChangeExtension($file, ".pck")
-    foreach ($item in @($pck, (Join-Path $data "YokkoNeko.dll"), (Join-Path $data "yokko_audio_native.dll"))) {
+    foreach ($item in @($pck, (Join-Path $data "YokkoNeko.dll"), (Join-Path $data "yokko_audio_native.dll"),
+            (Join-Path $data "neko_minacalc.dll"), (Join-Path $data "Etterna-LICENSE.txt"))) {
         if (!(Test-Path -LiteralPath $item) -or (Get-Item -LiteralPath $item).Length -eq 0) {
             throw "Incomplete export, missing $item"
         }

@@ -13,7 +13,8 @@ public static class ChartReader
     public static bool IsBms(ReadOnlySpan<char> extension) =>
         extension.Equals(".bms", StringComparison.OrdinalIgnoreCase) ||
         extension.Equals(".bme", StringComparison.OrdinalIgnoreCase) ||
-        extension.Equals(".bml", StringComparison.OrdinalIgnoreCase);
+        extension.Equals(".bml", StringComparison.OrdinalIgnoreCase) ||
+        extension.Equals(".bmson", StringComparison.OrdinalIgnoreCase);
 
     public static bool IsSimfile(ReadOnlySpan<char> extension) =>
         extension.Equals(".sm", StringComparison.OrdinalIgnoreCase) ||
@@ -33,18 +34,24 @@ public static class ChartReader
 
     public static PlayChart ReadPlayable(ReadOnlySpan<byte> bytes, string extension,
         int difficultyIndex, CancellationToken token = default, ReadOnlyMemory<byte> sharedStoryboard = default,
-        bool readStoryboard = true)
+        bool readStoryboard = true, bool autoScratch = false)
     {
         if (!IsPlayableFormat(extension)) throw new InvalidDataException("不支持此谱面格式");
         var body = new ChartBody { ReadStoryboard = readStoryboard, SharedStoryboard = sharedStoryboard,
-            SampleLimit = IsBms(extension) ? 4096 : 512 };
+            SampleLimit = IsBms(extension) ? 4096 : 512, AutoScratch = autoScratch };
         var data = Parse(bytes, extension, token, body, difficultyIndex, null).FirstOrDefault();
-        if (data?.PlayKeys is not (4 or 7) || data.HasScratch && data.Format != ChartFormat.Bms)
+        if (data == null || data.Format != ChartFormat.Bms && (data.PlayKeys is not (4 or 7) || data.HasScratch))
             throw new InvalidDataException("请选择 4K 或 7K 键盘谱面");
-        return new PlayChart(data.PlayKeys, body.Notes, body.Timing,
-            data.Osu?.DrainRate ?? 5, data.Osu?.OverallDifficulty ?? 5, body.Samples(),
-            allowStacks: data.Format is ChartFormat.OsuMania or ChartFormat.Bms)
-            { Storyboard = body.Storyboard, AudioLeadInMs = body.AudioLeadInMs, ReplayOffsetMs = body.ReplayOffsetMs };
+        var bms = data.Bms(autoScratch);
+        var samples = body.Samples();
+        if (data.Format == ChartFormat.OsuMania && samples.Cues.Length != 0)
+            samples = samples with { HasStoryboardCues = true };
+        return new PlayChart(bms == default ? data.PlayKeys : bms.Lanes, body.Notes, body.Timing,
+            data.Osu?.DrainRate ?? 5, data.Osu?.OverallDifficulty ?? 5, samples,
+            allowStacks: data.Format is ChartFormat.OsuMania or ChartFormat.Bms, bms: bms,
+            minimumEndMs: bms.Automatic ? (int)data.EndTimeMs!.Value : 0)
+            { Storyboard = body.Storyboard, AudioLeadInMs = body.AudioLeadInMs, ReplayOffsetMs = body.ReplayOffsetMs,
+                HoldMode = body.HoldMode };
     }
 
     public static ChartMetadata? Read(ReadOnlySpan<byte> bytes, string extension, CancellationToken token = default)
@@ -83,6 +90,8 @@ public static class ChartReader
             metadata = MalodyReader.Read(bytes, body, token);
         else if (extension.Equals(".qua", StringComparison.OrdinalIgnoreCase))
             metadata = QuaverReader.Read(Utf8.GetString(bytes).TrimStart('\uFEFF'), body, token);
+        else if (extension.Equals(".bmson", StringComparison.OrdinalIgnoreCase))
+            metadata = BmsonReader.Read(bytes, body, token);
         else if (IsBms(extension))
             metadata = BmsReader.Read(LegacyText(bytes), extension.Equals(".bme", StringComparison.OrdinalIgnoreCase), body, token);
         else throw new InvalidDataException("Unsupported chart extension.");

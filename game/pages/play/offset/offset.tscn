@@ -1,0 +1,334 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/play/offset/offset.gd" id="panel"]
+[ext_resource type="PackedScene" path="res://pages/play/offset/editor.tscn" id="editor"]
+[ext_resource type="PackedScene" path="res://pages/play/offset/measurement.tscn" id="meter"]
+[ext_resource type="Theme" path="res://pages/play/offset/ice.tres" id="theme"]
+[ext_resource type="Texture2D" path="res://pages/play/offset/beat-cat.svg" id="cat"]
+[ext_resource type="Texture2D" path="res://pages/play/offset/stage.svg" id="stage"]
+[ext_resource type="Shader" path="res://pages/play/offset/shade.gdshader" id="shade"]
+[ext_resource type="Texture2D" path="res://pages/play/offset/icons.svg" id="icons"]
+[ext_resource type="Script" path="res://pages/play/offset/face.gd" id="layout"]
+[ext_resource type="FontVariation" path="res://themes/fonts/display.tres" id="strong"]
+
+[sub_resource type="ShaderMaterial" id="blur"]
+shader = ExtResource("shade")
+
+[sub_resource type="AtlasTexture" id="x"]
+atlas = ExtResource("icons")
+region = Rect2(0, 0, 48, 48)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="save"]
+atlas = ExtResource("icons")
+region = Rect2(48, 0, 48, 48)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="measure"]
+atlas = ExtResource("icons")
+region = Rect2(96, 0, 48, 48)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="reset"]
+atlas = ExtResource("icons")
+region = Rect2(144, 0, 48, 48)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="undo"]
+atlas = ExtResource("icons")
+region = Rect2(192, 0, 48, 48)
+filter_clip = true
+
+[node name="OffsetPanel" type="Control"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+z_index = 7
+theme = ExtResource("theme")
+script = ExtResource("panel")
+
+[node name="Shade" type="ColorRect" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+material = SubResource("blur")
+
+[node name="Body" type="Panel" parent="."]
+offset_left = -680
+offset_top = -392
+offset_right = 680
+offset_bottom = 392
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+pivot_offset = Vector2(680,392)
+mouse_filter = 0
+script = ExtResource("layout")
+
+[node name="Stage" type="TextureRect" parent="Body"]
+offset_left = 0
+offset_top = 0
+offset_right = 480
+offset_bottom = 784
+mouse_filter = 2
+texture = ExtResource("stage")
+expand_mode = 1
+
+[node name="Cat" type="TextureRect" parent="Body"]
+unique_name_in_owner = true
+offset_left = 29
+offset_top = 62
+offset_right = 424
+offset_bottom = 410
+mouse_filter = 2
+texture = ExtResource("cat")
+expand_mode = 1
+pivot_offset = Vector2(197.5,310)
+
+[node name="Manual" type="Control" parent="Body"]
+unique_name_in_owner = true
+offset_left = 0
+offset_top = 0
+offset_right = 1360
+offset_bottom = 784
+mouse_filter = 2
+
+[node name="Listen" type="Label" parent="Body/Manual"]
+unique_name_in_owner = true
+offset_left = 26
+offset_top = 438
+offset_right = 400
+offset_bottom = 499
+vertical_alignment = 1
+horizontal_alignment = 1
+theme_type_variation = &"Heading"
+text = "offset.measure"
+theme_override_font_sizes/font_size = 34
+
+[node name="How" type="Label" parent="Body/Manual"]
+unique_name_in_owner = true
+offset_left = 22
+offset_top = 510
+offset_right = 401
+offset_bottom = 586
+vertical_alignment = 1
+horizontal_alignment = 1
+theme_type_variation = &"Caption"
+text = "offset.intro"
+autowrap_mode = 3
+theme_override_constants/line_spacing = 6
+
+[node name="Measure" type="Button" parent="Body/Manual"]
+unique_name_in_owner = true
+offset_left = 72
+offset_top = 613
+offset_right = 348
+offset_bottom = 689
+mouse_default_cursor_shape = 2
+theme_type_variation = &"Action"
+text = "offset.start"
+icon = SubResource("measure")
+theme_override_constants/icon_max_width = 31
+
+[node name="Title" type="Label" parent="Body/Manual"]
+unique_name_in_owner = true
+offset_left = 552
+offset_top = 43
+offset_right = 1198
+offset_bottom = 107
+vertical_alignment = 1
+horizontal_alignment = 0
+theme_type_variation = &"Heading"
+text = "offset.title"
+
+[node name="Chart" type="Label" parent="Body/Manual"]
+unique_name_in_owner = true
+offset_left = 505
+offset_top = 108
+offset_right = 1213
+offset_bottom = 149
+vertical_alignment = 1
+horizontal_alignment = 0
+theme_type_variation = &"Caption"
+mouse_filter = 1
+auto_translate_mode = 2
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="Tabs" type="HBoxContainer" parent="Body/Manual"]
+offset_left = 491
+offset_top = 168
+offset_right = 1301
+offset_bottom = 242
+theme_override_constants/separation = 0
+
+[node name="Song" type="Button" parent="Body/Manual/Tabs"]
+unique_name_in_owner = true
+mouse_default_cursor_shape = 2
+theme_type_variation = &"ScopeTab"
+text = "offset.song"
+size_flags_horizontal = 3
+toggle_mode = true
+
+[node name="Global" type="Button" parent="Body/Manual/Tabs"]
+unique_name_in_owner = true
+mouse_default_cursor_shape = 2
+theme_type_variation = &"ScopeTab"
+text = "offset.global"
+size_flags_horizontal = 3
+toggle_mode = true
+
+[node name="Visual" type="Button" parent="Body/Manual/Tabs"]
+unique_name_in_owner = true
+mouse_default_cursor_shape = 2
+theme_type_variation = &"ScopeTab"
+text = "offset.visual"
+size_flags_horizontal = 3
+toggle_mode = true
+
+[node name="Editor" parent="Body/Manual" instance=ExtResource("editor")]
+unique_name_in_owner = true
+offset_left = 491
+offset_top = 253
+offset_right = 1301
+offset_bottom = 555
+
+[node name="Options" type="HBoxContainer" parent="Body/Manual"]
+offset_left = 491
+offset_top = 573
+offset_right = 1306
+offset_bottom = 628
+theme_override_constants/separation = 9
+
+[node name="Reset" type="Button" parent="Body/Manual/Options"]
+unique_name_in_owner = true
+mouse_default_cursor_shape = 2
+theme_type_variation = &"Quiet"
+text = "offset.zero"
+custom_minimum_size = Vector2(98, 50)
+icon = SubResource("reset")
+theme_override_constants/icon_max_width = 22
+
+[node name="Undo" type="Button" parent="Body/Manual/Options"]
+unique_name_in_owner = true
+mouse_default_cursor_shape = 2
+theme_type_variation = &"Quiet"
+text = "offset.undo"
+custom_minimum_size = Vector2(101, 50)
+icon = SubResource("undo")
+theme_override_constants/icon_max_width = 22
+
+[node name="Spacer" type="Control" parent="Body/Manual/Options"]
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="Stable" type="CheckButton" parent="Body/Manual/Options"]
+unique_name_in_owner = true
+visible = false
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 17
+theme_override_colors/font_color = Color(0.15,0.25,0.45,1)
+theme_override_colors/font_hover_color = Color(0.1,0.3,0.88,1)
+theme_override_colors/font_pressed_color = Color(0.1,0.3,0.88,1)
+theme_override_colors/font_hover_pressed_color = Color(0.1,0.3,0.88,1)
+
+[node name="Suggest" type="Button" parent="Body/Manual/Options"]
+unique_name_in_owner = true
+mouse_default_cursor_shape = 2
+theme_type_variation = &"Subtle"
+visible = false
+custom_minimum_size = Vector2(206, 48)
+theme_override_font_sizes/font_size = 17
+theme_override_colors/font_color = Color(0.09,0.35,0.84,1)
+tooltip_text = "offset.suggest_hint"
+
+[node name="Effective" type="Label" parent="Body/Manual"]
+unique_name_in_owner = true
+offset_left = 497
+offset_top = 667
+offset_right = 687
+offset_bottom = 709
+vertical_alignment = 1
+horizontal_alignment = 0
+theme_type_variation = &"Caption"
+text = "offset.total"
+theme_override_fonts/font = ExtResource("strong")
+
+[node name="Total" type="Label" parent="Body/Manual"]
+unique_name_in_owner = true
+offset_left = 682
+offset_top = 660
+offset_right = 906
+offset_bottom = 714
+vertical_alignment = 1
+horizontal_alignment = 0
+theme_type_variation = &"Metric"
+
+[node name="Keys" type="Label" parent="Body/Manual"]
+unique_name_in_owner = true
+offset_left = 497
+offset_top = 712
+offset_right = 960
+offset_bottom = 746
+vertical_alignment = 1
+horizontal_alignment = 0
+theme_type_variation = &"Fine"
+text = "offset.keys"
+theme_override_font_sizes/font_size = 17
+
+[node name="Status" type="Label" parent="Body/Manual"]
+unique_name_in_owner = true
+offset_left = 497
+offset_top = 709
+offset_right = 973
+offset_bottom = 749
+vertical_alignment = 1
+horizontal_alignment = 0
+theme_type_variation = &"Caption"
+visible = false
+theme_override_colors/font_color = Color(0.8,0.16,0.25,1)
+theme_override_font_sizes/font_size = 18
+
+[node name="Cancel" type="Button" parent="Body/Manual"]
+unique_name_in_owner = true
+offset_left = 986
+offset_top = 671
+offset_right = 1115
+offset_bottom = 739
+mouse_default_cursor_shape = 2
+theme_type_variation = &"Subtle"
+text = "judge.cancel"
+
+[node name="Apply" type="Button" parent="Body/Manual"]
+unique_name_in_owner = true
+offset_left = 1133
+offset_top = 671
+offset_right = 1301
+offset_bottom = 739
+mouse_default_cursor_shape = 2
+theme_type_variation = &"Save"
+text = "judge.apply"
+icon = SubResource("save")
+theme_override_constants/icon_max_width = 24
+
+[node name="Measurement" parent="Body" instance=ExtResource("meter")]
+unique_name_in_owner = true
+offset_left = 0
+offset_top = 0
+offset_right = 1360
+offset_bottom = 784
+visible = false
+
+[node name="Close" type="Button" parent="Body"]
+unique_name_in_owner = true
+offset_left = 1253
+offset_top = 39
+offset_right = 1316
+offset_bottom = 102
+mouse_default_cursor_shape = 2
+focus_mode = 0
+icon_alignment = 1
+accessibility_name = "judge.cancel"
+icon = SubResource("x")
+theme_override_constants/icon_max_width = 24

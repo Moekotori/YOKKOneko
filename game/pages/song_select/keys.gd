@@ -6,6 +6,7 @@ const WINDOW_MS := 1450.0
 const LANE_HEIGHT := 145.0
 var _lanes: Array = []
 var _keys := 4
+var _scratch := false
 var _now := 0
 var _enabled := true
 var has_audio := false
@@ -28,12 +29,13 @@ func _ready() -> void:
 	_sweep.fill_to = Vector2.DOWN
 
 func bind_keys(profile: RefCounted) -> void:
-	for count in [4, 7]:
+	for count in profile.WIDTHS:
 		_names[count] = Array(profile.lanes(count)).map(profile.caption)
 	queue_redraw()
 
-func reset(keys: int) -> void:
+func reset(keys: int, scratch := false) -> void:
 	_keys = keys
+	_scratch = scratch
 	_lanes = []
 	_now = 0
 	_static = true
@@ -71,9 +73,13 @@ func _draw() -> void:
 	var x := 0.0
 	var live := _enabled and has_audio
 	var y := LANE_HEIGHT + 6.0 if live else 0.0
+	var gap := 4.0 if _keys >= 9 else 8.0
 	for i in _keys:
 		var lane_w := 84.0 if names[i] == "SPACE" else (69.0 if _keys == 4 else 51.0)
 		var tone := 2 if names[i] == "SPACE" else (0 if i == 0 or i == _keys - 1 else 1)
+		if _scratch or _keys >= 9:
+			lane_w = (450.0 + gap) / _keys - gap
+			tone = 1 if _scratch and (i == 0 or _keys >= 10 and i == _keys - 1) else (2 if names[i] == "SPACE" else 0)
 		var box := Rect2(x, y, lane_w, 40)
 		var lit := false
 		if live:
@@ -82,8 +88,11 @@ func _draw() -> void:
 			if not _lanes.is_empty():
 				lit = _notes(_lanes[i], x, lane_w, tone)
 		draw_style_box(_caps[tone] if lit else _key, box)
-		draw_string(font, Vector2(x, y + 26), names[i], HORIZONTAL_ALIGNMENT_CENTER, lane_w, 17 if names[i].length() <= 5 else 11, UI.INK if lit else UI.LIGHT)
-		x += lane_w + 8
+		var label: String = "SPC" if names[i] == "SPACE" and lane_w < 56 else names[i]
+		if _scratch and tone == 1:
+			draw_rect(Rect2(x + 5, y + 35, lane_w - 10, 2), UI.PINK)
+		draw_string(font, Vector2(x, y + 26), label, HORIZONTAL_ALIGNMENT_CENTER, lane_w, 17 if label.length() <= 4 else 11, UI.INK if lit else UI.LIGHT)
+		x += lane_w + gap
 
 func _notes(times: PackedInt32Array, x: float, width: float, tone: int) -> bool:
 	var color: Color = _lights[tone]

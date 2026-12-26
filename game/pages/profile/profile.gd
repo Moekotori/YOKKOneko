@@ -8,10 +8,10 @@ func _ready() -> void:
 	$View.dismissed.connect(closed.emit)
 	$Model.Loaded.connect(_show)
 
-func open(motion := true) -> void:
+func open(motion := true, algorithm := 0) -> void:
 	$View.present("stats.title", "stats.note", Vector2(1150, 864), motion)
 	$View.status("select.loading")
-	$Model.ReadProfile()
+	$Model.ReadProfile(algorithm)
 
 func _show(data: Dictionary, warning: String) -> void:
 	if not $View.visible:
@@ -43,4 +43,4 @@ func _show(data: Dictionary, warning: String) -> void:
 		graph.accent = Plot.MINT if mode == "four" else UI.PINK
 		graph.percentage = false
 		lines.add_child(graph)
-	$View.label($View.row(), "stats.explain", UI.MUTED, 18).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	$View.label($View.row(), tr("stats.explain") % data.star_system, UI.MUTED, 18).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

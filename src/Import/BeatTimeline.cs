@@ -103,7 +103,8 @@ internal sealed class BeatTimeline(BeatTimeline.Part[] parts, double origin)
         return beat >= p.FakeEnd && (!p.Warped || beat == p.Beat && p.Before < p.After);
     }
 
-    public ChartTiming Timing(double offset, double lastBeat, IEnumerable<ScrollFactor>? factors = null)
+    public ChartTiming Timing(double offset, double lastBeat, IEnumerable<ScrollFactor>? factors = null,
+        double[]? explicitBars = null)
     {
         var points = new List<TimingChange>();
         var changes = new List<ScrollChange>();
@@ -114,7 +115,7 @@ internal sealed class BeatTimeline(BeatTimeline.Part[] parts, double origin)
         double initial = parts[0].Period;
         foreach (var p in parts)
         {
-            while (bar < p.Beat - .000001 && bar <= lastBeat)
+            while (explicitBars == null && bar < p.Beat - .000001 && bar <= lastBeat)
             {
                 AddBar(bar);
                 bar += barBeats;
@@ -124,18 +125,18 @@ internal sealed class BeatTimeline(BeatTimeline.Part[] parts, double origin)
             if (p.Before < p.After)
             {
                 points.Add(new(p.Before + adjustment, p.Period)
-                    { BeatOrigin = p.Before + adjustment - phase, Paused = true });
+                    { BeatOrigin = p.Before + adjustment - phase, BeatAtChange = p.Beat, Paused = true });
                 changes.Add(new(p.Before + adjustment, 0));
             }
-            points.Add(new(p.After + adjustment, p.Period) { BeatOrigin = p.After + adjustment - phase });
+            points.Add(new(p.After + adjustment, p.Period) { BeatOrigin = p.After + adjustment - phase, BeatAtChange = p.Beat });
             changes.Add(new(p.After + adjustment, p.Scroll * initial / p.Period));
         }
-        while (bar <= lastBeat)
+        while (explicitBars == null && bar <= lastBeat)
         {
             AddBar(bar);
             bar += barBeats;
         }
-        return new(points, [new ScrollTrack(changes[0].Velocity, changes, factors)], bars.ToArray());
+        return new(points, [new ScrollTrack(changes[0].Velocity, changes, factors)], explicitBars ?? bars.ToArray());
 
         void AddBar(double beat)
         {

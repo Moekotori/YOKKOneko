@@ -66,8 +66,8 @@ func _run() -> void:
 		_press(KEY_DOWN)
 	_check(cards.get_child_count() == 7, "recycled card count")
 	page.get_node("Surface/Bars/Footer/Speed").pressed.emit()
-	page.get_node("Popovers/Scroll/Rates/Rate2").pressed.emit()
-	_check(is_equal_approx(page._rate, 1.25) and not page.carousel.is_processing_input(), "rate and overlay")
+	page.get_node("Popovers/Scroll/Playback/Slider").value = 1.3
+	_check(is_equal_approx(page._rate, 1.3) and not page.carousel.is_processing_input(), "rate and overlay")
 	_press(KEY_ESCAPE)
 	_check(not page.popups.visible and page.carousel.is_processing_input(), "dismiss overlay")
 	page.popups.toggle("Display")
@@ -144,8 +144,15 @@ func _run() -> void:
 	var rate := mods.get_node("Body/Rate")
 	rate.slider.value = 1.0
 	_check(rate.visible and mods.summary().keys == ["difficulty-adjust"], "drag across neutral speed")
-	rate.slider.value = 0.75
-	_check(mods._buttons["half-time"].button_pressed, "drag to Half Time")
+	rate.slider.value = 0.8
+	_check(mods._buttons["half-time"].button_pressed and is_equal_approx(mods.summary().rate, 0.8),
+		"drag to Half Time")
+	rate.slider.value = 0.1
+	_check(rate.get_node("Minus").disabled and mods.summary().rate == 0.1, "Mod editor lower bound")
+	rate.slider.value = 3.0
+	_check(rate.get_node("Plus").disabled and mods.summary().rate == 3.0, "Mod editor upper bound")
+	rate.get_node("Minus").pressed.emit()
+	_check(is_equal_approx(mods.summary().rate, 2.9), "Mod editor steps by one tenth")
 	mods._buttons["wind-up"].pressed.emit()
 	mods.get_node("Body/Tabs").get_child(2).pressed.emit()
 	mods._buttons["mirror"].pressed.emit()

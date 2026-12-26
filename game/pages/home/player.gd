@@ -1,7 +1,6 @@
 extends Control
 ## A menu-only preview player. Gameplay timing never reads this node.
 signal playback_changed(active: bool)
-signal progress_changed(fraction: float)
 const DEFAULT_GAIN := 0.55
 const TRACKS := [
 	{"title": "Blue Signal", "bpm": 128, "stream": preload("res://assets/audio/blue_signal.ogg"),
@@ -18,6 +17,25 @@ var index := 0
 var muted := false
 var gain := DEFAULT_GAIN
 @onready var audio: Node = $Audio
+@onready var _previous: Texture2D = $Previous/Icon.texture
+@onready var _next: Texture2D = $Next/Icon.texture
+@onready var _ink: Color = $Previous/Icon.modulate
+@onready var _title_ink: Color = $Pick/Title.get_theme_color("font_color")
+@onready var _tempo_ink: Color = $Pick/Tempo.get_theme_color("font_color")
+var _play_icon: Texture2D = PLAY
+var _pause_icon: Texture2D = PAUSE
+
+func apply_skin(art: Dictionary) -> void:
+	_play_icon = art.get("player_play", PLAY)
+	_pause_icon = art.get("player_pause", PAUSE)
+	$Previous/Icon.texture = art.get("player_previous", _previous)
+	$Next/Icon.texture = art.get("player_next", _next)
+	$Previous/Icon.modulate = art.get("player_ink", Color.WHITE if art.has("player_previous") else _ink)
+	$Next/Icon.modulate = art.get("player_ink", Color.WHITE if art.has("player_next") else _ink)
+	$Toggle/Icon.texture = _pause_icon if audio.playing and not audio.stream_paused else _play_icon
+	$Toggle/Icon.self_modulate = art.get("player_ink", Color.WHITE)
+	$Pick/Title.add_theme_color_override("font_color", art.get("player_title", _title_ink))
+	$Pick/Tempo.add_theme_color_override("font_color", art.get("player_artist", _tempo_ink))
 
 func stop_preview() -> void:
 	$Timer.stop()
@@ -72,7 +90,7 @@ func toggle() -> void:
 func _sync() -> void:
 	var active: bool = audio.playing and not audio.stream_paused
 	playback_changed.emit(active)
-	$Toggle/Icon.texture = PAUSE if active else PLAY
+	$Toggle/Icon.texture = _pause_icon if active else _play_icon
 	if active:
 		$Timer.start()
 	else:
@@ -89,10 +107,6 @@ func _progress() -> void:
 	if int(seconds) != int($Seek.progress * length):
 		$Seek.tooltip_text = $Seek.time_text(seconds, length)
 	$Seek.progress = seconds / length
-	progress_changed.emit($Seek.progress)
-
-func preview_progress() -> float:
-	return $Seek.progress
 
 func visual_beat() -> float:
 	return visual_seconds() * TRACKS[index].bpm / 60.0

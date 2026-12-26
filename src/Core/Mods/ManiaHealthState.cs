@@ -21,12 +21,12 @@ public sealed class ManiaHealthState(PlayChart chart, ManiaModSet mods, int extr
         mods.Contains(ManiaModId.Easy) || mods.Contains(ManiaModId.HardRock) ||
         mods.Contains(ManiaModId.DifficultyAdjust) || mods.Contains(ManiaModId.NoFail);
 
-    public void Apply(Grade grade, Result result, bool hitMine = false)
+    public void Apply(Grade grade, Result result, bool hitMine = false, byte mineDamage = 0)
     {
         if (hitMine && result.Style != JudgeStyle.Etterna) scorable++;
         var gaugeGrade = grade is Grade.Ok or Grade.Meh ?
             (result.Style is JudgeStyle.OsuStable or JudgeStyle.OsuLazer ? Grade.Good : Grade.Miss) : grade;
-        Value = Math.Clamp(Value + Delta(gaugeGrade), 0, 1);
+        Value = Math.Clamp(Value + (hitMine && mineDamage != 0 ? -mineDamage / 200d : Delta(gaugeGrade)), 0, 1);
         if (mods.Contains(ManiaModId.Perfect) && grade > (mods.PerfectRequirePerfectHits ? Grade.Perfect : Grade.Great))
             Failed = Failure.Perfect;
         else if (grade == Grade.Miss && mods.Contains(ManiaModId.SuddenDeath))
@@ -35,7 +35,19 @@ public sealed class ManiaHealthState(PlayChart chart, ManiaModSet mods, int extr
             (mods.AccuracyChallengeMode == ManiaAccuracyMode.Standard ? result.Accuracy :
                 result.MaximumAccuracy(scorable)) < mods.AccuracyChallengeMinimum)
             Failed = Failure.Accuracy;
-        else if (Enabled && Value <= 0 && !mods.Contains(ManiaModId.NoFail) && !mods.IsCinema)
+        CheckFailure();
+    }
+
+    // A hell charge changes only the gauge, never the combo, EX or accuracy.
+    internal void ChargeTick(bool held)
+    {
+        Value = Math.Clamp(Value + Delta(held ? Grade.Great : Grade.Miss) * .5, 0, 1);
+        CheckFailure();
+    }
+
+    private void CheckFailure()
+    {
+        if (Failed == Failure.None && Enabled && Value <= 0 && !mods.Contains(ManiaModId.NoFail) && !mods.IsCinema)
             Failed = Failure.Health;
         if (Failed != Failure.None && Lives > 0)
         {

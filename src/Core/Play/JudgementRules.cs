@@ -12,6 +12,9 @@ public sealed class JudgementRules
     public HitWindows BaseWindows { get; }
     public HitWindows Windows { get; }
     public HitWindows Release { get; }
+    public HitWindows ScratchWindows { get; }
+    public HitWindows ScratchRelease { get; }
+    public double ScratchTimeout { get; }
     public double EarlyMiss { get; }
     public double LateTimeout { get; }
     public HitWindow Mine { get; }
@@ -19,8 +22,9 @@ public sealed class JudgementRules
     public double RollMs { get; }
     public double OverallDifficulty { get; }
     public bool NoRelease { get; }
-    public bool TimedRelease => Family is JudgeFamily.Osu or JudgeFamily.Quaver && !NoRelease;
-    public bool SplitHold => Style is JudgeStyle.OsuLazer or JudgeStyle.Quaver;
+    public bool ChargeNotes { get; }
+    public bool TimedRelease => (ChargeNotes || Family is JudgeFamily.Osu or JudgeFamily.Quaver) && !NoRelease;
+    public bool SplitHold => ChargeNotes || Style is JudgeStyle.OsuLazer or JudgeStyle.Quaver;
     public string Label => Profile.Label(OverallDifficulty);
     public string GradeName(Grade grade) => names[(int)grade];
     private readonly string[] names;
@@ -33,10 +37,11 @@ public sealed class JudgementRules
     private static readonly string[] etterna = ["MARVELOUS", "PERFECT", "GREAT", "GOOD", "BAD", "MISS"];
     private static readonly string[] quaver = ["MARVELOUS", "PERFECT", "GREAT", "GOOD", "OKAY", "MISS"];
 
-    public JudgementRules(JudgementProfile profile, double chartOd = 5, ManiaModSet? mods = null)
+    public JudgementRules(JudgementProfile profile, double chartOd = 5, ManiaModSet? mods = null, bool chargeNotes = false)
     {
         if (!profile.IsValid()) throw new ArgumentException("Invalid judgement profile", nameof(profile));
         Profile = profile;
+        ChargeNotes = Family == JudgeFamily.Bms && chargeNotes;
         mods ??= ManiaModSet.Empty;
         names = Family switch
         {
@@ -70,6 +75,10 @@ public sealed class JudgementRules
         releaseScale = profile.ReleasePercent / 100d;
         Release = Family == JudgeFamily.Bms ? BmsWindows(true, scale * releaseScale) :
             Windows.Scale((SplitHold ? 1.5 : 1) * releaseScale);
+        bool isBms = Family == JudgeFamily.Bms;
+        ScratchWindows = isBms && profile.Custom == null ? BmsWindows(false, scale, true) : Windows;
+        ScratchRelease = isBms ? BmsWindows(true, scale * releaseScale, true) : Release;
+        ScratchTimeout = isBms ? ScratchWindows.Late : LateTimeout;
         HoldGraceMs = Family == JudgeFamily.Etterna ? 250 * speed * releaseScale : 0;
         Mine = Family == JudgeFamily.Etterna ? new(75 * speed, 0) : Windows.Perfect;
         RollMs = Judgement.RollIntervalMs * (Family == JudgeFamily.Etterna ? speed : 1);
@@ -116,24 +125,26 @@ public sealed class JudgementRules
         return Math.Floor(ms * factor) + .5;
     }
 
-    private HitWindows BmsWindows(bool tail, double factor)
+    private HitWindows BmsWindows(bool tail, double factor, bool scratch = false)
     {
         bool five = Style == JudgeStyle.Bms5;
-        var bad = five ? new HitWindow(tail ? 250 : 150) : new HitWindow(220, 280);
-        return new HitWindows(new(tail ? 120 : 20), new((five ? 50 : 60) + (tail ? 100 : 0)),
-            new(tail ? 200 : five ? 100 : 150), bad).Scale((Profile.Level + 1) * .25 * factor);
+        // Scratch presets have 10 more milliseconds on either side before rank scaling.
+        int extra = scratch ? 10 : 0;
+        var bad = five ? new HitWindow((tail ? 250 : 150) + extra) : new HitWindow(220 + extra, 280 + extra);
+        return new HitWindows(new((tail ? 120 : 20) + extra), new((five ? 50 : 60) + (tail ? 100 : 0) + extra),
+            new((tail ? 200 : five ? 100 : 150) + extra), bad).Scale((Profile.Level + 1) * .25 * factor);
     }
 
-    public bool EmptyPress(double error) => Family == JudgeFamily.Bms &&
-        error >= -500 * speed && error <= 150 * speed;
+    public bool EmptyPress(double error, bool scratch = false) => Family == JudgeFamily.Bms &&
+        error >= -500 * speed && error <= (scratch ? 160 : 150) * speed;
 
     public bool BreaksCombo(Grade grade) => grade == Grade.Miss ||
         (Family is JudgeFamily.Etterna or JudgeFamily.Bms && grade >= Grade.Ok);
 
-    public Grade ReleaseGrade(Grade head, double pressError, double time, int target = 0)
+    public Grade ReleaseGrade(Grade head, double pressError, double time, int target = 0, bool scratch = false)
     {
         double error = time - target;
-        var tail = Release.RateAt(time, target);
+        var tail = (scratch ? ScratchRelease : Release).RateAt(time, target);
         if (tail == Grade.Miss) return Grade.Miss;
         if (NoRelease || Family == JudgeFamily.Malody) return SplitHold ? Grade.Perfect : head;
         if (SplitHold) return tail;
@@ -161,7 +172,7 @@ public sealed class JudgementRules
             string Window(int i) => string.Create(CultureInfo.InvariantCulture, $"{Windows[i].Early:R}/{Windows[i].Late:R}");
             return string.Create(CultureInfo.InvariantCulture,
                 $"v1|{Style}|{Profile.Level}|{Profile.ReleasePercent}|{NoRelease}|{speed:R}|{EarlyMiss:R}|{LateTimeout:R}|") +
-                string.Join(",", Enumerable.Range(0, Windows.Count).Select(Window));
+                string.Join(",", Enumerable.Range(0, Windows.Count).Select(Window)) + (ChargeNotes ? "|CN" : "");
         }
     }
 

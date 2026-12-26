@@ -1,18 +1,45 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://app/windows.gd" id="app"]
+[ext_resource type="Script" path="res://app/frame_pacing.gd" id="pacing"]
 [ext_resource type="Script" path="res://app/WindowsAudio.cs" id="bridge"]
 [ext_resource type="PackedScene" path="res://pages/home/home.tscn" id="home"]
 [ext_resource type="PackedScene" path="res://components/audio_output/output.tscn" id="settings"]
 [ext_resource type="PackedScene" path="res://pages/skins/skins.tscn" id="skins"]
+[ext_resource type="Script" path="res://bridge/FileDrop.cs" id="drop"]
+[ext_resource type="Theme" path="res://themes/light.tres" id="theme"]
 
 [node name="Windows" type="Node"]
 script = ExtResource("app")
+
+[node name="Pacing" type="Timer" parent="."]
+ignore_time_scale = true
+script = ExtResource("pacing")
 
 [node name="Audio" type="Node" parent="."]
 script = ExtResource("bridge")
 
 [node name="Home" parent="." instance=ExtResource("home")]
+
+[node name="Drop" type="Node" parent="."]
+script = ExtResource("drop")
+
+[node name="DropNotice" type="Label" parent="."]
+visible = false
+anchor_right = 1.0
+offset_top = 42
+offset_bottom = 96
+mouse_filter = 2
+theme = ExtResource("theme")
+theme_override_colors/font_outline_color = Color(1, 1, 1, 0.9)
+theme_override_constants/outline_size = 8
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "library.unsupported"
+
+[node name="Timeout" type="Timer" parent="DropNotice"]
+wait_time = 3.0
+one_shot = true
 
 [node name="Output" parent="." instance=ExtResource("settings")]
 

@@ -4,12 +4,13 @@ signal changed(rate: float)
 signal pitch_changed(value: float)
 
 const UI := preload("res://pages/song_select/palette.gd")
-const PRESETS := preload("res://pages/song_select/popovers.gd").PRESETS
+const PRESETS := [0.5, 1.0, 1.5, 2.0]
 const Switch := preload("res://pages/play/mods/switch.gd")
 
 var _pitch := Switch.new()
 var _on := UI.panel(Color("ff82aa36"), 12, UI.PINK, 1)
 var _off := UI.panel(Color("ffffff0e"), 12)
+var _shown := 1.0
 @onready var slider: HSlider = $Slider
 
 func _ready() -> void:
@@ -47,39 +48,44 @@ func display(data: Dictionary, options: Array) -> void:
 	sync(data.rate)
 
 func sync(value: float) -> void:
+	# A restored preset such as HT 0.75 can sit between the new slider ticks.
+	_shown = value
 	slider.set_value_no_signal(value)
-	$Entry.text = "%.2f" % slider.value
-	$Minus.disabled = is_equal_approx(slider.value, slider.min_value)
-	$Plus.disabled = is_equal_approx(slider.value, slider.max_value)
+	$Entry.text = UI.adjustment_value(value)
+	$Minus.disabled = is_equal_approx(value, slider.min_value)
+	$Plus.disabled = is_equal_approx(value, slider.max_value)
 	for i in PRESETS.size():
 		var button: Button = $Presets.get_child(i)
-		var selected := is_equal_approx(slider.value, PRESETS[i])
+		var selected := is_equal_approx(value, PRESETS[i])
 		button.add_theme_stylebox_override("normal", _on if selected else _off)
 		button.add_theme_color_override("font_color", UI.PINK if selected else UI.LIGHT)
 	$Ticks.queue_redraw()
 
 func _commit() -> void:
 	var text: String = $Entry.text.strip_edges().replace(",", ".")
-	if text.is_valid_float() and is_finite(text.to_float()) and not is_equal_approx(text.to_float(), slider.value):
+	if text.is_valid_float() and is_finite(text.to_float()) and not is_equal_approx(text.to_float(), _shown):
 		changed.emit(clampf(text.to_float(), slider.min_value, slider.max_value))
 	else:
-		sync(slider.value)
+		sync(_shown)
 
 func _step(direction: int) -> void:
-	changed.emit(slider.value + slider.step * direction)
+	var next := slider.value
+	if is_equal_approx(next, _shown) or (next - _shown) * direction < 0.0:
+		next += slider.step * direction
+	changed.emit(clampf(next, slider.min_value, slider.max_value))
 
 func _draw() -> void:
 	UI.icon(self, "speed", Vector2(12, 21), 27, UI.PINK)
 
 func _scale_marks() -> void:
 	var ticks := $Ticks
-	var marks := maxi(1, roundi((slider.max_value - slider.min_value) / 0.05))
+	var marks := maxi(1, roundi((slider.max_value - slider.min_value) / slider.step))
 	for i in marks + 1:
 		var x: float = ticks.size.x * i / marks
-		var major := i % 10 == 0
+		var value := lerpf(slider.min_value, slider.max_value, float(i) / marks)
+		var major := i == 0 or i == marks or is_equal_approx(value, snappedf(value, 0.5))
 		var tone := UI.PINK if x <= slider.ratio * ticks.size.x else Color("757991")
-		ticks.draw_line(Vector2(x, 0), Vector2(x, 15 if major else (10 if i % 5 == 0 else 6)), tone, 2)
+		ticks.draw_line(Vector2(x, 0), Vector2(x, 15 if major else 6), tone, 2)
 		if major:
-			var value := lerpf(slider.min_value, slider.max_value, float(i) / marks)
 			ticks.draw_string(get_theme_font("body", "Song"), Vector2(x - 25, 39), "%.1f" % value,
 				HORIZONTAL_ALIGNMENT_CENTER, 50, 17, UI.MUTED)

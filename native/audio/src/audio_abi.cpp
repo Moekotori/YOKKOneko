@@ -1,4 +1,5 @@
 #include "audio_engine.hpp"
+#include "wasapi_output.hpp"
 
 #include <new>
 
@@ -357,6 +358,24 @@ extern "C"
             return YOKKO_AUDIO_INVALID_ARGUMENT;
 
         return engine->implementation.open_wasapi(*config, *status);
+    }
+
+    yokko_audio_result YOKKO_AUDIO_CALL yokko_audio_open_wasapi_checked(
+        yokko_audio_engine* engine,
+        const yokko_audio_output_config* config,
+        yokko_audio_output_status* status,
+        void* cancel_event,
+        const uint32_t max_period_us,
+        const uint32_t verified_frames)
+    {
+        if (!engine || !config || !status || !cancel_event || max_period_us == 0
+            || config->struct_size < sizeof(*config) || status->struct_size < sizeof(*status)
+            || config->backend != YOKKO_AUDIO_BACKEND_WASAPI_EXCLUSIVE
+            || config->preferred_buffer_frames != 0)
+            return YOKKO_AUDIO_INVALID_ARGUMENT;
+
+        const yokko::audio::WasapiCheck check{cancel_event, max_period_us, verified_frames};
+        return engine->implementation.open_wasapi(*config, *status, &check);
     }
 
     yokko_audio_result YOKKO_AUDIO_CALL yokko_audio_open_asio(

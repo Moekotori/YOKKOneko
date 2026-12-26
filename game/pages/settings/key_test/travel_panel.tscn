@@ -1,0 +1,98 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/settings/key_test/travel_panel.gd" id="panel"]
+[ext_resource type="Script" path="res://pages/settings/key_test/travel_gauge.gd" id="gauge"]
+
+[sub_resource type="StyleBoxFlat" id="readings"]
+bg_color = Color(0.934, 0.956, 1, 1)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_left = 16
+corner_radius_bottom_right = 16
+content_margin_left = 28
+content_margin_right = 28
+content_margin_top = 20
+content_margin_bottom = 20
+
+[node name="Hardware" type="VBoxContainer"]
+custom_minimum_size = Vector2(0, 508)
+theme_override_constants/separation = 18
+script = ExtResource("panel")
+
+[node name="Row" type="HBoxContainer" parent="."]
+theme_override_constants/separation = 24
+
+[node name="Device" type="Label" parent="Row"]
+theme_type_variation = &"GroupTitle"
+size_flags_horizontal = 3
+text = "ROG Falchion Ace 75 HE"
+
+[node name="Master" type="Label" parent="Row"]
+text = "—"
+
+[node name="Continuous" type="Label" parent="Row"]
+theme_type_variation = &"Caption"
+text = "—"
+
+[node name="Keys" type="GridContainer" parent="."]
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 8
+
+[node name="Card" type="PanelContainer" parent="."]
+size_flags_vertical = 3
+theme_override_styles/panel = SubResource("readings")
+
+[node name="Body" type="VBoxContainer" parent="Card"]
+theme_override_constants/separation = 10
+
+[node name="Live" type="HBoxContainer" parent="Card/Body"]
+theme_override_constants/separation = 18
+
+[node name="Key" type="Label" parent="Card/Body/Live"]
+theme_type_variation = &"GroupTitle"
+theme_override_colors/font_color = Color(0.13, 0.32, 0.86, 1)
+auto_translate_mode = 2
+
+[node name="Value" type="Label" parent="Card/Body/Live"]
+theme_type_variation = &"DrawerTitle"
+size_flags_horizontal = 3
+text = "—"
+
+[node name="PeakLabel" type="Label" parent="Card/Body/Live"]
+theme_type_variation = &"Caption"
+text = "probe.travel_peak"
+
+[node name="Peak" type="Label" parent="Card/Body/Live"]
+theme_type_variation = &"GroupTitle"
+text = "—"
+
+[node name="Gauge" type="Control" parent="Card/Body"]
+custom_minimum_size = Vector2(0, 96)
+size_flags_vertical = 3
+script = ExtResource("gauge")
+
+[node name="Details" type="HBoxContainer" parent="Card/Body"]
+theme_override_constants/separation = 14
+
+[node name="ActuationLabel" type="Label" parent="Card/Body/Details"]
+theme_type_variation = &"Caption"
+text = "probe.actuation"
+
+[node name="Actuation" type="Label" parent="Card/Body/Details"]
+size_flags_horizontal = 3
+text = "—"
+
+[node name="DownLabel" type="Label" parent="Card/Body/Details"]
+theme_type_variation = &"Caption"
+text = "probe.down_rt"
+
+[node name="Down" type="Label" parent="Card/Body/Details"]
+size_flags_horizontal = 3
+text = "—"
+
+[node name="UpLabel" type="Label" parent="Card/Body/Details"]
+theme_type_variation = &"Caption"
+text = "probe.up_rt"
+
+[node name="Up" type="Label" parent="Card/Body/Details"]
+text = "—"

@@ -1,4 +1,6 @@
 extends Control
+
+var layout_x := 48.0
 ## Only five song shortcuts are bound, even for a collection with thousands of charts.
 signal song_requested(id: int, chart: int)
 signal window_changed
@@ -76,11 +78,11 @@ func present(pack: Dictionary, tracks: Array, resolve: Callable, motion: bool) -
 			button.cover = null
 	if _reveal:
 		_reveal.kill()
-	position.x = 48
+	position.x = layout_x
 	modulate.a = 1.0
 	if motion and changed:
 		_reveal = create_tween().set_parallel().set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
-		_reveal.tween_property(self, "position:x", 48, 0.32).from(20)
+		_reveal.tween_property(self, "position:x", layout_x, 0.32).from(layout_x - 28)
 		_reveal.tween_property(self, "modulate:a", 1.0, 0.23).from(0.18)
 	queue_redraw()
 
@@ -96,10 +98,10 @@ func _draw() -> void:
 	var body := get_theme_font("body", "Song")
 	UI.icon(self, UI.PACK_ICONS[_pack.kind], Vector2(16, 19), 28, _accent)
 	draw_string(strong, Vector2(42, 27), tr(UI.PACK_LABELS[_pack.kind]), HORIZONTAL_ALIGNMENT_LEFT, 560, 22, _accent)
-	var counts := tr("select.pack_counts") % [_pack.songs, _pack.four + _pack.seven]
+	var counts := tr("select.pack_counts") % [_pack.songs, _pack.four + _pack.seven + _pack.get("nine", 0) + _pack.get("dp", 0)]
 	draw_string(strong, Vector2(4, 156), counts, HORIZONTAL_ALIGNMENT_LEFT, -1, 22)
 	var x := 4.0 + strong.get_string_size(counts, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
-	for pair in [["4K", _pack.four, UI.PINK], ["7K", _pack.seven, Color("c59aff")]]:
+	for pair in [["4K", _pack.four, UI.PINK], ["7K", _pack.seven, Color("c59aff")], ["9K", _pack.get("nine", 0), Color("ffe49b")], ["DP", _pack.get("dp", 0), Color("80e8f4")]]:
 		if pair[1] == 0:
 			continue
 		x += 22

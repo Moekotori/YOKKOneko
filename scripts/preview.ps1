@@ -17,6 +17,9 @@ if (-not (Test-Path -LiteralPath (Join-Path $project '.godot/imported'))) {
     if ($proc.ExitCode -ne 0) { throw 'Godot import failed.' }
 }
 if ($NativeAudio) {
+    if (!(Test-Path -LiteralPath (Join-Path $root 'build/minacalc/Release/neko_minacalc.dll'))) {
+        & (Join-Path $PSScriptRoot 'build-minacalc.ps1')
+    }
     if (!(Test-Path -LiteralPath (Join-Path $root 'build/audio/Release/yokko_audio_native.dll'))) {
         & (Join-Path $PSScriptRoot 'build-audio.ps1') -Configuration Release
         if ($LASTEXITCODE) { exit $LASTEXITCODE }

@@ -1,0 +1,333 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/downloads/details.gd" id="script"]
+[ext_resource type="Script" path="res://pages/downloads/sleeve.gd" id="art"]
+[ext_resource type="Script" path="res://pages/song_select/action.gd" id="action"]
+[ext_resource type="PackedScene" path="res://pages/downloads/mirror_picker.tscn" id="mirrors"]
+[ext_resource type="Script" path="res://pages/downloads/difficulty_list.gd" id="options"]
+[ext_resource type="Script" path="res://pages/downloads/pack_tracks.gd" id="tracks"]
+[ext_resource type="Script" path="res://pages/downloads/detail_stats.gd" id="stats"]
+[ext_resource type="Script" path="res://pages/downloads/pack_art.gd" id="collage"]
+
+[ext_resource type="Shader" path="res://pages/downloads/detail_shade.gdshader" id="shade"]
+[ext_resource type="PackedScene" path="res://pages/downloads/related_strip.tscn" id="related"]
+[ext_resource type="Script" path="res://pages/downloads/detail_choices.gd" id="choices"]
+[ext_resource type="Script" path="res://pages/downloads/cover_view.gd" id="viewer"]
+[ext_resource type="Script" path="res://pages/downloads/note_balance.gd" id="balance"]
+[ext_resource type="Script" path="res://pages/downloads/detail_info.gd" id="info"]
+
+[sub_resource type="ShaderMaterial" id="shade_mat"]
+resource_local_to_scene = true
+shader = ExtResource("shade")
+
+[node name="Details" type="ColorRect"]
+visible = false
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.052, 0.056, 0.118, 1)
+script = ExtResource("script")
+
+[node name="Sleeve" type="Control" parent="."]
+unique_name_in_owner = true
+anchor_right = 0.69
+anchor_bottom = 0.89
+mouse_filter = 2
+script = ExtResource("art")
+panorama = true
+
+[node name="PackArt" type="Control" parent="Sleeve"]
+unique_name_in_owner = true
+visible = false
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture_filter = 4
+script = ExtResource("collage")
+
+[node name="Shade" type="ColorRect" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+material = SubResource("shade_mat")
+mouse_filter = 2
+
+[node name="TopBar" type="ColorRect" parent="."]
+anchor_right = 1.0
+offset_bottom = 89.0
+mouse_filter = 2
+color = Color(0.052, 0.055, 0.115, 0.85)
+
+[node name="Top" type="HBoxContainer" parent="."]
+anchor_right = 0.969
+offset_bottom = 89.0
+theme_override_constants/separation = 28
+
+[node name="Close" type="BaseButton" parent="Top"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(132, 89)
+script = ExtResource("action")
+kind = "back"
+mouse_default_cursor_shape = 2
+tooltip_text = "common.back"
+accessibility_name = "common.back"
+
+[node name="Heading" type="Label" parent="Top"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 29
+text = "download.detail"
+
+[node name="Divider" type="ColorRect" parent="Top"]
+layout_mode = 2
+custom_minimum_size = Vector2(1, 24)
+size_flags_vertical = 4
+mouse_filter = 2
+color = Color(1, 1, 1, 0.2)
+
+[node name="Game" type="Label" parent="Top"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 23
+theme_override_colors/font_color = Color(1, 0.576, 0.71, 1)
+text = "osu!mania"
+
+[node name="Space" type="Control" parent="Top"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="Enlarge" type="BaseButton" parent="Top"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(60, 54)
+size_flags_vertical = 4
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+glyph = "expand"
+pixels = 25
+tooltip_text = "download.view_art"
+accessibility_name = "download.view_art"
+
+[node name="Link" type="BaseButton" parent="Top"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(162, 54)
+size_flags_vertical = 4
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+glyph = "external"
+caption = "download.visit"
+pixels = 23
+accessibility_name = "download.source"
+
+[node name="Info" type="VBoxContainer" parent="."]
+script = ExtResource("info")
+anchor_left = 0.044
+anchor_right = 0.51
+anchor_top = 0.34
+anchor_bottom = 0.817
+alignment = 2
+theme_override_constants/separation = 7
+
+[node name="Credit" type="Label" parent="Info"]
+unique_name_in_owner = true
+layout_mode = 2
+auto_translate_mode = 2
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(1, 0.85, 0.91, 1)
+theme_override_colors/font_shadow_color = Color(0.024, 0.025, 0.08, 0.87)
+theme_override_constants/shadow_offset_y = 2
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="Title" type="Label" parent="Info"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Hero"
+theme_override_font_sizes/font_size = 72
+theme_override_constants/line_spacing = -4
+theme_override_colors/font_shadow_color = Color(0.024, 0.025, 0.08, 0.68)
+theme_override_constants/shadow_offset_y = 4
+auto_translate_mode = 2
+autowrap_mode = 3
+max_lines_visible = 2
+text_overrun_behavior = 5
+
+[node name="Artist" type="Label" parent="Info"]
+unique_name_in_owner = true
+layout_mode = 2
+auto_translate_mode = 2
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 32
+theme_override_colors/font_color = Color(0.89, 0.9, 1, 1)
+theme_override_colors/font_shadow_color = Color(0.024, 0.025, 0.08, 0.75)
+theme_override_constants/shadow_offset_y = 2
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="Stats" type="HBoxContainer" parent="Info"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 86)
+theme_override_constants/separation = 35
+script = ExtResource("stats")
+
+[node name="Choices" type="VBoxContainer" parent="."]
+anchor_left = 0.548
+anchor_top = 0.128
+anchor_right = 0.965
+anchor_bottom = 0.845
+alignment = 1
+theme_override_constants/separation = 17
+script = ExtResource("choices")
+
+[node name="Header" type="MarginContainer" parent="Choices"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 48)
+theme_override_constants/margin_left = 54
+
+[node name="Line" type="HBoxContainer" parent="Choices/Header"]
+layout_mode = 2
+theme_override_constants/separation = 17
+
+[node name="Label" type="Label" parent="Choices/Header/Line"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 28
+text = "download.choose"
+
+[node name="Count" type="Label" parent="Choices/Header/Line"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"Hero"
+theme_override_font_sizes/font_size = 26
+theme_override_colors/font_color = Color(0.77, 0.78, 0.91, 1)
+
+[node name="Rule" type="ColorRect" parent="Choices/Header/Line"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 1)
+size_flags_horizontal = 3
+size_flags_vertical = 4
+color = Color(0.92, 0.94, 1, 0.17)
+mouse_filter = 2
+
+[node name="Status" type="Label" parent="Choices"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(0.81, 0.81, 0.91, 1)
+autowrap_mode = 3
+
+[node name="List" type="ScrollContainer" parent="Choices"]
+unique_name_in_owner = true
+layout_mode = 2
+horizontal_scroll_mode = 0
+follow_focus = true
+scroll_deadzone = 10
+
+[node name="Options" type="VBoxContainer" parent="Choices/List"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 5
+script = ExtResource("options")
+
+[node name="Tracks" type="Control" parent="Choices/List"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 1
+focus_mode = 2
+mouse_default_cursor_shape = 2
+script = ExtResource("tracks")
+
+[node name="Balance" type="Control" parent="Choices"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+custom_minimum_size = Vector2(0, 78)
+mouse_filter = 2
+script = ExtResource("balance")
+
+[node name="Footer" type="ColorRect" parent="."]
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -126.0
+color = Color(0.058, 0.062, 0.134, 0.96)
+
+[node name="Rule" type="ColorRect" parent="Footer"]
+anchor_right = 1.0
+offset_bottom = 1.0
+mouse_filter = 2
+color = Color(1, 1, 1, 0.13)
+
+[node name="Related" parent="Footer" instance=ExtResource("related")]
+unique_name_in_owner = true
+anchor_left = 0.025
+anchor_right = 0.515
+anchor_bottom = 1.0
+
+[node name="Mirrors" parent="Footer" instance=ExtResource("mirrors")]
+unique_name_in_owner = true
+visible = false
+anchor_left = 0.55
+anchor_top = 0.5
+anchor_right = 0.715
+anchor_bottom = 0.5
+offset_top = -30.0
+offset_bottom = 30.0
+
+[node name="Fetch" type="BaseButton" parent="Footer"]
+unique_name_in_owner = true
+anchor_left = 0.76
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+kind = "start"
+caption = "download.get_set"
+glyph = "download"
+font_size = 31
+
+[node name="Viewer" type="ColorRect" parent="."]
+visible = false
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.036, 0.038, 0.071, 1)
+script = ExtResource("viewer")
+
+[node name="Cover" type="TextureRect" parent="Viewer"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+
+[node name="ExitView" type="BaseButton" parent="Viewer"]
+focus_neighbor_left = NodePath(".")
+focus_neighbor_right = NodePath(".")
+focus_neighbor_top = NodePath(".")
+focus_neighbor_bottom = NodePath(".")
+focus_next = NodePath(".")
+focus_previous = NodePath(".")
+anchor_right = 1.0
+anchor_left = 1.0
+offset_left = -100
+offset_top = 20
+offset_right = -20
+offset_bottom = 100
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+glyph = "shrink"
+pixels = 30
+tooltip_text = "common.back"
+accessibility_name = "common.back"

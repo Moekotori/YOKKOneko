@@ -13,15 +13,30 @@ internal sealed class SkinSounds : ISkinSounds
     public IReadOnlyDictionary<int, string> Paths => files;
     private DirectoryInfo? folder;
 
-    public static void Pack(SkinSource source, ZipArchive zip)
+    private static string? QuaverSound(string slot) => slot switch
+    {
+        "normal-hitnormal" => "hit", "normal-hitclap" => "hitclap",
+        "normal-hitwhistle" => "hitwhistle", "normal-hitfinish" => "hitfinish",
+        "combobreak" => "combobreak", "menuclick" => "click", "menuback" => "back",
+        "menuhit" => "select", "select-difficulty" => "hover", _ => null
+    };
+
+    public static void Pack(SkinSource source, ZipArchive zip, string format)
     {
         int remaining = 16 << 20;
         foreach (string name in names)
+        {
+            string input = name;
+            if (format == "Quaver")
+            {
+                if (QuaverSound(name) is not { } sound) continue;
+                input = $"SFX/sound-{sound}";
+            }
             foreach (string ext in extensions)
             {
                 string path = name + ext;
                 byte[]? bytes;
-                try { bytes = source.SoundBytes(path); }
+                try { bytes = source.SoundBytes(input + ext); }
                 catch (InvalidDataException) { continue; }
                 if (bytes == null || bytes.Length == 0 || bytes.Length > remaining) continue;
                 remaining -= bytes.Length;
@@ -29,6 +44,7 @@ internal sealed class SkinSounds : ISkinSounds
                 output.Write(bytes);
                 break;
             }
+        }
     }
 
     public static SkinSounds Open(string package, CancellationToken token, bool menu)

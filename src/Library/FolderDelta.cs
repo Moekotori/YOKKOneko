@@ -27,7 +27,19 @@ internal static class FolderDelta
             if (folder == path && !Directory.Exists(path) && Path.HasExtension(path)) return false;
             folders.Add(folder);
         }
-        bool Changed(string path) => Folder(path) is { } folder && folders.Contains(folder);
+        bool Changed(string path)
+        {
+            // Most events touch one set. Avoid allocating a substring for every
+            // unrelated set in the library, but keep hashed lookup for bulk imports.
+            if (folders.Count > 4) return Folder(path) is { } folder && folders.Contains(folder);
+            foreach (string candidate in folders)
+                if (path.Length >= candidate.Length &&
+                    (path.Length == candidate.Length || path[candidate.Length] == Path.DirectorySeparatorChar) &&
+                    path.StartsWith(candidate, OperatingSystem.IsWindows()
+                        ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal)) return true;
+            return false;
+        }
+        var replaced = new HashSet<IndexedChart>(ReferenceEqualityComparer.Instance);
         var errors = previous.Issues.Select(issue => issue.File).ToHashSet();
         foreach (var set in previous.Sets)
         {
@@ -35,7 +47,10 @@ internal static class FolderDelta
             if (Changed(set.Difficulties[0].File.Path))
             {
                 foreach (var chart in set.Difficulties)
-                    if (!errors.Contains(chart.File)) index.SeedChart(chart, changes);
+                {
+                    replaced.Add(chart);
+                    if (!errors.Contains(chart.File)) index.SeedChart(chart, previous, changes);
+                }
             }
             else if (previous.Stable != scan.Stable)
             {
@@ -47,6 +62,7 @@ internal static class FolderDelta
             }
             else scan.Keep(set);
         }
+        if (previous.Stable == scan.Stable) scan.KeepOrder(previous.Charts, replaced);
         foreach (var skipped in previous.SkippedFiles)
             if (!Changed(skipped.Path)) scan.Skip(skipped);
         foreach (var issue in previous.Issues)

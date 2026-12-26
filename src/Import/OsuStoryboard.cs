@@ -12,27 +12,22 @@ internal sealed class OsuStoryboard(ChartBody body, int version)
 {
     private enum Anchor { TopLeft, Centre, CentreLeft, TopRight, BottomCentre, TopCentre,
         Custom, CentreRight, BottomLeft, BottomRight }
-    private enum Scope { None, Loop, Trigger, Invalid }
-
-    private const int MaxCommands = 2_000_000, MaxSprites = 100_000, MaxImages = 4096;
+    private const int MaxSprites = 100_000, MaxImages = 4096;
     private readonly int offset = version < 5 ? 24 : 0;
     private readonly Dictionary<string, string> variables = new(StringComparer.Ordinal);
     private readonly Dictionary<string, int> images = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<(string, int), int[]> animations = [];
     private readonly List<StorySprite> sprites = [];
-    private readonly List<StoryCommand> direct = [], nested = [];
-    private readonly List<StoryLoop> loops = [];
-    private readonly List<StoryTrigger> triggers = [];
-    private int remaining = MaxCommands, expanded = 32 << 20, skipped, samples;
+    private readonly OsuStoryGroups groups = new(version < 5 ? 24 : 0);
+    private int expanded = 32 << 20, skipped, samples;
     private bool widescreen, useSkinSprites, once;
+    private readonly SortedDictionary<double, StoryVideo> videos = [];
     private StoryVideo? video;
+    private Vector2? backgroundOffset;
     private StoryLayer layer;
     private Vector2 origin, position;
     private int[]? frames;
     private double delay;
-    private Scope scope;
-    private StoryLoop loop;
-    private StoryTrigger trigger;
 
     public static Storyboard? Read(ReadOnlySpan<char> text, ChartBody body, int version, string? background,
         bool widescreen, bool useSkinSprites, CancellationToken token)
@@ -44,15 +39,19 @@ internal sealed class OsuStoryboard(ChartBody body, int version)
             token.ThrowIfCancellationRequested();
             reader.Stream(ChartReader.LegacyText(body.SharedStoryboard.Span), true, token);
         }
-        if (reader.sprites.Count == 0 && reader.video == null) return null;
+        var shift = reader.backgroundOffset ?? default;
+        if (reader.sprites.Count == 0 && reader.videos.Count == 0 && shift == default) return null;
+        var clips = reader.videos.Values.ToArray();
+        for (int i = 1; i < clips.Length; i++)
+            clips[i - 1] = clips[i - 1] with { EndMs = clips[i].StartMs };
         int replacement = -1;
         if (!string.IsNullOrWhiteSpace(background) &&
             reader.images.TryGetValue(Normalize(background), out int image) &&
             reader.sprites.Any(s => s.Layer == StoryLayer.Background && s.Frames[0] == image))
             replacement = image;
-        return new(reader.widescreen, reader.images.Keys.ToArray(), reader.sprites, replacement, reader.skipped)
+        return new(reader.widescreen, reader.images.Keys.ToArray(), reader.sprites, replacement, reader.skipped, clips)
         {
-            UseSkinSprites = reader.useSkinSprites, Video = reader.video
+            UseSkinSprites = reader.useSkinSprites, BackgroundOffset = shift
         };
     }
 
@@ -64,9 +63,10 @@ internal sealed class OsuStoryboard(ChartBody body, int version)
             token.ThrowIfCancellationRequested();
             var line = raw.TrimEnd();
             if (line.IsEmpty || line.TrimStart().StartsWith("//")) continue;
-            if (line[0] == '[')
+            if (line.TrimStart()[0] == '[')
             {
-                FinishSprite();
+                FinishElement();
+                line = line.TrimStart();
                 events = line is "[Events]";
                 definitions = line is "[Variables]";
                 general = shared && line is "[General]";
@@ -80,16 +80,18 @@ internal sealed class OsuStoryboard(ChartBody body, int version)
                     variables[line[..split].TrimEnd().ToString()] = line[(split + 1)..].TrimStart().ToString();
                 continue;
             }
-            if (general && line.StartsWith("WidescreenStoryboard:"))
-                widescreen = line[(line.IndexOf(':') + 1)..].Trim() is "1";
-            if (general && line.StartsWith("UseSkinSprites:"))
-                useSkinSprites = line[(line.IndexOf(':') + 1)..].Trim() is "1";
+            if (general && line.IndexOf(':') is > 0 and var colon)
+            {
+                var name = line[..colon].Trim();
+                if (name is "WidescreenStoryboard") widescreen = line[(colon + 1)..].Trim() is "1";
+                if (name is "UseSkinSprites") useSkinSprites = line[(colon + 1)..].Trim() is "1";
+            }
             if (!events) continue;
             if (!body.ReadStoryboard && line[0] is not ('5' or 'S' or '$')) continue;
-            if (line.Length > 65_536) { FinishSprite(); skipped++; continue; }
+            if (line.Length > 65_536) { FinishElement(); skipped++; continue; }
             if (line.Contains('$') && variables.Count > 0)
             {
-                if (Expand(line) is not { } value) { FinishSprite(); skipped++; continue; }
+                if (Expand(line) is not { } value) { FinishElement(); skipped++; continue; }
                 line = value;
             }
             int depth = 0;
@@ -99,51 +101,40 @@ internal sealed class OsuStoryboard(ChartBody body, int version)
             var type = Next(ref line);
             if (depth == 0)
             {
-                FinishSprite();
+                FinishElement();
                 if (type is "5" or "Sample") Sample(line);
-                else if (body.ReadStoryboard && type is "1" or "Video" && video == null &&
+                else if (body.ReadStoryboard && type is "0" or "Background")
+                {
+                    Next(ref line);
+                    Filename(ref line);
+                    backgroundOffset ??= ReadOffset(line);
+                }
+                else if (body.ReadStoryboard && type is "1" or "Video" && videos.Count < 32768 &&
                          Number(Next(ref line), out double at))
                 {
                     string path = Normalize(Filename(ref line));
                     if (path.Length is > 0 and <= 1024 &&
                         Path.GetExtension(path).ToLowerInvariant() is not (".png" or ".jpg" or ".jpeg" or ".webp" or ".bmp"))
-                        video = new(path, at + offset);
+                    {
+                        if (!videos.ContainsKey(at + offset))
+                            video = new StoryVideo(path, at + offset) { Offset = ReadOffset(line) };
+                    }
                 }
                 else if (body.ReadStoryboard && type is "4" or "Sprite" or "6" or "Animation")
                 {
-                    if (remaining <= 0 || sprites.Count >= MaxSprites || !Sprite(line, type is "6" or "Animation"))
+                    if (groups.Full || sprites.Count >= MaxSprites || !Sprite(line, type is "6" or "Animation"))
                         skipped++;
                 }
                 continue;
             }
-            if (frames == null || remaining <= 0) continue;
-            if (depth == 1) FinishScope();
-            if (type is "L" or "T")
-            {
-                FinishScope();
-                scope = Scope.Invalid;
-                if (type is "L" && Number(Next(ref line), out double start) &&
-                    int.TryParse(Next(ref line), out int count) && count is >= 0 and <= 1_000_000)
-                {
-                    loop = new(start + offset, Math.Max(1, count), null!);
-                    scope = Scope.Loop;
-                }
-                else if (type is "T" && Trigger(line, offset, out trigger)) scope = Scope.Trigger;
-                else skipped++;
-                continue;
-            }
-            if (scope == Scope.Invalid) continue;
-            var list = scope == Scope.None ? direct : nested;
-            int before = list.Count;
-            if (!Parse(type, line, scope == Scope.None ? offset : 0, list, remaining))
-            {
-                list.RemoveRange(before, list.Count - before);
-                skipped++;
-            }
-            remaining -= list.Count - before;
+            if ((frames != null || video != null) && !groups.Read(depth, type, line)) skipped++;
         }
-        FinishSprite();
+        FinishElement();
     }
+
+    private static Vector2 ReadOffset(ReadOnlySpan<char> line) =>
+        new(Number(Next(ref line), out double x) ? (float)x : 0,
+            Number(Next(ref line), out double y) ? (float)y : 0);
 
     // Expand each reference once. Longest names take precedence and a value
     // containing its own name cannot recursively grow a line.
@@ -179,7 +170,7 @@ internal sealed class OsuStoryboard(ChartBody body, int version)
     }
 
     private static bool Layer(ReadOnlySpan<char> value, out StoryLayer target) =>
-        Enum.TryParse(value, true, out target) && target <= StoryLayer.Overlay;
+        Enum.TryParse(value, true, out target) && target <= StoryLayer.Video;
 
     private bool Sprite(ReadOnlySpan<char> line, bool animation)
     {
@@ -236,26 +227,15 @@ internal sealed class OsuStoryboard(ChartBody body, int version)
         return path;
     }
 
-    private void FinishScope()
+    private void FinishElement()
     {
-        if (nested.Count != 0)
-        {
-            if (scope == Scope.Loop) loops.Add(loop with { Sequence = new(nested) });
-            else if (scope == Scope.Trigger) triggers.Add(trigger with { Sequence = new(nested) });
-            nested.Clear();
-        }
-        scope = Scope.None;
-    }
-
-    private void FinishSprite()
-    {
-        FinishScope();
-        if (frames != null && (direct.Count > 0 || loops.Count > 0 || triggers.Count > 0))
-            sprites.Add(new(layer, origin, position, frames, delay, once, direct.Count > 0 ? new(direct) : null,
-                loops.ToArray(), triggers.ToArray()));
-        direct.Clear();
-        loops.Clear();
-        triggers.Clear();
+        if (video == null && frames == null) return;
+        var (commands, triggers) = groups.Finish();
+        if (video is { } clip)
+            videos.Add(clip.StartMs, clip with { Commands = commands, Triggers = triggers });
+        else if (frames != null && (commands != null || triggers.Length > 0))
+            sprites.Add(new(layer, origin, position, frames, delay, once, commands, triggers));
+        video = null;
         frames = null;
     }
 }

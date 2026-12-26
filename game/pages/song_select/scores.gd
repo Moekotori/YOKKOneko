@@ -51,7 +51,7 @@ func present(catalog: Node, data: Dictionary, motion: bool) -> void:
 	$Keys.enable(motion)
 	var fresh: bool = _chart != data.index
 	if fresh:
-		$Keys.reset(data.keys)
+		$Keys.reset(data.get("lanes", data.keys), data.get("scratch", false))
 		_first = 0
 	if fresh or not motion:
 		if _tween:
@@ -112,6 +112,8 @@ func _highlight(index: int) -> void:
 		var local: int = row.played + Time.get_time_zone_from_system().bias * 60
 		tooltip_text = Time.get_datetime_string_from_unix_time(local, true)
 		tooltip_text += "    ·    " + row.get("judgement", "Neko")
+		if row.get("stars", 0) > 0:
+			tooltip_text += "    ·    %s %.2f" % [row.star_system, row.stars]
 		if row.mods:
 			tooltip_text += "    ·    " + row.mods
 		if row.get("replay", ""):

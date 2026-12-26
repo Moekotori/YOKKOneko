@@ -1,21 +1,32 @@
 extends RefCounted
-## One physical key per action. Shift modifies speed/random, Esc remains an escape route.
+## Keyboard shortcuts and optional controller bindings share the same lane order.
+const Devices := preload("res://app/device_bindings.gd")
 const FILE := "user://shortcuts.cfg"
 const DEFAULTS := {
 	"4K": [KEY_D, KEY_F, KEY_J, KEY_K],
 	"7K": [KEY_S, KEY_D, KEY_F, KEY_SPACE, KEY_J, KEY_K, KEY_L],
+	"9K": [KEY_A, KEY_S, KEY_D, KEY_F, KEY_SPACE, KEY_J, KEY_K, KEY_L, KEY_SEMICOLON],
+	"scratch": [KEY_Z],
+	"dp_left": [KEY_A, KEY_Z, KEY_S, KEY_X, KEY_D, KEY_C, KEY_F, KEY_V],
+	"dp_right": [KEY_M, KEY_K, KEY_COMMA, KEY_L, KEY_PERIOD, KEY_SEMICOLON, KEY_SLASH, KEY_APOSTROPHE],
 	"pause": [KEY_ESCAPE], "retry": [KEY_R], "slower": [KEY_F3], "faster": [KEY_F4],
 	"mods": [KEY_F1], "random": [KEY_F2], "like": [KEY_F], "art": [KEY_V], "sources": [KEY_O],
-	"judgement": [KEY_F6],
+	"judgement": [KEY_F6], "offset": [KEY_F7],
 	"playback": [KEY_P], "mute": [KEY_M],
-	"select": [KEY_S], "editor": [KEY_E], "online": [KEY_L], "library": [KEY_B], "options": [KEY_O],
+	"select": [KEY_S], "editor": [KEY_E], "online": [KEY_L], "download": [KEY_D], "library": [KEY_B], "options": [KEY_O],
 }
-const HOME := ["select", "editor", "online", "library", "options", "playback", "mute"]
-const SELECT := ["mods", "random", "like", "art", "sources", "playback", "mute", "slower", "faster", "judgement"]
-const ROUND := ["pause", "retry", "slower", "faster"]
+const HOME := ["select", "editor", "online", "download", "library", "options", "playback", "mute"]
+const SELECT := ["mods", "random", "like", "art", "sources", "playback", "mute", "slower", "faster", "judgement", "offset"]
+const ROUND := ["pause", "retry", "slower", "faster", "offset"]
+const BANKS := ["4K", "7K", "9K", "scratch", "dp_left", "dp_right"]
+const LAYOUTS := [["4K", "scratch"], ["7K", "scratch"], ["9K"], ["dp_left", "dp_right"]]
 const MENUS := [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_F11, KEY_TAB]
 var values := DEFAULTS.duplicate(true)
+var devices := Devices.blank(DEFAULTS, BANKS + ROUND)
 var source := ""
+var auto_scratch := false
+var scratch_axis := -1
+const WIDTHS := [4, 5, 6, 7, 8, 9, 10, 12, 14, 16]
 
 static func physical(event: InputEventKey) -> int:
 	return event.physical_keycode if event.physical_keycode else event.keycode
@@ -38,7 +49,53 @@ func action(event: InputEventKey, context: Array) -> String:
 	return ""
 
 func lanes(count: int) -> PackedInt32Array:
-	return PackedInt32Array(values["%dK" % count])
+	return PackedInt32Array(lane_row(count, values))
+
+static func lane_row(count: int, rows: Dictionary) -> Array:
+	match count:
+		5: return rows.scratch + rows["4K"]
+		6: return rows.scratch + rows["7K"].slice(1, 6)
+		8: return rows.scratch + rows["7K"]
+		10, 12, 14, 16:
+			var left: Array = rows.dp_left
+			var right: Array = rows.dp_right
+			var inner: Array = left.slice(2, 7) + right.slice(1, 6) if count <= 12 else left.slice(1) + right.slice(0, 7)
+			if count in [12, 16]:
+				inner = [left.front()] + inner + [right.back()]
+			return inner
+		_: return rows["%dK" % count]
+
+func device_row(kind: String, count: int, actions: Array) -> PackedStringArray:
+	var row := PackedStringArray(lane_row(count, devices[kind])) if count else PackedStringArray()
+	for id: String in actions:
+		row.append(devices[kind][id][0])
+	return row
+
+func modified() -> bool:
+	return values != DEFAULTS or auto_scratch or scratch_axis != -1 or Devices.any(devices)
+
+# Old profiles and osu! imports can already use Z or a DP key for another action.
+static func fit_bms(draft: Dictionary, ids: Array) -> void:
+	var controls := []
+	for action_id: String in ROUND:
+		controls.append_array(draft[action_id])
+	for id: String in ids:
+		var taken := controls.duplicate()
+		if id == "scratch":
+			taken += draft["4K"] + draft["7K"]
+		elif id == "9K":
+			taken += draft["9K"]
+		else:
+			taken += draft.dp_left + draft.dp_right
+		for i in draft[id].size():
+			var key: Variant = draft[id][i]
+			if key not in controls and (id != "scratch" or key not in taken):
+				continue
+			for code in [KEY_Z, KEY_A, KEY_X, KEY_C] + range(KEY_A, KEY_Z + 1):
+				if code not in taken:
+					draft[id][i] = code
+					taken.append(code)
+					break
 
 static func conflict(draft: Dictionary) -> String:
 	for id: String in DEFAULTS:
@@ -61,14 +118,29 @@ static func conflict(draft: Dictionary) -> String:
 				return id
 			if id in ROUND and code in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE, KEY_TAB]:
 				return id
-	for context: Array in [HOME, SELECT, ROUND + ["4K"], ROUND + ["7K"]]:
+	var contexts := [HOME, SELECT]
+	for layout: Array in LAYOUTS:
+		contexts.append(ROUND + layout)
+	return duplicate_binding(draft, contexts)
+
+static func duplicate_binding(draft: Dictionary, contexts: Array) -> String:
+	for context: Array in contexts:
 		var seen := {}
 		for id: String in context:
-			for code: int in draft[id]:
+			for code: Variant in draft[id]:
+				if not code:
+					continue
 				if seen.has(code):
 					return id
 				seen[code] = true
 	return ""
+
+static func device_problem(rows: Dictionary, axis: int) -> String:
+	for layout: Array in LAYOUTS:
+		var id := duplicate_binding(rows, [ROUND + layout])
+		if id:
+			return id
+	return Devices.axis_conflict(rows, axis, ROUND)
 
 func restore(path := FILE) -> void:
 	var prefs := ConfigFile.new()
@@ -79,27 +151,58 @@ func restore(path := FILE) -> void:
 		var row: Variant = prefs.get_value("bindings", id, draft[id])
 		if row is Array:
 			draft[id] = row
-	# Keep older bindings intact if F6 was already assigned to a selection action.
-	if not prefs.has_section_key("bindings", "judgement"):
-		for code in range(KEY_F6, KEY_F24 + 1):
-			draft.judgement = [code]
-			if conflict(draft).is_empty():
+	var missing := []
+	for id in ["scratch", "dp_left", "dp_right", "9K"]:
+		if not prefs.has_section_key("bindings", id):
+			missing.append(id)
+	fit_bms(draft, missing)
+	# Existing home bindings take priority over the new download shortcut.
+	if not prefs.has_section_key("bindings", "download"):
+		for code in range(KEY_D, KEY_Z + 1):
+			if code not in [KEY_F, KEY_J] and not HOME.any(func(id): return id != "download" and code in draft[id]):
+				draft.download = [code]
+				break
+	# Resolve missing bindings independently, even if both F6 and F7 were taken.
+	for id in ["judgement", "offset"]:
+		if prefs.has_section_key("bindings", id):
+			continue
+		var context := SELECT.duplicate()
+		if id == "offset":
+			context += ROUND + BANKS
+		elif not prefs.has_section_key("bindings", "offset"):
+			# Preserve the earlier judgement fallback before allocating the new shortcut.
+			context.erase("offset")
+		for code in range(DEFAULTS[id][0], KEY_F24 + 1) + range(KEY_A, KEY_Z + 1):
+			if code not in MENUS and not context.any(func(other): return other != id and code in draft[other]):
+				draft[id] = [code]
 				break
 	if conflict(draft).is_empty():
 		values = draft
+		auto_scratch = prefs.get_value("bms", "auto", false) == true
+		var axis: Variant = prefs.get_value("bms", "axis", -1)
+		scratch_axis = axis if axis is int and axis >= -1 and axis <= 3 else -1
 	var last: Variant = prefs.get_value("osu", "source", "")
 	if last is String:
 		source = last
+	devices = Devices.blank(DEFAULTS, BANKS + ROUND)
+	Devices.restore(devices, prefs, scratch_axis, device_problem)
 
-func apply(draft: Dictionary, path: String, file := FILE) -> bool:
+func apply(draft: Dictionary, path: String, file := FILE, automatic := auto_scratch, axis := scratch_axis, external := devices) -> bool:
 	if not conflict(draft).is_empty():
 		return false
 	var prefs := ConfigFile.new()
+	if not Devices.write(external, prefs, axis, device_problem, DEFAULTS, BANKS + ROUND):
+		return false
 	for id: String in DEFAULTS:
 		prefs.set_value("bindings", id, draft[id])
 	prefs.set_value("osu", "source", path)
+	prefs.set_value("bms", "auto", automatic)
+	prefs.set_value("bms", "axis", axis)
 	if prefs.save(file) != OK:
 		return false
 	values = draft.duplicate(true)
+	devices = external.duplicate(true)
+	auto_scratch = automatic
+	scratch_axis = axis
 	source = path
 	return true

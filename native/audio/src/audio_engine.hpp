@@ -13,6 +13,7 @@ namespace yokko::audio
 {
     class AsioOutput;
     class WasapiOutput;
+    struct WasapiCheck;
     class MobileOutput;
 
     class AudioEngine
@@ -88,7 +89,8 @@ namespace yokko::audio
         void get_status(yokko_audio_status& status) const noexcept;
         yokko_audio_result open_wasapi(
             const yokko_audio_output_config& config,
-            yokko_audio_output_status& status) noexcept;
+            yokko_audio_output_status& status,
+            const WasapiCheck* check = nullptr) noexcept;
         yokko_audio_result open_asio(
             const yokko_audio_output_config& config,
             yokko_audio_output_status& status) noexcept;
@@ -103,6 +105,24 @@ namespace yokko::audio
         [[nodiscard]] uint32_t channels() const noexcept
         {
             return channels_;
+        }
+
+        [[nodiscard]] uint64_t device_frames_rendered() const noexcept
+        {
+            return device_frames_rendered_.load(std::memory_order_relaxed);
+        }
+
+        [[nodiscard]] uint64_t sample_triggers_consumed() const noexcept
+        {
+            return sample_trigger_dequeue_.load(std::memory_order_relaxed);
+        }
+
+        // Queried once when opening the endpoint. The running bank is immutable.
+        [[nodiscard]] bool has_keysounds() const noexcept
+        {
+            for (const auto& sample : sample_bank_)
+                if (!sample.metronome) return true;
+            return false;
         }
 
     private:

@@ -16,6 +16,8 @@
 [ext_resource type="PackedScene" path="res://components/studio_sheet.tscn" id="sheet"]
 [ext_resource type="Script" path="res://pages/song_select/source_dialog.gd" id="dialog"]
 [ext_resource type="Script" path="res://pages/song_select/sources.gd" id="roots"]
+[ext_resource type="Script" path="res://bridge/OsuLocations.cs" id="osu_locations"]
+[ext_resource type="Script" path="res://bridge/FileDrop.cs" id="drop"]
 
 [sub_resource type="ShaderMaterial" id="shade"]
 resource_local_to_scene = true
@@ -167,6 +169,12 @@ glints = NodePath("../Glints")
 [node name="Library" type="Node" parent="."]
 script = ExtResource("roots")
 
+[node name="OsuLocations" type="Node" parent="Library"]
+script = ExtResource("osu_locations")
+
+[node name="Drop" type="Node" parent="."]
+script = ExtResource("drop")
+
 [node name="LibraryPanel" parent="." instance=ExtResource("sheet")]
 
 [node name="LibraryPoll" type="Timer" parent="."]
@@ -181,7 +189,7 @@ file_mode = 0
 size = Vector2i(1050, 650)
 
 [node name="Debounce" type="Timer" parent="."]
-wait_time = 0.085
+wait_time = 0.03
 one_shot = true
 
 [node name="Listen" type="Timer" parent="."]

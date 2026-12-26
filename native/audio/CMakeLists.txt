@@ -22,7 +22,7 @@ add_library(yokko_audio_native ${YOKKO_AUDIO_LINKAGE}
 )
 
 if(WIN32)
-    target_sources(yokko_audio_native PRIVATE src/wasapi_output.cpp)
+    target_sources(yokko_audio_native PRIVATE src/wasapi_output.cpp src/wasapi_devices.cpp)
     target_link_libraries(yokko_audio_native PRIVATE
         advapi32
         avrt
@@ -108,6 +108,8 @@ set_target_properties(yokko_audio_native PROPERTIES
 if(BUILD_TESTING)
     add_executable(yokko_audio_native_tests
         tests/audio_core_tests.cpp
+        tests/wasapi_exclusive_tests.cpp
+        tests/wasapi_shared_tests.cpp
     )
 
     target_compile_features(yokko_audio_native_tests PRIVATE cxx_std_20)

@@ -1,0 +1,148 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/song_select/pattern.gd" id="pattern"]
+[ext_resource type="Script" path="res://pages/song_select/pattern_radar.gd" id="radar"]
+[ext_resource type="Shader" path="res://pages/song_select/pattern_panel.gdshader" id="panel"]
+[ext_resource type="Texture2D" path="res://pages/song_select/facets.svg" id="facets"]
+[ext_resource type="Texture2D" path="res://pages/song_select/icons.svg" id="icons"]
+[ext_resource type="FontFile" path="res://assets/fonts/outfit.ttf" id="outfit"]
+
+[sub_resource type="FontVariation" id="digits"]
+base_font = ExtResource("outfit")
+variation_opentype = {2003265652: 790.0}
+variation_transform = Transform2D(1, 0.14, 0, 1, 0, 0)
+
+[sub_resource type="ShaderMaterial" id="glass"]
+resource_local_to_scene = true
+shader = ExtResource("panel")
+
+[sub_resource type="AtlasTexture" id="spark"]
+atlas = ExtResource("icons")
+region = Rect2(0, 288, 72, 72)
+
+[node name="Pattern" type="BaseButton"]
+visible = false
+custom_minimum_size = Vector2(560, 46)
+offset_right = 560.0
+offset_bottom = 46.0
+focus_mode = 0
+toggle_mode = true
+button_pressed = false
+mouse_default_cursor_shape = 2
+script = ExtResource("pattern")
+
+[node name="Panel" type="TextureRect" parent="."]
+show_behind_parent = true
+material = SubResource("glass")
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+texture = ExtResource("facets")
+expand_mode = 1
+
+[node name="Summary" type="HBoxContainer" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 64.0
+offset_right = -54.0
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Primary" type="Label" parent="Summary"]
+auto_translate_mode = 2
+layout_mode = 2
+theme_type_variation = &"Heading"
+theme_override_colors/font_color = Color(1, 0.96, 0.98, 1)
+theme_override_font_sizes/font_size = 24
+
+[node name="Separator" type="TextureRect" parent="Summary"]
+modulate = Color(1, 0.65, 0.78, 1)
+custom_minimum_size = Vector2(12, 12)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = SubResource("spark")
+expand_mode = 1
+
+[node name="Secondary" type="Label" parent="Summary"]
+auto_translate_mode = 2
+layout_mode = 2
+theme_type_variation = &"Heading"
+theme_override_colors/font_color = Color(0.91, 0.86, 1, 1)
+theme_override_font_sizes/font_size = 18
+
+[node name="Space" type="Control" parent="Summary"]
+custom_minimum_size = Vector2(8, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="LN" type="Label" parent="Summary"]
+layout_mode = 2
+theme_type_variation = &"Heading"
+theme_override_colors/font_color = Color(0.69, 0.72, 0.85, 1)
+theme_override_font_sizes/font_size = 14
+text = "LN"
+
+[node name="Ratio" type="Label" parent="Summary"]
+layout_mode = 2
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 19
+
+[node name="Gap" type="Control" parent="Summary"]
+custom_minimum_size = Vector2(10, 0)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="MSD" type="Label" parent="Summary"]
+layout_mode = 2
+theme_type_variation = &"Heading"
+theme_override_colors/font_color = Color(0.69, 0.72, 0.85, 1)
+theme_override_font_sizes/font_size = 14
+text = "MSD"
+
+[node name="Rating" type="Label" parent="Summary"]
+layout_mode = 2
+theme_override_fonts/font = SubResource("digits")
+theme_override_colors/font_color = Color(0.57, 0.94, 1, 1)
+theme_override_font_sizes/font_size = 23
+
+[node name="Estimate" type="Label" parent="Summary"]
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.69, 0.72, 0.85, 1)
+theme_override_font_sizes/font_size = 16
+text = "pattern.estimate"
+
+[node name="Breakdown" type="Control" parent="."]
+visible = false
+anchor_right = 1.0
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_bottom = 440.0
+theme_override_fonts/digits = SubResource("digits")
+script = ExtResource("radar")
+
+[node name="Source" type="Label" parent="Breakdown"]
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 44.0
+offset_top = -47.0
+offset_right = 148.0
+theme_type_variation = &"Heading"
+theme_override_colors/font_color = Color(0.79, 0.81, 1, 1)
+theme_override_font_sizes/font_size = 15
+text = "MinaCalc v515"
+vertical_alignment = 1
+
+[node name="Note" type="Label" parent="Breakdown"]
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 151.0
+offset_top = -47.0
+offset_right = -22.0
+theme_override_colors/font_color = Color(0.74, 0.77, 0.89, 1)
+theme_override_font_sizes/font_size = 15
+horizontal_alignment = 2
+vertical_alignment = 1

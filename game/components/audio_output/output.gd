@@ -3,26 +3,31 @@ signal apply_requested(settings: Dictionary)
 
 const RATES := [44100, 48000, 88200, 96000, 176400, 192000]
 const BUFFERS := [0, 32, 64, 128, 256, 512, 1024, 2048]
+const HINTS := ["audio.shared_hint", "audio.exclusive_output_hint", "audio.asio_hint"]
 @onready var backend: OptionButton = %Mode
 @onready var device: OptionButton = %Device
 @onready var rate: OptionButton = %Rate
 @onready var frames: OptionButton = %Frames
 var _devices: Array = []
-var _selected: Dictionary
+var _wasapi_id := ""
+var _asio_id := ""
+var _preferred_hz := 48000
 var _loading := false
 var _error := false
 
 func _ready() -> void:
 	close_requested.connect(hide)
 	%Close.pressed.connect(hide)
-	backend.item_selected.connect(_filter)
-	device.item_selected.connect(func(_index: int) -> void: %Apply.disabled = device.get_selected_metadata() == null)
+	backend.item_selected.connect(_select_backend)
+	frames.item_selected.connect(func(_index: int) -> void: _update_gameplay())
+	rate.item_selected.connect(func(_index: int) -> void: _preferred_hz = rate.get_selected_id())
+	device.item_selected.connect(_select_device)
 	%Apply.pressed.connect(_apply)
 	var mobile := OS.has_feature("mobile")
+	if OS.has_feature("windows"):
+		size.y = 560
 	for label in [("AAudio" if OS.has_feature("android") else "RemoteIO")] if mobile else ["audio.shared", "audio.exclusive", "ASIO"]:
 		backend.add_item(label)
-	for hz in RATES.slice(0, 2) if mobile else RATES:
-		rate.add_item("%d Hz" % hz)
 	_update_buffers()
 
 func _notification(what: int) -> void:
@@ -36,12 +41,44 @@ func _update_buffers() -> void:
 		frames.add_item("audio.auto" if size_frames == 0 else tr("audio.frames") % size_frames)
 	frames.select(maxi(0, selected))
 
+func _select_backend(index: int) -> void:
+	rate.clear()
+	if index != 2 and OS.has_feature("windows"):
+		rate.add_item("audio.match_device", 0)
+	for hz in RATES.slice(0, 2) if OS.has_feature("mobile") else RATES:
+		rate.add_item("%d Hz" % hz, hz)
+	var selected := rate.get_item_index(_preferred_hz)
+	rate.select(selected if selected >= 0 else rate.get_item_index(48000))
+	if %Status.text in HINTS or %Status.text in ["audio.disconnected", "audio.saved"]:
+		report("")
+	_update_gameplay()
+	_filter(index)
+
+func _update_gameplay() -> void:
+	%Gameplay.visible = OS.has_feature("windows") and backend.selected == 0 and frames.selected == 0
+
+func _select_device(index: int) -> void:
+	var id: Variant = device.get_item_metadata(index)
+	%Apply.disabled = id == null
+	if id == null:
+		return
+	if backend.selected == 2:
+		_asio_id = id
+	else:
+		_wasapi_id = id
+	if %Status.text == "audio.disconnected":
+		report("")
+
 func open(settings: Dictionary, status: String) -> void:
-	_selected = settings
+	_wasapi_id = settings.id if settings.mode != 2 else ""
+	_asio_id = settings.id if settings.mode == 2 else ""
 	_loading = true
 	backend.select(clampi(settings.mode, 0, 2))
-	rate.select(maxi(0, RATES.find(settings.hz)))
+	_preferred_hz = settings.hz
+	_select_backend(backend.selected)
 	frames.select(maxi(0, BUFFERS.find(settings.frames)))
+	%PlayExclusive.button_pressed = settings.get("play_exclusive", false)
+	_update_gameplay()
 	device.clear()
 	_devices = []
 	%Apply.disabled = true
@@ -50,13 +87,16 @@ func open(settings: Dictionary, status: String) -> void:
 		popup_centered()
 
 func report(message: String) -> void:
-	%Status.text = message if message else ("audio.default" if OS.has_feature("mobile") else "audio.asio_hint")
+	var hint: String = "audio.default" if OS.has_feature("mobile") else HINTS[backend.selected]
+	%Status.text = message if message else hint
 
 func refresh_status(message: String) -> void:
 	if not _loading and not _error and not %Apply.disabled and %Status.text != message:
 		report(message)
 
 func show_devices(devices: Array, error: String) -> void:
+	if not _loading:
+		return
 	_loading = false
 	_error = not error.is_empty()
 	_devices = devices
@@ -69,6 +109,7 @@ func _filter(index: int) -> void:
 	if _loading or _error:
 		return
 	device.clear()
+	var selected := _asio_id if index == 2 else _wasapi_id
 	if index != 2:
 		device.add_item(tr("audio.default"))
 		device.set_item_metadata(0, "")
@@ -77,16 +118,19 @@ func _filter(index: int) -> void:
 			continue
 		device.add_item(info.name)
 		device.set_item_metadata(device.item_count - 1, info.id)
-		if info.id == _selected.id:
+		if info.id == selected:
 			device.select(device.item_count - 1)
 	%Apply.disabled = device.item_count == 0
 	if device.item_count == 0:
 		device.add_item(tr("audio.missing"))
-	elif index == _selected.mode and _selected.id != "" and device.get_selected_metadata() != _selected.id:
+	elif selected != "" and device.get_selected_metadata() != selected:
 		device.select(-1)
 		%Apply.disabled = true
 		report("audio.disconnected")
 
 func _apply() -> void:
+	if %Apply.disabled or device.selected < 0:
+		return
 	apply_requested.emit({"mode": backend.selected, "id": device.get_selected_metadata(),
-		"hz": RATES[rate.selected], "frames": BUFFERS[frames.selected]})
+		"hz": rate.get_selected_id(), "frames": BUFFERS[frames.selected],
+		"play_exclusive": %Gameplay.visible and %PlayExclusive.button_pressed})

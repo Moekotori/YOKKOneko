@@ -54,18 +54,19 @@ internal static class OsuStoryCommands
         if (target == (StoryProperty)255) return false;
         int width = type is "C" ? 3 : type is "M" or "V" ? 2 : 1;
         if (!Value(ref line, width, out var from)) return false;
-        if (width == 3) from /= 255;
         int initial = output.Count;
         do
         {
             var to = from;
             if (!line.IsEmpty)
             {
-                if (!Value(ref line, width, out to)) return false;
-                if (width == 3) to /= 255;
+                // Legacy M/V/C can omit trailing destination components.
+                if (!Component(ref line, out to.X) ||
+                    width >= 2 && !line.IsEmpty && !Component(ref line, out to.Y) ||
+                    width >= 3 && !line.IsEmpty && !Component(ref line, out to.Z)) return false;
             }
             if (output.Count - initial + (type is "M" ? 2 : 1) > budget || end > 86_400_024) return false;
-            output.Add(new(target, easing, start, end, from, to));
+            output.Add(new(target, easing, start, end, width == 3 ? from / 255 : from, width == 3 ? to / 255 : to));
             if (type is "M") output.Add(new(StoryProperty.Y, easing, start, end, new(from.Y), new(to.Y)));
             // osu! shorthand chains reuse the previous end and the original duration.
             from = to;
@@ -86,7 +87,9 @@ internal static class OsuStoryCommands
             return false;
         int.TryParse(Next(ref line), out int group);
         byte normal = 0, addition = 0, effect = 0;
-        int index = 0;
+        // An omitted suffix matches every sample index. Explicit 0 matches
+        // only the default set after timing-point inheritance.
+        int index = -1;
         StoryEvent kind;
         if (name is "Passing") kind = StoryEvent.Passing;
         else if (name is "Failing") kind = StoryEvent.Failing;

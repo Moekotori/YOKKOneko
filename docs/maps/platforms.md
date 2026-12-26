@@ -17,12 +17,14 @@
 | --- | --- | --- |
 | Godot | [Godot 4.6.3 .NET](https://godotengine.org/download/archive/4.6.3-stable/) | 对应版本的 .NET 导出模板，设置 `GODOT4` 或使用 PATH。先打开 `game/project.godot` 导入资源 |
 | C# | Core、Runtime、Import、Library、桌面游戏为 net8.0，移动游戏和服务器为 net10.0 | 运行 `dotnet build game/YokkoNeko.csproj`，平台条件见[项目文件](../../game/YokkoNeko.csproj) |
-| C++ | 音频使用 CMake 3.25+ 和 VS 2022 x64 | 构建工具版本、目标架构、缓存目录、原生库装配方式 |
+| C++ | Windows 音频和[键型分析](song-select.md#键型分析)使用 CMake 3.25+ 和 VS 2022 x64 | [MinaCalc 构建脚本](../../scripts/build-minacalc.ps1)生成 `build/minacalc/Release/neko_minacalc.dll`。正式启动脚本在缺库时构建，修改原生源码后手动重跑脚本。Windows 导出会增量构建并检查 DLL 和许可 |
 | Windows | VS 2022 x64，CMake 3.25+ | `./scripts/export.ps1 -Platform Windows` 默认含 ASIO，缺 SDK 可加 `-WasapiOnly` |
 | Android | JDK 17、Android SDK 36、Build Tools 36.1.0、NDK 27.2、CMake、Ninja | 设 `JAVA_HOME`、`ANDROID_HOME`，多个 NDK 可用 `ANDROID_NDK_ROOT` 指定。Godot 编辑器的 Android SDK 和 Java 路径应一致 |
 | iOS | macOS、Xcode、iOS SDK、CMake、.NET 10 | 在本机配置签名团队，运行 `bash scripts/export-ios.sh`，用 Xcode 完成签名和部署 |
 
 ## 导出与自检
+
+Windows 需要自动更新的发行包从[发布与恢复](updates.md)进入。以下普通导出保留离线开发和平台自检用途。
 
 - [预设](../../game/export_presets.cfg)均使用正式入口。导出插件将内置的两首 OGG、四个谱面原文件和摘要写入包中，[启动时](../../game/app/bundled_music.gd)安装到应用私有目录。桌面发布时带上 EXE、同名 PCK 和完整的 `data_YokkoNeko_windows_x86_64` 文件夹。
 - [导出脚本](../../scripts/export.ps1)产物在 `build/windows` 与 `build/android`。Windows 使用 Release，隔离启动后比对内置文件摘要。[Android 音频脚本](../../scripts/build-android-audio.ps1)先构建 ARM64 原生库，再由 Godot 安装所需 Gradle 模板并打包。执行 `./scripts/export.ps1 -Platform Android`，调试包为 `build/android/YOKKO-Neko.apk`。最低 API 26，目标 API 36。用 `adb install -r -t build/android/YOKKO-Neko.apk` 安装到测试机。正式签名需要在本机另行配置，再传 `-Release`。
@@ -36,7 +38,7 @@
 
 | 平台 | 输入和交互 | 音频路径 | 验证状态 |
 | --- | --- | --- | --- |
-| Windows | 前台 Raw Input、Godot 后备输入、失焦自动暂停 | [WASAPI 共享、独占与 ASIO](audio.md) | x64 独立包可启动。开发版 2K 静音短局已验证 Raw Input 绑定和模拟多指 |
+| Windows | 前台 Raw Input、Godot 后备输入、[HID 手柄和 WinMM MIDI](pacing.md#hid-和-midi)、失焦自动暂停 | [WASAPI 共享、独占与 ASIO](audio.md) | x64 独立包可启动。开发版 2K 静音短局已验证 Raw Input 绑定和模拟多指，外设为模拟输入 |
 | Android | 触点 ID、取消、系统返回、安全区及切后台处理 | [AAudio](../../native/audio/src/aaudio_output.cpp) | API 36 x86_64 模拟器通过 ARM 转译和宿主 GPU 运行 ARM64 调试 APK。已触控选曲和 7K 开局，验证暂停、后台关流、继续和返回。真机及多指待测 |
 | iOS | 共用触点跟踪、安全区和前后台处理 | [RemoteIO](../../native/audio/src/remoteio_output.mm) | 待 macOS 导出和真机验证 |
 

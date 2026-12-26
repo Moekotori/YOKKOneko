@@ -1,0 +1,10 @@
+<Project>
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)MinaCalc.cs" Link="Platform/Difficulty/MinaCalc.cs" />
+    <None Include="$(MSBuildThisFileDirectory)../../../build/minacalc/Release/neko_minacalc.dll"
+          Link="neko_minacalc.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest"
+          Condition="Exists('$(MSBuildThisFileDirectory)../../../build/minacalc/Release/neko_minacalc.dll')" />
+    <None Include="$(MSBuildThisFileDirectory)../../../native/minacalc/vendor/etterna/LICENSE"
+          Link="Etterna-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

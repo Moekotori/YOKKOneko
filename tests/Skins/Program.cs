@@ -92,6 +92,7 @@ try
         }
         return;
     }
+    BmsSkinChecks.Run(root);
     byte[] png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
     string directory = Path.Combine(root, "osu");
     Directory.CreateDirectory(Path.Combine(directory, "Notes"));
@@ -156,7 +157,7 @@ try
     Check(session.PrepareMenu(default)?.Images.Count == 1 && decoded.SequenceEqual([true]), "load only the menu assets");
     Check(view.Skin.Mode is { BarHeight: 3, BarColor: 0x7f4020c8 }, "barline settings");
     var output = new SampleOutput();
-    var sounds = await session.BindSoundsAsync(view.Skin.Mode, output, default);
+    var sounds = await session.BindSoundsAsync(view.Skin, output, default);
     Check(sounds != null && output.Prepared.Length == 5 && !output.Prepared.Any(File.Exists), "temporary sample binding");
     sounds!.Hit(new(8, 0, 3, 0), new(0, 500) { SampleSet = 2, Volume = 40 });
     sounds.Hit(new(8, 2, 3, 80), new(0, 500));
@@ -192,15 +193,29 @@ try
     Check(session.Select(id, default).Skin.Mode.Lanes[3].Tap!.Flip, "7K reverse");
     session = new SkinSession(store);
     Check(session.Open(default).Selection == new SkinSelection(id, id, 7, .7f, layout), "saved skin settings");
-    Check(session.PrepareRound(4, default).Layout == layout && session.PrepareRound(7, default).Layout == default,
+    var chart4 = new PlayChart(4, [hold]);
+    var chart7 = new PlayChart(7, [hold]);
+    Check(session.PrepareRound(chart4, default).Layout == layout && session.PrepareRound(chart7, default).Layout == default,
         "independent covers by chart mode");
-    Check(session.PrepareRound(4, default).Skin!.Mode.HitPosition == 464, "round picks chart mode");
+    Check(session.PrepareRound(chart4, default).Skin!.Mode.HitPosition == 464, "round picks chart mode");
+    var choices = session.RoundChoices(chart4);
+    Check(choices.Selected == id && choices.Items.Any(i => i.Id == id) && choices.Items.All(i => i.Keys.Contains(4)),
+        "pause picker follows chart mode");
+    Check(session.SelectRound(chart4, Guid.Empty, default).Skin == null &&
+        store.Restore() == new SkinSelection(Guid.Empty, id, 7, .7f, layout with { Variant = 0 }),
+        "switch to built-in without changing 7K or the menu mode");
+    Check(session.SelectRound(chart4, id, default).Skin?.Mode.Keys == 4 && new SkinSession(store).RoundChoices(chart4).Selected == id,
+        "apply and remember the paused chart's skin");
+    var automatic = new PlayChart(7, [hold], bms: new(7, true, true));
+    Check(session.SelectRound(automatic, id, default).Skin?.PackageId == id &&
+        session.RoundChoices(automatic).Selected == id, "compatible BMS package");
     session.SwitchMode(4, default);
     session.SetDisplay(.7f, layout with { Variant = SkinLayout.HideStageCover });
     Check(store.Restore().Layout.Variant == SkinLayout.HideStageCover &&
-        session.PrepareRound(7, default).Layout.Variant == 0, "disable only this mode's stage artwork");
+        session.PrepareRound(chart7, default).Layout.Variant == 0, "disable only this mode's stage artwork");
     session.SwitchMode(7, default);
-    Check(session.RemoveCurrent(default).Selection.Four == Guid.Empty && File.Exists(osk), "remove owned copy only");
+    Check(session.RemoveCurrent(default).Selection.Four == Guid.Empty && File.Exists(osk) &&
+        session.RoundChoices(automatic).Selected == store.BmsThemes[0].Id, "remove owned copy and BMS reference");
     var nested = Directory.CreateDirectory(Path.Combine(root, "nested")).FullName;
     Directory.CreateDirectory(Path.Combine(nested, "Notes4K"));
     File.WriteAllText(Path.Combine(nested, "skin.ini"), """
@@ -217,7 +232,7 @@ try
     var recovered = Import(nested);
     Check(recovered.Selection.Keys == 7 && recovered.Notice == SkinNotice.MissingNotes,
         "missing textures retain the declared layout and warn");
-    Check(session.PrepareRound(7, default).Skin!.Mode.Lanes.All(l => l.Tap == null), "no cross-mode substitutions");
+    Check(session.PrepareRound(chart7, default).Skin!.Mode.Lanes.All(l => l.Tap == null), "no cross-mode substitutions");
     var installedId = recovered.Selection.Selected;
     session.SwitchMode(4, default);
     Check(session.Select(installedId, default).Skin.Mode.Lanes.All(l => l.Tap != null), "nested mania textures");
@@ -308,14 +323,16 @@ try
     var picked = chooser.Import("client.realm", "selected/Bar/skin.ini", default).View!;
     Check(picked.Skin.Mode.Lanes.All(l => l is { Tap: not null, Body: not null } && l.Tail != l.Tap),
         "common long note art from the selected replacement folder");
-    var local = new SkinSession(catalog, token => SkinBatch.Install(catalog,
-        [Path.Combine(root, "broken.osk"), "client.realm", collection], token));
+    var local = new SkinSession(catalog, (paths, token) => SkinBatch.Install(catalog,
+        paths ?? [Path.Combine(root, "broken.osk"), "client.realm", collection], token));
     var batch = local.ImportLocal(default);
     Check(batch.ImportReport is { Added: 4, Duplicates: 1, Errors.Length: 1 } &&
         batch.Installed.Length == 5 && batch.Selection == picked.Selection && catalog.Restore() == picked.Selection,
         "batch continues past failures, expands archive and lazer presets, preserves selection");
     Check(local.ImportLocal(default).ImportReport is { Added: 0, Duplicates: 5, Errors.Length: 1 }
         && catalog.List().Length == 5, "repeat local import skips identical packages");
+    Check(local.ImportLocal(default, [collection, collection]).ImportReport is
+        { Added: 0, Duplicates: > 0, Errors.Length: 0 }, "dropped skins use only the requested paths");
     using (var cancelled = new CancellationTokenSource())
     {
         cancelled.Cancel();
@@ -439,6 +456,8 @@ try
     Check(judge.Apply(new(-100, 0, true)) == null && judge.Apply(new(-90, 0, false)) == null &&
         judge.Apply(new(100, 0, true)) != null && judge.Apply(new(100, 0, true)) == null,
         "only one sound for an accepted note");
+    ExternalSkinChecks.Run(root, png);
+    DynamicSkinChecks.Run(root, png);
     Console.WriteLine("Skin checks passed");
 }
 finally { Directory.Delete(root, recursive: true); }

@@ -1,0 +1,150 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://components/update/update.gd" id="script"]
+[ext_resource type="Theme" path="res://themes/light.tres" id="theme"]
+[ext_resource type="FontVariation" path="res://themes/fonts/display.tres" id="display"]
+[ext_resource type="FontVariation" path="res://themes/fonts/body.tres" id="body"]
+
+[sub_resource type="StyleBoxFlat" id="paper"]
+bg_color = Color(0.975, 0.99, 1, 0.98)
+corner_radius_top_left = 24
+corner_radius_top_right = 24
+corner_radius_bottom_left = 24
+corner_radius_bottom_right = 6
+content_margin_left = 26
+content_margin_right = 26
+content_margin_top = 20
+content_margin_bottom = 20
+shadow_color = Color(0.04, 0.18, 0.49, 0.12)
+shadow_size = 15
+
+[sub_resource type="StyleBoxFlat" id="tag"]
+bg_color = Color(0.96, 0.99, 1, 0.88)
+corner_radius_top_left = 18
+corner_radius_bottom_right = 18
+corner_radius_top_right = 5
+corner_radius_bottom_left = 5
+content_margin_left = 17
+content_margin_right = 17
+content_margin_top = 6
+content_margin_bottom = 6
+
+[sub_resource type="StyleBoxFlat" id="blue"]
+bg_color = Color(0.09, 0.32, 0.92, 1)
+corner_radius_top_left = 16
+corner_radius_bottom_right = 16
+corner_radius_top_right = 5
+corner_radius_bottom_left = 5
+content_margin_left = 24
+content_margin_right = 24
+content_margin_top = 9
+content_margin_bottom = 9
+
+[sub_resource type="StyleBoxFlat" id="rollover"]
+bg_color = Color(0.06, 0.23, 0.76, 1)
+corner_radius_top_left = 16
+corner_radius_bottom_right = 16
+corner_radius_top_right = 5
+corner_radius_bottom_left = 5
+
+[sub_resource type="StyleBoxFlat" id="track"]
+bg_color = Color(0.83, 0.9, 1, 1)
+corner_radius_top_left = 4
+corner_radius_bottom_right = 4
+
+[sub_resource type="StyleBoxFlat" id="fill"]
+bg_color = Color(0.09, 0.32, 0.92, 1)
+corner_radius_top_left = 4
+corner_radius_bottom_right = 4
+
+[node name="Update" type="VBoxContainer"]
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -52
+offset_right = -52
+offset_top = -96
+offset_bottom = -96
+grow_horizontal = 0
+grow_vertical = 0
+theme = ExtResource("theme")
+theme_override_constants/separation = 10
+mouse_filter = 2
+script = ExtResource("script")
+
+[node name="Card" type="PanelContainer" parent="."]
+visible = false
+custom_minimum_size = Vector2(470, 0)
+theme_override_styles/panel = SubResource("paper")
+
+[node name="Stack" type="VBoxContainer" parent="Card"]
+theme_override_constants/separation = 12
+
+[node name="Heading" type="Label" parent="Card/Stack"]
+unique_name_in_owner = true
+theme_override_fonts/font = ExtResource("display")
+theme_override_font_sizes/font_size = 32
+
+[node name="Scroll" type="ScrollContainer" parent="Card/Stack"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 94)
+horizontal_scroll_mode = 0
+
+[node name="Notes" type="Label" parent="Card/Stack/Scroll"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+theme_override_fonts/font = ExtResource("body")
+theme_override_font_sizes/font_size = 20
+autowrap_mode = 3
+auto_translate_mode = 2
+
+[node name="Meter" type="ProgressBar" parent="Card/Stack"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 8)
+max_value = 1.0
+step = 0.001
+show_percentage = false
+theme_override_styles/background = SubResource("track")
+theme_override_styles/fill = SubResource("fill")
+
+[node name="Status" type="Label" parent="Card/Stack"]
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(0.09, 0.32, 0.82, 1)
+autowrap_mode = 3
+
+[node name="Actions" type="HBoxContainer" parent="Card/Stack"]
+alignment = 2
+theme_override_constants/separation = 18
+
+[node name="Later" type="Button" parent="Card/Stack/Actions"]
+unique_name_in_owner = true
+text = "update.later"
+flat = true
+mouse_default_cursor_shape = 2
+theme_override_colors/font_hover_color = Color(0.09, 0.32, 0.82, 1)
+theme_override_colors/font_focus_color = Color(0.09, 0.32, 0.82, 1)
+theme_override_font_sizes/font_size = 21
+
+[node name="Action" type="Button" parent="Card/Stack/Actions"]
+unique_name_in_owner = true
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("blue")
+theme_override_styles/pressed = SubResource("rollover")
+theme_override_styles/hover = SubResource("rollover")
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 22
+
+[node name="Version" type="Button" parent="."]
+size_flags_horizontal = 8
+mouse_default_cursor_shape = 2
+tooltip_text = "update.hint"
+theme_override_font_sizes/font_size = 19
+theme_override_styles/normal = SubResource("tag")
+theme_override_styles/hover = SubResource("tag")
+theme_override_styles/pressed = SubResource("tag")
+theme_override_colors/font_hover_color = Color(0.09, 0.32, 0.82, 1)
+theme_override_colors/font_focus_color = Color(0.09, 0.32, 0.82, 1)

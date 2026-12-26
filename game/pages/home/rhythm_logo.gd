@@ -10,6 +10,17 @@ var _parts: Array
 var _active := false
 var _move: Tween
 var _base_y := 0.0
+@onready var _original := texture
+var _skin_scale := 1.0
+
+func _ready() -> void:
+	_update_animation()
+
+func apply_skin(art: Dictionary) -> void:
+	texture = art.get("logo", _original)
+	stretch_mode = STRETCH_KEEP_ASPECT_CENTERED if art.has("logo") else STRETCH_SCALE
+	_skin_scale = art.get("logo_scale", 1.0)
+	scale = Vector2.ONE * _skin_scale
 
 func configure(player: Control, parts: Array) -> void:
 	_player = player
@@ -27,13 +38,13 @@ func _playback_changed(active: bool) -> void:
 func _update_animation() -> void:
 	set_process(_active and motion and is_visible_in_tree())
 	if not is_processing():
-		scale = Vector2.ONE
+		scale = Vector2.ONE * _skin_scale
 
 func _process(_delta: float) -> void:
 	var beat: float = _player.visual_beat()
 	var strength := 0.035 if int(beat) % 4 == 0 else 0.019
 	var phase := 1.0 - fposmod(beat, 1.0)
-	scale = Vector2.ONE * (1.0 + strength * phase * phase * phase * (1.4 if listening else 1.0))
+	scale = Vector2.ONE * _skin_scale * (1.0 + strength * phase * phase * phase * (1.4 if listening else 1.0))
 
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed:

@@ -5,7 +5,7 @@ namespace YokkoNeko.Core.Play;
 public readonly record struct PlayInput(double TimeMs, int Lane, bool Down)
 {
     // Zero is a normal edge. A resume stores the whole re-grip mask + 1, including no keys held.
-    public byte RegripCode { get; init; }
+    public int RegripCode { get; init; }
 }
 
 public sealed class Judgement
@@ -24,7 +24,7 @@ public sealed class Judgement
     {
         this.chart = chart;
         mods ??= ManiaModSet.Empty;
-        Rules = new(profile ?? JudgementProfile.Default, chart.OverallDifficulty, mods);
+        Rules = new(profile ?? JudgementProfile.Default, chart.OverallDifficulty, mods, chart.ChargeNotes);
         Total = chart.Count + (Rules.SplitHold ? chart.NormalHolds : 0);
         cursors = new int[chart.Keys];
         heads = new Grade?[chart.Keys];
@@ -44,6 +44,8 @@ public sealed class Judgement
         }
         multiplier = mods.ScoreMultiplier;
         Health = new(chart, mods, Total - chart.Count);
+        if (Rules.ChargeNotes && chart.HoldMode == BmsHoldMode.HellCharge)
+            charges = new(chart.Keys);
         if (mods.HasAdaptiveSpeed) Adaptive = new(chart, mods.AdaptiveInitialRate);
     }
 
@@ -53,17 +55,20 @@ public sealed class Judgement
     private readonly Grade?[] heads;
     private readonly StackedLane?[]? stacks;
     private readonly EtternaLane?[]? closest;
+    private readonly BmsChargeGauge? charges;
     private readonly double[] headErrors, expiry;
     private int pressed, broken;
     public Result Result { get; private set; }
+    public int TriggeredMines { get; private set; }
     public Grade LastGrade { get; private set; }
     public string LastName { get; private set; } = "";
     public double LastHitMs { get; private set; } = double.NegativeInfinity;
     public double TimeMs { get; private set; } = double.NegativeInfinity;
     public bool IsDown(int lane) => (pressed & (1 << lane)) != 0;
     public bool Holding(int lane) => heads[lane].HasValue || closest?[lane]?.Sustain >= 0;
-    public bool Hidden(int lane, int index) => closest?[lane]?.Hidden(index) == true;
-    public bool HeldAhead(int lane, int index) => closest?[lane]?.Sustain == index;
+    public LaneVisibility Visibility(int lane) => closest?[lane]?.Visibility ?? default;
+    public bool Hidden(int lane, int index) => Visibility(lane).Hidden(index);
+    public bool HeldAhead(int lane, int index) => Visibility(lane).HeldAhead(index);
     public ReadOnlySpan<Note> Remaining(int lane) => chart.Lane(lane)[cursors[lane]..];
     // Indices before this exclusive boundary are covered by the current key.
     public int HeldEndIndex(int lane) => stacks?[lane] is { Active: true } stack
@@ -81,6 +86,7 @@ public sealed class Judgement
         Advance(input.TimeMs);
         if (Failed || input.Down == IsDown(lane)) return null;
         pressed ^= 1 << lane;
+        charges?.Grip(lane, TimeMs, input.Down);
         if (closest?[lane] is { } etterna) return ApplyClosest(lane, etterna, input.Down);
         var notes = Remaining(lane);
         if (notes.IsEmpty)
@@ -127,7 +133,7 @@ public sealed class Judgement
                 ReleaseStack(lane, active, false, TimeMs);
             else if (Rules.HoldGraceMs > 0)
                 expiry[lane] = TimeMs + Rules.HoldGraceMs;
-            else if (Rules.TimedRelease && TimeMs < next.EndMs - Rules.Release.Early)
+            else if (Rules.TimedRelease && TimeMs < next.EndMs - ReleaseWindow(lane).Early)
             {
                 // A broken hold may still be picked up, with a capped tail.
                 broken |= 1 << lane;
@@ -173,14 +179,15 @@ public sealed class Judgement
                 pending.Start(index, TimeMs, note.Kind == NoteKind.Roll, Rules);
         }
         cursors[lane] = pending.FirstVisible;
-        Record(mine ? Grade.Miss : Rules.Windows.RateAt(TimeMs, note.StartMs), TimeMs, note.StartMs, mine);
+        Record(mine ? Grade.Miss : Rules.Windows.RateAt(TimeMs, note.StartMs), TimeMs, note.StartMs, mine,
+            mineDamage: note.MineDamage);
         return mine ? null : note;
     }
 
     private Note? HitHead(int lane, in Note next)
     {
         double error = TimeMs - next.StartMs;
-        var grade = Rules.Windows.RateAt(TimeMs, next.StartMs);
+        var grade = (chart.Bms.IsScratch(lane) ? Rules.ScratchWindows : Rules.Windows).RateAt(TimeMs, next.StartMs);
         if (grade == Grade.Miss)
         {
             if (TimeMs < next.StartMs && TimeMs >= next.StartMs - Rules.EarlyMiss)
@@ -190,6 +197,7 @@ public sealed class Judgement
         }
         Analysis?.Head(error);
         headErrors[lane] = error;
+        if (next.IsHold) charges?.Begin(next, TimeMs, true);
         double through = Math.Max(TimeMs, next.StartMs);
         if (stacks?[lane] is { } stack && stack.Begin(chart.Lane(lane), cursors[lane], through))
         {
@@ -221,7 +229,8 @@ public sealed class Judgement
         // An empty key can belong to the preceding row, even after the last note.
         for (int i = Math.Max(0, index - 1); i <= index && i < notes.Length; i++)
         {
-            if (notes[i].Kind != NoteKind.Normal || !Rules.EmptyPress(TimeMs - notes[i].StartMs)) continue;
+            if (notes[i].Kind != NoteKind.Normal ||
+                !Rules.EmptyPress(TimeMs - notes[i].StartMs, chart.Bms.IsScratch(lane))) continue;
             Result = Result with { EmptyPresses = Result.EmptyPresses + 1,
                 Combo = Rules.Style == JudgeStyle.Bms5 ? 0 : Result.Combo };
             LastGrade = Grade.Miss;
@@ -237,16 +246,20 @@ public sealed class Judgement
         if (Rules.SplitHold && note.IsHold && note.Kind == NoteKind.Normal)
         {
             heads[lane] = Grade.Miss;
+            charges?.Begin(note, at, IsDown(lane));
             broken |= 1 << lane;
             Record(Grade.Miss, at, note.StartMs);
         }
         else Finish(lane, Grade.Miss, at);
     }
 
+    private HitWindows ReleaseWindow(int lane) => chart.Bms.IsScratch(lane) ? Rules.ScratchRelease : Rules.Release;
+
     private Grade TailGrade(int lane, int end)
     {
-        var tail = Rules.ReleaseGrade(heads[lane]!.Value, headErrors[lane], TimeMs, end);
-        return (broken & (1 << lane)) != 0 && tail < Grade.Meh ? Grade.Meh : tail;
+        var tail = Rules.ReleaseGrade(heads[lane]!.Value, headErrors[lane], TimeMs, end, chart.Bms.IsScratch(lane));
+        if ((broken & (1 << lane)) == 0) return tail;
+        return Rules.ChargeNotes ? Grade.Miss : tail < Grade.Meh ? Grade.Meh : tail;
     }
 
     private void CompleteTails(int lane, StackedLane stack, double through, double at)
@@ -294,6 +307,8 @@ public sealed class Judgement
     public void Resume(int downMask)
     {
         pressed = downMask;
+        if (charges != null)
+            for (int i = 0; i < chart.Keys; i++) charges.Grip(i, TimeMs, IsDown(i));
         for (int i = 0; i < chart.Keys; i++)
             if (closest?[i] is { Sustain: >= 0 } active)
             {
@@ -330,11 +345,12 @@ public sealed class Judgement
                 {
                     NoteKind.Mine => IsDown(i) ? note.StartMs : Math.BitIncrement(note.StartMs + Rules.Mine.Late),
                     _ when stacks?[i] is { Active: true } stack => Rules.TimedRelease && stack.AtLastHold
-                        ? Math.BitIncrement(stack.NextEnd + Rules.Release.Late) : stack.NextEnd,
-                    _ when !Holding(i) => Math.BitIncrement(note.StartMs + Rules.LateTimeout),
+                        ? Math.BitIncrement(stack.NextEnd + ReleaseWindow(i).Late) : stack.NextEnd,
+                    _ when !Holding(i) => Math.BitIncrement(note.StartMs +
+                        (chart.Bms.IsScratch(i) ? Rules.ScratchTimeout : Rules.LateTimeout)),
                     _ when note.Kind == NoteKind.Roll || Rules.HoldGraceMs > 0 =>
                         Math.Min(note.EndMs, Math.BitIncrement(expiry[i])),
-                    _ when Rules.TimedRelease => Math.BitIncrement(note.EndMs + Rules.Release.Late),
+                    _ when Rules.TimedRelease => Math.BitIncrement(note.EndMs + ReleaseWindow(i).Late),
                     _ => note.EndMs
                 };
                 if (due <= timeMs && due < deadline)
@@ -343,7 +359,8 @@ public sealed class Judgement
                     first = i;
                 }
             }
-            if (first < 0) break;
+            charges?.Advance(Math.Min(timeMs, deadline), Health);
+            if (first < 0 || Failed) break;
             if (closest?[first] is { } etterna)
             {
                 int index = etterna.DueIndex;
@@ -358,7 +375,7 @@ public sealed class Judgement
                     etterna.Settle(index);
                     if (due.Kind == NoteKind.Mine && !IsDown(first))
                         Result = Result with { AvoidedMines = Result.AvoidedMines + 1 };
-                    else Record(Grade.Miss, deadline, due.StartMs, due.Kind == NoteKind.Mine);
+                    else Record(Grade.Miss, deadline, due.StartMs, due.Kind == NoteKind.Mine, mineDamage: due.MineDamage);
                 }
                 cursors[first] = etterna.FirstVisible;
                 continue;
@@ -399,12 +416,14 @@ public sealed class Judgement
     private void Finish(int lane, Grade grade, double at)
     {
         ref readonly var note = ref Remaining(lane)[0];
+        if (note.IsHold && grade <= Grade.Good) charges?.Grip(lane, at, true, covered: true);
         if (Holding(lane) && Rules.HoldGraceMs > 0)
         {
             // Etterna scored the head on press. Only a failed sustain changes the result.
             if (grade == Grade.Miss) DropHold(at);
         }
-        else Record(grade, at, Holding(lane) ? note.EndMs : note.StartMs, note.Kind == NoteKind.Mine);
+        else Record(grade, at, Holding(lane) ? note.EndMs : note.StartMs, note.Kind == NoteKind.Mine,
+            mineDamage: note.MineDamage);
         cursors[lane]++;
         heads[lane] = null;
         broken &= ~(1 << lane);
@@ -420,12 +439,14 @@ public sealed class Judgement
         LastHitMs = at;
     }
 
-    private void Record(Grade grade, double at, int objectTime, bool hitMine = false, double? error = null)
+    private void Record(Grade grade, double at, int objectTime, bool hitMine = false, double? error = null,
+        byte mineDamage = 0)
     {
         Adaptive?.Apply(objectTime, at, grade);
         Result = Result.Add(grade, Rules, error ?? at - objectTime, hitMine);
         Analysis?.Point(at, Result.Accuracy);
-        Health.Apply(grade, Result, hitMine);
+        if (hitMine) TriggeredMines++;
+        Health.Apply(grade, Result, hitMine, mineDamage);
         LastGrade = grade;
         LastName = hitMine && Rules.Style == JudgeStyle.Etterna ? "MINE" : Rules.GradeName(grade);
         LastHitMs = at;

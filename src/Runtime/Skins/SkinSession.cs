@@ -1,3 +1,4 @@
+using YokkoNeko.Core.Play;
 using YokkoNeko.Core.Skins;
 using YokkoNeko.Runtime.Audio;
 
@@ -20,6 +21,7 @@ public readonly record struct SkinLayout(int Top = 0, int Bottom = 0, bool Cente
 public sealed record SkinSelection(Guid Four = default, Guid Seven = default, int Keys = 4, float Cut = 0,
     SkinLayout Layout4 = default, SkinLayout Layout7 = default)
 {
+    public BmsSkinSelection Bms { get; init; }
     public Guid Selected => Keys == 7 ? Seven : Four;
     public SkinLayout Layout => (Keys == 7 ? Layout7 : Layout4).Limited();
     public SkinSelection WithLayout(SkinLayout layout) => Keys == 7
@@ -35,6 +37,9 @@ public sealed record SkinPixels(int Width, int Height, byte[][] Strips);
 public sealed record PreparedSkin(SkinMode Mode, Dictionary<int, SkinPixels> Images)
 {
     public string[]? ImageNames { get; init; }
+    public Guid PackageId { get; init; }
+    public BmsArtwork? Bms { get; init; }
+    public Func<Action<ActorClock, ActorOverride[]>>? CreateActorUpdate { get; init; }
 }
 public enum SkinNotice { None, RestoredDefault, MissingNotes, InterfaceOnly, MissingBodies }
 public sealed record SkinView(SkinSelection Selection, SkinInfo[] Installed, PreparedSkin Skin, SkinNotice Notice,
@@ -48,13 +53,15 @@ public interface ISkinStore
     SkinInfo[] List();
     (SkinInfo? Installed, (string Id, string Label)[] Choices) Install(string path, string? configuration, CancellationToken token);
     PreparedSkin Prepare(Guid id, int keys, CancellationToken token);
+    IReadOnlyList<SkinInfo> BmsThemes { get; }
+    PreparedSkin PrepareBms(Guid id, BmsLayout layout, BmsHoldMode holds, CancellationToken token);
     PreparedSkin? PrepareMenu(CancellationToken token);
     ISkinSounds OpenSounds(Guid id, CancellationToken token, bool menu = false);
     void Remove(Guid id);
 }
 
 // Commands are serialized by the caller. Only commit selection after a successful load.
-public sealed class SkinSession(ISkinStore store, Func<CancellationToken, SkinImportReport>? importLocal = null)
+public sealed class SkinSession(ISkinStore store, Func<string[]?, CancellationToken, SkinImportReport>? importLocal = null)
 {
     private SkinSelection? current;
     private SkinSelection Current => current ??= store.Restore();
@@ -68,16 +75,15 @@ public sealed class SkinSession(ISkinStore store, Func<CancellationToken, SkinIm
             ? null : new MenuSoundBank(store, choice.Selected);
     }
 
-    public async Task<SkinSoundBank?> BindSoundsAsync(SkinMode mode, IPreparedAudioSamplePlayback output,
+    public async Task<SkinSoundBank?> BindSoundsAsync(PreparedSkin skin, IPreparedAudioSamplePlayback output,
         CancellationToken token, string[]? chartPaths = null)
     {
-        var choice = Current with { Keys = mode.Keys };
-        if (choice.Selected == Guid.Empty || choice.Layout.MuteHits) return null;
+        if (skin.PackageId == Guid.Empty || (Current with { Keys = skin.Mode.Keys }).Layout.MuteHits) return null;
         try
         {
-            using var files = store.OpenSounds(choice.Selected, token);
+            using var files = store.OpenSounds(skin.PackageId, token);
             if (files.Paths.Count == 0) return null;
-            var bank = new SkinSoundBank(output, mode.LayeredSounds);
+            var bank = new SkinSoundBank(output, skin.Mode.LayeredSounds);
             await bank.BindAsync(files, token, chartPaths).ConfigureAwait(false);
             return bank;
         }
@@ -87,24 +93,61 @@ public sealed class SkinSession(ISkinStore store, Func<CancellationToken, SkinIm
         }
     }
 
-    public (PreparedSkin? Skin, float Cut, SkinLayout Layout) PrepareRound(int keys, CancellationToken token)
+    private Guid Selected(PlayChart chart) => chart.Bms != default
+        ? Current.Bms.Selected(chart.Keys) ?? store.BmsThemes[0].Id
+        : (Current with { Keys = chart.Keys }).Selected;
+
+    private (PreparedSkin? Skin, float Cut, SkinLayout Layout) LoadRound(PlayChart chart, Guid id,
+        SkinSelection choice, CancellationToken token)
     {
-        var choice = Current with { Keys = keys };
-        if (choice.Selected == Guid.Empty) return (null, choice.Cut, choice.Layout);
-        try { return (store.Prepare(choice.Selected, keys, token), choice.Cut, choice.Layout); }
+        var layout = chart.Keys is 4 or 7 ? (choice with { Keys = chart.Keys }).Layout : default;
+        if (chart.Bms != default)
+        {
+            layout = layout with { Variant = 0 };
+            if (store.BmsThemes.Any(theme => theme.Id == id))
+                return (store.PrepareBms(id, chart.Bms, chart.HoldMode, token), choice.Cut, layout);
+        }
+        if (id == Guid.Empty) return (null, choice.Cut, layout);
+        if (chart.Keys is not (4 or 7)) throw new InvalidDataException("皮肤与当前轨道布局不匹配。");
+        return (store.Prepare(id, chart.Keys, token), choice.Cut, layout);
+    }
+
+    public (PreparedSkin? Skin, float Cut, SkinLayout Layout) PrepareRound(PlayChart chart, CancellationToken token)
+    {
+        try { return LoadRound(chart, Selected(chart), Current, token); }
         catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
         {
             // A damaged optional skin must not prevent the song from starting.
-            return (null, choice.Cut, choice.Layout);
+            return LoadRound(chart, Guid.Empty, Current, token);
         }
+    }
+
+    public (SkinInfo[] Items, Guid Selected) RoundChoices(PlayChart chart)
+    {
+        var items = chart.Keys is 4 or 7 ? store.List().Where(item => item.Keys.Contains(chart.Keys)).ToArray() : [];
+        if (chart.Bms != default) items = [.. store.BmsThemes, .. items];
+        return (items, Selected(chart));
+    }
+
+    // Change only the active chart's key mode, keeping the menu's last browsed mode.
+    // Unlike startup fallback, an invalid replacement must leave the old selection intact.
+    public (PreparedSkin? Skin, float Cut, SkinLayout Layout) SelectRound(PlayChart chart, Guid id, CancellationToken token)
+    {
+        var next = chart.Bms != default
+            ? Current with { Bms = Current.Bms.Choose(chart.Keys, id) }
+            : (Current with { Keys = chart.Keys }).Choose(id);
+        var prepared = LoadRound(chart, id, next, token);
+        token.ThrowIfCancellationRequested();
+        Save(next with { Keys = Current.Keys });
+        return prepared;
     }
 
     public SkinView Open(CancellationToken token) => Load(Current, token, recover: true);
     public bool CanImportLocal => importLocal != null;
-    public SkinView ImportLocal(CancellationToken token)
+    public SkinView ImportLocal(CancellationToken token, string[]? paths = null)
     {
         if (importLocal == null) throw new NotSupportedException();
-        var report = importLocal(token);
+        var report = importLocal(paths, token);
         return Open(token) with { ImportReport = report };
     }
     public SkinView SwitchMode(int keys, CancellationToken token) =>
@@ -127,7 +170,7 @@ public sealed class SkinSession(ISkinStore store, Func<CancellationToken, SkinIm
         if (id == Guid.Empty) throw new InvalidOperationException("无法移除内置皮肤。");
         token.ThrowIfCancellationRequested();
         store.Remove(id);
-        var cleared = Current.Choose(Guid.Empty);
+        var cleared = Current.Choose(Guid.Empty) with { Bms = Current.Bms.Forget(id) };
         if (cleared.Four == id || cleared.Seven == id)
         {
             var other = cleared with { Keys = cleared.Keys == 4 ? 7 : 4 };

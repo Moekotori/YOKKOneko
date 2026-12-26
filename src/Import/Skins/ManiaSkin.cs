@@ -9,10 +9,9 @@ internal sealed class ManiaSkin(SkinSource source, IniSection general, IniSectio
     private static readonly string[] retina = ["@2x.png", ".png", "@2x.jpg", ".jpg", ".jpeg", ".webp"];
     private readonly Dictionary<string, Sprite?> cache = new(StringComparer.OrdinalIgnoreCase);
 
-    public static SkinDefinition Read(SkinSource source, string label, bool preferStandard, string ini)
+    public static SkinDefinition Read(SkinSource source, string label, bool preferStandard, string ini,
+        string text, List<IniSection> sections)
     {
-        var text = source.Text(ini);
-        var sections = IniSection.Parse(text);
         string file = Path.GetFileName(ini).ToLowerInvariant();
         if (file != "skin.ini" && !sections.Any(s => s.Name == "mania"))
         {

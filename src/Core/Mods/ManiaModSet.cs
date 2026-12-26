@@ -7,6 +7,8 @@ namespace YokkoNeko.Core.Mods;
 /// </summary>
 public sealed class ManiaModSet : IEquatable<ManiaModSet>
 {
+    public const double MinimumFixedRate = .1;
+    public const double MaximumFixedRate = 3;
     private readonly ManiaModId[] mods;
 
     public static ManiaModSet Empty { get; } = new([]);
@@ -196,12 +198,13 @@ public sealed class ManiaModSet : IEquatable<ManiaModSet>
             double speedChange =
                 fixedRateSpeedChange
                 ?? DefaultFixedRateFor(selectedFixedRateMod);
+            // Retain hundredths in saved profiles and imported replays.
             double minimum = isSlowRateMod(selectedFixedRateMod)
-                ? 0.5
+                ? MinimumFixedRate
                 : 1.01;
             double maximum = isSlowRateMod(selectedFixedRateMod)
                 ? 0.99
-                : 2;
+                : MaximumFixedRate;
             if (!double.IsFinite(speedChange)
                 || speedChange < minimum
                 || speedChange > maximum)
@@ -448,9 +451,10 @@ public sealed class ManiaModSet : IEquatable<ManiaModSet>
     {
         double value = (int)(speedChange * 10) / 10.0;
         value -= 1;
+        // Below the old 0.5x limit, keep the minimum award instead of going negative.
         return speedChange >= 1
             ? 1 + value / 5
-            : 0.6 + value;
+            : Math.Max(.1, 0.6 + value);
     }
 
     public string Fingerprint => ManiaModText.Fingerprint(this);

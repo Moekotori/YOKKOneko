@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using YokkoNeko.Windows.Audio.Decoding;
 using YokkoNeko.Windows.Audio.Native;
 
@@ -61,6 +62,19 @@ internal sealed class NativeSampleBank
                 generation,
                 slotsByPath,
                 samples.ToArray()));
+    }
+
+    internal PreparedAudioSampleHandle?[] AppendSlices(AudioSliceRequest[] requests, CancellationToken token)
+    {
+        var bank = Volatile.Read(ref preparedSampleSet);
+        var samples = new List<DecodedAudioSample>(bank.Samples);
+        long bytes = maximumPreparedSampleBytes - samples.Sum(s => (long)s.Samples.Length * sizeof(float));
+        var slots = SlicedSamples.Append(samples, requests, bytes, token);
+        var handles = new PreparedAudioSampleHandle?[slots.Length];
+        for (int i = 0; i < slots.Length; i++)
+            if (slots[i] >= 0) handles[i] = new PreparedAudioSampleHandle(preparedSampleOwner, bank.Generation, slots[i]);
+        Volatile.Write(ref preparedSampleSet, new PreparedSampleSet(bank.Generation, bank.SlotsByPath, samples.ToArray()));
+        return handles;
     }
 
     internal void Activate(NativeAudioCore core, int sampleRate, CancellationToken cancellationToken)
@@ -236,6 +250,9 @@ internal sealed class NativeSampleBank
         }
     }
 
+    // The warmup uses an invalid handle. Inline the valid handle's slot and
+    // generation reads too, without queueing a sound during startup.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private bool tryGetActiveSample(
         PreparedAudioSampleHandle handle,
         double gain,
@@ -252,7 +269,7 @@ internal sealed class NativeSampleBank
         }
 
         ActiveSampleSet? active = Volatile.Read(ref activeSampleSet);
-        if (active == null
+        if (active is null
             || active.Generation != handle.Generation
             || (uint)handle.Slot >= active.SampleIds.Length)
         {

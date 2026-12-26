@@ -29,7 +29,7 @@ internal static class BmsReader
 
         int backing = 0;
         bool hasAudio = false;
-        bool scratch = false, five = false, dual = headers.GetValueOrDefault("PLAYER") == "3";
+        bool scratch = false, five = false, dual = headers.GetValueOrDefault("PLAYER") is "2" or "3" or "4";
         int lnobj = doc.Pack(headers.GetValueOrDefault("LNOBJ"));
         bool filled = headers.GetValueOrDefault("LNTYPE") == "2";
         string? audio = null;
@@ -67,14 +67,23 @@ internal static class BmsReader
                 case BmsDocument.Scroll:
                     if (doc.Lookup("SCROLL", e.Id) is { } speed) timing.At(beat).Scroll = ChartReader.Number(speed);
                     continue;
-                case 4 or 7: continue;
+                case 4 or 6 or 7: continue;
             }
 
-            int lane = e.Channel switch { >= 100 => e.Channel - 90, >= 50 => e.Channel - 40, _ => e.Channel };
+            bool invisible = e.Channel is >= 30 and < 50;
+            int lane = e.Channel switch
+            {
+                >= 100 => e.Channel - 90, >= 50 => e.Channel - 40, >= 30 => e.Channel - 20, _ => e.Channel
+            };
             dual |= lane >= 20;
             seven |= lane % 10 is 8 or 9;
             five |= lane % 10 == 5;
             scratch |= lane % 10 == 6;
+            if (invisible)
+            {
+                hasAudio |= doc.Lookup("WAV", e.Id) != null;
+                continue;
+            }
             if (e.Channel >= 100)
             {
                 notes.Add(new(lane, e.Id, beat, beat, true));
@@ -122,8 +131,16 @@ internal static class BmsReader
         var timeline = timing.Build(token);
         int width = seven ? 7 : five || dual ? 5 : 4;
         int keys = dual ? width * 2 : width;
-        int playKeys = ChartMetadata.PlayableKeys(ChartFormat.Bms, keys);
-        var summary = new NoteSummary(body, playKeys);
+        int scratches = 0, scratchHolds = 0;
+        foreach (var note in notes)
+            if (note.Channel % 10 == 6)
+            {
+                scratches++;
+                if (note.End > note.Start) scratchHolds++;
+            }
+        var layout = BmsLayout.Resolve(keys, scratch, body?.AutoScratch == true, notes.Count, scratches);
+        var summary = new NoteSummary(body, layout.Lanes);
+        string? mineSound = doc.Lookup("WAV", doc.Pack("00"));
         double lastBeat = 0;
         foreach (var note in notes)
         {
@@ -138,22 +155,29 @@ internal static class BmsReader
                 body?.Cue(timeline.Time(note.End), release, 100);
                 hasAudio = true;
             }
-            if (column == 6)
+            lastBeat = Math.Max(lastBeat, note.End);
+            if (column == 6 && layout.Automatic)
             {
                 body?.Cue(start, sound, 100);
                 continue;
             }
-            int lane = column <= 5 ? column - 1 : column - 3;
-            if (note.Channel >= 20) lane += width;
-            if (keys == 5) lane++; // Centre the five keys on the seven-key layout.
             int layer = body?.Layer(sound, 100) ?? 0;
-            summary.Add(lane, start, timeline.Time(note.End), NoteSummary.Color(note.Start),
-                new HitSample { Layer = layer }, note.Mine ? NoteKind.Mine : NoteKind.Normal);
-            lastBeat = Math.Max(lastBeat, note.End);
+            if (note.Mine && mineSound != null)
+            {
+                hasAudio = true;
+                if (body is { MineLayer: 0 }) body.MineLayer = body.Layer(mineSound, 100);
+            }
+            summary.Add(layout.Lane(note.Channel), start, timeline.Time(note.End), NoteSummary.Color(note.Start),
+                new HitSample { Layer = layer }, note.Mine ? NoteKind.Mine : NoteKind.Normal,
+                mineDamage: note.Mine ? doc.MineDamage(note.Id) : (byte)0);
         }
         if (summary.Count == 0) throw new InvalidDataException("Empty BMS chart.");
         if (body != null)
         {
+            body.HoldMode = headers.GetValueOrDefault("LNMODE") switch
+            {
+                "2" => BmsHoldMode.Charge, "3" => BmsHoldMode.HellCharge, _ => BmsHoldMode.Normal
+            };
             body.Timing = timeline.Timing(0, lastBeat);
             var images = body.ReadStoryboard ? new BmsImages() : null;
             foreach (var e in doc.Events)
@@ -161,21 +185,26 @@ internal static class BmsReader
                 token.ThrowIfCancellationRequested();
                 if (e.Channel == 1)
                     body.Cue(timeline.Time(Beat(e.Measure, e.Fraction)), doc.Lookup("WAV", e.Id), 100);
-                if (e.Channel is 4 or 7)
+                if (e.Channel is >= 30 and < 50 && !(e.Channel % 10 == 6 && layout.Automatic))
+                    body.KeyChanges.Add(new(layout.Lane(e.Channel - 20), timeline.Time(Beat(e.Measure, e.Fraction)),
+                        body.Layer(doc.Lookup("WAV", e.Id), 100)));
+                if (e.Channel is 4 or 6 or 7)
                     images?.Add(e.Channel, timeline.Time(Beat(e.Measure, e.Fraction)), doc.Lookup("BMP", e.Id));
             }
-            body.Storyboard = images?.Build(summary.End!.Value + 3000);
+            body.Storyboard = images?.Build(timeline.Time(lastBeat) + 3000);
         }
         string? level = headers.GetValueOrDefault("PLAYLEVEL");
         return new ChartMetadata(ChartFormat.Bms,
             headers.GetValueOrDefault("TITLE", "Untitled"), headers.GetValueOrDefault("ARTIST", "Unknown"),
             headers.GetValueOrDefault("MAKER") ?? headers.GetValueOrDefault("SUBARTIST", "Unknown"),
             headers.GetValueOrDefault("SUBTITLE") ?? (level == null ? $"{keys}K" : $"Level {level}"),
-            keys, summary.Count, summary.Holds, initial, summary.End, backing == 1 ? audio : null,
+            keys, notes.Count, summary.Holds + (layout.Automatic ? scratchHolds : 0), initial,
+            Math.Round(timeline.Time(lastBeat), MidpointRounding.AwayFromZero), backing == 1 ? audio : null,
             headers.GetValueOrDefault("BACKBMP") ?? headers.GetValueOrDefault("STAGEFILE") ?? headers.GetValueOrDefault("BANNER"),
             PreviewName: headers.GetValueOrDefault("PREVIEW"), HasScratch: scratch, PlayLevel: level)
         {
             HasBmsSamples = hasAudio,
+            ScratchCount = scratches, ScratchHolds = scratchHolds,
             BmsRank = int.TryParse(headers.GetValueOrDefault("RANK"), NumberStyles.Integer,
                 CultureInfo.InvariantCulture, out int rank) && rank is >= 0 and <= 4 ? rank : -1
         };

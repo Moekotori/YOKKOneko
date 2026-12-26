@@ -1,0 +1,75 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/settings/device_keys.gd" id="editor"]
+[ext_resource type="Script" path="res://app/ControllerInput.cs" id="input"]
+[ext_resource type="Theme" path="res://pages/settings/panel.tres" id="theme"]
+[ext_resource type="Script" path="res://pages/settings/switch.gd" id="switch"]
+
+[node name="DeviceKeys" type="VBoxContainer"]
+size_flags_vertical = 3
+theme = ExtResource("theme")
+theme_override_constants/separation = 12
+script = ExtResource("editor")
+
+[node name="Selector" type="HBoxContainer" parent="."]
+theme_override_constants/separation = 10
+
+[node name="Hid" type="Button" parent="Selector"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(146, 46)
+mouse_default_cursor_shape = 2
+text = "keys.hid"
+
+[node name="Midi" type="Button" parent="Selector"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(146, 46)
+mouse_default_cursor_shape = 2
+text = "MIDI"
+
+[node name="Inventory" type="Label" parent="Selector"]
+unique_name_in_owner = true
+theme_type_variation = &"Caption"
+size_flags_horizontal = 3
+horizontal_alignment = 2
+text_overrun_behavior = 3
+
+[node name="Refresh" type="Button" parent="Selector"]
+unique_name_in_owner = true
+theme_type_variation = &"Link"
+mouse_default_cursor_shape = 2
+text = "keys.refresh"
+
+[node name="Banks" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+size_flags_vertical = 3
+theme_override_constants/separation = 8
+
+[node name="Actions" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+theme_override_constants/separation = 10
+
+[node name="Tools" type="HBoxContainer" parent="."]
+theme_override_constants/separation = 12
+
+[node name="Monitor" type="Label" parent="Tools"]
+unique_name_in_owner = true
+theme_type_variation = &"SectionTitle"
+size_flags_horizontal = 3
+text_overrun_behavior = 3
+
+[node name="Chain" type="CheckButton" parent="Tools"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(165, 46)
+mouse_default_cursor_shape = 2
+text = "keys.chain"
+script = ExtResource("switch")
+
+[node name="Clear" type="Button" parent="Tools"]
+unique_name_in_owner = true
+theme_type_variation = &"Link"
+custom_minimum_size = Vector2(144, 46)
+mouse_default_cursor_shape = 2
+text = "keys.unbind"
+
+[node name="Controllers" type="Node" parent="."]
+script = ExtResource("input")

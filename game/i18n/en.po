@@ -247,6 +247,9 @@ msgstr "Display"
 msgid "settings.appearance"
 msgstr "Appearance"
 
+msgid "settings.fonts"
+msgstr "Interface fonts    MiSans  /  Outfit  /  Yokko Round"
+
 msgid "settings.look"
 msgstr "Style"
 
@@ -289,18 +292,6 @@ msgstr "No settings found. Try another keyword."
 msgid "settings.show_all"
 msgstr "Show all settings"
 
-msgid "settings.music"
-msgstr "Menu music"
-
-msgid "settings.track"
-msgstr "Menu music   ·   %d BPM"
-
-msgid "settings.pause"
-msgstr "Pause"
-
-msgid "settings.listen"
-msgstr "Preview"
-
 msgid "settings.unavailable"
 msgstr "Full game only"
 
@@ -316,8 +307,56 @@ msgstr "WASAPI  ·  Shared"
 msgid "audio.exclusive"
 msgstr "WASAPI  ·  Exclusive"
 
+msgid "audio.play_exclusive"
+msgstr "Prefer exclusive output during manual play"
+
+msgid "audio.exclusive_hint"
+msgstr "May mute other apps. Uses shared mode if exclusive output is unavailable or unstable."
+
+msgid "audio.shared_hint"
+msgstr "For low latency, use Match device and Auto. Enable timing stats in play settings (F5)."
+
+msgid "audio.exclusive_output_hint"
+msgstr "Exclusive output also affects menus and previews. It may mute other apps and has no automatic fallback."
+
+msgid "audio.shared_fallback"
+msgstr "WASAPI  ·  Shared fallback"
+
+msgid "audio.exclusive_busy"
+msgstr "Device busy"
+
+msgid "audio.exclusive_disabled"
+msgstr "Exclusive access disabled"
+
+msgid "audio.exclusive_format"
+msgstr "Unsupported format"
+
+msgid "audio.exclusive_period"
+msgstr "Buffer too long"
+
+msgid "audio.exclusive_unstable"
+msgstr "Unstable callbacks"
+
+msgid "audio.exclusive_clock"
+msgstr "Clock unavailable"
+
+msgid "audio.exclusive_unavailable"
+msgstr "Device unavailable"
+
+msgid "audio.exclusive_failed"
+msgstr "Exclusive output failed · {0}. Check the device and sample rate or use shared WASAPI."
+
+msgid "audio.interrupted"
+msgstr "Audio output stopped. Reconnect the device and resume when ready."
+
+msgid "audio.period"
+msgstr "Period {0:F2} ms"
+
 msgid "audio.auto"
 msgstr "Auto (low latency)"
+
+msgid "audio.match_device"
+msgstr "Match device"
 
 msgid "audio.frames"
 msgstr "%d frames"
@@ -365,7 +404,7 @@ msgid "audio.jitter"
 msgstr "Uneven callbacks. Increase the buffer if you hear clicks."
 
 msgid "audio.latency"
-msgstr "Estimated output latency {0:F1} ms"
+msgstr "Est. buffer delay {0:F1} ms"
 
 msgid "audio.status"
 msgstr "{0}  ·  {1} Hz  ·  {2}\nCallback period {3:F2} ms  ·  {4}"
@@ -386,7 +425,7 @@ msgid "play.rewatch"
 msgstr "Watch again    %s"
 
 msgid "play.replay_hint"
-msgstr "The replay will resume after the countdown.\nWatching a replay won’t add a personal score."
+msgstr "The replay resumes after the countdown. No score will be saved."
 
 msgid "select.folder"
 msgstr "Open library"
@@ -428,7 +467,7 @@ msgid "select.empty_pack"
 msgstr "No matching packs"
 
 msgid "select.no_supported"
-msgstr "No 4K or 7K charts with MP3, OGG or WAV audio found."
+msgstr "No BMS charts with samples or 4K / 7K charts with audio found."
 
 msgid "select.incomplete"
 msgstr "Some files could not be read"
@@ -443,10 +482,25 @@ msgid "play.return"
 msgstr "Song select"
 
 msgid "play.retry"
-msgstr "Retry    %s"
+msgstr "Retry"
 
 msgid "play.resume"
-msgstr "Resume    Enter"
+msgstr "Resume"
+
+msgid "play.preparation"
+msgstr "Resume delay"
+
+msgid "play.skin"
+msgstr "Switch skin"
+
+msgid "play.skin_active"
+msgstr "In use"
+
+msgid "play.skin_apply"
+msgstr "Apply skin"
+
+msgid "play.skin_empty"
+msgstr "Only the built-in skin fits this layout. Import skins from Home → Settings → Appearance → Lane skins."
 
 msgid "play.again"
 msgstr "Play again    %s"
@@ -464,10 +518,13 @@ msgid "play.results"
 msgstr "Results"
 
 msgid "play.resume_hint"
-msgstr "You have 1.5 seconds to get ready.\nHold any unfinished long notes again during the countdown."
+msgstr "Hold any unfinished long notes again during the countdown."
 
 msgid "play.summary"
 msgstr "Accuracy   %.2f%%         Max combo   %d\n\nPERFECT  %d      GREAT  %d      GOOD  %d      MISS  %d"
+
+msgid "speed.label"
+msgstr "Scroll"
 
 msgid "speed.unit"
 msgstr "Scroll speed units · Mania / Etterna CMod"
@@ -497,13 +554,13 @@ msgid "skins.title"
 msgstr "Lane skins"
 
 msgid "skins.local"
-msgstr "Import local osu! skins"
+msgstr "Import local skins"
 
 msgid "skins.local_hint"
-msgstr "Import all presets from common installations, exports and OneDrive. Keep current selections."
+msgstr "Import osu!, Quaver and Etterna skins from common locations. Keep current selections."
 
 msgid "skins.local_reading"
-msgstr "Importing local osu! skins and presets…"
+msgstr "Importing local skins and presets…"
 
 msgid "skins.local_empty"
 msgstr "No skins found in common locations. Choose a folder or skin pack manually."
@@ -596,7 +653,7 @@ msgid "skins.default"
 msgstr "Built-in skin"
 
 msgid "skins.drop"
-msgstr "Drop an .osk, .zip, .smzip, lazer .realm or skin folder. Pick a skin or preset from a collection."
+msgstr "Drop a Quaver .qs, Etterna .smzip, .osk, .realm, .zip or skin folder."
 
 msgid "skins.back"
 msgstr "Back to skins"
@@ -1052,11 +1109,14 @@ msgstr "Difficulty"
 msgid "select.dim"
 msgstr "Background dim"
 
+msgid "select.menu_dim"
+msgstr "Song select dim"
+
 msgid "select.motion"
 msgstr "Motion"
 
 msgid "select.storyboard"
-msgstr "osu! storyboard"
+msgstr "Storyboard & video"
 
 msgid "select.view"
 msgstr "View artwork"
@@ -1077,10 +1137,19 @@ msgid "select.wave"
 msgstr "Waveform   ·   Click to seek"
 
 msgid "select.playback"
-msgstr "Playback rate"
+msgstr "Playback"
 
-msgid "select.scroll"
-msgstr "Scroll speed   %s / %s"
+msgid "select.reset_rate"
+msgstr "Reset to normal playback speed"
+
+msgid "select.od"
+msgstr "Timing (OD)"
+
+msgid "select.restore_od"
+msgstr "Follow the chart's timing again"
+
+msgid "select.od_hint"
+msgstr "%s · Drag to set OD. Use the reset arrow to follow the chart."
 
 msgid "select.dynamic"
 msgstr "Dynamic speed active   ·   Open Mods with %s"
@@ -1103,11 +1172,281 @@ msgstr "%dmo ago"
 msgid "select.years"
 msgstr "%dy ago"
 
+msgid "keys.bms"
+msgstr "BMS scratch"
+
+msgid "keys.scratch"
+msgstr "SP scratch"
+
+msgid "keys.dp_left"
+msgstr "DP left"
+
+msgid "keys.dp_right"
+msgstr "DP right"
+
+msgid "keys.auto_scratch"
+msgstr "Auto scratch"
+
+msgid "keys.axis"
+msgstr "Axis"
+
+msgid "keys.axis_off"
+msgstr "Off"
+
+msgid "keys.bms_hint"
+msgstr "Use the wheel for taps. Hold the scratch key or keep spinning for long scratches. DP has a disc at each edge."
+
+msgid "keys.bms_help"
+msgstr "SP uses the bindings above. 5K uses the middle five of 7K. Pink keys control DP scratches. Auto scores are separate. Matches and scratch-only charts use manual input."
+
+msgid "probe.title"
+msgstr "Rapid Trigger test"
+
+msgid "probe.free"
+msgstr "Free test"
+
+msgid "probe.more"
+msgstr "More keys"
+
+msgid "probe.rapid"
+msgstr "RT repeats"
+
+msgid "probe.steady"
+msgstr "Hold stability"
+
+msgid "probe.threshold"
+msgstr "Max release gap"
+
+msgid "probe.completed"
+msgstr "Keys ready"
+
+msgid "probe.repeats"
+msgstr "Re-triggers"
+
+msgid "probe.chord"
+msgstr "Best chord"
+
+msgid "probe.best_chain"
+msgstr "Streak / best"
+
+msgid "probe.state"
+msgstr "Next step"
+
+msgid "probe.longest"
+msgstr "Longest hold"
+
+msgid "probe.early"
+msgstr "Early releases"
+
+msgid "probe.zoom"
+msgstr "Last 100 ms · 10 ms per division"
+
+msgid "probe.waiting"
+msgstr "Press"
+
+msgid "probe.lift"
+msgstr "Lift slightly"
+
+msgid "probe.again"
+msgstr "Press again"
+
+msgid "probe.expired"
+msgstr "Timed out"
+
+msgid "probe.reached"
+msgstr "Goal met"
+
+msgid "probe.rt_guide"
+msgstr "Lift slightly and press again %d times in a row per key. Green ticks mark repeats within the limit."
+
+msgid "probe.depth"
+msgstr "Live travel"
+
+msgid "probe.travel_peak"
+msgstr "Peak travel"
+
+msgid "probe.actuation"
+msgstr "Actuation point"
+
+msgid "probe.down_rt"
+msgstr "RT press distance"
+
+msgid "probe.up_rt"
+msgstr "RT release distance"
+
+msgid "probe.master"
+msgstr "RT switch  %s"
+
+msgid "probe.continuous"
+msgstr "Continuous RT  %s"
+
+msgid "probe.on"
+msgstr "On"
+
+msgid "probe.off"
+msgstr "Off"
+
+msgid "probe.none"
+msgstr "None"
+
+msgid "probe.assigned"
+msgstr "Keys configured for RT   %s"
+
+msgid "probe.reading"
+msgstr "Reading keyboard settings…"
+
+msgid "probe.awaiting"
+msgstr "Waiting for movement"
+
+msgid "probe.unmapped"
+msgstr "This physical key is unavailable. Choose a different key."
+
+msgid "probe.read_failed"
+msgstr "Keyboard unavailable. Check the connection, close other keyboard tools and retry."
+
+msgid "probe.depth_guide"
+msgstr "Select one key and press it slowly. Keys marked RT have Rapid Trigger configured."
+
+msgid "probe.legend"
+msgstr "Pink marks actuation and green marks peak travel. The RT switch must be on for configured keys."
+
+msgid "probe.hardware_info"
+msgstr "Travel comes from the keyboard. Settings and gameplay are unchanged."
+
+msgid "probe.driver"
+msgstr "Configure keys in Gear Link. The repeat limit applies only to this test."
+
+msgid "probe.enable"
+msgstr "Enable Rapid Trigger in your keyboard software for these keys: %s"
+
+msgid "probe.rt_info"
+msgstr "This test measures key events only. It cannot read travel or confirm RT status."
+
+msgid "probe.rt_fallback"
+msgstr "Godot timing varies with FPS. The repeat limit only affects this test."
+
+msgid "probe.hold_guide"
+msgstr "Try one key, then hold all keys together for %d seconds. Even a brief release restarts the hold."
+
+msgid "probe.hold_hint"
+msgstr "If the count rises while holding, increase the RT release distance. If keys cancel each other, check SOCD or Speed Tap."
+
+msgid "probe.stable"
+msgstr "All keys held for %d seconds. You can release them now."
+
+msgid "probe.dropped"
+msgstr "%s released first during the last chord. Try again. If unintended, check RT sensitivity or SOCD."
+
+msgid "probe.guide"
+msgstr "Tap one key, then try a chord. Held keys light up. Release all keys to freeze the chart."
+
+msgid "probe.held"
+msgstr "Held"
+
+msgid "probe.peak"
+msgstr "Peak chord"
+
+msgid "probe.total"
+msgstr "Total presses"
+
+msgid "probe.key"
+msgstr "Key"
+
+msgid "probe.history"
+msgstr "Last second · 100 ms per division"
+
+msgid "probe.presses"
+msgstr "Presses"
+
+msgid "probe.hold"
+msgstr "Hold time"
+
+msgid "probe.gap"
+msgstr "Last gap"
+
+msgid "probe.shortest"
+msgstr "Shortest gap"
+
+msgid "probe.hint"
+msgstr "Hold one key and watch its count. If it rises, try increasing the release distance in your keyboard software. If a chord releases a key on its own, check SOCD or Speed Tap."
+
+msgid "probe.raw"
+msgstr "Times use foreground key events. Adjust actuation in your keyboard software."
+
+msgid "probe.fallback"
+msgstr "Godot uses dispatch times, which can vary with frame rate."
+
+msgid "probe.paused"
+msgstr "Paused"
+
+msgid "probe.interrupted"
+msgstr "Input or focus was lost. Release all keys and restart the test."
+
+msgid "probe.reset"
+msgstr "Restart test"
+
+msgid "probe.done"
+msgstr "Done"
+
 msgid "keys.title"
 msgstr "Shortcuts"
 
 msgid "keys.row"
-msgstr "Keyboard layout and actions"
+msgstr "Keyboard, HID and MIDI"
+
+msgid "keys.keyboard"
+msgstr "Keyboard"
+
+msgid "keys.hid"
+msgstr "HID pads"
+
+msgid "keys.midi_desktop"
+msgstr "MIDI input is available on desktop only"
+
+msgid "keys.refresh"
+msgstr "Rescan"
+
+msgid "keys.connected"
+msgstr "HID  %d    ·    MIDI  %d"
+
+msgid "keys.unavailable"
+msgstr "    ·    %d ports unavailable"
+
+msgid "keys.chain"
+msgstr "Auto-advance"
+
+msgid "keys.unbind"
+msgstr "Unbind"
+
+msgid "keys.test"
+msgstr "Press a control to test it"
+
+msgid "keys.device_guide"
+msgstr "Select HID or MIDI, then click a slot. Each slot can keep a keyboard, HID and MIDI binding together."
+
+msgid "keys.device_scratch"
+msgstr "SP uses the lanes above. DP scratch slots are at the outer edges."
+
+msgid "keys.hid_help"
+msgstr "Press a button (B) or move a stick or trigger (A). Each direction binds separately. Auto-advance selects the next lane."
+
+msgid "keys.midi_help"
+msgstr "Play a note, pad or CC pedal. The number after the dot is the channel. If the device is silent, use Rescan."
+
+msgid "keys.device_capture"
+msgstr "Listening for %s · %s, slot %d. Esc cancels. Delete or Unbind clears this slot."
+
+msgid "keys.device_conflict"
+msgstr "%s · %s has a duplicate binding. Choose a different control or clear the conflict."
+
+msgid "keys.axis_conflict"
+msgstr "%s · %s uses a BMS scratch axis. Choose a different axis or turn off the scratch axis under Keyboard → BMS."
+
+msgid "keys.capture_any"
+msgstr "Press a key, HID button or MIDI note, or move a stick. Esc cancels."
+
+msgid "keys.signal_lost"
+msgstr "Input interrupted. Try the control again."
 
 msgid "keys.edit"
 msgstr "Edit bindings · Sync from osu!"
@@ -1164,7 +1503,7 @@ msgid "keys.selection"
 msgstr "Song select"
 
 msgid "keys.controls"
-msgstr "Playback & play"
+msgstr "Playback & gameplay"
 
 msgid "keys.select"
 msgstr "Song select"
@@ -1174,6 +1513,9 @@ msgstr "Editor"
 
 msgid "keys.online"
 msgstr "Online"
+
+msgid "keys.download"
+msgstr "Download"
 
 msgid "keys.library"
 msgstr "Library"
@@ -1274,8 +1616,53 @@ msgstr "Manage library"
 msgid "library.title"
 msgstr "Music library"
 
+msgid "library.summary"
+msgstr "Current library    %d songs    ·    %d charts (4K %d, 7K %d)    ·    %d packs"
+
+msgid "library.scanning"
+msgstr "Scanning library, %d items checked…"
+
+msgid "library.checking"
+msgstr "Library restored. Checking for changes in the background…"
+
+msgid "library.partial"
+msgstr "First songs ready to play. Scanning in the background, %d items checked…"
+
 msgid "library.hint"
-msgstr "Choose a source to browse it. Removing it keeps your files intact."
+msgstr "Mount osu! libraries read-only to sync new songs. Drop charts, packs or folders here. Removing a source keeps its files."
+
+msgid "library.osu.searching"
+msgstr "Looking for local osu! libraries…"
+
+msgid "library.osu.found"
+msgstr "Available osu! libraries    ·    Read-only"
+
+msgid "library.osu.mount"
+msgstr "Mount"
+
+msgid "library.osu.all"
+msgstr "Mount all"
+
+msgid "library.mounted"
+msgstr "Mounted sources"
+
+msgid "library.osu.live"
+msgstr "Read-only · Live"
+
+msgid "library.osu.readonly"
+msgstr "Read-only"
+
+msgid "library.osu.missing"
+msgstr "No accessible osu! library found. Check the installation folder."
+
+msgid "library.unsupported"
+msgstr "Drop charts, packs, folders, skins or a replay."
+
+msgid "library.dropped"
+msgstr "Sources opened {0}  ·  Skipped {1}"
+
+msgid "library.full"
+msgstr "Library limit reached ({0}). Remove an unused source to add more."
 
 msgid "library.add"
 msgstr "Add folder"
@@ -1293,7 +1680,7 @@ msgid "library.remove"
 msgstr "Remove"
 
 msgid "studio.interrupted"
-msgstr "Keyboard input was interrupted. Hold active notes again when resuming."
+msgstr "Input was interrupted. Hold active notes again when resuming."
 
 msgid "keys.judgement"
 msgstr "Judgement"
@@ -1496,6 +1883,24 @@ msgstr "Practice, offsets and mix  ·  F5"
 msgid "studio.offset_tip"
 msgstr "Offsets use chart milliseconds. Increase judgement offset for late hits. Visual delay only moves the notes."
 
+msgid "pattern.estimate"
+msgstr "Note estimate"
+
+msgid "pattern.details"
+msgstr "Show or hide skill ratings"
+
+msgid "pattern.heads"
+msgstr "MSD counts heads only. LN is the long note ratio."
+
+msgid "pattern.centre"
+msgstr "7K MSD excludes the centre key. LN includes it."
+
+msgid "select.star_progress"
+msgstr "Calculating star ratings   %d / %d"
+
+msgid "studio.star_system"
+msgstr "Star rating system"
+
 msgid "studio.density"
 msgstr "Peak %.0f notes/s   ·   Jacks %.0f%%   Chords %.0f%%   Holds %.0f%%"
 
@@ -1525,6 +1930,48 @@ msgstr "Hit sound volume"
 
 msgid "studio.raw"
 msgstr "Windows Raw Input (foreground only)"
+
+msgid "studio.fps"
+msgstr "Gameplay frame limit"
+
+msgid "studio.fps_auto"
+msgstr "Auto · Low latency"
+
+msgid "studio.fps_sync"
+msgstr "VSync"
+
+msgid "studio.fps_vrr"
+msgstr "Variable refresh · VRR"
+
+msgid "studio.fps_2x"
+msgstr "Refresh rate × 2"
+
+msgid "studio.fps_4x"
+msgstr "Refresh rate × 4"
+
+msgid "studio.fps_8x"
+msgstr "Refresh rate × 8"
+
+msgid "studio.fps_custom"
+msgstr "Custom"
+
+msgid "studio.timing"
+msgstr "Show FPS, frame times and input statistics"
+
+msgid "studio.input_wait"
+msgstr "Input P95  queued {0:F2} · handled {1:F2} ms"
+
+msgid "studio.snapshot"
+msgstr "Input to frame snapshot P95  {0:F2} ms"
+
+msgid "studio.callback"
+msgstr "Hit sound P95  queued {0:F2} · callback {1:F2} ms"
+
+msgid "studio.presentation"
+msgstr "Est. input to output P95  {0:F2} ms"
+
+msgid "studio.underruns"
+msgstr "Audio underruns  {0}"
 
 msgid "studio.apply"
 msgstr "Apply"
@@ -1562,12 +2009,6 @@ msgstr "Loop automatically"
 msgid "studio.full"
 msgstr "Full song"
 
-msgid "studio.back10"
-msgstr "Back 10 s"
-
-msgid "studio.around"
-msgstr "Around ±5 s"
-
 msgid "studio.start"
 msgstr "Start practice"
 
@@ -1599,7 +2040,7 @@ msgid "studio.precision"
 msgstr "Mean %+.1f ms    ·    SD %.1f ms    ·    %d heads, excluding misses and releases"
 
 msgid "studio.curve"
-msgstr "Accuracy over time   %.2f%%     /     Neko estimate   %.2f"
+msgstr "Accuracy over time   %.2f%%     /     %s stars   %.2f"
 
 msgid "studio.trace_error"
 msgstr "Replay not saved · %s"
@@ -1611,7 +2052,199 @@ msgid "studio.correct"
 msgstr "Set chart offset to %+d ms"
 
 msgid "studio.corrected"
-msgstr "Offset saved. Select the chart again to apply it."
+msgstr "Offset saved. Retry or start the chart again to use it."
+
+msgid "keys.offset"
+msgstr "Offset"
+
+msgid "offset.settings"
+msgstr "Hit / visual offset"
+
+msgid "offset.hint"
+msgstr "Adjust timing and visual offsets  ·  %s"
+
+msgid "offset.entry"
+msgstr "Offset  %s ms"
+
+msgid "offset.title"
+msgstr "Timing offset"
+
+msgid "offset.measure"
+msgstr "Tap calibration"
+
+msgid "offset.intro"
+msgstr "Listen for %d beats, then tap %d times\nto measure your global offset."
+
+msgid "offset.start"
+msgstr "Start test"
+
+msgid "offset.adopted"
+msgstr "Measured value filled in. Apply to save."
+
+msgid "offset.listening"
+msgstr "Listen for %d beats, then tap along for %d beats."
+
+msgid "offset.tap_hint"
+msgstr "Listen for the beat.\nTap after the countdown."
+
+msgid "offset.get_ready"
+msgstr "Get ready"
+
+msgid "offset.preparing"
+msgstr "Starting"
+
+msgid "offset.input_hint"
+msgstr "Press Space, a lane key or the circle once per beat."
+
+msgid "offset.stop"
+msgstr "Stop test"
+
+msgid "offset.tap"
+msgstr "Tap"
+
+msgid "offset.follow"
+msgstr "Keep the beat"
+
+msgid "offset.play_hint"
+msgstr "Tap once per beat.\nSkip any beats you miss."
+
+msgid "offset.result"
+msgstr "Your results"
+
+msgid "offset.stopped"
+msgstr "Test stopped"
+
+msgid "offset.keep"
+msgstr "Retry when ready or go back\nto adjust the offset manually."
+
+msgid "offset.before"
+msgstr "Suggested global offset. Your current setting is %+d ms."
+
+msgid "offset.no_change"
+msgstr "Your settings are unchanged."
+
+msgid "offset.too_few"
+msgstr "Too few taps"
+
+msgid "offset.unsteady"
+msgstr "Timing varied too much"
+
+msgid "offset.retry_hint"
+msgstr "Listen to the click and tap once per beat. Skip missed beats."
+
+msgid "offset.deviation"
+msgstr "Median deviation of %d ms"
+
+msgid "offset.excluded"
+msgstr "Excluded taps in grey (%d)"
+
+msgid "offset.ahead"
+msgstr "You tapped early. Shift earlier.\nAccepted taps"
+
+msgid "offset.behind"
+msgstr "You tapped late. Shift later.\nAccepted taps"
+
+msgid "offset.aligned"
+msgstr "Right on the beat.\nAccepted taps"
+
+msgid "offset.kept"
+msgstr "Accepted taps\nAt least %d needed"
+
+msgid "offset.steady"
+msgstr "Steady rhythm"
+
+msgid "offset.again"
+msgstr "Try again"
+
+msgid "offset.use"
+msgstr "Use result"
+
+msgid "offset.back"
+msgstr "Back to tuning"
+
+msgid "offset.early"
+msgstr "Early"
+
+msgid "offset.late"
+msgstr "Late"
+
+msgid "offset.preview"
+msgstr "Preview mode has no audio.\nOpen Timing in the game to test."
+
+msgid "offset.interrupted"
+msgstr "Audio or input was interrupted. Return to the game and retry."
+
+msgid "offset.unavailable"
+msgstr "Check your audio device and try again."
+
+msgid "offset.busy"
+msgstr "Audio is switching. Try again in a moment."
+
+msgid "offset.muted"
+msgstr "Unmute the game and turn up\nthe volume to hear the beat."
+
+msgid "offset.total"
+msgstr "Effective offset"
+
+msgid "offset.song"
+msgstr "This difficulty"
+
+msgid "offset.global"
+msgstr "Global"
+
+msgid "offset.visual"
+msgstr "Visual only"
+
+msgid "offset.scope.song"
+msgstr "Changes hit timing for this difficulty only."
+
+msgid "offset.scope.global"
+msgstr "Changes hit timing for every chart."
+
+msgid "offset.scope.visual"
+msgstr "Shifts visuals on all charts. Hit timing stays the same."
+
+msgid "offset.input"
+msgstr "Enter a whole number of milliseconds"
+
+msgid "offset.earlier"
+msgstr "←  Hitting early? Move left"
+
+msgid "offset.later"
+msgstr "Hitting late? Move right  →"
+
+msgid "offset.visual_earlier"
+msgstr "←  Show earlier"
+
+msgid "offset.visual_later"
+msgstr "Show later  →"
+
+msgid "offset.fine"
+msgstr "Zoom in"
+
+msgid "offset.wide"
+msgstr "Full range"
+
+msgid "offset.zero"
+msgstr "Zero"
+
+msgid "offset.undo"
+msgstr "Revert"
+
+msgid "offset.suggest"
+msgstr "Use suggestion  %+d ms"
+
+msgid "offset.suggest_hint"
+msgstr "Adjusts this difficulty by the median hit error. Choose Apply to save."
+
+msgid "offset.keys"
+msgstr "Arrows or wheel adjust by 1 ms. Hold Shift for 10 ms."
+
+msgid "offset.resume"
+msgstr "Choose Apply to save. Changes take effect on resume or retry."
+
+msgid "offset.invalid"
+msgstr "Enter a whole number between %d and %+d ms."
 
 msgid "studio.empty"
 msgstr "No data yet"
@@ -1644,7 +2277,7 @@ msgid "stats.7k"
 msgstr "7K   ·   %d clears"
 
 msgid "stats.explain"
-msgstr "Each point averages Neko difficulty × accuracy² over up to ten clears per mode. The charts show the last 40 clears."
+msgstr "Each point averages %s stars × accuracy² over the last ten clears per key mode using that rating system."
 
 msgid "edit.title"
 msgstr "Chart editor"
@@ -1907,26 +2540,173 @@ msgstr "Keep editing"
 msgid "edit.discard"
 msgstr "Discard and close"
 
+msgid "download.taps"
+msgstr "Taps"
+
+msgid "download.holds"
+msgstr "Holds"
+
+msgid "download.view_art"
+msgstr "View cover"
+
+msgid "download.previous_item"
+msgstr "Previous item"
+
+msgid "download.next_item"
+msgstr "Next item"
+
+msgid "download.sets"
+msgstr "Songs"
+
+msgid "download.packs"
+msgstr "Packs"
+
+msgid "download.osu_pack_query"
+msgstr "Find a pack, SM number or ZIP link"
+
+msgid "download.pack_tag"
+msgstr "Enter a valid osu!mania pack ID, such as SM375."
+
+msgid "download.osu_pack_filters"
+msgstr "Find packs by name, number or curator. Filter keys and stars under Songs."
+
+msgid "download.pack_incomplete"
+msgstr "Some songs are missing. Retry or visit the pack page."
+
+msgid "download.detail"
+msgstr "Chart details"
+
+msgid "download.pack_detail"
+msgstr "Pack details"
+
+msgid "download.tracklist"
+msgstr "Track list"
+
+msgid "download.patterns_loading"
+msgstr "Loading difficulties…"
+
+msgid "download.patterns_missing"
+msgstr "Difficulty list unavailable"
+
+msgid "download.tracks_loading"
+msgstr "Loading tracks…"
+
+msgid "download.tracks_missing"
+msgstr "Track list unavailable"
+
+msgid "download.get_pack"
+msgstr "Download pack"
+
+msgid "download.get_set"
+msgstr "Download set"
+
+msgid "download.curated"
+msgstr "Curated by %s"
+
+msgid "download.package"
+msgstr "Package"
+
+msgid "download.latest_packs"
+msgstr "Recent packs"
+
 msgid "download.title"
 msgstr "Get charts"
 
 msgid "download.hint"
-msgstr "Find osu!mania or BMS charts, or paste a package link"
+msgstr "Search charts or paste a package link"
+
+msgid "download.game"
+msgstr "Select game"
+
+msgid "download.quaver_query"
+msgstr "Search by title or creator, or paste a link"
+
+msgid "download.pack_query"
+msgstr "Search packs or paste a link"
+
+msgid "download.malody_query"
+msgstr "Paste an .mcz package link"
+
+msgid "download.malody_link"
+msgstr "Paste a direct Malody Key .mcz link into the search box"
+
+msgid "download.songs"
+msgstr "%d songs"
+
+msgid "download.quaver_status"
+msgstr "Use status=ranked or status=unranked for Quaver."
+
+msgid "download.quaver_rating"
+msgstr "Quaver uses DR. Try rating=12-20."
+
+msgid "download.pack_filters"
+msgstr "Filter packs by MSD or hide installed packs. Try msd=10-20."
+
+msgid "download.no_keys"
+msgstr "The package has no compatible keyboard chart with audio."
+
+msgid "download.malody_menu"
+msgstr "Malody Key  ·  Direct link"
 
 msgid "download.osu_query"
-msgstr "Title, artist, set ID, osu! link or direct OSZ URL"
+msgstr "Search by title or artist, or paste a link"
 
 msgid "download.bms_query"
-msgstr "Title, artist, BMS SEARCH page or direct ZIP URL"
+msgstr "Search BMS or paste a link"
+
+msgid "download.mapper"
+msgstr "Mapped by %s"
 
 msgid "download.osu_hint"
-msgstr "Search by Mino   ·   Downloads by Sayobot"
+msgstr "Search by Mino   ·   Selectable download mirrors"
+
+msgid "download.mirror"
+msgstr "Mirror"
+
+msgid "download.retry"
+msgstr "Retry"
+
+msgid "download.mirror_auto"
+msgstr "Auto"
+
+msgid "download.mirror_hint"
+msgstr "Auto tries another mirror if a download fails. Your choice also applies to quick downloads."
 
 msgid "download.bms_hint"
 msgstr "BMS SEARCH   ·   ZIP packages with samples"
 
 msgid "download.filters"
 msgstr "Filters"
+
+msgid "download.peak_bpm"
+msgstr "Peak BPM"
+
+msgid "download.seconds"
+msgstr "Time (s)"
+
+msgid "download.notes"
+msgstr "Notes"
+
+msgid "download.note_count"
+msgstr "%d notes"
+
+msgid "download.hide_installed"
+msgstr "Hide installed"
+
+msgid "download.number_range"
+msgstr "Check the BPM, length and note ranges. The minimum must not exceed the maximum."
+
+msgid "download.length_osu"
+msgstr "Length is available for osu!mania and Quaver."
+
+msgid "download.status_error"
+msgstr "Use all, ranked, loved, qualified, pending or graveyard for the osu!mania status."
+
+msgid "download.extension_error"
+msgstr "For BMS, use ext=bms, ext=bme, ext=bml or ext=bmson."
+
+msgid "download.installed_error"
+msgstr "Use installed=no to hide downloaded charts."
 
 msgid "download.reset"
 msgstr "Reset"
@@ -1959,7 +2739,7 @@ msgid "download.max"
 msgstr "Max"
 
 msgid "download.range_keys"
-msgstr "Drag either end. Use Left and Right to adjust, Up and Down to switch ends."
+msgstr "Drag the ends to set a range or the middle to move it. Use Left and Right to adjust, Up and Down to switch ends."
 
 msgid "download.example"
 msgstr "Try a combined search"
@@ -1995,7 +2775,7 @@ msgid "download.osu_keys"
 msgstr "Choose 4K or 7K, e.g. key=4."
 
 msgid "download.bms_keys"
-msgstr "Choose 5K or 7K for BMS, e.g. key=7."
+msgstr "Choose 5K, 7K, 10K or 14K for BMS, e.g. key=14."
 
 msgid "download.bms_level"
 msgstr "BMS uses play levels. Try level=6-10."
@@ -2091,13 +2871,13 @@ msgid "download.size"
 msgstr "Packages must be 512 MiB or smaller."
 
 msgid "download.archive"
-msgstr "Invalid or incomplete package. Use an OSZ or ZIP file."
+msgstr "Invalid or incomplete package. Use a complete archive for this game."
 
 msgid "download.no_mania"
 msgstr "No matching osu!mania 4K / 7K chart with audio found."
 
 msgid "download.no_bms"
-msgstr "No single-player BMS chart with samples. Try a complete package."
+msgstr "No BMS chart with samples. Try a complete package."
 
 msgid "download.timeout"
 msgstr "Connection timed out. Please retry."
@@ -2107,3 +2887,45 @@ msgstr "Cannot reach the host. Check your connection and retry."
 
 msgid "download.storage"
 msgstr "Cannot save the package. Check free space and folder permissions."
+
+msgid "update.checking"
+msgstr "Checking for updates…"
+
+msgid "update.badge"
+msgstr "Update to v%s"
+
+msgid "update.hint"
+msgstr "Check for updates"
+
+msgid "update.current"
+msgstr "You’re up to date."
+
+msgid "update.size"
+msgstr "Estimated download  %s"
+
+msgid "update.get"
+msgstr "Download"
+
+msgid "update.later"
+msgstr "Later"
+
+msgid "update.pause"
+msgstr "Pause"
+
+msgid "update.paused"
+msgstr "Download paused"
+
+msgid "update.resume"
+msgstr "Resume"
+
+msgid "update.ready"
+msgstr "Ready to install"
+
+msgid "update.restart"
+msgstr "Restart & update"
+
+msgid "update.failed"
+msgstr "Update failed. Check your connection and free disk space."
+
+msgid "update.retry"
+msgstr "Try again"

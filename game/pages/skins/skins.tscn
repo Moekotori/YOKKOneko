@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://pages/skins/skins.gd" id="page"]
 [ext_resource type="Script" path="res://app/SkinLibrary.cs" id="store"]
 [ext_resource type="Script" path="res://pages/skins/SkinPreview.cs" id="preview"]
-[ext_resource type="Theme" path="res://themes/home.tres" id="home"]
+[ext_resource type="Theme" path="res://themes/light.tres" id="light"]
 [ext_resource type="PackedScene" path="res://pages/skins/display.tscn" id="display"]
 
 [sub_resource type="StyleBoxFlat" id="paper"]
@@ -66,7 +66,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme = ExtResource("home")
+theme = ExtResource("light")
 color = Color(0.018,0.058,0.22,0.66)
 script = ExtResource("page")
 
@@ -430,7 +430,7 @@ one_shot = true
 mode_overrides_title = false
 access = 2
 file_mode = 0
-filters = PackedStringArray("*.osk,*.zip,*.smzip,*.realm ; osu! / lazer / Etterna", "*.realm ; osu!lazer")
+filters = PackedStringArray("*.osk,*.qs,*.zip,*.smzip,*.realm,skin.ini,skin.yml,metrics.ini,NoteSkin.lua ; osu! / lazer / Quaver / Etterna", "*.qs,*.zip,skin.ini,skin.yml ; Quaver", "*.smzip,*.zip,metrics.ini,NoteSkin.lua ; Etterna", "*.realm ; osu!lazer")
 use_native_dialog = true
 
 [node name="Directory" type="FileDialog" parent="."]

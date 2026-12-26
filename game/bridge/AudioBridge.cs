@@ -12,6 +12,15 @@ public abstract partial class AudioBridge : Node
     private IAudioEngine engine = null!;
     private AudioSession session = null!;
     internal AudioSession Session => session;
+    [Signal] public delegate void CalibrationEndedEventHandler();
+    public bool Measuring { get; private set; }
+    internal double Gain => ((IAudioMixControl)engine).MusicVolume;
+    internal void BeginCalibration() => Measuring = true;
+    internal void EndCalibration()
+    {
+        Measuring = false;
+        EmitSignal(SignalName.CalibrationEnded);
+    }
     internal Library.MixTrack MixTrack { get; set; } = null!;
     private Task operation = Task.CompletedTask;
     private Task idle = Task.CompletedTask;
@@ -31,7 +40,7 @@ public abstract partial class AudioBridge : Node
 
     public void HomeClick(int kind, int mode, string id, int hz, int frames)
     {
-        if (Busy() || session.Menu == null || ((IAudioMixControl)engine).HitSoundVolume <= 0) return;
+        if (Measuring || Busy() || session.Menu == null || ((IAudioMixControl)engine).HitSoundVolume <= 0) return;
         if (MenuActive() || session.IsPaused || session.Snapshot.Status.IsRunning)
         {
             session.Click(kind);
@@ -55,7 +64,7 @@ public abstract partial class AudioBridge : Node
         });
     }
 
-    public string ErrorMessage() => operation.Exception?.GetBaseException().Message ?? "";
+    public string ErrorMessage() => AudioOutputMessage.Error(this, operation.Exception?.GetBaseException());
 
     private void Submit(Func<CancellationToken, ValueTask> action)
     {
@@ -128,7 +137,8 @@ public abstract partial class AudioBridge : Node
         try
         {
             foreach (var device in await engine.GetOutputDevicesAsync(lifetime.Token))
-                list.Add(new() { ["id"] = device.Id, ["name"] = device.Name, ["mode"] = (int)device.Backend });
+                list.Add(new() { ["id"] = device.Id, ["name"] = device.Name,
+                    ["mode"] = (int)device.Backend, ["is_default"] = device.IsDefault });
         }
         catch (Exception ex) { error = ex.Message; }
         if (id == refreshId && !lifetime.IsCancellationRequested)

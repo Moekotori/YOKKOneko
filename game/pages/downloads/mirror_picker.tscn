@@ -1,0 +1,32 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/downloads/mirror_picker.gd" id="picker"]
+
+[node name="Mirrors" type="MenuButton"]
+custom_minimum_size = Vector2(260, 48)
+focus_mode = 2
+mouse_default_cursor_shape = 2
+tooltip_text = "download.mirror_hint"
+script = ExtResource("picker")
+
+[node name="Row" type="HBoxContainer" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 10.0
+offset_right = -36.0
+theme_override_constants/separation = 12
+mouse_filter = 2
+
+[node name="Caption" type="Label" parent="Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(0.74, 0.72, 0.82, 1)
+text = "download.mirror"
+
+[node name="Value" type="Label" parent="Row"]
+layout_mode = 2
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(1, 0.576, 0.71, 1)
+text = "download.mirror_auto"

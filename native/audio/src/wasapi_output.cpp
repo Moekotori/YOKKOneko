@@ -4,14 +4,15 @@
 #include "audio_engine.hpp"
 
 #define NOMINMAX
+#include "wasapi_devices.hpp"
+#include "wasapi_mix_timer.hpp"
+#include "wasapi_clock_watch.hpp"
+#include "wasapi_exclusive_check.hpp"
+#include "wasapi_format.hpp"
+#include "wasapi_pcm.hpp"
 #include <Windows.h>
 #include <audioclient.h>
 #include <avrt.h>
-#include <propkey.h>
-#include <functiondiscoverykeys_devpkey.h>
-#include <ksmedia.h>
-#include <mmdeviceapi.h>
-#include <wrl/client.h>
 
 #include <algorithm>
 #include <atomic>
@@ -45,56 +46,10 @@ namespace
     struct OutputInitializationDetails
     {
         UINT32 period_frames = 0;
+        bool current_period_known = false;
         uint32_t shared_explicit_period = 0;
         HRESULT shared_explicit_period_error = S_OK;
     };
-
-    WAVEFORMATEXTENSIBLE make_wave_format(
-        const uint32_t sample_rate,
-        const uint32_t channels,
-        const yokko_audio_sample_format sample_format) noexcept
-    {
-        WAVEFORMATEXTENSIBLE format{};
-        format.Format.wFormatTag = WAVE_FORMAT_EXTENSIBLE;
-        format.Format.nChannels = static_cast<WORD>(channels);
-        format.Format.nSamplesPerSec = sample_rate;
-        format.Format.cbSize = sizeof(WAVEFORMATEXTENSIBLE) - sizeof(WAVEFORMATEX);
-        format.dwChannelMask =
-            channels == 1 ? SPEAKER_FRONT_CENTER : SPEAKER_FRONT_LEFT | SPEAKER_FRONT_RIGHT;
-
-        switch (sample_format)
-        {
-            case YOKKO_AUDIO_SAMPLE_FLOAT32:
-                format.Format.wBitsPerSample = 32;
-                format.Samples.wValidBitsPerSample = 32;
-                format.SubFormat = KSDATAFORMAT_SUBTYPE_IEEE_FLOAT;
-                break;
-
-            case YOKKO_AUDIO_SAMPLE_PCM32:
-                format.Format.wBitsPerSample = 32;
-                format.Samples.wValidBitsPerSample = 32;
-                format.SubFormat = KSDATAFORMAT_SUBTYPE_PCM;
-                break;
-
-            case YOKKO_AUDIO_SAMPLE_PCM24_IN_32:
-                format.Format.wBitsPerSample = 32;
-                format.Samples.wValidBitsPerSample = 24;
-                format.SubFormat = KSDATAFORMAT_SUBTYPE_PCM;
-                break;
-
-            case YOKKO_AUDIO_SAMPLE_PCM16:
-                format.Format.wBitsPerSample = 16;
-                format.Samples.wValidBitsPerSample = 16;
-                format.SubFormat = KSDATAFORMAT_SUBTYPE_PCM;
-                break;
-        }
-
-        format.Format.nBlockAlign = static_cast<WORD>(
-            channels * format.Format.wBitsPerSample / 8);
-        format.Format.nAvgBytesPerSec =
-            sample_rate * format.Format.nBlockAlign;
-        return format;
-    }
 
     uint32_t reference_time_to_frames(
         const REFERENCE_TIME time,
@@ -141,7 +96,8 @@ namespace
     UINT32 get_shared_period_frames(
         const ComPtr<IAudioClient>& audio_client,
         const uint32_t sample_rate,
-        const UINT32 fallback_frames) noexcept
+        const UINT32 fallback_frames,
+        bool& current_period_known) noexcept
     {
         ComPtr<IAudioClient3> audio_client3;
         if (SUCCEEDED(audio_client.As(&audio_client3)))
@@ -152,9 +108,16 @@ namespace
                 audio_client3->GetCurrentSharedModeEnginePeriod(
                     &current_format,
                     &current_period);
+            const auto stream_period = SUCCEEDED(current_result) && current_format != nullptr
+                ? yokko::audio::shared_stream_period(
+                      current_period, current_format->nSamplesPerSec, sample_rate)
+                : 0;
             CoTaskMemFree(current_format);
-            if (SUCCEEDED(current_result) && current_period > 0)
-                return current_period;
+            if (stream_period > 0)
+            {
+                current_period_known = true;
+                return stream_period;
+            }
         }
 
         REFERENCE_TIME default_period = 0;
@@ -188,138 +151,6 @@ namespace
             std::numeric_limits<uint32_t>::max()));
     }
 
-    template <typename T>
-    T clamp_integer(const long double value) noexcept
-    {
-        return static_cast<T>(std::clamp(
-            value,
-            static_cast<long double>(std::numeric_limits<T>::min()),
-            static_cast<long double>(std::numeric_limits<T>::max())));
-    }
-
-    bool begin_com(bool& must_uninitialize) noexcept
-    {
-        const HRESULT result =
-            CoInitializeEx(nullptr, COINIT_MULTITHREADED);
-        must_uninitialize = SUCCEEDED(result);
-        return SUCCEEDED(result) || result == RPC_E_CHANGED_MODE;
-    }
-
-    yokko_audio_result enumerate_devices(
-        const uint32_t requested_index,
-        const bool read_info,
-        uint32_t* device_count,
-        wchar_t* device_id,
-        const uint32_t device_id_capacity,
-        wchar_t* device_name,
-        const uint32_t device_name_capacity,
-        uint32_t* is_default) noexcept
-    {
-        bool must_uninitialize = false;
-        if (!begin_com(must_uninitialize))
-            return YOKKO_AUDIO_BACKEND_UNAVAILABLE;
-
-        ComPtr<IMMDeviceEnumerator> enumerator;
-        ComPtr<IMMDeviceCollection> collection;
-        HRESULT result = CoCreateInstance(
-            __uuidof(MMDeviceEnumerator),
-            nullptr,
-            CLSCTX_ALL,
-            IID_PPV_ARGS(&enumerator));
-        if (SUCCEEDED(result))
-        {
-            result = enumerator->EnumAudioEndpoints(
-                eRender,
-                DEVICE_STATE_ACTIVE,
-                &collection);
-        }
-
-        UINT count = 0;
-        if (SUCCEEDED(result))
-            result = collection->GetCount(&count);
-        if (device_count != nullptr)
-            *device_count = count;
-
-        if (SUCCEEDED(result) && read_info)
-        {
-            if (requested_index >= count
-                || device_id == nullptr
-                || device_name == nullptr
-                || is_default == nullptr
-                || device_id_capacity == 0
-                || device_name_capacity == 0)
-            {
-                result = E_INVALIDARG;
-            }
-            else
-            {
-                ComPtr<IMMDevice> device;
-                ComPtr<IMMDevice> default_device;
-                ComPtr<IPropertyStore> properties;
-                LPWSTR raw_id = nullptr;
-                LPWSTR raw_default_id = nullptr;
-                PROPVARIANT friendly_name;
-                PropVariantInit(&friendly_name);
-
-                result = collection->Item(requested_index, &device);
-                if (SUCCEEDED(result))
-                    result = device->GetId(&raw_id);
-                if (SUCCEEDED(result))
-                {
-                    result = device->OpenPropertyStore(
-                        STGM_READ,
-                        &properties);
-                }
-                if (SUCCEEDED(result))
-                {
-                    result = properties->GetValue(
-                        PKEY_Device_FriendlyName,
-                        &friendly_name);
-                }
-                if (SUCCEEDED(result))
-                {
-                    result = enumerator->GetDefaultAudioEndpoint(
-                        eRender,
-                        eConsole,
-                        &default_device);
-                }
-                if (SUCCEEDED(result))
-                    result = default_device->GetId(&raw_default_id);
-
-                if (SUCCEEDED(result)
-                    && friendly_name.vt == VT_LPWSTR
-                    && friendly_name.pwszVal != nullptr)
-                {
-                    wcsncpy_s(
-                        device_id,
-                        device_id_capacity,
-                        raw_id,
-                        _TRUNCATE);
-                    wcsncpy_s(
-                        device_name,
-                        device_name_capacity,
-                        friendly_name.pwszVal,
-                        _TRUNCATE);
-                    *is_default =
-                        wcscmp(raw_id, raw_default_id) == 0 ? 1u : 0u;
-                }
-                else if (SUCCEEDED(result))
-                {
-                    result = E_UNEXPECTED;
-                }
-
-                PropVariantClear(&friendly_name);
-                CoTaskMemFree(raw_id);
-                CoTaskMemFree(raw_default_id);
-            }
-        }
-
-        if (must_uninitialize)
-            CoUninitialize();
-        return SUCCEEDED(result)
-                   ? YOKKO_AUDIO_OK
-                   : YOKKO_AUDIO_BACKEND_UNAVAILABLE;
-    }
 }
 
 namespace yokko::audio
@@ -339,7 +170,8 @@ namespace yokko::audio
 
         yokko_audio_result open(
             const yokko_audio_output_config& config,
-            yokko_audio_output_status& status) noexcept
+            yokko_audio_output_status& status,
+            const WasapiCheck* check) noexcept
         {
             close();
             backend_ = config.backend;
@@ -363,7 +195,7 @@ namespace yokko::audio
 
             try
             {
-                thread_ = std::thread([this] { run(); });
+                thread_ = std::thread([this, options = check ? *check : WasapiCheck{}] { run(options); });
             }
             catch (...)
             {
@@ -394,48 +226,26 @@ namespace yokko::audio
         }
 
     private:
-        void run() noexcept
+        void run(const WasapiCheck& check) noexcept
         {
-            const HRESULT com_result =
-                CoInitializeEx(nullptr, COINIT_MULTITHREADED);
-            const bool com_initialized = SUCCEEDED(com_result);
-            if (!com_initialized)
+            WasapiApartment apartment;
+            if (!apartment.ready())
             {
                 finish_initialization(YOKKO_AUDIO_BACKEND_UNAVAILABLE, {});
                 return;
             }
 
-            ComPtr<IMMDeviceEnumerator> enumerator;
             ComPtr<IMMDevice> device;
             ComPtr<IAudioClient> audio_client;
             ComPtr<IAudioRenderClient> render_client;
             ComPtr<IAudioClock> audio_clock;
             uint32_t error_stage = 1;
 
-            HRESULT result = CoCreateInstance(
-                __uuidof(MMDeviceEnumerator),
-                nullptr,
-                CLSCTX_ALL,
-                IID_PPV_ARGS(&enumerator));
-            if (SUCCEEDED(result))
-            {
-                error_stage = 2;
-                result = device_id_.empty()
-                             ? enumerator->GetDefaultAudioEndpoint(
-                                   eRender,
-                                   eConsole,
-                                   &device)
-                             : enumerator->GetDevice(device_id_.c_str(), &device);
-            }
-            if (SUCCEEDED(result))
-            {
-                error_stage = 3;
-                result = device->Activate(
-                    __uuidof(IAudioClient),
-                    CLSCTX_ALL,
-                    nullptr,
-                    reinterpret_cast<void**>(audio_client.GetAddressOf()));
-            }
+            const auto cancelled = [&check] {
+                return check.cancel_event && WaitForSingleObject(check.cancel_event, 0) != WAIT_TIMEOUT;
+            };
+            HRESULT result = cancelled() ? E_ABORT
+                : activate_endpoint(device_id_.c_str(), device, audio_client, error_stage);
 
             WAVEFORMATEXTENSIBLE selected_format{};
             yokko_audio_sample_format selected_sample_format =
@@ -452,6 +262,7 @@ namespace yokko::audio
             UINT32 buffer_frames = 0;
             OutputInitializationDetails initialization_details;
             REFERENCE_TIME stream_latency = 0;
+            if (SUCCEEDED(result) && cancelled()) result = E_ABORT;
             if (SUCCEEDED(result))
             {
                 error_stage = 5;
@@ -492,6 +303,7 @@ namespace yokko::audio
             {
                 error_stage = 10;
                 result = audio_clock->GetFrequency(&clock_frequency);
+                if (SUCCEEDED(result) && clock_frequency == 0) result = E_FAIL;
             }
 
             DWORD task_index = 0;
@@ -505,8 +317,16 @@ namespace yokko::audio
                     result = HRESULT_FROM_WIN32(GetLastError());
             }
 
+            auto queue_mode = WasapiQueue::Mode::full;
+            if (backend_ == YOKKO_AUDIO_BACKEND_WASAPI_SHARED && preferred_buffer_frames_ == 0)
+            {
+                if (initialization_details.shared_explicit_period != 0)
+                    queue_mode = WasapiQueue::Mode::explicit_period;
+                else if (initialization_details.current_period_known)
+                    queue_mode = WasapiQueue::Mode::converted;
+            }
             WasapiQueue queue(buffer_frames, initialization_details.period_frames,
-                preferred_buffer_frames_ == 0 && initialization_details.shared_explicit_period != 0);
+                engine_.sample_rate(), queue_mode);
             if (backend_ == YOKKO_AUDIO_BACKEND_WASAPI_SHARED)
                 engine_.report_shared_queue(queue.target(), false);
             const uint32_t driver_latency = reference_time_to_frames(stream_latency, engine_.sample_rate());
@@ -520,6 +340,13 @@ namespace yokko::audio
                     (static_cast<uint64_t>(callback_period_frames) * 1'000'000
                      + engine_.sample_rate() - 1)
                     / engine_.sample_rate());
+            const bool exclusive = backend_ == YOKKO_AUDIO_BACKEND_WASAPI_EXCLUSIVE;
+            const bool can_pace = exclusive ? preferred_buffer_frames_ == 0
+                : initialization_details.current_period_known && !queue.full();
+            const auto mix_mode = exclusive ? WasapiMixDeadline::Mode::exclusive
+                : queue_mode == WasapiQueue::Mode::explicit_period ? WasapiMixDeadline::Mode::shared_native
+                : WasapiMixDeadline::Mode::shared;
+            WasapiMixTimer mix_timer(can_pace && engine_.has_keysounds() ? callback_budget_microseconds : 0, mix_mode);
             LARGE_INTEGER performance_frequency{};
             QueryPerformanceFrequency(&performance_frequency);
             std::vector<float> conversion_buffer;
@@ -535,6 +362,13 @@ namespace yokko::audio
                 {
                     result = E_OUTOFMEMORY;
                 }
+            }
+
+            if (SUCCEEDED(result) && check.cancel_event)
+            {
+                const WasapiExclusiveCheck startup{*audio_client.Get(), *render_client.Get(),
+                    *audio_clock.Get(), audio_event_, buffer_frames, engine_.sample_rate(), latency_frames, clock_frequency};
+                result = startup.run(check, error_stage);
             }
 
             if (SUCCEEDED(result))
@@ -581,11 +415,19 @@ namespace yokko::audio
             if (SUCCEEDED(result))
             {
                 HANDLE events[]{stop_event_, audio_event_};
+                // Device removal can stop notifications completely. An exclusive
+                // round should freeze promptly and release the invalid endpoint.
+                const DWORD timeout_ms = backend_ == YOKKO_AUDIO_BACKEND_WASAPI_EXCLUSIVE
+                    ? static_cast<DWORD>(std::clamp<uint64_t>(uint64_t{callback_budget_microseconds} * 8 / 1000, 250, 2000))
+                    : 2000;
                 LARGE_INTEGER previous_callback_start{};
+                WasapiClockWatch clock_watch(callback_budget_microseconds);
+                uint64_t mixer_boundary = 0;
+                bool missed_packet = false;
                 while (true)
                 {
                     const DWORD wait_result =
-                        WaitForMultipleObjects(2, events, FALSE, 2000);
+                        WaitForMultipleObjects(2, events, FALSE, timeout_ms);
                     if (wait_result == WAIT_OBJECT_0)
                         break;
                     if (wait_result == WAIT_TIMEOUT)
@@ -600,6 +442,12 @@ namespace yokko::audio
                             14);
                         break;
                     }
+
+                    const auto wake = mix_timer.wait(stop_event_, audio_event_, mixer_boundary,
+                        engine_.sample_triggers_consumed());
+                    mixer_boundary = 0;
+                    if (wake == WasapiMixTimer::Result::stop) break;
+                    if (wake == WasapiMixTimer::Result::missed) engine_.report_callback_overload();
 
                     LARGE_INTEGER callback_start{};
                     LARGE_INTEGER callback_finish{};
@@ -617,7 +465,10 @@ namespace yokko::audio
                         *render_client.Get(),
                         queue,
                         selected_sample_format,
-                        conversion_buffer);
+                        conversion_buffer,
+                        wake == WasapiMixTimer::Result::paced, exclusive && !missed_packet);
+                    missed_packet = fill_result == S_FALSE;
+                    if (missed_packet) engine_.report_callback_overload();
 
                     UINT64 device_position = 0;
                     UINT64 observation_time_100ns = 0;
@@ -630,7 +481,8 @@ namespace yokko::audio
                             &device_position,
                             &observation_time_100ns);
                     }
-                    if (SUCCEEDED(clock_result) && clock_frequency > 0)
+                    if (clock_watch.observe(device_position, SUCCEEDED(clock_result) ? observation_time_100ns : 0,
+                                            callback_interval_microseconds))
                     {
                         const uint64_t presented_frames =
                             static_cast<uint64_t>(
@@ -641,20 +493,30 @@ namespace yokko::audio
                             presented_frames,
                             std::max(driver_latency, queue.target()),
                             observation_time_100ns);
+                        if (can_pace && !exclusive && clock_result == S_OK)
+                            mixer_boundary = queue.mixer_boundary_100ns(
+                                engine_.device_frames_rendered(), presented_frames, observation_time_100ns);
                     }
 
                     QueryPerformanceCounter(&callback_finish);
+                    const uint32_t work_us = callback_duration_microseconds(
+                        callback_start, callback_finish, performance_frequency);
+                    mix_timer.completed(work_us, missed_packet || (!exclusive && queue.restored()));
                     engine_.report_callback_timing(
-                        callback_duration_microseconds(
-                            callback_start,
-                            callback_finish,
-                            performance_frequency),
+                        work_us,
                         callback_budget_microseconds,
                         callback_interval_microseconds);
 
                     if (FAILED(fill_result))
                     {
                         engine_.report_output_failure(fill_result, 15);
+                        break;
+                    }
+                    if (clock_watch.expired() || clock_result == AUDCLNT_E_DEVICE_INVALIDATED ||
+                        clock_result == AUDCLNT_E_RESOURCES_INVALIDATED ||
+                        clock_result == AUDCLNT_E_SERVICE_NOT_RUNNING)
+                    {
+                        engine_.report_output_failure(FAILED(clock_result) ? clock_result : HRESULT_FROM_WIN32(ERROR_TIMEOUT), 21);
                         break;
                     }
                 }
@@ -664,50 +526,24 @@ namespace yokko::audio
                 audio_client->Stop();
             if (mmcss_task != nullptr)
                 AvRevertMmThreadCharacteristics(mmcss_task);
-            CoUninitialize();
         }
 
         HRESULT select_format(
-            IAudioClient& audio_client,
-            WAVEFORMATEXTENSIBLE& selected_format,
-            yokko_audio_sample_format& selected_sample_format) const noexcept
+            IAudioClient& client,
+            WAVEFORMATEXTENSIBLE& format,
+            yokko_audio_sample_format& type) const noexcept
         {
-            const AUDCLNT_SHAREMODE share_mode =
-                backend_ == YOKKO_AUDIO_BACKEND_WASAPI_EXCLUSIVE
-                    ? AUDCLNT_SHAREMODE_EXCLUSIVE
-                    : AUDCLNT_SHAREMODE_SHARED;
-
-            constexpr yokko_audio_sample_format candidates[]{
-                YOKKO_AUDIO_SAMPLE_FLOAT32,
-                YOKKO_AUDIO_SAMPLE_PCM32,
-                YOKKO_AUDIO_SAMPLE_PCM24_IN_32,
-                YOKKO_AUDIO_SAMPLE_PCM16,
-            };
-
-            for (const yokko_audio_sample_format candidate : candidates)
+            if (backend_ == YOKKO_AUDIO_BACKEND_WASAPI_SHARED)
             {
-                WAVEFORMATEXTENSIBLE format = make_wave_format(
-                    engine_.sample_rate(),
-                    engine_.channels(),
-                    candidate);
-                WAVEFORMATEX* closest = nullptr;
-                const HRESULT result = audio_client.IsFormatSupported(
-                    share_mode,
-                    &format.Format,
-                    share_mode == AUDCLNT_SHAREMODE_SHARED ? &closest : nullptr);
-                if (closest != nullptr)
-                    CoTaskMemFree(closest);
-                if (result == S_OK
-                    || (share_mode == AUDCLNT_SHAREMODE_SHARED
-                        && candidate == YOKKO_AUDIO_SAMPLE_FLOAT32))
-                {
-                    selected_format = format;
-                    selected_sample_format = candidate;
-                    return S_OK;
-                }
+                // Shared fallback initialization allows the system converter.
+                type = YOKKO_AUDIO_SAMPLE_FLOAT32;
+                format = wasapi_format(engine_.sample_rate(), engine_.channels(), type);
+                return S_OK;
             }
-
-            return AUDCLNT_E_UNSUPPORTED_FORMAT;
+            return select_exclusive_format(engine_.sample_rate(), engine_.channels(), format, type,
+                [&client](const WAVEFORMATEX& candidate) {
+                    return client.IsFormatSupported(AUDCLNT_SHAREMODE_EXCLUSIVE, &candidate, nullptr);
+                });
         }
 
         HRESULT initialize_client(
@@ -808,7 +644,8 @@ namespace yokko::audio
                                     get_shared_period_frames(
                                         audio_client,
                                         engine_.sample_rate(),
-                                        desired_period);
+                                        desired_period,
+                                        details.current_period_known);
                                 details.shared_explicit_period = 1;
                             }
                             return buffer_result;
@@ -896,7 +733,8 @@ namespace yokko::audio
                     ? get_shared_period_frames(
                           audio_client,
                           engine_.sample_rate(),
-                          buffer_frames)
+                          buffer_frames,
+                          details.current_period_known)
                     : buffer_frames;
             return S_OK;
         }
@@ -906,7 +744,8 @@ namespace yokko::audio
             IAudioRenderClient& render_client,
             WasapiQueue& queue,
             const yokko_audio_sample_format sample_format,
-            std::vector<float>& conversion_buffer) noexcept
+            std::vector<float>& conversion_buffer,
+            bool paced = false, bool allow_missing_packet = false) noexcept
         {
             UINT32 available_frames = queue.target();
             if (backend_ == YOKKO_AUDIO_BACKEND_WASAPI_SHARED)
@@ -917,9 +756,9 @@ namespace yokko::audio
                 if (FAILED(padding_result))
                     return padding_result;
                 const auto previous_target = queue.target();
-                available_frames = queue.frames_to_write(padding);
+                available_frames = queue.frames_to_write(padding, paced);
                 if (previous_target != queue.target())
-                    engine_.report_shared_queue(queue.target(), true);
+                    engine_.report_shared_queue(queue.target(), queue.full());
                 if (available_frames == 0)
                     return S_OK;
             }
@@ -927,6 +766,9 @@ namespace yokko::audio
             BYTE* device_buffer = nullptr;
             HRESULT result =
                 render_client.GetBuffer(available_frames, &device_buffer);
+            // The exclusive packet can be unavailable for a single device
+            // pass. No PCM was consumed. Retry only on the next notification.
+            if (allow_missing_packet && result == AUDCLNT_E_BUFFER_ERROR) return S_FALSE;
             if (FAILED(result))
                 return result;
 
@@ -944,7 +786,7 @@ namespace yokko::audio
                     conversion_buffer.data(),
                     available_frames,
                     rendered_frames);
-                convert_samples(
+                convert_wasapi_pcm(
                     conversion_buffer.data(),
                     device_buffer,
                     static_cast<size_t>(available_frames) * engine_.channels(),
@@ -952,45 +794,6 @@ namespace yokko::audio
             }
 
             return render_client.ReleaseBuffer(available_frames, 0);
-        }
-
-        static void convert_samples(
-            const float* input,
-            BYTE* output,
-            const size_t sample_count,
-            const yokko_audio_sample_format format) noexcept
-        {
-            if (format == YOKKO_AUDIO_SAMPLE_PCM16)
-            {
-                auto* samples = reinterpret_cast<int16_t*>(output);
-                for (size_t index = 0; index < sample_count; ++index)
-                {
-                    samples[index] = clamp_integer<int16_t>(
-                        std::round(static_cast<long double>(input[index]) * 32767.0L));
-                }
-                return;
-            }
-
-            auto* samples = reinterpret_cast<int32_t*>(output);
-            for (size_t index = 0; index < sample_count; ++index)
-            {
-                if (format == YOKKO_AUDIO_SAMPLE_PCM24_IN_32)
-                {
-                    const int32_t value = clamp_integer<int32_t>(
-                        std::round(
-                            static_cast<long double>(input[index])
-                            * 8'388'607.0L));
-                    samples[index] = static_cast<int32_t>(
-                        static_cast<int64_t>(value) * 256);
-                }
-                else
-                {
-                    samples[index] = clamp_integer<int32_t>(
-                        std::round(
-                            static_cast<long double>(input[index])
-                            * 2'147'483'647.0L));
-                }
-            }
         }
 
         void finish_initialization(
@@ -1043,53 +846,14 @@ namespace yokko::audio
 
     yokko_audio_result WasapiOutput::open(
         const yokko_audio_output_config& config,
-        yokko_audio_output_status& status) noexcept
+        yokko_audio_output_status& status,
+        const WasapiCheck* check) noexcept
     {
-        return implementation_->open(config, status);
+        return implementation_->open(config, status, check);
     }
 
     void WasapiOutput::close() noexcept
     {
         implementation_->close();
-    }
-}
-
-extern "C"
-{
-    yokko_audio_result YOKKO_AUDIO_CALL
-        yokko_audio_get_wasapi_device_count(uint32_t* device_count)
-    {
-        if (device_count == nullptr)
-            return YOKKO_AUDIO_INVALID_ARGUMENT;
-        *device_count = 0;
-        return enumerate_devices(
-            0,
-            false,
-            device_count,
-            nullptr,
-            0,
-            nullptr,
-            0,
-            nullptr);
-    }
-
-    yokko_audio_result YOKKO_AUDIO_CALL
-        yokko_audio_get_wasapi_device_info(
-            const uint32_t device_index,
-            wchar_t* device_id,
-            const uint32_t device_id_capacity,
-            wchar_t* device_name,
-            const uint32_t device_name_capacity,
-            uint32_t* is_default)
-    {
-        return enumerate_devices(
-            device_index,
-            true,
-            nullptr,
-            device_id,
-            device_id_capacity,
-            device_name,
-            device_name_capacity,
-            is_default);
     }
 }

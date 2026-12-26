@@ -71,13 +71,21 @@ static class ModChecks
         }
         selection = new ModSelection();
         selection.SetPlaybackRate(selection.PlaybackRate.Min);
-        Check(selection.Active.PlaybackRateMod == HalfTime && selection.PlaybackRate.Value == .5, "slow slider");
+        Check(selection.Active.PlaybackRateMod == HalfTime && selection.PlaybackRate.Value == .1 &&
+            selection.Active.ScoreMultiplier > 0, "slow slider");
         selection.SetPlaybackRate(1);
         Check(selection.Active.PlaybackRateMod == null && selection.PlaybackRate.Value == 1, "neutral slider");
         selection.SetPlaybackRate(selection.PlaybackRate.Max);
-        Check(selection.Active.PlaybackRateMod == DoubleTime && selection.PlaybackRate.Value == 2, "fast slider");
-        selection.SetPlaybackRate(1.005);
-        Check(selection.PlaybackRate.Value == 1.01, "typed fixed rate at half step");
+        Check(selection.Active.PlaybackRateMod == DoubleTime && selection.PlaybackRate.Value == 3, "fast slider");
+        selection.SetPlaybackRate(1.05);
+        Check(selection.PlaybackRate.Value == 1.1, "typed fixed rate at half step");
+        for (int i = 1; i <= 30; i++)
+        {
+            selection.SetPlaybackRate(i / 10d);
+            var saved = new ModSelection();
+            Check(selection.PlaybackRate.Step == .1 && selection.PlaybackRate.Value == i / 10d &&
+                saved.Load(selection.Save()) && saved.Active.Equals(selection.Active), $"rate tick {i}");
+        }
         selection.Toggle("flashlight");
         selection.Change("flashlight", "size", 1.025);
         Check(selection.Active.FlashlightSizeMultiplier == 1.05, "typed FL size at half step");
@@ -188,6 +196,18 @@ static class ModChecks
         var clock = new Clock();
         await using var audio = new AudioSession(clock);
         AudioEngineStartRequest track = new("test", 0, "", 48000, 0);
+        foreach (double speed in new[] { .1, .2, 3 })
+        {
+            selection.Clear();
+            selection.SetPlaybackRate(speed);
+            var atSpeed = new PlaySession(chart, audio, track, selection.Active.With(Autoplay, true));
+            await atSpeed.StartAsync(false, default);
+            Check(clock.Request?.PlaybackRate == speed && atSpeed.Rate == speed &&
+                Math.Abs(atSpeed.CountdownMs - 1500) < .01, $"transport at {speed}x");
+            atSpeed.Tick(1500 + (long)Math.Ceiling(2000 / speed), 1000);
+            Check(atSpeed.Finished && atSpeed.Judge.Result.Perfect == chart.Count, $"autoplay at {speed}x");
+            await atSpeed.StopAsync();
+        }
         var session = new PlaySession(chart, audio, track, new([Autoplay, Nightcore, NoPause, ConstantSpeed],
             fixedRateSpeedChange: 1.25, noPauseAllowedPauses: 1));
         await session.StartAsync(false, default);

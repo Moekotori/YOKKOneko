@@ -17,6 +17,8 @@ func _ready() -> void:
 
 func _draw() -> void:
 	var center := size / 2
+	if not text.is_empty():
+		center.x = size.x - get_theme_icon("checked").get_width() * 0.5
 	var tint := get_theme_color("on" if button_pressed else "off")
 	if is_hovered() or has_focus(true):
 		tint = tint.lerp(get_theme_color("hover"), 0.65)

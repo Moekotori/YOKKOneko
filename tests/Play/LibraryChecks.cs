@@ -23,7 +23,9 @@ internal static class LibraryChecks
             using (var library = await MountedSongs.OpenAsync(profile.FullName, state, demos))
             {
                 var snapshot = library.Read(null);
-                Check(snapshot.Songs.Charts.Length == 4, "overlapping roots must not duplicate difficulties");
+                Check(snapshot.Songs.Charts.Length == 4 && snapshot.Songs.Groups.Length == 2 &&
+                    snapshot.Songs.Packs is [{ Four: 2, Seven: 2 }],
+                    "overlapping roots must not split songs or duplicate difficulties");
                 focus = SongHistory.Identity(snapshot.Songs.Charts.Last());
             }
             var one = state.Remove(0).Select(demos) with { Focus = focus };

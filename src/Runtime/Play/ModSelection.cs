@@ -80,7 +80,9 @@ public sealed class ModSelection
 
     public void Clear() => Active = ManiaModSet.Empty;
 
-    public ModOption PlaybackRate => new("rate", Active.PlaybackRate, .5, 2, .01);
+    public ModOption PlaybackRate => Active.HasDynamicRate
+        ? new("rate", Active.PlaybackRate, .5, 2, .01)
+        : new("rate", Active.PlaybackRate, ManiaModSet.MinimumFixedRate, ManiaModSet.MaximumFixedRate, .1);
 
     // Song-select shortcuts edit the same rate Mod as the full panel.
     public void SetPlaybackRate(double value)
@@ -129,8 +131,8 @@ public sealed class ModSelection
         var m = Active;
         var id = Id(key);
         if (!m.Contains(id)) return [];
-        var speed = new ModOption("rate", m.FixedRateSpeedChange,
-            id is HalfTime or Daycore ? .5 : 1.01, id is HalfTime or Daycore ? .99 : 2, .01);
+        var rate = PlaybackRate;
+        var speed = id is HalfTime or Daycore ? rate with { Max = 1 - rate.Step } : rate with { Min = 1 + rate.Step };
         bool extended = m.DifficultyAdjustExtendedLimits;
         return id switch
         {

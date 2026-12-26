@@ -2,7 +2,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Godot;
-using YokkoNeko.Core.Mods;
+using YokkoNeko.Core.Play;
 using YokkoNeko.Library;
 using YokkoNeko.Runtime.Audio;
 using YokkoNeko.Runtime.Play;
@@ -12,10 +12,12 @@ namespace YokkoNeko.Bridge;
 public partial class SongPreview : Node
 {
     [Signal] public delegate void StoppedEventHandler(string error);
-    [Signal] public delegate void RatedEventHandler(int index, double stars, double nps, double jacks, double chords, double holds, int end);
+    [Signal] public delegate void SkillsReadyEventHandler(int index, Godot.Collections.Dictionary profile);
     [Signal] public delegate void PatternReadyEventHandler(int index, Godot.Collections.Array<int[]> lanes, byte[] density);
+    protected MsdCalculator? Calculator { get; set; }
     private CancellationTokenSource? pattern;
     private PreviewSession player = null!;
+    private AudioBridge? audioOwner;
     private MixTrack mix = null!;
     private SongCatalog catalog = null!;
     private ModBridge mods = null!;
@@ -28,6 +30,7 @@ public partial class SongPreview : Node
 
     public void Bind(AudioBridge audio, SongCatalog songs, ModBridge modSelector, int mode, string device, int hz, int frames)
     {
+        audioOwner = audio;
         player = new(audio.Session);
         mix = audio.MixTrack;
         catalog = songs;
@@ -74,39 +77,74 @@ public partial class SongPreview : Node
         pattern = request;
         var chart = catalog.Selected(index);
         var active = mods.Active;
+        bool autoScratch = catalog.AutoScratch;
+        var ratings = catalog.Stars;
         try
         {
-            var (data, rating, last) = await Task.Run(() =>
+            var calculator = Calculator;
+            var (data, _, profile, _) = await Task.Run(() =>
             {
-                var raw = PlayFiles.ReadNotes(chart, request.Token);
-                request.Token.ThrowIfCancellationRequested();
-                var transformed = ManiaBeatmapModTransformer.Apply(raw, active);
-                return (ChartPreview.Build(transformed, duration * 1000, request.Token),
-                    YokkoNeko.Core.Play.ChartDifficulty.Calculate(transformed, active, request.Token), transformed.EndMs);
+                var raw = PlayFiles.ReadNotes(chart, request.Token, autoScratch);
+                ratings.Resolve(index, request.Token, raw);
+                return PreviewAnalysis.Build(raw, active, duration * 1000, calculator, request.Token,
+                    ratings.Algorithm, ratings.Get(index)?.Difficulty);
             }, request.Token);
-            if (request.IsCancellationRequested) return;
+            if (request.IsCancellationRequested || !active.Equals(mods.Active) || autoScratch != catalog.AutoScratch) return;
             var lanes = new Godot.Collections.Array<int[]>();
             foreach (var lane in data.Lanes) lanes.Add(lane);
             EmitSignal(SignalName.PatternReady, index, lanes, data.Density);
-            EmitSignal(SignalName.Rated, index, rating.Stars, rating.PeakNps, rating.Jacks, rating.Chords, rating.Holds, last);
+            if (!request.IsCancellationRequested)
+                EmitSignal(SignalName.SkillsReady, index, Profile(profile, chart.Metadata.Keys ?? data.Lanes.Length));
         }
         catch (OperationCanceledException) { }
         catch (Exception ex) { if (!request.IsCancellationRequested) GD.PushWarning(ex.Message); }
         finally { if (pattern == request) pattern = null; }
     }
 
+    private static Godot.Collections.Dictionary Profile(ChartPattern pattern, int keys)
+    {
+        // These are MinaCalc skillset names, not translation keys.
+        bool seven = keys == 7 && pattern.Msd != null;
+        string Label(PatternSkill skill) => skill switch
+        {
+            PatternSkill.None => "",
+            PatternSkill.Jumpstream when seven => "Chordstream",
+            PatternSkill.Handstream when seven => "Bracketing",
+            PatternSkill.Jack => "JackSpeed",
+            _ => skill.ToString()
+        };
+        if (pattern.Primary == PatternSkill.None) return new();
+        var skills = new Godot.Collections.Dictionary();
+        if (pattern.Msd is { } values)
+            for (int i = 1; i < values.Length; i++) skills[Label((PatternSkill)i)] = values[i];
+        return new()
+        {
+            ["keys"] = keys, ["primary"] = Label(pattern.Primary), ["secondary"] = Label(pattern.Secondary),
+            ["ln"] = pattern.HoldRatio, ["msd"] = pattern.Msd?[0] ?? 0, ["skills"] = skills
+        };
+    }
+
+    public bool Measuring => audioOwner?.Measuring == true;
+    public bool ExclusivePreview() => output?.PreferredBackend == AudioBackendKind.WasapiExclusive;
     public void Toggle() => player.Toggle();
     public void Seek(double fraction) => player.Seek(fraction);
     public bool Busy() => stopping != null || player.Busy;
     public bool Paused() => player.Paused;
     public double Duration() => ownsOutput ? player.Duration / 1000 : 0;
     public double Position() => ownsOutput ? player.Position / 1000 : 0;
-    public string ErrorMessage() => player.Error ?? "";
+    public string ErrorMessage() => AudioOutputMessage.Error(this, player.Failure);
 
-    public bool StopPreview()
+    // Chart IDs are local to a snapshot. Keep the audio running until Listen
+    // compares the newly selected source, but never reuse the old queued ID.
+    public void InvalidateSelection()
     {
         queued = -1;
         pattern?.Cancel();
+    }
+
+    public bool StopPreview()
+    {
+        InvalidateSelection();
         if (!ownsOutput) return false;
         if (stopping == null) Stop();
         return true;

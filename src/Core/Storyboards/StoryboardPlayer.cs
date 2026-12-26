@@ -10,100 +10,41 @@ public readonly record struct StoryDraw(StoryLayer Layer, int Image, Vector2 Ori
 public sealed class StoryboardPlayer
 {
     public Storyboard Board { get; }
-    private readonly int[] visible, matches, first, next;
-    private readonly double[] fired, groupTimes;
+    private readonly int[] visible;
     private readonly StoryDraw[] draws;
-    private readonly record struct Signal(double Time, StoryEvent Event, byte Normal = 0, byte Addition = 0,
-        byte Effects = 0, int Index = 0);
-    private readonly Signal[] pending;
-    private int queued;
-    private bool passing = true;
-    public int DroppedSignals { get; private set; }
-    public bool HasTriggers => pending.Length > 0;
+    private readonly StoryTriggers triggers;
+    public int DroppedSignals => triggers.DroppedSignals;
+    public bool HasTriggers => Board.TriggerCount > 0;
 
     public StoryboardPlayer(Storyboard board)
     {
         Board = board;
         visible = new int[board.Sprites.Length];
         draws = new StoryDraw[Math.Min(8192, visible.Length)];
-        pending = board.TriggerCount == 0 ? [] : new Signal[512];
-        first = board.TriggerCount == 0 ? [] : new int[visible.Length];
-        next = new int[board.TriggerCount];
-        fired = new double[board.TriggerCount];
-        groupTimes = new double[board.GroupCount];
-        matches = new int[board.TriggerCount];
-        Reset();
+        triggers = new(board);
     }
 
-    public void Reset()
-    {
-        queued = DroppedSignals = 0;
-        passing = true;
-        Array.Fill(first, -1);
-        Array.Fill(fired, double.NegativeInfinity);
-        Array.Fill(groupTimes, double.NegativeInfinity);
-    }
-
-    // Input only enqueues bounded value types. Window lookups happen when drawing.
-    public void Hit(double at, in HitSample hit, in TimingChange point)
-    {
-        if (!HasTriggers) return;
-        byte normal = hit.Normal is >= 1 and <= 3 ? hit.Normal : point.SampleSet;
-        byte addition = hit.Addition is >= 1 and <= 3 ? hit.Addition : normal;
-        Queue(new(at, StoryEvent.Hit, normal, addition, hit.Flags,
-            hit.SampleIndex > 0 ? hit.SampleIndex : point.SampleIndex));
-    }
-
-    public void SetPassing(double at, bool value)
-    {
-        if (passing == value) return;
-        passing = value;
-        if (HasTriggers) Queue(new(at, value ? StoryEvent.Passing : StoryEvent.Failing));
-    }
-
-    private void Queue(Signal signal)
-    {
-        if (queued == pending.Length) { DroppedSignals++; return; }
-        pending[queued++] = signal;
-    }
-
-    private void Fire(in Signal signal)
-    {
-        int count = Board.Windows.Find(signal.Time, matches);
-        for (int i = 0; i < count; i++)
-        {
-            int id = matches[i];
-            ref readonly var item = ref Board.Triggers[id];
-            ref readonly var trigger = ref item.Command;
-            if (trigger.Event == StoryEvent.HitSound)
-            {
-                if (signal.Event != StoryEvent.Hit ||
-                    trigger.Normal != 0 && trigger.Normal != signal.Normal ||
-                    trigger.Addition != 0 && (trigger.Addition != signal.Addition || (signal.Effects & 14) == 0) ||
-                    trigger.Effect != 0 && (trigger.Effect & signal.Effects) == 0 ||
-                    trigger.SampleIndex != 0 && trigger.SampleIndex != signal.Index) continue;
-            }
-            else if (trigger.Event != signal.Event) continue;
-            if (double.IsNegativeInfinity(fired[id]))
-            {
-                next[id] = first[item.Sprite];
-                first[item.Sprite] = id;
-            }
-            fired[id] = signal.Time;
-            if (item.Group >= 0) groupTimes[item.Group] = signal.Time;
-        }
-    }
+    public void Reset() => triggers.Reset();
+    public void Hit(double at, in HitSample hit, in TimingChange point) => triggers.Hit(at, hit, point);
+    public void Miss(double at) => triggers.Miss(at);
+    public void SetPassing(double at, bool value) => triggers.SetPassing(at, value);
+    public void Publish() => triggers.Publish();
 
     public ReadOnlySpan<StoryDraw> Frame(double ms)
     {
-        int retained = 0;
-        for (int i = 0; i < queued; i++)
-        {
-            if (pending[i].Time <= ms) Fire(pending[i]);
-            else pending[retained++] = pending[i];
-        }
-        queued = retained;
+        Publish();
+        return DrawPublished(ms);
+    }
+
+    public ReadOnlySpan<StoryDraw> DrawPublished(double ms)
+    {
+        triggers.Advance(ms);
         int count = Board.Lifetimes.Find(ms, visible);
+        // A trigger with no explicit window can span the whole map. Only
+        // include its sprite after a matching event, until the effect expires.
+        var effects = triggers.ActiveSprites;
+        effects.CopyTo(visible.AsSpan(count));
+        count += effects.Length;
         visible.AsSpan(0, count).Sort();
         int written = 0;
         Span<double> stamps = stackalloc double[(int)StoryProperty.FlipY + 1];
@@ -111,46 +52,43 @@ public sealed class StoryboardPlayer
         {
             int index = visible[i];
             var sprite = Board.Sprites[index];
-            if (ms >= sprite.End || !Storyboard.LayerEnabled(sprite.Layer, passing)) continue;
+            if (!sprite.TriggerOnly && (ms >= sprite.End || !Storyboard.LayerEnabled(sprite.Layer, triggers.Passing))) continue;
             stamps.Fill(double.PositiveInfinity);
             var pose = new StoryPose(sprite.Position);
             sprite.Commands?.Apply(ms, ref pose, stamps);
-            foreach (ref readonly var loop in sprite.Loops.AsSpan())
-                loop.Sequence.Apply(ms, ref pose, stamps, loop.Offset, loop.Iterations);
-            double start = sprite.TriggerOnly ? double.NegativeInfinity : sprite.Start;
+            double start = sprite.Commands?.Start ?? double.NegativeInfinity;
             if (sprite.Triggers.Length > 0)
-            {
-                // Keep only active effects and transforms which still hold a
-                // property. Dense hit-effect scripts can have thousands of
-                // short, mutually replacing trigger windows on a single sprite.
-                ref int link = ref first[index];
-                while (link >= 0)
-                {
-                    int id = link;
-                    ref readonly var item = ref Board.Triggers[id];
-                    var sequence = item.Command.Sequence;
-                    double elapsed = ms - fired[id];
-                    bool expired = sprite.TriggerOnly && (elapsed >= sequence.End ||
-                        item.Group >= 0 && fired[id] < groupTimes[item.Group]);
-                    if (!expired && elapsed >= 0 && elapsed >= sequence.Start)
-                    {
-                        if (sprite.TriggerOnly) start = Math.Max(start, fired[id]);
-                        bool applied = sequence.Apply(ms, ref pose, stamps, fired[id], triggered: true);
-                        expired = !sprite.TriggerOnly && !applied && elapsed >= sequence.End;
-                    }
-                    if (expired)
-                    {
-                        link = next[id];
-                        fired[id] = double.NegativeInfinity;
-                    }
-                    else link = ref next[id];
-                }
-            }
-            if (double.IsNegativeInfinity(start) || pose.Alpha <= 0) continue;
+                triggers.Apply(index, ms, sprite.TriggerOnly, ref start, ref pose, stamps);
+            if (double.IsNegativeInfinity(start) || pose.Alpha <= 0 ||
+                sprite.TriggerOnly && !Storyboard.LayerEnabled(sprite.Layer, triggers.Passing)) continue;
             pose.Finish();
             if (pose.Scale.X == 0 || pose.Scale.Y == 0) continue;
             draws[written++] = new(sprite.Layer, sprite.FrameAt(ms - start), sprite.Origin, pose);
         }
+        triggers.Prune();
         return draws.AsSpan(0, written);
+    }
+
+    // Evaluate the selected clip after DrawPublished has drained this frame's
+    // signals. Video commands use chart time, decoding uses clip-local time.
+    public StoryPose VideoPose(in StoryVideo clip, double ms, double durationMs = double.PositiveInfinity)
+    {
+        Span<double> stamps = stackalloc double[(int)StoryProperty.FlipY + 1];
+        stamps.Fill(double.PositiveInfinity);
+        var pose = new StoryPose(clip.Offset);
+        clip.Commands?.Apply(ms, ref pose, stamps);
+        double start = clip.StartMs;
+        if (clip.Triggers.Length != 0)
+            triggers.Apply(clip.Target, ms, false, ref start, ref pose, stamps);
+        // Respect explicit fades, triggered opacity and authored multi-clip
+        // cuts. Plain single osu! videos have a half-second fade at each end.
+        if (!Board.FitToStage && Board.Videos.Length == 1 && double.IsPositiveInfinity(stamps[(int)StoryProperty.Alpha]))
+        {
+            double elapsed = ms - clip.StartMs;
+            double fade = Math.Min(500, durationMs * .5);
+            if (fade > 0) pose.Alpha = (float)Math.Clamp(Math.Min(elapsed, durationMs - elapsed) / fade, 0, 1);
+        }
+        pose.Finish();
+        return pose;
     }
 }

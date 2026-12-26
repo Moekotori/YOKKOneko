@@ -1,5 +1,7 @@
 using System.IO.Compression;
 using System.Text;
+using YokkoNeko.Core;
+using YokkoNeko.Core.Mods;
 using YokkoNeko.Core.Play;
 using YokkoNeko.Core.Storyboards;
 using YokkoNeko.Import;
@@ -36,6 +38,7 @@ internal static class BmsChecks
         #00011:0100xx00
         #00011:0a00
         #00016:0001
+        #00036:01
         #00102:0.5
         #00109:zz
         #00108:zZ
@@ -50,21 +53,38 @@ internal static class BmsChecks
         var bytes = Encoding.UTF8.GetBytes(Chart);
         var summary = ChartReader.Read(bytes, ".BML");
         var chart = ChartReader.ReadPlayable(bytes, ".bml");
-        Check(summary is { Keys: 7, NoteCount: 3, HoldCount: 2, HasScratch: true, EndTimeMs: 3250 } &&
-            chart.Count == 3 && chart.EndMs == 3250, "summary parity");
+        Check(summary is { Keys: 7, LaneCount: 8, NoteCount: 4, HoldCount: 2, HasScratch: true, EndTimeMs: 3250 } &&
+            chart.Keys == 8 && chart.Count == 4 && chart.EndMs == 3250, "summary parity");
         var samples = chart.Samples;
         string FileAt(int layer) => samples.Files[samples.Layers[layer - 1].File];
-        Check(chart.Lane(0)[0].EndMs == 1000 && FileAt(chart.Lane(0)[0].Sample.Layer) == "drum.wav" &&
-            chart.Lane(6)[0] is { StartMs: 2000, EndMs: 3250 } &&
-            chart.Lane(5)[0] is { StartMs: 2750, Kind: NoteKind.Mine }, "LNOBJ, overlay, mine, LN across stop");
-        Check(samples.Cues.Select(c => FileAt(c.Layer)).SequenceEqual(["drum.wav", "upper.wav", "piano.wav"]) &&
-            samples.Cues.Select(c => c.At).SequenceEqual([0d, 0d, 1000d]), "base62, stacked BGM, auto scratch");
+        Check(chart.Lane(1)[0].EndMs == 1000 && FileAt(chart.Lane(1)[0].Sample.Layer) == "drum.wav" &&
+            chart.Lane(7)[0] is { StartMs: 2000, EndMs: 3250 } &&
+            chart.Lane(6)[0] is { StartMs: 2750, Kind: NoteKind.Mine }, "LNOBJ, overlay, mine, LN across stop");
+        Check(samples.Cues.Select(c => FileAt(c.Layer)).SequenceEqual(["drum.wav", "upper.wav"]) &&
+            chart.Lane(0)[0].StartMs == 1000 && FileAt(chart.Lane(0)[0].Sample.Layer) == "piano.wav",
+            "base62, stacked BGM, manual scratch is not premixed");
+        var automatic = ChartReader.ReadPlayable(bytes, ".bml", 0, autoScratch: true);
+        Check(automatic.Keys == 7 && automatic.Count == 3 && automatic.Lane(0)[0].IsHold &&
+            automatic.Samples.Cues.Select(c => c.At).SequenceEqual([0d, 0d, 1000d]), "legacy auto scratch");
+        FormatChecks.Replay(automatic);
         Check(chart.Timing.PeriodAt(2250) == 250 && chart.Timing.NextBar(2000) == 2750 &&
             chart.Timing.ScrollPosition(2000) == chart.Timing.ScrollPosition(2250), "BPM and STOP ordering");
         var visuals = new StoryboardPlayer(chart.Storyboard!);
         Check(visuals.Frame(0).Length == 1 && visuals.Frame(1000).Length == 2 &&
             visuals.Frame(1000)[0].Image != visuals.Frame(0)[0].Image &&
             visuals.Board.Video is { StartMs: 2000 }, "BGA timeline");
+        var movies = ChartReader.ReadPlayable("""
+            #BPM 120
+            #BMP01 a.mp4
+            #BMP02 b.webm
+            #BMP03 still.png
+            #00004:01020301
+            #00007:0200FF00
+            #00111:01
+            """u8, ".bms").Storyboard!;
+        Check(movies.Videos is [{ StartMs: 0, EndMs: 500 }, { Foreground: true, EndMs: 1000 },
+            { Path: "b.webm", StartMs: 500, EndMs: 1000 }, { Path: "a.mp4", StartMs: 1500 }] &&
+            new StoryboardPlayer(movies).Frame(1100).Length == 1, "video cut, image interlude, restart and layer");
         FormatChecks.Replay(chart);
         var filled = ChartReader.ReadPlayable("""
             #BPM 120
@@ -83,6 +103,7 @@ internal static class BmsChecks
         var root = Directory.CreateTempSubdirectory("neko-bms-");
         try
         {
+            Decks(root.FullName);
             string path = Path.Combine(root.FullName, "set.zip");
             using (var zip = ZipFile.Open(path, ZipArchiveMode.Create))
             {
@@ -101,9 +122,11 @@ internal static class BmsChecks
             }
             var scan = await ChartScanner.ScanAsync(path);
             var index = new SongIndex(scan);
-            Check(scan.Charts.Count == 4 && index.Charts.Length == 2 &&
+            Check(scan.Charts.Count == 4 && index.Charts.Length == 3 && index.Double == 1 &&
+                index.Query("BMS DP 10k", 0, SongShelf.All, SongOrder.Title, new SongHistory(root.FullName)).Length == 1 &&
+                index.Query("BMS scratch", 0, SongShelf.All, SongOrder.Title, new SongHistory(root.FullName)).Length == 1 &&
                 index.Query("BMS 5k", 7, SongShelf.All, SongOrder.Title, new SongHistory(root.FullName)).Single().Charts.Length == 1,
-                "archive, filter and DP exclusion");
+                "archive, scratch and DP filtering");
             var keys = index.Charts.Single(c => c.Metadata.Keys == 5);
             string clock, sample;
             using (var opened = PlayFiles.Open(keys, default))
@@ -128,10 +151,14 @@ internal static class BmsChecks
             var session = new PlaySession(files.Chart, audio, new(files.AudioPath, 0, "", 48000, 0));
             await session.PrepareSoundsAsync(null, null, default, files.SamplePaths, files.MusicRendered);
             await session.StartAsync(false, default);
+            session.Tick(1500, 1000, 1, true);
             session.Tick(1500, 1000, 0, true);
-            session.Tick(2500, 1000, 0, false);
+            session.Tick(1501, 1000, 0, false);
+            Check(engine.Gains.Count == 2, "invisible scratch sample on empty press");
+            session.Tick(2500, 1000, 1, false);
+            session.Tick(2500, 1000, 0, true);
             session.Tick(2500, 1000);
-            Check(engine.Gains.Count == 1, "no double triggers with a shared hit and BGM sample");
+            Check(engine.Gains.Count == 3, "keyboard and disc, no double triggers with shared BGM samples");
             await session.StopAsync();
             await session.StartAsync(true, default);
             Check(engine.Request!.StartMilliseconds == 1000, "resume origin");
@@ -139,6 +166,100 @@ internal static class BmsChecks
             await session.ReleaseSoundsAsync();
         }
         finally { root.Delete(true); }
-        Console.WriteLine("PASS: BMS timeline, 4/5/7K, LN, scratch, mine, BGA, ZIP, replay and resume");
+        Console.WriteLine("PASS: BMS SP/DP, manual and auto scratch, LN/CN/HCN, mine, BGA, ZIP, replay and resume");
+    }
+
+    private static void Decks(string folder)
+    {
+        var dp = ChartReader.ReadPlayable("""
+            #PLAYER 3
+            #BPM 120
+            #LNOBJ ZZ
+            #WAV01 disc.wav
+            #WAV02 change.wav
+            #00016:01ZZ
+            #00011:01
+            #00029:01
+            #00066:0101
+            #00046:0002
+            #001D6:01
+            #001E6:01
+            """u8, ".bme");
+        Check(dp.Keys == 16 && dp.Count == 6 && dp.Bms.IsScratch(0) && dp.Bms.IsScratch(15) &&
+            dp.Lane(0)[0].IsHold && dp.Lane(15)[0].EndMs == 1000 &&
+            dp.Lane(15)[1].Kind == NoteKind.Mine && dp.Samples.KeyChanges is [{ Lane: 15, At: 1000 }],
+            "DP scratch LNOBJ, paired hold, mines and invisible sound");
+        FormatChecks.Replay(dp);
+        var mirrored = ManiaBeatmapModTransformer.Apply(dp, new([ManiaModId.Mirror]));
+        Check(mirrored.Lane(7).Length == 1 && mirrored.Lane(8).Length == 1 && mirrored.Lane(15)[0].IsHold &&
+            new PracticeRange(100, 750, false).Slice(mirrored).Bms == dp.Bms, "per-deck mirror and practice");
+        var five = ChartReader.ReadPlayable("#BPM 120\n#00015:01\n#00056:0101"u8, ".bms");
+        Check(five.Keys == 6 && five.Lane(0)[0].IsHold && five.Lane(5).Length == 1, "5K + scratch");
+        var solo = ChartReader.ReadPlayable("#BPM 120\n#00016:01"u8, ".bme", 0, autoScratch: true);
+        Check(solo.Bms.Manual && solo.Count == 1, "scratch-only stays playable");
+        var miss = new Judgement(solo);
+        miss.Advance(500);
+        Check(miss.Result.Miss == 1, "ignored disc is a miss");
+        var simultaneous = ChartReader.ReadPlayable("#BPM 120\n#00011:01\n#00016:01"u8, ".bme");
+        var rules = new JudgementProfile(JudgeStyle.Bms7, 3);
+        var window = new Judgement(simultaneous, profile: rules);
+        window.Apply(new(25, 0, true));
+        window.Apply(new(25, 1, true));
+        Check(window.Result is { Perfect: 1, Great: 1 }, "separate scratch windows");
+        var late = new Judgement(simultaneous, profile: rules);
+        late.Apply(new(290, 0, true));
+        Check(late.Result is { Ok: 1, Miss: 1 }, "scratch timeout inclusive");
+        var charge = ChartReader.ReadPlayable("#BPM 120\n#LNMODE 2\n#00056:0101"u8, ".bme");
+        var cn = new Judgement(charge, profile: rules);
+        cn.Apply(new(0, 0, true));
+        cn.Apply(new(1125, 0, false));
+        Check(cn.Total == 2 && cn.Result.Perfect == 2, "scratch charge head and independent tail");
+        cn = new Judgement(charge, profile: rules);
+        cn.Apply(new(0, 0, true));
+        cn.Advance(1300);
+        Check(cn.Result is { Perfect: 1, Miss: 1 }, "charge requires release");
+        HellCharge(rules);
+        var mine = ChartReader.ReadPlayable("#WAV00 mine.wav\n#000D6:0K"u8, ".bme");
+        var damage = new Judgement(mine);
+        damage.Apply(new(0, 0, true));
+        Check(mine.Samples is { MineLayer: 1, Cues.Length: 0 } && damage.TriggeredMines == 1 &&
+            Math.Abs(damage.Health.Value - .9) < 1e-8, "disc mine damage and separate WAV00");
+        var queue = new LaneInputQueue();
+        queue.Capture(42, 15, true);
+        Check(queue.TryRead(42, out var edge) && edge.Lane == 15 && edge.Down, "raw right scratch");
+        var store = new ReplayStore(folder);
+        foreach (int keys in new[] { 4, 6, 7, 8, 12, 16 })
+        {
+            PlayInput[] inputs = [new(0, keys - 1, true), new(2, 0, false) { RegripCode = 1 << keys },
+                new(5, keys - 1, false)];
+            var id = store.Save("test", ChartFormat.Bms, keys, 0, JudgementProfile.Default, ManiaModSet.Empty, inputs);
+            var saved = store.Open(id, "test", ChartFormat.Bms, keys == 7 ? 8 : keys, keys == 7 ? 7 : null);
+            Check(saved.Replay.Keys == keys && saved.Replay.Inputs.SequenceEqual(inputs), $"replay {keys}");
+        }
+    }
+
+    private static void HellCharge(JudgementProfile rules)
+    {
+        var chart = ChartReader.ReadPlayable("#BPM 120\n#LNMODE 3\n#00056:01\n#00156:01"u8, ".bme");
+        var live = new Judgement(chart, profile: rules);
+        var replay = new Judgement(chart, profile: rules);
+        foreach (var judge in new[] { live, replay })
+        {
+            judge.Apply(new(0, 0, true));
+            judge.Apply(new(450, 0, false));
+            judge.Advance(699);
+            Check(judge.Health.Value == 1, "HCN carries signed partial interval");
+            judge.Advance(700);
+            double dipped = judge.Health.Value;
+            Check(dipped < 1 && judge.Result.Count == 1, "HCN drain without extra judgements");
+            judge.Apply(new(700, 0, true));
+            if (judge == live)
+                for (int ms = 701; ms < 1700; ms += 17) judge.Advance(ms);
+            judge.Advance(1700);
+            Check(judge.Health.Value > dipped && judge.Result.Count == 1, "HCN recovery after regrip");
+            judge.Apply(new(2000, 0, false));
+        }
+        Check(live.Health.Value == replay.Health.Value && live.Result == replay.Result &&
+            live.Result.Count == 2, "HCN frame-independent gauge and endpoint count");
     }
 }

@@ -32,7 +32,7 @@ public sealed record IndexedChart(
         ChartFormat.Malody => "Malody",
         ChartFormat.Quaver => "Quaver",
         ChartFormat.Etterna => "Etterna",
-        ChartFormat.Bms => "BMS",
+        ChartFormat.Bms => Extension.Equals(".bmson", StringComparison.OrdinalIgnoreCase) ? "BMSON" : "BMS",
         _ => Metadata.Format.ToString()
     };
 }
@@ -44,6 +44,8 @@ public readonly record struct ScanProgress(int Examined, int Indexed, int Reused
 public sealed record ScanResult(IReadOnlyList<IndexedChart> Charts, IReadOnlyList<ScanIssue> Issues,
     ScanProgress Progress, bool IsComplete)
 {
+    internal bool IsOpening { get; init; }
+    internal bool IsOffline { get; init; }
     internal string? LazerDatabase { get; init; }
     internal string? ResolvedPath { get; init; }
     internal string? CollectionPath { get; init; }

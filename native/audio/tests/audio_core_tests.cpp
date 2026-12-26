@@ -1,7 +1,6 @@
 #include "yokko_audio.h"
 #include "spsc_pcm_ring_buffer.hpp"
 #include "asio_clock.hpp"
-#include "wasapi_queue.hpp"
 
 #include <algorithm>
 #include <atomic>
@@ -95,23 +94,6 @@ namespace
                 == YOKKO_AUDIO_INVALID_ARGUMENT,
             "invalid config rejected");
         require(engine == nullptr, "invalid config leaves null handle");
-    }
-
-    void test_shared_queue()
-    {
-        yokko::audio::WasapiQueue automatic(844, 384, true);
-        require(automatic.frames_to_write(0) == 480, "low latency prime");
-        require(automatic.frames_to_write(96) == 384, "one shared period");
-        require(automatic.frames_to_write(600) == 0, "no overfill");
-        require(automatic.frames_to_write(0) == 844, "restore on starvation");
-        require(automatic.frames_to_write(460) == 384, "keep restored margin");
-        yokko::audio::WasapiQueue low(844, 384, true);
-        low.frames_to_write(0);
-        require(low.frames_to_write(48) == 796 && low.target() == 844, "restore before starvation");
-        yokko::audio::WasapiQueue manual(844, 384, false);
-        require(manual.frames_to_write(0) == 844, "manual capacity");
-        yokko::audio::WasapiQueue small(400, 384, true);
-        require(small.target() == 400, "capacity limit");
     }
 
     void test_stream_boundaries()
@@ -622,6 +604,11 @@ namespace
                 == YOKKO_AUDIO_OK,
             "keysound rate remains unchanged");
         require(
+            yokko_audio_set_music_sample_playback_rate(engine, 0.1f) == YOKKO_AUDIO_OK
+            && yokko_audio_set_music_sample_playback_rate(engine, 0.09f) == YOKKO_AUDIO_INVALID_ARGUMENT
+            && yokko_audio_set_music_sample_playback_rate(engine, 3.0f) == YOKKO_AUDIO_OK,
+            "full song speed range");
+        require(
             yokko_audio_set_music_sample_playback_rate(engine, 2.0f)
                 == YOKKO_AUDIO_OK,
             "rated music sample speed");
@@ -1006,11 +993,15 @@ namespace
     }
 }
 
+void test_wasapi_exclusive();
+void test_wasapi_shared();
+
 int main()
 {
     test_abi_and_validation();
     test_stream_boundaries();
-    test_shared_queue();
+    test_wasapi_shared();
+    test_wasapi_exclusive();
     test_start_requires_priming();
     test_render_and_underrun();
     test_keysounds_mix_on_the_next_callback();

@@ -1,0 +1,183 @@
+extends Control
+## Follow live pulses while the bridge owns the audio output. Adopting a
+## result only replaces the global field in the parent panel's draft.
+
+signal back
+signal unavailable(reason: String)
+signal adopt(ms: int)
+signal pulse(beat: int)
+
+const Profile := preload("res://app/shortcuts.gd")
+const Ruler := preload("res://pages/play/offset/ruler.gd")
+var _keys := PackedInt32Array([KEY_SPACE])
+var _raw := false
+var _motion := false
+var _before := 0
+var _running := false
+var _stopping := false
+var _accept_space_at := 0
+var _answer := 0
+var _samples := {}
+
+func _ready() -> void:
+	$Probe.Pulse.connect(_pulse)
+	$Probe.Tapped.connect(_tap)
+	$Probe.Completed.connect(_complete)
+	%TapPad.tapped.connect($Probe.Tap)
+	%Return.pressed.connect(cancel)
+	%Back.pressed.connect(cancel)
+	%Again.pressed.connect(_start)
+	%Use.pressed.connect(_use)
+
+func configure_audio(audio: Node, output: Dictionary, profile: RefCounted, preview: Node) -> void:
+	$Probe.Bind(audio, preview, output.mode, output.id, output.hz, output.frames, output.get("play_exclusive", false))
+	_keys = PackedInt32Array([KEY_SPACE])
+	for count in [4, 7]:
+		for key in profile.lanes(count):
+			if key not in _keys:
+				_keys.append(key)
+
+func count_in() -> int:
+	return $Probe.CountIn
+
+func beats() -> int:
+	return $Probe.Beats
+
+func begin(previous: int, raw: bool, motion: bool) -> void:
+	_before = previous
+	_raw = raw
+	_motion = motion
+	show()
+	_start()
+
+func _start() -> void:
+	if _running:
+		return
+	_running = true
+	_stopping = false
+	_samples.clear()
+	%Guide.text = tr("offset.listening") % [count_in(), beats()]
+	%Heading.text = "offset.measure"
+	%Phase.text = "offset.get_ready"
+	%Hint.text = "offset.tap_hint"
+	%Counter.text = ""
+	%Activity.show()
+	%Result.hide()
+	%TapPad.reset(beats(), _motion)
+	%Action.text = "offset.preparing"
+	%Action.add_theme_font_size_override("font_size", 30)
+	%Help.show()
+	%Help.text = "offset.input_hint"
+	%Use.hide()
+	%Back.hide()
+	%Again.hide()
+	%Return.text = "offset.stop"
+	%Return.disabled = false
+	%Return.show()
+	$Probe.Begin(_keys, _raw)
+
+func _pulse(index: int) -> void:
+	if _stopping:
+		return
+	if _motion:
+		pulse.emit(index)
+	var beat := index - count_in()
+	%TapPad.beat(beat)
+	if beat < 0:
+		%Action.add_theme_font_size_override("font_size", 84)
+		%Action.text = str(-beat)
+		return
+	if beat == 0 or %Counter.text.is_empty():
+		%Action.add_theme_font_size_override("font_size", 44)
+		%Action.text = "offset.tap"
+		%Phase.text = "offset.follow"
+		%Hint.text = "offset.play_hint"
+	%Counter.text = "%02d  /  %02d" % [beat + 1, beats()]
+
+func _tap(index: int, error: int) -> void:
+	_samples[index] = error
+	%TapPad.hit(index)
+
+func _complete(data: Dictionary, error: String) -> void:
+	_running = false
+	%Return.disabled = false
+	if _stopping or data.is_empty() and error.is_empty():
+		back.emit()
+		return
+	if error in ["offset.muted", "offset.preview"]:
+		unavailable.emit(error)
+		return
+	%Activity.hide()
+	# An extra tap just after the final beat must not press the focused button.
+	_accept_space_at = Time.get_ticks_msec() + 350
+	%Help.hide()
+	%Return.hide()
+	%Result.show()
+	%Back.show()
+	%Again.show()
+	%Counter.text = ""
+	%Use.visible = data.get("stable", false)
+	%Heading.text = "offset.result"
+	%Plot.visible = not _samples.is_empty() and error.is_empty()
+	%Suggested.add_theme_font_size_override("font_size", 84 if %Use.visible else 41)
+	%Suggested.add_theme_color_override("font_color", Ruler.NEUTRAL)
+	if error:
+		%Phase.text = "offset.measure"
+		%Hint.text = "offset.keep"
+		%Guide.text = "offset.no_change"
+		%Suggested.text = "offset.stopped"
+		%Summary.text = error
+		%Again.grab_focus()
+		return
+	%Counter.text = "%d  /  %d" % [data.kept, beats()]
+	%Plot.display(_samples, data)
+	if not data.stable:
+		%Phase.text = "offset.again"
+		%Hint.text = tr("offset.kept") % $Probe.MinimumHits
+		%Guide.text = "offset.no_change"
+		var sparse: bool = data.hits < $Probe.MinimumHits
+		%Suggested.text = "offset.too_few" if sparse else "offset.unsteady"
+		%Summary.text = "offset.retry_hint"
+		%Again.grab_focus()
+		return
+	_answer = data.offset
+	%Phase.text = "offset.steady"
+	%Hint.text = "offset.aligned" if not _answer else ("offset.ahead" if _answer < 0 else "offset.behind")
+	%Guide.text = tr("offset.before") % _before
+	%Suggested.text = "%+d ms" % _answer if _answer else "0 ms"
+	%Suggested.add_theme_color_override("font_color", Ruler.tone(_answer))
+	%Summary.text = tr("offset.deviation") % data.deviation
+	if data.kept < data.hits:
+		%Summary.text += "   ·   " + tr("offset.excluded") % (data.hits - data.kept)
+	%Use.grab_focus()
+
+func _use() -> void:
+	if not _running and %Use.visible:
+		adopt.emit(_answer)
+
+func cancel() -> void:
+	if _running:
+		_stopping = true
+		%Return.disabled = true
+		$Probe.Cancel(false)
+	else:
+		back.emit()
+
+func handle(event: InputEventKey) -> bool:
+	if event.keycode == KEY_ESCAPE and not event.echo:
+		cancel()
+		return true
+	if _running:
+		if not event.echo and not _stopping:
+			$Probe.KeyPress(Profile.physical(event))
+		return true
+	if event.keycode == KEY_R and not event.echo:
+		_start()
+		return true
+	if event.keycode == KEY_SPACE and (event.echo or Time.get_ticks_msec() < _accept_space_at):
+		return true
+	return event.keycode not in [KEY_TAB, KEY_ENTER, KEY_KP_ENTER, KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN, KEY_SPACE]
+
+func _notification(what: int) -> void:
+	if _running and what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED]:
+		$Probe.Cancel(true)

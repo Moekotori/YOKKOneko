@@ -3,14 +3,12 @@
 [ext_resource type="Script" path="res://components/menu_button.gd" id="1"]
 [ext_resource type="Texture2D" path="res://assets/icons/folder.svg" id="2"]
 [ext_resource type="Texture2D" path="res://assets/icons/gear.svg" id="3"]
-[ext_resource type="Texture2D" path="res://assets/icons/sound.svg" id="4"]
-[ext_resource type="Texture2D" path="res://assets/icons/screen.svg" id="5"]
 [ext_resource type="Texture2D" path="res://assets/icons/power.svg" id="6"]
 
 [node name="Tools" type="Control"]
 offset_left = 0
 offset_top = 0
-offset_right = 356
+offset_right = 212
 offset_bottom = 80
 mouse_filter = 2
 
@@ -54,50 +52,10 @@ expand_mode = 1
 texture = ExtResource("3")
 
 
-[node name="Volume" type="Button" parent="."]
+[node name="Quit" type="Button" parent="."]
 offset_left = 144
 offset_top = 0
 offset_right = 212
-offset_bottom = 80
-mouse_default_cursor_shape = 2
-script = ExtResource("1")
-tooltip_text = "home.mute_hint"
-hover_scale = 1.12
-
-[node name="Icon" type="TextureRect" parent="Volume"]
-offset_left = 17
-offset_top = 23
-offset_right = 51
-offset_bottom = 57
-mouse_filter = 2
-expand_mode = 1
-texture = ExtResource("4")
-
-
-[node name="Fullscreen" type="Button" parent="."]
-offset_left = 216
-offset_top = 0
-offset_right = 284
-offset_bottom = 80
-mouse_default_cursor_shape = 2
-script = ExtResource("1")
-tooltip_text = "home.fullscreen_hint"
-hover_scale = 1.12
-
-[node name="Icon" type="TextureRect" parent="Fullscreen"]
-offset_left = 17
-offset_top = 23
-offset_right = 51
-offset_bottom = 57
-mouse_filter = 2
-expand_mode = 1
-texture = ExtResource("5")
-
-
-[node name="Quit" type="Button" parent="."]
-offset_left = 288
-offset_top = 0
-offset_right = 356
 offset_bottom = 80
 mouse_default_cursor_shape = 2
 script = ExtResource("1")

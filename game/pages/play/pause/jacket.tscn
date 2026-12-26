@@ -1,0 +1,84 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/play/pause/jacket.gd" id="script"]
+
+[node name="Jacket" type="Control"]
+offset_right = 720
+offset_bottom = 278
+mouse_filter = 2
+script = ExtResource("script")
+
+[node name="Keys" type="Label" parent="."]
+offset_left = 44
+offset_right = 80
+offset_bottom = 40
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 26
+theme_override_colors/font_color = Color(1,0.56,0.72,1)
+vertical_alignment = 1
+
+[node name="Difficulty" type="Label" parent="."]
+offset_left = 116
+offset_right = 720
+offset_bottom = 40
+auto_translate_mode = 2
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 26
+vertical_alignment = 1
+text_overrun_behavior = 3
+clip_text = true
+mouse_filter = 1
+
+[node name="Title" type="Label" parent="."]
+offset_left = -5
+offset_top = 22
+offset_right = 720
+offset_bottom = 166
+auto_translate_mode = 2
+theme_type_variation = &"Hero"
+theme_override_constants/line_spacing = -5
+vertical_alignment = 1
+max_lines_visible = 2
+text_overrun_behavior = 3
+clip_text = true
+mouse_filter = 1
+
+[node name="Artist" type="Label" parent="."]
+offset_top = 148
+offset_right = 720
+offset_bottom = 196
+auto_translate_mode = 2
+theme_override_colors/font_color = Color(0.88,0.88,0.99,1)
+theme_override_font_sizes/font_size = 32
+vertical_alignment = 1
+text_overrun_behavior = 3
+clip_text = true
+mouse_filter = 1
+
+[node name="Times" type="HBoxContainer" parent="."]
+anchor_left = 1.0
+anchor_right = 1.0
+offset_top = 230
+offset_bottom = 272
+grow_horizontal = 0
+theme_override_constants/separation = 12
+alignment = 2
+
+[node name="Elapsed" type="Label" parent="Times"]
+layout_mode = 2
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 25
+vertical_alignment = 1
+
+[node name="Slash" type="Label" parent="Times"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.65,0.66,0.81,1)
+theme_override_font_sizes/font_size = 22
+vertical_alignment = 1
+text = "/"
+
+[node name="End" type="Label" parent="Times"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.78,0.8,0.93,1)
+theme_override_font_sizes/font_size = 25
+vertical_alignment = 1

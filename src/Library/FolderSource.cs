@@ -5,6 +5,8 @@ namespace YokkoNeko.Library;
 
 internal sealed class FolderSource(ChartIndexer index, ScanBuilder scan, CancellationToken token)
 {
+    private readonly List<FileInfo> batchFiles = new(16);
+
     public void Walk(string root, bool parallel = false)
     {
         var pending = new Stack<DirectoryInfo>();
@@ -14,21 +16,27 @@ internal sealed class FolderSource(ChartIndexer index, ScanBuilder scan, Cancell
             token.ThrowIfCancellationRequested();
             try
             {
+                batchFiles.Clear();
                 var assets = new LocalAssets(directory.FullName);
                 // Skip sample packs, video and artwork before materialising paths or FileInfo objects.
                 var entries = new FileSystemEnumerable<FileSystemInfo>(directory.FullName,
                     static (ref FileSystemEntry entry) => entry.ToFileSystemInfo(),
                     new EnumerationOptions { AttributesToSkip = FileAttributes.ReparsePoint, IgnoreInaccessible = false })
                 {
-                    ShouldIncludePredicate = static (ref FileSystemEntry entry) =>
-                        entry.IsDirectory || IsChart(Path.GetExtension(entry.FileName))
+                    ShouldIncludePredicate = assets.Include
                 };
                 foreach (var item in entries)
                 {
                     token.ThrowIfCancellationRequested();
                     if (item is DirectoryInfo child) pending.Push(child);
-                    else Visit((FileInfo)item, assets);
+                    else
+                    {
+                        batchFiles.Add((FileInfo)item);
+                        if (batchFiles.Count == 32) VisitBatch(assets);
+                    }
                 }
+                assets.Complete();
+                VisitBatch(assets);
                 if (parallel && pending.Count >= 16)
                 {
                     WalkSets(pending);
@@ -41,6 +49,12 @@ internal sealed class FolderSource(ChartIndexer index, ScanBuilder scan, Cancell
                 scan.Incomplete(directory.FullName, e.Message);
             }
         }
+    }
+
+    private void VisitBatch(LocalAssets assets)
+    {
+        foreach (var file in batchFiles) Visit(file, assets);
+        batchFiles.Clear();
     }
 
     private void WalkSets(Stack<DirectoryInfo> folders)
@@ -103,9 +117,33 @@ internal sealed class FolderSource(ChartIndexer index, ScanBuilder scan, Cancell
             new(OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
         private LibraryFile? track;
         private bool checkedTracks;
+        private string? firstAudio, firstImage;
+        private bool multiple, complete;
+
+        // Directory enumeration already verified the entry type and excluded reparse
+        // points. Remember just the common assets, never thousands of BMS sample names.
+        public bool Include(ref FileSystemEntry entry)
+        {
+            if (entry.IsDirectory) return true;
+            var extension = Path.GetExtension(entry.FileName);
+            if (IsChart(extension)) return true;
+            if (!multiple && PlayFiles.IsAudioExtension(extension))
+            {
+                if (firstAudio == null) firstAudio = entry.FileName.ToString();
+                else multiple = true;
+            }
+            else if (firstImage == null && (extension.Equals(".jpg", StringComparison.OrdinalIgnoreCase) ||
+                extension.Equals(".png", StringComparison.OrdinalIgnoreCase) ||
+                extension.Equals(".webp", StringComparison.OrdinalIgnoreCase)))
+                firstImage = entry.FileName.ToString();
+            return false;
+        }
+
+        public void Complete() => complete = true;
 
         public LibraryFile? SingleTrack()
         {
+            if (complete) return !multiple && firstAudio != null ? Resolve(firstAudio) : null;
             if (checkedTracks) return track;
             checkedTracks = true;
             var tracks = Directory.EnumerateFiles(directory).Where(PlayFiles.IsAudio)
@@ -116,7 +154,8 @@ internal sealed class FolderSource(ChartIndexer index, ScanBuilder scan, Cancell
         public LibraryFile? Resolve(string name)
         {
             if (!cache.TryGetValue(name, out var file))
-                cache[name] = file = LibraryPaths.LocalAsset(directory, name);
+                cache[name] = file = name == firstAudio || name == firstImage ?
+                    new(Path.Combine(directory, name)) : LibraryPaths.LocalAsset(directory, name);
             return file;
         }
     }

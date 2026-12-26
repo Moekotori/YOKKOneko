@@ -19,14 +19,15 @@ public sealed class PlayReplay
     public PlayReplay(ChartFormat format, string chartKey, string player, int? keys,
         JudgementProfile profile, ManiaModSet mods, ReadOnlySpan<PlayInput> events, bool local = false)
     {
-        if (events.IsEmpty && !local || !profile.IsValid() || mods.IsAutomation || keys is not (null or 4 or 7))
+        bool bms = local && format == ChartFormat.Bms && keys is 5 or 6 or 8 or 9 or 10 or 12 or 14 or 16;
+        if (events.IsEmpty && !local || !profile.IsValid() || mods.IsAutomation || !bms && keys is not (null or 4 or 7))
             throw new InvalidDataException("回放没有可用的按键或判定配置");
         double previous = double.NegativeInfinity;
         foreach (var input in events)
         {
             if (!double.IsFinite(input.TimeMs) || input.TimeMs < previous || input.TimeMs is < -60000 or > 86460000 ||
                 (uint)input.Lane >= (keys ?? 7) ||
-                input.RegripCode != 0 && (!local || input.Down || input.Lane != 0 || input.RegripCode > 1 << (keys ?? 7)))
+                input.RegripCode != 0 && (!local || input.Down || input.Lane != 0 || (uint)input.RegripCode > 1 << (keys ?? 7)))
                 throw new InvalidDataException("回放轨道或时间无效");
             previous = input.TimeMs;
             requiredKeys = Math.Max(requiredKeys, input.Lane + 1);

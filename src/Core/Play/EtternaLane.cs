@@ -5,7 +5,10 @@ namespace YokkoNeko.Core.Play;
 // this index. A stacked lane follows the chart's shared physical press contract.
 internal sealed class EtternaLane
 {
-    private readonly bool[] settled;
+    // A note is settled once. An ordinal lets an already-published frame ignore
+    // later hits without copying the lane or making the renderer lock the judge.
+    private readonly int[] settled;
+    private int revision;
     private readonly int[] mines;
     private int first, nextMine;
     private double expiry;
@@ -15,7 +18,7 @@ internal sealed class EtternaLane
 
     public EtternaLane(ReadOnlySpan<Note> notes)
     {
-        settled = new bool[notes.Length];
+        settled = new int[notes.Length];
         int count = 0;
         foreach (ref readonly var note in notes)
             if (note.Kind == NoteKind.Mine) count++;
@@ -24,7 +27,7 @@ internal sealed class EtternaLane
             if (notes[i].Kind == NoteKind.Mine) mines[j++] = i;
     }
 
-    public bool Hidden(int index) => settled[index] && index != Sustain;
+    public LaneVisibility Visibility => new(settled, revision, Sustain);
 
     public int Closest(ReadOnlySpan<Note> notes, double time, bool down, JudgementRules rules)
     {
@@ -36,7 +39,7 @@ internal sealed class EtternaLane
         {
             ref readonly var note = ref notes[i];
             if (time < note.StartMs - early) break;
-            if (settled[i] || down == (note.Kind == NoteKind.Lift)) continue;
+            if (settled[i] != 0 || down == (note.Kind == NoteKind.Lift)) continue;
             if (note.Kind == NoteKind.Mine)
             {
                 if (time < note.StartMs - rules.Mine.Early || time > note.StartMs) continue;
@@ -56,9 +59,9 @@ internal sealed class EtternaLane
 
     public void Settle(int index)
     {
-        settled[index] = true;
-        while (first < settled.Length && settled[first]) first++;
-        while (nextMine < mines.Length && settled[mines[nextMine]]) nextMine++;
+        settled[index] = ++revision;
+        while (first < settled.Length && settled[first] != 0) first++;
+        while (nextMine < mines.Length && settled[mines[nextMine]] != 0) nextMine++;
     }
 
     public void Start(int index, double time, bool roll, JudgementRules rules)

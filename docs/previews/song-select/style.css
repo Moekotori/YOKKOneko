@@ -1,5 +1,7 @@
 @font-face {font-family:Outfit;font-weight:100 900;src:url(../../../game/assets/fonts/outfit.ttf)}
+@font-face {font-family:MiSans;font-weight:150 700;src:url(../../../game/assets/fonts/MiSansVF.ttf)}
 :root {
+  --ui-font:Outfit,MiSans,sans-serif;
   color-scheme:dark;
   --pink:#ff83b6;
   --sub:#c4c4dc;
@@ -8,7 +10,7 @@
   --top:3.32rem;
   --out:cubic-bezier(.19,1,.22,1);
   --spring:cubic-bezier(.18,1.38,.36,1);
-  font: min(1.12vw,1.98vh) Outfit,"Microsoft YaHei",sans-serif;
+  font: min(1.12vw,1.98vh) var(--ui-font);
   color:#f7f7ff;
   background:#131323;
 }
@@ -28,7 +30,7 @@ h1,h2,h3,p {margin:0}
 [data-tip]::after {
   content:attr(data-tip);position:absolute;z-index:6;top:calc(100% + .35rem);padding:.5rem .85rem;
   border-radius:.6rem;background:#111224f5;color:#f6efff;box-shadow:0 .25rem 1rem #05071b55;
-  font:500 .88rem Outfit,"Microsoft YaHei",sans-serif;opacity:0;translate:0 -.4rem;pointer-events:none;transition:opacity .15s,translate .25s var(--out)
+  font:500 .88rem var(--ui-font);opacity:0;translate:0 -.4rem;pointer-events:none;transition:opacity .15s,translate .25s var(--out)
 }
 [data-tip]:is(:hover,:focus-visible)::after {opacity:1;translate:0 0;transition-delay:.24s}
 footer [data-tip]::after {top:auto;bottom:calc(100% + .4rem)}
@@ -115,7 +117,7 @@ time {margin-left:.7rem;color:#e3e1f2;font-size:1rem;font-variant-numeric:tabula
 #info {position:absolute;left:2.25rem;top:calc(var(--top) + 1.85rem);width:29rem;text-shadow:0 .14rem .6rem #07091999}
 .title-line,#byline,#mapper,#chartInfo,#difficulty,#stats,.stat,.score-head,.score-head h3 {display:flex;align-items:center}
 .title-line {gap:.8rem}
-h2 {font:800 3.32rem/1.2 Outfit,"Microsoft YaHei",sans-serif;letter-spacing:-.045em;transform:skew(-6deg);padding:0 .12em 0 .06em;margin-left:-.06em;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+h2 {font:800 3.32rem/1.2 var(--ui-font);letter-spacing:-.045em;transform:skew(-6deg);padding:0 .12em 0 .06em;margin-left:-.06em;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 h2.long {font-size:2.65rem}
 #like {flex:none;border-radius:50%;width:2.8rem;height:2.8rem;font-size:1.35rem;color:#f5f2ffbf}
 #like[aria-pressed=true],#like:hover {color:var(--pink)}
@@ -162,7 +164,7 @@ h2.long {font-size:2.65rem}
 .score.record::before {content:"";position:absolute;inset:0;background:url(facets.svg) left center/18rem;mask-image:linear-gradient(90deg,black,transparent 43%);opacity:.14;border-radius:inherit}
 .score b {color:#f9f8ff;font-size:1.13rem;letter-spacing:.016em}
 .score small {font-size:.78rem;color:#c0c3db;text-align:right;font-weight:400}
-.rank {display:inline-flex;align-items:center;justify-content:center;font:900 1.9rem/1 Outfit;transform:skew(-12deg);color:#ffdf84;text-shadow:0 0 1rem #ffce5644}
+.rank {display:inline-flex;align-items:center;justify-content:center;font:900 1.9rem/1 var(--ui-font);transform:skew(-12deg);color:#ffdf84;text-shadow:0 0 1rem #ffce5644}
 .rank.A {color:#83e3b6;text-shadow:none}
 .rank.B {color:#8ac4ff;text-shadow:none}
 .score .rank {font-size:1.45rem}
@@ -214,7 +216,7 @@ h2.long {font-size:2.65rem}
 .song:hover {transform:translateX(-.74rem);filter:brightness(1.18);transition-duration:.3s,.22s,.15s}
 .song:hover .art {scale:1.08;opacity:1}
 .song-text {display:flex;flex-direction:column;align-items:flex-start;gap:.06rem;max-width:70%;text-shadow:0 .1rem .38rem #1113299c}
-.song-text strong {font:670 1.48rem/1.32 Outfit,"Microsoft YaHei",sans-serif;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.song-text strong {font:670 1.48rem/1.32 var(--ui-font);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .song-text small {color:#cacbe1;font-size:.99rem;font-weight:450}
 .spread,.equalizer {display:flex;width:3.48rem;align-items:center;justify-content:center;gap:.19rem}
 .spread {order:-1}
@@ -249,7 +251,7 @@ h2.long {font-size:2.65rem}
 .pointer::before {content:"";display:block;clip-path:polygon(0 0,100% 50%,0 100%,21% 50%);background:currentColor;height:100%;animation:nudge 1.2s ease-in-out infinite alternate}
 @keyframes nudge {to {translate:.24rem 0}}
 .rating,.keytype {display:flex;align-items:center;gap:.35rem}
-.rating {justify-content:center;min-width:4.55rem;background:var(--color);color:#181526;font:800 1rem/1.62rem Outfit;border-radius:1rem}
+.rating {justify-content:center;min-width:4.55rem;background:var(--color);color:#181526;font:800 1rem/1.62rem var(--ui-font);border-radius:1rem}
 .rating i {font-size:.77rem}
 .keytype {color:#c9c9df;font-size:.97rem;font-weight:550}
 .chart strong {font-size:1.09rem;font-weight:620}

@@ -76,13 +76,19 @@ internal static class PackChecks
                 writer.Write(hash);
             }
         }
-        var library = new SongIndex(await ChartScanner.ScanAsync(database));
+        var collected = await ChartScanner.ScanAsync(database);
+        var library = new SongIndex(collected);
         var pack = library.QueryPacks("training", 0, PackKind.Collection).Single();
         Check(pack is { Four: 1, Seven: 1, Songs.Length: 2 }, "stable duplicate and missing entries");
         var songs = library.Query("", 0, SongShelf.Packs, SongOrder.Title, new SongHistory(root.FullName), pack: pack.Id);
         Check(songs.Select(s => library.Charts[s.Charts.Single()].Metadata.Title).SequenceEqual(["Waterfall", "Blue Signal"]),
             "stable order and exact difficulties");
         Check(library.QueryPacks("blue", 7, PackKind.Collection).Length == 0, "no uncollected sibling difficulty");
+        // The first scan owns the selected rows, the second holds independent collection references.
+        var merged = SongIndex.Combine([scan, collected]);
+        Check(merged.Charts.Length == library.Charts.Length &&
+            merged.QueryPacks("training", 0, PackKind.Collection) is [{ Four: 1, Seven: 1, Songs.Length: 2 }] &&
+            merged.QueryPacks("blue", 7, PackKind.Collection).Length == 0, "overlapping collection identity");
     }
 
     private static void Write(ZipArchive zip, string name, byte[] data)

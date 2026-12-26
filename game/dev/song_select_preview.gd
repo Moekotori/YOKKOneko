@@ -47,13 +47,9 @@ func _ready() -> void:
 	$Select.mod_requested.connect(_open_mods)
 	$Select.downloads_requested.connect($Downloads.open)
 	$Downloads.closed.connect($Select.downloads_closed)
-	$Select.judgement_requested.connect($Judgement.open.bind($Mods.model))
-	$Select.judgement_context_changed.connect(func(chart: Dictionary) -> void:
-		$Select.set_judgement_caption($Judgement.for_chart(chart, $Mods.model))
-	)
-	$Judgement.closed.connect($Select.show_judgement)
-	$Select.rate_requested.connect($Mods.set_playback_rate)
-	$Mods.applied.connect($Select.show_mods)
+	preload("res://app/play_options.gd").bind($Select, $Mods, $Judgement)
+	$Scroll.bind(preload("res://bridge/ScrollSpeedBridge.cs").new(), [$Select.speed], false)
+	$Offsets.bind(preload("res://app/play_tuning.gd").new(false), $Select, $OffsetPanel)
 	$Select.preview_only(_notice)
 	$Notice.timeout.connect(func() -> void: $Select.status.hide())
 	$Select.bind(self)
@@ -70,6 +66,11 @@ func _unhandled_key_input(event: InputEvent) -> void:
 	if $Mods.visible and event.pressed and not event.echo and event.keycode == KEY_F11:
 		var window := get_window()
 		window.mode = Window.MODE_WINDOWED if window.mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
+	if not $Select.can_process() or not event.pressed or event.echo or get_viewport().gui_get_focus_owner() is LineEdit:
+		return
+	if $Scroll.shortcut($Select.shortcuts.action(event, $Select.shortcuts.ROUND), event.shift_pressed):
+		$Select.flash_speed()
+		get_viewport().set_input_as_handled()
 
 func _notice() -> void:
 	$Select.status.text = "select.demo_only"
@@ -167,7 +168,7 @@ func Level(position: int, level: int) -> Dictionary:
 	var s: Array = SONGS[row.id]
 	var d: Array = s[6][index % 10]
 	return {"title": s[0], "artist": s[1], "creator": s[2], "bpm": s[4], "length": s[5],
-		"index": index, "version": d[1], "keys": d[0], "level": d[2], "unit": "star",
+		"index": index, "identity": "preview-%d" % index, "version": d[1], "keys": d[0], "level": d[2], "unit": "star",
 		"od": [4.0, 9.0, 6.5, 10.0][index % 10],
 		"taps": d[3] - d[4], "holds": d[4], "grade": d[5],
 		"focus": [0.39, 0.19, 0.37, 0.52, 0.43, 0.43][s[3]] if s[3] >= 0 else 0.5}

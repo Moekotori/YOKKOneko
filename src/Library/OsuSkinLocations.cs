@@ -73,12 +73,7 @@ public static class OsuSkinLocations
         }
 
         string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        string[] roots = [Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), home,
-            .. DriveInfo.GetDrives().Where(d => d.DriveType == DriveType.Fixed).Select(d => d.Name)];
-        foreach (string root in roots.Where(Directory.Exists))
-            foreach (string name in new[] { "osu!", "osu", "osumania", "osu!mania", "osu!lazer", "osu-Ez2Lazer" })
-                Probe(Path.Combine(root, name), Client);
+        foreach (string folder in OsuInstallations.Candidates()) Probe(folder, Client);
 
         Probe(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), Packages);
         Probe(Path.Combine(home, "Downloads"), Packages);

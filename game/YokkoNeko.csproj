@@ -6,13 +6,14 @@
     <EnableDynamicLoading>true</EnableDynamicLoading>
     <Nullable>enable</Nullable>
   </PropertyGroup>
+  <Import Project="../platform/windows/Difficulty/MinaCalc.props" Condition="'$(GodotTargetPlatform)' == 'windows'" />
   <ItemGroup Condition="'$(GodotTargetPlatform)' == 'windows'">
+    <ProjectReference Include="../platform/windows/Updates/YokkoNeko.Updates.csproj" />
+    <Compile Include="../platform/windows/Input/*.cs" Link="Platform/Input/%(Filename)%(Extension)" />
     <Compile Include="../platform/windows/Video/MediaFoundationVideo.cs" Link="Platform/MediaFoundationVideo.cs" />
     <PackageReference Include="NAudio.Wasapi" Version="2.2.1" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="../platform/windows/Input/RawLaneKeyboard.cs" Link="Platform/RawLaneKeyboard.cs"
-             Condition="'$(GodotTargetPlatform)' == 'windows'" />
     <ProjectReference Include="../src/Library/YokkoNeko.Library.csproj" />
     <ProjectReference Include="../src/Library/Skins/YokkoNeko.Skins.csproj" />
     <ProjectReference Include="../src/Runtime/YokkoNeko.Runtime.csproj" />

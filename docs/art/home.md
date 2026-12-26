@@ -1,16 +1,19 @@
-# 夏日海岸 · 首页素材
+# YOKKO Neko 首页素材
 
 [返回 UI 地图](../maps/ui.md)
 
 - 看板娘直接取自旧 YOKKO 的 `kbn.gif`。按原帧解码为 PNG，15 帧共用 8 张不同纹理，保留原始时序。角色未用生成模型绘制或修改。头像沿用旧版 `Ui/yokko-avatar-256.png`，两张歌曲封面沿用旧版 SongSelect 素材。源项目中这些素材的授权范围尚未单独核实。
-- [海边背景](../../game/assets/home/seaside.png) 使用内置 image_gen 工具独立生成，无人物。按钮、图标和 [YOKKO Neko 字标](../../game/assets/home/wordmark.svg) 使用项目内独立 SVG。
-- 设置页从同一张海边背景取标题区的天空。[磁带](../../game/pages/settings/tape.svg)、[卷轴](../../game/pages/settings/spool.svg)、[心跳线](../../game/pages/settings/tune.svg)和[分类选中条](../../game/pages/settings/ribbon.svg)均为本项目绘制的 SVG，动效见[设置抽屉](../maps/ui.md#设置抽屉)。
+- [默认背景](../../game/assets/home/stage.svg) 参考旧 YOKKO 的象牙白和亮青色分区，用 SVG 路径绘制斜切边、刻度、网点与圆弧。[浅色字标](../../game/assets/home/stage-mark.svg) 在[首页场景](../../game/pages/home/home.tscn)内单独定位，避免随背景裁切。频谱和工具图标直接叠在背景上。仅在使用自定义背景时启用[底部渐变遮罩](../../game/pages/home/edge_light.gdshader)。
+- [海边背景](../../game/assets/home/seaside.png) 使用内置 image_gen 工具独立生成，保留给选曲、编辑器等页面。按钮、图标和 [YOKKO Neko 字标](../../game/assets/home/wordmark.svg) 使用项目内独立 SVG。
+- [设置抽屉](../maps/ui.md#设置抽屉)从首页左侧滑出，使用浅色面板、圆角、阴影和右侧拉手。标题、分类与正文使用 Yokko Round。齿轮和分组箭头复用首页的[齿轮](../../game/assets/icons/gear.svg)与[光标](../../game/assets/home/cursor.svg)。[操作图标](../../game/pages/settings/symbols.svg)、[分类下划线](../../game/pages/settings/selection.gd)、滑块和开关随交互更新，设置区不使用装饰插画。
 - 看板娘互动使用独立绘制的[小鱼](../../game/assets/home/mascot/fish.svg)和[皇冠](../../game/assets/home/mascot/crown.svg)，运行时叠加在原始帧上。
 - 两段试听为本次制作的合成器短曲。Blue Signal 128 BPM，Waterfall 108 BPM。首页节拍仅驱动界面，不能用于判定。
-- 菜单默认使用 [Noto Sans SC](https://github.com/google/fonts/tree/main/ofl/notosanssc) 与 [Outfit](https://github.com/google/fonts/tree/main/ofl/outfit)。[menu-sc.ttf](../../game/assets/fonts/menu-sc.ttf) 是保留字重轴的菜单中文子集，覆盖「开始游戏、编辑器、在线游戏」的 9 个汉字。预览还支持 [Audiowide](https://github.com/google/fonts/tree/main/ofl/audiowide) 和 [Noto Serif SC](https://github.com/google/fonts/tree/main/ofl/notoserifsc) 900 中文标题。更换标题时检查中文子集覆盖范围。OFL 许可随字体保留。
+- 首页菜单默认使用 [Audiowide](https://github.com/google/fonts/tree/main/ofl/audiowide) 和 [MiSans VF](../../game/assets/fonts/MiSansVF.ttf)。选中线跟随标题宽度，播放器沿用 [Outfit](../../game/assets/fonts/outfit.ttf)。预览可切换 [Noto Serif SC](https://github.com/google/fonts/tree/main/ofl/notoserifsc) 中文标题或 Outfit 搭配 [menu-sc.ttf](../../game/assets/fonts/menu-sc.ttf)。
+- 选曲和游玩界面使用小米原版 [MiSans VF](../../game/assets/fonts/MiSansVF.ttf) 和 Outfit。[MiSans 许可与来源](../../game/assets/fonts/MiSans-LICENSE.txt)和 [Outfit OFL](../../game/assets/fonts/outfit-OFL.txt) 随字体保留，设置的「外观」分类标明用字。
+- 设置与改键面板使用 [Yokko Round](../../game/assets/fonts/yokko-round.ttf)。它取自 [文渊圆体 SC VF 1.110](https://github.com/takushun-wu/WenYuanFonts/tree/3e2abb78495a6649c9d78969a5c03435ee47c02d/vf)，以 fontTools 裁出界面字符，固定直立轴，保留字重轴并重命名字族。[原作者声明和 OFL](../../game/assets/fonts/yokko-round-OFL.txt) 随字体保留。增加中文词条时检查字形覆盖。
 - 交互参考本机 osu!lazer 版本 `69de74737e` 的 `osu.Game/Screens/Menu/OsuLogo.cs`、`ButtonSystem.cs`。使用自己的字标、节拍反馈与听歌模式实现。
 
-## 背景生成提示词
+## 旧海边背景生成提示词
 
 > Create a full bleed 16:9 landscape 2D Japanese rhythm game title screen BACKGROUND ART ONLY. No text, no people, no characters of any kind. A delightful summery lo-fi city pop J-pop album illustration of a sunny seaside listening spot. Vibrant cyan/sky blue, ultramarine ink, lemon yellow, white, small brilliant pink accents. Clean stylized anime cel art, confident expressive blue contour linework on foreground items, sharp sparkling highlights, graphic design compositions of colour and shadow, soft painted cloudscapes. High-end polished commercial anime game key art. No realism.
 >

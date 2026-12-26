@@ -4,25 +4,13 @@
 [ext_resource type="Script" path="res://pages/home/rhythm_logo.gd" id="2"]
 [ext_resource type="Texture2D" path="res://assets/home/wordmark.svg" id="3"]
 [ext_resource type="Texture2D" path="res://assets/home/cursor.svg" id="4"]
-[ext_resource type="FontFile" path="res://assets/fonts/outfit.ttf" id="5"]
-
-[sub_resource type="FontVariation" id="hint"]
-base_font = ExtResource("5")
-variation_opentype = {2003265652: 610.0}
-spacing_glyph = 1
-
-[sub_resource type="StyleBoxFlat" id="key"]
-bg_color = Color(1,1,1,0.95)
-corner_radius_top_left = 11
-corner_radius_top_right = 11
-corner_radius_bottom_right = 11
-corner_radius_bottom_left = 11
+[ext_resource type="FontFile" path="res://assets/fonts/audiowide.ttf" id="wide"]
 
 [node name="Menu" type="Control"]
 offset_left = 0
 offset_top = 0
 offset_right = 684
-offset_bottom = 660
+offset_bottom = 773
 mouse_filter = 2
 script = ExtResource("1")
 
@@ -55,18 +43,20 @@ expand_mode = 1
 texture = ExtResource("4")
 
 [node name="Stroke" type="ColorRect" parent="Cursor"]
+anchor_right = 1.0
 offset_left = 86
-offset_top = 103
-offset_right = 501
-offset_bottom = 106
+offset_top = 94
+offset_right = -38
+offset_bottom = 98
 mouse_filter = 2
 color = Color(0.07,0.18,0.48,0.75)
 
 [node name="End" type="ColorRect" parent="Cursor"]
-offset_left = 500
-offset_top = 103
-offset_right = 562
-offset_bottom = 106
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -38
+offset_top = 94
+offset_bottom = 98
 mouse_filter = 2
 color = Color(1,0.18,0.48,1)
 
@@ -98,7 +88,7 @@ vertical_alignment = 1
 horizontal_alignment = 0
 theme_override_font_sizes/font_size = 52
 theme_override_colors/font_color = Color(1,1,1,1)
-theme_override_fonts/font = ExtResource("5")
+theme_override_fonts/font = ExtResource("wide")
 
 [node name="Title" type="Label" parent="Play/Caption"]
 offset_left = 200
@@ -112,28 +102,6 @@ horizontal_alignment = 0
 theme_override_font_sizes/font_size = 30
 theme_override_colors/font_color = Color(1,1,1,1)
 theme_override_constants/outline_size = 0
-
-[node name="Hotkey" type="Panel" parent="Play"]
-offset_left = 476
-offset_top = 36
-offset_right = 562
-offset_bottom = 72
-mouse_filter = 2
-theme_override_styles/panel = SubResource("key")
-
-[node name="Key" type="Label" parent="Play/Hotkey"]
-offset_left = 0
-offset_top = 0
-offset_right = 86
-offset_bottom = 36
-mouse_filter = 2
-text = "ENTER"
-vertical_alignment = 1
-horizontal_alignment = 1
-theme_override_font_sizes/font_size = 17
-theme_override_fonts/font = SubResource("hint")
-theme_override_colors/font_color = Color(1,1,1,1)
-
 
 [node name="Editor" type="Button" parent="."]
 offset_left = 45
@@ -163,7 +131,7 @@ vertical_alignment = 1
 horizontal_alignment = 0
 theme_override_font_sizes/font_size = 52
 theme_override_colors/font_color = Color(1,1,1,1)
-theme_override_fonts/font = ExtResource("5")
+theme_override_fonts/font = ExtResource("wide")
 
 [node name="Title" type="Label" parent="Editor/Caption"]
 offset_left = 200
@@ -177,28 +145,6 @@ horizontal_alignment = 0
 theme_override_font_sizes/font_size = 30
 theme_override_colors/font_color = Color(1,1,1,1)
 theme_override_constants/outline_size = 0
-
-[node name="Hotkey" type="Panel" parent="Editor"]
-offset_left = 520
-offset_top = 36
-offset_right = 562
-offset_bottom = 72
-mouse_filter = 2
-theme_override_styles/panel = SubResource("key")
-
-[node name="Key" type="Label" parent="Editor/Hotkey"]
-offset_left = 0
-offset_top = 0
-offset_right = 42
-offset_bottom = 36
-mouse_filter = 2
-text = "E"
-vertical_alignment = 1
-horizontal_alignment = 1
-theme_override_font_sizes/font_size = 17
-theme_override_fonts/font = SubResource("hint")
-theme_override_colors/font_color = Color(1,1,1,1)
-
 
 [node name="Online" type="Button" parent="."]
 offset_left = 45
@@ -228,7 +174,7 @@ vertical_alignment = 1
 horizontal_alignment = 0
 theme_override_font_sizes/font_size = 52
 theme_override_colors/font_color = Color(1,1,1,1)
-theme_override_fonts/font = ExtResource("5")
+theme_override_fonts/font = ExtResource("wide")
 
 [node name="Title" type="Label" parent="Online/Caption"]
 offset_left = 200
@@ -243,23 +189,45 @@ theme_override_font_sizes/font_size = 30
 theme_override_colors/font_color = Color(1,1,1,1)
 theme_override_constants/outline_size = 0
 
-[node name="Hotkey" type="Panel" parent="Online"]
-offset_left = 520
-offset_top = 36
-offset_right = 562
-offset_bottom = 72
-mouse_filter = 2
-theme_override_styles/panel = SubResource("key")
+[node name="Download" type="Button" parent="."]
+offset_left = 45
+offset_top = 667
+offset_right = 615
+offset_bottom = 773
+flat = true
+mouse_default_cursor_shape = 2
 
-[node name="Key" type="Label" parent="Online/Hotkey"]
+[node name="Caption" type="HBoxContainer" parent="Download"]
+offset_left = 83
+offset_top = 0
+offset_right = 493
+offset_bottom = 106
+mouse_filter = 2
+theme_override_constants/separation = 24
+modulate = Color(0.06,0.18,0.43,1)
+
+[node name="English" type="Label" parent="Download/Caption"]
 offset_left = 0
 offset_top = 0
-offset_right = 42
-offset_bottom = 36
+offset_right = 200
+offset_bottom = 106
 mouse_filter = 2
-text = "L"
+text = "DOWNLOAD"
 vertical_alignment = 1
-horizontal_alignment = 1
-theme_override_font_sizes/font_size = 17
-theme_override_fonts/font = SubResource("hint")
+horizontal_alignment = 0
+theme_override_font_sizes/font_size = 52
 theme_override_colors/font_color = Color(1,1,1,1)
+theme_override_fonts/font = ExtResource("wide")
+
+[node name="Title" type="Label" parent="Download/Caption"]
+offset_left = 200
+offset_top = 0
+offset_right = 362
+offset_bottom = 106
+mouse_filter = 2
+text = "keys.download"
+vertical_alignment = 1
+horizontal_alignment = 0
+theme_override_font_sizes/font_size = 30
+theme_override_colors/font_color = Color(1,1,1,1)
+theme_override_constants/outline_size = 0

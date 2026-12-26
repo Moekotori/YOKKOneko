@@ -31,12 +31,13 @@ internal sealed class ChartReferee
             try
             {
                 byte[] bytes = File.ReadAllBytes(path);
-                foreach (var data in ChartReader.ReadAll(bytes, ext).Where(x => x.PlayKeys is 4 or 7))
+                foreach (var data in ChartReader.ReadAll(bytes, ext).Where(x => x.PlayKeys is 4 or 7 || x.Format == ChartFormat.Bms))
                 {
                     var digest = data.Format == ChartFormat.OsuMania ? MD5.HashData(bytes) : SHA256.HashData(bytes);
                     string id = Convert.ToHexString(digest) + "-" + data.DifficultyIndex;
                     var chart = ChartReader.ReadPlayable(bytes, ext, data.DifficultyIndex, readStoryboard: false);
-                    charts.TryAdd(id, (chart, $"{data.Title} / {data.PlayKeys}K / {data.Difficulty}"));
+                    string mode = chart.Bms == default ? $"{data.PlayKeys}K" : chart.Bms.Label;
+                    charts.TryAdd(id, (chart, $"{data.Title} / {mode} / {data.Difficulty}"));
                 }
             }
             catch (Exception e) when (e is InvalidDataException or ArgumentException or FormatException or IOException)
@@ -54,8 +55,9 @@ internal sealed class ChartReferee
             throw new Rejected("rules");
         var mods = ManiaModConfigurationCodec.Restore(requested.Mods);
         if (mods.IsAutomation) throw new Rejected("automation");
-        var rules = new JudgementRules(requested.Judge, mapped.Chart.OverallDifficulty, mods);
+        var rules = new JudgementRules(requested.Judge, mapped.Chart.OverallDifficulty, mods, mapped.Chart.ChargeNotes);
         string key = requested.Chart + "\n" + rules.Fingerprint + "\n" + mods.Fingerprint;
+        if (mapped.Chart.Bms.Manual) key += "\nSCR";
         string label = (rules.Label + " " + string.Join(" ", mods.DisplayLabels)).Trim();
         return new(mapped.Title, requested.Chart, Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key))),
             label, mapped.Chart, mods, requested.Judge);
@@ -76,7 +78,7 @@ internal sealed class ChartReferee
             if (edge.RegripCode == 0) judge.Apply(edge);
             else
             {
-                if (edge.Down || edge.Lane != 0 || edge.RegripCode > (1 << chart.Keys)) throw new Rejected("trace");
+                if (edge.Down || edge.Lane != 0 || (uint)edge.RegripCode > (1 << chart.Keys)) throw new Rejected("trace");
                 judge.Advance(edge.TimeMs);
                 judge.Resume(edge.RegripCode - 1);
             }

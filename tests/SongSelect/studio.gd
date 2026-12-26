@@ -34,6 +34,26 @@ func _run() -> void:
 	await process_frame
 	await process_frame
 	_check(sheet.visible and sheet.items.get_child_count() >= 8, "setup inputs")
+	if not OS.has_feature("mobile") and OS.has_environment("NEKO_ISOLATED_ROUND"):
+		var choice: OptionButton = studio._controls.frame_mode
+		var custom: SpinBox = studio._controls.custom_fps
+		var modes := preload("res://app/frame_pacing.gd").Mode
+		choice.select(modes.CUSTOM)
+		choice.item_selected.emit(choice.selected)
+		custom.value = 365
+		studio._controls.timing.button_pressed = true
+		_check(custom.visible and choice.item_count == modes.size(), "custom FPS editor")
+		studio._apply(false)
+		var saved := preload("res://app/play_tuning.gd").new()
+		_check(saved.value("custom_fps") == 365 and saved.value("frame_mode") == modes.CUSTOM \
+			and saved.value("timing") == 1, "saved frame settings")
+		studio.open(data, false)
+		studio._reset()
+		_check(not studio._controls.custom_fps.visible and studio._controls.frame_mode.selected == modes.AUTO \
+			and not studio._controls.timing.button_pressed,
+			"restore automatic pacing")
+		await process_frame
+		await process_frame
 	await _capture("setup")
 	studio._apply(true)
 	await process_frame
@@ -52,7 +72,7 @@ func _run() -> void:
 		points.append(0.94 + 0.015 * sin(i * 0.3) + i * 0.001)
 	studio.report({"previous": 820000, "score": 853321, "personal": 92.0, "accuracy": 97.3,
 		"practice": false, "watched": false, "early": 102, "late": 124, "median": 6, "mean": 3.8,
-		"hits": 234, "spread": 24.0, "histogram": bins, "curve": points, "stars": 3.25,
+		"hits": 234, "suggestion": 6, "spread": 24.0, "histogram": bins, "curve": points, "stars": 3.25,
 		"warning": "", "replay": "test", "index": 0, "chart": "studio-test"}, false)
 	await process_frame
 	await process_frame

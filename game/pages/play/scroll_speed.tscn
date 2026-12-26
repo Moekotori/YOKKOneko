@@ -1,85 +1,135 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://pages/play/scroll_speed.gd" id="speed"]
+[ext_resource type="Theme" path="res://pages/settings/drawer.tres" id="controls"]
+[ext_resource type="Script" path="res://pages/play/mods/switch.gd" id="switch"]
+[ext_resource type="Theme" path="res://pages/play/stepper.tres" id="steps"]
+[ext_resource type="PackedScene" path="res://pages/play/speed_rail.tscn" id="rail"]
 
-[sub_resource type="StyleBoxFlat" id="rail"]
-bg_color = Color(0.15, 0.27, 0.44, 1)
-content_margin_top = 5
-content_margin_bottom = 5
-corner_radius_top_left = 5
-corner_radius_top_right = 5
-corner_radius_bottom_left = 5
-corner_radius_bottom_right = 5
+[sub_resource type="StyleBoxEmpty" id="clear"]
 
-[sub_resource type="StyleBoxFlat" id="fill"]
-bg_color = Color(0.33, 0.92, 0.83, 1)
-content_margin_top = 5
-content_margin_bottom = 5
-corner_radius_top_left = 5
-corner_radius_top_right = 5
-corner_radius_bottom_left = 5
-corner_radius_bottom_right = 5
+[sub_resource type="StyleBoxFlat" id="step"]
+bg_color = Color(0.72, 0.79, 1, 0.10)
+corner_radius_top_left = 28
+corner_radius_top_right = 28
+corner_radius_bottom_left = 28
+corner_radius_bottom_right = 28
 
-[node name="ScrollSpeed" type="HBoxContainer"]
-theme_override_constants/separation = 8
+[sub_resource type="StyleBoxFlat" id="hover"]
+bg_color = Color(0.72, 0.79, 1, 0.21)
+corner_radius_top_left = 28
+corner_radius_top_right = 28
+corner_radius_bottom_left = 28
+corner_radius_bottom_right = 28
+
+[node name="ScrollSpeed" type="PanelContainer"]
+theme_override_styles/panel = SubResource("clear")
 script = ExtResource("speed")
 
-[node name="Unit" type="OptionButton" parent="."]
-custom_minimum_size = Vector2(144, 0)
+[node name="Layout" type="VBoxContainer" parent="."]
 layout_mode = 2
-focus_mode = 0
-tooltip_text = "speed.unit"
-theme_override_font_sizes/font_size = 24
+theme_override_constants/separation = 0
 
-[node name="Value" type="LineEdit" parent="."]
-custom_minimum_size = Vector2(126, 0)
+[node name="Row" type="HBoxContainer" parent="Layout"]
 layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 4
+
+[node name="Leading" type="HBoxContainer" parent="Layout/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 2
+
+[node name="Title" type="Label" parent="Layout/Row/Leading"]
+layout_mode = 2
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 22
+text = "speed.label"
+
+[node name="Unit" type="OptionButton" parent="Layout/Row/Leading"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(109, 48)
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+mouse_default_cursor_shape = 2
+tooltip_text = "speed.unit"
+theme = ExtResource("controls")
+theme_override_font_sizes/font_size = 20
+theme_override_constants/arrow_margin = 5
+theme_override_colors/font_color = Color(0.72, 0.76, 0.89, 1)
+theme_override_styles/normal = SubResource("clear")
+theme_override_styles/hover = SubResource("step")
+theme_override_styles/pressed = SubResource("step")
+theme_override_styles/hover_pressed = SubResource("hover")
+alignment = 1
+
+[node name="Less" type="Button" parent="Layout/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(52, 52)
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme = ExtResource("steps")
+text = "−"
+
+[node name="Value" type="LineEdit" parent="Layout/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(134, 58)
+layout_mode = 2
+size_flags_vertical = 4
 alignment = 1
 select_all_on_focus = true
 caret_blink = true
 tooltip_text = "speed.input"
-theme_override_colors/font_color = Color(0.44, 0.95, 0.88, 1)
-theme_override_font_sizes/font_size = 24
+theme_override_styles/normal = SubResource("clear")
+theme_override_styles/focus = SubResource("step")
+theme_override_colors/font_color = Color(1, 0.51, 0.67, 1)
+theme_override_colors/caret_color = Color(1, 0.51, 0.67, 1)
+theme_override_colors/selection_color = Color(1, 0.51, 0.67, 0.24)
+theme = ExtResource("steps")
+theme_override_font_sizes/font_size = 40
 theme_override_constants/minimum_character_width = 1
+theme_override_constants/caret_width = 2
 
-[node name="Readout" type="Label" parent="."]
+[node name="Readout" type="Label" parent="Layout/Row"]
+unique_name_in_owner = true
 visible = false
-custom_minimum_size = Vector2(150, 0)
+custom_minimum_size = Vector2(98, 0)
 layout_mode = 2
-theme_override_font_sizes/font_size = 25
+horizontal_alignment = 1
+theme = ExtResource("steps")
+theme_override_font_sizes/font_size = 30
 theme_override_colors/font_color = Color(0.44, 0.95, 0.88, 1)
 
-[node name="Less" type="Button" parent="."]
-custom_minimum_size = Vector2(64, 64)
+[node name="More" type="Button" parent="Layout/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(52, 52)
 layout_mode = 2
-focus_mode = 0
-text = "-"
-tooltip_text = "speed.less"
-theme_override_font_sizes/font_size = 35
-
-[node name="Fine" type="HSlider" parent="."]
-layout_mode = 2
-size_flags_horizontal = 3
 size_flags_vertical = 4
 focus_mode = 0
-scrollable = false
-tooltip_text = "speed.drag"
-theme_override_styles/slider = SubResource("rail")
-theme_override_styles/grabber_area = SubResource("fill")
-theme_override_styles/grabber_area_highlight = SubResource("fill")
-
-[node name="More" type="Button" parent="."]
-custom_minimum_size = Vector2(64, 64)
-layout_mode = 2
-focus_mode = 0
+mouse_default_cursor_shape = 2
+theme = ExtResource("steps")
 text = "+"
-tooltip_text = "speed.more"
-theme_override_font_sizes/font_size = 35
 
-[node name="Micro" type="Button" parent="."]
-custom_minimum_size = Vector2(92, 64)
+[node name="Trailing" type="HBoxContainer" parent="Layout/Row"]
+custom_minimum_size = Vector2(116, 0)
 layout_mode = 2
-toggle_mode = true
+size_flags_horizontal = 3
+alignment = 2
+
+[node name="Micro" type="CheckButton" parent="Layout/Row/Trailing"]
+unique_name_in_owner = true
+layout_mode = 2
 focus_mode = 0
-theme_override_font_sizes/font_size = 23
+theme_override_constants/h_separation = 11
+theme_override_font_sizes/font_size = 20
 text = "speed.fine"
+script = ExtResource("switch")
+
+[node name="Fine" parent="Layout" instance=ExtResource("rail")]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "speed.drag"

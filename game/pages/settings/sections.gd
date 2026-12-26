@@ -1,24 +1,19 @@
 extends ScrollContainer
+signal section_selected(index: int)
 ## Keep the whole list in place during navigation. Filtering is reserved for
 ## text searches and the changed-preferences view.
 @onready var header: Control = %Header
 @onready var sections: VBoxContainer = %Sections
-@onready var tabs: VBoxContainer = %Tabs
+@onready var tabs: HBoxContainer = %Tabs
 @onready var search: LineEdit = %Search
-@onready var _search_icon: TextureRect = %Search/Icon
-@onready var _search_shortcut: Label = %Search/Shortcut
 @onready var edited: Button = %Edited
 @onready var _count: Label = %ChangedMark
 @onready var bar := get_v_scroll_bar()
-@onready var _title: Label = %Header/Title
 @onready var _shadow: TextureRect = %Header/Shadow
-@onready var _masthead: Control = %Masthead
-@onready var _indicator: Control = %Indicator
+@onready var _indicator: Panel = %Indicator
 @onready var _rows := %RowCursor
 @onready var _motion: CheckButton = %Motion
 var _jump: Tween
-var _cursor: Tween
-var _cursor_y := -1.0
 var _target := 0.0
 var _revision := 0
 var _reflow_pending := false
@@ -27,7 +22,6 @@ var _bump: Tween
 var _dragging := false
 var _current := -1
 var _hovered := -1
-var _fade: Tween
 var _results: Tween
 var _unfold: Tween
 var _return_y := -1.0
@@ -49,17 +43,21 @@ func _ready() -> void:
 	%Empty/All.pressed.connect(show_all)
 	search.text_changed.connect(_search)
 	search.text_submitted.connect(func(_text: String): move_focus(1))
-	search.focus_entered.connect(_search_hint)
-	search.focus_exited.connect(_search_hint)
 	bar.value_changed.connect(_scrolled)
 	_motion.toggled.connect(_motion_changed)
-	for slider: HSlider in [%Gain, %ScaleSlider]:
+	for slider: HSlider in [%Gain, %ScaleSlider, %DimSlider]:
 		slider.drag_started.connect(func(): _dragging = true)
 		slider.drag_ended.connect(_end_drag)
 	scroll_started.connect(_stop)
 	visibility_changed.connect(_visibility_changed)
 	sections.sort_children.connect(_layout_changed, CONNECT_DEFERRED)
+	tabs.sort_children.connect(_align_tab, CONNECT_DEFERRED)
 	%Fullscreen.visible = not OS.has_feature("mobile")
+
+func _align_tab() -> void:
+	if _current >= 0 and not edited.button_pressed:
+		var tab := tabs.get_child(_current) as Button
+		_indicator.move_to(tab.position.x, tab.size.x, false)
 
 func _visibility_changed() -> void:
 	if not is_visible_in_tree():
@@ -67,6 +65,8 @@ func _visibility_changed() -> void:
 		_rows.clear()
 		_hover(-1)
 		_stop()
+		_indicator.settle()
+		_finish_results()
 
 func _end_drag(_changed: bool) -> void:
 	_dragging = false
@@ -79,10 +79,7 @@ func _motion_changed(enabled: bool) -> void:
 	if _jump and _jump.is_running():
 		_stop()
 		scroll_vertical = roundi(_target)
-	if _cursor:
-		_cursor.kill()
-		_indicator.position.y = _cursor_y
-		_indicator.scale.x = 1.0
+	_indicator.settle()
 	_finish_results()
 	if _bump:
 		_bump.kill()
@@ -107,7 +104,8 @@ func register_reset(row: Control, action: Callable) -> void:
 	button.hide()
 	row.add_child(button)
 	# Put restores in the shared left margin, next to the corresponding label.
-	button.position = Vector2(-34, 2 if row is CheckButton else -6)
+	var line_height := 32.0 if row == %KeyRow else row.custom_minimum_size.y
+	button.position = Vector2(-36, (line_height - 44) * 0.5)
 	button.size = Vector2(36, 44)
 	_resets[row] = button
 
@@ -131,6 +129,11 @@ func changed(row: Control, modified: bool) -> void:
 	if edited.button_pressed and not _dragging:
 		refresh.call_deferred()
 
+func reset_for_open() -> void:
+	clear(true)
+	# A fresh opening starts on Audio, even if the previous session ended on a different tab.
+	_indicator.settle()
+
 func clear(reset_position := false) -> void:
 	if reset_position:
 		_return_y = -1.0
@@ -152,14 +155,6 @@ func _filter_changed(enabled: bool) -> void:
 		search.text = ""
 	refresh()
 
-func _search_hint() -> void:
-	# Focus can leave the field after its decorations have exited the tree.
-	if not is_instance_valid(_search_icon) or not is_instance_valid(_search_shortcut):
-		return
-	_search_icon.visible = search.text.is_empty()
-	_search_icon.self_modulate = search.get_theme_color("caret_color") if search.has_focus() else Color.WHITE
-	_search_shortcut.visible = not OS.has_feature("mobile") and search.text.is_empty() and not search.has_focus()
-
 func refresh() -> void:
 	_revision += 1
 	var terms := search.text.strip_edges().to_lower().split(" ", false)
@@ -169,7 +164,7 @@ func refresh() -> void:
 		_return_tab = _current
 	_stop()
 	var previous_fold := -header.position.y if scroll_vertical > 0 else 0.0
-	_search_hint()
+	search.refresh_hint()
 	var found := false
 	var entering: Array[Control] = []
 	var rearranged := false
@@ -224,7 +219,7 @@ func refresh() -> void:
 	scroll_vertical = 0
 	if previous_fold > 0 and _motion.button_pressed and filtering:
 		# A short result list resets the scroll bar in one frame. Ease the pinned
-		# search and artwork back without deferring text edits or keyboard focus.
+		# search back without deferring text edits or keyboard focus.
 		_pin(previous_fold)
 		_unfold = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		_unfold.tween_method(_pin, previous_fold, 0.0, 0.21)
@@ -243,11 +238,6 @@ func _show_results(entering: Array[Control]) -> void:
 	_results = create_tween().set_parallel().set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
 	for item in entering:
 		_results.tween_property(item, "modulate:a", 1.0, 0.19).from(0.34)
-	if %Empty.visible:
-		var boat: TextureRect = %Empty/Bay/Boat
-		_results.tween_property(boat, "position:y", 0.0, 0.43).from(-20.0).set_trans(Tween.TRANS_BACK)
-		_results.tween_property(boat, "rotation", 0.0, 0.47).from(-0.11).set_trans(Tween.TRANS_BACK)
-		_results.tween_property(%Empty/Bay/Ripples, "scale:x", 1.0, 0.38).from(0.36).set_delay(0.07)
 
 func navigate(index: int) -> void:
 	_revision += 1
@@ -274,7 +264,8 @@ func move_focus(direction: int) -> bool:
 
 func _reveal_row(row: Control, index: int) -> void:
 	# Keep the label, value and control together, including at either end.
-	var top := row.global_position.y - global_position.y + scroll_vertical
+	# Several key presses may land before the next scroll layout pass.
+	var top: float = row.global_position.y - $Inset.global_position.y
 	var bottom := top + row.size.y
 	var margin := 24.0
 	var y := clampf(scroll_vertical, bottom + margin - size.y, top - margin)
@@ -290,10 +281,10 @@ func _layout_changed() -> void:
 	var origin := sections.global_position.y - sections.position.y
 	for section: Control in sections.get_children():
 		if section.visible:
-			_gaps.append(section.global_position.y - origin)
+			_gaps.append(section.global_position.y - origin - sections.position.y)
 			for row: Control in section.get_node("Fields/Rows").get_children():
 				if row.visible:
-					_gaps.append(row.global_position.y - origin - 7.0)
+					_gaps.append(row.global_position.y - origin - 13.0)
 	_update_selection()
 
 func _destination(index: int) -> float:
@@ -301,20 +292,29 @@ func _destination(index: int) -> float:
 		return 0.0
 	var available := maxf(0, bar.max_value - bar.page)
 	var count := sections.get_child_count()
-	var top: float = sections.position.y + sections.get_child(index).position.y - size.y * 0.10
+	var top: float = sections.get_child(index).position.y
 	if index == count - 1:
-		return minf(top, available)
-	# Keep distinct stops even when almost all sections fit on screen.
-	var step := available / count
-	var ideal := step * index
-	var tolerance := step * 0.48
-	var best := ideal
+		# The bottom padding can absorb a small offset on taller windows.
+		# Keep the last action visible without cutting the first row in half.
+		var last := minf(top, available)
+		var padding: float = $Inset.get_theme_constant("margin_bottom") - 24.0
+		for i in range(_gaps.size() - 1, -1, -1):
+			var gap := _gaps[i]
+			if gap <= last and last - gap <= minf(padding, last * 0.15):
+				return gap
+		return last
+	# Meet the search bar at a section boundary whenever possible. Near the
+	# end, leave room for the remaining stops and align to a complete row.
+	var step := minf(size.y * 0.18, available / maxf(1.0, count - 1))
+	var target := minf(top, available - step * (count - 1 - index))
+	var best := target
+	var tolerance := step * 0.46
 	for gap in _gaps:
-		var distance := absf(gap - ideal)
+		var distance := absf(gap - target)
 		if distance < tolerance:
 			best = gap
 			tolerance = distance
-	return minf(top, best)
+	return best
 
 func _scroll_to(y: float) -> void:
 	_stop()
@@ -351,7 +351,7 @@ func _input(event: InputEvent) -> void:
 		if is_equal_approx(event.factor, 1.0) and _current >= 0 and next >= 0 and next < sections.get_child_count() \
 				and _return_y < 0 and absf(start - _destination(_current)) < 1.0:
 			var stop := _destination(next)
-			if absf(stop - start) < 200.0:
+			if absf(stop - start) <= size.y * 0.60:
 				target = stop
 		_scroll_to(target)
 		_update_selection(_target)
@@ -371,9 +371,6 @@ func _pin(value: float) -> void:
 	var shift := minf(value, sections.position.y)
 	header.position.y = -shift
 	_shadow.modulate.a = smoothstep(0.0, sections.position.y, shift)
-	_title.modulate.a = 1.0 - smoothstep(0.0, sections.position.y * 0.60, shift)
-	_masthead.modulate.a = _title.modulate.a
-	_masthead.visible = _title.modulate.a > 0.0
 
 func _update_selection(y := -1.0) -> void:
 	if not is_visible_in_tree():
@@ -399,33 +396,17 @@ func _hover(index: int) -> void:
 
 func _emphasize() -> void:
 	var filtering := edited.button_pressed or not search.text.is_empty()
-	if _fade:
-		_fade.kill()
 	var animate: bool = _motion.button_pressed and is_visible_in_tree() and not %Empty.visible
-	if animate:
-		_fade = create_tween().set_parallel().set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
 	for section: Control in sections.get_children():
-		var bright := filtering or section.get_index() == _current or section.get_index() == _hovered
-		var tint := Color.WHITE if bright else Color(0.76, 0.77, 0.82)
-		var art := section.get_node("Fields/Title/Horizon") as TextureRect
-		var active := section.get_index() == _current
-		var opacity := 0.88 if active else (0.61 if bright else 0.36)
-		var zoom := Vector2.ONE if active else Vector2(0.90, 0.90)
-		if animate and section.visible:
-			_fade.tween_property(section, "modulate", tint, 0.2)
-			_fade.tween_property(art, "modulate:a", opacity, 0.24)
-			_fade.tween_property(art, "scale", zoom, 0.36)
-		else:
-			section.modulate = tint
-			art.modulate.a = opacity
-			art.scale = zoom
+		var index := section.get_index()
+		section.emphasize(index == _current, filtering or index == _hovered, animate)
 
 func _select(index: int) -> void:
 	_current = index
+	section_selected.emit(tabs.get_child_count() if edited.button_pressed else index)
 	var first: Control = %Empty/All if %Empty.visible else _rows.first(index)
 	search.focus_next = search.get_path_to(first) if first else NodePath()
 	_emphasize()
-	_count.self_modulate = Color.WHITE if edited.button_pressed else _count.get_theme_color("accent")
 	_indicator.visible = edited.button_pressed or index >= 0
 	var selected: Button
 	if edited.button_pressed or index < 0:
@@ -437,20 +418,4 @@ func _select(index: int) -> void:
 	else:
 		selected = tabs.get_child(index)
 		selected.button_pressed = true
-	var y := selected.position.y + (selected.size.y - _indicator.size.y) * 0.5
-	if selected != edited:
-		y += tabs.position.y
-	if is_equal_approx(_cursor_y, y):
-		return
-	_cursor_y = y
-	if _cursor:
-		_cursor.kill()
-	if _motion.button_pressed and absf(_indicator.position.y - y) > 1:
-		_cursor = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-		_cursor.tween_property(_indicator, "position:y", y, 0.21)
-		_cursor.parallel().tween_property(_indicator, "scale:x", 0.93, 0.07)
-		_cursor.parallel().tween_property(_indicator, "scale:x", 1.025, 0.10).from(0.93).set_delay(0.07)
-		_cursor.parallel().tween_property(_indicator, "scale:x", 1.0, 0.10).from(1.025).set_delay(0.17)
-	else:
-		_indicator.position.y = y
-		_indicator.scale.x = 1.0
+	_indicator.move_to(selected.position.x, selected.size.x, _motion.button_pressed)

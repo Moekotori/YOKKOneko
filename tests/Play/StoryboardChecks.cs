@@ -61,6 +61,8 @@ internal static class StoryboardChecks
         $duration=0,1000
         [Events]
         1,-250,"sb/movie.mp4"
+        Video,600,"sb/other.mp4"
+        1,1000,"sb/movie.mp4"
         4,0,1,"$file",320,240
         _F,0,$duration,1
         _L,0,3
@@ -94,7 +96,7 @@ internal static class StoryboardChecks
             frame[2].Layer == StoryLayer.Foreground && frame[3].Layer == StoryLayer.Overlay, "draw order");
         var pose = frame[2].Pose;
         Check(pose.Position == new System.Numerics.Vector2(200, 150) && pose.Rotation == 1.5f &&
-            pose.Colour.X == .5f && pose.Colour.Z == .5f && pose.Additive &&
+            Math.Abs(pose.Colour.X - .735357f) < 1e-6f && pose.Colour.Z == pose.Colour.X && pose.Additive &&
             pose.Scale.X == -2 && pose.Scale.Y == -6, "move, rotate, colour, additive, vector scale and flips");
         Check(board.Images[frame[3].Image] == "sb/frame2.png" && frame[3].Origin.X == 1 && frame[3].Origin.Y == 1,
             "animation naming, LoopOnce and origin");
@@ -102,8 +104,11 @@ internal static class StoryboardChecks
             "axis override and parameter expiry");
         Check(view.Frame(150)[0].Pose is { Position.X: 40, Position.Y: 50 } && view.Frame(150)[3].Pose.Rotation == .5f &&
             view.Frame(310)[0].Pose.Position.X == 100, "nonzero loop start, staggered properties, shorthand and seeks");
+        view.Publish();
         view.Hit(500, new(8, 1, 2, 50) { SampleIndex = 3 }, default);
         view.SetPassing(550, false);
+        Check(view.DrawPublished(600)[1].Layer == StoryLayer.Pass && view.DrawPublished(600)[2].Pose.Alpha == 1,
+            "later audio/input events cannot change the published frame");
         Check(view.Frame(600)[1].Layer == StoryLayer.Fail && view.Frame(600)[2].Pose.Alpha == .5f &&
               view.Frame(600)[3].Pose.Scale.X == 1.5f, "hitsound and failing triggers");
         view.Reset();
@@ -117,17 +122,19 @@ internal static class StoryboardChecks
     private static void Easing()
     {
         var text = new StringBuilder();
-        for (int i = 0; i <= 34; i++)
+        for (int i = 0; i <= 35; i++)
             text.AppendLine($"Sprite,Background,Centre,\"p\",0,0\n MX,{i},0,100,0,1\n F,0,0,110,1");
         var chart = ChartReader.ReadMania(Encoding.UTF8.GetBytes(Map.Replace("[Events]", "[Events]\n" + text)));
         var view = new StoryboardPlayer(chart.Storyboard!);
-        for (int i = 0; i <= 34; i++)
+        for (int i = 0; i <= 35; i++)
         {
             Check(view.Frame(0)[i].Pose.Position.X == 0 && float.IsFinite(view.Frame(50)[i].Pose.Position.X) &&
                 view.Frame(100)[i].Pose.Position.X == 1, "easing " + i);
         }
         Check(view.Frame(50)[1].Pose.Position.X == .75f && view.Frame(50)[2].Pose.Position.X == .25f &&
             view.Frame(50)[7].Pose.Position.X == .875f, "in/out directions");
+        Check(Math.Abs(view.Frame(25)[17].Pose.Position.X - .14644661) < 1e-6 &&
+            view.Frame(50)[35].Pose.Position.X == 1 - 1f / 2048, "sine in/out and framework OutPow10");
     }
 
     private static void TriggerWindows()
@@ -193,6 +200,17 @@ internal static class StoryboardChecks
         Check(!queue.Present(2100, out _), "past video end");
         Expect(20, 0);
         Check(queue.Error == null, "seek beyond EOF and retry");
+        using var sequence = new VideoSequence([new("one", 0, 300), new("two", 300, 700),
+            new("bad", 800, 1200), new("again", 1200)], p => p == "bad" ? throw new IOException() : new Clip());
+        void At(double at, int expected) => Check(SpinWait.SpinUntil(() =>
+            sequence.Present(at, out var frame) && frame?.Pixels[0] == expected, 1000), "clip at " + at);
+        At(105, 1);
+        At(300, 0);
+        At(550, 2);
+        Check(!sequence.Present(700, out _) && !sequence.Present(850, out _), "gap and damaged clip");
+        At(1300, 1);
+        At(350, 0);
+        At(0, 0);
     }
 
     public static async Task Run(string[] samples)
@@ -210,6 +228,7 @@ internal static class StoryboardChecks
                 ["sound.ogg"] = [1], ["sb/chime.wav"] = [2], ["sb/bg,main.png"] = png,
                 ["sb/dot.png"] = png, ["sb/frame0.png"] = png, ["sb/frame1.png"] = png, ["sb/frame2.png"] = png,
                 ["sb/movie.mp4"] = [1, 2, 3],
+                ["sb/other.mp4"] = [4, 5],
                 ["missing.png"] = [0, 1, 2]
             };
             map.CreateSubdirectory("sb");
@@ -247,7 +266,8 @@ internal static class StoryboardChecks
                     disabled.SamplePaths.Count(File.Exists) == 1, "disabled visuals preserve shared audio");
                 using var files = PlayFiles.Open(item, default);
                 var board = files.Chart.Storyboard!;
-                Check(board.Video is { StartMs: -250 } && files.VideoPath != null &&
+                Check(board.Videos is [{ StartMs: -250, EndMs: 600 }, { StartMs: 600, EndMs: 1000 }, { StartMs: 1000 }] &&
+                    files.Videos.Length == 3 && files.VideoPath != null &&
                     File.ReadAllBytes(files.VideoPath).SequenceEqual(new byte[] { 1, 2, 3 }), "relative video source");
                 Values(board);
                 var data = files.TakeStoryboardImages();
@@ -261,6 +281,7 @@ internal static class StoryboardChecks
                 Check(files.Chart.Storyboard!.Images.Contains("alternate.png"), "explicit .osb selection");
             Easing();
             TriggerWindows();
+            await StoryboardTimingChecks.Run();
             Video();
             Console.WriteLine("Storyboard transforms, triggers, local/OSZ assets, samples and clock checks passed");
         }

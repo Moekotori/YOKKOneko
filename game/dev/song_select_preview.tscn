@@ -5,11 +5,23 @@
 [ext_resource type="PackedScene" path="res://pages/play/mods/mods.tscn" id="mods"]
 [ext_resource type="PackedScene" path="res://pages/play/judgement/judgement.tscn" id="judgement"]
 [ext_resource type="PackedScene" path="res://pages/downloads/downloads.tscn" id="downloads"]
+[ext_resource type="Script" path="res://app/play_speed.gd" id="speed"]
+[ext_resource type="Script" path="res://app/play_offsets.gd" id="offsets"]
+[ext_resource type="PackedScene" path="res://pages/play/offset/offset.tscn" id="offset_panel"]
 
 [node name="SongSelectPreview" type="Node"]
 script = ExtResource("sample")
 
 [node name="Select" parent="." instance=ExtResource("page")]
+
+[node name="Scroll" type="Node" parent="."]
+script = ExtResource("speed")
+
+[node name="Offsets" type="Node" parent="."]
+script = ExtResource("offsets")
+
+[node name="OffsetPanel" parent="." instance=ExtResource("offset_panel")]
+visible = false
 
 [node name="Downloads" parent="." instance=ExtResource("downloads")]
 visible = false

@@ -1,0 +1,169 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/play/offset/editor.gd" id="editor"]
+[ext_resource type="Script" path="res://pages/play/offset/ruler.gd" id="ruler"]
+[ext_resource type="FontVariation" path="res://themes/fonts/display.tres" id="digits"]
+[ext_resource type="Texture2D" path="res://pages/play/offset/icons.svg" id="icons"]
+
+[sub_resource type="AtlasTexture" id="out"]
+atlas = ExtResource("icons")
+region = Rect2(240, 0, 48, 48)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="in"]
+atlas = ExtResource("icons")
+region = Rect2(288, 0, 48, 48)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="pencil"]
+atlas = ExtResource("icons")
+region = Rect2(432, 0, 48, 48)
+filter_clip = true
+
+[sub_resource type="StyleBoxEmpty" id="clear"]
+
+
+[sub_resource type="Gradient" id="invisible"]
+colors = PackedColorArray(0,0,0,0, 0,0,0,0)
+
+[sub_resource type="GradientTexture2D" id="handle"]
+gradient = SubResource("invisible")
+width = 66
+height = 16
+
+[node name="Editor" type="Control"]
+offset_left = 0
+offset_top = 0
+offset_right = 810
+offset_bottom = 302
+script = ExtResource("editor")
+zoom_in = SubResource("in")
+
+[node name="Earlier" type="Button" parent="."]
+offset_left = 26
+offset_top = 41
+offset_right = 119
+offset_bottom = 109
+mouse_default_cursor_shape = 2
+theme_type_variation = &"Minus"
+text = "-10"
+
+[node name="Less" type="Button" parent="."]
+offset_left = 130
+offset_top = 41
+offset_right = 205
+offset_bottom = 109
+mouse_default_cursor_shape = 2
+theme_type_variation = &"Minus"
+text = "-1"
+
+[node name="Value" type="LineEdit" parent="."]
+offset_left = 228
+offset_top = 10
+offset_right = 509
+offset_bottom = 140
+alignment = 1
+max_length = 9
+select_all_on_focus = true
+caret_blink = true
+virtual_keyboard_type = 3
+theme_override_constants/minimum_character_width = 1
+theme_override_fonts/font = ExtResource("digits")
+theme_override_font_sizes/font_size = 86
+accessibility_name = "offset.input"
+tooltip_text = "offset.input"
+
+[node name="Unit" type="Label" parent="."]
+offset_left = 514
+offset_top = 57
+offset_right = 580
+offset_bottom = 115
+vertical_alignment = 1
+horizontal_alignment = 0
+theme_type_variation = &"FieldTitle"
+text = "ms"
+theme_override_colors/font_color = Color(0.33,0.43,0.62,1)
+
+[node name="Pencil" type="Button" parent="."]
+offset_left = 509
+offset_top = 19
+offset_right = 557
+offset_bottom = 65
+mouse_default_cursor_shape = 2
+icon_alignment = 1
+icon = SubResource("pencil")
+theme_override_constants/icon_max_width = 23
+tooltip_text = "offset.input"
+accessibility_name = "offset.input"
+
+[node name="More" type="Button" parent="."]
+offset_left = 605
+offset_top = 41
+offset_right = 680
+offset_bottom = 109
+mouse_default_cursor_shape = 2
+theme_type_variation = &"Plus"
+text = "+1"
+
+[node name="Later" type="Button" parent="."]
+offset_left = 691
+offset_top = 41
+offset_right = 784
+offset_bottom = 109
+mouse_default_cursor_shape = 2
+theme_type_variation = &"Plus"
+text = "+10"
+
+[node name="Ruler" type="HSlider" parent="."]
+offset_left = 0
+offset_top = 148
+offset_right = 810
+offset_bottom = 250
+mouse_default_cursor_shape = 2
+scrollable = false
+min_value = -100.0
+step = 1.0
+theme_override_styles/slider = SubResource("clear")
+theme_override_styles/grabber_area = SubResource("clear")
+theme_override_styles/grabber_area_highlight = SubResource("clear")
+theme_override_styles/focus = SubResource("clear")
+theme_override_icons/grabber = SubResource("handle")
+theme_override_icons/grabber_highlight = SubResource("handle")
+accessibility_name = "offset.input"
+script = ExtResource("ruler")
+
+[node name="Left" type="Label" parent="."]
+offset_left = 25
+offset_top = 247
+offset_right = 285
+offset_bottom = 299
+vertical_alignment = 1
+horizontal_alignment = 0
+theme_type_variation = &"Caption"
+text = "offset.earlier"
+theme_override_colors/font_color = Color(0.09,0.39,0.81,1)
+
+[node name="Zoom" type="Button" parent="."]
+offset_left = 323
+offset_top = 247
+offset_right = 487
+offset_bottom = 299
+mouse_default_cursor_shape = 2
+theme_type_variation = &"Quiet"
+text = "offset.wide"
+icon = SubResource("out")
+theme_override_constants/icon_max_width = 21
+
+[node name="Right" type="Label" parent="."]
+offset_left = 526
+offset_top = 247
+offset_right = 786
+offset_bottom = 299
+vertical_alignment = 1
+horizontal_alignment = 2
+theme_type_variation = &"Caption"
+text = "offset.later"
+theme_override_colors/font_color = Color(0.84,0.13,0.41,1)
+
+[node name="Repeat" type="Timer" parent="."]
+one_shot = true

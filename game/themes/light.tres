@@ -1,0 +1,9 @@
+[gd_resource type="Theme" format=3]
+
+[ext_resource type="FontVariation" path="res://themes/fonts/semibold.tres" id="body"]
+
+[resource]
+default_font = ExtResource("body")
+default_font_size = 26
+Label/colors/font_color = Color(0.0667, 0.153, 0.38, 1)
+Button/colors/font_color = Color(0.0667, 0.153, 0.38, 1)

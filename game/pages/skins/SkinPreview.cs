@@ -28,6 +28,7 @@ public partial class SkinPreview : SkinField
         {
             float phase = (float)((seconds * .57 + i * .32) % 1.6);
             bool down = phase < .33f || phase is >= .68f and < .75f || phase is >= 1.03f and < 1.1f;
+            Textures.Signals?.DemoLane(i, down, phase < .33f);
             LaneLight(i, down);
             if (KeysBehind) Receptor(i, down);
             float remaining = phase < .33f ? -phase : 1.6f - phase;
@@ -36,6 +37,7 @@ public partial class SkinPreview : SkinField
             DrawNote(i, Mathf.PosMod(1.03f - phase, 1.6f) * Size.Y, 1);
             if (!KeysBehind) Receptor(i, down);
         }
+        Textures.Signals?.Demo(seconds);
         FinishField(.62f);
         for (int i = 0; i < Mode.Keys; i++)
         {
@@ -46,9 +48,7 @@ public partial class SkinPreview : SkinField
         if (Hud is { } hud)
         {
             Burst(1, seconds % 5);
-            DrawDigits(hud.Score, "0765432", Size.X - 12, Size.Y * .055f, 1, true);
-            DrawDigits(hud.Score, "98.65%", Size.X - 12, Size.Y * .115f, .64f, true);
-            DrawDigits(hud.Combo, "128", StageCenter, ComboY, hud.OverlayScale);
+            DrawCounters(hud, "0765432", "98.65%", "128", 12);
             if (Mode.Ratings is { Length: >= 2 } ratings && (ratings[0] ?? ratings[1]) is { } rating && seconds % 1.2 < .44)
                 DrawRating(rating, seconds % 1.2);
         }

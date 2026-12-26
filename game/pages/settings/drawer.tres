@@ -1,38 +1,7 @@
 [gd_resource type="Theme" format=3]
 
 [ext_resource type="Texture2D" path="res://pages/settings/symbols.svg" id="icons"]
-[ext_resource type="FontFile" path="res://assets/fonts/outfit.ttf" id="latin"]
-[ext_resource type="FontFile" path="res://assets/fonts/settings-sc.ttf" id="cjk"]
-
-[sub_resource type="FontVariation" id="textCJK"]
-base_font = ExtResource("cjk")
-variation_opentype = {2003265652: 480.0}
-
-[sub_resource type="FontVariation" id="text"]
-base_font = ExtResource("latin")
-variation_opentype = {2003265652: 500.0}
-fallbacks = Array[Font]([SubResource("textCJK")])
-
-[sub_resource type="FontVariation" id="boldCJK"]
-base_font = ExtResource("cjk")
-variation_opentype = {2003265652: 690.0}
-
-[sub_resource type="FontVariation" id="bold"]
-base_font = ExtResource("latin")
-variation_opentype = {2003265652: 690.0}
-fallbacks = Array[Font]([SubResource("boldCJK")])
-
-[sub_resource type="FontVariation" id="titleCJK"]
-base_font = ExtResource("cjk")
-variation_opentype = {2003265652: 850.0}
-variation_transform = Transform2D(1, 0.14, 0, 1, 0, 0)
-
-[sub_resource type="FontVariation" id="title"]
-base_font = ExtResource("latin")
-variation_opentype = {2003265652: 820.0}
-variation_transform = Transform2D(1, 0.14, 0, 1, 0, 0)
-spacing_glyph = -1
-fallbacks = Array[Font]([SubResource("titleCJK")])
+[ext_resource type="FontVariation" path="res://themes/fonts/body.tres" id="text"]
 
 [sub_resource type="AtlasTexture" id="space"]
 atlas = ExtResource("icons")
@@ -54,23 +23,6 @@ atlas = ExtResource("icons")
 region = Rect2(56, 16, 32, 16)
 filter_clip = true
 
-[sub_resource type="StyleBoxFlat" id="drawer"]
-expand_margin_left = 180
-expand_margin_top = 160
-expand_margin_bottom = 160
-shadow_color = Color(0.035, 0.035, 0.114, 0.376)
-shadow_size = 22
-bg_color = Color(0.149, 0.161, 0.255, 1)
-
-[sub_resource type="StyleBoxFlat" id="section"]
-content_margin_left = 36
-content_margin_top = 26
-content_margin_right = 25
-content_margin_bottom = 30
-border_width_top = 2
-border_color = Color(0.07, 0.083, 0.15, 1)
-bg_color = Color(0.149, 0.161, 0.255, 1)
-
 [sub_resource type="StyleBoxEmpty" id="plain"]
 
 [sub_resource type="StyleBoxFlat" id="hot"]
@@ -91,56 +43,37 @@ corner_radius_top_right = 4
 corner_radius_bottom_left = 4
 corner_radius_bottom_right = 4
 
-[sub_resource type="StyleBoxEmpty" id="rail"]
-content_margin_left = 39
-content_margin_top = 0
-content_margin_right = 8
-content_margin_bottom = 0
-
-[sub_resource type="StyleBoxFlat" id="rail_hot"]
-content_margin_left = 39
-content_margin_top = 0
-content_margin_right = 8
-content_margin_bottom = 0
-bg_color = Color(1, 1, 1, 0.035)
-
 [sub_resource type="StyleBoxFlat" id="field"]
 content_margin_left = 14
 content_margin_top = 0
 content_margin_right = 14
 content_margin_bottom = 0
-bg_color = Color(0.087, 0.098, 0.176, 1)
-corner_radius_top_left = 5
-corner_radius_top_right = 5
-corner_radius_bottom_left = 5
-corner_radius_bottom_right = 5
+bg_color = Color(0.061, 0.079, 0.164, 1)
+border_color = Color(0.6, 0.72, 1, 0.16)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+corner_radius_top_left = 9
+corner_radius_top_right = 9
+corner_radius_bottom_left = 9
+corner_radius_bottom_right = 9
 
 [sub_resource type="StyleBoxFlat" id="field_hot"]
 content_margin_left = 14
 content_margin_top = 0
 content_margin_right = 14
 content_margin_bottom = 0
-bg_color = Color(0.213, 0.235, 0.356, 1)
-corner_radius_top_left = 5
-corner_radius_top_right = 5
-corner_radius_bottom_left = 5
-corner_radius_bottom_right = 5
-
-[sub_resource type="StyleBoxEmpty" id="digits"]
-content_margin_left = 5
-content_margin_right = 6
-
-[sub_resource type="StyleBoxFlat" id="edit"]
-content_margin_left = 5
-content_margin_right = 6
-content_margin_bottom = 0
-bg_color = Color(0.074, 0.082, 0.153, 1)
-border_width_bottom = 2
-border_color = Color(1, 0.45, 0.66, 1)
-corner_radius_top_left = 4
-corner_radius_top_right = 4
-corner_radius_bottom_left = 4
-corner_radius_bottom_right = 4
+bg_color = Color(0.151, 0.203, 0.37, 1)
+border_color = Color(0.48, 0.87, 1, 0.6)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+corner_radius_top_left = 9
+corner_radius_top_right = 9
+corner_radius_bottom_left = 9
+corner_radius_bottom_right = 9
 
 [sub_resource type="StyleBoxFlat" id="track"]
 content_margin_left = 0
@@ -203,54 +136,13 @@ corner_radius_bottom_left = 4
 corner_radius_bottom_right = 4
 
 [resource]
-default_font = SubResource("text")
+default_font = ExtResource("text")
 default_font_size = 20
-Panel/styles/panel = SubResource("drawer")
-Section/base_type = &"PanelContainer"
-Section/styles/panel = SubResource("section")
 Label/colors/font_color = Color(0.937, 0.937, 0.976, 1)
 Caption/base_type = &"Label"
 Caption/font_sizes/font_size = 16
-Caption/fonts/font = SubResource("text")
+Caption/fonts/font = ExtResource("text")
 Caption/colors/font_color = Color(0.694, 0.737, 0.88, 1)
-Value/base_type = &"LineEdit"
-Value/styles/normal = SubResource("digits")
-Value/styles/hover = SubResource("edit")
-Value/styles/focus = SubResource("edit")
-Value/constants/minimum_character_width = 1
-Value/colors/invalid = Color(1, 0.48, 0.37, 1)
-Value/colors/caret_color = Color(1, 0.9, 0.94, 1)
-Value/colors/selection_color = Color(0.56, 0.21, 0.38, 0.8)
-Value/colors/font_selected_color = Color(1, 1, 1, 1)
-Value/font_sizes/font_size = 20
-Value/fonts/font = SubResource("bold")
-Value/colors/font_color = Color(1, 0.569, 0.714, 1)
-SectionTitle/base_type = &"Label"
-SectionTitle/font_sizes/font_size = 26
-SectionTitle/fonts/font = SubResource("title")
-SectionTitle/colors/font_color = Color(0.98, 0.976, 1, 1)
-EditCount/base_type = &"Label"
-EditCount/font_sizes/font_size = 20
-EditCount/fonts/font = SubResource("title")
-EditCount/colors/font_color = Color(1, 1, 1, 1)
-EditCount/colors/accent = Color(1, 0.48, 0.68, 1)
-DrawerTitle/base_type = &"Label"
-DrawerTitle/font_sizes/font_size = 40
-DrawerTitle/fonts/font = SubResource("title")
-DrawerTitle/colors/font_color = Color(0.98, 0.976, 1, 1)
-Track/base_type = &"Label"
-Track/font_sizes/font_size = 24
-Track/fonts/font = SubResource("bold")
-Track/colors/font_color = Color(0.98, 0.976, 1, 1)
-LineEdit/styles/normal = SubResource("field")
-LineEdit/styles/focus = SubResource("plain")
-LineEdit/colors/font_color = Color(0.98, 0.976, 1, 1)
-LineEdit/colors/font_placeholder_color = Color(0.694, 0.737, 0.88, 1)
-LineEdit/colors/caret_color = Color(1, 0.569, 0.714, 1)
-LineEdit/colors/selection_color = Color(0.667, 0.216, 0.408, 0.667)
-LineEdit/font_sizes/font_size = 19
-LineEdit/fonts/font = SubResource("text")
-LineEdit/constants/caret_width = 2
 HSlider/colors/reference = Color(0.90, 0.91, 1.0, 0.80)
 HSlider/colors/graduation = Color(0.69, 0.76, 0.95, 0.65)
 HSlider/colors/passed = Color(1, 0.59, 0.74, 0.92)
@@ -319,62 +211,11 @@ PopupMenu/styles/hover = SubResource("selected")
 PopupMenu/colors/font_color = Color(0.937, 0.937, 0.976, 1)
 PopupMenu/colors/font_hover_color = Color(0.98, 0.976, 1, 1)
 PopupMenu/font_sizes/font_size = 20
-PopupMenu/fonts/font = SubResource("text")
+PopupMenu/fonts/font = ExtResource("text")
 PopupMenu/constants/v_separation = 18
 PopupMenu/constants/item_start_padding = 12
 PopupMenu/constants/item_end_padding = 12
 TooltipPanel/styles/panel = SubResource("menu")
-TooltipLabel/fonts/font = SubResource("text")
+TooltipLabel/fonts/font = ExtResource("text")
 TooltipLabel/font_sizes/font_size = 18
 TooltipLabel/colors/font_color = Color(0.937, 0.937, 0.976, 1)
-Link/base_type = &"Button"
-Link/constants/icon_max_width = 24
-Link/styles/normal = SubResource("field")
-Link/styles/hover = SubResource("field_hot")
-Link/styles/pressed = SubResource("field_hot")
-Link/styles/focus = SubResource("focus")
-Link/styles/disabled = SubResource("field")
-Link/colors/icon_normal_color = Color(0.98, 0.976, 1, 1)
-Rail/base_type = &"Button"
-Rail/font_sizes/font_size = 20
-Rail/fonts/font = SubResource("text")
-Rail/styles/normal = SubResource("rail")
-Rail/styles/hover = SubResource("rail_hot")
-Rail/styles/pressed = SubResource("rail")
-Rail/styles/hover_pressed = SubResource("rail_hot")
-Rail/styles/focus = SubResource("focus")
-Rail/styles/disabled = SubResource("rail")
-Rail/colors/font_color = Color(0.694, 0.737, 0.88, 1)
-Rail/colors/font_hover_color = Color(0.98, 0.976, 1, 1)
-Rail/colors/font_focus_color = Color(0.98, 0.976, 1, 1)
-Rail/colors/font_pressed_color = Color(0.98, 0.976, 1, 1)
-Rail/colors/font_hover_pressed_color = Color(0.98, 0.976, 1, 1)
-Rail/colors/font_disabled_color = Color(0.694, 0.737, 0.88, 1)
-Rail/colors/icon_normal_color = Color(0.694, 0.737, 0.88, 1)
-Rail/colors/icon_hover_color = Color(0.98, 0.976, 1, 1)
-Rail/colors/icon_focus_color = Color(0.98, 0.976, 1, 1)
-Rail/colors/icon_pressed_color = Color(1, 1, 1, 1)
-Rail/colors/icon_hover_pressed_color = Color(0.98, 0.976, 1, 1)
-Rail/colors/icon_disabled_color = Color(0.694, 0.737, 0.88, 1)
-Rail/constants/icon_max_width = 30
-Rail/constants/h_separation = 13
-Transport/base_type = &"Button"
-Transport/constants/icon_max_width = 23
-Transport/colors/icon_normal_color = Color(0.937, 0.937, 0.976, 1)
-Transport/colors/icon_hover_color = Color(1, 0.569, 0.714, 1)
-Transport/colors/icon_focus_color = Color(1, 0.569, 0.714, 1)
-Transport/colors/icon_pressed_color = Color(1, 0.569, 0.714, 1)
-Transport/colors/icon_hover_pressed_color = Color(1, 0.569, 0.714, 1)
-Transport/colors/icon_disabled_color = Color(0.694, 0.737, 0.88, 1)
-Restore/base_type = &"Button"
-Restore/constants/icon_max_width = 21
-Restore/colors/icon_normal_color = Color(1, 0.569, 0.714, 1)
-Restore/colors/icon_hover_color = Color(0.98, 0.976, 1, 1)
-Restore/colors/icon_focus_color = Color(0.98, 0.976, 1, 1)
-Restore/colors/icon_pressed_color = Color(0.98, 0.976, 1, 1)
-Restore/colors/icon_hover_pressed_color = Color(0.98, 0.976, 1, 1)
-Restore/colors/icon_disabled_color = Color(0.694, 0.737, 0.88, 1)
-ShowAll/base_type = &"Restore"
-ShowAll/constants/icon_max_width = 28
-ShowAll/constants/h_separation = 9
-ShowAll/colors/font_color = Color(1, 0.569, 0.714, 1)

@@ -13,12 +13,25 @@ internal sealed class ChartIndexer(ScanBuilder scan, CancellationToken token,
     public const int MaxChartBytes = 16 * 1024 * 1024;
     private readonly Dictionary<LibraryFile, IndexedChart> cache = shared ?? new();
     private readonly Dictionary<LibraryFile, List<IndexedChart>> extras = sharedExtras ?? new();
+    private ArchiveSeed? archives;
 
     // All seeding finishes before a folder walk starts. Workers only read this table.
-    public ChartIndexer ForWorker(ScanBuilder worker) => new(worker, token, cache, extras);
+    public ChartIndexer ForWorker(ScanBuilder worker) => new(worker, token, cache, extras) { archives = archives };
 
-    public void SeedChart(IndexedChart chart, HashSet<string>? changes)
+    public bool ReusePackage(FileInfo file) => archives?.TryReuse(file, scan, token) == true;
+
+    public void SeedChart(IndexedChart chart, ScanResult previous, HashSet<string>? changes)
     {
+        if (chart.File.Entry != null)
+        {
+            // A sibling edit can revisit a whole pack folder. Share the same
+            // package shortcut with the full walk, and skip this pass for loose files.
+            archives ??= new(previous, changes, token);
+            if (archives.Contains(chart.File.Path)) return;
+        }
+        // Database summaries belong to the current stable/Realm reader. In particular,
+        // don't let a disappeared osu!.db leave a cached MD5-only row in a local scan.
+        if (chart.Sha256 == null || chart.Source == ChartSource.Lazer) return;
         if (chart.Metadata is { Format: ChartFormat.Bms } bms && (bms.BmsRank == null || bms.HasBmsSamples == null)) return;
         // Older cached summaries lack the replay lookup key. Reparse these files once.
         if (chart.Metadata is { ReplayKey: null, Format: ChartFormat.Malody or ChartFormat.Quaver or ChartFormat.Etterna })
@@ -31,12 +44,11 @@ internal sealed class ChartIndexer(ScanBuilder scan, CancellationToken token,
     public void Seed(ScanResult? previous, HashSet<string>? changes)
     {
         if (previous == null) return;
-        cache.EnsureCapacity(previous.Charts.Count);
         var errors = previous.Issues.Select(i => i.File).ToHashSet();
         foreach (var chart in previous.Charts)
         {
             token.ThrowIfCancellationRequested();
-            if (!errors.Contains(chart.File)) SeedChart(chart, changes);
+            if (!errors.Contains(chart.File)) SeedChart(chart, previous, changes);
         }
     }
 

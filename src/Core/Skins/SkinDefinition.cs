@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using YokkoNeko.Core.Play;
 
 namespace YokkoNeko.Core.Skins;
@@ -18,17 +19,26 @@ public sealed record SkinMode(
     SkinHud? Hud = null, LaneCover[]? Covers = null, SkinMenus? Menus = null, Sprite? Top = null,
     float BarHeight = 0, uint BarColor = 0xffffff80, bool LayeredSounds = true, bool InterfaceOnly = false)
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ReceptorStage? Stage { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SkinModel[]? Models { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ScriptedActors? Scripts { get; init; }
     public int Keys => Lanes.Length;
     public static SkinMode Default(int keys) => new(Enumerable.Range(0, keys)
         .Select(i => new SkinLane(46, 2, i % 2 == 0 ? 0x142348ffu : 0x1b305affu)).ToArray());
 }
 
-// Colours are packed RGBA. Each frame is an index into the installed skin's private asset table.
-public sealed record Sprite(int[] Frames, float Fps = 0, int Columns = 1, int Rows = 1,
-    float Rotation = 0, bool Flip = false, bool BeatColors = false, bool HiDpi = false)
-{
-    public AtlasAnimation? Animation { get; init; }
-}
+// Dimensions use the same 480-high coordinate space as the rest of the skin.
+// With bottom-anchored receptors, the hit edge depends on the key texture's aspect.
+public sealed record ReceptorStage(float Padding, float OffsetX, float ReceptorInset, float HitOffset,
+    float LightOffset, float LightScale, bool HideTail, Sprite? Mask, Sprite? TimingLine,
+    Sprite? TopCover, Sprite? BottomCover, float EffectX, float EffectY, float FlashScale, float GlowScale);
+
+public sealed record SpecialNotes(Sprite? Mine, Sprite? Lift = null, Sprite? RollHead = null,
+    Sprite? RollBody = null, Sprite? RollTail = null, Sprite? ActiveRollHead = null,
+    Sprite? ActiveRollBody = null, Sprite? ActiveRollTail = null, Sprite? RollGlow = null);
 
 public sealed record SkinLane(float Width, float Gap, uint Color,
     Sprite? Tap = null, Sprite? Head = null, Sprite? Body = null, Sprite? Tail = null,
@@ -37,8 +47,12 @@ public sealed record SkinLane(float Width, float Gap, uint Color,
     Sprite? Flash = null, Sprite? Glow = null, uint LightColor = 0xffffff25,
     float FlashWidth = 0, float GlowWidth = 0)
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SpecialNotes? Special { get; init; }
     public IEnumerable<Sprite?> Sprites() =>
-        [Tap, Head, Body, Tail, Key, Pressed, ActiveBody, ActiveHead, ActiveTail, Flash, Glow];
+        [Tap, Head, Body, Tail, Key, Pressed, ActiveBody, ActiveHead, ActiveTail, Flash, Glow,
+         Special?.Mine, Special?.Lift, Special?.RollHead, Special?.RollBody, Special?.RollTail,
+         Special?.ActiveRollHead, Special?.ActiveRollBody, Special?.ActiveRollTail, Special?.RollGlow];
 }
 
 public static class SkinGeometry

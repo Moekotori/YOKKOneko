@@ -16,13 +16,30 @@ func _run() -> void:
 	drawer.open(0.55, false, false, true, false, 0.68, 0.68, 0.55)
 	await process_frame
 	var list := drawer.get_node("%Scroll") as ScrollContainer
-	var tabs := drawer.get_node("%Tabs") as VBoxContainer
+	var tabs := drawer.get_node("%Tabs") as HBoxContainer
 	var search := drawer.get_node("%Search") as LineEdit
 	_expect(search.has_focus(), "Search on open")
 	var number := drawer.get_node("%Level") as LineEdit
 	var gain := drawer.get_node("%Gain") as HSlider
 	var count := drawer.get_node("%ChangedMark") as Label
 	var previous_count := count.text.to_int()
+	drawer.tuning.write({"song": -12}, "sample")
+	_mouse("%EditOffset")
+	await process_frame
+	_expect(drawer.editing_keys and not drawer._editor.get_node("%Song").visible, "Home edits global offsets")
+	_key(KEY_RIGHT)
+	_key(KEY_PAGEDOWN)
+	_key(KEY_LEFT)
+	_key(KEY_ENTER)
+	await process_frame
+	_expect(not drawer.editing_keys and drawer.tuning.value("global") == 1 and drawer.tuning.value("visual") == -1,
+			"Apply judgement and visual offsets together")
+	_expect(count.text.to_int() == previous_count + 1, "Offsets count as one edited setting")
+	_mouse("%OffsetRow/Restore")
+	await process_frame
+	_expect(drawer.tuning.value("global") == 0 and drawer.tuning.value("visual") == 0
+			and drawer.tuning.value("song", "sample") == -12, "Restore leaves difficulty overrides intact")
+	search.grab_focus()
 	_button("%Level", true)
 	await process_frame
 	_button("%Level", false)
@@ -45,9 +62,17 @@ func _run() -> void:
 	_mouse("%Gain", MOUSE_BUTTON_WHEEL_DOWN)
 	var middle := list.scroll_vertical
 	_expect(middle > 0 and tabs.get_child(1).button_pressed, "First wheel step selects Display")
-	_mouse("%Tabs/Look")
 	await process_frame
-	_expect(list.scroll_vertical > middle and tabs.get_child(2).button_pressed, "Appearance destination")
+	_mouse("%Motion", MOUSE_BUTTON_WHEEL_DOWN)
+	await process_frame
+	var appearance := list.scroll_vertical
+	_expect(appearance > middle and tabs.get_child(2).button_pressed, "Second wheel step selects Appearance")
+	_mouse("%ScaleSlider", MOUSE_BUTTON_WHEEL_DOWN)
+	await process_frame
+	_expect(list.scroll_vertical > appearance and tabs.get_child(3).button_pressed, "Third wheel step selects Keyboard")
+	_mouse("%EditKeys", MOUSE_BUTTON_WHEEL_UP)
+	await process_frame
+	_expect(list.scroll_vertical == appearance and tabs.get_child(2).button_pressed, "Wheel returns to the same stop")
 	_expect(search.get_global_rect().position.y >= 0, "Pinned search")
 	_mouse("%ScaleLevel")
 	await _type_number("32")
@@ -68,8 +93,22 @@ func _run() -> void:
 	_mouse("%Tabs/Keyboard")
 	await process_frame
 	var edit_keys := drawer.get_node("%EditKeys") as Button
-	_expect(tabs.get_child(3).button_pressed and list.get_global_rect().encloses(edit_keys.get_global_rect()),
-			"Keyboard controls visible")
+	var bindings := drawer.get_node("%Bindings") as VBoxContainer
+	for row: HBoxContainer in bindings.get_children():
+		var lanes: PackedInt32Array = drawer.shortcuts.lanes(row.get_child_count() - 1)
+		for i in lanes.size():
+			var cap := row.get_child(i + 1) as Button
+			_expect(cap.text == drawer.shortcuts.caption(lanes[i]), "Key preview reflects the profile")
+			_expect(bindings.get_global_rect().encloses(cap.get_global_rect()), "Key preview fits")
+	var actions := drawer.get_node("%KeyRow/Actions") as GridContainer
+	for action: HBoxContainer in actions.get_children():
+		var id := (action.get_child(0) as Label).text.trim_prefix("keys.")
+		var key := action.get_child(1) as Button
+		_expect(key.text == drawer.shortcuts.label(id), "Common action follows the saved profile")
+		_expect(list.get_global_rect().encloses(key.get_global_rect()), "Action preview fits")
+	_expect(tabs.get_child(3).button_pressed and list.get_global_rect().encloses(edit_keys.get_global_rect())
+			and list.get_global_rect().encloses(drawer.get_node("%EditJudgement").get_global_rect()),
+			"Keyboard and judgement controls visible together")
 	var origin := list.scroll_vertical
 	search.grab_focus()
 	_expect(search.find_next_valid_focus() == edit_keys, "Tab targets the current category")
@@ -97,8 +136,11 @@ func _run() -> void:
 	_key(KEY_UP)
 	_expect(drawer.get_node("%ScaleSlider").has_focus() and tabs.get_child(2).button_pressed,
 			"Up follows the visible rows across categories")
-	# The focused field can belong to a different section from the nearest
-	# scroll stop when several groups are visible at the same time.
+	# ScrollContainer repositions its children on the next layout pass.
+	await process_frame
+	var before_filter := list.scroll_vertical
+	_expect(before_filter < origin and list.get_global_rect().encloses(drawer.get_node("%ScaleRow").get_global_rect()),
+			"Focus reveals the previous field")
 	search.grab_focus()
 	search.text = "volume"
 	search.text_changed.emit(search.text)
@@ -106,12 +148,16 @@ func _run() -> void:
 	_key(KEY_ESCAPE)
 	await process_frame
 	await process_frame
-	_expect(tabs.get_child(2).button_pressed and list.scroll_vertical == origin,
+	_expect(tabs.get_child(2).button_pressed and list.scroll_vertical == before_filter,
 			"Preserve a keyboard-selected category independently of the scroll offset")
 	drawer.get_node("%ScaleSlider").grab_focus()
 	_key(KEY_UP)
 	_key(KEY_UP)
-	_expect(drawer.get_node("%Motion").has_focus(), "Keyboard navigation skips unavailable skins")
+	_expect(drawer.get_node("%DimSlider").has_focus(), "Keyboard navigation skips unavailable skins")
+	_key(KEY_UP)
+	_expect(drawer.get_node("%Storyboard").has_focus(), "Keyboard navigation reaches storyboard")
+	_key(KEY_UP)
+	_expect(drawer.get_node("%Motion").has_focus(), "Keyboard navigation reaches motion")
 	search.grab_focus()
 	search.text = "audio asio"
 	search.text_changed.emit(search.text)

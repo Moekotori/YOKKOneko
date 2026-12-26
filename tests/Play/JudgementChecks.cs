@@ -186,6 +186,26 @@ static class JudgementChecks
         copy.ResetAll();
         var initial = new JudgementSelection().Save();
         Check(copy.Automatic && copy.WidthPercent == 90 && !copy.CanReset && copy.Save() == initial, "reset every override");
+        var quick = new JudgementSelection();
+        quick.Context(new(4), null);
+        Check(quick.DisplayOd == 4 && quick.SetOd(90) && !quick.Automatic && quick.WidthPercent == 90 &&
+            quick.Request.Resolve(new(2), null) == quick.Active, "OD pin matches Neko without changing ruleset");
+        quick.Context(new(6), null);
+        Check(quick.DisplayOd == 9 && copy.Load(quick.Save()) && copy.DisplayOd == 9 && copy.Active == quick.Active,
+            "pinned OD survives chart changes and restart");
+        Check(!quick.SetOd(-1) && !quick.SetOd(101) && quick.DisplayOd == 9, "reject invalid OD");
+        quick.SetAutomatic(true);
+        Check(quick.DisplayOd == 6 && quick.Automatic, "restore automatic OD");
+        quick.SetAutomatic(false);
+        Check(quick.DisplayOd == 9 && quick.SetWidth(125) && quick.DisplayOd == null, "native edit replaces pin");
+        quick.SelectStyle(OsuLazer);
+        Check(quick.SetOd(73) && quick.Active.Level == 73 && quick.Preview.OverallDifficulty == 7.3 &&
+            quick.SetLevel(85) && quick.DisplayOd == 8.5, "OD pin shares the osu level with F6");
+        quick.SelectStyle(Etterna);
+        Check(quick.SetOd(90) && quick.Active.Level == 5 && quick.SetLevel(7) && !quick.MatchedByOd,
+            "switch back to a native judge level");
+        quick.ResetAll();
+        Check(quick.Save() == initial && copy.Load(initial) && copy.Automatic && !copy.CanReset, "clears matched OD");
         static string Legacy(string levels, string edits = "[]") => $$"""
             {"Version":1,"Selected":"Neko","Variants":["Neko","Bms7","OsuStable","MalodyPc","Etterna","Quaver"],
              "Levels":[{{levels}}],"Edits":{{edits}},"Automatic":[false,true,true,true,true,true,true,true,true,true]}

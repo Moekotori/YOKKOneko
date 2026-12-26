@@ -7,6 +7,7 @@ public sealed class NativeAudioEngine :
     IAudioEngine,
     IAudioLoopingSamplePlayback,
     IPreparedAudioBusSamplePlayback,
+    ISlicedAudioSamplePlayback,
     ITimestampedPreparedAudioSamplePlayback,
     IAudioMixControl,
     IAudioRateControl,
@@ -14,6 +15,7 @@ public sealed class NativeAudioEngine :
 {
     private const int OutputChannels = 2;
     private readonly AsioBufferPolicy asioBuffers = new();
+    private readonly WasapiPlaybackPolicy wasapi = new();
     private readonly SemaphoreSlim lifecycle = new(1, 1);
     private readonly NativeSampleBank sampleBank = new();
 
@@ -158,7 +160,7 @@ public sealed class NativeAudioEngine :
             throw new ArgumentOutOfRangeException(nameof(request.PreferredBackend));
         if (request.PreferredSampleRate != 0 && request.PreferredSampleRate is < 8000 or > 384000)
             throw new ArgumentOutOfRangeException(nameof(request.PreferredSampleRate));
-        if (request.LeadInMilliseconds is < 0 or > 10000)
+        if (request.LeadInMilliseconds is < 0 or > AudioEngineStartRequest.MaxLeadInMilliseconds)
             throw new ArgumentOutOfRangeException(nameof(request.LeadInMilliseconds));
         if (!double.IsFinite(request.StartMilliseconds) || request.StartMilliseconds < 0
             || request.StartMilliseconds > TimeSpan.MaxValue.TotalMilliseconds)
@@ -166,12 +168,11 @@ public sealed class NativeAudioEngine :
         if (!IsAvailable)
             throw new PlatformNotSupportedException(
                 "Native audio library unavailable or incompatible with this device.");
-        if (!double.IsFinite(request.PlaybackRate)
-            || request.PlaybackRate is < 0.25 or > 4)
+        if (!AudioEngineStartRequest.SupportsRate(request.PlaybackRate))
         {
             throw new ArgumentOutOfRangeException(
                 nameof(request),
-                "Playback rate must be finite and between 0.25x and 4x.");
+                $"Playback rate must be between {AudioEngineStartRequest.MinRate}x and {AudioEngineStartRequest.MaxRate}x.");
         }
         if (request.FixedFrequencyScale is double frequency
             && (!double.IsFinite(frequency)
@@ -193,22 +194,30 @@ public sealed class NativeAudioEngine :
             throwIfDisposed();
             await stopCurrentAsync().ConfigureAwait(false);
 
-            source = audioPath == null
-                ? null
-                : await Task.Run(
-                    () => DecodedAudioSource.Open(
-                        audioPath,
-                        request.PlaybackRate,
-                        request.PitchMode,
-                        request.DynamicPlaybackRate,
-                        request.FixedFrequencyScale,
-                        request.PreferredSampleRate,
-                        request.StartMilliseconds),
-                    cancellationToken).ConfigureAwait(false);
-            playbackBaseMilliseconds = request.StartMilliseconds;
-            activeRequest = request with { AudioPath = audioPath ?? string.Empty };
-            await startFromCurrentPositionAsync(cancellationToken)
-                .ConfigureAwait(false);
+            request = await wasapi.ResolveAsync(request, cancellationToken).ConfigureAwait(false);
+            try
+            {
+                await startTrackAsync(request, audioPath, cancellationToken).ConfigureAwait(false);
+            }
+            catch (WasapiOpenException ex) when (ex.ExclusiveIssue != ExclusiveOutputIssue.None &&
+                request is { PreferExclusive: true, PreferredBackend: AudioBackendKind.WasapiExclusive })
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var shared = wasapi.Reject(request, ex.ExclusiveIssue);
+                if (core != null && core.GetStatus().DeviceFramesRendered == 0)
+                {
+                    // The driver check writes silence directly. Prepared PCM
+                    // and the sample bank still start at the original frame.
+                    activeRequest = shared with { AudioPath = audioPath ?? string.Empty };
+                    openDevice(shared, 0, cancellationToken);
+                }
+                else
+                {
+                    // A late failure (e.g. Start after priming) needs a rewind.
+                    await stopCurrentAsync().ConfigureAwait(false);
+                    await startTrackAsync(shared, audioPath, cancellationToken).ConfigureAwait(false);
+                }
+            }
         }
         catch
         {
@@ -236,6 +245,17 @@ public sealed class NativeAudioEngine :
         {
             lifecycle.Release();
         }
+    }
+
+    public async ValueTask<PreparedAudioSampleHandle?[]> PrepareSlicesAsync(AudioSliceRequest[] requests, CancellationToken token)
+    {
+        await lifecycle.WaitAsync(token).ConfigureAwait(false);
+        try
+        {
+            throwIfDisposed();
+            return await Task.Run(() => sampleBank.AppendSlices(requests, token), token).ConfigureAwait(false);
+        }
+        finally { lifecycle.Release(); }
     }
 
     public bool TriggerSample(string samplePath)
@@ -341,8 +361,7 @@ public sealed class NativeAudioEngine :
 
     public void SetPlaybackRate(double playbackRate)
     {
-        if (!double.IsFinite(playbackRate)
-            || playbackRate is < 0.25 or > 4)
+        if (!AudioEngineStartRequest.SupportsRate(playbackRate))
         {
             throw new ArgumentOutOfRangeException(nameof(playbackRate));
         }
@@ -400,16 +419,29 @@ public sealed class NativeAudioEngine :
         }
     }
 
-    private async Task startFromCurrentPositionAsync(
-        CancellationToken cancellationToken)
+    private async Task startTrackAsync(
+        AudioEngineStartRequest request, string? audioPath, CancellationToken cancellationToken)
     {
-        AudioEngineStartRequest request =
-            activeRequest ?? throw new InvalidOperationException("Audio request is missing.");
+        cancellationToken.ThrowIfCancellationRequested();
+        int signalRate = request.PreferredSampleRate > 0 ? request.PreferredSampleRate : 48000;
+        source = request.CalibrationClicks
+            ? DecodedAudioSource.Calibration(signalRate, createMetronomeClick(signalRate))
+            : audioPath == null
+            ? null
+            : await Task.Run(
+                () => DecodedAudioSource.Open(
+                    audioPath,
+                    request.PlaybackRate,
+                    request.PitchMode,
+                    request.DynamicPlaybackRate,
+                    request.FixedFrequencyScale,
+                    request.PreferredSampleRate,
+                    request.StartMilliseconds),
+                cancellationToken).ConfigureAwait(false);
+        playbackBaseMilliseconds = request.StartMilliseconds;
+        activeRequest = request with { AudioPath = audioPath ?? string.Empty };
         DecodedAudioSource? currentSource = source;
-        int sampleRate = currentSource?.SampleRate
-                         ?? (request.PreferredSampleRate > 0
-                             ? request.PreferredSampleRate
-                             : 48000);
+        int sampleRate = currentSource?.SampleRate ?? signalRate;
         if (currentSource != null)
         {
             playbackBaseMilliseconds = currentSource.StartMilliseconds;
@@ -452,6 +484,7 @@ public sealed class NativeAudioEngine :
         metronomeSampleId = core.RegisterMetronomeSample(
             createMetronomeClick(sampleRate));
         sampleBank.Activate(core, sampleRate, cancellationToken);
+        NativeSampleWarmup.Prepare(this, core);
 
         if (currentSource == null)
         {
@@ -464,16 +497,26 @@ public sealed class NativeAudioEngine :
         }
         cancellationToken.ThrowIfCancellationRequested();
         core.Start();
+        openDevice(request, preferredBufferFrames, cancellationToken);
+    }
 
-        // Never silently change the selected clock or its latency model.
+    private void openDevice(AudioEngineStartRequest request, uint preferredBufferFrames, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var current = core ?? throw new InvalidOperationException("No prepared audio stream.");
         AudioBackendKind activeBackend = request.PreferredBackend;
-        outputStatus = NativeOutputDevices.Mobile ? core.OpenMobile(preferredBufferFrames) : activeBackend == AudioBackendKind.Asio
-            ? core.OpenAsio(request.DeviceId, preferredBufferFrames)
-            : core.OpenWasapi(
-                activeBackend == AudioBackendKind.SharedWasapi
-                    ? NativeAudioBackendMode.WasapiShared
-                    : NativeAudioBackendMode.WasapiExclusive,
-                request.DeviceId, preferredBufferFrames);
+        outputStatus = activeBackend switch
+        {
+            AudioBackendKind.Mobile => current.OpenMobile(preferredBufferFrames),
+            AudioBackendKind.Asio => current.OpenAsio(request.DeviceId, preferredBufferFrames),
+            AudioBackendKind.WasapiExclusive when request.PreferExclusive =>
+                wasapi.OpenChecked(current, request, cancellationToken),
+            AudioBackendKind.WasapiExclusive => current.OpenWasapi(NativeAudioBackendMode.WasapiExclusive,
+                request.DeviceId, preferredBufferFrames),
+            AudioBackendKind.SharedWasapi => current.OpenWasapi(NativeAudioBackendMode.WasapiShared,
+                request.DeviceId, preferredBufferFrames),
+            _ => throw new ArgumentOutOfRangeException(nameof(request.PreferredBackend))
+        };
         cancellationToken.ThrowIfCancellationRequested();
 
         status = new AudioEngineStatus(
@@ -501,6 +544,7 @@ public sealed class NativeAudioEngine :
                 0)
             {
                 AutomaticAsioBuffer = activeBackend == AudioBackendKind.Asio && request.PreferredBufferSize <= 0,
+                ExclusiveFallbackReason = wasapi.Fallback,
                 DevicePeriodFrames = (int)outputStatus.PeriodFrames,
                 UsesWasapiSharedExplicitPeriod =
                     outputStatus.SharedExplicitPeriod != 0,
@@ -519,6 +563,9 @@ public sealed class NativeAudioEngine :
             if (core != null && outputStatus.BufferFrames > 0 &&
                 activeRequest is { PreferredBackend: AudioBackendKind.Asio, PreferredBufferSize: <= 0 })
                 asioBuffers.Observe(activeRequest.DeviceId, outputStatus.BufferFrames, core.GetStatus());
+            if (core != null && outputStatus.BufferFrames > 0 &&
+                activeRequest is { PreferredBackend: AudioBackendKind.WasapiExclusive, PreferExclusive: true })
+                wasapi.Observe(core.GetStatus());
             if (feeder != null)
                 await feeder.Completion.ConfigureAwait(false);
         }

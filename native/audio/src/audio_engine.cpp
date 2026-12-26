@@ -14,7 +14,7 @@
 
 #if defined(_WIN32)
 #define NOMINMAX
-#include <windows.h>
+#include "windows_qpc.hpp"
 #endif
 
 namespace
@@ -32,16 +32,7 @@ namespace
     uint64_t monotonic_time_100ns() noexcept
     {
 #if defined(_WIN32)
-        LARGE_INTEGER counter{};
-        LARGE_INTEGER frequency{};
-        if (!QueryPerformanceCounter(&counter)
-            || !QueryPerformanceFrequency(&frequency)
-            || frequency.QuadPart <= 0)
-            return 0;
-
-        return static_cast<uint64_t>(
-            static_cast<long double>(counter.QuadPart) * 10'000'000.0L
-            / static_cast<long double>(frequency.QuadPart));
+        return yokko::audio::qpc_time_100ns();
 #elif defined(YOKKO_MOBILE_AUDIO)
         return yokko::audio::device_time_100ns();
 #else
@@ -267,7 +258,7 @@ namespace yokko::audio
         const float playback_rate) noexcept
     {
         if (!std::isfinite(playback_rate)
-            || playback_rate < 0.25f
+            || playback_rate < 0.1f
             || playback_rate > 4.0f)
             return YOKKO_AUDIO_INVALID_ARGUMENT;
 
@@ -975,7 +966,8 @@ namespace yokko::audio
 
     yokko_audio_result AudioEngine::open_wasapi(
         const yokko_audio_output_config& config,
-        yokko_audio_output_status& status) noexcept
+        yokko_audio_output_status& status,
+        const WasapiCheck* check) noexcept
     {
         if (state_.load(std::memory_order_acquire) != YOKKO_AUDIO_STATE_RUNNING)
             return YOKKO_AUDIO_NOT_READY;
@@ -984,7 +976,7 @@ namespace yokko::audio
         try
         {
             output_ = std::make_unique<WasapiOutput>(*this);
-            const yokko_audio_result result = output_->open(config, status);
+            const yokko_audio_result result = output_->open(config, status, check);
             if (result != YOKKO_AUDIO_OK)
                 output_.reset();
             return result;

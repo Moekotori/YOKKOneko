@@ -9,7 +9,10 @@ namespace YokkoNeko.Online.Downloads;
 internal sealed class ChartHttp : IDisposable
 {
     private const int MetadataLimit = 2 << 20;
-    private const int PackageLimit = 512 << 20;
+    internal const int PackageLimit = 512 << 20;
+    private static readonly TimeSpan HeaderTimeout = TimeSpan.FromSeconds(12);
+    private static readonly TimeSpan PackageRouteTimeout = TimeSpan.FromSeconds(32);
+    private static readonly TimeSpan PackageIdleTimeout = TimeSpan.FromSeconds(30);
     private readonly HttpClient client;
 
     public ChartHttp(HttpMessageHandler? handler)
@@ -72,12 +75,16 @@ internal sealed class ChartHttp : IDisposable
         bool package = progress != null;
         var cap = package ? PackageLimit : MetadataLimit;
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
-        var idle = TimeSpan.FromSeconds(package ? 30 : 12);
-        timeout.CancelAfter(idle);
+        // The mirror and its storage host may each need a new DNS lookup and TLS handshake.
+        timeout.CancelAfter(package ? PackageRouteTimeout : HeaderTimeout);
         using var response = await GetAsync(address, timeout.Token).ConfigureAwait(false);
+        if (package) timeout.CancelAfter(PackageIdleTimeout);
         if (response.StatusCode != HttpStatusCode.OK)
-            throw new DownloadException(response.StatusCode == HttpStatusCode.TooManyRequests ? "busy" :
-                package ? "unavailable" : "service");
+        {
+            bool busy = response.StatusCode == HttpStatusCode.TooManyRequests;
+            throw new DownloadException(busy ? "busy" : package ? "unavailable" : "service",
+                busy || (int)response.StatusCode is 404 or 408 or >= 500);
+        }
 
         var content = response.Content;
         if (content.Headers.ContentType?.MediaType is "text/html" or "application/xhtml+xml")
@@ -91,8 +98,10 @@ internal sealed class ChartHttp : IDisposable
             long received = 0;
             while (true)
             {
-                if (package) timeout.CancelAfter(idle);
-                int count = await stream.ReadAsync(buffer.AsMemory(0, 65536), timeout.Token).ConfigureAwait(false);
+                if (package) timeout.CancelAfter(PackageIdleTimeout);
+                int count;
+                try { count = await stream.ReadAsync(buffer.AsMemory(0, 65536), timeout.Token).ConfigureAwait(false); }
+                catch (IOException e) { throw new HttpRequestException("Interrupted response", e); }
                 if (count == 0) break;
                 if (received + count > cap) throw new DownloadException(package ? "size" : "service");
                 if (package && received < 4)
@@ -113,10 +122,12 @@ internal sealed class ChartHttp : IDisposable
 
     private async Task<HttpResponseMessage> GetAsync(Uri address, CancellationToken token)
     {
+        using var hopTimeout = CancellationTokenSource.CreateLinkedTokenSource(token);
         for (int hop = 0; hop <= 5; hop++)
         {
             if (!Allowed(address)) throw new DownloadException("link");
-            var response = await client.GetAsync(address, HttpCompletionOption.ResponseHeadersRead, token)
+            hopTimeout.CancelAfter(HeaderTimeout);
+            var response = await client.GetAsync(address, HttpCompletionOption.ResponseHeadersRead, hopTimeout.Token)
                 .ConfigureAwait(false);
             if ((int)response.StatusCode is not (301 or 302 or 303 or 307 or 308)) return response;
             using (response)

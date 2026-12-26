@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using YokkoNeko.Runtime.Audio;
 using YokkoNeko.Windows.Audio;
+using YokkoNeko.Windows.Audio.Native;
 
 internal static class LatencyProbe
 {
@@ -38,23 +39,28 @@ internal static class LatencyProbe
             await engine.PrepareSamplesAsync([path]);
             if (!engine.TryGetPreparedSampleHandle(path, out var handle))
                 throw new InvalidOperationException("Missing probe sample");
-            foreach (var size in args.Skip(stress ? 4 : 3).Select(int.Parse))
+            foreach (string option in args.Skip(stress ? 4 : 3))
             {
-                await engine.StartAsync(new(backing, mode, device, hz, size, 0));
+                bool match = option == "auto" && mode is AudioBackendKind.SharedWasapi or AudioBackendKind.WasapiExclusive;
+                int size = match ? 0 : int.Parse(option);
+                int rate = !match ? hz : mode == AudioBackendKind.SharedWasapi ? 0 : NativeWasapiDevices.SharedRate(device);
+                await engine.StartAsync(new(backing, mode, device, rate, size, 0));
                 if (stress && engine.DurationMilliseconds < 1000)
                     throw new InvalidOperationException("Use a music file at least one second long.");
                 if (!engine.SupportsSampleTriggerTelemetry || engine.Status.ActiveBackend != mode)
                     throw new InvalidOperationException("Requested backend or telemetry unavailable.");
                 engine.TriggerPreparedSample(handle, 1, Stopwatch.GetTimestamp(), Stopwatch.Frequency, out _);
-                await Task.Delay(80);
+                await Task.Delay(mode == AudioBackendKind.WasapiExclusive ? 110 : 80);
                 while (engine.TryDequeueSampleTriggerTelemetry(out _)) { }
                 int count = stress ? 210 : 96;
                 double priorTime = engine.PlaybackTimeMilliseconds;
                 var captured = new Dictionary<ulong, long>(count);
                 var presentation = new double[count];
                 var delays = new double[count];
+                var queued = new double[count];
                 var estimates = new double[count];
-                var baseline = engine.Status;
+                var start = engine.Snapshot;
+                var baseline = start.Status;
                 // De-correlate the trigger interval from common USB and engine periods.
                 var random = new Random(719);
                 for (int i = 0; i < count; i++)
@@ -81,6 +87,17 @@ internal static class LatencyProbe
                 await Task.Delay(40);
                 var snapshot = engine.Snapshot;
                 var s = snapshot.Status;
+                // Regular notifications alone do not guarantee that a device
+                // is consuming a full period. Compare its progress with QPC
+                // independently of the per-trigger presentation estimates.
+                var firstClock = start.ClockCorrelation;
+                var lastClock = snapshot.ClockCorrelation;
+                double clockDrift = firstClock.IsValid && lastClock.IsValid
+                    && firstClock.TimestampFrequency == lastClock.TimestampFrequency
+                    ? lastClock.PresentedTimeMilliseconds - firstClock.PresentedTimeMilliseconds
+                        - (lastClock.ObservationTimestamp - firstClock.ObservationTimestamp)
+                            * 1000d / lastClock.TimestampFrequency
+                    : double.NaN;
                 for (int i = 0; i < count; i++)
                 {
                     if (!engine.TryDequeueSampleTriggerTelemetry(out var trace))
@@ -92,25 +109,36 @@ internal static class LatencyProbe
                     if (!snapshot.ClockCorrelation.TryGetOutputTimeAtTimestamp(
                             timestamp, Stopwatch.Frequency, out double streamMs))
                         throw new InvalidOperationException("No device clock");
-                    presentation[i] = trace.FirstOutputFramePosition * 1000.0 / hz - streamMs;
+                    if (!trace.TryGetPresentationDelay(snapshot.ClockCorrelation, out presentation[i]) ||
+                        Math.Abs(presentation[i] - (trace.FirstOutputFramePosition * 1000.0 / s.SampleRate - streamMs)) > .001)
+                        throw new InvalidOperationException("Inconsistent capture timestamp or output clock.");
                     delays[i] = trace.CaptureToCallbackMilliseconds;
+                    // Pair the two measurements before computing percentiles.
+                    queued[i] = presentation[i] - delays[i];
                     estimates[i] = trace.EstimatedCaptureToPresentationMilliseconds;
                 }
                 if (!s.IsRunning || s.IsFaulted)
                     throw new InvalidOperationException("Endpoint stopped during probe");
                 Array.Sort(delays);
                 Array.Sort(presentation);
+                Array.Sort(queued);
                 Array.Sort(estimates);
                 int median = count / 2 - 1;
                 int p95 = (int)Math.Ceiling(count * 0.95) - 1;
-                Console.WriteLine($"{mode} triggers={count} callbacks={s.CallbackCount - baseline.CallbackCount} request={size} buffer={s.BufferSize} period={s.DevicePeriodFrames} explicit={s.UsesWasapiSharedExplicitPeriod} " +
+                Console.WriteLine($"{mode} {s.SampleRate}Hz triggers={count} callbacks={s.CallbackCount - baseline.CallbackCount} request={option} buffer={s.BufferSize} period={s.DevicePeriodFrames} explicit={s.UsesWasapiSharedExplicitPeriod} " +
                     $"queue={s.SharedTargetFrames} restored={s.SharedMarginRestored} underruns={s.UnderrunCount} " +
                     $"callback p50={delays[median]:F3} p95={delays[p95]:F3} max={delays[^1]:F3} ms " +
-                    $"clock p50={presentation[median]:F3} p95={presentation[p95]:F3}ms " +
+                    $"postMix p50={queued[median]:F3} p95={queued[p95]:F3}ms " +
+                    $"clock p50={presentation[median]:F3} p95={presentation[p95]:F3} max={presentation[^1]:F3}ms " +
                     $"estimated p50={estimates[median]:F3} ms device={s.EstimatedOutputLatencyMilliseconds:F3} ms " +
                     $"late={s.CallbackDeadlineMissCount-baseline.CallbackDeadlineMissCount} cadence={s.CallbackCadenceMissCount-baseline.CallbackCadenceMissCount} " +
                     $"overloads={s.BackendOverloadCount-baseline.BackendOverloadCount} " +
-                    $"worstWork={s.MaxCallbackDurationMilliseconds:F3}ms dropped={engine.SampleTriggerTelemetryStatus.DroppedCount}");
+                    $"warmupCadence={baseline.CallbackCadenceMissCount}/{baseline.CallbackCount} " +
+                    $"worstGap={s.MaxCallbackIntervalMilliseconds:F3}ms worstWork={s.MaxCallbackDurationMilliseconds:F3}ms " +
+                    $"drift={clockDrift:F3}ms dropped={engine.SampleTriggerTelemetryStatus.DroppedCount}");
+                if (mode == AudioBackendKind.SharedWasapi && size == 0 &&
+                    (!double.IsFinite(clockDrift) || Math.Abs(clockDrift) > Math.Max(2, s.CallbackBudgetMilliseconds / 2)))
+                    throw new InvalidOperationException("Shared device clock diverged from elapsed time.");
                 if (stress && size == 0 && s.HasRepeatedCadenceMisses)
                     throw new InvalidOperationException("Automatic buffer has insufficient scheduling margin.");
                 if (stress && (s.HasUnderrun || s.CallbackDeadlineMissCount > 0

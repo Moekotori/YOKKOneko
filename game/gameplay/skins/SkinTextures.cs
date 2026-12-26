@@ -12,13 +12,22 @@ internal sealed class SkinTextures : IDisposable
     private sealed record Sheet(int Width, int Height, int Across, ImageTexture[] Parts);
     private readonly Dictionary<int, Sheet> sheets = new();
     private readonly Dictionary<int, Rect2I> bounds = new();
+    private NoteModelView[] models = [];
+    public double Beats { get; set; }
+    public ActorPlayback? Playback { get; private set; }
+    public ActorSignals? Signals { get; private set; }
 
-    public void Upload(PreparedSkin skin)
+    public void Upload(PreparedSkin skin, Node? owner = null)
     {
         Dispose();
+        if (skin.CreateActorUpdate != null && skin.Mode.Scripts is { } scripts)
+        {
+            Playback = new(scripts.Slots, skin.CreateActorUpdate);
+            Signals = new(Playback);
+        }
         var ui = skin.Mode.Menus;
         var measure = (ui?.Selection() ?? []).Concat(ui?.Round() ?? []).OfType<Sprite>()
-            .Select(s => s.Frames[0]).ToHashSet();
+            .SelectMany(s => s.Frames).ToHashSet();
         foreach (var (id, pixels) in skin.Images)
         {
             int across = (pixels.Width + 4095) / 4096;
@@ -39,10 +48,15 @@ internal sealed class SkinTextures : IDisposable
                 }
             }
         }
+        if (owner != null && skin.Mode.Models is { Length: > 0 } meshes)
+            models = meshes.Select(m => new NoteModelView(owner, m, id =>
+                sheets.TryGetValue(id, out var sheet) && sheet.Parts.Length == 1 ? sheet.Parts[0] : null)).ToArray();
     }
 
-    public float LegacyHeight(Sprite sprite) => sheets[sprite.Frames[0]].Height / (sprite.HiDpi ? 3.2f : 1.6f);
-    public float LegacyWidth(Sprite sprite) => sheets[sprite.Frames[0]].Width / (sprite.HiDpi ? 3.2f : 1.6f);
+    public float LegacyHeight(Sprite sprite) => sprite.Layers is { Length: > 0 } layers ? LegacyHeight(layers[0]) :
+        sprite.Model != null || sprite.Quad ? 40 : sheets[sprite.Frames[0]].Height / (sprite.HiDpi ? 3.2f : 1.6f) / sprite.Rows;
+    public float LegacyWidth(Sprite sprite) => sprite.Layers is { Length: > 0 } layers ? LegacyWidth(layers[0]) :
+        sprite.Model != null || sprite.Quad ? 40 : sheets[sprite.Frames[0]].Width / (sprite.HiDpi ? 3.2f : 1.6f) / sprite.Columns;
 
     // Only expose textures already resident for this key mode. Never open paths
     // supplied by a map against the filesystem or the original skin directory.
@@ -82,29 +96,32 @@ internal sealed class SkinTextures : IDisposable
 
     public float Aspect(Sprite sprite)
     {
+        if (sprite.Layers is { Length: > 0 } layers) return Aspect(layers[0]);
+        if (sprite.Model != null || sprite.Quad) return 1;
         var sheet = sheets[sprite.Frames[0]];
         return (float)sheet.Height * sprite.Columns / (sheet.Width * sprite.Rows);
     }
 
-    // Source interval is relative to one atlas cell. Split only where a GPU texture ends.
     public void Draw(CanvasItem canvas, Sprite sprite, Rect2 rect, double time, int beat = 0,
         float start = 0, float end = 1, Color? tint = null, int? cell = null, float endX = 1,
-        bool loop = true, bool mirror = false, bool flipY = false)
+        bool loop = true, bool mirror = false, bool flipY = false,
+        ActorEvent trigger = ActorEvent.Init, double age = 0)
     {
         if (endX <= 0 || rect.Size.X <= 0) return;
-        double elapsed = Math.Max(0, time) * sprite.Fps;
-        int frame = (int)(loop ? elapsed % sprite.Frames.Length : Math.Min(elapsed, sprite.Frames.Length - 1));
-        var sheet = sheets[sprite.Frames[frame]];
-        int column = cell != null ? cell.Value % sprite.Columns :
-            sprite.BeatColors && sprite.Rows == 1 ? beat % sprite.Columns :
-            (int)(Math.Max(0, time) * 8 % sprite.Columns);
-        int row = sprite.BeatColors ? beat % sprite.Rows : 0;
-        if (sprite.Animation is { } timeline)
-        {
-            int index = Math.Clamp(timeline.Cell(time, loop), 0, sprite.Rows * sprite.Columns - 1);
-            column = index % sprite.Columns;
-            row = index / sprite.Columns;
-        }
+        if (sprite.Layers != null || sprite.Commands != null || sprite.Model != null || sprite.ScriptSlot != null || sprite.Quad)
+            new ActorPainter(this, models, canvas, time, beat, start, end, endX, loop, trigger, age)
+                .Draw(sprite, rect, tint, cell, mirror, flipY);
+        else DrawImage(canvas, sprite, rect, time, beat, start, end, tint, cell, endX, loop, mirror, flipY, sprite.Rotation);
+    }
+
+    // Source interval is relative to one atlas cell. Split only where a GPU texture ends.
+    internal void DrawImage(CanvasItem canvas, Sprite sprite, Rect2 rect, double time, int beat,
+        float start, float end, Color? tint, int? cell, float endX, bool loop, bool mirror, bool flipY, float rotation, int? state = null)
+    {
+        var sheet = sheets[sprite.ImageAt(time, beat, loop)];
+        int index = state.HasValue ? Math.Clamp(state.Value, 0, sprite.Columns * sprite.Rows - 1) :
+            sprite.CellAt(time, beat, loop, cell);
+        int column = index % sprite.Columns, row = index / sprite.Columns;
         float width = (float)sheet.Width / sprite.Columns, height = (float)sheet.Height / sprite.Rows;
         float from = height * (row + start), to = height * (row + end);
         if (end < start || rect.Size.Y <= 0) return;
@@ -116,10 +133,10 @@ internal sealed class SkinTextures : IDisposable
             to = from + Math.Min(1, height);
         }
         bool flip = sprite.Flip ^ flipY;
-        bool transform = flip || sprite.Rotation != 0 || mirror;
+        bool transform = flip || rotation != 0 || mirror;
         if (transform)
         {
-            canvas.DrawSetTransform(rect.GetCenter(), Mathf.DegToRad(sprite.Rotation),
+            canvas.DrawSetTransform(rect.GetCenter(), Mathf.DegToRad(rotation),
                 new Vector2(mirror ? -1 : 1, flip ? -1 : 1));
             rect.Position = -rect.Size / 2;
         }
@@ -144,6 +161,11 @@ internal sealed class SkinTextures : IDisposable
 
     public void Dispose()
     {
+        Playback?.Dispose();
+        Playback = null;
+        Signals = null;
+        foreach (var view in models) view.Dispose();
+        models = [];
         foreach (var sheet in sheets.Values)
             foreach (var texture in sheet.Parts) texture?.Dispose();
         sheets.Clear();

@@ -297,8 +297,12 @@ internal sealed class NativeAudioCore : IDisposable
     internal NativeAudioOutputStatus OpenWasapi(
         NativeAudioBackendMode backend,
         string? deviceId,
-        uint preferredBufferFrames)
+        uint preferredBufferFrames,
+        uint maxPeriodUs = 0,
+        uint verifiedFrames = 0,
+        CancellationToken token = default)
     {
+        token.ThrowIfCancellationRequested();
         nint nativeDeviceId = 0;
         try
         {
@@ -310,15 +314,28 @@ internal sealed class NativeAudioCore : IDisposable
                 nativeDeviceId,
                 preferredBufferFrames);
             NativeAudioOutputStatus status = NativeAudioOutputStatus.Create();
-            NativeAudioResult result = NativeAudioInterop.OpenWasapi(
-                getHandle(),
-                config,
-                ref status);
+            NativeAudioResult result;
+            try
+            {
+                result = maxPeriodUs == 0
+                    ? NativeAudioInterop.OpenWasapi(getHandle(), config, ref status)
+                    : NativeAudioInterop.OpenWasapiChecked(getHandle(), config, ref status,
+                        token.WaitHandle.SafeWaitHandle, maxPeriodUs, verifiedFrames);
+            }
+            catch (EntryPointNotFoundException) when (maxPeriodUs != 0)
+            {
+                // An older compatible DLL can still play shared audio.
+                throw new WasapiOpenException("WASAPI startup checks unavailable.", ExclusiveOutputIssue.Unavailable);
+            }
+            token.ThrowIfCancellationRequested();
             if (result != NativeAudioResult.Ok)
             {
-                throw new NativeAudioException(
-                    $"Native audio operation 'open {backend}' failed with {result} "
-                    + $"(HRESULT 0x{status.BackendError:X8}, stage {status.BackendErrorStage}).");
+                string message = $"Native audio operation 'open {backend}' failed with {result} "
+                    + $"(HRESULT 0x{status.BackendError:X8}, stage {status.BackendErrorStage}).";
+                if (result != NativeAudioResult.BackendUnavailable) throw new NativeAudioException(message);
+                throw new WasapiOpenException(message, backend == NativeAudioBackendMode.WasapiExclusive
+                    ? WasapiFailure.Classify(status.BackendError, status.BackendErrorStage)
+                    : ExclusiveOutputIssue.None);
             }
             return status;
         }
@@ -389,7 +406,7 @@ internal sealed class NativeAudioCore : IDisposable
     }
 }
 
-internal sealed class NativeAudioException : Exception
+internal class NativeAudioException : Exception
 {
     internal NativeAudioException(string message)
         : base(message)

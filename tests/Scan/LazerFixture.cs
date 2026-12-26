@@ -78,6 +78,7 @@ internal static class LazerFixture
             File.Move(dbPath + ".offline", dbPath);
         }
 
+        await IndexChecks.RoundTrip(redirect);
         using (var portable = await LibraryMount.MountAsync(redirect, autoSync: false))
         {
             string alternate = Directory.CreateDirectory(Path.Combine(root, "moved")).FullName;
@@ -126,7 +127,8 @@ internal static class LazerFixture
         await changed.Task.WaitAsync(TimeSpan.FromSeconds(4));
     }
 
-    private static void CreateDatabase(string path, string chart, string audio, string sample)
+    internal static void CreateDatabase(string path, string chart, string audio, string sample, string? md5 = null,
+        int setId = 0, string artist = "")
     {
         static Property Text(string key) => Property.Primitive(key, RealmValueType.String);
         static Property Int(string key) => Property.Primitive(key, RealmValueType.Int);
@@ -166,43 +168,52 @@ internal static class LazerFixture
         db.Write(() =>
         {
             var api = db.DynamicApi;
-            var set = api.CreateObject("BeatmapSet").DynamicApi;
-            set.Set("ID", Guid.NewGuid());
             var collection = api.CreateObject("BeatmapCollection").DynamicApi;
             collection.Set("Name", "Pack");
-            collection.GetList<string>("BeatmapMD5Hashes").Add(new string('d', 32));
+            collection.GetList<string>("BeatmapMD5Hashes").Add(md5?.ToLowerInvariant() ?? new string('d', 32));
             api.CreateObject("BeatmapSet").DynamicApi.Set("DeletePending", true);
-            var maps = set.GetList<IRealmObject>("Beatmaps");
-            var hidden = api.CreateObject("Beatmap");
-            hidden.DynamicApi.Set("Hidden", true);
-            maps.Add((IRealmObject)hidden);
-            var map = api.CreateObject("Beatmap");
-            maps.Add((IRealmObject)map);
-            map.DynamicApi.Set("Hash", chart);
-            map.DynamicApi.Set("MD5Hash", new string('D', 32));
-            map.DynamicApi.Set("StarRating", 5.5d);
-            map.DynamicApi.Set("TotalObjectCount", 15);
-            map.DynamicApi.Set("EndTimeObjectCount", 3);
-            map.DynamicApi.Set("BPM", 155d);
-            var rule = api.CreateObject("Ruleset");
-            rule.DynamicApi.Set("ShortName", "mania");
-            map.DynamicApi.Set("Ruleset", RealmValue.Object(rule));
-            api.CreateEmbeddedObjectForProperty(map, "Difficulty").DynamicApi.Set("CircleSize", 7f);
-            var meta = api.CreateObject("Metadata");
-            map.DynamicApi.Set("Metadata", RealmValue.Object(meta));
-            meta.DynamicApi.Set("Title", "Song");
-            meta.DynamicApi.Set("AudioFile", "music.ogg");
-            api.CreateEmbeddedObjectForProperty(meta, "Author").DynamicApi.Set("Username", "Creator");
-            foreach (var (name, hash) in new[] { ("Music.ogg", audio), ("Normal-HitNormal2.ogg", sample),
-                         ("Shared.OSB", new string('e', 64)), ("SB/Star.png", new string('f', 64)) })
-            {
-                var usage = api.AddEmbeddedObjectToList(set.GetList<IEmbeddedObject>("Files"));
-                usage.DynamicApi.Set("Filename", name);
-                var file = api.CreateObject("File");
-                file.DynamicApi.Set("Hash", hash);
-                usage.DynamicApi.Set("File", RealmValue.Object(file));
-            }
+            AddSet(db, chart, md5 ?? new string('D', 32), "Song", audio, sample, setId, artist);
         });
+    }
+
+    internal static void AddSet(Realm db, string chart, string md5, string title, string audio, string sample,
+        int setId = 0, string artist = "")
+    {
+        var api = db.DynamicApi;
+        var set = api.CreateObject("BeatmapSet").DynamicApi;
+        set.Set("ID", Guid.NewGuid());
+        set.Set("OnlineID", setId);
+        var maps = set.GetList<IRealmObject>("Beatmaps");
+        var hidden = api.CreateObject("Beatmap");
+        hidden.DynamicApi.Set("Hidden", true);
+        maps.Add((IRealmObject)hidden);
+        var map = api.CreateObject("Beatmap");
+        maps.Add((IRealmObject)map);
+        map.DynamicApi.Set("Hash", chart);
+        map.DynamicApi.Set("MD5Hash", md5);
+        map.DynamicApi.Set("StarRating", 5.5d);
+        map.DynamicApi.Set("TotalObjectCount", 15);
+        map.DynamicApi.Set("EndTimeObjectCount", 3);
+        map.DynamicApi.Set("BPM", 155d);
+        var rule = api.CreateObject("Ruleset");
+        rule.DynamicApi.Set("ShortName", "mania");
+        map.DynamicApi.Set("Ruleset", RealmValue.Object(rule));
+        api.CreateEmbeddedObjectForProperty(map, "Difficulty").DynamicApi.Set("CircleSize", 7f);
+        var meta = api.CreateObject("Metadata");
+        map.DynamicApi.Set("Metadata", RealmValue.Object(meta));
+        meta.DynamicApi.Set("Title", title);
+        meta.DynamicApi.Set("Artist", artist);
+        meta.DynamicApi.Set("AudioFile", "music.ogg");
+        api.CreateEmbeddedObjectForProperty(meta, "Author").DynamicApi.Set("Username", "Creator");
+        foreach (var (name, hash) in new[] { ("Music.ogg", audio), ("Normal-HitNormal2.ogg", sample),
+                     ("Shared.OSB", new string('e', 64)), ("SB/Star.png", new string('f', 64)) })
+        {
+            var usage = api.AddEmbeddedObjectToList(set.GetList<IEmbeddedObject>("Files"));
+            usage.DynamicApi.Set("Filename", name);
+            var file = api.CreateObject("File");
+            file.DynamicApi.Set("Hash", hash);
+            usage.DynamicApi.Set("File", RealmValue.Object(file));
+        }
     }
 }
 

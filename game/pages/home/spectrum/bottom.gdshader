@@ -3,28 +3,38 @@ render_mode unshaded;
 
 uniform float frame = 0.0;
 uniform float activity : hint_range(0.0, 1.0) = 0.0;
-uniform vec2 extent = vec2(1520.0, 128.0);
+uniform bool custom_background = false;
+uniform vec2 extent = vec2(1520.0, 60.0);
+
+vec3 tint(float band) {
+	if (custom_background) {
+		return mix(vec3(0.45, 0.94, 1.0), vec3(0.98, 0.96, 1.0), smoothstep(0.0, 0.85, band));
+	}
+	vec3 blue = mix(vec3(0.02, 0.76, 0.89), vec3(0.16, 0.34, 0.89), smoothstep(0.05, 0.46, band));
+	return mix(blue, vec3(0.21, 0.13, 0.63), smoothstep(0.42, 0.83, band));
+}
 
 void fragment() {
-	// Keep an odd number of bars so both halves share the lowest band.
-	float half_count = max(1.0, floor(extent.x / 18.0));
-	float pitch = extent.x / (half_count * 2.0 + 1.0);
-	float slot = (UV.x - 0.5) * extent.x / pitch;
-	float index = round(slot);
-	float band = abs(index) / half_count;
-	vec2 coord = vec2(mix(0.5 * TEXTURE_PIXEL_SIZE.x, 1.0 - 0.5 * TEXTURE_PIXEL_SIZE.x, band),
-			(frame + 0.5) * TEXTURE_PIXEL_SIZE.y);
-	float energy = texture(TEXTURE, coord).r;
-	float fade = 1.0 - smoothstep(0.81, 1.0, band);
-	float height = 3.0 + mix(19.0, 81.0, activity) * energy * (0.36 + 0.64 * energy) * fade;
-	float x = (slot - index) * pitch;
-	float y = (1.0 - UV.y) * extent.y;
-	float aa = max(0.5, fwidth(y) * 0.65);
-	float d = length(vec2(x, max(0.0, y - height))) - 2.35;
-	float bar = 1.0 - smoothstep(-aa, aa, d);
-	vec3 color = mix(vec3(0.27, 0.94, 1.0), vec3(0.61, 0.80, 1.0), band);
-	float t = clamp(y / height, 0.0, 1.0);
-	vec3 ink = mix(color, vec3(1.0), smoothstep(0.32, 1.0, t) * 0.92);
-	float alpha = bar * (0.32 + 0.56 * t);
-	COLOR = vec4(ink, alpha * fade * mix(0.72, 1.0, activity) * COLOR.a);
+	float width = max(1.0, extent.x - 80.0);
+	float count = max(1.0, round(width / 11.5));
+	float slot = (UV.x * extent.x - 44.0) * count / width;
+	float band = (floor(slot) + 0.5) / count;
+	float taper = smoothstep(0.0, 0.105, min(band, 1.0 - band));
+
+	// Blend adjacent time samples on the playback clock, including after a seek.
+	vec2 texel = TEXTURE_PIXEL_SIZE;
+	vec2 at = vec2(mix(texel.x * 0.5, 1.0 - texel.x * 0.5, band), (frame + 0.5) * texel.y);
+	float level = mix(texture(TEXTURE, at).r, texture(TEXTURE, at - vec2(0.0, texel.y)).r, 0.28);
+	float energy = level * (0.58 + 0.42 * level);
+
+	// Each capsule grows in both directions so the bars never share a hard baseline.
+	float radius = 2.65;
+	float half_span = (extent.y * 0.45 - radius) * energy * taper * mix(0.36, 1.0, activity);
+	float x = (fract(slot) - 0.5) * width / count;
+	float y = abs(UV.y - 0.5) * extent.y;
+	float distance_to_edge = length(vec2(x, max(0.0, y - half_span))) - radius;
+	float aa = max(0.4, fwidth(UV.y) * extent.y * 0.55);
+	float shape = 1.0 - smoothstep(-aa, aa, distance_to_edge);
+	float opacity = 0.93 * activity * smoothstep(0.02, 0.45, level);
+	COLOR = vec4(tint(band), shape * taper * opacity * COLOR.a);
 }

@@ -14,6 +14,8 @@ internal static class StudioChecks
 
     public static async Task Run()
     {
+        await OffsetChecks.Run();
+        await CalibrationChecks.Run();
         var queue = new LaneInputQueue();
         queue.Capture(10, 3, true);
         queue.Capture(11, 3, true);
@@ -50,6 +52,22 @@ internal static class StudioChecks
         Check(analysis.Hits == 3 && analysis.Early == 1 && analysis.Late == 1 && analysis.MedianMs == 0 &&
             analysis.Histogram().Sum() == 3 && analysis.Curve()[^1] == 1 && analysis.SpreadMs > 8, "timing");
         await live.StopAsync();
+        foreach (int delay in new[] { 500, 2500, 5000 })
+        {
+            var test = new PlaySession(chart, audio, track, plan: plan);
+            await test.StartAsync(false, default, resumeLeadMs: delay);
+            Check(driver.Request!.LeadInMilliseconds == 1500, "resume setting must not affect retry");
+            test.Tick(1620, 1000, 0, true);
+            test.Tick(1820, 1000);
+            await test.StopAsync();
+            await test.StartAsync(true, default, resumeLeadMs: delay);
+            Check(test.CountdownMs == delay && driver.Request.StartMilliseconds == 320, "selected resume delay");
+            test.Tick(delay - 10, 1000, 0, true);
+            Check(test.DisplayTimeMs == 255 && test.IsDown(0), "frozen during preparation");
+            test.Tick(delay + 500, 1000, 0, false);
+            Check(test.Judge.Result.Perfect == 1, "hold across adjusted resume");
+            await test.StopAsync();
+        }
         var pair = new Judgement(new PlayChart(4, [new(0, 100, 100), new(1, 300, 300)]))
             { Analysis = new(100, 300) };
         pair.Apply(new(80, 0, true));
@@ -69,6 +87,10 @@ internal static class StudioChecks
                     plan: new RoundPlan { RecordedOffset = saved.Offset });
                 watch.SetReplaySpeed(speed);
                 await watch.StartAsync(false, default);
+                watch.Tick(1800, 1000);
+                await watch.StopAsync();
+                await watch.StartAsync(true, default, resumeLeadMs: 2500);
+                Check(watch.CountdownMs == 2500, "replay preparation follows real time");
                 watch.Tick(12000, 1000);
                 Check(watch.Judge.Result == live.Judge.Result && watch.Finished && !watch.CanRecord &&
                     driver.PlaybackRate == speed, "exact watch at " + speed);
@@ -100,6 +122,13 @@ internal static class StudioChecks
         await live.StartAsync(false, default);
         Check(!live.CanRecord && live.Chart.Lane(0)[0].StartMs == 300 && live.Chart.Count == 2 &&
             driver.Request.StartMilliseconds == 320 && live.CountdownMs == 1500, "practice slice");
+        await live.StopAsync();
+        await live.StartAsync(true, default, resumeLeadMs: 500);
+        Check(live.CountdownMs == 500, "pause during practice lead-in");
+        live.Tick(510, 1000);
+        Check(live.CountdownMs == 0 && live.PositionMs < 300, "one countdown per resume");
+        await live.StopAsync();
+        await live.StartAsync(false, default);
         live.Tick(1500, 1000, 0, true);
         live.Tick(2200, 1000, 2, true);
         live.Tick(2300, 1000);
@@ -112,7 +141,7 @@ internal static class StudioChecks
         var fast = ChartDifficulty.Calculate(dense, new ManiaModSet([ManiaModId.DoubleTime]));
         Check(fast.Stars > regular.Stars && fast.PeakNps > regular.PeakNps, "speed strain");
         var records = PlayerStats.Read([new("a", 123, .9, 12, 100, "") { Keys = 4, DurationMs = 1730, Difficulty = 2 },
-            new("b", 100, 1, 14, 101, "") { Keys = 7, DurationMs = 1500, Difficulty = 3 }]);
+            new("b", 100, 1, 14, 101, "") { Keys = 7, DurationMs = 1500, Difficulty = 3 }], StarAlgorithm.Neko);
         Check(records is { Points: 223, Combo: 14, TimeMs: 3230, FourKeys: 1, SevenKeys: 1 }
             && records.FourTrend.Length == 1 && records.SevenTrend[0] == 3, "stats");
         Console.WriteLine("Input, practice, calibration, local trace, results and skill checks passed");

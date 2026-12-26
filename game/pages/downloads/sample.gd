@@ -1,23 +1,89 @@
 extends RefCounted
 
 # Standalone F6 preview uses the same query grammar as the connected directory.
+const Style := preload("res://pages/downloads/style.gd")
 const Parser := preload("res://bridge/DownloadQuery.cs")
+const MIRRORS := ["Sayobot", "Beatconnect", "Mino", "osu.direct", "Nerinyan"]
+const TITLES := [
+	"Blue Signal", "Waterfall", "Paper Satellites", "Summer Jet", "Aurora", "Night Tide", "Afterlight", "Stardust",
+	"Bloom", "Clear Skies", "Slow Motion", "Jet Stream", "Overcast", "Planetarium", "Sandglass", "Starboard",
+	"Cloud Atlas", "流星雨", "First Snow", "White Noise", "Sunrise", "Phosphor", "Rainy Day", "Signal Lost",
+	"Departure", "Daybreak", "Still Blue", "Summer Train", "Arc Light", "Bright Side", "Moonrise", "Sea Glass",
+	"Headwind", "Outline", "Flashback", "Wavelength",
+]
+const ARTISTS := ["Kaze", "Luma", "Sol", "Lotus"]
+const UNRANKED := {2: "qualified", 3: "pending", 4: "graveyard", 6: "loved"}
 
-static func rows(bms: bool, keyword: String) -> Array[Dictionary]:
+static func rows(game: String, keyword: String) -> Array[Dictionary]:
+	var bms := game == "Bms"
+	var pack := game == "Etterna"
 	var parser := Parser.new()
-	var query: Dictionary = parser.Read(bms, keyword)
+	var query: Dictionary = parser.Read(game, keyword)
 	var result: Array[Dictionary] = []
-	var titles := ["Blue Signal", "Waterfall", "Paper Satellites", "Summer Jet", "Aurora", "Night Tide", "Afterlight", "Stardust"]
-	for i in titles.size():
-		var title: String = titles[i]
-		if query.word and not (title + " YOKKO Originals Neko").containsn(query.word):
+	if game == "OsuPacks":
+		return _packs(query)
+	for i in TITLES.size():
+		if result.size() == 32:
+			break
+		var title: String = TITLES[i]
+		var artist: String = "YOKKO Originals" if i < 8 else ARTISTS[i % ARTISTS.size()]
+		if query.word and not (title + " " + artist + " Neko").containsn(query.word):
 			continue
-		var keys := 7 if i % 2 == 1 else (5 if bms else 4)
-		var rating: float = i + 2 if bms else i * 0.7 + 1.35
-		if not parser.Matches(bms, keyword, keys, rating):
+		var keys: int = [5, 7, 10, 14][i % 4] if bms else (7 if i % 2 == 1 else 4)
+		var rating: float = i % 11 + 2 if bms else i % 10 * 0.7 + 1.35
+		if game in ["Quaver", "Etterna"]:
+			rating = 4 + i % 29 * 1.12
+		var bpm := 124 + 7 * (i % 11)
+		var seconds := 0 if bms else 174 + i
+		var notes := 480 + 66 * i
+		var category: String = ["bms", "bme", "bml", "bmson"][(i + (i >> 2)) % 4] if bms else UNRANKED.get(i, "ranked")
+		if game == "Quaver" and category != "ranked":
+			category = "unranked"
+		if not parser.Matches(game, keyword, keys, rating, bpm, seconds, notes, category, i == 0):
 			continue
-		result.append({"title": title, "artist": "YOKKO Originals", "credit": "Neko",
-			"keys": "%dK" % keys, "rating": "Lv. %d" % rating if bms else "★ %.2f" % rating,
-			"maps": [{"index": 0, "keys": keys, "rating": rating, "name": "Original", "bpm": 124 + 7 * i, "seconds": 174 + i}],
-			"summary": "", "file": "local", "page": true, "installed": i == 0})
+		var art: Texture2D
+		if i == 0:
+			art = load("res://assets/home/blue-signal.png")
+		elif i == 1:
+			art = load("res://assets/home/waterfall-cute.png")
+		var detail := "MSD %.2f   ·   124 MB" % rating if pack else ""
+		var chart := {"index": 0, "keys": keys, "rating": rating, "name": "Original", "bpm": bpm, "seconds": seconds, "notes": notes}
+		if game in ["OsuMania", "Quaver"]:
+			chart.holds = (i * 43 + 52) % notes
+		var maps := [] if pack else [chart]
+		var description := Style.rating_text(game, rating)
+		if game == "OsuMania" and i <= 1 and keyword.is_empty():
+			chart.name = "Easy"
+			for level: String in ["Normal", "Hard", "Insane", "Another"]:
+				var extra: Dictionary = chart.duplicate()
+				extra.holds = chart.holds + maps.size() * 128
+				extra.merge({"name": level, "index": maps.size(), "rating": rating + maps.size() * 1.04,
+					"notes": notes + maps.size() * 310}, true)
+				maps.append(extra)
+			description += "–%.2f" % maps.back().rating
+		result.append({"title": title, "artist": artist, "credit": detail if pack else "Neko", "art": art, "game": game,
+			"keys": "" if pack else "%dK" % keys, "rating": description,
+			"maps": maps, "songs": i + 6 if pack else 0, "oversized": false,
+			"summary": detail, "file": "local", "page": true, "installed": i == 0, "mirrored": game == "OsuMania"})
 	return result
+
+static func song(position: int) -> Dictionary:
+	var row := rows("OsuMania", "")[1]
+	row.title = TITLES[position]
+	row.artist = ARTISTS[position % ARTISTS.size()]
+	return row
+
+static func _packs(query: Dictionary) -> Array[Dictionary]:
+	var rows: Array[Dictionary] = []
+	for i in 32:
+		var tag := "SM%d" % (375 - i)
+		var title := "osu!mania Beatmap Pack #%d" % (375 - i)
+		if query.word and not (title + " " + tag + " Neko").containsn(query.word):
+			continue
+		var tracks: Array[Dictionary] = []
+		for song in 20:
+			tracks.append({"title": TITLES[song], "artist": ARTISTS[song % ARTISTS.size()], "available": true})
+		rows.append({"title": title, "artist": "osu!mania", "credit": "Neko", "tag": tag, "game": "OsuPacks",
+			"keys": "", "rating": "", "maps": [], "songs": tracks.size(), "tracks": tracks,
+			"summary": "2026-04-%02d" % (28 - i % 28), "file": "local", "page": true, "installed": false})
+	return rows

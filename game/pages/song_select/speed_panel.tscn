@@ -1,0 +1,166 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://pages/song_select/tuning.tres" id="theme"]
+[ext_resource type="Script" path="res://pages/song_select/speed_panel.gd" id="art"]
+[ext_resource type="PackedScene" path="res://pages/play/speed_rail.tscn" id="rail"]
+[ext_resource type="Script" path="res://pages/play/scroll_speed.gd" id="speed"]
+[ext_resource type="Theme" path="res://pages/settings/drawer.tres" id="controls"]
+[ext_resource type="Script" path="res://pages/song_select/tuning_switch.gd" id="switch"]
+[ext_resource type="PackedScene" path="res://pages/song_select/adjustment.tscn" id="adjustment"]
+
+[sub_resource type="StyleBoxFlat" id="surface"]
+bg_color = Color(0.083,0.079,0.153,0.99)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.83,0.77,1,0.22)
+corner_radius_top_left = 19
+corner_radius_top_right = 19
+corner_radius_bottom_right = 19
+corner_radius_bottom_left = 19
+corner_detail = 12
+shadow_color = Color(0.01,0.01,0.05,0.48)
+shadow_size = 18
+shadow_offset = Vector2(0,6)
+skew = Vector2(0.055,0)
+
+[sub_resource type="StyleBoxEmpty" id="clear"]
+
+[sub_resource type="StyleBoxFlat" id="chosen"]
+content_margin_left = 14
+content_margin_right = 14
+bg_color = Color(1,0.52,0.68,1)
+skew = Vector2(0.24,0)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_left = 5
+corner_radius_bottom_right = 5
+expand_margin_top = -7
+expand_margin_bottom = -7
+
+[sub_resource type="StyleBoxEmpty" id="unchosen"]
+content_margin_left = 14
+content_margin_right = 14
+
+[node name="SpeedPanel" type="Panel"]
+offset_right = 624
+offset_bottom = 242
+theme = ExtResource("theme")
+theme_override_styles/panel = SubResource("surface")
+script = ExtResource("art")
+
+[node name="Speed" type="PanelContainer" parent="."]
+offset_left = 21
+offset_top = 13
+offset_right = 603
+offset_bottom = 126
+theme_override_styles/panel = SubResource("clear")
+script = ExtResource("speed")
+
+[node name="Rows" type="VBoxContainer" parent="Speed"]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="Header" type="HBoxContainer" parent="Speed/Rows"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 8
+
+[node name="Title" type="Label" parent="Speed/Rows/Header"]
+layout_mode = 2
+custom_minimum_size = Vector2(82, 0)
+horizontal_alignment = 1
+text = "speed.label"
+theme_override_font_sizes/font_size = 24
+
+[node name="Value" type="LineEdit" parent="Speed/Rows/Header"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(144, 58)
+layout_mode = 2
+size_flags_vertical = 4
+alignment = 0
+select_all_on_focus = true
+caret_blink = true
+theme_override_font_sizes/font_size = 43
+theme_override_colors/font_color = Color(1, 0.55, 0.70, 1)
+tooltip_text = "speed.input"
+
+[node name="Air" type="Control" parent="Speed/Rows/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="Unit" type="TabBar" parent="Speed/Rows/Header"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(194,48)
+layout_mode = 2
+size_flags_vertical = 4
+tab_alignment = 1
+clip_tabs = false
+focus_mode = 0
+mouse_default_cursor_shape = 2
+tooltip_text = "speed.unit"
+theme_override_colors/font_selected_color = Color(0.15,0.08,0.18,1)
+theme_override_colors/font_hovered_color = Color(1,0.86,0.94,1)
+theme_override_colors/font_unselected_color = Color(0.66,0.67,0.79,1)
+theme_override_styles/tab_selected = SubResource("chosen")
+theme_override_styles/tab_unselected = SubResource("unchosen")
+theme_override_styles/tab_hovered = SubResource("unchosen")
+theme_override_styles/tab_focus = SubResource("clear")
+
+[node name="Micro" type="CheckButton" parent="Speed/Rows/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+theme = ExtResource("controls")
+mouse_default_cursor_shape = 2
+theme_override_constants/h_separation = -2
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(0.82,0.83,0.9,1)
+text = "speed.fine"
+script = ExtResource("switch")
+
+[node name="Scale" type="HBoxContainer" parent="Speed/Rows"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="Less" type="Button" parent="Speed/Rows/Scale"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(44,48)
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+text = "−"
+
+[node name="Fine" parent="Speed/Rows/Scale" instance=ExtResource("rail")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+tooltip_text = "speed.drag"
+rail_style = 1
+
+[node name="More" type="Button" parent="Speed/Rows/Scale"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(44,48)
+layout_mode = 2
+focus_mode = 0
+mouse_default_cursor_shape = 2
+text = "+"
+
+[node name="Playback" parent="." instance=ExtResource("adjustment")]
+offset_left = 26
+offset_top = 131
+offset_right = 290
+offset_bottom = 227
+caption = "select.playback"
+suffix = "×"
+reset_hint = "select.reset_rate"
+
+[node name="Od" parent="." instance=ExtResource("adjustment")]
+offset_left = 334
+offset_top = 131
+offset_right = 598
+offset_bottom = 227
+caption = "select.od"
+reset_hint = "select.restore_od"

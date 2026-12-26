@@ -5,7 +5,7 @@ namespace YokkoNeko.Core.Play;
 public readonly record struct JudgementSource(double? Od, int? BmsRank = null, int Keys = 0)
 {
     public bool HasBmsRank => Od == null && BmsRank is >= 0 and <= 4;
-    public JudgeStyle BmsStyle => Keys == 5 ? JudgeStyle.Bms5 : JudgeStyle.Bms7;
+    public JudgeStyle BmsStyle => Keys is 5 or 10 ? JudgeStyle.Bms5 : JudgeStyle.Bms7;
     public JudgementSource Effective(ManiaModSet? mods)
     {
         double value = Od ?? double.NaN;

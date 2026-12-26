@@ -5,6 +5,8 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="Aerial/*.png;Aerial/*.svg;Aerial/*.txt" LogicalName="Aerial.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="GenericTheme/*.png;GenericTheme/NOTICE.txt" LogicalName="GenericTheme.%(Filename)%(Extension)" />
     <ProjectReference Include="../../Import/YokkoNeko.Import.csproj" />
     <ProjectReference Include="../../Runtime/YokkoNeko.Runtime.csproj" />
   </ItemGroup>

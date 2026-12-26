@@ -134,7 +134,7 @@ public partial class DraftBridge : Node
 
     public double Playhead() => !ownsOutput || preview == null || preview.Busy || preview.Error != null
         || preview.Position >= preview.Duration ? -1 : preview.Position;
-    public string PlaybackError() => preview?.Error ?? "";
+    public string PlaybackError() => AudioOutputMessage.Error(this, preview?.Failure);
     public bool Starting() => preview?.Busy == true;
     public void StopListening()
     {

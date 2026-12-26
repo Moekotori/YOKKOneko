@@ -29,6 +29,11 @@ public partial class JudgementBridge : Node
         if (Enum.TryParse<JudgeStyle>(style, out var id)) selection.SelectStyle(id);
     }
     public bool SetLevel(int level) => selection.SetLevel(level);
+    public bool SetOd(int tenths) => selection.SetOd(tenths);
+    public Dictionary Selection() => new()
+    {
+        ["label"] = Caption(), ["automatic"] = selection.Automatic, ["od"] = selection.DisplayOd ?? -1
+    };
     public bool SetRelease(int percent) => selection.SetRelease(percent);
     public bool SetWidth(int percent) => selection.SetWidth(percent);
     public bool SetWindow(int index, bool late, double ms, bool linked) =>
@@ -64,7 +69,8 @@ public partial class JudgementBridge : Node
             ["automatic"] = selection.Automatic, ["source_od"] = selection.Reference.Od ?? -1,
             ["source_rank"] = selection.Reference.HasBmsRank ? selection.Reference.BmsRank!.Value : -1,
             ["suggestion"] = selection.Suggested.DifficultyLabel(), ["can_reset"] = selection.CanReset,
-            ["edited"] = !selection.Automatic && Active.Edited, ["rows"] = rows,
+            ["matched_od"] = selection.MatchedByOd ? selection.DisplayOd!.Value : -1,
+            ["edited"] = !selection.Automatic && !selection.MatchedByOd && Active.Edited, ["rows"] = rows,
             ["release"] = Active.ReleasePercent, ["tail_early"] = rules.Release.Early,
             ["tail_late"] = rules.Release.Late, ["timed"] = rules.TimedRelease,
             ["grace"] = rules.HoldGraceMs, ["nr"] = rules.NoRelease,

@@ -1,0 +1,11 @@
+cmake_minimum_required(VERSION 3.25)
+project(neko_minacalc LANGUAGES CXX)
+
+set(etterna vendor/etterna/src/Etterna)
+add_library(neko_minacalc SHARED adapter.cpp ${etterna}/MinaCalc/MinaCalc.cpp)
+target_compile_features(neko_minacalc PRIVATE cxx_std_20)
+target_compile_definitions(neko_minacalc PRIVATE STANDALONE_CALC)
+target_include_directories(neko_minacalc PRIVATE ${etterna}/MinaCalc ${etterna}/Models/NoteData)
+if(MSVC)
+    target_compile_options(neko_minacalc PRIVATE /permissive- /wd4244 /wd4267)
+endif()

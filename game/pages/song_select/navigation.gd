@@ -26,7 +26,7 @@ func bind(search: LineEdit) -> void:
 
 func begin_scan(path: String) -> void:
 	_updating = path == "@update"
-	var single_chart := path.get_extension().to_lower() in ["osu", "osb", "qua", "mc", "sm", "ssc", "bms", "bme", "bml"]
+	var single_chart := path.get_extension().to_lower() in ["osu", "osb", "qua", "mc", "sm", "ssc", "bms", "bme", "bml", "bmson"]
 	_from_packs = (shelf == PACKS and not single_chart and path != "@downloads") or path.get_file().to_lower() == "collection.db"
 	pack = -1
 	pack_name = ""

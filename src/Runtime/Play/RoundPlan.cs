@@ -7,9 +7,14 @@ namespace YokkoNeko.Runtime.Play;
 public sealed record RoundPlan(int GlobalMs = 0, int SongMs = 0, int StableMs = 0, int VisualMs = 0,
     int MusicPercent = 100, int HitPercent = 100, PracticeRange? Practice = null)
 {
+    public StarAlgorithm Stars { get; init; } = StarAlgorithm.Sunny;
     public int? RecordedOffset { get; init; }
+    public static int ClampSong(int ms) => Math.Clamp(ms, -1000, 1000);
+    public static int ClampStable(int ms) => Math.Clamp(ms, -1500, 1500);
+    public static int TotalOffset(int global, int song, int stable) =>
+        Math.Clamp(global, -500, 500) + ClampSong(song) + ClampStable(stable);
     public int OffsetMs => RecordedOffset is int recorded ? Math.Clamp(recorded, -3000, 3000) :
-        Math.Clamp(GlobalMs, -500, 500) + Math.Clamp(SongMs, -1000, 1000) + Math.Clamp(StableMs, -1500, 1500);
+        TotalOffset(GlobalMs, SongMs, StableMs);
     public int DisplayDelayMs => Math.Clamp(VisualMs, -500, 500);
 }
 
@@ -30,8 +35,8 @@ public sealed record PracticeRange(int StartMs, int EndMs, bool Loop)
         if (notes.Count == 0) throw new InvalidDataException("练习区间没有音符");
         // Keep absolute coordinates for tempo, SV, storyboard and the device. Never replay skipped effects.
         var samples = chart.Samples with { Cues = chart.Samples.Cues.Where(c => c.At >= StartMs && c.At < EndMs).ToArray() };
-        return new(chart.Keys, notes, chart.Timing, chart.DrainRate, chart.OverallDifficulty, samples, chart.HasStacks)
-            { Storyboard = chart.Storyboard };
+        return new(chart.Keys, notes, chart.Timing, chart.DrainRate, chart.OverallDifficulty, samples, chart.HasStacks, chart.Bms)
+            { Storyboard = chart.Storyboard, HoldMode = chart.HoldMode };
     }
 }
 

@@ -1,0 +1,95 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/downloads/catalog.gd" id="script"]
+[ext_resource type="Script" path="res://pages/downloads/results_grid.gd" id="grid"]
+[ext_resource type="Script" path="res://pages/song_select/action.gd" id="icon"]
+[ext_resource type="PackedScene" path="res://pages/downloads/mirror_picker.tscn" id="mirrors"]
+
+[node name="Catalog" type="VBoxContainer"]
+theme_override_constants/separation = 6
+script = ExtResource("script")
+
+[node name="Delay" type="Timer" parent="."]
+one_shot = true
+
+[node name="List" type="ScrollContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+follow_focus = true
+script = ExtResource("grid")
+
+[node name="Gutter" type="MarginContainer" parent="List"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/margin_right = 12
+mouse_filter = 2
+
+[node name="Rows" type="GridContainer" parent="List/Gutter"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+columns = 4
+theme_override_constants/h_separation = 22
+theme_override_constants/v_separation = 17
+
+[node name="Message" type="Label" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+theme_override_colors/font_color = Color(0.76, 0.73, 0.87, 1)
+theme_override_font_sizes/font_size = 22
+text = "download.loading"
+
+[node name="Footer" type="Control" parent="."]
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Pager" type="HBoxContainer" parent="Footer"]
+unique_name_in_owner = true
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+alignment = 1
+theme_override_constants/separation = 12
+custom_minimum_size = Vector2(0, 52)
+
+[node name="Prev" type="BaseButton" parent="Footer/Pager"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(56, 52)
+script = ExtResource("icon")
+mouse_default_cursor_shape = 2
+tooltip_text = "download.prev"
+accessibility_name = "download.prev"
+
+[node name="Number" type="Label" parent="Footer/Pager"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(44, 0)
+horizontal_alignment = 1
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 19
+
+[node name="Next" type="BaseButton" parent="Footer/Pager"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(56, 52)
+script = ExtResource("icon")
+mouse_default_cursor_shape = 2
+tooltip_text = "download.next"
+accessibility_name = "download.next"
+
+[node name="Mirrors" parent="Footer" instance=ExtResource("mirrors")]
+unique_name_in_owner = true
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -260.0
+grow_horizontal = 0

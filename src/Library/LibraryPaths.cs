@@ -7,7 +7,10 @@ internal static class LibraryPaths
         selected == root && Path.GetFileName(root).Equals("Songs", StringComparison.OrdinalIgnoreCase)
             ? Path.GetDirectoryName(root)! : selected;
 
-    private static bool IsStableFile(string path) =>
+    public static bool IsLibraryFile(string path) => IsStableFile(path) || IsLazerDatabase(path) ||
+        Path.GetFileName(path).Equals("storage.ini", StringComparison.OrdinalIgnoreCase);
+
+    internal static bool IsStableFile(string path) =>
         Path.GetFileName(path).Equals("osu!.db", StringComparison.OrdinalIgnoreCase) ||
         Path.GetFileName(path).Equals("osu!.exe", StringComparison.OrdinalIgnoreCase) ||
         Path.GetFileName(path).Equals("collection.db", StringComparison.OrdinalIgnoreCase);

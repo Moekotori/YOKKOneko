@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using YokkoNeko.Core.Play;
 using YokkoNeko.Core.Storyboards;
 using YokkoNeko.Runtime.Audio;
@@ -11,19 +12,44 @@ internal sealed class ChartSoundBank
     private readonly IPreparedAudioSamplePlayback output;
     private readonly ChartSamples samples;
     private readonly PreparedAudioSampleHandle?[] handles;
+    private readonly ChartSlices? slices;
+    private readonly KeyChange[][]? changes;
     private int nextCue;
 
-    public ChartSoundBank(IPreparedAudioSamplePlayback output, ChartSamples samples, string[] paths)
+    public ChartSoundBank(IPreparedAudioSamplePlayback output, ChartSamples samples, string[] paths, ChartSlices? slices)
     {
+        this.slices = slices;
         this.output = output;
         this.samples = samples;
+        if (samples.KeyChanges.Length > 0)
+        {
+            changes = new KeyChange[PlayChart.MaxLanes][];
+            foreach (var lane in samples.KeyChanges.GroupBy(k => k.Lane))
+                changes[lane.Key] = lane.OrderBy(k => k.At).ToArray();
+        }
         handles = new PreparedAudioSampleHandle?[paths.Length];
+        Rebind(paths);
+        if (InputWarmup.First<ChartSoundBank>())
+            InputWarmup.Compile(Hit, Trigger, EmptyPress);
+    }
+
+    // Replacing skin samples invalidates all handles. Keep the chart cue cursor.
+    public void Rebind(string[] paths)
+    {
+        Array.Clear(handles);
         for (int i = 0; i < paths.Length; i++)
             if (paths[i].Length > 0 && output.TryGetPreparedSampleHandle(paths[i], out var handle))
                 handles[i] = handle;
     }
 
     public void Restart(int from = int.MinValue)
+    {
+        slices?.Restart();
+        SeekCues(from);
+    }
+
+    // Realign music-clock cues without rearming one-shot note slices.
+    public void SeekCues(double from)
     {
         int left = 0, right = samples.Cues.Length;
         while (left < right)
@@ -46,21 +72,43 @@ internal sealed class ChartSoundBank
         }
     }
 
-    public int Hit(HitSample hit, TimingChange point) =>
-        Trigger(hit.Layer, hit.Volume > 0 ? hit.Volume : point.Volume, false);
+    public int Hit(HitSample hit, TimingChange point, in SampleCapture capture) =>
+        Trigger(hit.Layer, hit.Volume > 0 ? hit.Volume : point.Volume, false, capture);
 
-    private int Trigger(int layer, int inherited, bool music)
+    public void Mine() => Trigger(samples.MineLayer, 100, false);
+
+    public void EmptyPress(int lane, double ms, in SampleCapture capture)
+    {
+        if (changes?[lane] is not { } keys) return;
+        int left = 0, right = keys.Length;
+        while (left < right)
+        {
+            int mid = left + (right - left) / 2;
+            if (keys[mid].At <= ms) left = mid + 1;
+            else right = mid;
+        }
+        if (left > 0) Trigger(keys[left - 1].Layer, 100, false, capture);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private int Trigger(int layer, int inherited, bool music, in SampleCapture capture = default)
     {
         int replaced = 0;
         while (layer > 0)
         {
             ref readonly var current = ref samples.Layers[layer - 1];
             layer = current.Next;
-            if (handles[current.File] is not { } handle) continue;
+            var prepared = handles[current.File];
+            if (current.Slice > 0 && !slices!.Take(current.Slice, out prepared))
+            {
+                if (prepared.HasValue) replaced |= current.Replaces;
+                continue;
+            }
+            if (prepared is not { } handle) continue;
             double gain = (current.Volume == 0 ? inherited : current.Volume) / 100d;
             if (music && output is IPreparedAudioBusSamplePlayback bus)
                 bus.TriggerPreparedSample(handle, gain, AudioSampleBus.Music);
-            else if (output.TriggerPreparedSample(handle, gain)) replaced |= current.Replaces;
+            else if (capture.Trigger(output, handle, gain)) replaced |= current.Replaces;
         }
         return replaced;
     }

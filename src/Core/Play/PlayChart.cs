@@ -7,6 +7,8 @@ public enum NoteKind : byte { Normal, Roll, Lift, Mine }
 public readonly record struct Note(int Lane, int StartMs, int EndMs)
 {
     public byte BeatColor { get; init; }
+    // BMS D/E values in half-percent units. Zero keeps the selected gauge's default damage.
+    public byte MineDamage { get; init; }
     public HitSample Sample { get; init; }
     public NoteKind Kind { get; init; }
     public int ScrollGroup { get; init; }
@@ -21,16 +23,27 @@ public readonly record struct HitSample(byte Flags, byte Normal, byte Addition, 
 }
 
 // One-based references leave zero available for a skin-only hit.
-public readonly record struct SampleLayer(int File, byte Volume, int Next, byte Replaces);
+public readonly record struct SampleLayer(int File, byte Volume, int Next, byte Replaces, int Slice = 0);
+// One-based slice IDs identify a single sound channel at one pulse, including chords.
+public readonly record struct SampleSlice(int File, double StartMs, double EndMs);
 public readonly record struct SampleCue(double At, int Layer, StoryLayer StoryLayer = StoryLayer.Background);
+public readonly record struct KeyChange(int Lane, double At, int Layer);
 public sealed record ChartSamples(string[] Files, SampleLayer[] Layers, SampleCue[] Cues)
 {
+    public bool HasStoryboardCues { get; init; }
+    public KeyChange[] KeyChanges { get; init; } = [];
+    public SampleSlice[] Slices { get; init; } = [];
+    public int MineLayer { get; init; }
     public static ChartSamples Empty { get; } = new([], [], []);
 }
 
 // Lanes stay in judgement order even when their visual positions cross.
 public sealed class PlayChart
 {
+    public const int MaxLanes = 16;
+    public BmsLayout Bms { get; }
+    public BmsHoldMode HoldMode { get; init; }
+    public bool ChargeNotes => HoldMode != BmsHoldMode.Normal;
     private readonly Note[][] lanes;
     private readonly int[]? stackSizes;
     public bool HasStacks => stackSizes != null;
@@ -52,13 +65,19 @@ public sealed class PlayChart
     public double OverallDifficulty { get; }
 
     public PlayChart(int keys, IEnumerable<Note> notes, ChartTiming? timing = null,
-        double drainRate = 5, double overallDifficulty = 5, ChartSamples? samples = null, bool allowStacks = false)
+        double drainRate = 5, double overallDifficulty = 5, ChartSamples? samples = null, bool allowStacks = false,
+        BmsLayout bms = default, int minimumEndMs = 0)
     {
         Timing = timing ?? ChartTiming.Default;
         Samples = samples ?? ChartSamples.Empty;
         DrainRate = Math.Clamp(drainRate, 0, 10);
         OverallDifficulty = Math.Clamp(overallDifficulty, 0, 10);
-        if (keys is not (4 or 7)) throw new ArgumentOutOfRangeException(nameof(keys));
+        Bms = bms;
+        if ((uint)minimumEndMs > 86_400_000) throw new InvalidDataException("谱面时长超出支持范围");
+        EndMs = minimumEndMs;
+        if (bms == default ? keys is not (4 or 7) :
+            bms.Keys is not (4 or 5 or 7 or 9 or 10 or 14) || bms.Keys == 9 && bms.HasScratch || keys != bms.Lanes)
+            throw new ArgumentOutOfRangeException(nameof(keys));
         var columns = Enumerable.Range(0, keys).Select(_ => new List<Note>()).ToArray();
         foreach (var note in notes)
         {

@@ -5,6 +5,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
   </PropertyGroup>
+  <Import Project="../../platform/windows/Difficulty/MinaCalc.props" />
   <ItemGroup>
     <ProjectReference Include="../../src/Runtime/YokkoNeko.Runtime.csproj" />
     <ProjectReference Include="../../src/Library/YokkoNeko.Library.csproj" />

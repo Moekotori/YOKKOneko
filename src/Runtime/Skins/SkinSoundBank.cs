@@ -22,7 +22,7 @@ public sealed class SkinSoundBank(IPreparedAudioSamplePlayback output, bool laye
         "drum-sliderslide", "drum-sliderwhistle", "menuclick", "menuback", "menuhit", "select-difficulty"
     });
     private readonly PreparedAudioSampleHandle?[] handles = new PreparedAudioSampleHandle?[MenuStart];
-    private readonly Hold[] holds = new Hold[7];
+    private readonly Hold[] holds = new Hold[PlayChart.MaxLanes];
     private int activeMask;
     private struct Hold
     {
@@ -41,24 +41,27 @@ public sealed class SkinSoundBank(IPreparedAudioSamplePlayback output, bool laye
             if (slot is >= 0 and < MenuStart && output.TryGetPreparedSampleHandle(path, out var handle)) handles[slot] = handle;
     }
 
-    public void Hit(HitSample sample, TimingChange point, int replaced = 0)
+    public void Hit(HitSample sample, TimingChange point, int replaced = 0) =>
+        Hit(sample, point, replaced, default);
+
+    internal void Hit(HitSample sample, TimingChange point, int replaced, in SampleCapture capture)
     {
         int normal = sample.Normal is >= 1 and <= 3 ? sample.Normal : point.SampleSet;
         int addition = sample.Addition is >= 1 and <= 3 ? sample.Addition : normal;
         double gain = (sample.Volume is > 0 and <= 100 ? sample.Volume : point.Volume) / 100d;
         if ((replaced & 1) == 0 && (layered || (sample.Flags & 14) == 0 || (sample.Flags & 1) != 0))
-            Trigger(normal, 0, gain);
+            Trigger(normal, 0, gain, capture);
         int flags = sample.Flags & ~replaced;
-        if ((flags & 2) != 0) Trigger(addition, 1, gain);
-        if ((flags & 4) != 0) Trigger(addition, 2, gain);
-        if ((flags & 8) != 0) Trigger(addition, 3, gain);
+        if ((flags & 2) != 0) Trigger(addition, 1, gain, capture);
+        if ((flags & 4) != 0) Trigger(addition, 2, gain, capture);
+        if ((flags & 8) != 0) Trigger(addition, 3, gain, capture);
     }
 
-    private void Trigger(int bank, int type, double gain)
+    private void Trigger(int bank, int type, double gain, in SampleCapture capture)
     {
         int slot = (Math.Clamp(bank, 1, 3) - 1) * 4 + type;
         if ((handles[slot] ?? handles[type]) is { } handle)
-            output.TriggerPreparedSample(handle, gain);
+            capture.Trigger(output, handle, gain);
     }
 
     public void BreakCombo()

@@ -28,18 +28,22 @@ func _run() -> void:
 		await process_frame
 		var chinese: bool = code == "zh_CN"
 		_check(tr("settings.title") == ("设置" if chinese else "Settings"), "Translation")
-		var title := drawer.get_node("%Header/Title") as Label
+		var title := drawer.get_node("%Title") as Label
 		_check(title.is_visible_in_tree() and title.tr(title.text) == tr("settings.title"), "Drawer title")
+		_check(title.get_global_rect().end.x < search.global_position.x, "The localized title fits beside search")
+		var tabs := drawer.get_node("%Tabs") as HBoxContainer
+		_check(tabs.get_global_rect().end.x < drawer.get_node("%Edited").global_position.x,
+				"Category labels fit beside the changes filter")
 		_check(search.tr(search.placeholder_text) == ("搜索设置" if chinese else "Search settings"), "Search hint")
 		_check(home.get_node("Menu/Play/Caption/Title").visible == chinese, "Menu")
-		_check(drawer.get_node("%Hint").text == tr("settings.track") % 128, "Track BPM")
+		_check(home.get_node("Player/Pick/Tempo").text == "128 BPM", "Home player tempo")
 		_check(drawer.get_node("%Level").tooltip_text == tr("settings.percent_hint") % [0, 100], "Volume limits")
 		_check(drawer.get_node("%ScaleLevel").tooltip_text == tr("settings.percent_hint") % [40, 100], "Scale limits")
-		var wave := drawer.get_node("%Wave")
-		wave.preview_changed.emit(0.5)
-		_check(" / " in drawer.get_node("%Hint").text, "Seek preview")
-		wave.preview_changed.emit(-1)
-		_check(drawer.get_node("%Hint").text == tr("settings.track") % 128, "BPM after seek preview")
+		var play := home.get_node("Menu/Play/Caption") as HBoxContainer
+		var line := home.get_node("Menu/Cursor/End") as ColorRect
+		var width := play.get_combined_minimum_size().x * play.get_global_transform().get_scale().x
+		var gap := line.get_global_rect().end.x - play.global_position.x - width
+		_check(gap >= 0 and gap < 12, "The underline follows the localized title")
 		_check(buffers.selected == 2 and buffers.get_item_text(2) == tr("audio.frames") % 64, "Buffer")
 		for query in ["language", "语言", "English"]:
 			search.text = query

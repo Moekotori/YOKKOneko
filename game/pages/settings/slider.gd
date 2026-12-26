@@ -1,6 +1,7 @@
 extends HSlider
 ## Keep the native grip and range. Only the ruler and the previous reading
 ## animate, so the percentage and the game always follow the hand.
+@export var inline_value := false
 var baseline: float:
 	set(percent):
 		baseline = round(percent)
@@ -92,8 +93,8 @@ func _draw_start() -> void:
 	var pixels := get_theme_font_size("font_size", "Caption")
 	var colour := get_theme_color("font_color", "Caption")
 	colour.a *= _compare
-	var x := size.x - 70.0 - (1.0 - _compare) * 8.0
-	var y := -14.0
+	var x := size.x - (10.0 if inline_value else 70.0) - (1.0 - _compare) * 8.0
+	var y := 6.0 if inline_value else -14.0
 	var baseline_y := y + (font.get_ascent(pixels) - font.get_descent(pixels)) * 0.5
 	draw_string(font, Vector2(x - 64, baseline_y), "%d%%" % _start, HORIZONTAL_ALIGNMENT_RIGHT, 54, pixels, colour)
 	draw_line(Vector2(x, y), Vector2(x + 11, y), colour, 2)

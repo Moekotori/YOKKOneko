@@ -7,7 +7,7 @@ namespace YokkoNeko.Library.Selection;
 internal readonly record struct SongTerm(string Text, string Field, string Op, double Number)
 {
     public bool Plain => Field.Length == 0;
-    public static SongTerm[] Split(string search) =>
+    public static SongTerm[] Split(string search) => string.IsNullOrWhiteSpace(search) ? [] :
         Array.ConvertAll(search.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries), Parse);
 
     private static SongTerm Parse(string text)
@@ -60,28 +60,35 @@ internal readonly record struct SongTerm(string Text, string Field, string Op, d
         if (Plain)
         {
             if (Number > 0 && m.Osu != null && (m.BeatmapId == Number || m.BeatmapSetId == Number)) return true;
-            string word = Text;
-            bool Has(string? s) => s?.Contains(word, StringComparison.OrdinalIgnoreCase) == true;
-            return Has(m.Title) || Has(m.TitleUnicode) || Has(m.Artist) || Has(m.ArtistUnicode) ||
-                Has(m.Difficulty) || Has(m.Creator) || Has(m.Osu?.Tags) || Has(m.Osu?.Source) || Has(chart.FormatName) ||
-                word.Equals(m.PlayKeys == 4 ? "4k" : "7k", StringComparison.OrdinalIgnoreCase) ||
-                m.Keys == 5 && word.Equals("5k", StringComparison.OrdinalIgnoreCase);
+            foreach (string? field in new SongText(chart))
+                if (field?.Contains(Text, StringComparison.OrdinalIgnoreCase) == true) return true;
+            return Text.Equals(SongText.Width(m.PlayKeys), StringComparison.OrdinalIgnoreCase) ||
+                m.Keys == 5 && Text.Equals("5k", StringComparison.OrdinalIgnoreCase);
         }
-        double? actual = Field switch
-        {
-            "id" when m.Osu != null => m.BeatmapId,
-            "set" when m.Osu != null => m.BeatmapSetId,
-            "keys" => m.Keys,
-            "cs" => m.Osu?.CircleSize,
-            "ar" => m.Osu?.ApproachRate,
-            "od" => m.Osu?.OverallDifficulty,
-            "hp" => m.Osu?.DrainRate,
-            "stars" => m.Osu?.StarRating,
-            "bpm" => m.CommonBpm ?? m.InitialBpm,
-            "length" when SongIndex.LengthMs(m) > 0 => Math.Floor(SongIndex.LengthMs(m) / 1000),
-            _ => null
-        };
-        if (actual is not double x || !double.IsFinite(x)) return false;
+        return MatchesNumber(NumberAt(m));
+    }
+
+    public static double LengthSeconds(ChartMetadata m) =>
+        SongIndex.LengthMs(m) is > 0 and var length ? Math.Floor(length / 1000) : double.NaN;
+
+    public double NumberAt(ChartMetadata m) => (Field switch
+    {
+        "id" when m.Osu != null => m.BeatmapId,
+        "set" when m.Osu != null => m.BeatmapSetId,
+        "keys" => m.Keys,
+        "cs" => m.Osu?.CircleSize,
+        "ar" => m.Osu?.ApproachRate,
+        "od" => m.Osu?.OverallDifficulty,
+        "hp" => m.Osu?.DrainRate,
+        "stars" => m.Osu?.StarRating,
+        "bpm" => m.CommonBpm ?? m.InitialBpm,
+        "length" => LengthSeconds(m),
+        _ => (double?)null
+    }) ?? double.NaN;
+
+    public bool MatchesNumber(double x)
+    {
+        if (!double.IsFinite(x)) return false;
         int comparison = Math.Abs(x - Number) < .0001 ? 0 : x.CompareTo(Number);
         return Op switch
         {

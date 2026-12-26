@@ -6,7 +6,10 @@ namespace YokkoNeko.Library;
 
 internal static class LazerLibrary
 {
-    public static void Read(string database, ScanBuilder scan, CancellationToken token)
+    private readonly record struct Pending(LibraryFile File, long Size, long Modified, string Sha,
+        string Md5, ChartMetadata Metadata, IndexedChart? Previous);
+
+    public static void Read(string database, ScanBuilder scan, CancellationToken token, LazerDelta? delta)
     {
         string root = Path.GetDirectoryName(database)!;
         if (!Directory.Exists(Path.Combine(root, "files")))
@@ -25,7 +28,7 @@ internal static class LazerLibrary
                 IsDynamic = true
             });
             scan.Collections.ReadLazer(db, token);
-            var pending = new List<(FileInfo File, string Sha, string Md5, ChartMetadata Metadata)>();
+            var pending = new List<Pending>();
             foreach (var set in db.DynamicApi.All("BeatmapSet"))
             {
                 token.ThrowIfCancellationRequested();
@@ -55,15 +58,18 @@ internal static class LazerLibrary
                             scan.Skip();
                             continue;
                         }
-                        var file = new FileInfo(path);
-                        if (!file.Exists || file.Length == 0)
+                        var previous = delta?.Chart(path);
+                        var file = previous == null ? new FileInfo(path) : null;
+                        if (file != null && (!file.Exists || file.Length == 0))
                         {
                             scan.Error(new(path), "Missing or empty lazer chart.");
                             continue;
                         }
                         files.Request(metadata.AudioName);
                         files.Request(metadata.BackgroundName);
-                        pending.Add((file, hash.ToUpperInvariant(), map.Get<string>("MD5Hash"), metadata));
+                        pending.Add(new(previous?.File ?? new(file!.FullName), previous?.FileSize ?? file!.Length,
+                            previous?.LastWriteUtcTicks ?? file!.LastWriteTimeUtc.Ticks,
+                            previous?.Sha256 ?? hash.ToUpperInvariant(), map.Get<string>("MD5Hash"), metadata, previous));
                     }
                     catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)
                     {
@@ -71,12 +77,19 @@ internal static class LazerLibrary
                     }
                 }
 
-                files.Resolve(data, token);
-                foreach (var (file, sha, md5, metadata) in pending)
+                files.Resolve(data, token, delta);
+                foreach (var (file, size, modified, sha, md5, metadata, previous) in pending)
                 {
-                    scan.Add(new(ChartSource.Lazer, new(file.FullName), sha, metadata,
-                        files.Get(metadata.AudioName), files.Get(metadata.BackgroundName), null,
-                        file.Length, file.LastWriteTimeUtc.Ticks, md5, localId) { LazerDatabase = database });
+                    var audio = files.Get(metadata.AudioName);
+                    var image = files.Get(metadata.BackgroundName);
+                    if (previous != null && previous.LazerSetId == localId && previous.OsuMd5 == md5 &&
+                        previous.Metadata == metadata && previous.Audio == audio && previous.Background == image)
+                    {
+                        scan.Reuse();
+                        scan.Add(previous);
+                    }
+                    else scan.Add(new(ChartSource.Lazer, file, sha, metadata, audio, image, null,
+                        size, modified, md5, localId) { LazerDatabase = database });
                 }
             }
         }

@@ -24,7 +24,8 @@ func set_motion(value: bool) -> void:
 	glints.emitting = glints.visible
 
 func clear(skin: Dictionary) -> void:
-	cover.request(-1, null, skin.get("background", DEFAULT), false, 0.5)
+	cover.self_modulate = Color.WHITE
+	cover.request(-1, null, skin.get("selection", skin.get("background", DEFAULT)), false, 0.5)
 
 func wave(item: Dictionary) -> int:
 	if builtin:
@@ -45,6 +46,11 @@ func texture_for(data: Dictionary, full: bool) -> Texture2D:
 	return _catalog.Cover(data.index, full)
 
 func present(data: Dictionary, skin: Dictionary) -> void:
+	if skin.has("selection"):
+		clear(skin)
+		return
+	var brightness: float = skin.get("map_brightness", 1.0)
+	cover.self_modulate = Color(brightness, brightness, brightness)
 	var texture := texture_for(data, true)
 	cover.request(data.index, texture, skin.get("background", DEFAULT),
 		not texture and data.get("has_art", false), data.get("focus", 0.5))

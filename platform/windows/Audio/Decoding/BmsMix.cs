@@ -7,22 +7,33 @@ namespace YokkoNeko.Windows.Audio.Decoding;
 // Decode each referenced file once, scattering blocks to the requested sample positions.
 public static class BmsMix
 {
-    private const int Rate = 48000;
+    private const int Rate = SampleRanges.Rate;
     private const int Block = 32768; // interleaved stereo samples
     private const int Limit = Rate * 2 * 600;
 
     public static void Render(PlayChart chart, string[] paths, Stream wave, bool preview, CancellationToken token)
     {
-        var requests = new Dictionary<string, List<(int At, float Gain)>>(StringComparer.OrdinalIgnoreCase);
+        var requests = new Dictionary<string, List<(int At, float Gain, AudioSliceRequest Range)>>(StringComparer.OrdinalIgnoreCase);
         var samples = chart.Samples;
+        var scheduled = new bool[samples.Slices.Length + 1];
         void Schedule(double ms, int layer)
         {
-            if (layer <= 0) return;
-            var sample = samples.Layers[layer - 1];
-            string path = paths[sample.File];
-            if (path.Length == 0) return;
-            if (!requests.TryGetValue(path, out var starts)) requests.Add(path, starts = []);
-            starts.Add((Position(ms), sample.Volume / 100f));
+            while (layer > 0)
+            {
+                var sample = samples.Layers[layer - 1];
+                layer = sample.Next;
+                string path = paths[sample.File];
+                if (path.Length == 0 || scheduled[sample.Slice]) continue;
+                AudioSliceRequest range = new(path, 0, double.PositiveInfinity);
+                if (sample.Slice > 0)
+                {
+                    scheduled[sample.Slice] = true;
+                    var slice = samples.Slices[sample.Slice - 1];
+                    range = new(path, slice.StartMs, slice.EndMs);
+                }
+                if (!requests.TryGetValue(path, out var starts)) requests.Add(path, starts = []);
+                starts.Add((Position(ms), sample.Volume / 100f, range));
+            }
         }
 
         foreach (var cue in samples.Cues) Schedule(cue.At, cue.Layer);
@@ -33,40 +44,29 @@ public static class BmsMix
 
         int length = Position(chart.EndMs + 1500);
         var blocks = new float[(Limit + Block - 1) / Block][];
-        var buffer = new float[8192];
         long budget = Limit * 8L;
         bool decoded = false;
         foreach (var (path, starts) in requests)
         {
             token.ThrowIfCancellationRequested();
-            using var source = Open(path);
-            if (source == null) continue;
-            int offset = 0;
-            while (true)
+            var ranges = starts.Select(item => item.Range).ToArray();
+            decoded |= SampleRanges.Read(path, ranges, (id, offset, buffer, from, read) =>
             {
-                token.ThrowIfCancellationRequested();
-                int read = source.Read(buffer);
-                if (read <= 0) break;
-                if ((budget -= (long)read * starts.Count) < 0)
-                    throw new InvalidDataException("BMS 混音重叠采样过多");
-                decoded = true;
-                foreach (var (start, gain) in starts)
+                if ((budget -= read) < 0) throw new InvalidDataException("BMS 混音重叠采样过多");
+                var (start, gain, _) = starts[id];
+                int at = start + offset;
+                if (at > Limit - read) throw TooLong();
+                length = Math.Max(length, at + read);
+                for (int i = 0; i < read;)
                 {
-                    int at = start + offset;
-                    if (at > Limit - read) throw TooLong();
-                    length = Math.Max(length, at + read);
-                    for (int i = 0; i < read;)
-                    {
-                        int index = (at + i) % Block;
-                        int count = Math.Min(Block - index, read - i);
-                        var dest = blocks[(at + i) / Block] ??= new float[Block];
-                        for (int j = 0; j < count; j++)
-                            dest[index + j] += buffer[i + j] * gain;
-                        i += count;
-                    }
+                    int index = (at + i) % Block;
+                    int count = Math.Min(Block - index, read - i);
+                    var dest = blocks[(at + i) / Block] ??= new float[Block];
+                    for (int j = 0; j < count; j++)
+                        dest[index + j] += buffer[from + i + j] * gain;
+                    i += count;
                 }
-                offset += read;
-            }
+            }, token);
         }
         if (!decoded && (preview || requests.Count > 0))
             throw new InvalidDataException("BMS 音频无法解码");
@@ -78,14 +78,6 @@ public static class BmsMix
     private static int Position(double ms) => ms is >= 0 and <= 600000
         ? 2 * (int)Math.Round(ms * Rate / 1000) : throw TooLong();
 
-    private static DecodedAudioSource? Open(string path)
-    {
-        try { return DecodedAudioSource.Open(path, outputSampleRate: Rate); }
-        catch (Exception ex) when (ex is IOException or InvalidDataException or ArgumentException or NotSupportedException)
-        {
-            return null;
-        }
-    }
 
     private static void WriteWave(Stream output, float[][] blocks, int length, CancellationToken token)
     {

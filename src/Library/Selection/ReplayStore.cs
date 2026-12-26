@@ -11,7 +11,8 @@ namespace YokkoNeko.Library.Selection;
 public sealed class ReplayStore(string profile)
 {
     private const int Signature = 0x01524e59; // YNR, version 1
-    private const int EdgeSize = 10;
+    private const int Wide = 0x02524e59; // YNR2: four lane bits and a full re-grip mask + 1
+    private const int EdgeSize = 10, WideEdgeSize = 13;
     private const int Limit = 2_000_000;
     private const int MaxHeader = 65536;
     private readonly string directory = Path.Combine(profile, "replays");
@@ -21,7 +22,8 @@ public sealed class ReplayStore(string profile)
     public string Save(string identity, ChartFormat format, int keys, int offset,
         JudgementProfile judgement, ManiaModSet mods, ReadOnlySpan<PlayInput> inputs)
     {
-        if (inputs.Length > Limit) throw new InvalidDataException("回放超出容量");
+        if (inputs.Length > Limit || keys is < 1 or > PlayChart.MaxLanes)
+            throw new InvalidDataException("回放超出容量");
         var header = JsonSerializer.SerializeToUtf8Bytes(new Header(identity, format, keys, offset,
             judgement, ManiaModConfigurationCodec.Capture(mods)));
         if (header.Length > MaxHeader) throw new InvalidDataException("回放配置过大");
@@ -33,15 +35,20 @@ public sealed class ReplayStore(string profile)
             using (var output = new FileStream(temporary, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None))
             {
                 using var writer = new BinaryWriter(output);
-                writer.Write(Signature);
+                bool wide = keys > 7;
+                int flag = wide ? 16 : 8;
+                writer.Write(wide ? Wide : Signature);
                 writer.Write(header.Length);
                 writer.Write(header);
                 writer.Write(inputs.Length);
                 foreach (ref readonly var input in inputs)
                 {
                     writer.Write(input.TimeMs);
-                    writer.Write((byte)(input.Lane | (input.Down ? 8 : 0)));
-                    writer.Write(input.RegripCode);
+                    if ((uint)input.Lane >= keys || (uint)input.RegripCode > 1 << keys)
+                        throw new InvalidDataException("回放按键无效");
+                    writer.Write((byte)(input.Lane | (input.Down ? flag : 0)));
+                    if (wide) writer.Write(input.RegripCode);
+                    else writer.Write((byte)input.RegripCode);
                 }
                 writer.Flush();
                 output.Position = 0;
@@ -55,11 +62,12 @@ public sealed class ReplayStore(string profile)
         finally { if (File.Exists(temporary)) File.Delete(temporary); }
     }
 
-    public (PlayReplay Replay, int Offset) Open(string id, string identity, ChartFormat format, int keys)
+    public (PlayReplay Replay, int Offset) Open(string id, string identity, ChartFormat format, int keys,
+        int? autoScratchKeys = null)
     {
         if (!Guid.TryParseExact(id, "N", out var key)) throw new InvalidDataException("回放编号无效");
         using var source = File.OpenRead(Path.Combine(directory, key.ToString("N") + ".ynr"));
-        if (source.Length is < 44 or > 44 + MaxHeader + EdgeSize * Limit)
+        if (source.Length is < 44 or > 44 + MaxHeader + WideEdgeSize * Limit)
             throw new InvalidDataException("回放长度错误");
         var data = new byte[source.Length - 32];
         source.ReadExactly(data);
@@ -68,25 +76,32 @@ public sealed class ReplayStore(string profile)
         if (!SHA256.HashData(data).AsSpan().SequenceEqual(digest)) throw new InvalidDataException("回放校验失败");
         using var input = new MemoryStream(data, writable: false);
         using var reader = new BinaryReader(input);
-        if (reader.ReadInt32() != Signature) throw new InvalidDataException("不支持的回放版本");
+        bool wide = reader.ReadInt32() switch
+        {
+            Signature => false, Wide => true, _ => throw new InvalidDataException("不支持的回放版本")
+        };
         int size = reader.ReadInt32();
         if (size is <= 0 or > MaxHeader || size > data.Length - 12) throw new InvalidDataException("回放配置无效");
         var header = JsonSerializer.Deserialize<Header>(reader.ReadBytes(size));
-        if (header?.Chart != identity || header.Format != format || header.Keys != keys ||
+        if (header?.Chart != identity || header.Format != format ||
+            header.Keys != keys && (format != ChartFormat.Bms || header.Keys != autoScratchKeys) ||
+            (header.Keys > 7) != wide ||
             header.Offset is < -3000 or > 3000 || header.Profile == null || header.Configuration == null)
             throw new InvalidDataException("回放与谱面或配置不匹配");
         int count = reader.ReadInt32();
-        if (count is < 0 or > Limit || input.Length - input.Position != count * EdgeSize)
+        if (count is < 0 or > Limit || input.Length - input.Position != count * (wide ? WideEdgeSize : EdgeSize))
             throw new InvalidDataException("回放输入数量无效");
         var inputs = new PlayInput[count];
         for (int i = 0; i < count; i++)
         {
             double at = reader.ReadDouble();
             byte packed = reader.ReadByte();
-            if (packed > 15) throw new InvalidDataException("回放按键无效");
-            inputs[i] = new(at, packed & 7, (packed & 8) != 0) { RegripCode = reader.ReadByte() };
+            int flag = wide ? 16 : 8;
+            if (packed >= 2 * flag) throw new InvalidDataException("回放按键无效");
+            inputs[i] = new(at, packed & (flag - 1), (packed & flag) != 0)
+                { RegripCode = wide ? reader.ReadInt32() : reader.ReadByte() };
         }
-        return (new(format, identity, "", keys, header.Profile, ManiaModConfigurationCodec.Restore(header.Configuration),
+        return (new(format, identity, "", header.Keys, header.Profile, ManiaModConfigurationCodec.Restore(header.Configuration),
             inputs, local: true), header.Offset);
     }
 }

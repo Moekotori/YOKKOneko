@@ -9,12 +9,18 @@ internal sealed class BmsDocument
     public Dictionary<int, double> Measures { get; } = new();
     public List<Event> Events { get; } = [];
     private readonly Dictionary<(string, int), string> definitions = [];
-    private bool sensitive;
+    private int radix = 36;
 
-    public int Pack(ReadOnlySpan<char> id) => id.Length != 2 ? -1 : sensitive
+    public int Pack(ReadOnlySpan<char> id) => id.Length != 2 ? -1 : radix == 62
         ? (id[0] << 8) | id[1] : (char.ToUpperInvariant(id[0]) << 8) | char.ToUpperInvariant(id[1]);
 
     public string? Lookup(string name, int id) => definitions.GetValueOrDefault((name, id));
+
+    public byte MineDamage(int id)
+    {
+        static int Digit(int c) => c <= '9' ? c - '0' : c <= 'Z' ? c - 'A' + 10 : c - 'a' + 36;
+        return (byte)Math.Min(200, Digit(id >> 8) * radix + Digit(id & 255));
+    }
 
     public BmsDocument(ReadOnlySpan<char> text, CancellationToken token)
     {
@@ -54,7 +60,7 @@ internal sealed class BmsDocument
                     branches.Push((branch.Parent, branch.Matched || match));
                     break;
                 case "ENDIF" or "END" when branches.TryPop(out var parent): active = parent.Parent; break;
-                case "BASE" when active: sensitive = n == 62; break;
+                case "BASE" when active: radix = n is 16 or 62 ? n : 36; break;
                 default:
                     if (!active || value.Length == 0) break;
                     if (key.Length >= 5 && key[..^2] is "WAV" or "BPM" or "EXBPM" or "STOP" or "SCROLL" or "BMP")
@@ -106,8 +112,8 @@ internal sealed class BmsDocument
             if (length > 0) Measures[measure] = 4 * length;
             return;
         }
-        if (channel is not (1 or 3 or 4 or 7 or 8 or 9 or Scroll) &&
-            (channel / 10 is not (1 or 2 or 5 or 6 or 10 or 11) || channel % 10 is 0 or 7)) return;
+        if (channel is not (1 or 3 or 4 or 6 or 7 or 8 or 9 or Scroll) &&
+            (channel / 10 is not (1 or 2 or 3 or 4 or 5 or 6 or 10 or 11) || channel % 10 is 0 or 7)) return;
 
         if (data.Length % 2 != 0) throw new InvalidDataException("BMS 通道数据长度必须为偶数");
         for (int pos = 0; pos < data.Length; pos += 2)

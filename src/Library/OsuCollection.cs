@@ -3,7 +3,14 @@ using Realms;
 
 namespace YokkoNeko.Library;
 
-public sealed record OsuCollection(string Name, IReadOnlyList<IndexedChart> Charts, IReadOnlyList<string> MissingMd5);
+public sealed record OsuCollection(string Name, IReadOnlyList<IndexedChart> Charts, IReadOnlyList<string> MissingMd5)
+{
+    // The other client may supply a missing member. Remember its original slot
+    // instead of appending all cross-library matches at the end.
+    internal int[] MissingPositions { get; init; } = [];
+    internal int Position(int missing) => missing < MissingPositions.Length
+        ? MissingPositions[missing] : Charts.Count + missing;
+}
 
 internal sealed class CollectionIndex
 {
@@ -27,8 +34,11 @@ internal sealed class CollectionIndex
 
     public void ReadStable(string path, CancellationToken token)
     {
-        if (!File.Exists(path)) return;
-        using var input = new BinaryReader(File.OpenRead(path), Encoding.UTF8);
+        var file = new FileInfo(path);
+        if (!file.Exists) return;
+        long size = file.Length, modified = file.LastWriteTimeUtc.Ticks;
+        using var input = new BinaryReader(new FileStream(path, FileMode.Open, FileAccess.Read,
+            FileShare.ReadWrite | FileShare.Delete, 65536, FileOptions.SequentialScan), Encoding.UTF8);
         input.ReadInt32(); // stable build
         int count = input.ReadInt32();
         if (count is < 0 or > 100_000) throw new InvalidDataException("Invalid collection count.");
@@ -48,6 +58,9 @@ internal sealed class CollectionIndex
             }
             entries.Add((name, hashes));
         }
+        file.Refresh();
+        if (!file.Exists || file.Length != size || file.LastWriteTimeUtc.Ticks != modified)
+            throw new IOException("collection.db changed during the read.");
     }
 
     internal static string ReadString(BinaryReader input, int maxSize)
@@ -77,13 +90,19 @@ internal sealed class CollectionIndex
         {
             var matched = new List<IndexedChart>();
             var missing = new List<string>();
+            List<int>? positions = null;
             foreach (var hash in hashes)
             {
                 token.ThrowIfCancellationRequested();
                 if (byHash.TryGetValue(hash, out var chart)) matched.Add(chart);
-                else missing.Add(hash);
+                else
+                {
+                    (positions ??= []).Add(matched.Count + missing.Count);
+                    missing.Add(hash);
+                }
             }
-            result.Add(new(name, matched.AsReadOnly(), missing.AsReadOnly()));
+            result.Add(new(name, matched.AsReadOnly(), missing.AsReadOnly())
+                { MissingPositions = positions?.ToArray() ?? [] });
         }
         return result.AsReadOnly();
     }

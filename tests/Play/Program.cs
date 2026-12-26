@@ -9,12 +9,17 @@ static void Check(bool pass, string label)
     if (!pass) throw new Exception(label);
 }
 
+if (args is [] or ["--patterns"] or ["--patterns", "--native"]) PatternChecks.Run(args.Length == 2);
+if (args is ["--patterns", ..]) return;
+if (args is [] or ["--stars"]) await StarChecks.Run();
+if (args is ["--stars"]) return;
 if (args is ["--mods"])
 {
     await ModChecks.Run();
     return;
 }
 if (args is [] or ["--bms"]) await BmsChecks.Run();
+if (args is [] or ["--bms"]) await BmsonChecks.Run();
 if (args is ["--bms"]) return;
 if (args is ["--storyboard", ..])
 {
@@ -30,6 +35,8 @@ if (args is [] or ["--editor"]) await DraftChecks.Run();
 if (args is ["--editor"]) return;
 if (args is [] or ["--studio"]) await StudioChecks.Run();
 if (args is ["--studio"]) return;
+if (args is [] or ["--input"]) await InputChecks.Run();
+if (args is ["--input"]) return;
 await JudgementChecks.Run();
 if (args is ["--judgement"]) return;
 await SelectionChecks.Run();
@@ -164,7 +171,7 @@ class Clock : IAudioEngine, ITimestampedAudioClock, IAudioRateControl, IAudioMix
     public bool TriggerMetronome() { Clicks++; return true; }
     public void SetMixVolumes(double music, double hits, double click) =>
         (MusicVolume, HitSoundVolume, MetronomeVolume) = (music, hits, click);
-    public AudioEngineStatus Status => new() { IsRunning = true };
+    public AudioEngineStatus Status { get; set; } = new() { IsRunning = true };
     public double PlaybackTimeMilliseconds { get; private set; }
     public double DurationMilliseconds => 1000;
     public IReadOnlyList<AudioBackendCapabilities> Backends => [];

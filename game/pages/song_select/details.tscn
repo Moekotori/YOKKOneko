@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://pages/song_select/action.gd" id="action"]
 [ext_resource type="Script" path="res://pages/song_select/scores.gd" id="scores"]
 [ext_resource type="Script" path="res://pages/song_select/keys.gd" id="keys"]
+[ext_resource type="PackedScene" path="res://pages/song_select/pattern.tscn" id="pattern"]
 
 [node name="Details" type="Control"]
 offset_right = 930.0
@@ -46,11 +47,15 @@ caption = ""
 font_size = 21
 tooltip_text = "select.like"
 
+[node name="Pattern" parent="Info" instance=ExtResource("pattern")]
+offset_top = 192
+offset_bottom = 238
+
 [node name="Scores" type="Control" parent="."]
 offset_left = 0
-offset_top = 214
+offset_top = 250
 offset_right = 562
-offset_bottom = 790
+offset_bottom = 826
 script = ExtResource("scores")
 
 [node name="Keys" type="Control" parent="Scores"]

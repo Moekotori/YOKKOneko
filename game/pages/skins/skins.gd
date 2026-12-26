@@ -1,5 +1,7 @@
 extends ColorRect
 
+const SkinList := preload("res://pages/skins/skin_list.gd")
+
 @onready var library := $Library
 @onready var preview := %Preview
 @onready var list: ItemList = %List
@@ -81,7 +83,15 @@ func _local_imported(added: int, duplicates: int, errors: PackedStringArray) -> 
 		_notice = tr("skins.local_result") % [added, duplicates, errors.size()]
 	status.tooltip_text = "\n".join(errors)
 
+func import_files(paths: PackedStringArray) -> void:
+	if paths.is_empty() or $Package.visible or $Directory.visible:
+		return
+	_import_paths(paths, "")
+
 func import_skin(path: String, configuration := "") -> void:
+	_import_paths(PackedStringArray([path]), configuration)
+
+func _import_paths(paths: PackedStringArray, configuration: String) -> void:
 	if _busy or $Confirm.visible or $Choices.visible:
 		return
 	await _flush()
@@ -91,7 +101,10 @@ func import_skin(path: String, configuration := "") -> void:
 		_selected = 0
 	show()
 	_wait("skins.reading")
-	library.ImportSkin(path, configuration)
+	if paths.size() == 1:
+		library.ImportSkin(paths[0], configuration)
+	else:
+		library.ImportFiles(paths)
 
 func _offer(path: String, ids: PackedStringArray, labels: PackedStringArray) -> void:
 	_package = path
@@ -213,12 +226,7 @@ func _loaded(items: Array, keys: int, id: String, amount: float, notice: String,
 	for item in items:
 		if not keys in item.keys:
 			continue
-		var number := int(counts.get(item.name, 0)) + 1
-		counts[item.name] = number
-		var label: String = item.name if number == 1 else "%d · %s" % [number, item.name]
-		var index := list.add_item(label)
-		list.set_item_metadata(index, item)
-		list.set_item_tooltip(index, "%s  ·  %s  ·  %s" % [item.format, label, item.author])
+		var index := SkinList.add(list, item, counts)
 		if item.id == id:
 			_selected = index
 	var active: Dictionary = list.get_item_metadata(_selected)

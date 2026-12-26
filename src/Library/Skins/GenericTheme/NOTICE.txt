@@ -1,0 +1,24 @@
+GenericTheme by Shimi9999
+https://github.com/Shimi9999/GenericTheme/tree/3b5e7460a750bcb3caae4fbd872c7d421d8adfb2
+
+The images and their visual adaptations in YOKKO Neko are available under
+Creative Commons Attribution-ShareAlike 3.0 Unported (CC BY-SA 3.0).
+https://creativecommons.org/licenses/by-sa/3.0/
+
+Original PNGs are included byte for byte from the upstream play/ directory.
+YOKKO Neko selects sprite regions, converts black-backed light effects to
+alpha at runtime, rescales and recombines the images
+for its own track layouts, key labels, timing feedback and dual decks.
+
+notes.png        customize/notes/default.png
+keybeam.png      customize/keybeam/default.png
+glow.png         customize/glow/default.png
+yellowcross.png  customize/bomb/yellowcross.png
+SquadaOne.png    customize/judge/SquadaOne.png
+separate.png     customize/gauge/separate.png
+judgeline.png    parts/judgeline.png
+frame_lane.png   parts/frame_lane.png
+
+The judgement sheet uses Squada One (SIL Open Font License 1.1).
+https://fonts.google.com/specimen/Squada+One
+No upstream scripts, font files, music or background images are bundled.

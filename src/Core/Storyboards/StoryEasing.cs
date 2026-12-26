@@ -4,12 +4,13 @@ namespace YokkoNeko.Core.Storyboards;
 // Correct the exponential and elastic endpoints as in osu!framework.
 internal static class StoryEasing
 {
-    public static float At(byte easing, double t)
+    public static double At(byte easing, double t)
     {
         if (t <= 0) return 0;
         if (t >= 1) return 1;
-        if (easing == 0 || easing > 34) return (float)t;
-        if (easing is 26 or 27) return (float)Elastic(t, easing == 26 ? .6 : 1.2);
+        if (easing == 0 || easing > 35) return t;
+        if (easing == 35) return 1 - Math.Pow(1 - t, 11);
+        if (easing is 26 or 27) return Elastic(t, easing == 26 ? .6 : 1.2);
         if (easing is 1 or 2) easing = (byte)(5 - easing);
         int id = easing > 25 ? easing - 2 : easing;
         int direction = id % 3;
@@ -32,7 +33,7 @@ internal static class StoryEasing
             _ => x
         };
         if (both) y *= .5;
-        return (float)(reverse ? 1 - y : y);
+        return reverse ? 1 - y : y;
     }
 
     private static double Elastic(double t, double period)

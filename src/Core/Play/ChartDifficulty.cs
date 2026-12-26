@@ -1,13 +1,41 @@
+using System.Runtime.InteropServices;
 using YokkoNeko.Core.Mods;
 
 namespace YokkoNeko.Core.Play;
 
-// A Neko estimate on the transformed chart, independent of imported stars and judgement.
-// Decaying 400 ms peaks keep short bursts relevant without letting one chord dominate.
+public enum StarAlgorithm { Sunny, Neko }
+
+// The actual algorithm travels with the value, including a Neko fallback.
 public readonly record struct ChartDifficulty(double Stars, double Density, double Jacks, double Chords,
     double Holds, double PeakNps)
 {
-    public static ChartDifficulty Calculate(PlayChart chart, ManiaModSet mods, CancellationToken token = default)
+    public StarAlgorithm Algorithm { get; init; }
+
+    public static ChartDifficulty Calculate(PlayChart chart, ManiaModSet mods, CancellationToken token = default,
+        StarAlgorithm algorithm = StarAlgorithm.Sunny)
+        => Calculate(chart, mods, token, algorithm, null);
+
+    // Only selection needs the row stream. Share the sort and playback clock with the star estimate.
+    public static (ChartDifficulty Difficulty, PatternRows Rows) Analyze(PlayChart chart, ManiaModSet mods,
+        CancellationToken token = default, StarAlgorithm algorithm = StarAlgorithm.Sunny)
+    {
+        var rows = new PatternRows(chart, mods);
+        return (Calculate(chart, mods, token, algorithm, rows), rows);
+    }
+
+    private static ChartDifficulty Calculate(PlayChart chart, ManiaModSet mods, CancellationToken token,
+        StarAlgorithm algorithm, PatternRows? rows)
+    {
+        token.ThrowIfCancellationRequested();
+        var summary = Summarize(chart, mods, token, rows);
+        return algorithm == StarAlgorithm.Sunny && SunnyStars.Calculate(chart, mods, token) is double stars
+            ? summary with { Stars = stars, Algorithm = StarAlgorithm.Sunny }
+            : summary with { Algorithm = StarAlgorithm.Neko };
+    }
+
+    // The legacy 400 ms strain estimate also supplies the pattern breakdown.
+    private static ChartDifficulty Summarize(PlayChart chart, ManiaModSet mods, CancellationToken token,
+        PatternRows? rows)
     {
         var events = new List<Note>(chart.Count);
         for (int i = 0; i < chart.Keys; i++)
@@ -27,11 +55,12 @@ public readonly record struct ChartDifficulty(double Stars, double Density, doub
         double clock = 0, strain = 0, peak = 0, section = 0, repeated = 0, chords = 0, holds = 0;
         var recent = new Queue<double>();
         int maxNps = 0;
+        double fixedRate = mods.PlaybackRate;
         for (int n = 0; n < events.Count;)
         {
             token.ThrowIfCancellationRequested();
-            int at = events[n].StartMs;
-            double rate = mods.HasDynamicRate ? mods.PlaybackRateAt((at + source) * .5, chart.StartMs, chart.EndMs) : mods.PlaybackRate;
+            int first = n, at = events[n].StartMs;
+            double rate = mods.HasTimeRamp ? mods.PlaybackRateAt((at + source) * .5, chart.StartMs, chart.EndMs) : fixedRate;
             double gap = (at - source) / rate;
             clock += gap;
             source = at;
@@ -64,6 +93,7 @@ public readonly record struct ChartDifficulty(double Stars, double Density, doub
                 load += 1 + jack * .78 + (note.IsHold ? .26 : 0);
                 recent.Enqueue(clock);
             } while (n < events.Count && events[n].StartMs == at);
+            rows?.Add(CollectionsMarshal.AsSpan(events)[first..n], mods.HasTimeRamp ? clock : at);
             while (recent.Count > 0 && recent.Peek() <= clock - 1000) recent.Dequeue();
             maxNps = Math.Max(maxNps, recent.Count);
             chords += Math.Max(0, width - 1);

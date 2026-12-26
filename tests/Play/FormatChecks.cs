@@ -366,10 +366,16 @@ internal static class FormatChecks
         Check(engine.Prepared == 0, "release chart samples");
     }
 
-    internal sealed class SampleClock : Clock, IPreparedAudioSamplePlayback
+    internal sealed class SampleClock : Clock, IPreparedAudioSamplePlayback, ISlicedAudioSamplePlayback
     {
         public readonly List<double> Gains = [];
         public int Prepared;
+        public AudioSliceRequest[] Slices = [];
+        public ValueTask<PreparedAudioSampleHandle?[]> PrepareSlicesAsync(AudioSliceRequest[] requests, CancellationToken token)
+        {
+            Slices = requests;
+            return ValueTask.FromResult(requests.Select(_ => (PreparedAudioSampleHandle?)new PreparedAudioSampleHandle()).ToArray());
+        }
         public ValueTask PrepareSamplesAsync(IReadOnlyCollection<string> paths, CancellationToken token)
         {
             Prepared = paths.Count;

@@ -9,7 +9,7 @@ internal sealed class DecodedAudioSample
     private const int readBlockSamples = 8192;
     private const int maximumDurationSeconds = 60;
 
-    private DecodedAudioSample(int sampleRate, float[] samples)
+    internal DecodedAudioSample(int sampleRate, float[] samples)
     {
         SampleRate = sampleRate;
         Samples = samples;

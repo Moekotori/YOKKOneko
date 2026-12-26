@@ -1,8 +1,10 @@
 namespace YokkoNeko.Library;
 
-internal sealed class ScanBuilder(IProgress<ScanProgress>? progress, HashSet<string>? changes = null)
+internal sealed class ScanBuilder(IProgress<ScanProgress>? progress, HashSet<string>? changes = null, bool readFiles = false)
 {
-    private readonly List<IndexedChart> charts = [];
+    private List<IndexedChart> charts = [];
+    private IReadOnlyList<IndexedChart>? previousCharts;
+    private HashSet<IndexedChart>? replaced;
     private readonly List<ScanIssue> issues = [];
     private readonly List<LibraryFile> skipped = [];
     private readonly List<BeatmapSet> unchangedSets = [];
@@ -20,8 +22,8 @@ internal sealed class ScanBuilder(IProgress<ScanProgress>? progress, HashSet<str
             thumbnails[setId.Value] = file = Stable.Cover(setId);
         return file;
     }
-    public bool ForceRead(string path) => changes?.Contains(path) == true;
-    public ScanBuilder Worker() => new(null, changes) { Stable = Stable };
+    public bool ForceRead(string path) => readFiles || changes?.Contains(path) == true;
+    public ScanBuilder Worker() => new(null, changes, readFiles) { Stable = Stable };
 
     private ScanProgress Status => new(examined, charts.Count, reused, unsupported, issues.Count);
 
@@ -35,10 +37,16 @@ internal sealed class ScanBuilder(IProgress<ScanProgress>? progress, HashSet<str
         examined += batch.examined;
         reused += batch.reused;
         unsupported += batch.unsupported;
-        if (examined / 128 != before / 128) progress?.Report(Status);
+        if (examined / 128 != before / 128) ReportBatch();
     }
 
     public void Reuse() => reused++;
+    public void KeepOrder(IReadOnlyList<IndexedChart> previous, HashSet<IndexedChart> removed)
+    {
+        previousCharts = previous;
+        if (removed.Count != 0) replaced = removed;
+    }
+
     public void Keep(BeatmapSet set)
     {
         unchangedSets.Add(set);
@@ -63,7 +71,13 @@ internal sealed class ScanBuilder(IProgress<ScanProgress>? progress, HashSet<str
 
     private void Advance()
     {
-        if (++examined % 128 == 0) progress?.Report(Status);
+        if (++examined % 128 == 0) ReportBatch();
+    }
+
+    private void ReportBatch()
+    {
+        progress?.Report(Status);
+        if (progress is OpeningScan opening) opening.Offer(charts, Stable != null);
     }
 
     public ScanResult Finish(CancellationToken token)
@@ -71,14 +85,17 @@ internal sealed class ScanBuilder(IProgress<ScanProgress>? progress, HashSet<str
         // Only group newly scanned charts. Unchanged difficulties and set objects
         // stay shared with the previous snapshot.
         var sets = BeatmapSet.Group(charts, unchangedSets, Stable != null, token);
-        charts.EnsureCapacity(examined);
-        foreach (var set in unchangedSets) charts.AddRange(set.Difficulties);
-        charts.Sort((a, b) =>
+        charts = ScanOrder.Merge(previousCharts, charts, static (a, b) =>
         {
-            int order = string.CompareOrdinal(a.File.Path, b.File.Path);
-            if (order == 0) order = string.CompareOrdinal(a.File.Container, b.File.Container);
-            if (order == 0) order = string.CompareOrdinal(a.File.Entry, b.File.Entry);
+            int order = ScanOrder.CompareFile(a.File, b.File);
             return order != 0 ? order : a.Metadata.DifficultyIndex.CompareTo(b.Metadata.DifficultyIndex);
+        }, token, replaced);
+        // Worker completion order must not turn an unchanged folder into a new snapshot.
+        if (skipped.Count > 1) skipped.Sort(ScanOrder.CompareFile);
+        if (issues.Count > 1) issues.Sort(static (a, b) =>
+        {
+            int order = ScanOrder.CompareFile(a.File, b.File);
+            return order != 0 ? order : string.CompareOrdinal(a.Reason, b.Reason);
         });
         var collections = Collections.Bind(charts, token);
         progress?.Report(Status);

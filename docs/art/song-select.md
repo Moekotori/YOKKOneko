@@ -2,7 +2,7 @@
 
 [返回 UI 地图](../maps/ui.md) · [Godot 选曲页](../maps/song-select.md) · [打开 HTML](../previews/song-select/index.html)
 
-沿用[首页素材](home.md)中的头像、海岸场景、Blue Signal 与 Waterfall 的曲绘和试听片段。英文使用项目的 [Outfit](../../game/assets/fonts/outfit.ttf)。猫脸和控件图标使用独立 SVG。
+沿用[首页素材](home.md)中的头像、海岸场景、Blue Signal 与 Waterfall 的曲绘和试听片段。HTML 预览与游戏共用 [MiSans 和 Outfit](../maps/ui.md#界面字体)。猫脸和控件图标使用独立 SVG。
 
 [三角纹理](../previews/song-select/facets.svg)和[成绩月桂](../previews/song-select/laurel.svg)为预览独立绘制，底栏 PLAY 和难度指针使用 SVG 与 CSS 组合。
 

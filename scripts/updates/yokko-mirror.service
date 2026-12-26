@@ -1,0 +1,16 @@
+[Unit]
+Description=Mirror signed YOKKO Neko Windows updates
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=yokko-mirror
+StateDirectory=yokko-neko
+ExecStart=/usr/bin/python3 /usr/local/lib/yokko-neko/mirror.py
+TimeoutStartSec=10min
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+UMask=0022

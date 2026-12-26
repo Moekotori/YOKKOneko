@@ -4,43 +4,62 @@ public enum PackKind { All, Folder, Archive, Collection, LazerSet }
 
 // A collection can contain one difficulty out of a set. Keep the original song and
 // chart IDs so opening a pack needs neither another scan nor another copy of its files.
-public sealed record SongPack(int Id, string Name, PackKind Kind, SongGroup[] Songs, int Four, int Seven)
+public sealed record SongPack(int Id, string Name, PackKind Kind, SongGroup[] Songs, int Four, int Seven, int Double = 0,
+    int Nine = 0)
 {
     internal static SongPack Create(int id, string name, PackKind kind, SongGroup[] songs, SongIndex index)
     {
-        int four = 0, seven = 0;
+        int four = 0, seven = 0, dual = 0, nine = 0;
         foreach (var song in songs)
             foreach (int chart in song.Charts)
                 if (index.Charts[chart].Metadata.PlayKeys == 4) four++;
-                else seven++;
-        return new(id, name, kind, songs, four, seven);
+                else if (index.Charts[chart].Metadata.PlayKeys == 7) seven++;
+                else if (index.Charts[chart].Metadata.PlayKeys == 9) nine++;
+                else dual++;
+        return new(id, name, kind, songs, four, seven, dual, nine);
     }
 }
 
 internal static class SongPacks
 {
     public static SongPack[] Build(ScanResult scan, SongIndex index, CancellationToken token, string rootName,
-        IEnumerable<SongGroup>? members = null)
+        CombinedSongs? combined = null, int source = 0)
     {
         var packs = new List<SongPack>();
         var folders = new Dictionary<string, List<SongGroup>>(StringComparer.Ordinal);
         var archives = new Dictionary<string, List<SongGroup>>(StringComparer.Ordinal);
         if (scan.Collections.Count != 0)
         {
-            var ids = new Dictionary<IndexedChart, int>(index.Charts.Length, ReferenceEqualityComparer.Instance);
-            for (int i = 0; i < index.Charts.Length; i++) ids.Add(index.Charts[i], i);
+            Dictionary<IndexedChart, int>? ids = null;
+            if (combined == null)
+            {
+                ids = new(index.Charts.Length, ReferenceEqualityComparer.Instance);
+                for (int i = 0; i < index.Charts.Length; i++) ids.Add(index.Charts[i], i);
+            }
             foreach (var collection in scan.Collections)
             {
                 token.ThrowIfCancellationRequested();
                 var bySong = new Dictionary<int, List<int>>();
                 var seen = new HashSet<int>();
-                foreach (var chart in collection.Charts)
+                void Include(int id)
                 {
-                    token.ThrowIfCancellationRequested();
-                    if (!ids.TryGetValue(chart, out int id) || !seen.Add(id)) continue;
+                    if (id < 0 || !seen.Add(id)) return;
                     var song = index.GroupOf(id);
                     if (!bySong.TryGetValue(song.Id, out var row)) bySong.Add(song.Id, row = []);
                     row.Add(id);
+                }
+                int missing = 0, matched = 0;
+                int count = collection.Charts.Count + (combined == null ? 0 : collection.MissingMd5.Count);
+                for (int position = 0; position < count; position++)
+                {
+                    token.ThrowIfCancellationRequested();
+                    if (combined != null && missing < collection.MissingMd5.Count && collection.Position(missing) == position)
+                    {
+                        Include(combined.Find(collection.MissingMd5[missing++]));
+                        continue;
+                    }
+                    var chart = collection.Charts[matched++];
+                    Include(combined?.Find(chart) ?? ids!.GetValueOrDefault(chart, -1));
                 }
                 if (bySong.Count > 0)
                     Add(collection.Name, PackKind.Collection,
@@ -48,10 +67,11 @@ internal static class SongPacks
             }
         }
 
-        foreach (var group in members ?? index.Groups)
+        var members = combined?.Members(source, index, token) ??
+            index.Groups.Select(group => (group, index.Charts[group.Charts[0]]));
+        foreach (var (group, first) in members)
         {
             token.ThrowIfCancellationRequested();
-            var first = index.Charts[group.Charts[0]];
             if (first.Source == ChartSource.Lazer)
             {
                 var m = first.Metadata;

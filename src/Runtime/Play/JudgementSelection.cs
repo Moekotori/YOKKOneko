@@ -16,7 +16,8 @@ public readonly record struct JudgementRequest(JudgementProfile Manual, bool Aut
 public sealed class JudgementSelection
 {
     private sealed record Preferences(int Version, JudgeStyle Selected, JudgeStyle[] Variants, int?[] Levels,
-        JudgementProfile[] Edits, bool[] Automatic);
+        JudgementProfile[] Edits, bool[] Automatic,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int?[]? MatchedOd = null);
 
     private static readonly JsonSerializerOptions json = new()
     {
@@ -31,6 +32,9 @@ public sealed class JudgementSelection
     private readonly bool[] automatic = Enumerable.Repeat(true, styles.Length).ToArray();
     // Null distinguishes a first visit from a player explicitly pinning the native default.
     private readonly int?[] levels = new int?[styles.Length];
+    // Non-osu styles can be pinned by a reference OD instead of a native level.
+    // Keep the reference in tenths: several distinct ODs can match the same preset.
+    private readonly int?[] matchedOd = new int?[styles.Length];
     private readonly Dictionary<(JudgeStyle, int), JudgementProfile> edits = [];
     private JudgeStyle selected;
     private JudgementSource source;
@@ -40,9 +44,14 @@ public sealed class JudgementSelection
     public JudgementSource Reference => source.Effective(mods);
     public JudgementProfile Suggested { get; private set; } = JudgementProfile.Default;
     public bool Automatic => automatic[(int)selected];
+    public bool MatchedByOd => !Automatic && matchedOd[(int)selected].HasValue;
+    public double? DisplayOd => MatchedByOd ? matchedOd[(int)selected] / 10d
+        : Active.Family == JudgeFamily.Osu ? Preview.OverallDifficulty
+        : Automatic ? Reference.Od : null;
     public JudgementRequest Request => new(Active, Automatic);
     public bool CanReset => selected != JudgeStyle.Neko || edits.Count != 0 ||
-        !variants.AsSpan().SequenceEqual(defaults) || levels.Any(level => level.HasValue) || automatic.Contains(false);
+        !variants.AsSpan().SequenceEqual(defaults) || levels.Any(level => level.HasValue) ||
+        matchedOd.Any(od => od.HasValue) || automatic.Contains(false);
 
     public void Context(JudgementSource chart, ManiaModSet? current)
     {
@@ -73,17 +82,33 @@ public sealed class JudgementSelection
             SetAutomatic(true);
             return true;
         }
-        automatic[(int)selected] = false;
-        levels[(int)selected] = level;
+        Pin(level);
         Refresh();
         return true;
+    }
+
+    public bool SetOd(int tenths)
+    {
+        if (tenths is < 0 or > 100) return false;
+        if (Active.Family == JudgeFamily.Osu) return SetLevel(tenths);
+        Pin(null, tenths);
+        Refresh();
+        return true;
+    }
+
+    private void Pin(int? level, int? od = null)
+    {
+        int index = (int)selected;
+        automatic[index] = false;
+        levels[index] = level;
+        matchedOd[index] = od;
     }
 
     public void SetAutomatic(bool enabled)
     {
         if (enabled == Automatic) return;
         int index = (int)selected;
-        if (!enabled && !levels[index].HasValue)
+        if (!enabled && !levels[index].HasValue && !matchedOd[index].HasValue)
         {
             // On the first switch to manual keep the matched difficulty under the pointer.
             Edit(Pinned());
@@ -127,8 +152,7 @@ public sealed class JudgementSelection
     private bool Edit(JudgementProfile profile)
     {
         if (!profile.IsValid()) return false;
-        automatic[(int)selected] = false;
-        levels[(int)selected] = profile.Level;
+        Pin(profile.Level);
         if (profile.Edited) edits[(selected, profile.Level)] = profile;
         else edits.Remove((selected, profile.Level));
         Refresh();
@@ -137,7 +161,7 @@ public sealed class JudgementSelection
 
     public void ResetCurrent()
     {
-        if (Automatic) return;
+        if (Automatic || MatchedByOd) return;
         edits.Remove((selected, Active.Level));
         Refresh();
     }
@@ -148,6 +172,7 @@ public sealed class JudgementSelection
         selected = JudgeStyle.Neko;
         defaults.CopyTo(variants, 0);
         Array.Clear(levels);
+        Array.Clear(matchedOd);
         Array.Fill(automatic, true);
         Refresh();
     }
@@ -156,7 +181,9 @@ public sealed class JudgementSelection
     {
         Suggested = JudgementConversion.Match(selected, Reference);
         var profile = Suggested;
-        if (!Automatic)
+        if (MatchedByOd)
+            profile = JudgementConversion.Match(selected, new(matchedOd[(int)selected] / 10d));
+        else if (!Automatic)
         {
             int level = levels[(int)selected] ?? JudgementProfile.Preset(selected).Level;
             profile = edits.TryGetValue((selected, level), out var edit) ? edit : new(selected, level);
@@ -165,7 +192,8 @@ public sealed class JudgementSelection
     }
 
     public string Save() => JsonSerializer.Serialize(new Preferences(1, selected, variants, levels,
-        edits.Values.OrderBy(p => p.Style).ThenBy(p => p.Level).ToArray(), automatic), json);
+        edits.Values.OrderBy(p => p.Style).ThenBy(p => p.Level).ToArray(), automatic,
+        matchedOd.Any(od => od.HasValue) ? matchedOd : null), json);
 
     public bool Load(string value)
     {
@@ -176,7 +204,8 @@ public sealed class JudgementSelection
             if (p is not { Version: 1, Variants: not null, Levels: not null, Edits: not null } ||
                 !Enum.IsDefined(p.Selected) || p.Levels.Length != levels.Length ||
                 p.Variants.Length != variants.Length || p.Edits.Length > 256 ||
-                p.Automatic == null || p.Automatic.Length != automatic.Length) return false;
+                p.Automatic == null || p.Automatic.Length != automatic.Length ||
+                p.MatchedOd != null && p.MatchedOd.Length != styles.Length) return false;
             for (int i = 0; i < variants.Length; i++)
                 if (!Enum.IsDefined(p.Variants[i]) || (int)JudgementProfile.FamilyOf(p.Variants[i]) != i) return false;
             if (p.Variants[(int)JudgementProfile.FamilyOf(p.Selected)] != p.Selected) return false;
@@ -190,6 +219,12 @@ public sealed class JudgementSelection
             foreach (var style in styles)
             {
                 int i = (int)style;
+                if (p.MatchedOd?[i] is int od)
+                {
+                    if (od is < 0 or > 100 || p.Levels[i].HasValue ||
+                        JudgementProfile.FamilyOf(style) == JudgeFamily.Osu) return false;
+                    continue;
+                }
                 if (p.Levels[i] is int level)
                 {
                     if (!new JudgementProfile(style, level).IsValid() || level < 0 && !p.Automatic[i]) return false;
@@ -209,6 +244,8 @@ public sealed class JudgementSelection
             selected = p.Selected;
             p.Variants.CopyTo(variants, 0);
             p.Levels.CopyTo(levels, 0);
+            if (p.MatchedOd == null) Array.Clear(matchedOd);
+            else p.MatchedOd.CopyTo(matchedOd, 0);
             p.Automatic.CopyTo(automatic, 0);
             edits.Clear();
             foreach (var edit in p.Edits) edits.Add((edit.Style, edit.Level), edit);

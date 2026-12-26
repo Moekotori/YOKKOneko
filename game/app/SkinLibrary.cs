@@ -12,7 +12,8 @@ public partial class SkinLibrary : Bridge.SkinBridge
         string folder = ProjectSettings.GlobalizePath("user://skins");
 #if GODOT_WINDOWS
         var store = new SkinStore(folder, Decode, Library.LazerSkins.Open);
-        Bind(new SkinSession(store, token => SkinBatch.Install(store, Library.OsuSkinLocations.Find(token), token)));
+        Bind(new SkinSession(store, (paths, token) =>
+            SkinBatch.Install(store, paths ?? Library.LocalSkinLocations.Find(token), token)));
 #else
         Bind(new SkinSession(new SkinStore(folder, Decode)));
 #endif

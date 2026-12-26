@@ -56,7 +56,10 @@ internal static class NativeSampleTelemetry
                 enqueueToCallback,
                 captureToCallback,
                 captureToCallback + estimatedOutputLatency,
-                native.FirstOutputFramePosition);
+                native.FirstOutputFramePosition)
+            {
+                CaptureTime100ns = native.CaptureTime100ns <= long.MaxValue ? (long)native.CaptureTime100ns : 0
+            };
             return true;
         }
         catch (Exception exception)

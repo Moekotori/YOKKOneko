@@ -2,18 +2,20 @@ extends Control
 
 signal open_requested(source: int)
 signal sort_changed(order: int)
-signal dim_changed(value: float)
+signal menu_dim_changed(value: float)
 signal volume_changed(gain: float, muted: bool)
 signal motion_changed(enabled: bool)
-signal storyboard_changed(enabled: bool)
 signal view_requested
 signal rate_requested(value: float)
-const PRESETS := [0.75, 1.0, 1.25, 1.5]
+signal od_requested(value: float, automatic: bool)
 const UI := preload("res://pages/song_select/palette.gd")
+const Visuals := preload("res://app/play_visuals.gd")
+var _visuals := Visuals.new()
 var _order_labels: Array[String] = []
 var _order_icons: Array[String] = []
 var motion := true
-var storyboard := true
+var storyboard: bool:
+	get: return _visuals.storyboard
 var _gain := 0.55
 var _muted := false
 var _current: Control
@@ -28,16 +30,20 @@ func _ready() -> void:
 		_order_labels.append(option.caption)
 		_order_icons.append(option.glyph)
 		option.pressed.connect(_sort.bind(i))
-	for i in PRESETS.size():
-		$Scroll/Rates.get_child(i).pressed.connect(rate_requested.emit.bind(PRESETS[i]))
-	show_rate(1.0, false)
+	$Scroll/Playback.changed.connect(rate_requested.emit)
+	$Scroll/Playback.reset_requested.connect(rate_requested.emit.bind(1.0))
+	$Scroll/Od.changed.connect(od_requested.emit.bind(false))
+	$Scroll/Od.reset_requested.connect(od_requested.emit.bind(0.0, true))
 	$Display/Motion.pressed.connect(_motion)
 	$Display/Storyboard.pressed.connect(_storyboard)
 	$Display/Artwork.pressed.connect(view_requested.emit)
 	$Display/Slider.value_changed.connect(_dim)
+	$Display/MenuSlider.max_value = Visuals.MENU_MAX
+	$Display/MenuSlider.value_changed.connect(_menu_dim)
 	$Sound/Toggle.pressed.connect(mute)
 	$Sound/Gain.value_changed.connect(_volume)
 	$Sort/Title.active = true
+	_show_visuals()
 	_configure()
 
 var _dynamic_hint := ""
@@ -54,19 +60,14 @@ func bind_keys(profile: RefCounted) -> void:
 	_dynamic_hint = tr("select.dynamic") % profile.label("mods")
 	$Display/Artwork.tooltip_text = tr("select.art") % profile.label("art")
 	$Sound/Toggle.tooltip_text = tr("select.volume") % profile.label("mute")
-	$Scroll/SpeedLabel.text = tr("select.scroll") % [profile.label("slower"), profile.label("faster")]
 
-func show_rate(rate: float, dynamic: bool) -> void:
-	for i in PRESETS.size():
-		var button := $Scroll/Rates.get_child(i)
-		button.disabled = dynamic
-		button.active = not dynamic and is_equal_approx(PRESETS[i], rate)
-		button.tooltip_text = _dynamic_hint if dynamic else "select.rate_hint"
+func show_rate(data: Dictionary) -> void:
+	$Scroll/Playback.limits(data.rate_min, data.rate_max, data.rate_step)
+	$Scroll/Playback.display(data.rate, is_equal_approx(data.rate, 1.0),
+		_dynamic_hint if data.dynamic else "select.rate_hint", not data.dynamic)
 
-func preview_only() -> void:
-	$Scroll/Speed.hide()
-	$Scroll/SpeedLabel.hide()
-	$Scroll.offset_top = -194.0
+func show_od(data: Dictionary) -> void:
+	$Scroll/Od.display(data.od, data.automatic, tr("select.od_hint") % data.label)
 
 func settings(preferences: Dictionary) -> void:
 	motion = preferences.motion
@@ -75,11 +76,9 @@ func settings(preferences: Dictionary) -> void:
 	_configure()
 
 func _configure() -> void:
-	$Display/Storyboard.active = storyboard
-	$Display/Storyboard.set_icon("check" if storyboard else "x")
+	$Scroll.motion = motion
 	$Display/Motion.active = motion
 	$Display/Motion.set_icon("check" if motion else "x")
-	$Display/Value.text = "%d%%" % int($Display/Slider.value)
 	$Sound/Toggle.set_icon("mute" if _muted or _gain == 0.0 else "volume")
 	$Sound/Gain.set_value_no_signal(_gain * 100)
 	$Sound/Value.text = "%d%%" % roundi(_gain * 100)
@@ -90,6 +89,8 @@ func toggle(which: String) -> void:
 		close()
 		return
 	close()
+	if which == "Display":
+		_show_visuals()
 	show()
 	_current = panel
 	panel.show()
@@ -124,22 +125,31 @@ func _sort(i: int) -> void:
 		button.active = button.get_index() == i
 	sort_changed.emit(i)
 
+func bind_visuals(preferences: Visuals) -> void:
+	_visuals = preferences
+	_show_visuals()
+	menu_dim_changed.emit(_visuals.menu_dim / 100.0)
+
+func _show_visuals() -> void:
+	$Display/Storyboard.active = storyboard
+	$Display/Storyboard.set_icon("check" if storyboard else "x")
+	$Display/Slider.set_value_no_signal(_visuals.dim)
+	$Display/Value.text = "%d%%" % _visuals.dim
+	$Display/MenuSlider.set_value_no_signal(_visuals.menu_dim)
+	$Display/MenuValue.text = "%d%%" % _visuals.menu_dim
+
 func _dim(value: float) -> void:
-	$Display/Value.text = "%d%%" % int(value)
-	dim_changed.emit(value / 100)
+	_visuals.set_gameplay(storyboard, roundi(value))
+	$Display/Value.text = "%d%%" % _visuals.dim
 
-func background_dim() -> float:
-	return $Display/Slider.value / 100.0
-
-func set_visuals(enabled: bool, dim: float) -> void:
-	storyboard = enabled
-	$Display/Slider.value = dim * 100.0
-	_configure()
+func _menu_dim(value: float) -> void:
+	_visuals.set_menu_dim(roundi(value))
+	$Display/MenuValue.text = "%d%%" % _visuals.menu_dim
+	menu_dim_changed.emit(_visuals.menu_dim / 100.0)
 
 func _storyboard() -> void:
-	storyboard = not storyboard
-	_configure()
-	storyboard_changed.emit(storyboard)
+	_visuals.set_gameplay(not storyboard, _visuals.dim)
+	_show_visuals()
 
 func _motion() -> void:
 	motion = not motion

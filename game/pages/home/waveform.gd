@@ -4,6 +4,7 @@ signal seek_requested(fraction: float)
 signal preview_changed(fraction: float)
 @export var played_color := Color("#42e5ff")
 @export var remaining_color := Color("#a4bad6")
+@export var preview_color := Color.WHITE
 @export var spacing := 5.0
 @export var amplitude := 0.36
 var peaks := PackedByteArray()
@@ -53,7 +54,7 @@ func _draw() -> void:
 		var h := 3.0 + peaks[int(t * peaks.size())] * amplitude
 		var color := played_color if t < played else remaining_color
 		if _hover >= 0 and t <= _hover and t >= played:
-			color = Color.WHITE
+			color = preview_color
 		draw_rect(Rect2(step * i, (size.y - h) * 0.5, step * 0.60, h), color)
 	if _hover >= 0:
 		draw_line(Vector2(_hover * size.x, 1), Vector2(_hover * size.x, size.y - 1), Color("#ff5b89"), 3)

@@ -73,6 +73,12 @@ internal sealed class PcmFeeder : IDisposable
         {
             primed.TrySetCanceled(cancellationToken);
         }
+        // Once the output thread has recorded device loss, a concurrent Submit
+        // may see a stopped ring. Keep the original fault for the transport.
+        catch (NativeAudioException) when (primed.Task.IsCompletedSuccessfully &&
+            core.GetStatus() is { State: NativeAudioState.Faulted, BackendErrorStage: > 0 })
+        {
+        }
         catch (Exception exception)
         {
             primed.TrySetException(exception);

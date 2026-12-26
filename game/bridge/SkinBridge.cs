@@ -35,7 +35,8 @@ public abstract partial class SkinBridge : Node
     protected void Bind(SkinSession value) => session = value;
     public void OpenLibrary() => Run(session.Open);
     public bool CanImportLocal() => session.CanImportLocal;
-    public void ImportLocal() => Run(session.ImportLocal);
+    public void ImportLocal() => Run(t => session.ImportLocal(t));
+    public void ImportFiles(string[] paths) => Run(t => session.ImportLocal(t, paths));
     public void ImportSkin(string path, string configuration = "")
     {
         (string Id, string Label)[] choices = [];
@@ -77,6 +78,7 @@ public abstract partial class SkinBridge : Node
             if (menu.Single(ui.Back, trim: true) is { } back) art["back"] = back;
             if (ui.ActiveText is uint active) art["active"] = new Color(active);
             if (ui.InactiveText is uint inactive) art["inactive"] = new Color(inactive);
+            if (ui.Theme != null) MenuArtwork.Apply(art, menu, ui.Theme);
         }
         EmitSignal(SignalName.MenuLoaded, art);
     }
@@ -102,7 +104,8 @@ public abstract partial class SkinBridge : Node
             {
                 ["top"] = layout.Top, ["bottom"] = layout.Bottom, ["center"] = layout.Center,
                 ["plain"] = layout.Plain, ["variant"] = layout.Variant, ["mute"] = layout.MuteHits,
-                ["stage_cover"] = view.Skin.Mode.Top != null || view.Skin.Mode.Bottom != null
+                ["stage_cover"] = view.Skin.Mode.Top != null || view.Skin.Mode.Bottom != null ||
+                    view.Skin.Mode.Stage?.TopCover != null || view.Skin.Mode.Stage?.BottomCover != null
             };
             var items = new Godot.Collections.Array();
             foreach (var info in view.Installed)

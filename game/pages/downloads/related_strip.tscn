@@ -1,0 +1,41 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/downloads/related_strip.gd" id="strip"]
+[ext_resource type="Script" path="res://pages/song_select/action.gd" id="icon"]
+[ext_resource type="Script" path="res://pages/downloads/pack_link.gd" id="pack"]
+
+[node name="Related" type="HBoxContainer"]
+alignment = 1
+theme_override_constants/separation = 10
+script = ExtResource("strip")
+
+[node name="Previous" type="BaseButton" parent="."]
+layout_mode = 2
+size_flags_vertical = 4
+custom_minimum_size = Vector2(54, 66)
+mouse_default_cursor_shape = 2
+tooltip_text = "download.previous_item"
+accessibility_name = "download.previous_item"
+script = ExtResource("icon")
+
+[node name="Tiles" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 3
+
+[node name="Pack" type="BaseButton" parent="."]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+custom_minimum_size = Vector2(0, 82)
+mouse_default_cursor_shape = 2
+script = ExtResource("pack")
+
+[node name="Next" type="BaseButton" parent="."]
+layout_mode = 2
+size_flags_vertical = 4
+custom_minimum_size = Vector2(54, 66)
+mouse_default_cursor_shape = 2
+tooltip_text = "download.next_item"
+accessibility_name = "download.next_item"
+script = ExtResource("icon")

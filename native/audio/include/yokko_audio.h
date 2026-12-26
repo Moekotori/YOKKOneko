@@ -100,6 +100,7 @@ extern "C"
         YOKKO_AUDIO_SAMPLE_PCM32 = 2,
         YOKKO_AUDIO_SAMPLE_PCM24_IN_32 = 3,
         YOKKO_AUDIO_SAMPLE_PCM16 = 4,
+        YOKKO_AUDIO_SAMPLE_PCM24_PACKED = 5,
     } yokko_audio_sample_format;
 
     typedef struct yokko_audio_output_config
@@ -325,6 +326,22 @@ extern "C"
         yokko_audio_output_status* status);
 
     /*
+     * Automatic exclusive playback only. Check the newly acquired endpoint
+     * without reading song PCM. verified_frames may skip the silent check for
+     * a previously verified period at this endpoint and rate. The caller
+     * owns the Windows cancellation event until this synchronous call returns.
+     * Error stages 16..20 denote period, silent stream, cadence, clock, reset.
+     * This additive call leaves the v14 structures and fixed backends intact.
+     */
+    YOKKO_AUDIO_API yokko_audio_result YOKKO_AUDIO_CALL yokko_audio_open_wasapi_checked(
+        yokko_audio_engine* engine,
+        const yokko_audio_output_config* config,
+        yokko_audio_output_status* status,
+        void* cancel_event,
+        uint32_t max_period_us,
+        uint32_t verified_frames);
+
+    /*
      * Opens the selected ASIO driver without a WASAPI fallback. The device id
      * must be one returned by yokko_audio_get_asio_device_info, or null to use
      * the first registered 64-bit driver.
@@ -344,6 +361,14 @@ extern "C"
 
     YOKKO_AUDIO_API yokko_audio_result YOKKO_AUDIO_CALL
         yokko_audio_get_wasapi_device_count(uint32_t* device_count);
+
+    /* Resolve once so that format selection, trial and fallback share one endpoint. */
+    YOKKO_AUDIO_API yokko_audio_result YOKKO_AUDIO_CALL
+        yokko_audio_get_wasapi_default_id(wchar_t* device_id, uint32_t device_id_capacity);
+
+    /* Query only. A null or empty ID selects the default render endpoint. */
+    YOKKO_AUDIO_API yokko_audio_result YOKKO_AUDIO_CALL
+        yokko_audio_get_wasapi_mix_rate(const wchar_t* device_id, uint32_t* sample_rate);
 
     YOKKO_AUDIO_API yokko_audio_result YOKKO_AUDIO_CALL
         yokko_audio_get_wasapi_device_info(

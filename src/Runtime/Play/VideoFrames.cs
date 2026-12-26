@@ -6,6 +6,9 @@ public interface IVideoDecoder : IDisposable
 {
     int Width { get; }
     int Height { get; }
+    int SourceWidth => Width;
+    int SourceHeight => Height;
+    double DurationMs => double.PositiveInfinity;
     bool BottomUp { get; }
     // False means beyond the last sample. The decoder can still be rewound.
     bool Seek(double timeMs);
@@ -13,27 +16,57 @@ public interface IVideoDecoder : IDisposable
 }
 
 public readonly record struct VideoFrame(byte[] Pixels, int Width, int Height, bool BottomUp,
-    double TimeMs, double DurationMs);
+    double TimeMs, double DurationMs, int SourceWidth, int SourceHeight, double ClipDurationMs);
 
 public sealed class VideoFrames : IDisposable
 {
     private readonly object gate = new();
     private readonly Queue<VideoFrame> ready = new(3);
     private readonly Stack<byte[]> free = new(3);
+    // Worker-owned storage survives frequent same-resolution cuts.
+    private readonly byte[][] buffers = new byte[3][];
     private readonly Thread worker;
     private byte[]? displayed;
     private bool stopped, eof, visible;
-    private int revision;
+    private int revision, selected, stream;
     private double target, end;
     public string? Error { get; private set; }
 
-    public VideoFrames(Func<IVideoDecoder> open)
+    public VideoFrames(Func<IVideoDecoder> open) : this(_ => open(), 0) { }
+
+    internal VideoFrames(Func<int, IVideoDecoder> open, int first)
     {
+        selected = first;
         worker = new Thread(() => Decode(open))
         {
             IsBackground = true, Name = "Storyboard video", Priority = ThreadPriority.BelowNormal
         };
         worker.Start();
+    }
+
+    internal void Select(int index)
+    {
+        lock (gate)
+        {
+            if (selected == index && !visible) return;
+            if (selected == index)
+            {
+                revision++;
+                while (ready.TryDequeue(out var old)) free.Push(old.Pixels);
+            }
+            else
+            {
+                selected = index;
+                stream++;
+                ready.Clear();
+                free.Clear();
+                displayed = null;
+            }
+            target = end = 0;
+            visible = eof = false;
+            Error = null;
+            Monitor.Pulse(gate);
+        }
     }
 
     // The returned buffer remains borrowed until the next call. A null frame
@@ -73,50 +106,83 @@ public sealed class VideoFrames : IDisposable
         }
     }
 
-    private void Decode(Func<IVideoDecoder> open)
+    private void Decode(Func<int, IVideoDecoder> open)
     {
-        try
+        while (true)
         {
-            using var decoder = open();
-            int width = decoder.Width, height = decoder.Height;
-            if (width <= 0 || height <= 0 || (long)width * height > 1920 * 1080)
-                throw new InvalidDataException("Video dimensions exceed the frame budget.");
-            int current = 0;
-            for (int i = 0; i < 3; i++)
+            int index, generation;
+            lock (gate)
             {
-                byte[] bytes = new byte[width * height * 4];
-                lock (gate) free.Push(bytes);
+                if (stopped) return;
+                index = selected;
+                generation = stream;
             }
-            while (true)
+            try { ReadClip(open, index, generation); }
+            catch (Exception e)
             {
-                double seek;
-                byte[] bytes;
                 lock (gate)
                 {
-                    while (!stopped && (eof || free.Count == 0)) Monitor.Wait(gate);
-                    if (stopped) return;
-                    bytes = free.Pop();
-                    seek = current == revision ? -1 : target;
-                    current = revision;
-                }
-                // No media calls while holding the presentation lock.
-                double time = 0, duration = 0;
-                bool read = (seek < 0 || decoder.Seek(seek)) && decoder.Read(bytes, out time, out duration);
-                lock (gate)
-                {
-                    if (stopped) return;
-                    if (current != revision || !read || time + duration < target - 100)
-                    {
-                        free.Push(bytes);
-                        if (current == revision && !read) eof = true;
-                    }
-                    else ready.Enqueue(new(bytes, width, height, decoder.BottomUp, time, duration));
+                    if (stream != generation) continue;
+                    Error = e.Message;
+                    visible = false;
+                    ready.Clear();
+                    while (!stopped && stream == generation) Monitor.Wait(gate);
                 }
             }
         }
-        catch (Exception e)
+    }
+
+    private void ReadClip(Func<int, IVideoDecoder> open, int index, int generation)
+    {
+        using var decoder = open(index);
+        int width = decoder.Width, height = decoder.Height;
+        int sourceWidth = decoder.SourceWidth, sourceHeight = decoder.SourceHeight;
+        double clipDuration = decoder.DurationMs;
+        if (width <= 0 || height <= 0 || (long)width * height > 1920 * 1080)
+            throw new InvalidDataException("Video dimensions exceed the frame budget.");
+        int current;
+        lock (gate)
         {
-            lock (gate) { Error = e.Message; stopped = true; }
+            if (stopped || generation != stream) return;
+            current = target == 0 ? revision : revision - 1;
+            free.Clear();
+        }
+        for (int i = 0; i < buffers.Length; i++)
+        {
+            int length = width * height * 4;
+            if (buffers[i]?.Length != length) buffers[i] = new byte[length];
+            lock (gate)
+            {
+                if (stopped || generation != stream) return;
+                free.Push(buffers[i]);
+            }
+        }
+        while (true)
+        {
+            double seek;
+            byte[] bytes;
+            lock (gate)
+            {
+                while (!stopped && generation == stream && (eof || free.Count == 0)) Monitor.Wait(gate);
+                if (stopped || generation != stream) return;
+                bytes = free.Pop();
+                seek = current == revision ? -1 : target;
+                current = revision;
+            }
+            // No media calls while holding the presentation lock.
+            double time = 0, duration = 0;
+            bool read = (seek < 0 || decoder.Seek(seek)) && decoder.Read(bytes, out time, out duration);
+            lock (gate)
+            {
+                if (stopped || generation != stream) return;
+                if (current != revision || !read || time + duration < target - 100)
+                {
+                    free.Push(bytes);
+                    if (current == revision && !read) eof = true;
+                }
+                else ready.Enqueue(new(bytes, width, height, decoder.BottomUp, time, duration,
+                    sourceWidth, sourceHeight, clipDuration));
+            }
         }
     }
 
