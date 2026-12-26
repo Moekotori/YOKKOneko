@@ -6,7 +6,6 @@ signal requested(index: int, difficulty: int)
 signal source_requested(index: int)
 signal track_opened(index: int, data: Dictionary, context: Dictionary)
 signal track_failed
-const Style := preload("res://pages/downloads/style.gd")
 const Games := preload("res://pages/downloads/game_picker.gd")
 var index := -1
 var _choice := -1
@@ -52,6 +51,7 @@ func open(slot: int, data: Dictionary, texture: Texture2D, motion: bool, neighbo
 	index = slot
 	_game = data.game
 	%Related.present(neighbours, slot, motion)
+	$Footer.visible = %Related.visible
 	set_loading(false)
 	%Fetch.motion = motion
 	%Enlarge.motion = motion
@@ -63,7 +63,7 @@ func open(slot: int, data: Dictionary, texture: Texture2D, motion: bool, neighbo
 	_website = data.file == "" and not data.get("pending", false)
 	%Heading.text = "download.pack_detail" if pack else "download.detail"
 	%Game.text = Games.display_name(data.game)
-	$Info.present(data)
+	%Info.present(data)
 	%Link.visible = data.page and not _website
 	%Link.motion = motion
 	%Close.motion = motion
@@ -81,11 +81,11 @@ func open(slot: int, data: Dictionary, texture: Texture2D, motion: bool, neighbo
 	%Fetch.accessibility_name = caption
 	%Sleeve.present(data.title, texture, motion and switching, data.get("tag", ""))
 	_backdrop(texture)
+	%Stats.present({})
 	%Balance.present({}, false)
-	$Shade.material.set_shader_parameter("accent", Style.ACCENT)
 	%List.follow_focus = not tracks
 	%List.scroll_vertical = 0
-	%Label.text = "download.tracklist" if tracks else ("download.choose" if data.maps else "download.package")
+	%Label.text = "download.tracklist" if tracks else ("download.difficulties" if data.maps else "download.package")
 	%Count.text = str(data.maps.size()) if data.maps else ""
 	_package = _information(data, tracks)
 	%Status.text = _package
@@ -95,7 +95,7 @@ func open(slot: int, data: Dictionary, texture: Texture2D, motion: bool, neighbo
 	if data.maps.is_empty():
 		%Fetch.grab_focus(true)
 	if _patterns:
-		%Label.text = "download.choose"
+		%Label.text = "download.difficulties"
 		%Status.text = "download.patterns_loading"
 		%Status.show()
 		_model.LoadContents(index)
@@ -109,10 +109,10 @@ func open(slot: int, data: Dictionary, texture: Texture2D, motion: bool, neighbo
 
 func _entrance(switching: bool) -> void:
 	modulate.a = 1.0
-	$Info.modulate.a = 1.0
+	%Info.modulate.a = 1.0
 	$Choices.modulate.a = 1.0
-	$Info.offset_left = 0
-	$Info.offset_right = 0
+	%Info.offset_left = 0
+	%Info.offset_right = 0
 	if not _motion:
 		return
 	_fade = create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
@@ -120,8 +120,8 @@ func _entrance(switching: bool) -> void:
 		_fade.tween_property($Choices, "modulate:a", 1.0, 0.16).from(0.3)
 	else:
 		_fade.tween_property(self, "modulate:a", 1.0, 0.18).from(0.0)
-	_fade.tween_property($Info, "modulate:a", 1.0, 0.24).from(0.0)
-	_fade.tween_property($Info, "position:x", $Info.position.x, 0.29).from($Info.position.x - 24.0)
+	_fade.tween_property(%Info, "modulate:a", 1.0, 0.24).from(0.0)
+	_fade.tween_property(%Info, "position:x", %Info.position.x, 0.29).from(%Info.position.x - 24.0)
 
 func _information(data: Dictionary, tracks: bool) -> String:
 	if tracks:
@@ -157,9 +157,9 @@ func _contents(slot: int, songs: Array, problem: String, maps: Array = []) -> vo
 
 func _pick(map: Dictionary) -> void:
 	_choice = map.index
-	$Info.select(map)
+	%Stats.present(map)
 	%Balance.present(map, _motion)
-	$Shade.material.set_shader_parameter("accent", Style.rating_color(_game, map.rating))
+	$Choices.align_summary()
 
 func _pack_art(slot: int, part: int, texture: Texture2D) -> void:
 	if slot != index or not visible:
@@ -190,6 +190,7 @@ func _track_ready(slot: int, row: Dictionary, problem: String) -> void:
 
 func present_pack_link(context: Dictionary) -> void:
 	%Related.present_pack(context)
+	$Footer.show()
 
 func move_track(position: int) -> void:
 	%Tracks.move_to(position)
@@ -212,8 +213,6 @@ func set_art(texture: Texture2D) -> void:
 
 func _backdrop(texture: Texture2D) -> void:
 	_cover = texture
-	$Shade.material.set_shader_parameter("cover", texture)
-	$Shade.material.set_shader_parameter("has_cover", texture != null)
 	%Enlarge.visible = texture != null and _game != "OsuPacks"
 
 func update_thumbnail(slot: int, texture: Texture2D) -> void:

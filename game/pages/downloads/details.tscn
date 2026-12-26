@@ -8,7 +8,6 @@
 [ext_resource type="Script" path="res://pages/downloads/pack_tracks.gd" id="tracks"]
 [ext_resource type="Script" path="res://pages/downloads/detail_stats.gd" id="stats"]
 [ext_resource type="Script" path="res://pages/downloads/pack_art.gd" id="collage"]
-
 [ext_resource type="Shader" path="res://pages/downloads/detail_shade.gdshader" id="shade"]
 [ext_resource type="PackedScene" path="res://pages/downloads/related_strip.tscn" id="related"]
 [ext_resource type="Script" path="res://pages/downloads/detail_choices.gd" id="choices"]
@@ -16,8 +15,9 @@
 [ext_resource type="Script" path="res://pages/downloads/note_balance.gd" id="balance"]
 [ext_resource type="Script" path="res://pages/downloads/detail_info.gd" id="info"]
 
+[ext_resource type="Script" path="res://pages/downloads/download_action.gd" id="primary"]
+
 [sub_resource type="ShaderMaterial" id="shade_mat"]
-resource_local_to_scene = true
 shader = ExtResource("shade")
 
 [node name="Details" type="ColorRect"]
@@ -26,18 +26,25 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.052, 0.056, 0.118, 1)
+color = Color(0.099, 0.093, 0.124, 1)
 script = ExtResource("script")
 
-[node name="Sleeve" type="Control" parent="."]
+[node name="Banner" type="Control" parent="."]
 unique_name_in_owner = true
-anchor_right = 0.69
-anchor_bottom = 0.89
+anchor_right = 1.0
+anchor_bottom = 0.46
+clip_contents = true
+mouse_filter = 2
+
+[node name="Sleeve" type="Control" parent="Banner"]
+unique_name_in_owner = true
+anchor_right = 1.0
+anchor_bottom = 1.0
 mouse_filter = 2
 script = ExtResource("art")
 panorama = true
 
-[node name="PackArt" type="Control" parent="Sleeve"]
+[node name="PackArt" type="Control" parent="Banner"]
 unique_name_in_owner = true
 visible = false
 anchor_right = 1.0
@@ -46,64 +53,59 @@ mouse_filter = 2
 texture_filter = 4
 script = ExtResource("collage")
 
-[node name="Shade" type="ColorRect" parent="."]
+[node name="Shade" type="ColorRect" parent="Banner"]
 anchor_right = 1.0
 anchor_bottom = 1.0
 material = SubResource("shade_mat")
 mouse_filter = 2
 
-[node name="TopBar" type="ColorRect" parent="."]
-anchor_right = 1.0
-offset_bottom = 89.0
-mouse_filter = 2
-color = Color(0.052, 0.055, 0.115, 0.85)
+[node name="Top" type="HBoxContainer" parent="Banner"]
+anchor_left = 0.065
+anchor_right = 0.934
+offset_top = 14.0
+offset_bottom = 84.0
+theme_override_constants/separation = 21
 
-[node name="Top" type="HBoxContainer" parent="."]
-anchor_right = 0.969
-offset_bottom = 89.0
-theme_override_constants/separation = 28
-
-[node name="Close" type="BaseButton" parent="Top"]
+[node name="Close" type="BaseButton" parent="Banner/Top"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(132, 89)
+custom_minimum_size = Vector2(56, 56)
+size_flags_vertical = 4
 script = ExtResource("action")
-kind = "back"
+glyph = "back"
+pixels = 29
 mouse_default_cursor_shape = 2
 tooltip_text = "common.back"
 accessibility_name = "common.back"
 
-[node name="Heading" type="Label" parent="Top"]
+[node name="Heading" type="Label" parent="Banner/Top"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"Heading"
-theme_override_font_sizes/font_size = 29
+theme_override_font_sizes/font_size = 24
 text = "download.detail"
 
-[node name="Divider" type="ColorRect" parent="Top"]
+[node name="Divider" type="ColorRect" parent="Banner/Top"]
 layout_mode = 2
-custom_minimum_size = Vector2(1, 24)
+custom_minimum_size = Vector2(1, 20)
 size_flags_vertical = 4
 mouse_filter = 2
-color = Color(1, 1, 1, 0.2)
+color = Color(1, 1, 1, 0.32)
 
-[node name="Game" type="Label" parent="Top"]
+[node name="Game" type="Label" parent="Banner/Top"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"Heading"
-theme_override_font_sizes/font_size = 23
-theme_override_colors/font_color = Color(1, 0.576, 0.71, 1)
-text = "osu!mania"
+theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(1, 1, 1, 0.78)
 
-[node name="Space" type="Control" parent="Top"]
+[node name="Space" type="Control" parent="Banner/Top"]
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
 
-[node name="Enlarge" type="BaseButton" parent="Top"]
+[node name="Enlarge" type="BaseButton" parent="Banner/Top"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(60, 54)
+custom_minimum_size = Vector2(52, 52)
 size_flags_vertical = 4
 mouse_default_cursor_shape = 2
 script = ExtResource("action")
@@ -112,110 +114,122 @@ pixels = 25
 tooltip_text = "download.view_art"
 accessibility_name = "download.view_art"
 
-[node name="Link" type="BaseButton" parent="Top"]
+[node name="Link" type="BaseButton" parent="Banner/Top"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(162, 54)
+custom_minimum_size = Vector2(52, 52)
 size_flags_vertical = 4
 mouse_default_cursor_shape = 2
 script = ExtResource("action")
 glyph = "external"
-caption = "download.visit"
 pixels = 23
+tooltip_text = "download.source"
 accessibility_name = "download.source"
 
-[node name="Info" type="VBoxContainer" parent="."]
+[node name="Info" type="VBoxContainer" parent="Banner"]
+unique_name_in_owner = true
 script = ExtResource("info")
-anchor_left = 0.044
-anchor_right = 0.51
-anchor_top = 0.34
-anchor_bottom = 0.817
+anchor_left = 0.073
+anchor_top = 0.23
+anchor_right = 0.62
+anchor_bottom = 1.0
+offset_bottom = -43
 alignment = 2
-theme_override_constants/separation = 7
+theme_override_constants/separation = 8
 
-[node name="Credit" type="Label" parent="Info"]
+[node name="Title" type="Label" parent="Banner/Info"]
 unique_name_in_owner = true
 layout_mode = 2
-auto_translate_mode = 2
-theme_type_variation = &"Heading"
-theme_override_font_sizes/font_size = 22
-theme_override_colors/font_color = Color(1, 0.85, 0.91, 1)
-theme_override_colors/font_shadow_color = Color(0.024, 0.025, 0.08, 0.87)
-theme_override_constants/shadow_offset_y = 2
-clip_text = true
-text_overrun_behavior = 3
-
-[node name="Title" type="Label" parent="Info"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_type_variation = &"Hero"
-theme_override_font_sizes/font_size = 72
-theme_override_constants/line_spacing = -4
-theme_override_colors/font_shadow_color = Color(0.024, 0.025, 0.08, 0.68)
-theme_override_constants/shadow_offset_y = 4
+theme_override_font_sizes/font_size = 66
+theme_override_constants/line_spacing = -5
 auto_translate_mode = 2
 autowrap_mode = 3
 max_lines_visible = 2
-text_overrun_behavior = 5
+text_overrun_behavior = 3
 
-[node name="Artist" type="Label" parent="Info"]
+[node name="Byline" type="HBoxContainer" parent="Banner/Info"]
+layout_mode = 2
+theme_override_constants/separation = 22
+mouse_filter = 2
+
+[node name="Artist" type="Label" parent="Banner/Info/Byline"]
 unique_name_in_owner = true
 layout_mode = 2
 auto_translate_mode = 2
-theme_type_variation = &"Heading"
-theme_override_font_sizes/font_size = 32
-theme_override_colors/font_color = Color(0.89, 0.9, 1, 1)
-theme_override_colors/font_shadow_color = Color(0.024, 0.025, 0.08, 0.75)
-theme_override_constants/shadow_offset_y = 2
+theme_override_font_sizes/font_size = 27
+theme_override_colors/font_color = Color(1, 1, 1, 0.96)
 clip_text = true
 text_overrun_behavior = 3
 
-[node name="Stats" type="HBoxContainer" parent="Info"]
+[node name="Dot" type="Label" parent="Banner/Info/Byline"]
+layout_mode = 2
+text = "•"
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(1, 1, 1, 0.58)
+
+[node name="Credit" type="Label" parent="Banner/Info/Byline"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(0, 86)
-theme_override_constants/separation = 35
-script = ExtResource("stats")
+size_flags_horizontal = 3
+auto_translate_mode = 2
+theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(1, 1, 1, 0.77)
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="Actions" type="HBoxContainer" parent="Banner"]
+anchor_left = 0.62
+anchor_right = 0.925
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_top = -116
+offset_bottom = -49
+alignment = 2
+theme_override_constants/separation = 23
+
+[node name="Mirrors" parent="Banner/Actions" instance=ExtResource("mirrors")]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="Fetch" type="BaseButton" parent="Banner/Actions"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(234, 65)
+mouse_default_cursor_shape = 2
+script = ExtResource("primary")
+caption = "download.get_set"
+glyph = "download"
+pixels = 24
+font_size = 23
 
 [node name="Choices" type="VBoxContainer" parent="."]
-anchor_left = 0.548
-anchor_top = 0.128
-anchor_right = 0.965
-anchor_bottom = 0.845
-alignment = 1
-theme_override_constants/separation = 17
+anchor_left = 0.075
+anchor_top = 0.46
+anchor_right = 0.538
+anchor_bottom = 1.0
+offset_top = 32.0
+offset_bottom = -155.0
+theme_override_constants/separation = 15
 script = ExtResource("choices")
 
-[node name="Header" type="MarginContainer" parent="Choices"]
+[node name="Header" type="HBoxContainer" parent="Choices"]
 layout_mode = 2
-custom_minimum_size = Vector2(0, 48)
-theme_override_constants/margin_left = 54
+custom_minimum_size = Vector2(0, 38)
+theme_override_constants/separation = 15
 
-[node name="Line" type="HBoxContainer" parent="Choices/Header"]
-layout_mode = 2
-theme_override_constants/separation = 17
-
-[node name="Label" type="Label" parent="Choices/Header/Line"]
+[node name="Label" type="Label" parent="Choices/Header"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"Heading"
-theme_override_font_sizes/font_size = 28
-text = "download.choose"
+theme_override_font_sizes/font_size = 24
+text = "download.difficulties"
 
-[node name="Count" type="Label" parent="Choices/Header/Line"]
+[node name="Count" type="Label" parent="Choices/Header"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_type_variation = &"Hero"
-theme_override_font_sizes/font_size = 26
-theme_override_colors/font_color = Color(0.77, 0.78, 0.91, 1)
-
-[node name="Rule" type="ColorRect" parent="Choices/Header/Line"]
-layout_mode = 2
-custom_minimum_size = Vector2(0, 1)
-size_flags_horizontal = 3
-size_flags_vertical = 4
-color = Color(0.92, 0.94, 1, 0.17)
-mouse_filter = 2
+theme_override_font_sizes/font_size = 21
+theme_override_colors/font_color = Color(0.66, 0.62, 0.72, 1)
 
 [node name="Status" type="Label" parent="Choices"]
 unique_name_in_owner = true
@@ -228,6 +242,7 @@ autowrap_mode = 3
 [node name="List" type="ScrollContainer" parent="Choices"]
 unique_name_in_owner = true
 layout_mode = 2
+size_flags_vertical = 3
 horizontal_scroll_mode = 0
 follow_focus = true
 scroll_deadzone = 10
@@ -236,7 +251,7 @@ scroll_deadzone = 10
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 5
+theme_override_constants/separation = 2
 script = ExtResource("options")
 
 [node name="Tracks" type="Control" parent="Choices/List"]
@@ -249,54 +264,56 @@ focus_mode = 2
 mouse_default_cursor_shape = 2
 script = ExtResource("tracks")
 
-[node name="Balance" type="Control" parent="Choices"]
+[node name="Overview" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+anchor_left = 0.608
+anchor_right = 0.925
+anchor_top = 0.46
+anchor_bottom = 1.0
+offset_top = 32.0
+offset_bottom = -155.0
+theme_override_constants/separation = 30
+mouse_filter = 2
+
+[node name="Heading" type="Label" parent="Overview"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 38)
+theme_override_font_sizes/font_size = 24
+text = "download.chart_info"
+
+[node name="Stats" type="HBoxContainer" parent="Overview"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(0, 90)
+theme_override_constants/separation = 18
+script = ExtResource("stats")
+
+[node name="Balance" type="Control" parent="Overview"]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
-custom_minimum_size = Vector2(0, 78)
+custom_minimum_size = Vector2(0, 84)
 mouse_filter = 2
 script = ExtResource("balance")
 
-[node name="Footer" type="ColorRect" parent="."]
+[node name="Footer" type="Control" parent="."]
+anchor_left = 0.075
+anchor_right = 0.925
 anchor_top = 1.0
-anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = -126.0
-color = Color(0.058, 0.062, 0.134, 0.96)
+offset_top = -142.0
+mouse_filter = 2
 
 [node name="Rule" type="ColorRect" parent="Footer"]
 anchor_right = 1.0
 offset_bottom = 1.0
 mouse_filter = 2
-color = Color(1, 1, 1, 0.13)
+color = Color(1, 1, 1, 0.085)
 
 [node name="Related" parent="Footer" instance=ExtResource("related")]
 unique_name_in_owner = true
-anchor_left = 0.025
-anchor_right = 0.515
-anchor_bottom = 1.0
-
-[node name="Mirrors" parent="Footer" instance=ExtResource("mirrors")]
-unique_name_in_owner = true
-visible = false
-anchor_left = 0.55
-anchor_top = 0.5
-anchor_right = 0.715
-anchor_bottom = 0.5
-offset_top = -30.0
-offset_bottom = 30.0
-
-[node name="Fetch" type="BaseButton" parent="Footer"]
-unique_name_in_owner = true
-anchor_left = 0.76
 anchor_right = 1.0
 anchor_bottom = 1.0
-mouse_default_cursor_shape = 2
-script = ExtResource("action")
-kind = "start"
-caption = "download.get_set"
-glyph = "download"
-font_size = 31
 
 [node name="Viewer" type="ColorRect" parent="."]
 visible = false
