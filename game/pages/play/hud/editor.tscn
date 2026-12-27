@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://pages/play/hud/editor.gd" id="editor"]
+[ext_resource type="Script" path="res://pages/play/hud/share.gd" id="share"]
 [ext_resource type="Script" path="res://pages/play/hud/glyph.gd" id="glyph"]
 [ext_resource type="Script" path="res://gameplay/hud/HudSample.cs" id="sample"]
 [ext_resource type="Script" path="res://pages/play/hud/handles.gd" id="handles"]
@@ -141,6 +142,28 @@ button_group = SubResource("group")
 theme_type_variation = &"KeyMode"
 focus_mode = 0
 mouse_default_cursor_shape = 2
+
+[node name="Share" type="MenuButton" parent="Body/Header"]
+unique_name_in_owner = true
+anchor_left = 1
+anchor_right = 1
+offset_left = -557
+offset_right = -353
+offset_top = 16
+offset_bottom = 72
+text = "hud.share"
+theme_type_variation = &"Link"
+theme_override_font_sizes/font_size = 20
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("share")
+
+[node name="File" type="FileDialog" parent="Body/Header/Share"]
+access = 2
+file_mode = 0
+mode_overrides_title = false
+filters = PackedStringArray("*.ynhud ; YOKKO HUD")
+use_native_dialog = true
 
 [node name="Cancel" type="Button" parent="Body/Header"]
 unique_name_in_owner = true

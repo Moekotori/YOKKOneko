@@ -226,8 +226,20 @@ static class ModChecks
         await session.StopAsync();
         var manual = new PlaySession(chart, audio, track, new([NoPause], noPauseAllowedPauses: 1));
         await manual.StartAsync(false, default);
-        Check(manual.TryPause(false) && !manual.TryPause(false), "manual pause allowance");
+        Check(manual.TryPause(true) && manual.Pauses == 0 && manual.PausesLeft == 1, "focus loss is not a manual pause");
+        Check(manual.TryPause(false) && !manual.TryPause(false) && manual.Pauses == 1 && manual.PausesLeft == 0,
+            "only accepted pauses count against the allowance");
+        await manual.StopAsync(paused: true);
+        await manual.StartAsync(true, default);
+        Check(manual.Pauses == 1 && manual.PausesLeft == 0, "resume retains pauses");
+        await manual.RetryAsync(default);
+        Check(manual.Pauses == 0 && manual.PausesLeft == 1 && manual.Retries == 1, "retry resets pauses");
         await manual.StopAsync();
+        var unlimited = new PlaySession(chart, audio, track);
+        await unlimited.StartAsync(false, default);
+        Check(unlimited.TryPause(false) && unlimited.TryPause(false) && unlimited.Pauses == 2 &&
+            unlimited.PausesLeft == int.MaxValue, "unlimited pauses still count");
+        await unlimited.StopAsync();
         var ramp = new PlaySession(chart, audio, track, new([WindUp, Muted], mutedComboCount: 0));
         await ramp.StartAsync(false, default);
         Check(clock.MusicVolume == 0 && clock.MetronomeVolume == .6, "relative mute");

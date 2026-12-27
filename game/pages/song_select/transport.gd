@@ -108,6 +108,11 @@ func bind(preview: Node) -> void:
 func progress_for(index: int) -> Dictionary:
 	return $Seek.data if index == _chart else {}
 
+func refresh_scroll(index: int) -> void:
+	# Replace only the projection and trace. A paused seek stays on the same frame.
+	if _preview and index >= 0 and _chart == index and not _pending_pattern:
+		_preview.RequestPattern(index, _duration)
+
 func bind_timeline(view: Control) -> void:
 	timeline_changed.connect(view.set_timeline)
 	view.seek_requested.connect(_seek)
@@ -146,10 +151,16 @@ func _scrub(fraction: float) -> void:
 		$Cue.size.x = maxf(85, $Cue.get_minimum_size().x + 26)
 		$Cue.position.x = clampf($Seek.position.x + fraction * $Seek.size.x - $Cue.size.x / 2, 0, maxf(0, size.x - $Cue.size.x))
 
-func prepare(index: int, count: int) -> bool:
+func set_song_count(count: int) -> void:
 	$Prev.disabled = count < 2
 	$Next.disabled = count < 2
-	if index >= 0 and _chart == index:
+
+func is_selected(index: int) -> bool:
+	return index >= 0 and _chart == index
+
+func prepare(index: int, count: int) -> bool:
+	set_song_count(count)
+	if is_selected(index):
 		# Leaving the pack overview can reveal a freshly reset lane display for the same audio.
 		if _has_pattern:
 			pattern_loaded.emit(_lanes, _projection)
@@ -178,10 +189,11 @@ func select(index: int, wave: int, sample_duration: float) -> void:
 	_error = ""
 	_last_second = -1
 	$Seek.peaks = PackedByteArray(WAVES.SAMPLES[wave]) if wave >= 0 else PackedByteArray([0])
-	$Seek.progress = 0.0
+	$Seek.set_playback(0.0)
 	$Seek.visible = index >= 0
 	$Stamp.visible = index >= 0
-	$Stamp.text = "0:00 / " + UI.clock(sample_duration)
+	$Stamp/Elapsed.text = UI.clock(0)
+	$Stamp/Total.text = UI.clock(sample_duration)
 	$Unavailable.hide()
 	if not _preview or index < 0:
 		$Listen.disabled = true
@@ -189,7 +201,7 @@ func select(index: int, wave: int, sample_duration: float) -> void:
 		if wave < 0:
 			_unavailable("")
 		else:
-			$Stamp.text = "0:00 / " + UI.clock(30.0 if wave == 0 else 35.0)
+			$Stamp/Total.text = UI.clock(30.0 if wave == 0 else 35.0)
 		return
 	if _exclusive_background:
 		_defer_preview()
@@ -255,9 +267,11 @@ func _tick() -> void:
 		return
 	var duration_changed := _duration != duration
 	_duration = duration
-	if duration_changed and not $Seek.data.is_empty():
-		$Seek.configure($Seek.data, duration)
-		_timeline()
+	if duration_changed:
+		$Stamp/Total.text = UI.clock(duration)
+		if not $Seek.data.is_empty():
+			$Seek.configure($Seek.data, duration)
+			_timeline()
 	# Each command may make the audio session busy again. Recheck on the next sample.
 	if _queued_toggle:
 		_queued_toggle = false
@@ -292,8 +306,8 @@ func _tick() -> void:
 		$Listen.set_icon("play" if _paused else "pause")
 	if _last_second != int(current):
 		_last_second = int(current)
-		$Stamp.text = "%s / %s" % [UI.clock(current), UI.clock(duration)]
-	$Seek.progress = current / duration
+		$Stamp/Elapsed.text = UI.clock(current)
+	$Seek.set_playback(current / duration)
 	if _paused:
 		$Sample.stop()
 

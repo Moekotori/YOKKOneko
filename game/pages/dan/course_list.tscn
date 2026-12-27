@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://pages/dan/course_list.gd" id="list"]
 [ext_resource type="Script" path="res://pages/song_select/action.gd" id="action"]
+[ext_resource type="Script" path="res://pages/dan/course_rows.gd" id="rows"]
 
 [sub_resource type="ButtonGroup" id="width"]
 [sub_resource type="StyleBoxEmpty" id="empty"]
@@ -117,11 +118,13 @@ vertical_alignment = 1
 mouse_filter = 2
 
 [node name="Rows" type="Control" parent="."]
+clip_contents = true
 offset_left = 38.0
 offset_right = 836.0
 offset_top = 172.0
 offset_bottom = 916.0
 mouse_filter = 2
+script = ExtResource("rows")
 
 [node name="Previous" type="BaseButton" parent="."]
 offset_top = 918.0

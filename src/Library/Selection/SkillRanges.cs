@@ -58,8 +58,7 @@ public static class SkillRanges
         var terms = SongTerm.Split(query);
         var before = Read(terms);
         bool Edited(int i) => i >= 0 && (clear || values[i * 2] != before[i * 2] || values[i * 2 + 1] != before[i * 2 + 1]);
-        var kept = terms.Where(t => !Edited(Index(t.Field)))
-            .Select(t => t.Text.Any(char.IsWhiteSpace) ? $"\"{t.Text}\"" : t.Text).ToList();
+        var kept = terms.Where(t => !Edited(Index(t.Field))).Select(t => t.QueryText).ToList();
         for (int i = 0; !clear && i < Names.Length; i++)
         {
             if (!Edited(i)) continue;

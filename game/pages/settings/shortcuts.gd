@@ -38,9 +38,9 @@ func _ready() -> void:
 			label.custom_minimum_size.x = 190
 			row.add_child(label)
 			_key(row, "center_alt", 0)
-	_group("keys.home", Profile.HOME.filter(func(id): return id not in ["playback", "mute"]))
-	_group("keys.selection", ["mods", "random", "like", "art", "sources", "judgement", "offset"])
-	_group("keys.controls", ["playback", "mute", "pause", "retry", "slower", "faster"])
+	_group("keys.home", Profile.HOME_BINDINGS.filter(func(id): return id not in ["playback", "mute"]))
+	_group("keys.selection", Profile.SELECT_BINDINGS.filter(func(id): return id not in Profile.HOME_BINDINGS))
+	_group("keys.controls", ["playback", "mute", "pause", "retry", "slower", "faster", "skip"] + Profile.ROUND_EXTRA + Profile.REPLAY)
 	for id in ["scratch", "dp_left", "dp_right", "9K"]:
 		var row := _row(%Decks, "9K" if id == "9K" else "keys." + id)
 		for i in _draft[id].size():
@@ -49,7 +49,6 @@ func _ready() -> void:
 			button.custom_minimum_size.x = 79 if id == "9K" else 90
 			if id == "scratch" or id == "dp_left" and i == 0 or id == "dp_right" and i == 7:
 				button.set_meta("scratch", true)
-	_describe_decks()
 	for caption in ["keys.axis_off", "X", "Y", "RX", "RY"]:
 		%Axis.add_item(caption)
 	%Axis.select(profile.scratch_axis + 1)
@@ -68,20 +67,18 @@ func _ready() -> void:
 	%Reset.pressed.connect(reset_keys)
 	%Browse.pressed.connect(_browse)
 	%Sync.pressed.connect(_sync)
+	%AddBinding.toggled.connect(func(active: bool) -> void:
+		_target = ""
+		%AddBinding.theme_type_variation = &"Primary" if active else &"Link"
+		_refresh()
+	)
 	$Profile.file_selected.connect(read_profile)
 	%Sync.visible = OS.has_feature("windows")
 	_refresh()
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
-		_describe_decks()
 		_refresh(_notice, _imported)
-
-func _describe_decks() -> void:
-	for id in ["scratch", "dp_left", "dp_right", "9K"]:
-		var label := "9K" if id == "9K" else tr("keys." + id)
-		for i in _buttons[id].size():
-			_buttons[id][i].accessibility_name = label + " " + str(i + 1)
 
 func _show_devices(active: bool) -> void:
 	_target = ""
@@ -89,6 +86,7 @@ func _show_devices(active: bool) -> void:
 	%External.text = "keys.keyboard" if active else "HID  ·  MIDI"
 	%External.theme_type_variation = &"Primary" if active else &"Link"
 	%Bms.visible = not active
+	%AddBinding.visible = not active
 	%Sync.visible = not active and OS.has_feature("windows")
 	%Lanes.visible = not active
 	%Divider.visible = not active
@@ -125,13 +123,15 @@ func _group(title: String, ids: Array) -> void:
 	var column := VBoxContainer.new()
 	column.size_flags_horizontal = SIZE_EXPAND_FILL
 	column.add_theme_constant_override("separation", 10)
-	%Groups.add_child(column)
+	%Groups.get_node("Columns").add_child(column)
 	var label := Label.new()
 	label.text = title
 	label.theme_type_variation = &"SectionTitle"
 	column.add_child(label)
 	for id: String in ids:
-		_key(_row(column, "keys." + id), id, 0)
+		var row := _row(column, "keys." + id)
+		row.get_child(0).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_key(row, id, 0)
 
 func _key(row: Control, id: String, i: int) -> void:
 	var button := Button.new()
@@ -158,7 +158,13 @@ func _capture(id: String, i: int) -> void:
 	_refresh()
 
 func _input(event: InputEvent) -> void:
-	if not is_visible_in_tree() or $Profile.visible or not event is InputEventKey:
+	if not is_visible_in_tree() or $Profile.visible:
+		return
+	var pointer := event is InputEventMouseButton
+	if pointer:
+		if not _target or not event.pressed or event.canceled or event.device == InputEvent.DEVICE_ID_EMULATION:
+			return
+	elif not event is InputEventKey:
 		return
 	if %DeviceKeys.visible and %DeviceKeys.target:
 		get_viewport().set_input_as_handled()
@@ -168,22 +174,31 @@ func _input(event: InputEvent) -> void:
 			elif event.keycode in [KEY_DELETE, KEY_BACKSPACE]:
 				%DeviceKeys.clear_slot()
 		return
-	if not _target and event.keycode != KEY_ESCAPE:
+	if not _target and (pointer or event.keycode != KEY_ESCAPE):
 		return
 	get_viewport().set_input_as_handled()
-	if not event.pressed or event.echo:
+	if not event.pressed or event.is_echo():
 		return
-	if event.keycode == KEY_ESCAPE:
+	var code := Profile.input_code(event)
+	var adding: bool = %AddBinding.button_pressed and _target != "center_alt"
+	if not pointer and event.keycode == KEY_ESCAPE:
 		if not _target:
 			_close()
 			return
-	elif _target == "center_alt" and event.keycode in [KEY_DELETE, KEY_BACKSPACE]:
+	elif adding and code == KEY_DELETE:
+		Profile.Slots.remove_last(_draft, _target, _index, _target in Profile.BANKS)
+	elif _target == "center_alt" and code in [KEY_DELETE, KEY_BACKSPACE]:
 		_draft.center_alt[0] = KEY_NONE
-	elif event.get_modifiers_mask() != 0:
+	elif Profile.DEFAULTS[_target][0] == KEY_NONE and code == KEY_DELETE:
+		_draft[_target] = [KEY_NONE]
+	elif not pointer and Profile.physical(event) in [KEY_SHIFT, KEY_CTRL, KEY_ALT, KEY_META]:
+		return
+	elif event.get_modifiers_mask() != 0 and (_target in Profile.BANKS or _target == "center_alt"):
 		%Status.text = "keys.single"
 		return
+	elif adding:
+		Profile.Slots.append_key(_draft, _target, _index, _target in Profile.BANKS, code)
 	else:
-		var code := Profile.physical(event)
 		var row: Array = _draft[_target]
 		var other := row.find(code)
 		if other >= 0:
@@ -203,19 +218,30 @@ func _refresh(message := "", imported := PackedStringArray()) -> void:
 			var button: Button = _buttons[id][i]
 			var active: bool = id == _target and i == _index
 			button.disabled = _busy
-			button.text = "…" if active else (Profile.caption(_draft[id][i]) if _draft[id][i] else "+")
-			button.tooltip_text = Profile.Devices.tooltip(button.text, %DeviceKeys.draft, id, i)
+			var codes: Array = _draft[id]
+			if id in Profile.BANKS:
+				codes = [codes[i]] + _draft.get(Profile.Slots.extra_id(id, i), [])
+			var full := Profile.caption_list(codes)
+			button.text = "…" if active else (full if full else "+")
+			button.clip_text = true
+			button.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			button.tooltip_text = Profile.Devices.tooltip(full, %DeviceKeys.draft, id, i)
+			var accessible := id if id.ends_with("K") else tr("keys." + id)
+			if id in Profile.BANKS:
+				accessible += " " + str(i + 1)
+			button.accessibility_name = accessible + "  " + full
 			button.add_theme_font_size_override("font_size", 14 if button.text.length() > 6 else 18)
 			if active:
 				button.theme_type_variation = &"KeyWaiting"
 			elif problem == id:
 				button.theme_type_variation = &"KeyConflict"
-			elif _draft[id][i] != Profile.DEFAULTS[id][i]:
+			elif _draft[id][i] != Profile.DEFAULTS[id][i] or codes.size() > 1:
 				button.theme_type_variation = &"KeyChanged"
 			else:
 				button.theme_type_variation = &"ScratchKey" if button.has_meta("scratch") else &"KeyCap"
 	%Apply.disabled = _busy or problem != "" or external != "" or _target != "" or %DeviceKeys.target != ""
 	%External.disabled = _busy
+	%AddBinding.disabled = _busy
 	%Reset.disabled = _busy
 	%Sync.disabled = _busy
 	%Browse.disabled = _busy
@@ -226,7 +252,7 @@ func _refresh(message := "", imported := PackedStringArray()) -> void:
 		for id in imported:
 			names.append(id if id.ends_with("K") else tr("keys." + id))
 		var separator := "、" if TranslationServer.get_locale().get_slice("_", 0) in ["zh", "ja"] else ", "
-		%Status.text = tr(message) % separator.join(names)
+		%Status.text = tr(message) % (separator.join(names) if names.size() < 10 else tr("sync.action_count") % names.size())
 	elif message:
 		%Status.text = IssueText.render(message) if IssueText.dynamic(message) else message
 	elif %DeviceKeys.visible:
@@ -242,6 +268,10 @@ func _refresh(message := "", imported := PackedStringArray()) -> void:
 		%Status.text = "keys.capture_any" if _target in Profile.BANKS or _target in Profile.ROUND else "keys.capture"
 		if _target == "center_alt":
 			%Status.text = "keys.center_capture"
+		elif Profile.DEFAULTS[_target][0] == KEY_NONE:
+			%Status.text = "keys.optional_capture"
+	if %AddBinding.visible and %AddBinding.button_pressed and not problem and not message and _target != "center_alt":
+		%Status.text = "keys.add_hint"
 
 func reset_keys() -> void:
 	_target = ""
@@ -302,18 +332,11 @@ func read_profile(path: String) -> void:
 		_refresh(reply[1])
 		return
 	var rows: Dictionary = reply[0]
-	var imported := PackedStringArray()
-	for id: String in Profile.DEFAULTS:
-		if not rows.has(id):
-			continue
-		var keys := Array(rows[id])
-		if keys.size() != Profile.DEFAULTS[id].size() or keys.has(KEY_NONE) or keys.has(KEY_UNKNOWN):
-			continue
-		_draft[id] = keys
-		imported.append(id)
-	if imported.is_empty():
+	var change := preload("res://app/osu_profile.gd").merge(_draft, rows)
+	var imported := PackedStringArray(rows.keys().filter(func(id): return id not in change.skipped and ":" not in id))
+	if change.count == 0:
 		_refresh("keys.failed")
 	else:
 		_source = path
-		Profile.fit_bms(_draft, ["scratch", "dp_left", "dp_right", "9K"])
-		_refresh("keys.imported", imported)
+		_draft = change.draft
+		_refresh("sync.conflicts" if change.skipped else "keys.imported", imported)

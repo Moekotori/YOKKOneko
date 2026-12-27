@@ -222,8 +222,9 @@ func _run() -> void:
 	if not await _await_state("paused"):
 		return
 	var offsets := _page.get_node("OffsetPanel")
-	if model.Position().retries != 0 or model.Position().note_density.is_empty():
-		push_error("The first pause should offer a chart profile with no retries")
+	if model.Position().retries != 0 or model.Position().note_density.is_empty() \
+			or _page.get_node("PauseMenu/%Jacket/Performance/Pauses/Value").text != "1":
+		push_error("The first pause should show one pause, no retries and a chart profile")
 		quit(1)
 		return
 	if not offsets.visible or model.Position().offset_ms != -3:
@@ -318,8 +319,8 @@ func _run() -> void:
 	_page.notification(Node.NOTIFICATION_APPLICATION_PAUSED)
 	if not await _await_state("paused"):
 		return
-	if model.Position().retries != 1:
-		push_error("A single keyboard retry should be visible on the next pause")
+	if model.Position().retries != 1 or model.Position().pauses != 0:
+		push_error("A retry resets manual pauses and a background pause keeps the count at zero")
 		quit(1)
 		return
 	if Engine.max_fps != menu_budget or Input.use_accumulated_input != accumulated or _page.get_node("Field").RawInputActive():

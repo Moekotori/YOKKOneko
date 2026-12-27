@@ -16,7 +16,9 @@ const Draft := preload("res://pages/play/hud/draft.gd")
 const ROW := preload("res://pages/play/hud/item.tscn")
 const NOTES := {"Health": "hud.health_hint", "Difference": "hud.difference_hint", "Ceiling": "hud.ceiling_hint"}
 const HINTS := {"PP": "hud.pp_hint", "UR": "hud.ur_hint", "CPS": "hud.cps_hint",
-	"Flow": "hud.flow_hint", "Text": "hud.text_hint", "Image": "hud.image_hint"}
+	"Flow": "hud.flow_hint", "Text": "hud.text_hint", "Image": "hud.image_hint",
+	"Target": "hud.target_hint", "Curve": "hud.curve_hint", "Load": "hud.load_hint",
+	"Bias": "hud.bias_hint", "Run": "hud.run_hint"}
 var _rows := {}
 var _page := 0
 var _syncing := false
@@ -56,6 +58,12 @@ func _ready() -> void:
 	$Edit/Source/Skin.pressed.connect(_option.bind(false, "builtin"))
 	$Edit/Source/Builtin.pressed.connect(_option.bind(true, "builtin"))
 	$Edit/ShowMs.toggled.connect(_option.bind("show_ms"))
+	for title: String in Profiles.CURVES:
+		$Edit/Metric.add_item(title)
+	$Edit/Metric.item_selected.connect(func(metric: int) -> void:
+		began.emit()
+		adjusted.emit("metric", metric)
+		ended.emit())
 	$Edit/Colors.began.connect(began.emit)
 	$Edit/Colors.chosen.connect(func(color: Variant) -> void: adjusted.emit("color", color))
 	$Edit/Colors.ended.connect(ended.emit)
@@ -100,6 +108,8 @@ func _reveal(id: String) -> void:
 
 func _section(id: String) -> int:
 	var base := Profiles.kind(id)
+	if base in Profiles.TRAINING:
+		return 3
 	if base in Profiles.EXTRAS:
 		return 2
 	return 1 if base in Profiles.INFO else 0
@@ -132,7 +142,7 @@ func hint(id: String) -> String:
 	return HINTS.get(Profiles.kind(id), "hud.hint")
 
 func picking_color() -> bool:
-	return $Edit/Colors.is_open() or $Appearance.popup_open()
+	return $Edit/Colors.is_open() or $Appearance.popup_open() or $Edit/Metric.get_popup().visible
 
 func _coordinate(value: float, axis: int) -> void:
 	if not _syncing:
@@ -207,7 +217,10 @@ func sync(draft: Draft, bounds: Rect2, area: Vector2, artwork: bool, field_size:
 	$Edit/ShowMs.visible = base == "HitError" and draft.shown(id)
 	if $Edit/ShowMs.visible:
 		$Edit/ShowMs.sync(draft.current.get(id, {}).get("show_ms", false))
-	$Edit/Note.visible = not stage and not $Edit/Colors.visible and not $Edit/ShowMs.visible
+	$Edit/Metric.visible = base == "Curve" and draft.shown(id)
+	if $Edit/Metric.visible:
+		$Edit/Metric.select(draft.current.get(id, {}).get("metric", 0))
+	$Edit/Note.visible = not stage and not $Edit/Colors.visible and not $Edit/ShowMs.visible and not $Edit/Metric.visible
 	$Edit/Note.text = NOTES.get(base, "") if draft.shown(id) else (
 		"hud.hidden_score" if base == "Score" else "hud.hidden")
 	if artwork and draft.shown(id) and bounds.size.length_squared() < 64:

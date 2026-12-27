@@ -2,10 +2,21 @@
 
 [ext_resource type="Script" path="res://pages/song_select/pattern_dans.gd" id="dans"]
 
-[node name="Dans" type="HBoxContainer"]
+[node name="Dans" type="GridContainer"]
+size_flags_vertical = 4
 mouse_filter = 2
-theme_override_constants/separation = 9
+theme_override_constants/h_separation = 9
+theme_override_constants/v_separation = -4
+columns = 6
 script = ExtResource("dans")
+
+[node name="Mixed" type="Label" parent="."]
+visible = false
+layout_mode = 2
+theme_type_variation = &"Heading"
+theme_override_colors/font_color = Color(1, 0.51, 0.68, 1)
+theme_override_font_sizes/font_size = 15
+text = "Mixed"
 
 [node name="CourseLabel" type="Label" parent="."]
 layout_mode = 2

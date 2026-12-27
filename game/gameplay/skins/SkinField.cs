@@ -51,7 +51,9 @@ public partial class SkinField : Control
     protected float Cut => cut;
     protected float WidthScale { get; private set; } = 1;
     protected float HitShift { get; private set; }
-    internal float Travel => receptors?.Edge(0) ?? Size.Y * Math.Clamp(Mode.HitPosition + HitShift, 24, 470) / 480;
+    private float VerticalScale => textures.Mania == null ? scale : laneArea.Y / 480;
+    internal float Travel => receptors?.Edge(0) ?? Size.Y *
+        Math.Clamp(Mode.HitPosition + HitShift, 24, textures.Mania == null ? 470 : 480) / 480;
     public virtual void ConfigureLanes(float widthPercent, float shift)
     {
         WidthScale = Math.Clamp(widthPercent, 60, 145) / 100f;
@@ -76,7 +78,7 @@ public partial class SkinField : Control
             _ => null
         };
         Mode = skin.Mode;
-        SampleRating = RepresentativeRating();
+        SampleRating = skin.Mania?.SampleRating ?? RepresentativeRating();
         if (centers.Length < Mode.Keys) centers = new float[Mode.Keys];
         receptors = Mode.Stage == null ? null : new(Surface, textures, Mode);
         Layout = layout;
@@ -94,6 +96,7 @@ public partial class SkinField : Control
 
     public virtual void ClearSkin()
     {
+        runs = default;
         SampleRating = null;
         receptors = null;
         Deck = null;
@@ -137,7 +140,7 @@ public partial class SkinField : Control
         LayoutLanes();
         if (position < origin || position >= origin + total) return -1;
         // A wide scratch and a narrow key share the gap, not the midpoint of their centres.
-        if (Deck != null)
+        if (Deck != null || textures.Mania != null)
         {
             float x = origin;
             for (int i = 0; i < Mode.Keys - 1; i++)
@@ -176,7 +179,8 @@ public partial class SkinField : Control
             for (int i = 0; i <= Mode.Keys; i++)
             {
                 float line = Mode.Lines[i] * scale;
-                if (line > 0) Surface.DrawRect(new Rect2(x - line / 2, 0, line, laneArea.Y), new Color(Mode.LineColor));
+                float gap = i > 0 && textures.Mania != null ? Mode.Lanes[i - 1].Gap * scale : 0;
+                if (line > 0) Surface.DrawRect(new Rect2(x - (line + gap) / 2, 0, line, laneArea.Y), new Color(Mode.LineColor));
                 if (i < Mode.Keys) x += (Mode.Lanes[i].Width + Mode.Lanes[i].Gap) * scale;
             }
         }
@@ -205,14 +209,15 @@ public partial class SkinField : Control
     internal Rect2 BottomBounds(Sprite bottom)
     {
         float w = Mode.Centered || receptors != null ? total : textures.LegacyWidth(bottom) * 1.6f * scale;
-        float h = w * textures.Aspect(bottom);
+        float h = textures.Mania == null ? w * textures.Aspect(bottom) :
+            textures.LegacyHeight(bottom) * 1.6f * VerticalScale;
         float y = receptors != null ? hit - h : Mode.UpsideDown ? 0 : Size.Y - h;
         return new(StageCenter - w / 2, y, w, h);
     }
 
     internal Rect2 HintBounds(Sprite hint)
     {
-        float h = textures.LegacyHeight(hint) * scale;
+        float h = textures.LegacyHeight(hint) * VerticalScale;
         return new(origin, hit - h / 2, total, h);
     }
 
@@ -235,7 +240,12 @@ public partial class SkinField : Control
 
     protected void DrawHudMeter(float health, bool showHealth)
     {
-        if (Hud is not { } hud || !showHealth) return;
+        if (Hud is not { } hud) return;
+        if (!showHealth)
+        {
+            if (textures.Mania == null || hud.BarFill == null) return;
+            health = 1;
+        }
         if (Elements == null) hudMeter.Draw(this, hud, health, time, null, true);
         else foreach (var item in Elements.Health.Placements)
             hudMeter.Draw(this, hud, health, time, item, true);
@@ -274,13 +284,20 @@ public partial class SkinField : Control
     {
         var lane = Mode.Lanes[i];
         float x = LaneCenter(i), w = lane.Width * scale;
+        bool mania = textures.Mania != null;
+        if (mania && (pressed[i] != down || time < changed[i]))
+        {
+            pressed[i] = down;
+            changed[i] = time;
+        }
         if (down && Mode.StageLight is { } light)
         {
             if (receptors != null) { receptors.Light(i, light, x, w, time); return; }
-            float height = textures.LegacyHeight(light) * scale;
+            float height = textures.LegacyHeight(light) * VerticalScale;
             float edge = laneArea.Y * Mode.LightPosition / 480;
             float top = Mode.UpsideDown ? laneArea.Y - edge : edge - height;
-            textures.Draw(Surface, light, new Rect2(x - w / 2, top, w, height), time, tint: new Color(lane.LightColor));
+            textures.Draw(Surface, light, new Rect2(x - w / 2, top, w, height),
+                mania ? time - changed[i] : time, tint: new Color(lane.LightColor));
         }
         else if (down) Surface.DrawRect(new Rect2(x - w / 2, 0, w, laneArea.Y), new Color(new Color(lane.LightColor), .14f));
     }
@@ -290,9 +307,15 @@ public partial class SkinField : Control
     internal Rect2 KeyBounds(int i, Sprite? key)
     {
         float x = LaneCenter(i), w = LaneWidth(i);
-        if (key == null) return new(x - w * .46f, hit, w * .92f, w * .36f);
+        if (key == null)
+        {
+            float height = w * .36f;
+            float y = textures.Mania == null ? hit : Math.Clamp(Mode.UpsideDown ? hit - height : hit,
+                0, Math.Max(0, laneArea.Y - height));
+            return new(x - w * .46f, y, w * .92f, height);
+        }
         if (receptors != null) return receptors.KeyBounds(i, x, w);
-        float h = Mode.Centered ? textures.Aspect(key) * w : textures.LegacyHeight(key) * scale;
+        float h = Mode.Centered ? textures.Aspect(key) * w : textures.LegacyHeight(key) * VerticalScale;
         float top = Mode.Centered ? hit - h / 2 : Mode.UpsideDown ? 0 : laneArea.Y - h;
         return new(x - w / 2, top, w, h);
     }
@@ -315,7 +338,7 @@ public partial class SkinField : Control
                     trigger: down ? ActorEvent.Press : changed[i] > 0 ? ActorEvent.Lift : ActorEvent.Init,
                     age: time - changed[i]);
             }
-            else textures.Draw(Surface, key, box, time);
+            else textures.Draw(Surface, key, box, textures.Mania != null ? time - changed[i] : time);
         }
         else
         {
@@ -343,18 +366,25 @@ public partial class SkinField : Control
     private Rect2 RatingBounds(Sprite rating)
     {
         float h = Hud?.Counters is { } counters ? counters.RatingHeight * Size.Y / 480 :
-            textures.LegacyHeight(rating) * scale * (Hud?.OverlayScale ?? 1);
+            textures.LegacyHeight(rating) * VerticalScale * (Hud?.OverlayScale ?? 1);
         float w = h / textures.Aspect(rating);
         return new(StageCenter - w / 2, RatingY - h / 2, w, h);
     }
 
-    protected void DrawRating(Sprite rating, double elapsed)
+    protected void DrawRating(Sprite rating, double elapsed, bool miss = false)
     {
         var box = RatingBounds(rating);
-        if (Elements == null) textures.Draw(this, rating, box, elapsed, loop: false);
+        var tint = Colors.White;
+        if (textures.Mania != null)
+        {
+            tint.A = ManiaFeedback.Rating(ref box, elapsed, miss);
+            if (tint.A <= 0) return;
+            if (rating.Frames.Length > 1 && rating.Fps > 0) elapsed *= 20 / rating.Fps;
+        }
+        if (Elements == null) textures.Draw(this, rating, box, elapsed, tint: tint, loop: false);
         else foreach (var item in Elements.Rating.Placements)
             if (item.Enabled && item.Artwork)
-                textures.Draw(this, rating, item.Map(box), elapsed, tint: item.Tint, loop: false);
+                textures.Draw(this, rating, item.Map(box), elapsed, tint: item.Tint * tint, loop: false);
     }
 
     protected void DrawWarning()
@@ -365,30 +395,32 @@ public partial class SkinField : Control
         ImageAt(arrow, origin + total + w / 2, hit, w);
     }
 
-    private SkinDigits ScoreRun(SkinHud hud, float margin) => new(hud.Score, new(Size.X - margin, Size.Y * .05f),
-        (hud.Counters?.ScoreScale ?? 1) * Size.Y / 480, true, Elements?.Score.Design.Y ?? Size.Y / 18);
-    private SkinDigits AccuracyRun(SkinHud hud, float margin) => new(hud.Score, new(Size.X - margin, Size.Y * .092f),
-        (hud.Counters?.AccuracyScale ?? .56f) * Size.Y / 480, true, Elements?.Accuracy.Design.Y ?? Size.Y / 36);
-    private SkinDigits ComboRun(SkinHud hud) => new(hud.Combo, new(ComboX, ComboY), hud.OverlayScale * Size.Y / 480, false);
+    internal ManiaPanels? CounterPanels => !Layout.Plain && textures.Mania?.Panels is { } panels &&
+        Math.Abs(Size.X - (panels.Right + 10) * Size.Y / 768) <= Size.X * .012f &&
+        (laneCanvas == null || laneCanvas.Scale == Vector2.One && laneCanvas.Position == Vector2.Zero) ? panels : null;
+
+    private SkinCounterRuns runs;
+
+    private SkinCounterRuns PlaceCounters(SkinHud hud, float margin) =>
+        SkinCounterRuns.Place(hud, textures, Elements, Size, margin, new(ComboX, ComboY), CounterPanels);
 
     private protected void ArrangeArtwork(HudLayout widgets, float margin, Sprite? rating, Rect2 stage)
     {
         if (rating != null) widgets.Rating.UseArtwork(RatingBounds(rating));
         if (Hud is not { } hud) return;
-        ScoreRun(hud, margin).Arrange(textures, widgets.Score, "0756320");
-        AccuracyRun(hud, margin).Arrange(textures, widgets.Accuracy, "98.65%");
-        ComboRun(hud).Arrange(textures, widgets.Combo, "128");
+        runs = PlaceCounters(hud, margin);
+        runs.Arrange(textures, widgets);
         hudMeter = hud.Gauge is { Top: false } && widgets.Health.Anchored
             ? SkinMeter.Place(hud, textures, stage.Size.Y, stage.Position.X, stage.Size.X, stage.Position.Y)
             : SkinMeter.Place(hud, textures, Size.Y, origin, total);
         widgets.Health.UseArtwork(hudMeter.Track);
     }
 
-    protected void DrawCounters(SkinHud hud, string score, string accuracy, string combo, float margin)
+    protected void DrawCounters(SkinHud hud, string score, string accuracy, string combo, float margin,
+        Color? comboTint = null, float zoom = 1)
     {
-        ScoreRun(hud, margin).Draw(this, textures, score, time, Elements?.Score);
-        AccuracyRun(hud, margin).Draw(this, textures, accuracy, time, Elements?.Accuracy);
-        ComboRun(hud).Draw(this, textures, combo, time, Elements?.Combo);
+        var layout = Elements == null ? PlaceCounters(hud, margin) : runs;
+        layout.Draw(this, Elements, time, score, accuracy, combo, comboTint, zoom);
     }
 
     protected void Burst(int milestone, double elapsed)
@@ -396,7 +428,9 @@ public partial class SkinField : Control
         if (Hud?.Burst is not { } image || elapsed is < 0 or >= .95 || milestone < 1) return;
         float amount = (float)Math.Min(Math.Min(elapsed / .14, (.95 - elapsed) / .3), 1);
         bool right = Hud.BurstSide == 1 || Hud.BurstSide == 2 && milestone % 2 == 0;
-        float w = textures.LegacyWidth(image) * scale, h = textures.LegacyHeight(image) * scale;
+        if (textures.Mania != null)
+            elapsed = ManiaFeedback.BurstFrame(image, milestone, Hud.ManiaCombo?.RandomBursts == true);
+        float w = textures.LegacyWidth(image) * VerticalScale, h = textures.LegacyHeight(image) * VerticalScale;
         float x = right ? StageRight + (1 - amount) * w : StageLeft - (2 - amount) * w;
         textures.Draw(Surface, image, new(x, Size.Y - h, w, h), elapsed, tint: new Color(1, 1, 1, amount), mirror: right);
     }
@@ -416,8 +450,16 @@ public partial class SkinField : Control
             y += stage.EffectY * scale;
         }
         float h = w * textures.Aspect(effect);
+        var tint = Colors.White;
+        double frame = elapsed;
+        if (textures.Mania != null && !holding)
+        {
+            tint.A = Math.Clamp((float)((.155 - elapsed) / .09), 0, 1);
+            if (effect.Frames.Length > 1 && effect.Fps > 0)
+                frame *= Math.Min(60, effect.Frames.Length / .155) / effect.Fps;
+        }
         textures.Draw(Surface, effect, new(x - w / 2, y - h / 2, w, h),
-            elapsed, loop: holding, trigger: holding ? ActorEvent.Holding : judgement, age: elapsed);
+            frame, tint: tint, loop: holding, trigger: holding ? ActorEvent.Holding : judgement, age: elapsed);
     }
 
     internal void DrawNote(int i, float distance, int beat, float? tailDistance = null, bool active = false)

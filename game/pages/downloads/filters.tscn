@@ -98,7 +98,7 @@ text = "download.filters"
 script = ExtResource("quick")
 layout_mode = 2
 custom_minimum_size = Vector2(0, 67)
-theme_override_constants/separation = 52
+theme_override_constants/separation = 100
 
 [node name="Keys" type="HBoxContainer" parent="Quick"]
 auto_translate_mode = 2
@@ -132,11 +132,11 @@ text = "Status"
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 3
+theme_override_constants/separation = 8
 script = ExtResource("choices")
 
 [node name="RatingBounds" type="HBoxContainer" parent="Quick"]
-custom_minimum_size = Vector2(668, 0)
+custom_minimum_size = Vector2(708, 0)
 layout_mode = 2
 size_flags_horizontal = 10
 theme_override_constants/separation = 7

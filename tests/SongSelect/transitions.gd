@@ -48,13 +48,21 @@ func _run() -> void:
 	_check(marker.is_equal_approx(page.carousel._marked.marker_center()), "Arrow continues from its visible tip")
 	var initial := cover.texture
 	var initial_index: int = page._chart.index
+	var info: Control = page.info.get_node("Info")
+	var levels: Control = page.carousel.get_node("Rows")
+	_check(info.position.x == 0.0, "Changing difficulty keeps the song title in place")
 	page._song(1)
 	for frame in 4:
 		await process_frame
+	_check(info.position.x < 0.0 and info.modulate.a < 1.0, "The new song slides in")
+	_check(levels.get_child(0).modulate.a > levels.get_child(1).modulate.a and
+			levels.get_child(0).modulate.a < 1.0, "Switching songs unfolds the difficulties in order")
+	var entry_x := info.position.x
 	var outgoing: float = cover.previous.modulate.a
 	_check(cover.resolved_for(initial_index) == null and cover.resolved_for(page._chart.index) == cover.texture,
 		"Only the active difficulty can reuse the incoming cover")
 	page._song(-1)
+	_check(is_equal_approx(info.position.x, entry_x), "Rapid selection keeps the reveal in motion")
 	_check(outgoing > 0.0 and outgoing < 1.0 and cover.texture == initial and
 			is_equal_approx(cover.previous.modulate.a, 1.0 - outgoing), "Cover reversal preserves the blend")
 	page._view()
@@ -99,6 +107,37 @@ func _run() -> void:
 	_check(hint.visible and reset.visible, "An empty result offers to reset the filters")
 	page.carousel.clear()
 	_check(not hint.visible and not reset.visible, "A pending query never flashes the empty result")
+	var field := Control.new()
+	demo.add_child(field)
+	var entry := preload("res://pages/play/chart_entry.gd").new(page, field)
+	page.suspend()
+	entry.start()
+	entry.change("loading", true)
+	entry.change("loading", true)
+	for frame in 8:
+		await process_frame
+	_check(page.visible and not page.can_process() and page.scale.x > 1.0
+			and art.surface.scale.x > page.scale.x and art.surface.modulate.a < page.modulate.a,
+			"Both loading stages keep the moving menu behind the incoming field")
+	entry.change("playing", true)
+	_check(page.visible and field.z_index == 1 and field.modulate.a > 0.0 and field.modulate.a < 1.0,
+			"The field starts immediately above the departing picker")
+	for frame in 16:
+		await process_frame
+	_check(not page.visible and field.z_index == 0 and field.modulate.a == 1.0 and page.modulate.a == 1.0
+			and page.scale == Vector2.ONE and art.surface.scale == Vector2.ONE
+			and art.surface.modulate.a == 1.0 and page.mouse_behavior_recursive == Control.MOUSE_BEHAVIOR_INHERITED,
+			"Launch releases the selection at its original pose")
+	page.show()
+	entry.start()
+	await process_frame
+	page.configure({"gain": 0.0, "muted": true, "motion": false})
+	entry.change("playing", false)
+	_check(not page.visible and page.scale == Vector2.ONE and field.modulate.a == 1.0,
+			"Disabling motion interrupts an active launch")
+	entry.change("loading", true)
+	entry.change("playing", true)
+	_check(field.modulate.a == 1.0, "A retry skips the launch")
 	demo.free()
 
 	var fixture := preload("res://dev/pause_preview.tscn").instantiate()

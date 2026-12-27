@@ -19,7 +19,7 @@ internal sealed class SkillProjection(SongStars stars, PlayableCache playables, 
 
         bool active = rate == mods.PlaybackRate;
         if (active && stars.PatternFor(id) is { } recent) return recent;
-        rows ??= ChartDifficulty.Analyze(playables.Get(id, token), mods, token, StarAlgorithm.Neko).Rows;
+        rows ??= ChartDifficulty.AnalyzePattern(playables.Get(id, token), mods, token).Rows;
         var view = mods.HasDynamicRate ? rows : rows.AtRate(rate);
         var calculate = active ? stars.CalculatorFor(id) : stars.Calculator;
         var result = ChartPattern.Estimate(view, calculate?.Invoke(view, token));

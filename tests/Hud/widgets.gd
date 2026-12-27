@@ -63,7 +63,7 @@ func _run() -> void:
 	quit(int(errors != 0))
 
 func _landing() -> void:
-	for id: String in Profiles.EXTRAS:
+	for id: String in Profiles.EXTRAS + Profiles.TRAINING:
 		editor._toggle(id)
 		var bounds: Rect2 = field.HudBounds(id)
 		_check(bounds.has_area() and not bounds.intersects(field.HudBounds("PlayArea")), "first show beside lanes " + id)

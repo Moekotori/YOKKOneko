@@ -1,10 +1,16 @@
+using System.Collections.Immutable;
 using YokkoNeko.Core;
 using YokkoNeko.Core.Play;
 
 namespace YokkoNeko.Library.Selection;
 
-internal static class SongGrouping
+internal sealed class SongGrouping(SongIndex index)
 {
+    private static readonly string[] initials = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".Select(c => c.ToString()).ToArray();
+    // Only the most recent unfiltered grouping is useful while editing a search.
+    private sealed record View(PackKind Kind, SongPack[] Packs, ImmutableDictionary<string, ImmutableHashSet<string>>? Collections);
+    private View? recent;
+
     public static string Status(ChartMetadata m) => (m.Osu?.OnlineStatus ?? (m.Osu?.Stable?.RankedStatus switch
     {
         4 => 1, 5 => 2, 6 => 3, 7 => 4, 2 => -1, 3 => 0, _ => -3
@@ -26,12 +32,20 @@ internal static class SongGrouping
         return time;
     }
 
-    public static SongPack[]? Build(SongIndex index, PackKind kind, SongStars stars, SongHistory history, CancellationToken token)
+    public SongPack[]? Build(PackKind kind, SongStars stars, SongHistory history, CancellationToken token)
     {
+        token.ThrowIfCancellationRequested();
         var collections = history.Shelves.Collections;
         if (kind < PackKind.Artist && (kind != PackKind.Collection || collections.Count == 0)) return null;
+        // Date buckets, ratings and play history can change independently of this index.
+        bool reusable = kind is PackKind.Artist or PackKind.Creator or PackKind.Title or PackKind.Source
+            or PackKind.Keys or PackKind.Length or PackKind.Bpm or PackKind.Ranked or PackKind.Status or PackKind.Collection;
+        var membership = kind == PackKind.Collection ? collections : null;
+        if (reusable && Volatile.Read(ref recent) is { } view && view.Kind == kind && view.Collections == membership)
+            return view.Packs;
+
         var result = new List<SongPack>();
-        var rows = new SortedDictionary<string, List<SongGroup>>(StringComparer.OrdinalIgnoreCase);
+        var rows = new SongBuckets(index);
         ILookup<string, string>? memberships = null;
         if (kind == PackKind.Collection)
         {
@@ -42,16 +56,19 @@ internal static class SongGrouping
         foreach (var song in index.Groups)
         {
             token.ThrowIfCancellationRequested();
-            foreach (var part in song.Charts.SelectMany(Labels).GroupBy(pair => pair.label, pair => pair.id, StringComparer.OrdinalIgnoreCase))
+            foreach (int id in song.Charts)
             {
-                if (!rows.TryGetValue(part.Key, out var list)) rows[part.Key] = list = [];
-                list.Add(part.Count() == song.Charts.Length ? song : song with { Charts = part.ToArray() });
+                if (memberships == null) rows.Add(Label(id), id);
+                else
+                    foreach (var name in memberships[SongHistory.Identity(index.Charts[id])])
+                        rows.Add(name, id);
             }
+            rows.Finish(song);
         }
-        int next = index.Packs.Length;
-        foreach (var pair in rows.OrderBy(p => Sort(p.Key)))
-            result.Add(SongPack.Create(next++, pair.Key, kind, pair.Value.ToArray(), index));
-        return result.ToArray();
+        rows.AppendTo(result, kind, Sort, token);
+        var packs = result.ToArray();
+        if (reusable) Volatile.Write(ref recent, new View(kind, packs, membership));
+        return packs;
 
         int Sort(string key) => kind switch
         {
@@ -69,23 +86,18 @@ internal static class SongGrouping
             _ => 0
         };
 
-        static string Initial(string name) => name.FirstOrDefault() switch
+        static string Initial(string name) => (name.Length == 0 ? '\0' : name[0]) switch
         {
             >= '0' and <= '9' => "0-9",
-            char c when char.IsAsciiLetter(c) => char.ToUpperInvariant(c).ToString(),
+            char c when char.IsAsciiLetter(c) => initials[char.ToUpperInvariant(c) - 'A'],
             _ => "Other symbols"
         };
 
-        IEnumerable<(string label, int id)> Labels(int id)
+        string Label(int id)
         {
             var chart = index.Charts[id];
-            if (memberships != null)
-            {
-                foreach (var name in memberships[SongHistory.Identity(chart)]) yield return (name, id);
-                yield break;
-            }
             var m = chart.Metadata;
-            if (kind == PackKind.Stars) stars.Resolve(id, token);
+            if (kind == PackKind.Stars && stars.NeedsRating(id)) stars.Resolve(id, token);
             string? key = kind switch
             {
                 PackKind.Artist => Initial(m.Artist), PackKind.Creator => Initial(m.Creator), PackKind.Source => m.Osu?.Source,
@@ -118,7 +130,7 @@ internal static class SongGrouping
                 },
                 _ => null
             };
-            yield return (string.IsNullOrWhiteSpace(key) ? "Unknown" : key, id);
+            return string.IsNullOrWhiteSpace(key) ? "Unknown" : key;
         }
         string Date(long ticks) => ticks <= 0 || ticks > DateTime.MaxValue.Ticks
             ? kind == PackKind.LastPlayed ? "Unplayed" : "Unknown"

@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://pages/song_select/carousel.gd" id="carousel"]
+[ext_resource type="Script" path="res://pages/song_select/card_fonts.gd" id="card_fonts"]
 [ext_resource type="Script" path="res://pages/song_select/difficulty_window.gd" id="levels"]
 [ext_resource type="Script" path="res://pages/song_select/action.gd" id="action"]
 
@@ -12,6 +13,7 @@ mouse_filter = 1
 script = ExtResource("carousel")
 
 [node name="Cards" type="Control" parent="."]
+script = ExtResource("card_fonts")
 anchor_right = 1
 anchor_bottom = 1
 offset_left = 0

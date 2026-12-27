@@ -35,6 +35,8 @@ public sealed class SongStars(SongIndex index, StarCache cache, StarAlgorithm al
             new SongStars(index, cache, StarAlgorithm.Etterna, mods, autoScratch, calculator)
             { Playables = Playables, AutomaticSv = AutomaticSv, tags = Tags });
     private readonly SongRating?[] rows = new SongRating?[index.Charts.Length];
+    private double[]? importedValues;
+    internal StarOrder Order { get; } = new(index);
     // The label belongs to the source difficulty. CS, rate and star changes
     // replace ratings but should not blank badges or rescan the whole SV filter.
     private Lazy<sbyte[]> AutomaticSv { get; init; } = new(() => new sbyte[index.Charts.Length]);
@@ -50,8 +52,44 @@ public sealed class SongStars(SongIndex index, StarCache cache, StarAlgorithm al
         return saved == null ? calculator : (_, _) => saved;
     }
 
-    public double? Value(int id) => Get(id)?.Difficulty is { } d && (d.Algorithm != StarAlgorithm.Etterna || d.Stars > 0)
-        ? d.Stars : null;
+    // A broad osu! no-Mod filter reads this column without completing detail
+    // rows. A later detail result, including a failed read, takes precedence.
+    internal void PrepareImported(CancellationToken token)
+    {
+        if (algorithm != StarAlgorithm.Osu || !mods.IsEmpty || Volatile.Read(ref importedValues) != null) return;
+        var values = new double[rows.Length];
+        for (int id = 0; id < values.Length; id++)
+        {
+            if ((id & 255) == 0) token.ThrowIfCancellationRequested();
+            values[id] = SourceValue(id) ?? 0;
+        }
+        Interlocked.CompareExchange(ref importedValues, values, null);
+    }
+
+    private double? ImportedStars(int id)
+    {
+        if (algorithm != StarAlgorithm.Osu || !mods.IsEmpty) return null;
+        if (Volatile.Read(ref importedValues) is { } values)
+            return values[id] > 0 ? values[id] : null;
+        return SourceValue(id);
+    }
+
+    private double? SourceValue(int id)
+    {
+        var osu = index.Charts[id].Metadata.Osu;
+        var value = osu?.StarRating ?? osu?.Stable?.NoModStars;
+        return value is > 0 and < double.PositiveInfinity ? value : null;
+    }
+
+    public double? Value(int id)
+    {
+        var row = Volatile.Read(ref rows[id]);
+        if (row == null) return ImportedStars(id);
+        var d = row.Difficulty;
+        return row.EndMs >= 0 && (d.Algorithm != StarAlgorithm.Etterna || d.Stars > 0) ? d.Stars : null;
+    }
+
+    internal bool NeedsRating(int id) => Pending(id) && !ImportedStars(id).HasValue;
     public bool Pending(int id) => Volatile.Read(ref rows[id]) == null;
     public SongStars WithOptions(StarAlgorithm next, ManiaModSet active, bool scratch, MsdCalculator? calc = null) =>
         scratch == autoScratch
@@ -69,6 +107,7 @@ public sealed class SongStars(SongIndex index, StarCache cache, StarAlgorithm al
     {
         Volatile.Write(ref AutomaticSv.Value[id], (sbyte)(rating.HasSv ? 1 : -1));
         Volatile.Write(ref rows[id], rating);
+        if (ImportedStars(id) is double source && source != rating.Difficulty.Stars) Order.Invalidate();
     }
 
     // Reuse the parsed difficulty and scratch layout. A pending rating is not evidence of a mine.
@@ -174,12 +213,14 @@ public sealed class SongStars(SongIndex index, StarCache cache, StarAlgorithm al
         return (study, SectionHistory.Latest(history, store, index.Charts[id], chart, mods, token));
     }
 
-    public PreviewAnalysis AnalyzePreview(int id, double durationMs, CancellationToken token)
+    public PreviewAnalysis AnalyzePreview(int id, double durationMs, CancellationToken token, bool nsv = false,
+        IDanEstimator? estimator = null)
     {
         var chart = Playables.Get(id, token);
         var stream = ResolveRating(id, token, null, chart, analyze: true);
-        var analysis = PreviewAnalysis.FromPlayable(chart, mods, durationMs,
-            stream == null ? CalculatorFor(id) : null, token, algorithm, Get(id)?.Difficulty, stream);
+        var view = nsv ? mods.With(ManiaModId.ConstantSpeed, true) : mods;
+        var analysis = PreviewAnalysis.FromPlayable(chart, view, durationMs,
+            stream == null ? CalculatorFor(id) : null, token, algorithm, Get(id)?.Difficulty, stream, estimator);
         token.ThrowIfCancellationRequested();
         Tags.Remember(id, analysis.Pattern);
         Volatile.Write(ref recentPattern, new(id, analysis.Pattern));
@@ -197,8 +238,7 @@ public sealed class SongStars(SongIndex index, StarCache cache, StarAlgorithm al
         {
             if (!Pending(id)) return null;
             var chart = index.Charts[id];
-            double? source = algorithm == StarAlgorithm.Osu && mods.IsEmpty
-                ? chart.Metadata.Osu?.StarRating ?? chart.Metadata.Osu?.Stable?.NoModStars : null;
+            double? source = ImportedStars(id);
             string version = algorithm == StarAlgorithm.Osu
                 ? (source?.ToString("R", System.Globalization.CultureInfo.InvariantCulture) ?? "v1") + "-" : "";
             if (algorithm == StarAlgorithm.Etterna)
@@ -239,6 +279,7 @@ public sealed class SongStars(SongIndex index, StarCache cache, StarAlgorithm al
         {
             // A deleted or corrupt file must not prevent browsing other difficulties.
             Volatile.Write(ref rows[id], unavailable);
+            if (ImportedStars(id).HasValue) Order.Invalidate();
         }
         finally { cache.Worker.Release(); }
         return stream;

@@ -23,9 +23,20 @@ public sealed class SongIndex
     public int Double => counts.Double;
     private readonly int[] groupByChart;
     private readonly LibraryFile?[] covers;
-    private readonly SongSearch searchIndex;
+    private readonly SongGroup?[] singles;
+    internal SongSearch Search { get; }
+    internal SongGrouping Grouping { get; }
     internal SongVisuals Visuals { get; }
     public SongGroup GroupOf(int chart) => Groups[groupByChart[chart]];
+    internal SongGroup Single(int id)
+    {
+        ref var single = ref singles[id];
+        if (Volatile.Read(ref single) is { } cached) return cached;
+        var group = GroupOf(id);
+        if (group.Charts.Length == 1) return group;
+        var row = group with { Charts = [id] };
+        return Interlocked.CompareExchange(ref single, row, null) ?? row;
+    }
     public LibraryFile? CoverOf(int chart) => Charts[chart].Background ?? covers[groupByChart[chart]];
 
     public SongIndex(ScanResult scan, CancellationToken token = default, string rootName = "")
@@ -72,16 +83,18 @@ public sealed class SongIndex
                 counts.Add(Charts[index].Metadata);
                 covers[group.Id] ??= Charts[index].Background;
             }
-        searchIndex = new(this, token);
+        Grouping = new(this);
+        singles = new SongGroup[Charts.Length];
+        Search = new(this, token);
     }
 
     public SongPack[] QueryPacks(string search, int keys, PackKind kind, CancellationToken token = default,
         SongPack[]? custom = null, SongHistory? history = null) =>
-        searchIndex.QueryPacks(search, keys, kind, token, custom, history);
+        Search.QueryPacks(SongTerm.Split(search), keys, kind, token, custom, history);
 
     public SongGroup[] Query(string search, int keys, SongShelf shelf, SongOrder order, SongHistory history,
         CancellationToken token = default, int pack = -1, SongGroup[]? scope = null) =>
-        searchIndex.Query(search, keys, shelf, order, history, token, pack, scope);
+        Search.Query(SongTerm.Split(search), keys, shelf, order, history, token, pack, scope);
 
     public static double LengthMs(ChartMetadata m) =>
         m.PlayableLengthMs ?? m.EndTimeMs ?? Math.Max(0, m.Osu?.Stable?.TotalTimeMs ?? 0);

@@ -43,7 +43,6 @@ public partial class SongCatalog : Node
     private SongPack[] packRows = [];
     private SongPack[]? groupSource;
     private SongPack[] listedPacks = [];
-    private bool standalone;
 
     private SongHistory history = null!;
     private MountedSongs? library;
@@ -85,7 +84,7 @@ public partial class SongCatalog : Node
     public bool SetStarOptions(int system, ModBridge mods, SongPreview preview)
     {
         Pressure = preview.Pressure;
-        var next = Enum.IsDefined((StarAlgorithm)system) ? (StarAlgorithm)system : StarAlgorithm.Osu;
+        var next = ChartDifficulty.Select((StarAlgorithm)system);
         if (Stars.Matches(next, mods.Active, AutoScratch) && Stars.Calculator == preview.PatternCalculator) return false;
         CancelFilter();
         activeMods = mods.Active;
@@ -127,6 +126,7 @@ public partial class SongCatalog : Node
         CloseLibrary();
         focus = -1;
         progress = null;
+        _ = starCache.ReleaseAsync();
         source = new([]);
         Stars = new(source, starCache, Algorithm, activeMods, AutoScratch, Stars.Calculator);
     }
@@ -350,7 +350,6 @@ public partial class SongCatalog : Node
         {
             if (request != search || request.IsCancellationRequested) return;
             int target = partial && packRows.Length == 0 ? FocusGroup() : selected;
-            standalone = page.Standalone;
             matchedRates = page.MatchedRates;
             if (pack < 0)
             {
@@ -364,7 +363,7 @@ public partial class SongCatalog : Node
                 : (uint)target < matches.Length && matches[target].Id == target
                     ? target : System.Array.FindIndex(matches, g => g.Id == target);
             int focus = partial ? FocusChart() : chart;
-            if (standalone && focus >= 0 && System.Array.FindIndex(matches, g => g.Charts[0] == focus) is >= 0 and var exact)
+            if (page.Standalone && focus >= 0 && System.Array.FindIndex(matches, g => g.Charts[0] == focus) is >= 0 and var exact)
                 position = exact;
             if (partial || page.Total > 0) EmitSignal(SignalName.StarProgress, page.Done, page.Total);
             partial = page.Total > 0;
@@ -444,20 +443,27 @@ public partial class SongCatalog : Node
         if (packRows.Length > 0) return PackRow(packRows[position]);
         var group = matches[position];
         var m = Selected(group.Charts[0]).Metadata;
+        bool single = group.Charts.Length == 1;
         int count = Math.Min(group.Charts.Length, 6);
         float[] levels = new float[count];
         for (int i = 0; i < count; i++)
-            levels[i] = (float)(Stars.Get(group.Charts[i])?.Difficulty.Stars ?? 0);
-        return new()
+            levels[i] = (float)(Stars.Value(group.Charts[i]) ?? 0);
+        Dictionary row = new()
         {
             ["id"] = group.Id, ["index"] = group.Charts[0], ["title"] = Title(m),
-            ["artist"] = standalone ? $"{Artist(m)}   ·   [{m.Keys}K] {m.Difficulty}" : Artist(m),
-            ["standalone"] = standalone,
-            ["has_sv"] = group.Charts.Length == 1 && Stars.HasSv(group.Charts[0], history) == true,
+            ["artist"] = Artist(m), ["standalone"] = single,
+            ["has_sv"] = single && Stars.HasSv(group.Charts[0], history) == true,
             ["count"] = group.Charts.Length, ["liked"] = history.Liked(source, group.Id),
             ["rating_ids"] = group.Charts[..count],
             ["levels"] = levels, ["msd"] = Algorithm == StarAlgorithm.Etterna
         };
+        if (single)
+        {
+            var bms = m.Bms(AutoScratch);
+            row["layout"] = bms.Manual ? bms.Label : $"{m.Keys ?? m.PlayKeys}K";
+            row["version"] = m.Difficulty;
+        }
+        return row;
     }
 
     public Array<Dictionary> PackSongs(int position, int limit, int start = 0)
@@ -495,6 +501,8 @@ public partial class SongCatalog : Node
         var scores = LayoutScores(chart, identity);
         var bms = m.Bms(AutoScratch);
         var rating = Stars.Get(index);
+        double? level = rating?.Difficulty.Stars ?? Stars.Value(index);
+        var system = rating?.Difficulty.Algorithm ?? Algorithm;
         int holds = (m.HoldCount ?? -1) - (bms.Automatic ? m.ScratchHolds : 0);
         int notes = (m.NoteCount ?? -1) - (bms.Automatic ? m.ScratchCount : 0);
         return new()
@@ -522,10 +530,10 @@ public partial class SongCatalog : Node
             ["common_bpm"] = m.CommonBpm is > 0,
             ["bpm"] = m.CommonBpm is > 0 ? m.CommonBpm.Value : m.InitialBpm ?? 0, ["length"] = SongIndex.LengthMs(m) / 1000,
             ["taps"] = notes >= 0 && holds >= 0 ? Math.Max(0, notes - holds) : -1,
-            ["holds"] = holds, ["level"] = rating?.Difficulty.Stars ?? 0,
-            ["unit"] = rating != null ? RatingUnit(rating.Difficulty.Algorithm, rating.Difficulty.Stars) :
+            ["holds"] = holds, ["level"] = level ?? 0,
+            ["unit"] = level.HasValue ? RatingUnit(system, level.Value) :
                 Stars.Pending(index) ? "pending" : "unrated",
-            ["star_system"] = rating == null ? "" : ChartDifficulty.Name(rating.Difficulty.Algorithm),
+            ["star_system"] = level.HasValue ? ChartDifficulty.Name(system) : "",
             ["source_level"] = SongIndex.Level(m), ["source_unit"] = m.Osu?.StarRating is > 0 ? "osu!" : m.Osu != null ? "OD" : "LV",
             ["nps"] = rating?.Difficulty.PeakNps ?? 0, ["jacks"] = rating?.Difficulty.Jacks ?? 0,
             ["chords"] = rating?.Difficulty.Chords ?? 0, ["ln_ratio"] = rating?.Difficulty.Holds ?? 0,

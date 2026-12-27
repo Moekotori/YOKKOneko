@@ -17,6 +17,7 @@ public sealed class StoryboardPlayer
     public double LastMiss => triggers.LastMiss;
     public int DroppedSignals => triggers.DroppedSignals;
     public bool HasTriggers => Board.TriggerCount > 0;
+    public bool HasSignals => triggers.HasSignals;
 
     public StoryboardPlayer(Storyboard board)
     {
@@ -33,6 +34,9 @@ public sealed class StoryboardPlayer
     public void Key(in PlayInput input) => triggers.Key(input);
     public void SetPassing(double at, bool value) => triggers.SetPassing(at, value);
     public void Publish() => triggers.Publish();
+
+    // A hidden canvas still consumes the frame handed off by the input writer.
+    public void AdvancePublished(double ms) => triggers.Advance(ms);
 
     // While the renderer is stopped, drain historical triggers in bounded batches.
     public void AdvanceTo(double ms)

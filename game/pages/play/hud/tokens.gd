@@ -12,7 +12,11 @@ const GROUPS := [
 		"OD": "OD", "HPDrain": "HP", "ApproachRate": "AR"},
 	{"Score": "hud.score", "Accuracy": "hud.accuracy", "Ceiling": "hud.ceiling", "Combo": "hud.combo",
 		"MaxCombo": "hud.max_combo", "Judgement": "hud.rating", "Perfect": "Perfect", "Great": "Great",
-		"Good": "Good", "Ok": "OK", "Meh": "Meh", "Miss": "Miss"}
+		"Good": "Good", "Ok": "OK", "Meh": "Meh", "Miss": "Miss"},
+	{"TargetAcc": "hud.target_acc", "Margin": "hud.margin", "PeakKPS": "hud.peak",
+		"LeftKPS": "L KPS", "CenterKPS": "C KPS", "RightKPS": "R KPS",
+		"RecentUR": "hud.recent", "MeanMs": "hud.mean", "TailMs": "hud.tail",
+		"Attempts": "hud.attempts", "RunTime": "hud.run", "Retries": "hud.retries"}
 ]
 var _group := 0
 @onready var _grid := $Scroll/Grid

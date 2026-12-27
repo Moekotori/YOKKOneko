@@ -1,0 +1,50 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/play/mixer_row.gd" id="channel"]
+[ext_resource type="PackedScene" path="res://pages/play/speed_rail.tscn" id="rail"]
+[ext_resource type="Script" path="res://pages/song_select/action.gd" id="action"]
+[ext_resource type="FontVariation" path="res://themes/fonts/display.tres" id="numbers"]
+[ext_resource type="AtlasTexture" path="res://pages/settings/restore.tres" id="restore"]
+
+[node name="Channel" type="HBoxContainer"]
+theme_override_constants/separation = 8
+script = ExtResource("channel")
+
+[node name="Mute" type="BaseButton" parent="."]
+custom_minimum_size = Vector2(50, 50)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+glyph = "volume"
+pixels = 26
+
+[node name="Title" type="Label" parent="."]
+layout_mode = 2
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 21
+
+[node name="Slider" parent="." instance=ExtResource("rail")]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_force_pass_scroll_events = false
+scrollable = true
+step = 1.0
+
+[node name="Value" type="Label" parent="."]
+layout_mode = 2
+custom_minimum_size = Vector2(72, 0)
+horizontal_alignment = 2
+theme_override_fonts/font = ExtResource("numbers")
+theme_override_font_sizes/font_size = 23
+theme_override_colors/font_color = Color(1, 0.61, 0.7, 1)
+
+[node name="Reset" type="Button" parent="."]
+custom_minimum_size = Vector2(50, 50)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_override_constants/icon_max_width = 24
+theme_override_colors/icon_normal_color = Color(0.82, 0.84, 0.96, 1)
+theme_override_colors/icon_disabled_color = Color(0.63, 0.66, 0.78, 0.45)
+icon = ExtResource("restore")
+icon_alignment = 1
+flat = true

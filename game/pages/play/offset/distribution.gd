@@ -24,14 +24,14 @@ func _draw() -> void:
 	var px := (size.x * 0.5 - 44.0) / bound
 	var center := size.x * 0.5
 	var axis := 177.0
-	var ticks := Color("ccd9ec")
+	var ticks := Color("5d6184")
 	var font := get_theme_default_font()
-	var caption := Color("526c95")
+	var caption := get_theme_color("font_color", "Caption")
 	draw_line(Vector2(44, axis), Vector2(size.x - 44, axis), ticks, 3, true)
 	for i in range(-3, 4):
 		var ms := roundi(bound * i / 3.0)
 		var x := center + ms * px
-		draw_line(Vector2(x, 35), Vector2(x, axis + 6), ticks if i == 0 else Color("eaf1fb"), 2, true)
+		draw_line(Vector2(x, 35), Vector2(x, axis + 6), ticks if i == 0 else Color("343852"), 2, true)
 		draw_string(font, Vector2(x - 42, axis + 33), str(ms) if ms <= 0 else "+%d" % ms,
 				HORIZONTAL_ALIGNMENT_CENTER, 84, 18, caption)
 	var occupied: Array[Vector2] = []
@@ -44,8 +44,8 @@ func _draw() -> void:
 		occupied.append(at)
 		var tone := Ruler.tone(ms)
 		if (_result.accepted & (1 << i)) == 0:
-			tone = Color("b4c2d9")
-		draw_circle(at, 8, Color.WHITE, true, -1, true)
+			tone = Color("767b95")
+		draw_circle(at, 8, Color("121429"), true, -1, true)
 		draw_circle(at, 6, tone, true, -1, true)
 	if _result.stable:
 		var x: float = center + _result.offset * px

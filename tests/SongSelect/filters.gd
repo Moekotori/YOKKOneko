@@ -35,7 +35,9 @@ func _stars(page: Control) -> void:
 	_check(page.navigation.star_limits == Vector2i(0, 63), "Clicking the slanted rail lines up with 6.3")
 	_mouse(middle + Vector2(upper_x + 12 * slider.Face.SLOPE, 12), false)
 	_check(page.navigation.star_limits == Vector2i(0, 63), "Vertical pointer motion leaves the value alone")
+	_check(not page._browser.has_queued_filter(), "Releasing the handle submits the last range immediately")
 	_click(reset.get_global_rect().get_center())
+	_check(not page._browser.has_queued_filter() and page._count == 9, "Reset clears the range immediately")
 	query.text = "Blue"
 	page._filter()
 	_mouse(middle + Vector2(slider._center(0), 0), true)
@@ -59,7 +61,6 @@ func _stars(page: Control) -> void:
 	finger.position = drag.position
 	finger.pressed = false
 	root.push_input(finger, true)
-	await create_timer(0.06).timeout
 	_check(page.navigation.star_limits == Vector2i(35, 55) and page._group.count == 1
 			and page._chart.index == 31, "Touch trims only difficulties outside 3.5 to 5.5")
 	var grab := middle + Vector2((slider._center(0) + slider._center(1)) * 0.5, 0)
@@ -108,7 +109,27 @@ func _key(code: Key) -> void:
 		event.pressed = down
 		root.push_input(event, true)
 
+func _formats(page: Control, demo: Node) -> void:
+	var nav = page.navigation
+	for id in range(1, nav.FORMATS.size()):
+		var source: String = nav.FORMATS[id]
+		nav.set_format(id)
+		_check(page._count > 0, "Missing preview difficulties for " + source)
+		for row in page._count:
+			for level in demo.Row(row).count:
+				var chart: Dictionary = demo.Level(row, level)
+				_check(chart.has_sv if source == "SV" else chart.format == source,
+						"Unexpected difficulty in " + source)
+	page.bars.query.text = "format=quaver"
+	nav.set_format(nav.FORMATS.find("SV"))
+	_check(page._count == 1 and page._group.count == 2 and page._chart.format == "Quaver",
+			"SV mode narrows Quaver to its marked 4K and 7K difficulties")
+	nav.set_keys(7)
+	_check(page._group.count == 1 and page._chart.keys == 7 and page._chart.has_sv, "Quaver 7K SV")
+	nav.reset()
+
 func _run() -> void:
+	TranslationServer.set_locale("zh_CN")
 	var demo := preload("res://dev/song_select_preview.tscn").instantiate()
 	root.add_child(demo)
 	var page := demo.get_node("Select")
@@ -129,6 +150,10 @@ func _run() -> void:
 				and tab.size.x <= header.size.y, "Compact icon with a label for assistive technology: " + id)
 	_check(strip.get_global_rect().end.y < page.carousel.global_position.y, "Filters stay clear of song cards")
 	_check(matches.text == tr("select.result_count") % 9, "Initial result count")
+	_check(tr(strip.key_button.items[0]) == "全部" and tr(strip.format_button.caption) == "模式",
+			"Key and mode filter labels")
+	_check(not strip.scratch_button.visible and strip.stars.offset_right == strip.key_button.offset_left - 6,
+			"The star range expands when all modes are selected")
 	await _stars(page)
 	_click(sort.get_global_rect().get_center())
 	await process_frame
@@ -164,8 +189,18 @@ func _run() -> void:
 	_key(KEY_DOWN)
 	_key(KEY_DOWN)
 	_key(KEY_ENTER)
-	_check(page._count == 0 and query.text == "Blue" and strip.format_button.selected == 2
+	_check(strip.format_button.items[strip.format_button.selected] == "SV" and query.text == "Blue"
+			and page.navigation.search_text() == "sv=yes Blue" and page._count == 1
+			and page._group.count == 1 and page._chart.index == 30 and page._chart.has_sv,
+			"SV below osu!mania filters individual difficulties with the current keys and text")
+	_click(strip.format_button.get_global_rect().get_center())
+	await process_frame
+	_key(KEY_DOWN)
+	_key(KEY_ENTER)
+	_check(page._count == 0 and query.text == "Blue" and strip.format_button.items[strip.format_button.selected] == "BMS"
 			and page.navigation.search_text() == "format=BMS Blue", "BMS excludes the osu!mania fixture")
+	_check(strip.scratch_button.visible and strip.stars.offset_right == strip.scratch_button.offset_left - 6,
+			"BMS makes room for the scratch filter")
 	_click(strip.scratch_button.get_global_rect().get_center())
 	await process_frame
 	_key(KEY_DOWN)
@@ -182,11 +217,20 @@ func _run() -> void:
 	_click(strip.format_button.get_global_rect().get_center())
 	await process_frame
 	_key(KEY_UP)
+	_key(KEY_UP)
 	_key(KEY_ENTER)
 	_check(page._count == 1 and page.navigation.mode == 4 and page._group.count == 2
 			and page._chart.keys == 4 and page._chart.format == "osu!mania" and page.navigation.scratch == 0
 			and not strip.scratch_button.visible,
 			"Format, keys and search apply to the same chart")
+	page.navigation.set_format(page.navigation.FORMATS.find("BMSON"))
+	page.navigation.set_scratch(2)
+	_check(strip.scratch_button.visible and page.navigation.search_text() == "format=BMSON scratch=no Blue",
+			"BMSON also supports scratch filtering")
+	page.navigation.set_format(0)
+	_check(not strip.scratch_button.visible and page.navigation.search_text() == "Blue"
+			and strip.stars.offset_right == strip.key_button.offset_left - 6,
+			"Returning to all modes clears scratch and restores the full star range width")
 	query.grab_focus()
 	var clear_x := query.get_global_rect().end.x - query.get_theme_stylebox("normal").content_margin_right
 	_check(query.get_theme_icon("clear").get_width() >= 40, "Clear includes padding on both sides")
@@ -221,6 +265,7 @@ func _run() -> void:
 	page.navigation.reset()
 	_check(strip.format_button.selected == 0 and strip.key_button.selected == 0
 			and page.navigation.search_text().is_empty(), "Reset restores all formats and keys")
+	_formats(page, demo)
 	demo.free()
 	print("Song filter checks: ", _errors, " errors")
 	quit(int(_errors != 0))

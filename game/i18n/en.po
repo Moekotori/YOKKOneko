@@ -67,6 +67,9 @@ msgstr "Cleared %d / %d"
 msgid "dan.best"
 msgstr "Best clear    %.2f%%"
 
+msgid "dan.song_accuracy"
+msgstr "Song accuracy"
+
 msgid "dan.continuous"
 msgstr "Overall accuracy"
 
@@ -441,6 +444,9 @@ msgstr "Enter a whole number from %d to %d and press Enter"
 
 msgid "settings.mute"
 msgstr "Mute"
+
+msgid "settings.unmute"
+msgstr "Unmute"
 
 msgid "settings.language"
 msgstr "Language"
@@ -1363,8 +1369,11 @@ msgstr "Score  ×%s"
 msgid "play.results"
 msgstr "Results"
 
-msgid "play.misses"
-msgstr "Mistakes"
+msgid "play.combo"
+msgstr "Combo"
+
+msgid "play.pauses"
+msgstr "Pauses"
 
 msgid "play.retries"
 msgstr "Retries"
@@ -1676,7 +1685,7 @@ msgid "mods.CS"
 msgstr "Constant"
 
 msgid "mods.desc.CS"
-msgstr "Ignore BPM and scroll velocity changes for note movement."
+msgstr "Keep note scrolling constant without changing hit timing. Plays on SV charts are unranked."
 
 msgid "mods.AD"
 msgstr "Autoplay"
@@ -2046,9 +2055,9 @@ msgid "select.group_label"
 msgstr "Group"
 
 msgid "select.format_label"
-msgstr "Format"
+msgstr "Mode"
 
-msgid "select.all_formats"
+msgid "select.filter_all"
 msgstr "All"
 
 msgid "select.scratch_hint"
@@ -2475,7 +2484,7 @@ msgid "keys.center_capture"
 msgstr "Press another key for the 7K center lane. Delete or Backspace clears it. Esc cancels."
 
 msgid "keys.capture_any"
-msgstr "Press a key, HID button or MIDI note, or move a stick. Esc cancels."
+msgstr "Press a key, mouse button, HID button or MIDI note, or move a stick. Esc cancels."
 
 msgid "keys.signal_lost"
 msgstr "Input interrupted. Try the control again."
@@ -2493,7 +2502,7 @@ msgid "keys.choose"
 msgstr "Choose client.realm or osu!.username.cfg"
 
 msgid "keys.guide"
-msgstr "Click a key, then press its replacement. Reusing a lane key swaps lanes. Esc cancels capture."
+msgstr "Select a keycap, then press a key or mouse button. Add binding keeps the original. Actions accept Ctrl, Alt and Shift. Esc cancels."
 
 msgid "keys.hint"
 msgstr "Hold Shift to undo random. Enable Fine in the speed panel. Sync only reads osu! files. Apply to save."
@@ -2503,6 +2512,9 @@ msgstr "Press a single key without modifiers."
 
 msgid "keys.capture"
 msgstr "Press a new key or Esc to cancel."
+
+msgid "keys.optional_capture"
+msgstr "Press a key or a key combination. Delete clears the binding. Esc cancels."
 
 msgid "keys.conflict"
 msgstr "Reserved or duplicate key for %s. Choose another key."
@@ -4127,6 +4139,15 @@ msgstr "Mark as SV"
 msgid "select.sv_no"
 msgstr "No SV"
 
+msgid "select.nsv_on"
+msgstr "NSV · Practice at a constant scroll speed. Scores won't be saved."
+
+msgid "select.nsv_off"
+msgstr "Turn off NSV and restore chart scroll speeds"
+
+msgid "select.nsv_unranked"
+msgstr "Unranked"
+
 msgid "select.autoplay"
 msgstr "Autoplay   Ctrl+Enter"
 
@@ -4419,7 +4440,7 @@ msgid "hud.ceiling"
 msgstr "Max accuracy"
 
 msgid "hud.ceiling_hint"
-msgstr "Assumes perfect hits from here. Changes color below 98%."
+msgstr "Assumes perfect hits from here. Changes color below your target or 98% if unset."
 
 msgid "rotation.start"
 msgstr "Start a song rotation"
@@ -6628,3 +6649,387 @@ msgstr "Last mistakes  %d"
 
 msgid "sections.history_tip"
 msgstr "Red marks show mistakes in the latest local replay with the same chart and mods. Click to cycle through these sections."
+
+msgid "sync.title"
+msgstr "Sync osu!"
+
+msgid "sync.detected"
+msgstr "Found osu! on this PC"
+
+msgid "sync.offer"
+msgstr "Bring over songs, keys and skins. Also available in Settings."
+
+msgid "sync.open"
+msgstr "Choose items"
+
+msgid "sync.stop"
+msgstr "Stop auto-sync"
+
+msgid "sync.stopped"
+msgstr "Auto-sync stopped. Your settings are unchanged."
+
+msgid "sync.guide"
+msgstr "Choose a source and review the values below. Only selected items change. Your osu! files and login details stay untouched."
+
+msgid "sync.browse"
+msgstr "Choose file or folder"
+
+msgid "sync.refresh"
+msgstr "Rescan"
+
+msgid "sync.auto"
+msgstr "Auto-sync"
+
+msgid "sync.auto_hint"
+msgstr "Check for changes at startup and in menus. Settings stay fixed during play. Linked libraries update separately."
+
+msgid "sync.guide_path"
+msgstr "Choose the osu! folder or drop osu!.username.cfg (stable) or client.realm (lazer) here."
+
+msgid "sync.apply"
+msgstr "Sync now"
+
+msgid "sync.apply_mount"
+msgstr "Sync and open songs"
+
+msgid "sync.disconnected"
+msgstr "The linked profile is missing. Reconnect the drive or choose another source."
+
+msgid "sync.mounted"
+msgstr "Already linked. Remove it in Library."
+
+msgid "sync.mount"
+msgstr "Link read-only. Songs and collections follow the original library."
+
+msgid "sync.missing"
+msgstr "No compatible values found. Local settings will stay as they are."
+
+msgid "sync.no_skin"
+msgstr "Keep your skin. Auto-sync follows the next compatible custom skin you select."
+
+msgid "sync.ready"
+msgstr "Selected items will replace the corresponding local settings."
+
+msgid "sync.offset_hint"
+msgstr "%+d ms at 1×. Recalibrate after switching devices."
+
+msgid "sync.on"
+msgstr "On"
+
+msgid "sync.off"
+msgstr "Off"
+
+msgid "sync.working"
+msgstr "Applying your settings…"
+
+msgid "sync.following"
+msgstr "Synced. Changes in osu! will be applied automatically."
+
+msgid "sync.done"
+msgstr "Synced and saved on this PC."
+
+msgid "sync.conflicts"
+msgstr "Conflicting keys were kept unchanged."
+
+msgid "sync.skipped"
+msgstr "Skipped conflicting or unsupported keys (%s)"
+
+msgid "sync.library"
+msgstr "Songs & collections"
+
+msgid "sync.lanes"
+msgstr "Lane keys"
+
+msgid "sync.actions"
+msgstr "Shortcuts"
+
+msgid "sync.skin"
+msgstr "Follow active skin"
+
+msgid "sync.speed"
+msgstr "Scroll speed"
+
+msgid "sync.visuals"
+msgstr "Background"
+
+msgid "sync.mix"
+msgstr "In-game volume"
+
+msgid "sync.offset"
+msgstr "Global offset"
+
+msgid "sync.dim"
+msgstr "Dim"
+
+msgid "sync.video"
+msgstr "Video"
+
+msgid "sync.storyboard"
+msgstr "Storyboard"
+
+msgid "sync.music"
+msgstr "Music"
+
+msgid "sync.hits"
+msgstr "Hitsounds"
+
+msgid "keys.previous"
+msgstr "Previous track"
+
+msgid "keys.next"
+msgstr "Next track"
+
+msgid "keys.music_play"
+msgstr "Home playback"
+
+msgid "keys.profile"
+msgstr "Profile"
+
+msgid "keys.beatmap_options"
+msgstr "Beatmap options"
+
+msgid "keys.undo_random"
+msgstr "Undo random"
+
+msgid "keys.clear_mods"
+msgstr "Clear mods"
+
+msgid "keys.rate_up"
+msgstr "Increase rate"
+
+msgid "keys.rate_down"
+msgstr "Decrease rate"
+
+msgid "keys.skip"
+msgstr "Skip intro"
+
+msgid "keys.quick_exit"
+msgstr "Quick exit"
+
+msgid "keys.retry_alt"
+msgstr "Retry (alt.)"
+
+msgid "keys.toggle_hud"
+msgstr "Toggle HUD"
+
+msgid "keys.board"
+msgstr "Leaderboard"
+
+msgid "keys.offset_up"
+msgstr "Increase offset"
+
+msgid "keys.offset_down"
+msgstr "Decrease offset"
+
+msgid "sync.expand"
+msgstr "Show keys"
+
+msgid "sync.collapse"
+msgstr "Hide keys"
+
+msgid "sync.action_count"
+msgstr "%d shortcuts detected"
+
+msgid "keys.volume_up"
+msgstr "Volume up"
+
+msgid "keys.volume_down"
+msgstr "Volume down"
+
+msgid "keys.prev_set"
+msgstr "Previous set"
+
+msgid "keys.next_set"
+msgstr "Next set"
+
+msgid "keys.go_home"
+msgstr "Return home"
+
+msgid "keys.replay_pause"
+msgstr "Pause replay"
+
+msgid "keys.replay_menu"
+msgstr "Replay controls"
+
+msgid "keys.step_forward"
+msgstr "Next frame"
+
+msgid "keys.step_back"
+msgstr "Previous frame"
+
+msgid "keys.seek_forward"
+msgstr "Seek forward"
+
+msgid "keys.seek_back"
+msgstr "Seek back"
+
+msgid "sync.catalog"
+msgstr "All gameplay skins"
+
+msgid "sync.catalog_hint"
+msgstr "Found %d skin packages. Import compatible presets and keep local skins."
+
+msgid "sync.catalog_working"
+msgstr "Importing skins… Cancelling keeps skins already imported."
+
+msgid "sync.catalog_result"
+msgstr "%d added, %d duplicates, %d skipped."
+
+msgid "keys.add_binding"
+msgstr "Add binding"
+
+msgid "keys.add_hint"
+msgstr "Select a keycap, then press a key or mouse button. Delete removes the last extra binding. Esc cancels."
+
+msgid "keys.nav_back"
+msgstr "Back"
+
+msgid "hud.training"
+msgstr "Training"
+
+msgid "hud.training_preset"
+msgstr "Training stats"
+
+msgid "hud.target"
+msgstr "Target and margin"
+
+msgid "hud.curve"
+msgstr "Difficulty timeline"
+
+msgid "hud.bias"
+msgstr "Timing by lane"
+
+msgid "hud.load"
+msgstr "KPS by lane"
+
+msgid "hud.run"
+msgstr "Practice"
+
+msgid "hud.target_acc"
+msgstr "Target"
+
+msgid "hud.dan_target"
+msgstr "Course target"
+
+msgid "hud.challenge_target"
+msgstr "Challenge"
+
+msgid "hud.invalid"
+msgstr "Disqualified"
+
+msgid "hud.margin"
+msgstr "Margin"
+
+msgid "hud.peak"
+msgstr "Peak"
+
+msgid "hud.recent"
+msgstr "Recent UR"
+
+msgid "hud.mean"
+msgstr "Mean ms"
+
+msgid "hud.tail"
+msgstr "Tail offset"
+
+msgid "hud.best"
+msgstr "Best accuracy"
+
+msgid "hud.furthest"
+msgstr "Furthest"
+
+msgid "hud.last_five"
+msgstr "Last five"
+
+msgid "hud.retries"
+msgstr "Retries"
+
+msgid "hud.attempts"
+msgstr "Attempts"
+
+msgid "hud.pressure"
+msgstr "Difficulty"
+
+msgid "hud.hands"
+msgstr "Left / right load"
+
+msgid "hud.hands_nps"
+msgstr "Left / right NPS"
+
+msgid "hud.density"
+msgstr "Note density"
+
+msgid "hud.repeats"
+msgstr "Jack density"
+
+msgid "hud.holds"
+msgstr "Hold occupancy"
+
+msgid "hud.previous_miss"
+msgstr "Previous misses"
+
+msgid "hud.target_hint"
+msgstr "Margin shows percentage points left above the course, challenge or personal target."
+
+msgid "hud.curve_hint"
+msgstr "Progress follows judgement time. Pink marks show previous misses. Density replaces unavailable load data."
+
+msgid "hud.load_hint"
+msgstr "Presses per lane in the last second and peaks this round. L, C and R group the left, centre and right lanes."
+
+msgid "hud.bias_hint"
+msgstr "Valid hits in the last 64 marks. Early on the left, late on the right. Lane means use real milliseconds."
+
+msgid "hud.run_hint"
+msgstr "Time and attempts across retries and loops. Best accuracy and trend use completed plays only. Hidden in replays."
+
+msgid "hud.share"
+msgstr "Import / Export"
+
+msgid "hud.import"
+msgstr "Import layout or widget…"
+
+msgid "hud.export"
+msgstr "Export layout…"
+
+msgid "hud.export_item"
+msgstr "Export selected widget…"
+
+msgid "hud.exported"
+msgstr "Exported. Share the .ynhud file with other players."
+
+msgid "hud.imported"
+msgstr "Imported into the draft. Undo or apply to save."
+
+msgid "hud.export_error"
+msgstr "Check the images and save location."
+
+msgid "hud.import_error"
+msgstr "Check the file version, contents and size."
+
+msgid "hud.import_full"
+msgstr "Remove a copy before adding another widget."
+
+msgid "broadcast.title"
+msgstr "OBS and local API"
+
+msgid "broadcast.hint"
+msgstr "Only apps on this computer can read live play data."
+
+msgid "broadcast.port"
+msgstr "Local port. Turn off to edit."
+
+msgid "broadcast.busy"
+msgstr "Cannot start. Try a different port."
+
+msgid "broadcast.studio"
+msgstr "Edit overlay"
+
+msgid "broadcast.obs"
+msgstr "Copy OBS URL"
+
+msgid "broadcast.socket"
+msgstr "Copy WS URL"
+
+msgid "broadcast.copied"
+msgstr "URL copied"

@@ -1,13 +1,13 @@
 extends Control
-## Keep exactly one page of buttons alive even for large mounted libraries.
+## Filtering and explicit selection are independent of the visible window.
 
 signal filter_changed(query: String, keys: int, series: String)
-signal selected(row: int, page_start: int, page_size: int)
+signal selected(row: int)
+signal window_requested(first: int, limit: int)
 
-const Entry := preload("res://pages/song_select/song_card.tscn")
 const Filter := preload("res://pages/song_select/filter_button.gd")
 const UI := preload("res://pages/song_select/palette.gd")
-const PAGE_SIZE := 7
+const PAGE_SIZE := preload("res://pages/dan/course_rows.gd").PAGE_SIZE
 var motion := true
 var _count := 0
 var _row := -1
@@ -17,11 +17,9 @@ var _series := PackedStringArray()
 @onready var _buttons := [$Filters/All, $Filters/Four, $Filters/Seven]
 
 func _ready() -> void:
-	for i in PAGE_SIZE:
-		var item := Entry.instantiate()
-		$Rows.add_child(item)
-		item.pressed.connect(_pick.bind(i))
-		item.hide()
+	$Rows.picked.connect(_pick)
+	$Rows.page_changed.connect(_show_page_number)
+	$Rows.window_requested.connect(window_requested.emit)
 	for i in _buttons.size():
 		var button: Button = _buttons[i]
 		button.add_theme_font_override("font", get_theme_font("strong", "Song"))
@@ -41,8 +39,8 @@ func _ready() -> void:
 	for state in ["normal", "read_only", "focus"]:
 		$Search.add_theme_stylebox_override(state, search)
 	$Search.text_changed.connect(_filter.unbind(1))
-	$Previous.pressed.connect(_move.bind(-PAGE_SIZE))
-	$Next.pressed.connect(_move.bind(PAGE_SIZE))
+	$Previous.pressed.connect($Rows.turn.bind(-1))
+	$Next.pressed.connect($Rows.turn.bind(1))
 	reset()
 
 func reset() -> void:
@@ -86,27 +84,19 @@ func populate(count: int, focus: int) -> void:
 	$Count.text = tr("dan.count") % count
 	$Search/Icon.visible = $Search.text.is_empty()
 	_row = clampi(focus, 0, count - 1) if count else -1
-	if count:
-		refresh()
-	else:
-		show_page([])
+	if not count:
+		_show_page_number(0)
+	refresh()
 
 func refresh() -> void:
+	$Rows.populate(_count, _row, motion)
 	if _row >= 0:
-		selected.emit(_row, _row - _row % PAGE_SIZE, PAGE_SIZE)
+		selected.emit(_row)
 
-func show_page(items: Array) -> void:
-	for i in PAGE_SIZE:
-		var item := $Rows.get_child(i)
-		item.visible = i < items.size()
-		if item.visible:
-			var data: Dictionary = items[i]
-			var fresh: bool = item.chart != data.index
-			item.configure(data.row, _card(data), data.row == _row, data.art, motion, false)
-			item.place(Vector2(0, i * 108), 96.0, 1.0, fresh, data.row - _row, false)
-		else:
-			item.set_jacket(null)
-	var page := floori(float(_row) / PAGE_SIZE)
+func show_window(items: Array) -> void:
+	$Rows.show_window(items, _row)
+
+func _show_page_number(page: int) -> void:
 	var pages := ceili(float(_count) / PAGE_SIZE)
 	$Page.text = "%02d    /    %02d" % [page + 1, pages] if _count else ""
 	$Previous.disabled = page <= 0
@@ -115,46 +105,34 @@ func show_page(items: Array) -> void:
 	$Next.visible = pages > 1
 	$Page.visible = pages > 1
 
-func _card(data: Dictionary) -> Dictionary:
-	var title: String = data.rank if data.series == data.rank else data.series + "  ·  " + data.rank
-	var sub := PackedStringArray(["%dK" % data.keys, UI.clock(data.duration / 1000.0)])
-	if data.required > 1:
-		sub.append(tr("dan.progress") % [data.count, data.required])
-	elif data.count:
-		sub.append(tr("dan.verdict." + data.status))
-	var edition: String = data.edition.trim_prefix("%dK " % data.keys).trim_prefix("Dan ~ REFORM ~ ")
-	if edition and edition != data.series and edition != data.rank and not edition.contains(data.rank):
-		sub.append(edition)
-	return {"id": data.index, "index": data.index, "title": title, "artist": "   ·   ".join(sub), "count": 0}
-
 func jacket(index: int, art: Texture2D) -> void:
-	for item in $Rows.get_children():
-		if item.visible and item.chart == index:
-			item.set_jacket(art)
+	$Rows.jacket(index, art)
 
 func release() -> void:
-	for item in $Rows.get_children():
-		item.hide()
-		item.set_jacket(null)
+	$Rows.release()
 
-func _pick(slot: int) -> void:
+func _pick(row: int) -> void:
 	$Search.release_focus()
-	_move(slot - _row % PAGE_SIZE)
+	_choose(row, false)
+
+func _choose(row: int, by_page: bool) -> void:
+	if row != _row:
+		_row = row
+		$Rows.reveal(_row, by_page)
+		selected.emit(_row)
 
 func _move(step: int) -> void:
-	if _count == 0:
-		return
-	var dest := clampi(_row + step, 0, _count - 1)
-	if dest != _row:
-		_row = dest
-		refresh()
+	if _count:
+		_choose(clampi($Rows.keyboard_row(_row, step), 0, _count - 1), absi(step) == PAGE_SIZE)
 
 func wheel(event: InputEventMouseButton) -> bool:
-	if not Rect2(Vector2.ZERO, size).has_point(get_local_mouse_position()):
+	if not get_global_rect().has_point(event.position):
 		return false
 	if event.button_index not in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 		return false
-	_move(1 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1)
+	if _count:
+		var step := 1.0 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1.0
+		$Rows.wheel(step * (event.factor if event.factor > 0 else 1.0))
 	return true
 
 func handle(event: InputEventKey) -> bool:

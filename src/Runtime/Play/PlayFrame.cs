@@ -32,6 +32,7 @@ public sealed class PlayFrame
     public StoryboardPlayer? Storyboard { get; }
     public bool HasRecordedInput { get; }
     public bool Finished { get; private set; }
+    public bool Failed { get; private set; }
     public double JudgementTimeMs { get; private set; }
     // Positive = current song, negative = upcoming song in a course break.
     public int DanStage { get; private set; }
@@ -45,6 +46,15 @@ public sealed class PlayFrame
     public double Rate { get; private set; }
     public Result Result { get; private set; }
     public PlayKeyHistory Keys { get; } = new();
+    public TimingWindow Window { get; } = new();
+    public TrainingTarget Target { get; }
+    public double Margin => MaximumAccuracy - Target.Accuracy;
+    public PracticeStats Practice { get; private set; }
+    private readonly double[] trend = new double[5];
+    public ReadOnlyMemory<double> Trend { get; private set; }
+    public TrainingCurve? Curve { get; }
+    public PracticeRange? Range { get; }
+    public bool Replay { get; }
     public int FurthestHeadMs { get; private set; } = int.MinValue;
     public double UnstableRate { get; private set; }
     public double Stars { get; }
@@ -77,6 +87,11 @@ public sealed class PlayFrame
     internal PlayFrame(PlaySession play)
     {
         Chart = play.Chart;
+        Target = TrainingTarget.Resolve(play);
+        Curve = play.Curve;
+        Range = play.Plan.Practice;
+        Replay = play.Replay != null;
+        if (!play.HasRecordedInput) CopyTrend(play.Run);
         Stars = play.Difficulty.Stars;
         introAllowed = play.IntroAllowed;
         ResumeLeadMs = play.ResumeLeadMs;
@@ -91,6 +106,12 @@ public sealed class PlayFrame
         ShowHealth = play.Judge.Health.Enabled;
     }
 
+    private void CopyTrend(PracticeRun run)
+    {
+        run.Trend.CopyTo(trend);
+        Trend = trend.AsMemory(0, run.Trend.Length);
+    }
+
     internal void Publish(PlaySession play, int newPresses = 0, bool nextFrame = true)
     {
         // A touch or controller command can publish again before the same draw.
@@ -102,6 +123,7 @@ public sealed class PlayFrame
         {
             history.CopyRecent(timings);
             TimingCount = history.Total;
+            Window.Update(RecentTimings);
             UnstableRate = history.UnstableRate;
         }
         if (Result != judge.Result)
@@ -111,10 +133,13 @@ public sealed class PlayFrame
             MaximumAccuracy = judge.MaximumAccuracy;
         }
         Result = judge.Result;
+        if (!Finished && play.Finished && !HasRecordedInput) CopyTrend(play.Run);
         Finished = play.Finished;
+        Failed = judge.Failed;
         JudgementTimeMs = judge.TimeMs;
         DanStage = play.Dan?.DisplayAt(JudgementTimeMs) ?? 0;
-        Keys.Publish(play.Keys, JudgementTimeMs);
+        Keys.Publish(play.Keys, JudgementTimeMs, Chart.Keys);
+        if (!HasRecordedInput) Practice = play.PracticeStats;
         DisplayTimeMs = play.DisplayTimeMs;
         CountdownMs = play.CountdownMs;
         Rate = play.Rate;

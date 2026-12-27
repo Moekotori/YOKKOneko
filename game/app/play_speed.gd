@@ -81,6 +81,12 @@ func nudge(direction: int) -> void:
 	_model.NudgeSpeed(direction, _unit, _fine)
 	_edited()
 
+func import_mania(speed: float) -> bool:
+	_model.RestoreScrollSpeed(speed)
+	_edited()
+	save()
+	return not _persist or not _dirty
+
 func save() -> void:
 	if _persist and _dirty:
 		var prefs := ConfigFile.new()

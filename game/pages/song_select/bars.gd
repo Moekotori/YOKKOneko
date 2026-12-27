@@ -15,6 +15,7 @@ signal profile_requested
 signal back_requested
 signal mods_requested
 signal clear_mods_requested
+signal nsv_requested
 signal shuffle_requested(undo: bool)
 signal judgement_requested
 signal skins_requested
@@ -29,6 +30,7 @@ var motion := true:
 		motion = value
 		if not value and is_node_ready():
 			_settle()
+			$Footer/NSV.settle()
 @onready var query: LineEdit = search.query
 @onready var player := $Footer/Player
 @onready var source_button: Control = $Header/Open
@@ -58,6 +60,7 @@ func _ready() -> void:
 	$Header/Profile.pressed.connect(profile_requested.emit)
 	$Footer/Back.pressed.connect(back_requested.emit)
 	$Footer/Mods.pressed.connect(mods_requested.emit)
+	$Footer/NSV.pressed.connect(nsv_requested.emit)
 	$Footer.clear_mods_requested.connect(clear_mods_requested.emit)
 	$Footer.shuffle_requested.connect(shuffle_requested.emit)
 	$Footer/Judgement.pressed.connect(judgement_requested.emit)
@@ -131,6 +134,9 @@ func flash_speed(caption: String) -> void:
 
 func show_mods(data: Dictionary, profile: Profile) -> void:
 	$Footer.show_mods(data, profile)
+
+func show_nsv(available: bool) -> void:
+	$Footer/NSV.present(available)
 
 func enter() -> void:
 	_settle()

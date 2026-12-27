@@ -9,6 +9,8 @@
   <Import Project="../platform/windows/Difficulty/MinaCalc.props" Condition="'$(GodotTargetPlatform)' == 'windows'" />
   <ItemGroup Condition="'$(GodotTargetPlatform)' == 'windows'">
     <ProjectReference Include="../platform/windows/Updates/YokkoNeko.Updates.csproj" />
+    <ProjectReference Include="../platform/windows/Broadcast/YokkoNeko.Broadcast.csproj" />
+    <ProjectReference Include="../platform/windows/Mixed/YokkoNeko.Mixed.csproj" />
     <Compile Include="../platform/windows/Input/*.cs" Link="Platform/Input/%(Filename)%(Extension)" />
     <Compile Include="../platform/windows/Video/*.cs" Link="Platform/Video/%(Filename)%(Extension)" />
     <PackageReference Include="NAudio.Wasapi" Version="2.2.1" />

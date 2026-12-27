@@ -65,11 +65,16 @@ func _run() -> void:
 	await process_frame
 	_mouse("%Motion", MOUSE_BUTTON_WHEEL_DOWN)
 	await process_frame
+	# Display now spans more than one viewport. Keep the intermediate rows
+	# accessible, then use the category shortcut to reach Appearance.
+	_expect(list.scroll_vertical > middle and tabs.get_child(1).button_pressed, "Scroll inside Display")
+	_key(KEY_3, 0, true)
+	await process_frame
 	var appearance := list.scroll_vertical
-	_expect(appearance > middle and tabs.get_child(2).button_pressed, "Second wheel step selects Appearance")
+	_expect(appearance > middle and tabs.get_child(2).button_pressed, "Ctrl+3 selects Appearance")
 	_mouse("%ScaleSlider", MOUSE_BUTTON_WHEEL_DOWN)
 	await process_frame
-	_expect(list.scroll_vertical > appearance and tabs.get_child(3).button_pressed, "Third wheel step selects Keyboard")
+	_expect(list.scroll_vertical > appearance and tabs.get_child(3).button_pressed, "Wheel reaches Keyboard")
 	_mouse("%EditKeys", MOUSE_BUTTON_WHEEL_UP)
 	await process_frame
 	_expect(list.scroll_vertical == appearance and tabs.get_child(2).button_pressed, "Wheel returns to the same stop")
@@ -157,6 +162,8 @@ func _run() -> void:
 	_key(KEY_UP)
 	_expect(drawer.get_node("%HitLine/Slider").has_focus(), "Keyboard reaches hit line")
 	_key(KEY_UP)
+	_expect(drawer.get_node("%EditHud").has_focus(), "Keyboard reaches the HUD editor")
+	_key(KEY_UP)
 	_expect(drawer.get_node("%DimSlider").has_focus(), "Keyboard navigation skips unavailable skins")
 	_key(KEY_UP)
 	_expect(drawer.get_node("%BackgroundVideo").has_focus(), "Keyboard navigation reaches background video")
@@ -183,6 +190,12 @@ func _run() -> void:
 	await process_frame
 	_expect(drawer.get_node("%Output").is_visible_in_tree(), "Multi-term search")
 	_expect(not drawer.get_node("%Mute").is_visible_in_tree(), "Unrelated rows hidden")
+	if OS.has_feature("windows"):
+		search.text = "osu! sync"
+		search.text_changed.emit(search.text)
+		await process_frame
+		_expect(drawer.get_node("%SyncOpen").is_visible_in_tree() and drawer.get_node("%OsuSync").is_visible_in_tree(),
+			"Search and header both expose osu! sync")
 	_mouse("%Tabs/Display")
 	await process_frame
 	await process_frame

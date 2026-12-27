@@ -12,6 +12,12 @@ public sealed class TimingDistribution
     public double SpreadMs => Count == 0 ? 0 : Math.Sqrt(Math.Max(0, m2 / Count));
     public double UnstableRate => 10 * SpreadMs;
 
+    internal void Clear()
+    {
+        Count = Early = Late = 0;
+        MeanMs = m2 = 0;
+    }
+
     internal void Sample(double error)
     {
         if (error < 0) Early++;

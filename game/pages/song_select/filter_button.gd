@@ -1,8 +1,8 @@
 extends "res://pages/song_select/action.gd"
 ## The label and value share a single button and a matching slanted hit area.
 
-const SURFACE := Color("2a2d42")
-const LABEL := Color("393d54")
+const SURFACE := Color("20243b")
+const LABEL := Color("303652")
 var items: Dictionary
 var compact_items: Dictionary = {}
 var selected := 0
@@ -36,7 +36,7 @@ func _draw() -> void:
 	var y := size.y * 0.5 + (1.0 if is_pressed() else 0.0)
 	_face.bg_color = Color("423146") if expanded else SURFACE.lerp(Color("40445b"), hover)
 	draw_style_box(_face, Rect2(Vector2.ZERO, size))
-	var ink := UI.PINK if expanded else UI.LIGHT.lerp(Color.WHITE, hover)
+	var ink := UI.PINK if expanded else Color("c2c9e4").lerp(Color.WHITE, hover)
 	if kind == "options":
 		for i in 3:
 			draw_circle(Vector2(size.x * 0.5 + (i - 1) * 8, y), 2.2, Color(ink, 0.35) if disabled else ink, true, -1, true)

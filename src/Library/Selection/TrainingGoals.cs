@@ -59,6 +59,19 @@ public sealed class TrainingGoals(SongHistory history)
         return true;
     }
 
+    // Resolve on the preparation worker, including a retry from the results screen.
+    public double? NextTarget(string chart, int keys, double rate)
+    {
+        var matching = history.Shelves.Goals.Where(g => g.Chart == chart && g.Matches(keys, rate))
+            .OrderBy(g => g.Priority).ThenBy(g => g.Accuracy).ToArray();
+        if (matching.Length == 0) return null;
+        double best = 0;
+        foreach (var pass in history.Snapshot(chart))
+            if (pass.Keys == keys && pass.PlaybackRate() is double r && Math.Abs(rate - r) < 1e-8)
+                best = Math.Max(best, pass.Accuracy);
+        return matching.FirstOrDefault(g => g.Accuracy > best)?.Accuracy ?? matching.Max(g => g.Accuracy);
+    }
+
     // Called once before the result is inserted. Reporting one highest newly
     // achieved threshold does not hide the other completions in the list.
     public double Reached(LocalScore pass)

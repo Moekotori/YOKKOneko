@@ -17,6 +17,7 @@ internal sealed class StoryTriggers
     private int queued, available, effectCount;
     private bool passing = true, publishedPassing = true, framePassing = true;
     public int DroppedSignals { get; private set; }
+    public bool HasSignals => pending.Length != 0;
     private bool HasTriggers => board.TriggerCount > 0;
 
     public bool Passing => framePassing;

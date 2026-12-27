@@ -200,8 +200,10 @@ public sealed class SkinStore(string folder, Func<byte[], SkinPixels> decode, Op
     {
         var mode = definition.Modes.FirstOrDefault(m => m.Keys == keys)
             ?? throw new InvalidDataException(Issue.With("issue.skin.mode", $"{keys}"));
-        return new(mode, DecodeSheets(zip, Used(mode), token))
+        var images = DecodeSheets(zip, Used(mode), token);
+        return new(mode, images)
         {
+            Mania = definition.Format == "osu!mania" ? ManiaDisplay.Measure(mode, images, definition.ImageNames, token) : null,
             ImageNames = definition.ImageNames, Id = id,
             CreateActorUpdate = mode.Scripts is { } scripts ? () => new LiveNoteSkin(scripts).Update : null
         };

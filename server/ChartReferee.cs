@@ -55,6 +55,7 @@ internal sealed class ChartReferee
             throw new Rejected("rules");
         var mods = ManiaModConfigurationCodec.Restore(requested.Mods);
         if (mods.IsAutomation) throw new Rejected("automation");
+        if (mapped.Chart.ScrollProfile.SuppressedBy(mods)) throw new Rejected("rules");
         var profile = requested.Judge.ForChart(mapped.Chart.HasMines);
         var rules = new JudgementRules(profile, mapped.Chart.OverallDifficulty, mods, mapped.Chart.ChargeNotes);
         string key = requested.Chart + "\n" + rules.Fingerprint + "\n" + mods.Fingerprint;

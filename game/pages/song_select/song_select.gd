@@ -3,6 +3,8 @@ extends Control
 signal chosen(index: int, details: Dictionary)
 signal back
 signal clear_mods_requested
+signal nsv_requested
+signal sv_chart_changed(index: int)
 signal mod_requested(motion: bool)
 signal judgement_requested(chart: Dictionary, motion: bool)
 signal chart_changed(chart: Dictionary)
@@ -71,7 +73,7 @@ func _ready() -> void:
 	bind_keys(shortcuts)
 	navigation.bind(bars.query)
 	navigation.filter_requested.connect(_filter)
-	$Debounce.timeout.connect(_filter)
+	_browser.filter_requested.connect(_filter)
 	$Listen.timeout.connect(_listen)
 	_browser.scan_started.connect(_clear_selection)
 	_browser.source_ready.connect(_source_ready)
@@ -120,6 +122,7 @@ func _ready() -> void:
 	get_window().files_dropped.connect(_drop_chart)
 	bars.query.text_changed.connect(_search_changed)
 	bars.search.stars.changed.connect(_star_range_changed)
+	bars.search.stars.committed.connect(_browser.commit_range)
 	bars.shelf_changed.connect(_tab)
 	bars.close_pack.connect(navigation.close_pack)
 	bars.player.move_requested.connect(_song)
@@ -144,12 +147,18 @@ func _ready() -> void:
 	bars.back_requested.connect(_back)
 	bars.mods_requested.connect(_mods)
 	bars.clear_mods_requested.connect(clear_mods_requested.emit)
+	bars.nsv_requested.connect(func() -> void:
+		if not _busy() and not navigation.browsing() and _chart.get("has_sv", false):
+			nsv_requested.emit()
+	)
+	chart_changed.connect(_show_sv)
 	bars.shuffle_requested.connect(_random)
 	bars.judgement_requested.connect(_judgement)
 	bars.skins_requested.connect(_skins)
 	bars.start_requested.connect(_play_selection)
 	info.score_requested.connect(_score)
 	info.like_requested.connect(_like)
+	info.credit_requested.connect(_filter_credit)
 	summary.song_requested.connect(_open_pack)
 	summary.window_changed.connect(_scroll_pack)
 	carousel.song_chosen.connect(_pick_card)
@@ -192,6 +201,7 @@ func preview_only(notice: Callable) -> void:
 func _set_motion(value: bool, save := true) -> void:
 	_motion = value
 	if not value:
+		$Launch.cancel()
 		PageTurn.finish(self)
 	bars.motion = value
 	bars.player.motion = value
@@ -260,11 +270,17 @@ func enter(source: String, files: Dictionary) -> void:
 
 func park() -> void:
 	$LibraryPoll.stop()
-	$Debounce.stop()
+	_browser.cancel_queued()
 	bars.query.release_focus()
 	navigation.order = 0
 	_clear_selection(true)
 	artwork.clear()
+
+func can_sync_osu() -> bool:
+	return _can_drop() and not _busy() and not popups.visible and _pending_start < 0
+
+func mount_osu(path: String) -> void:
+	_browser.mount_osu(PackedStringArray([path]))
 
 func manage_library() -> void:
 	if _browser.managed:
@@ -332,7 +348,6 @@ func _table_chart(index: int) -> void:
 		return
 	navigation.begin_scan("")
 	navigation.finish_scan()
-	$Debounce.stop()
 	_filter(group, index)
 
 func _drop_chart(paths: PackedStringArray) -> void:
@@ -428,10 +443,20 @@ func _group_by(kind: int) -> void:
 	navigation.group_by(kind, focus.x, focus.y)
 
 func _sv_changed() -> void:
-	if bars.query.text.is_empty():
+	if bars.query.text.is_empty() and not navigation.sv_only():
 		_stars_loaded()
 	else:
 		_filter()
+
+func _show_sv(chart: Dictionary) -> void:
+	var available: bool = not navigation.browsing() and chart.get("has_sv", false)
+	sv_chart_changed.emit(chart.index if available else -1)
+	bars.show_nsv(available)
+
+func update_scroll_mod(data: Dictionary) -> void:
+	_mod_signature = data.fingerprint
+	bars.show_mods(data, shortcuts)
+	bars.player.refresh_scroll(_chart.get("index", -1))
 
 func _collections_changed() -> void:
 	if navigation.shelf == Navigation.COLLECTIONS and navigation.grouping == Navigation.COLLECTIONS:
@@ -570,11 +595,12 @@ func _filter(target := Navigation.KEEP_FOCUS, chart := -1, start := -1) -> void:
 	if target == Navigation.KEEP_FOCUS and _count:
 		target = _group.get("id", -1)
 		chart = _chart.get("index", -1)
+	# One filter can publish several usable pages before the ratings finish.
+	carousel.reset_browse()
 	_browser.filter(navigation.search_text(), target, chart)
 
 func _listed(count: int, selected: int, level: int) -> void:
 	_count = count
-	carousel.reset_browse()
 	_shuffle.listed([navigation.shelf, navigation.grouping, navigation.pack, navigation.mode,
 			navigation.order, navigation.star_limits, navigation.chart_format, navigation.scratch, bars.query.text, count])
 	bars.listed(_count)
@@ -583,7 +609,7 @@ func _listed(count: int, selected: int, level: int) -> void:
 				navigation.unfiltered_collections())
 	_position = selected
 	_level = level
-	_refresh()
+	_refresh(false, true)
 	if _pending_start >= 0 and not _browser.filtering:
 		var autoplay := _pending_start == 1
 		_pending_start = -1
@@ -679,12 +705,21 @@ func _like() -> void:
 	if navigation.shelf == 1:
 		_filter()
 
-func _refresh(difficulty_only := false) -> void:
-	# A press begun on the old selection cannot confirm the new one on release.
-	carousel.cancel_drag()
+func _refresh(difficulty_only := false, relisted := false) -> void:
+	carousel.prepare_refresh(_count, difficulty_only)
+	var previous := _group
 	if not difficulty_only:
 		_group = _catalog.Row(_position) if _count else {}
-	_chart = _catalog.Level(_position, _level) if _count else {}
+	var next: Dictionary = _catalog.Level(_position, _level) if _count else {}
+	# A narrower list can keep exactly the same difficulty. Leave its detail
+	# request, preview timer and loaded pattern alone while updating the cards.
+	if relisted and _count and info.visible and not navigation.browsing() and next == _chart \
+			and previous.get("liked") == _group.get("liked") \
+			and (not $Listen.is_stopped() or bars.player.is_selected(next.index)):
+		bars.player.set_song_count(_count)
+		_layout_list()
+		return
+	_chart = next
 	chart_changed.emit(_chart)
 	if _browser.managed and _count and not navigation.browsing():
 		_catalog.Remember(_chart.index)
@@ -720,8 +755,7 @@ func _layout_list(difficulty_only := false) -> Array:
 	elif not _chart.is_empty():
 		active.index = _chart.index
 		active.title = _chart.title
-		if not active.get("standalone", false):
-			active.artist = _chart.artist
+		active.artist = _chart.artist
 	if not difficulty_only or not carousel.select_difficulty(_catalog, _level, active, _chart, artwork.thumbnail):
 		carousel.present(_catalog, _count, _position, _level, active, _motion, artwork.thumbnail, tracks)
 	return tracks
@@ -805,6 +839,12 @@ func _back() -> void:
 	elif not _suspended:
 		back.emit()
 
+func _filter_credit(field: String, value: String) -> void:
+	if _busy() or navigation.browsing():
+		return
+	var query := '%s=="%s"' % [field, value.replace('"', '""')]
+	_apply_ranges("" if bars.query.text == query else query)
+
 func filter_pattern(label: String, keys := 0) -> void:
 	if not _catalog or not _catalog.has_method("WithPattern"):
 		return
@@ -834,7 +874,7 @@ func _play_selection() -> void:
 
 func _confirm(autoplay := false) -> void:
 	if _browser.filtering and not _browser.loading:
-		if not $Debounce.is_stopped():
+		if _browser.has_queued_filter():
 			_filter(Navigation.KEEP_FOCUS, -1, int(autoplay))
 		else:
 			_pending_start = int(autoplay)
@@ -860,9 +900,12 @@ func _stars_loaded() -> void:
 	if not _count or _suspended or _browser.loading or _browser.filtering:
 		return
 	var had_mines: bool = _chart.get("has_mines", false)
+	var had_sv: bool = _chart.get("has_sv", false)
 	_chart = _catalog.Level(_position, _level)
 	if had_mines != _chart.get("has_mines", false):
 		chart_changed.emit(_chart)
+	elif had_sv != _chart.get("has_sv", false):
+		_show_sv(_chart)
 	_show_rating()
 	if not navigation.browsing():
 		_group = _catalog.Row(_position)
@@ -876,8 +919,9 @@ func _show_rating() -> void:
 	var title := "%s  %s" % [_chart.star_system, UI.rating_text(_chart)]
 	if _chart.source_level > 0:
 		title += "    ·    %s  %.2f" % [_chart.source_unit, _chart.source_level]
-	var summary_text := tr("studio.density") % [_chart.nps, _chart.jacks * 100, _chart.chords * 100, _chart.ln_ratio * 100]
-	bars.show_rating(_chart, title + "\n" + summary_text)
+	if _chart.nps > 0:
+		title += "\n" + tr("studio.density") % [_chart.nps, _chart.jacks * 100, _chart.chords * 100, _chart.ln_ratio * 100]
+	bars.show_rating(_chart, title)
 
 func set_avatar(texture: Texture2D) -> void:
 	bars.set_avatar(texture)
@@ -941,6 +985,10 @@ func show_mods(data: Dictionary) -> void:
 	if _count and not _busy():
 		_refresh()
 
+func launch() -> void:
+	if _motion:
+		$Launch.start()
+
 func suspend(keep_music := false) -> void:
 	$Replays.release()
 	$Drop.Cancel()
@@ -948,6 +996,7 @@ func suspend(keep_music := false) -> void:
 	if keep_music and _preview and not $Listen.is_stopped() and not _preview.Busy() and _preview.Duration() <= 0:
 		_listen()
 	_suspended = true
+	_browser.cancel_queued()
 	if _browser.managed:
 		_catalog.CancelFilter()
 		_catalog.StoreFocus()
@@ -1012,6 +1061,19 @@ func _gui_input(event: InputEvent) -> void:
 func _input(event: InputEvent) -> void:
 	if not is_visible_in_tree() or $Browse.visible or _suspended or $LibraryPanel.visible or $Replays.visible:
 		return
+	if event is InputEventMouseButton and event.pressed and not event.canceled:
+		var mouse_action := shortcuts.selection_action(event)
+		if mouse_action and not $Tools.visible and not popups.visible and not artwork.viewing:
+			if event.button_index == MOUSE_BUTTON_LEFT and get_viewport().gui_get_hovered_control() is BaseButton:
+				return
+			match mouse_action:
+				"options": _settings()
+				"download": _downloads()
+				"profile": _profile()
+				"mute": popups.mute()
+				_: _bound_action(mouse_action)
+			get_viewport().set_input_as_handled()
+			return
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_XBUTTON1:
 		if $Tools.visible:
 			$Tools.close()
@@ -1020,7 +1082,7 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	if $Tools.visible:
-		if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F3:
+		if event is InputEventKey and event.pressed and not event.echo and (event.keycode == KEY_F3 or shortcuts.selection_action(event) == "beatmap_options"):
 			$Tools.close()
 			get_viewport().set_input_as_handled()
 		return
@@ -1044,13 +1106,15 @@ func _input(event: InputEvent) -> void:
 	if event.keycode == KEY_ESCAPE and event.echo:
 		get_viewport().set_input_as_handled()
 		return
-	if Profile.settings_shortcut(event):
+	var bound := shortcuts.selection_action(event)
+	var gain_key: bool = bound in ["volume_up", "volume_down"] or (event.alt_pressed and event.keycode in [KEY_UP, KEY_DOWN] and not bound)
+	if Profile.settings_shortcut(event) or bound == "options":
 		if not event.echo:
 			_settings()
 	elif artwork.viewing:
-		if not event.echo and (event.keycode in [KEY_ESCAPE, KEY_ENTER, KEY_SPACE] or shortcuts.action(event, ["art"]) == "art"):
+		if not event.echo and (event.keycode in [KEY_ESCAPE, KEY_ENTER, KEY_SPACE] or bound == "art"):
 			_view()
-	elif popups.visible:
+	elif popups.visible and not (popups.sound_open() and (bound == "mute" or gain_key)):
 		if event.keycode != KEY_ESCAPE:
 			return
 		popups.close()
@@ -1060,14 +1124,17 @@ func _input(event: InputEvent) -> void:
 	elif event.keycode == KEY_D and event.get_modifiers_mask() == KEY_MASK_ALT and dan_requested.has_connections():
 		if not event.echo:
 			_open_dan()
-	elif Profile.menu_shortcut(event):
+	elif bound in ["download", "profile", "mute"]:
 		if not event.echo:
-			match Profile.menu_shortcut(event):
+			match bound:
 				"download": _downloads()
 				"profile":
 					if profile_requested.has_connections():
 						_profile()
 				"mute": popups.mute()
+	elif bound and not bars.query.has_focus() and not (event.keycode == KEY_BACKSPACE and bars.query.text):
+		if not event.echo or bound in ["rate_up", "rate_down", "volume_up", "volume_down", "prev_set", "next_set"]:
+			_bound_action(bound)
 	elif event.keycode == KEY_J and event.is_command_or_control_pressed():
 		if not event.echo:
 			_open_sections()
@@ -1081,8 +1148,8 @@ func _input(event: InputEvent) -> void:
 		_insert_search(DisplayServer.clipboard_get().strip_edges())
 	elif bars.query.has_focus() and bars.query.has_ime_text():
 		return
-	elif event.keycode in [KEY_UP, KEY_DOWN] and event.alt_pressed:
-		popups.adjust_gain(1 if event.keycode == KEY_UP else -1)
+	elif gain_key:
+		popups.adjust_gain(1 if bound == "volume_up" or (not bound and event.keycode == KEY_UP) else -1)
 	elif event.keycode in [KEY_UP, KEY_DOWN] and event.is_command_or_control_pressed():
 		rate_requested.emit(snappedf(_rate + (0.05 if event.keycode == KEY_UP else -0.05), 0.05))
 	elif event.keycode in [KEY_LEFT, KEY_RIGHT] and event.shift_pressed and not bars.query.has_focus() and navigation.shelf == Navigation.COLLECTIONS:
@@ -1106,10 +1173,10 @@ func _input(event: InputEvent) -> void:
 			_select(clampi(_position + step, 0, _count - 1))
 	elif event.keycode in [KEY_HOME, KEY_END] and not bars.query.has_focus():
 		_edge(event.keycode == KEY_END)
-	elif event.keycode == KEY_F3 and shortcuts.selection_action(event).is_empty():
+	elif event.keycode == KEY_F3 and bound.is_empty():
 		if not event.echo:
 			_options()
-	elif event.keycode == KEY_F5 and not event.echo and shortcuts.selection_action(event).is_empty():
+	elif event.keycode == KEY_F5 and not event.echo and bound.is_empty():
 		_open_practice()
 	elif bars.query.has_focus() and event.keycode not in [KEY_F1, KEY_F2, KEY_F11]:
 		return
@@ -1129,24 +1196,33 @@ func _input(event: InputEvent) -> void:
 				else:
 					clear_mods_requested.emit()
 			_:
-				match shortcuts.selection_action(event):
-					"mods": _mods()
-					"judgement": _judgement()
-					"offset": _offset()
-					"random": _random(event.shift_pressed)
-					"like": _like()
-					"art": _view()
-					"mute": popups.mute()
-					"playback": bars.player.toggle()
-					"previous": _song(-1)
-					"next": _song(1)
-					"sources": popups.toggle("Sources")
-					"":
-						if event.unicode < 33 or event.is_command_or_control_pressed() or event.alt_pressed:
-							return
-						_insert_search(String.chr(event.unicode))
-					_: return
+				if bound:
+					_bound_action(bound)
+				elif event.unicode >= 33 and not event.is_command_or_control_pressed() and not event.alt_pressed:
+					_insert_search(String.chr(event.unicode))
+				else:
+					return
 	get_viewport().set_input_as_handled()
+
+func _bound_action(action: String) -> void:
+	match action:
+		"mods": _mods()
+		"judgement": _judgement()
+		"offset": _offset()
+		"random", "undo_random": _random(action == "undo_random")
+		"like": _like()
+		"art": _view()
+		"playback": bars.player.toggle()
+		"previous", "prev_set": _song(-1)
+		"next", "next_set": _song(1)
+		"go_home": back.emit()
+		"nav_back": _back()
+		"volume_up", "volume_down": popups.adjust_gain(1 if action == "volume_up" else -1)
+		"sources": popups.toggle("Sources")
+		"beatmap_options": _options()
+		"clear_mods": clear_mods_requested.emit()
+		"rate_up", "rate_down":
+			rate_requested.emit(snappedf(_rate + (0.05 if action == "rate_up" else -0.05), 0.05))
 
 func _insert_search(value: String) -> void:
 	bars.query.grab_focus()

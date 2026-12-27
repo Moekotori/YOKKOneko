@@ -23,7 +23,7 @@ public partial class ProfileBridge : Node
         var charts = catalog?.Charts ?? [];
         var calculator = preview?.PatternCalculator;
         var rating = preview?.Ratings;
-        var system = (StarAlgorithm)algorithm;
+        var system = ChartDifficulty.Select((StarAlgorithm)algorithm);
         try
         {
             var (stats, history) = await Task.Run(() =>
@@ -37,7 +37,7 @@ public partial class ProfileBridge : Node
                 ["plays"] = stats.Plays, ["points"] = stats.Points, ["time_ms"] = stats.TimeMs,
                 ["combo"] = stats.Combo, ["accuracy"] = stats.Accuracy * 100, ["recent"] = stats.Recent,
                 ["four"] = stats.FourTrend, ["seven"] = stats.SevenTrend,
-                ["star_system"] = ChartDifficulty.Name((StarAlgorithm)algorithm),
+                ["star_system"] = ChartDifficulty.Name(system),
                 ["four_count"] = stats.FourKeys, ["seven_count"] = stats.SevenKeys
             };
             // Existing statistics don't wait for archived charts or a native pattern estimate.

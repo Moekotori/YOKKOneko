@@ -15,6 +15,7 @@ signal rate_requested(value: float)
 signal bpm_requested(source: float, target: float)
 signal od_requested(value: float, automatic: bool)
 const Visuals := preload("res://app/play_visuals.gd")
+const Tuning := preload("res://app/play_tuning.gd")
 const PageTurn := preload("res://components/transitions/page_turn.gd")
 const FilterMenu := preload("res://pages/song_select/filter_menu.gd")
 const FilterButton := preload("res://pages/song_select/filter_button.gd")
@@ -23,6 +24,8 @@ var motion := true
 var storyboard: bool:
 	get: return _visuals.storyboard
 var volume := preload("res://app/play_volume.gd").new()
+var tuning: Tuning
+@onready var mixer := $Sound/Mixer
 var _current: Control
 var _reveal: Tween
 var _search: Control
@@ -35,7 +38,7 @@ func _ready() -> void:
 		choice.pressed.connect(_choose_stars.bind(choice.get_meta("system")))
 	if not OS.has_feature("windows"):
 		$Stars/Etterna.hide()
-		$Stars.offset_bottom -= $Stars/Etterna.offset_top - $Stars/Neko.offset_top
+		$Stars.offset_bottom -= $Stars/Etterna.offset_top - $Stars/Sunny.offset_top
 	$Scroll/Bpm.requested.connect(bpm_requested.emit)
 	$Scroll/Playback.changed.connect(rate_requested.emit)
 	$Scroll/Playback.reset_requested.connect(rate_requested.emit.bind(1.0))
@@ -48,9 +51,7 @@ func _ready() -> void:
 	$Display/Slider.value_changed.connect(_dim)
 	$Display/MenuSlider.max_value = Visuals.MENU_MAX
 	$Display/MenuSlider.value_changed.connect(_menu_dim)
-	$Sound/Toggle.pressed.connect(mute)
-	$Sound/Gain.value_changed.connect(volume.set_percent)
-	volume.changed.connect(_volume)
+	volume.changed.connect(volume_changed.emit)
 	_show_visuals()
 	_configure()
 
@@ -88,7 +89,7 @@ func bind_keys(profile: RefCounted) -> void:
 	if _od_label and $Scroll/Od.slider.editable:
 		$Scroll/Od.set_hint(tr("select.od_hint") % _od_label)
 	$Display/Artwork.tooltip_text = tr("select.art") % profile.label("art")
-	$Sound/Toggle.tooltip_text = tr("select.volume") % profile.label("mute")
+	mixer.set_mute_key(profile.label("mute"))
 
 func select_chart(chart: Dictionary) -> void:
 	$Scroll/Bpm.select_chart(chart)
@@ -117,12 +118,14 @@ func _configure() -> void:
 	$Scroll.motion = motion
 	$Display/Motion.active = motion
 	$Display/Motion.set_icon("check" if motion else "x")
-	_show_volume()
+	if sound_open():
+		refresh_mixer()
 
-func _show_volume() -> void:
-	$Sound/Toggle.set_icon("mute" if volume.muted or volume.gain == 0.0 else "volume")
-	$Sound/Gain.set_value_no_signal(volume.gain * 100)
-	$Sound/Value.text = "%d%%" % roundi(volume.gain * 100)
+func sound_open() -> bool:
+	return _current == $Sound
+
+func refresh_mixer() -> void:
+	mixer.display(volume, tuning, motion)
 
 func anchor_sources(button: Control) -> void:
 	button.item_rect_changed.connect(_place_sources.bind(button))
@@ -139,6 +142,8 @@ func toggle(which: String) -> void:
 	close()
 	if which == "Display":
 		_show_visuals()
+	elif which == "Sound":
+		refresh_mixer()
 	show()
 	_current = panel
 	panel.show()
@@ -225,10 +230,6 @@ func _motion() -> void:
 	motion = not motion
 	_configure()
 	motion_changed.emit(motion)
-
-func _volume(gain: float, muted: bool) -> void:
-	_show_volume()
-	volume_changed.emit(gain, muted)
 
 func adjust_gain(step: int) -> void:
 	volume.set_percent(volume.gain * 100.0 + 5 * step)

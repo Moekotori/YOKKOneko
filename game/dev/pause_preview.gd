@@ -10,7 +10,7 @@ func _ready() -> void:
 	$Scroll.bind(preload("res://bridge/ScrollSpeedBridge.cs").new(), [menu.speed], false)
 	var snapshot := {"title": "Blue Signal", "artist": "YOKKO", "version": "Insane", "keys": 4,
 		"identity": "sample", "suggestion": 14, "at": 62350, "end": 154000, "watch": false, "automatic": false,
-		"accuracy": 98.47, "combo": 236, "miss": 2, "retries": 3,
+		"accuracy": 98.47, "combo": 236, "miss": 2, "pauses": 1, "retries": 3,
 		"note_density": PackedByteArray([
 			0,0,0,8,13,18,23,15,21,20,17,29,14,8,18,37,43,55,40,58,45,38,30,44,56,77,50,43,36,42,51,50,
 			64,43,70,80,61,48,51,40,22,6,0,0,21,28,39,35,29,43,50,46,42,67,68,55,69,74,68,67,55,21,0,32,

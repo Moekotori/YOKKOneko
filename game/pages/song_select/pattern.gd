@@ -54,6 +54,10 @@ func present(profile: Dictionary) -> void:
 		return
 	mouse_filter = MOUSE_FILTER_IGNORE if disabled else MOUSE_FILTER_STOP
 	tooltip_text = "" if disabled else "pattern.details"
+	var route: String = profile.get("mixed_route", "")
+	if not route.is_empty():
+		var value: Variant = profile.get("dan_numeric")
+		tooltip_text = "Mixed · " + route + ("   %.2f" % value if value != null else "")
 	$Summary/Primary.text = PatternNames.key(profile.primary)
 	$Summary/Secondary.visible = not profile.secondary.is_empty()
 	$Summary/Separator.visible = $Summary/Secondary.visible

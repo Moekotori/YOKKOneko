@@ -14,11 +14,20 @@ const SONGS := [
 	["Blue Signal", "YOKKO", "Neko", -1, 128, 154, [[4, "Normal", 2.16, 492, 48, "S"], [4, "Insane", 4.32, 1024, 128, "S"], [7, "Another", 5.76, 1512, 164, "A"]]],
 	["Waterfall", "YOKKO", "Rin", -1, 108, 178, [[4, "Easy", 1.24, 384, 21, ""], [4, "Hard", 3.14, 753, 94, "A"], [7, "Cascade", 4.68, 1257, 123, ""]]],
 	["Crimson Fang", "Vermilion", "Kitsu", 3, 204, 216, [[4, "Fury", 4.96, 1618, 140, ""], [7, "Inferno", 6.52, 2386, 248, "A"], [7, "Oni", 7.72, 2898, 308, ""]]],
-	["月明かりの猫", "Tsukimi", "Mika", 4, 138, 189, [[4, "Starlight", 2.31, 614, 85, ""], [4, "Moonrise", 3.78, 926, 99, "S"]]],
+	["月明かりの猫", "Tsukimi", "Mika", 4, 138, 189, [[4, "Starlight", 2.31, 614, 85, ""], [4, "Moonrise", 3.78, 926, 99, "S"], [9, "Full Moon", 5.12, 1302, 83, ""]]],
 	["Verdant Echoes", "Sylvan", "Mizu", 2, 162, 231, [[7, "Forest", 3.04, 736, 137, ""], [7, "Guardian", 5.04, 1652, 215, "A"]]],
 	["Summer Soda", "Nami", "Nana", -1, 156, 141, [[4, "Bubbles", 1.91, 418, 32, ""], [4, "Splash", 3.92, 938, 89, "A"], [7, "Sunset", 5.36, 1358, 115, ""]]]
 ]
 const RECENT := [3, 2, 4, 6, 1, 7, 0]
+# Difficulty IDs use the same song × 10 + level scheme as the collections below.
+const CHART_FORMATS := {
+	0: "DJMAX", 1: "BMS", 10: "Malody", 11: "Malody", 12: "Malody",
+	20: "Etterna", 21: "Etterna", 22: "Etterna", 23: "Etterna",
+	40: "Quaver", 41: "Quaver", 42: "Quaver", 51: "BMS", 52: "BMS",
+	62: "PMS", 70: "BMSON", 71: "BMSON"
+}
+const SV_CHARTS := [11, 21, 30, 32, 41, 42, 50, 52, 62, 71]
+const SCRATCH_CHARTS := [1, 52, 71]
 const PACKS := [
 	["Afterglow", 3, [21, 22, 31, 51, 61, 70, 81]],
 	["YOKKO Originals", 1, [40, 41, 42, 30, 31, 32]],
@@ -142,22 +151,34 @@ func LocateChart(index: int) -> Vector2i:
 
 func _songs(text: String, keys: int, shelf: int, pack: int) -> Array:
 	var songs := []
+	# The details buttons put one full name after any toolbar conditions.
+	var credit := RegEx.create_from_string('(?:^| )(artist|mapper)=="(.*)"$').search(text)
+	if credit:
+		text = text.left(credit.get_start())
 	var terms := text.split(" ", false)
 	for id in (RECENT if shelf == 2 else range(SONGS.size())):
 		if shelf == 1 and not _likes.has(id):
 			continue
 		var s: Array = SONGS[id]
+		if credit and s[1 if credit.get_string(1) == "artist" else 2] != credit.get_string(2).replace('""', '"'):
+			continue
 		var ids := []
 		var values := PackedFloat32Array()
 		for j in s[6].size():
-			if pack >= 0 and not PACKS[pack][2].has(id * 10 + j):
+			var index: int = id * 10 + j
+			if pack >= 0 and not PACKS[pack][2].has(index):
 				continue
 			var chart: Array = s[6][j]
-			var haystack := "%s %s %s %dK %s" % [s[0], s[1], s[2], chart[0], chart[1]]
+			var source: String = CHART_FORMATS.get(index, "osu!mania")
+			var haystack := "%s %s %s %dK %s %s" % [s[0], s[1], s[2], chart[0], chart[1], source]
 			var matches: bool = keys == 0 or chart[0] == keys
 			for word in terms:
 				if word.begins_with("format="):
-					matches = matches and word.substr(7).to_lower() == "osu!mania"
+					matches = matches and word.substr(7).nocasecmp_to(source) == 0
+				elif word in ["sv=yes", "sv=no"]:
+					matches = matches and ((index in SV_CHARTS) == (word == "sv=yes"))
+				elif word in ["scratch=yes", "scratch=no"]:
+					matches = matches and source in ["BMS", "BMSON"] and ((index in SCRATCH_CHARTS) == (word == "scratch=yes"))
 				elif word.begins_with("sr>=") and word.substr(4).is_valid_float():
 					matches = matches and chart[2] >= word.substr(4).to_float()
 				elif word.begins_with("sr<=") and word.substr(4).is_valid_float():
@@ -166,7 +187,7 @@ func _songs(text: String, keys: int, shelf: int, pack: int) -> Array:
 					matches = false
 					break
 			if matches:
-				ids.append(id * 10 + j)
+				ids.append(index)
 				values.append(chart[2])
 		if ids:
 			songs.append({"id": id, "title": s[0], "artist": s[1], "index": ids[0], "count": ids.size(), "ids": ids,
@@ -186,7 +207,14 @@ func PackSongs(position: int, limit: int, start := 0) -> Array:
 	return tracks
 
 func Row(position: int) -> Dictionary:
-	return _rows[position]
+	var row: Dictionary = _rows[position]
+	if row.count == 1:
+		var chart: Array = SONGS[row.id][6][row.index % 10]
+		row.standalone = true
+		row.has_sv = row.index in SV_CHARTS
+		row.layout = "%dK" % chart[0]
+		row.version = chart[1]
+	return row
 
 func FindLevel(position: int, index: int) -> int:
 	if _rows[position].has("tracks"):
@@ -200,8 +228,8 @@ func Level(position: int, level: int) -> Dictionary:
 	var d: Array = s[6][index % 10]
 	return {"title": s[0], "artist": s[1], "creator": s[2], "bpm": s[4], "length": s[5],
 		"index": index, "identity": "preview-%d" % index, "version": d[1], "keys": d[0], "level": d[2], "unit": "star",
-		"format": "osu!mania", "od": [4.0, 9.0, 6.5, 10.0][index % 10], "hp": [3.0, 6.0, 5.5, 8.0][index % 10],
-		"taps": d[3] - d[4], "holds": d[4], "grade": d[5],
+		"format": CHART_FORMATS.get(index, "osu!mania"), "od": [4.0, 9.0, 6.5, 10.0][index % 10], "hp": [3.0, 6.0, 5.5, 8.0][index % 10],
+		"taps": d[3] - d[4], "holds": d[4], "grade": d[5], "has_sv": index in SV_CHARTS,
 		"focus": [0.39, 0.19, 0.37, 0.52, 0.43, 0.43][s[3]] if s[3] >= 0 else 0.5}
 
 func RequestDetails(_index: int) -> void:

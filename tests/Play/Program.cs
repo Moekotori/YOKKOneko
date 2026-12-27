@@ -10,6 +10,8 @@ static void Check(bool pass, string label)
 }
 
 if (args is [] or ["--issues"]) IssueChecks.Run();
+if (args is [] or ["--live"]) await LiveTrainingChecks.Run();
+if (args is ["--live"]) return;
 if (args is ["--issues"]) return;
 if (args is [] or ["--scroll"])
 {

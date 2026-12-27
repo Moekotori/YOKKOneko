@@ -1,6 +1,8 @@
 extends Control
 ## Each audio cue briefly lights the blue ring. Pink is the user's press.
 signal tapped
+
+const UI := preload("res://pages/song_select/palette.gd")
 var _count := 0
 var _beat := -1
 var _hits := 0
@@ -53,8 +55,8 @@ func _gui_input(event: InputEvent) -> void:
 
 func _draw() -> void:
 	var center := Vector2(size.x / 2, 202)
-	var blue := Color("2a60ec")
-	var pink := Color("f5367b")
+	var blue := Color("84caff")
+	var pink := UI.PINK
 	var ink := blue.lerp(pink, _touch * 0.8)
 	for dir: int in [-1, 1]:
 		for i in 18:
@@ -64,14 +66,16 @@ func _draw() -> void:
 			draw_line(Vector2(x, center.y - height), Vector2(x, center.y + height), color, 5, true)
 	draw_circle(center, 170 - _pulse * 32, Color(ink, 0.065 + _pulse * 0.1), true, -1, true)
 	draw_circle(center, 143 + _touch * 9, Color(ink, 0.14), true, -1, true)
-	draw_circle(center, 128, Color.WHITE, true, -1, true)
-	draw_circle(center, 116 + _pulse * 7 - _touch * 5, ink, true, -1, true)
+	draw_circle(center, 128, Color("121429"), true, -1, true)
+	var radius := 116 + _pulse * 7 - _touch * 5
+	draw_circle(center, radius, Color(ink, 0.14), true, -1, true)
+	draw_circle(center, radius, ink, false, 4, true)
 	if not _count:
 		return
 	var gap := 49.0
 	for i in _count:
 		var at := Vector2(center.x + (i - (_count - 1) * 0.5) * gap, 408)
-		var color := pink if _hits & (1 << i) else (blue if i == _beat else Color("d8e3f5"))
+		var color := pink if _hits & (1 << i) else (blue if i == _beat else Color("535876"))
 		if i == _beat:
 			draw_circle(at, 15, Color(color, 0.18), true, -1, true)
 		draw_circle(at, 8 if i == _beat else 6, color, true, -1, true)

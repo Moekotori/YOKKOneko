@@ -1,6 +1,7 @@
 extends Panel
 ## The header mark, active tab and mascot respond to selection and audio cues.
 
+const UI := preload("res://pages/song_select/palette.gd")
 var _tab := 0.0
 var _count := 3
 var _slide: Tween
@@ -31,17 +32,17 @@ func pulse(beat: int) -> void:
 	_bounce.tween_property(%Cat, "rotation", 0.0, 0.37).from(0.042 if beat % 2 else -0.042)
 
 func _draw() -> void:
-	var center := Vector2(502, 76)
 	for i in 2:
-		var x := center + Vector2(11 * i, 0)
-		draw_colored_polygon(PackedVector2Array([x + Vector2(-2, -13), x + Vector2(18, 0),
-				x + Vector2(-2, 13), x + Vector2(6, 0)]), Color("18baf6") if i == 0 else Color("ff4280"))
+		var mark := Vector2(502 + 11 * i, 76)
+		draw_colored_polygon(PackedVector2Array([mark + Vector2(-2, -13), mark + Vector2(18, 0),
+				mark + Vector2(-2, 13), mark + Vector2(6, 0)]), Color("84caff") if i == 0 else UI.PINK)
+	draw_line(Vector2(493, 648), Vector2(1300, 648), Color("c4ccff29"), 1.0)
 	if not %Manual.visible:
 		return
-	draw_line(Vector2(493, 242), Vector2(1300, 242), Color("e6eef9"), 2.0, true)
-	draw_line(Vector2(493, 648), Vector2(1300, 648), Color("e6eef9"), 2.0, true)
-	var x := 491 + 810.0 * (_tab + 0.5) / _count
-	draw_colored_polygon(PackedVector2Array([Vector2(x - 63, 239), Vector2(x + 46, 239),
-			Vector2(x + 42, 245), Vector2(x - 67, 245)]), Color("2859df"))
-	draw_colored_polygon(PackedVector2Array([Vector2(x + 46, 239), Vector2(x + 67, 239),
-			Vector2(x + 63, 245), Vector2(x + 42, 245)]), Color("ff4280"))
+	var tabs: Rect2 = %Tabs.get_rect()
+	var center := Vector2(tabs.position.x + tabs.size.x * (_tab + 0.5) / _count, tabs.end.y)
+	draw_line(Vector2(tabs.position.x, tabs.end.y), tabs.end, Color("c4ccff29"), 1.0)
+	draw_colored_polygon(PackedVector2Array([center + Vector2(-63, -3), center + Vector2(46, -3),
+			center + Vector2(42, 3), center + Vector2(-67, 3)]), UI.PINK)
+	draw_colored_polygon(PackedVector2Array([center + Vector2(46, -3), center + Vector2(67, -3),
+			center + Vector2(63, 3), center + Vector2(42, 3)]), Color("84caff"))

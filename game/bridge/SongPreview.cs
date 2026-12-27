@@ -19,6 +19,7 @@ public partial class SongPreview : Node
     [Signal] public delegate void PatternReadyEventHandler(int index, Godot.Collections.Array<int[]> lanes,
         byte[] density, PreviewProjection? projection);
     protected MsdCalculator? Calculator { get; set; }
+    protected IDanEstimator? DanEstimator { get; init; }
     internal RatingCalculator? Ratings { get; init; }
     internal MsdCalculator? PatternCalculator => Calculator;
     internal PressureCalculator? Pressure { get; init; }
@@ -116,9 +117,12 @@ public partial class SongPreview : Node
         using var request = new CancellationTokenSource();
         pattern = request;
         var chart = catalog.Selected(index);
-        var active = mods.Active;
+        var configured = mods.Active;
+        var active = mods.ForChart(index);
         bool autoScratch = catalog.AutoScratch;
         var ratings = catalog.Stars;
+        bool Current() => !request.IsCancellationRequested && ratings == catalog.Stars &&
+            active.Equals(mods.ForChart(index)) && autoScratch == catalog.AutoScratch;
         try
         {
             long wait = analyzeAfter - System.Environment.TickCount64;
@@ -127,13 +131,12 @@ public partial class SongPreview : Node
             var calculator = Calculator;
             var analysis = await Task.Run(() =>
             {
-                if (!ratings.Matches(ratings.Algorithm, active, autoScratch))
+                if (!ratings.Matches(ratings.Algorithm, configured, autoScratch))
                     return PreviewAnalysis.Build(PlayFiles.ReadNotes(chart, request.Token, autoScratch), active,
-                        duration * 1000, calculator, request.Token, ratings.Algorithm);
-                return ratings.AnalyzePreview(index, duration * 1000, request.Token);
+                        duration * 1000, calculator, request.Token, ratings.Algorithm, estimator: DanEstimator);
+                return ratings.AnalyzePreview(index, duration * 1000, request.Token, active != configured, DanEstimator);
             }, request.Token);
-            if (request.IsCancellationRequested || ratings != catalog.Stars ||
-                !active.Equals(mods.Active) || autoScratch != catalog.AutoScratch) return;
+            if (!Current()) return;
             var (data, _, profile, dan, _) = analysis;
             if (analysis.Progress is { } progress)
                 EmitSignal(SignalName.ProgressReady, index, new Godot.Collections.Dictionary
@@ -149,9 +152,21 @@ public partial class SongPreview : Node
                 ? new PreviewProjection { Scroll = scroll } : default(Variant);
             density = data.Density;
             EmitSignal(SignalName.PatternReady, index, lanes, data.Density, projection);
-            if (!request.IsCancellationRequested)
-                EmitSignal(SignalName.SkillsReady, index, Profile(profile, dan,
-                    chart.Metadata.Keys ?? analysis.Scroll?.Keys ?? data.Lanes.Length));
+            if (!Current()) return;
+            int keys = chart.Metadata.Keys ?? analysis.Scroll?.Keys ?? data.Lanes.Length;
+            var resolve = analysis.ResolveDan;
+            EmitSignal(SignalName.SkillsReady, index, Profile(profile, dan, keys, resolve != null));
+            if (resolve == null || !Current()) return;
+            try
+            {
+                dan = await Task.Run(() => resolve(request.Token), request.Token);
+            }
+            catch (Exception ex) when (!request.IsCancellationRequested)
+            {
+                // A failed estimator must not hide the already displayed radar.
+                IssueLog.Warn(ex);
+            }
+            if (Current()) EmitSignal(SignalName.SkillsReady, index, Profile(profile, dan, keys));
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
@@ -163,7 +178,7 @@ public partial class SongPreview : Node
         finally { if (pattern == request) pattern = null; }
     }
 
-    private static Godot.Collections.Dictionary Profile(ChartPattern pattern, DanEstimate dan, int keys)
+    private static Godot.Collections.Dictionary Profile(ChartPattern pattern, DanEstimate dan, int keys, bool pending = false)
     {
         // These are MinaCalc skillset names, not translation keys.
         string Label(PatternSkill skill) => SkillStats.NameFor(skill, keys);
@@ -175,7 +190,9 @@ public partial class SongPreview : Node
         {
             ["keys"] = keys, ["primary"] = Label(pattern.Primary), ["secondary"] = Label(pattern.Secondary),
             ["ln"] = pattern.HoldRatio, ["msd"] = pattern.Msd?[0] ?? 0, ["skills"] = skills,
-            ["reform"] = dan.Reform ?? "", ["regular"] = dan.Regular ?? "", ["ln_dan"] = dan.LongNote ?? ""
+            ["reform"] = dan.Reform ?? "", ["dan_pending"] = pending,
+            ["mixed_route"] = dan.MixedRoute ?? "", ["dan_numeric"] = dan.Numeric is double value ? Variant.From(value) : default,
+            ["regular"] = dan.Regular ?? "", ["ln_dan"] = dan.LongNote ?? ""
         };
     }
 
@@ -194,6 +211,7 @@ public partial class SongPreview : Node
         if (!ownsOutput || stopping != null || listening == null || PlayFiles.IsVirtual(listening) || player.Failure != null ||
             (!player.Busy && player.Duration <= 0)) return null;
         InvalidateSelection();
+        DanEstimator?.ReleaseResources();
         ownsOutput = false;
         audioOwner!.FollowPreview();
         var track = (listening, builtin, density);
@@ -215,6 +233,7 @@ public partial class SongPreview : Node
     public bool StopPreview()
     {
         InvalidateSelection();
+        DanEstimator?.ReleaseResources();
         if (!ownsOutput) return false;
         if (stopping == null) Stop();
         return true;
@@ -247,6 +266,7 @@ public partial class SongPreview : Node
     {
         exiting = true;
         pattern?.Cancel();
+        DanEstimator?.Dispose();
         if (!ownsOutput) return;
         try { (stopping ?? player.StopAsync()).GetAwaiter().GetResult(); }
         catch (Exception ex) { IssueLog.Warn(ex); }

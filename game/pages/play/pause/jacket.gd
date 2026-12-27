@@ -2,9 +2,19 @@ extends Control
 ## One frozen credit block. Give long artist and difficulty names the remaining width.
 
 const TITLE_PX := 64
+var _fitted_width := 0.0
+
+func _ready() -> void:
+	resized.connect(_on_resized)
+
+func _on_resized() -> void:
+	# The dock may first receive its width after the snapshot is presented.
+	if size.x != _fitted_width:
+		_fit_credits()
 
 func present(snapshot: Dictionary) -> void:
-	_fit_title(snapshot.title)
+	$Title.text = snapshot.title
+	$Title.tooltip_text = snapshot.title
 	var artist: String = snapshot.artist
 	if snapshot.watch and snapshot.get("player", ""):
 		$Credits/Artist.display("%s%s · %s", [artist + "   ·   " if artist else "", &"play.replay", snapshot.player])
@@ -20,6 +30,8 @@ func present(snapshot: Dictionary) -> void:
 	$Performance/Accuracy/Value.text = "%.2f%%" % snapshot.accuracy if snapshot.has("accuracy") else "—"
 	$Performance/Combo/Value.text = "%d×" % snapshot.get("combo", 0)
 	$Performance/Misses/Value.text = str(snapshot.get("miss", 0))
+	$Performance/Pauses.visible = not snapshot.watch
+	$Performance/Pauses/Value.text = str(snapshot.get("pauses", 0))
 	$Performance/Retries.visible = not snapshot.watch
 	$Performance/Retries/Value.text = str(snapshot.get("retries", 0))
 
@@ -28,6 +40,10 @@ func _notification(what: int) -> void:
 		_fit_credits.call_deferred()
 
 func _fit_credits() -> void:
+	if size.x <= 0:
+		return
+	_fitted_width = size.x
+	_fit_title($Title.text)
 	var artist: Label = $Credits/Artist
 	var difficulty: Label = $Credits/Difficulty
 	artist.visible = not artist.text.is_empty()
@@ -44,8 +60,6 @@ func _width(label: Label) -> float:
 		HORIZONTAL_ALIGNMENT_LEFT, -1, label.get_theme_font_size("font_size")).x) + 2
 
 func _fit_title(title: String) -> void:
-	$Title.text = title
-	$Title.tooltip_text = title
 	var font: Font = $Title.get_theme_font("font")
 	var width := font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, TITLE_PX).x
 	var fit := floori(TITLE_PX * (size.x - 10) / maxf(width, 1))

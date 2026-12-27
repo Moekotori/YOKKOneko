@@ -107,10 +107,20 @@ internal static class StoryboardChecks
         view.Publish();
         view.Hit(500, new(8, 1, 2, 50) { SampleIndex = 3 }, default);
         view.SetPassing(550, false);
+        view.AdvancePublished(600);
         Check(view.DrawPublished(600)[1].Layer == StoryLayer.Pass && view.DrawPublished(600)[2].Pose.Alpha == 1,
             "later audio/input events cannot change the published frame");
         Check(view.Frame(600)[1].Layer == StoryLayer.Fail && view.Frame(600)[2].Pose.Alpha == .5f &&
               view.Frame(600)[3].Pose.Scale.X == 1.5f, "hitsound and failing triggers");
+        view.Reset();
+        for (int i = 0; i < 600; i++)
+        {
+            view.SetPassing(i, i % 2 == 0);
+            view.Publish();
+            view.AdvancePublished(i);
+        }
+        Check(view.HasSignals && view.DroppedSignals == 0 && view.DrawPublished(600)[1].Layer == StoryLayer.Fail,
+            "hidden frames drain triggers and retain the latest layer");
         view.Reset();
         Check(view.Frame(600)[2].Pose.Alpha == 1 && view.Frame(600)[1].Layer == StoryLayer.Pass &&
             view.Frame(1000).Length == 0 && view.Frame(-1).Length == 0, "restart and exclusive end");

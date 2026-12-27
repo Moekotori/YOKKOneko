@@ -156,6 +156,18 @@ func open_settings() -> void:
 	settings.open(player.gain, player.muted, _motion, $Desk.visible,
 		mascot_size, _default_size, player.DEFAULT_GAIN)
 
+func offer_osu() -> void:
+	var prompt := preload("res://pages/settings/osu_sync/offer.tscn").instantiate()
+	add_child(prompt)
+	move_child(prompt, sheet.get_index())
+	prompt.connect("configure", func() -> void:
+		open_settings()
+		settings.open_osu()
+	)
+	prompt.connect("dismissed", settings.osu_sync.dismiss)
+	settings.visibility_changed.connect(prompt.refresh.bind(settings))
+	prompt.refresh(settings)
+
 func _open_downloads() -> void:
 	$ExitHold.cancel()
 	$Desk/Mascot.cancel_interaction()
@@ -276,7 +288,8 @@ func _notification(what: int) -> void:
 func _show_shortcuts() -> void:
 	var profile = settings.shortcuts
 	$Tools/Library.tooltip_text = tr("home.library_hint") % profile.label("library")
-	$Tools/Settings.tooltip_text = tr("home.settings_hint") % (profile.label("options") + " / Ctrl+O")
+	var settings_key: String = profile.label("options")
+	$Tools/Settings.tooltip_text = tr("home.settings_hint") % (settings_key if settings_key == "Ctrl+O" else settings_key + " / Ctrl+O")
 	$Player/Toggle.tooltip_text = tr("home.play_pause") % profile.caption(profile.values.playback[0])
 
 func menu_preferences() -> Dictionary:
@@ -287,13 +300,31 @@ func menu_preferences() -> Dictionary:
 func _input(event: InputEvent) -> void:
 	if not is_visible_in_tree() or settings.visible or not event.is_pressed():
 		return
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_XBUTTON1 and sheet.visible:
+	if sheet.visible and (settings.shortcuts.action(event, ["nav_back"]) or
+			(event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_XBUTTON1)):
 		sheet.hide()
+		get_viewport().set_input_as_handled()
+		return
+	if event is InputEventMouseButton and not sheet.visible and not event.canceled:
+		var pointer: String = settings.shortcuts.home_action(event)
+		if not pointer:
+			return
+		if event.button_index == MOUSE_BUTTON_LEFT and get_viewport().gui_get_hovered_control() is BaseButton:
+			return
+		match pointer:
+			"playback": player.toggle()
+			"previous": player.previous()
+			"next": player.change(1)
+			"mute": _mute()
+			"volume_up", "volume_down": _level(clampf(player.gain + (0.05 if pointer == "volume_up" else -0.05), 0.0, 1.0))
+			_: _open(pointer)
 		get_viewport().set_input_as_handled()
 		return
 	if not event is InputEventKey or sheet.visible:
 		return
-	var shortcut: String = settings.shortcuts.menu_shortcut(event)
+	var shortcut: String = settings.shortcuts.action(event, ["profile", "download", "mute", "options"])
+	if not shortcut:
+		shortcut = settings.shortcuts.menu_shortcut(event)
 	if shortcut:
 		if not event.echo:
 			if shortcut == "mute":
@@ -302,8 +333,10 @@ func _input(event: InputEvent) -> void:
 				_open(shortcut)
 		get_viewport().set_input_as_handled()
 		return
-	if event.alt_pressed and event.keycode in [KEY_UP, KEY_DOWN]:
-		_level(clampf(player.gain + (0.05 if event.keycode == KEY_UP else -0.05), 0.0, 1.0))
+	var volume: String = settings.shortcuts.action(event, ["volume_up", "volume_down"])
+	if volume or (event.alt_pressed and event.keycode in [KEY_UP, KEY_DOWN]):
+		var up: bool = volume == "volume_up" if volume else event.keycode == KEY_UP
+		_level(clampf(player.gain + (0.05 if up else -0.05), 0.0, 1.0))
 		get_viewport().set_input_as_handled()
 		return
 	if settings.shortcuts.settings_shortcut(event):

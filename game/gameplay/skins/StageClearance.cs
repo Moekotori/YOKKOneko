@@ -12,7 +12,7 @@ internal sealed class StageClearance
 {
     private readonly SpriteRows[] keys;
     private readonly SpriteRows hint, top, bottom;
-    private readonly StageBorder? left, right;
+    private readonly StageBorder? left, right, overlay;
 
     // Called by the same worker that decodes the selected skin. Never access
     // a scene node, a texture or a rendering API on this path.
@@ -41,6 +41,8 @@ internal sealed class StageClearance
         token.ThrowIfCancellationRequested();
         if (skin.Mode.Left is { } l) left = new(l, true, skin.Images);
         if (skin.Mode.Right is { } r) right = new(r, false, skin.Images);
+        if (skin.Mania != null && skin.Mode.Hud?.ScoreBar is { } bg)
+            overlay = new(bg, false, skin.Images);
     }
 
     // Return the far edge in lane coordinates. Both idle and pressed artwork
@@ -81,5 +83,15 @@ internal sealed class StageClearance
         var scale = area.Surface.Scale;
         float width = field.SideWidth(onRight ? field.Mode.Right! : field.Mode.Left!) * scale.X;
         return new(side, area.Map(Vector2.Zero).Y, field.Size.Y * scale.Y, width);
+    }
+
+    public StageBorder.Projection Overlay(SkinField field, PlayArea area)
+    {
+        if (overlay == null || field.Mode.Hud?.ScoreBar is not { } bg) return default;
+        var textures = field.Textures;
+        float unit = field.Size.Y / 480;
+        if (textures.LegacyHeight(bg) <= 120) return default;
+        return new(overlay, area.Map(Vector2.Zero).Y, textures.LegacyHeight(bg) * unit * area.Surface.Scale.Y,
+            textures.LegacyWidth(bg) * unit * area.Surface.Scale.X);
     }
 }

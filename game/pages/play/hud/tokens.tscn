@@ -46,6 +46,15 @@ theme_type_variation = &"KeyMode"
 theme_override_font_sizes/font_size = 16
 text = "hud.tokens_grades"
 
+[node name="training" type="Button" parent="Groups"]
+size_flags_horizontal = 3
+toggle_mode = true
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_type_variation = &"KeyMode"
+theme_override_font_sizes/font_size = 16
+text = "hud.training"
+
 [node name="Scroll" type="ScrollContainer" parent="."]
 size_flags_vertical = 3
 horizontal_scroll_mode = 0

@@ -1,0 +1,162 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/settings/osu_sync/panel.gd" id="script"]
+[ext_resource type="Theme" path="res://pages/settings/panel.tres" id="theme"]
+[ext_resource type="Script" path="res://pages/settings/switch.gd" id="switch"]
+
+[sub_resource type="StyleBoxFlat" id="paper"]
+bg_color = Color(1, 1, 1, 1)
+shadow_color = Color(0.08, 0.15, 0.36, 0.18)
+shadow_size = 24
+corner_radius_top_left = 26
+corner_radius_top_right = 26
+corner_radius_bottom_left = 26
+corner_radius_bottom_right = 26
+content_margin_left = 42
+content_margin_top = 32
+content_margin_right = 42
+content_margin_bottom = 30
+
+[node name="OsuSyncPanel" type="ColorRect"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.045, 0.12, 0.29, 0.36)
+theme = ExtResource("theme")
+script = ExtResource("script")
+
+[node name="Card" type="PanelContainer" parent="."]
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = -530.0
+offset_right = 530.0
+offset_top = -470.0
+offset_bottom = 470.0
+theme_override_styles/panel = SubResource("paper")
+
+[node name="Body" type="VBoxContainer" parent="Card"]
+theme_override_constants/separation = 13
+
+[node name="Heading" type="HBoxContainer" parent="Card/Body"]
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="Card/Body/Heading"]
+size_flags_horizontal = 3
+theme_type_variation = &"DrawerTitle"
+text = "sync.title"
+
+[node name="Stop" type="Button" parent="Card/Body/Heading"]
+unique_name_in_owner = true
+visible = false
+theme_type_variation = &"Link"
+mouse_default_cursor_shape = 2
+text = "sync.stop"
+
+[node name="Close" type="Button" parent="Card/Body/Heading"]
+unique_name_in_owner = true
+mouse_default_cursor_shape = 2
+custom_minimum_size = Vector2(48, 48)
+theme_type_variation = &"DrawerClose"
+text = "×"
+tooltip_text = "common.close"
+accessibility_name = "common.close"
+
+[node name="Guide" type="Label" parent="Card/Body"]
+theme_type_variation = &"Caption"
+autowrap_mode = 2
+text = "sync.guide"
+
+[node name="Source" type="HBoxContainer" parent="Card/Body"]
+theme_override_constants/separation = 14
+
+[node name="Path" type="OptionButton" parent="Card/Body/Source"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 56)
+size_flags_horizontal = 3
+fit_to_longest_item = false
+clip_text = true
+text_overrun_behavior = 3
+mouse_default_cursor_shape = 2
+auto_translate_mode = 2
+
+[node name="Browse" type="Button" parent="Card/Body/Source"]
+unique_name_in_owner = true
+theme_type_variation = &"Link"
+text = "sync.browse"
+mouse_default_cursor_shape = 2
+
+[node name="Refresh" type="Button" parent="Card/Body/Source"]
+unique_name_in_owner = true
+theme_type_variation = &"Link"
+text = "sync.refresh"
+mouse_default_cursor_shape = 2
+
+[node name="Line" type="ColorRect" parent="Card/Body"]
+custom_minimum_size = Vector2(0, 2)
+color = Color(0.88, 0.92, 0.99, 1)
+
+[node name="Scroll" type="ScrollContainer" parent="Card/Body"]
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+follow_focus = true
+
+[node name="Rows" type="VBoxContainer" parent="Card/Body/Scroll"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="Rule" type="ColorRect" parent="Card/Body"]
+custom_minimum_size = Vector2(0, 2)
+color = Color(0.88, 0.92, 0.99, 1)
+
+[node name="Follow" type="HBoxContainer" parent="Card/Body"]
+theme_override_constants/separation = 26
+
+[node name="Automatic" type="CheckButton" parent="Card/Body/Follow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(252, 48)
+mouse_default_cursor_shape = 2
+text = "sync.auto"
+script = ExtResource("switch")
+
+[node name="Hint" type="Label" parent="Card/Body/Follow"]
+size_flags_horizontal = 3
+theme_type_variation = &"Caption"
+autowrap_mode = 2
+text = "sync.auto_hint"
+
+[node name="Footer" type="HBoxContainer" parent="Card/Body"]
+theme_override_constants/separation = 15
+
+[node name="Status" type="Label" parent="Card/Body/Footer"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+theme_type_variation = &"Caption"
+autowrap_mode = 2
+max_lines_visible = 3
+text_overrun_behavior = 3
+mouse_filter = 1
+text = "sync.guide_path"
+
+[node name="Cancel" type="Button" parent="Card/Body/Footer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(120, 54)
+theme_type_variation = &"Link"
+text = "keys.cancel"
+mouse_default_cursor_shape = 2
+
+[node name="Apply" type="Button" parent="Card/Body/Footer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(182, 54)
+theme_type_variation = &"Primary"
+text = "sync.apply"
+mouse_default_cursor_shape = 2
+
+[node name="File" type="FileDialog" parent="."]
+title = "sync.browse"
+file_mode = 3
+access = 2
+filters = PackedStringArray("client*.realm,*.cfg,game.ini,storage.ini,osu!.exe ; osu!stable / osu!lazer")
+use_native_dialog = true
+size = Vector2i(950, 680)

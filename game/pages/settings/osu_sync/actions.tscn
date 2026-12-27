@@ -1,0 +1,10 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/settings/osu_sync/actions.gd" id="actions"]
+
+[node name="ActionList" type="GridContainer"]
+visible = false
+columns = 3
+theme_override_constants/h_separation = 25
+theme_override_constants/v_separation = 8
+script = ExtResource("actions")

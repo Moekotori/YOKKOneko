@@ -9,10 +9,13 @@ const ITEMS := {
 	"Ceiling": "hud.ceiling", "Grades": "hud.grades", "MaxCombo": "hud.max_combo", "Misses": "hud.misses",
 	"Progress": "hud.progress", "Health": "hud.health", "Clock": "hud.clock", "Track": "hud.track",
 	"Bpm": "hud.bpm", "Rate": "hud.rate", "Remaining": "hud.remaining", "Percent": "hud.percent", "Keys": "hud.keys",
-	"PP": "hud.pp", "UR": "hud.ur", "CPS": "hud.cps", "Flow": "hud.flow", "Text": "hud.text", "Image": "hud.image"
+	"PP": "hud.pp", "UR": "hud.ur", "CPS": "hud.cps", "Flow": "hud.flow", "Text": "hud.text", "Image": "hud.image",
+	"Target": "hud.target", "Curve": "hud.curve", "Load": "hud.load", "Bias": "hud.bias", "Run": "hud.run"
 }
 const INFO := ["Progress", "Health", "Clock", "Track", "Bpm", "Rate", "Remaining", "Percent", "Keys"]
+const TRAINING := ["Target", "Curve", "Load", "Bias", "Run"]
 const EXTRAS := ["PP", "UR", "CPS", "Flow", "Text", "Image"]
+const CURVES := ["hud.pressure", "hud.hands", "hud.density", "hud.repeats", "hud.holds"]
 const STYLES := ["", "glass", "neon", "stripe"]
 const COPY_LIMIT := 48
 const IMAGE_LIMIT := 8
@@ -23,7 +26,8 @@ const MIN_SCALE := 50
 const MAX_SCALE := 200
 const MIN_OPACITY := 10
 const COLORABLE := ["Score", "Accuracy", "Combo", "Ceiling", "Track", "Clock", "Progress",
-	"Bpm", "Rate", "MaxCombo", "Misses", "Remaining", "Percent", "Keys", "PP", "UR", "CPS", "Flow", "Text", "Image"]
+	"Bpm", "Rate", "MaxCombo", "Misses", "Remaining", "Percent", "Keys", "PP", "UR", "CPS", "Flow", "Text", "Image",
+	"Target", "Load", "Bias", "Run"]
 const SKINNABLE := ["Score", "Accuracy", "Combo", "Rating", "Health", "Progress"]
 var pictures := preload("res://app/hud_pictures.gd").new()
 var _values := {}
@@ -43,7 +47,7 @@ func _init(persist := false) -> void:
 		for id: String in config.get_section_keys(section):
 			if valid_id(id):
 				entries[id] = config.get_value(section, id)
-		var clean := _clean(entries)
+		var clean := sanitize(entries)
 		var cleared: Variant = config.get_value(section, "_empty", false)
 		if clean or (section.begins_with("skin/") and cleared is bool and cleared):
 			_values[section] = clean
@@ -99,6 +103,8 @@ static func _validate(id: String, raw: Variant) -> Dictionary:
 		item.builtin = true
 	if base == "HitError" and raw.get("show_ms") is bool and raw.show_ms:
 		item.show_ms = true
+	if base == "Curve" and raw.get("metric") is int and raw.metric > 0 and raw.metric < CURVES.size():
+		item.metric = raw.metric
 	if raw.get("center") is Vector2 and raw.center.is_finite():
 		item.center = raw.center.clamp(Vector2.ZERO, Vector2.ONE)
 	if raw.get("color") is Color and base in COLORABLE:
@@ -122,7 +128,7 @@ static func _validate(id: String, raw: Variant) -> Dictionary:
 			item.opacity = opacity
 	return item
 
-static func _clean(entries: Dictionary) -> Dictionary:
+static func sanitize(entries: Dictionary) -> Dictionary:
 	var clean := {}
 	var copies := 0
 	var images := 0
@@ -160,6 +166,13 @@ func has_layout(keys: int, skin: String) -> bool:
 func prepare_pictures(keys: int, skin: String) -> void:
 	pictures.prepare(_stored(keys, skin))
 
+func uses_curve(keys: int, skin: String) -> bool:
+	var entries := _stored(keys, skin)
+	for id: String in entries:
+		if kind(id) == "Curve" and entries[id].get("visible", id != "Curve"):
+			return true
+	return false
+
 # Expand presentation-only defaults without writing them into saved overrides.
 func display(entries: Dictionary) -> Dictionary:
 	var result := pictures.display(entries)
@@ -185,7 +198,7 @@ func save_changes(changes: Dictionary, clear_all: bool) -> Error:
 			if mode not in MODES:
 				continue
 			var section := _section(mode, skin)
-			var clean := _clean(changes[skin][mode])
+			var clean := sanitize(changes[skin][mode])
 			if clean == next.get(str(mode), {}):
 				next.erase(section)
 			else:

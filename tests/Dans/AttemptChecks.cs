@@ -24,7 +24,7 @@ static class AttemptChecks
         Check(rest.Disqualified, "outside rest");
         var perfect = Create(ln);
         var judge = new Judgement(chart, perfect.Challenge.Mods, ln.Profile)
-            { Analysis = new(chart.StartMs, chart.EndMs) { Dan = perfect } };
+            { Analysis = new(chart.StartMs, chart.EndMs) { DanSongs = perfect.Breakdown } };
         Check(perfect.Verdict(judge) == DanVerdict.Incomplete, "partial attempt");
         foreach (var edge in new PlayInput[] { new(1000,0,true), new(4050,1,true), new(4060,1,false),
             new(7000,2,true), new(7020,2,false), new(7100,0,false), new(10000,0,true), new(10010,0,false),
@@ -35,5 +35,18 @@ static class AttemptChecks
             perfect.Scores[0].Accuracy == 1 && perfect.Passed(judge), "ScoreV2 separate LN head and tail");
         perfect.Pause(8500);
         Check(perfect.Verdict(judge) == DanVerdict.Paused && !Create(ln).Disqualified, "pause and fresh retry");
+
+        var breakdown = new DanSongScores(songs);
+        var ordinary = new Judgement(chart, perfect.Challenge.Mods, ln.Profile)
+            { Analysis = new(chart.StartMs, chart.EndMs) { DanSongs = breakdown }, ContinueAfterFailure = true };
+        ordinary.Advance(9000);
+        Check(breakdown.Scores[0] is { Judged: 4, Accuracy: 0 } && breakdown.Scores[1].Judged == 0,
+            "missed song differs from an unplayed song");
+        ordinary.Apply(new(9999, 0, true));
+        ordinary.Apply(new(10010, 0, false));
+        ordinary.Apply(new(12200, 1, true));
+        ordinary.Advance(15000);
+        Check(breakdown.Scores[1] is { Judged: 3, Mistakes: 1 } && breakdown.Scores[1].Accuracy == 2d / 3 &&
+            ordinary.Result.Accuracy == 2d / 7, "early first hit belongs to song two, independent of overall accuracy");
     }
 }

@@ -56,6 +56,7 @@ public sealed record SkinSelection(Guid Four = default, Guid Seven = default, in
 public sealed record SkinPixels(int Width, int Height, byte[][] Strips);
 public sealed record PreparedSkin(SkinMode Mode, Dictionary<int, SkinPixels> Images)
 {
+    public ManiaDisplay? Mania { get; init; }
     public BmsLayout DeckLayout { get; init; }
     public string[]? ImageNames { get; init; }
     // Bundled stages have their own layout identity, but no installed sound package.
@@ -93,7 +94,9 @@ public interface ISkinStore
 }
 
 // Commands are serialized by the caller. Only commit selection after a successful load.
-public sealed class SkinSession(ISkinStore store, Func<string[]?, CancellationToken, SkinImportReport>? importLocal = null)
+public sealed class SkinSession(ISkinStore store, Func<string[]?, CancellationToken, SkinImportReport>? importLocal = null,
+    Func<string, string, CancellationToken, (SkinInfo Item, bool Added)>? importActive = null,
+    Func<string, string[], CancellationToken, SkinImportReport>? importCatalog = null)
 {
     private SkinSelection? current;
     private BmsSkinBrowser? deckPage;
@@ -233,6 +236,36 @@ public sealed class SkinSession(ISkinStore store, Func<string[]?, CancellationTo
     }
 
     public SkinView Open(CancellationToken token) => Load(Current, token, recover: true);
+
+    public SkinImportReport ImportCatalog(string source, string[] entries, CancellationToken token) =>
+        importCatalog?.Invoke(source, entries, token) ?? throw new NotSupportedException("issue.skin.local");
+
+    public SkinInfo PrepareActive(string path, string id, CancellationToken token)
+    {
+        if (importActive == null) throw new NotSupportedException("issue.skin.local");
+        var (item, added) = importActive(path, id, token);
+        try
+        {
+            foreach (int keys in item.Keys) store.Prepare(item.Id, keys, token);
+            token.ThrowIfCancellationRequested();
+            return item;
+        }
+        catch
+        {
+            if (added) store.Remove(item.Id);
+            throw;
+        }
+    }
+
+    // Apply both compatible layouts together without changing the browsed mode or BMS.
+    public void ChooseActive(SkinInfo item)
+    {
+        var next = Current;
+        foreach (int keys in item.Keys)
+            next = (next with { Keys = keys }).Choose(item.Id);
+        Save(next with { Keys = Current.Keys });
+    }
+
     public bool CanImportLocal => importLocal != null;
     public SkinView ImportLocal(CancellationToken token, string[]? paths = null)
     {

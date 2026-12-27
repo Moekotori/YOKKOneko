@@ -61,7 +61,7 @@ public sealed class SectionStudy
         // The source chart already has its arrangement, LN and scratch mods.
         // Use unscaled chart time for changing rates whose future clock is unknown.
         var fixedMods = mods.HasDynamicRate ? ManiaModSet.Empty : mods;
-        var rows = ChartDifficulty.Analyze(chart, fixedMods, token, StarAlgorithm.Neko).Rows;
+        var rows = ChartDifficulty.AnalyzePattern(chart, fixedMods, token).Rows;
         if (rows.Keys is not (4 or 7) || rows.Rows.IsEmpty) throw new InvalidDataException("issue.chart.keys");
         return new(chart, rows, mods, calculator, token);
     }

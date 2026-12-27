@@ -15,11 +15,14 @@ static func change(page: Control, previous: String, state: String, motion: bool,
 			if previous in ["playing", "replay_paused", "results", "error"]:
 				PageTurn.dissolve(page, motion, 0.12)
 			elif previous == "leaving":
-				# A prepared chart may need only a handful of frames to start.
-				PageTurn.dissolve(page, motion, 0.0, 0.075)
+				# The picker is already moving underneath the incoming field.
+				PageTurn.finish(page)
 		"paused":
 			PageTurn.dissolve(page, motion, 0.0, 0.205)
-		"results", "error":
-			PageTurn.dissolve(page, motion)
 		"select":
 			PageTurn.back(page, motion)
+
+static func to_results(page: Control, motion: bool, failed: bool) -> void:
+	# Keep the last lanes behind the cause while it appears. Reuse the frame
+	# already captured during loading, even if the audio driver has stopped.
+	PageTurn.dissolve(page, motion, 0.0, 0.48 if failed else 0.135)

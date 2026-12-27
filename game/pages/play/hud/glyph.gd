@@ -59,6 +59,26 @@ func _draw() -> void:
 			draw_arc(Vector2(0,1), 9, PI * .81, PI * 2.19, 24, WHITE, 2.0, true)
 			draw_line(Vector2(0,2), Vector2(5,-4), WHITE, 2.2, true)
 			draw_circle(Vector2(0,2), 2, WHITE)
+		"Target":
+			draw_circle(Vector2.ZERO, 9, WHITE, false, 1.7, true)
+			draw_circle(Vector2.ZERO, 4, WHITE, false, 1.7, true)
+			draw_line(Vector2.ZERO, Vector2(9,-9), WHITE, 1.8, true)
+		"Curve":
+			_stroke([Vector2(-10,6), Vector2(-5,-2), Vector2(-1,3), Vector2(4,-8), Vector2(10,6)])
+			draw_line(Vector2(-10,9), Vector2(10,9), WHITE, 1.7, true)
+		"Bias":
+			draw_line(Vector2(-10,0), Vector2(10,0), WHITE, 1.7)
+			for i in 5:
+				draw_line(Vector2(-8 + 4*i,0), Vector2(-8 + 4*i, [6,3,-4,5,-8][i]), WHITE, 2.3)
+		"Load":
+			for i in 4:
+				var x := -8 + 5*i
+				draw_line(Vector2(x,9), Vector2(x,[2,-6,-2,1][i]), WHITE, 3)
+				draw_line(Vector2(x - 1.5,-10), Vector2(x + 1.5,-10), WHITE, 2)
+		"Run":
+			draw_circle(Vector2(0,1), 8, WHITE, false, 1.8, true)
+			draw_line(Vector2(-4,-10), Vector2(4,-10), WHITE, 2)
+			draw_line(Vector2(0,1), Vector2(4,-3), WHITE, 2, true)
 		"Flow":
 			for i in 4:
 				var x := -9 + i * 5

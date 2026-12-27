@@ -14,6 +14,11 @@
 [ext_resource type="Script" path="res://gameplay/hud/HudImage.cs" id="picture"]
 [ext_resource type="Script" path="res://gameplay/hud/HudText.cs" id="text"]
 [ext_resource type="Script" path="res://gameplay/hud/KeyFlow.cs" id="flow"]
+[ext_resource type="Script" path="res://gameplay/hud/training/TargetPanel.cs" id="training_Target"]
+[ext_resource type="Script" path="res://gameplay/hud/training/CurvePanel.cs" id="training_Curve"]
+[ext_resource type="Script" path="res://gameplay/hud/training/LoadPanel.cs" id="training_Load"]
+[ext_resource type="Script" path="res://gameplay/hud/training/BiasPanel.cs" id="training_Bias"]
+[ext_resource type="Script" path="res://gameplay/hud/training/RunPanel.cs" id="training_Run"]
 [ext_resource type="Script" path="res://gameplay/hud/ResumeCountdown.cs" id="countdown"]
 [ext_resource type="FontFile" path="res://assets/fonts/nunito.ttf" id="round"]
 
@@ -351,6 +356,51 @@ theme_override_font_sizes/font_size = 22
 theme_override_colors/font_color = Color(0.624, 0.929, 0.882, 1)
 theme_override_styles/normal = SubResource("percent_inset")
 theme_type_variation = &"HudDigits"
+
+[node name="Target" type="Control" parent="."]
+visible = false
+mouse_filter = 2
+offset_left = 38
+offset_top = 135
+offset_right = 442
+offset_bottom = 219
+script = ExtResource("training_Target")
+
+[node name="Curve" type="Control" parent="."]
+visible = false
+mouse_filter = 2
+offset_left = 38
+offset_top = 255
+offset_right = 478
+offset_bottom = 359
+script = ExtResource("training_Curve")
+
+[node name="Load" type="Control" parent="."]
+visible = false
+mouse_filter = 2
+offset_left = 38
+offset_top = 400
+offset_right = 478
+offset_bottom = 524
+script = ExtResource("training_Load")
+
+[node name="Bias" type="Control" parent="."]
+visible = false
+mouse_filter = 2
+offset_left = 38
+offset_top = 565
+offset_right = 478
+offset_bottom = 689
+script = ExtResource("training_Bias")
+
+[node name="Run" type="Control" parent="."]
+visible = false
+mouse_filter = 2
+offset_left = 38
+offset_top = 730
+offset_right = 442
+offset_bottom = 868
+script = ExtResource("training_Run")
 
 [node name="Ceiling" type="Label" parent="."]
 visible = false

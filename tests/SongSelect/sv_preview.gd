@@ -114,16 +114,30 @@ func _frame(ms: float, name: String, constant := false) -> void:
 		_check(_pixel(frame, 3, 520).r > .3 and _pixel(frame, 3, 650).r < .3,
 			name + " folded body extends past its tail")
 
-func _toggle_cs(mods: Control, enabled: bool) -> bool:
+func _toggle_cs(mods: Control, enabled: bool, button: BaseButton = null) -> bool:
 	var previous: RefCounted = _field._projection
-	mods.model.ToggleMod("constant-speed")
-	mods.applied.emit(mods.summary())
+	var before: float = _field._now
+	if button:
+		var event := InputEventMouseButton.new()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.position = button.get_global_rect().get_center()
+		event.pressed = true
+		root.push_input(event, true)
+		event.pressed = false
+		root.push_input(event, true)
+		_check(button.active == enabled and mods.summary().nsv == enabled, "NSV and Mods agree")
+	else:
+		mods.model.ToggleMod("constant-speed")
+		mods.applied.emit(mods.summary())
 	var ready := func() -> bool:
 		return _field._projection != null and _field._projection != previous and _transport._duration > 0
 	if not await _wait(ready, "Missing replacement projection"):
 		return false
 	_check(_transport.get_node("Seek").data.low.is_empty() == enabled, "Trace follows CS")
 	_check(_badge.visible, "Original SV badge stays visible while ratings reload")
+	if button:
+		_check(_transport._paused and _field._now == before, "NSV keeps the paused position")
+		await create_timer(0.18).timeout
 	if not _transport._paused:
 		_transport.notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
 		_transport.toggle()
@@ -168,7 +182,14 @@ func _run() -> void:
 	if not await _seek(700): return
 	await _frame(700, "sv-rewind")
 	keys.button_pressed = false
+	var nsv: BaseButton = page.bars.get_node("Footer/NSV")
+	if not await _wait(func(): return nsv.visible and not nsv.disabled, "Missing NSV button"): return
+	if not await _toggle_cs(play.get_node("Mods"), true, nsv): return
+	await _frame(900, "sv-nsv", true)
+	if not await _toggle_cs(play.get_node("Mods"), false, nsv): return
+	await _frame(900, "sv-original")
 	if not await _toggle_cs(play.get_node("Mods"), true): return
+	_check(nsv.active, "Mod panel CS also highlights NSV")
 	await _frame(900, "sv-constant", true)
 	if not await _toggle_cs(play.get_node("Mods"), false): return
 	await _frame(900, "sv-restored")

@@ -99,13 +99,14 @@ internal static class IndexChart
         w.Number(stable.NoModStars);
     }
 
-    public static IndexedChart Read(IndexInput r, string? database)
+    public static IndexedChart Read(IndexInput r, string? database, IndexedChart? previous)
     {
         var source = (ChartSource)r.ReadByte();
-        var file = r.FileRef() ?? throw new InvalidDataException("issue.library.index");
-        var audio = r.FileRef();
-        var background = r.FileRef();
-        var preview = r.FileRef();
+        // Adjacent difficulties often share the same media, including inside archives.
+        var file = r.FileRef(previous?.File) ?? throw new InvalidDataException("issue.library.index");
+        var audio = r.FileRef(previous?.Audio);
+        var background = r.FileRef(previous?.Background);
+        var preview = r.FileRef(previous?.Preview);
         long size = r.ReadInt64(), ticks = r.ReadInt64();
         string? sha = r.Text(), md5 = r.Text(), storyboard = r.Text();
         if (!Enum.IsDefined(source) || size <= 0 || ticks < 0 ||
@@ -164,17 +165,19 @@ internal static class IndexChart
 
     private static OsuDifficulty ReadOsu(IndexInput r)
     {
-        var osu = new OsuDifficulty(r.Required(), r.Required(), r.ReadDouble(), r.ReadDouble(), r.ReadDouble(),
-            r.ReadDouble(), r.Number());
+        string source = r.Required(), tags = r.Required();
+        double cs = r.ReadDouble(), od = r.ReadDouble(), ar = r.ReadDouble(), hp = r.ReadDouble();
+        double? stars = r.Number();
         byte tag = r.ReadByte();
         return tag switch
         {
-            0 => osu,
-            1 => osu with { Stable = new StableBeatmap(r.ReadByte(), r.ReadInt32(), r.ReadInt32(), r.ReadInt16(),
+            0 => new(source, tags, cs, od, ar, hp, stars),
+            1 => new(source, tags, cs, od, ar, hp, stars, new StableBeatmap(r.ReadByte(), r.ReadInt32(), r.ReadInt32(), r.ReadInt16(),
                 r.ReadInt16(), r.ReadInt32(), r.ReadInt32(), r.ReadBoolean(), r.ReadInt64(), r.ReadByte(),
-                r.ReadByte(), r.Number()) },
-            2 or 3 => osu with { OnlineStatus = r.ReadInt32(), AddedUtcTicks = r.ReadInt64(), PlayedUtcTicks = r.ReadInt64(),
-                RankedUtcTicks = r.ReadInt64(), SubmittedUtcTicks = tag == 3 ? r.ReadInt64() : 0 },
+                r.ReadByte(), r.Number())),
+            2 or 3 => new(source, tags, cs, od, ar, hp, stars)
+                { OnlineStatus = r.ReadInt32(), AddedUtcTicks = r.ReadInt64(), PlayedUtcTicks = r.ReadInt64(),
+                    RankedUtcTicks = r.ReadInt64(), SubmittedUtcTicks = tag == 3 ? r.ReadInt64() : 0 },
             _ => throw new InvalidDataException("issue.library.index")
         };
     }

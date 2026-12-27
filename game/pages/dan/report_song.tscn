@@ -1,0 +1,44 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/dan/report_song.gd" id="song"]
+
+[node name="ReportSong" type="Control"]
+size_flags_horizontal = 3
+script = ExtResource("song")
+
+[node name="Title" type="Label" parent="."]
+auto_translate_mode = 2
+anchor_right = 1.0
+offset_bottom = 30.0
+mouse_filter = 1
+theme_type_variation = &"Heading"
+theme_override_colors/font_color = Color(0.88, 0.89, 0.95, 1)
+theme_override_font_sizes/font_size = 20
+vertical_alignment = 1
+text_overrun_behavior = 3
+clip_text = true
+
+[node name="Metric" type="HBoxContainer" parent="."]
+anchor_right = 1.0
+offset_top = 29.0
+offset_bottom = 81.0
+theme_override_constants/separation = 10
+
+[node name="Accuracy" type="Label" parent="Metric"]
+auto_translate_mode = 2
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 36
+
+[node name="Caption" type="Label" parent="Metric"]
+theme_override_colors/font_color = Color(0.69, 0.71, 0.81, 1)
+theme_override_font_sizes/font_size = 18
+text = "results.accuracy"
+
+[node name="Miss" type="Label" parent="."]
+auto_translate_mode = 2
+anchor_right = 1.0
+offset_top = 81.0
+offset_bottom = 111.0
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 18
+vertical_alignment = 1

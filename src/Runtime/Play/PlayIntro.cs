@@ -5,7 +5,8 @@ namespace YokkoNeko.Runtime.Play;
 // The remaining window and the seek destination share the same chart clock.
 internal readonly record struct PlayIntro(PlayChart Chart, double Rate)
 {
-    public double TargetMs => Chart.StartMs - 2000 * Rate;
+    internal static double ApproachStart(int firstNoteMs, double rate) => firstNoteMs - 2000 * rate;
+    public double TargetMs => ApproachStart(Chart.StartMs, Rate);
 
     // Hide the action once skipping would save less than one real second.
     public double SkipWindowMs(double now) => Math.Max(0, (TargetMs - now) / Rate - 1000);
@@ -14,6 +15,11 @@ internal readonly record struct PlayIntro(PlayChart Chart, double Rate)
     {
         double audioTarget = TargetMs + plan.OffsetMs;
         if (skip) return (audioTarget, Math.Max(0, -audioTarget) / Rate);
+
+        // A later song has its own audio boundary. Never rewind into the previous
+        // song for a short gap or for a storyboard that spans the whole course.
+        if (plan.Practice is { UseSongIntro: true, StartMs: > 0 } song)
+            return (song.StartMs, Math.Max(0, song.StartMs - audioTarget) / Rate);
 
         // The music's own intro counts towards the approach. Authored visuals
         // include display compensation, while samples are on the music clock.

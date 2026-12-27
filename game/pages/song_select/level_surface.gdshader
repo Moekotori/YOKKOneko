@@ -16,10 +16,17 @@ void fragment() {
 		vec2 corner = vec2(abs(p.x - rect_size.x * 0.5) - rect_size.x * 0.5, p.y - rect_size.y) + 16.0;
 		mask -= smoothstep(16.0 - 2.0 * aa, 16.0, length(max(corner, vec2(0.0))));
 	}
-	vec3 paper = vec3(0.085, 0.091, 0.169);
-	float light = 1.0 - smoothstep(0.0, 0.6, UV.x);
-	vec3 ink = mix(paper, accent.rgb, (0.032 + 0.12 * light) * selected);
-	ink += selected * vec3(0.051, 0.055, 0.084) + hover * 0.045;
+	vec3 paper = mix(vec3(0.087, 0.098, 0.18), vec3(0.057, 0.065, 0.13), UV.x);
+	float slant = p.x + (p.y - rect_size.y * 0.5) * 0.32;
+	float light = 1.0 - smoothstep(0.0, 540.0, slant);
+	vec3 ink = mix(paper, accent.rgb, (0.08 + 0.23 * light) * selected);
+	ink += selected * vec3(0.045, 0.053, 0.080) + hover * 0.06;
+	if (selected > 0.0) {
+		float edge = min(p.y, rect_size.y - p.y);
+		float line = 1.0 - smoothstep(1.2 - aa, 1.2 + aa, edge);
+		float rail = 1.0 - smoothstep(5.0 - aa, 5.0 + aa, p.x);
+		ink = mix(ink, accent.rgb, max(rail, line * (0.18 + 0.43 * light)) * selected);
+	}
 	if (!last) {
 		float rule = smoothstep(rect_size.y - 1.0 - aa, rect_size.y - 1.0 + aa, p.y);
 		ink += rule * 0.09 * step(28.0, min(p.x, rect_size.x - p.x));

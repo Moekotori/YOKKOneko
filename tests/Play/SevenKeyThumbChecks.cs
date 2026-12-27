@@ -19,7 +19,7 @@ internal static class SevenKeyThumbChecks
             from lane in Enumerable.Range(0, 7)
             where (masks[row % masks.Length] & (1 << lane)) != 0
             select new Note(lane, row * 125, row * 125));
-        return ChartDifficulty.Analyze(chart, ManiaModSet.Empty, algorithm: StarAlgorithm.Neko).Rows;
+        return ChartDifficulty.AnalyzePattern(chart, ManiaModSet.Empty, default).Rows;
     }
 
     private static float[] Msd(PatternRows rows) =>

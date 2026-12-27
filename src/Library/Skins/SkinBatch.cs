@@ -7,13 +7,17 @@ public static class SkinBatch
 {
     // Ignore ZIP timestamps and source paths. Include the complete configuration,
     // every image and sound so edits with the same skin name remain separate.
-    private static string Contents(string package)
+    internal static string Contents(string package)
     {
         using var zip = ZipFile.OpenRead(package);
         return string.Join('|', zip.Entries.Select(e => $"{e.FullName}:{e.Length}:{e.Crc32:X8}"));
     }
 
     public static SkinImportReport Install(SkinStore store, IEnumerable<string> paths, CancellationToken token)
+        => InstallEntries(store, paths.Distinct(StringComparer.OrdinalIgnoreCase).Select(p => (p, (string?)null)), token);
+
+    public static SkinImportReport InstallEntries(SkinStore store, IEnumerable<(string Path, string? Preset)> entries,
+        CancellationToken token)
     {
         var known = new HashSet<string>(StringComparer.Ordinal);
         var errors = new List<string>();
@@ -51,8 +55,8 @@ public static class SkinBatch
             }
         }
 
-        foreach (string path in paths.Distinct(StringComparer.OrdinalIgnoreCase))
-            Import(path, null);
+        foreach (var (path, preset) in entries)
+            Import(path, preset);
         return new(added, duplicates, errors.ToArray());
     }
 }

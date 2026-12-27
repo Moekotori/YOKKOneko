@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://pages/settings/drawer.gd" id="script"]
+[ext_resource type="PackedScene" path="res://pages/settings/broadcast.tscn" id="broadcast"]
 [ext_resource type="Script" path="res://pages/settings/play_preferences.gd" id="play_preferences"]
 [ext_resource type="PackedScene" path="res://pages/settings/play_value.tscn" id="play_value"]
 [ext_resource type="Script" path="res://app/display_settings.gd" id="display_settings"]
@@ -241,13 +242,13 @@ text_overrun_behavior = 3
 unique_name_in_owner = true
 mouse_filter = 1
 custom_minimum_size = Vector2(0, 64)
-metadata/keywords = "音乐音量 音乐 试听 music volume gain 音楽 音量 試聴 음악 볼륨 미리듣기"
+metadata/keywords = "总音量 音乐音量 音乐 试听 master music volume gain 音楽 音量 試聴 음악 볼륨 미리듣기"
 
 [node name="Label" type="Label" parent="Drawer/Scroll/Inset/Sections/Audio/Fields/Rows/Volume"]
 anchor_bottom = 1.0
 offset_right = 197.0
 vertical_alignment = 1
-text = "settings.volume"
+text = "play.master"
 
 [node name="Gain" type="HSlider" parent="Drawer/Scroll/Inset/Sections/Audio/Fields/Rows/Volume"]
 unique_name_in_owner = true
@@ -272,7 +273,7 @@ offset_top = -20.0
 offset_right = 6.0
 offset_bottom = 20.0
 mouse_filter = 1
-accessibility_name = "settings.volume"
+accessibility_name = "play.master"
 theme_type_variation = &"Value"
 alignment = 2
 select_all_on_focus = true
@@ -615,6 +616,9 @@ icon = SubResource("arrow")
 icon_alignment = 2
 text_overrun_behavior = 3
 
+[node name="BroadcastRow" parent="Drawer/Scroll/Inset/Sections/Appearance/Fields/Rows" instance=ExtResource("broadcast")]
+unique_name_in_owner = true
+
 [node name="HitLine" parent="Drawer/Scroll/Inset/Sections/Appearance/Fields/Rows" instance=ExtResource("play_value")]
 unique_name_in_owner = true
 metadata/keywords = "游玩 判定线 高度 位置 上下 gameplay hit line position height 判定ライン 高さ 판정선 높이"
@@ -689,7 +693,7 @@ text = "settings.fonts"
 [node name="Keyboard" type="PanelContainer" parent="Drawer/Scroll/Inset/Sections"]
 script = ExtResource("section")
 theme_type_variation = &"Section"
-metadata/keywords = "键盘 按键 键位 改键 同步 快捷键 热键 shortcuts keybind hotkeys keyboard osu! stable lazer mania 4k 7k 9k キーボード キー配置 ショートカット キー設定 키보드 키 배치 키설정 단축키"
+metadata/keywords = "键盘 鼠标 侧键 滚轮 绑定 多重 追加 按键 键位 改键 同步 快捷键 热键 shortcuts keybind hotkeys keyboard mouse wheel bindings osu! stable lazer mania 4k 7k 9k キーボード マウス キー配置 ショートカット キー設定 키보드 마우스 키 배치 키설정 단축키"
 
 [node name="Fields" type="VBoxContainer" parent="Drawer/Scroll/Inset/Sections/Keyboard"]
 theme_override_constants/separation = 12
@@ -803,6 +807,34 @@ text = "studio.raw"
 alignment = 0
 script = ExtResource("switch")
 
+[node name="SyncRow" type="Control" parent="Drawer/Scroll/Inset/Sections/Keyboard/Fields/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 56)
+mouse_filter = 1
+metadata/keywords = "osu! stable lazer 同步 自动 曲库 导入 全部 皮肤 皮肤库 鼠标 绑定 多重 键位 快捷键 流速 音量 偏移 sync import skin skins mouse bindings settings library offset speed 同期 スキン マウス 동기화 스킨 마우스"
+
+[node name="Label" type="Label" parent="Drawer/Scroll/Inset/Sections/Keyboard/Fields/Rows/SyncRow"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = -284.0
+text = "sync.title"
+vertical_alignment = 1
+
+[node name="SyncOpen" type="Button" parent="Drawer/Scroll/Inset/Sections/Keyboard/Fields/Rows/SyncRow"]
+unique_name_in_owner = true
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -280.0
+mouse_filter = 1
+mouse_default_cursor_shape = 2
+theme_type_variation = &"Link"
+text = "sync.open"
+text_overrun_behavior = 3
+alignment = 2
+icon = SubResource("arrow")
+icon_alignment = 2
+
 [node name="RowCursor" type="Node2D" parent="Drawer/Scroll/Inset"]
 unique_name_in_owner = true
 modulate = Color(1, 1, 1, 0)
@@ -906,6 +938,16 @@ offset_bottom = 16.0
 mouse_filter = 2
 texture = SubResource("paws")
 expand_mode = 1
+
+[node name="OsuSync" type="Button" parent="Drawer/Header/Heading"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(112, 42)
+size_flags_vertical = 4
+mouse_default_cursor_shape = 2
+theme_type_variation = &"Binding"
+theme_override_font_sizes/font_size = 17
+theme_override_colors/font_color = Color(1, 0.64, 0.77, 1)
+text = "sync.title"
 
 [node name="Close" type="Button" parent="Drawer/Header"]
 unique_name_in_owner = true

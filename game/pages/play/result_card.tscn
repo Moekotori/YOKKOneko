@@ -34,6 +34,7 @@ offset_right = 728
 [node name="Rank" type="Control" parent="."]
 mouse_filter = 2
 script = ExtResource("rank")
+pivot_offset = Vector2(108, 82)
 offset_left = 1490
 offset_top = 29
 offset_right = 1664

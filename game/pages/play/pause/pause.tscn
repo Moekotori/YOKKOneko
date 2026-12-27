@@ -8,7 +8,7 @@
 [ext_resource type="PackedScene" path="res://pages/play/scroll_speed.tscn" id="speed"]
 [ext_resource type="PackedScene" path="res://pages/play/pause/background_dim.tscn" id="dim"]
 [ext_resource type="PackedScene" path="res://pages/play/pause/count_in.tscn" id="count"]
-[ext_resource type="PackedScene" path="res://pages/play/pause/mixer.tscn" id="mixer"]
+[ext_resource type="PackedScene" path="res://pages/play/mixer.tscn" id="mixer"]
 [ext_resource type="Script" path="res://pages/play/pause/action.gd" id="action"]
 [ext_resource type="PackedScene" path="res://pages/skins/chart_picker.tscn" id="picker"]
 [ext_resource type="PackedScene" path="res://pages/play/pause/dusk.tscn" id="dusk"]
@@ -245,7 +245,7 @@ unique_name_in_owner = true
 anchor_top = 1.0
 anchor_bottom = 1.0
 anchor_right = 1.0
-offset_top = -381
+offset_top = -419
 offset_right = 0
 offset_bottom = -66
 

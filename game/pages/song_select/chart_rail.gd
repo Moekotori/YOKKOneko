@@ -5,6 +5,7 @@ const UP := Color("ff91b5")
 const DOWN := Color("75e5de")
 const SPEED := Color("ffda85")
 const REVERSE := Color("fa8f78")
+@export var playhead: Control
 var practice := false
 var data: Dictionary = {}
 var duration := 0.0
@@ -13,6 +14,16 @@ var _anchor := -1.0
 var _peak := 1.0
 var _held := false
 var _touch := -1
+
+func set_playback(fraction: float) -> void:
+	progress = fraction
+	_place_playhead()
+
+func _place_playhead() -> void:
+	# The needle moves between bins without rebuilding the graph on every clock sample.
+	if playhead:
+		playhead.visible = progress > 0 and not _drag
+		playhead.position.x = progress * size.x - playhead.size.x * 0.5
 
 func cancel_scrub() -> void:
 	_anchor = -1
@@ -105,6 +116,7 @@ func _move(x: float, begin: bool, done: bool, selecting: bool, cancelled := fals
 	queue_redraw()
 
 func _draw() -> void:
+	_place_playhead()
 	if data.is_empty() or duration <= 0.0:
 		super()
 		return
@@ -137,13 +149,13 @@ func _draw() -> void:
 				low = minf(low, data.low[j])
 				high = maxf(high, data.high[j])
 		var x := step * i
-		var weight := 1.0 if practice or t < played else 0.68
+		var weight := 1.0 if practice or t < played else 0.55
 		if selected.x >= 0 and (t * duration < selected.x or t * duration > selected.y):
 			weight = 0.3
 		var h := 2.0 + (base - top - 2.0) * down / _peak
-		draw_rect(Rect2(x, base - h, step * 0.68, h), Color(UP, weight))
+		_draw_peak(Rect2(x, base - h, step * 0.68, h), Color(UP, weight))
 		if up > 0.0:
-			draw_rect(Rect2(x, base + 2, step * 0.68, 1 + (size.y - base - 5) * up / _peak), Color(DOWN, weight))
+			_draw_peak(Rect2(x, base + 2, step * 0.68, 1 + (size.y - base - 5) * up / _peak), Color(DOWN, weight))
 		if low != INF:
 			var center := x + step * 0.35
 			var point := Vector2(center, _sv_y(high))
@@ -156,10 +168,30 @@ func _draw() -> void:
 			if low <= 0:
 				draw_circle(bottom, 1.8, color)
 			last = point
-	if not practice:
+	if not practice and not playhead:
 		draw_line(Vector2(played * size.x, 0), Vector2(played * size.x, size.y), Color.WHITE, 2.0)
 	if _hover >= 0:
-		draw_line(Vector2(_hover * size.x, 0), Vector2(_hover * size.x, size.y), Color(UP, 0.95), 2.5)
+		_draw_hover(_hover * size.x)
+
+func _draw_peak(box: Rect2, tone: Color) -> void:
+	if not playhead:
+		super(box, tone)
+		return
+	var center := box.get_center()
+	var radius := box.size.x * 0.32
+	var end := Vector2(0, maxf(0, box.size.y * 0.5 - radius))
+	var ink := Color("17182e").lerp(Color(tone, 1.0), tone.a)
+	draw_circle(center - end, radius, ink, true, -1, true)
+	if end.y > 0:
+		draw_line(center - end, center + end, ink, radius * 2.0 + 0.35, true)
+		draw_circle(center + end, radius, ink, true, -1, true)
+
+func _draw_hover(x: float) -> void:
+	var point := Vector2(x, 0)
+	draw_line(point, Vector2(x, size.y), Color(UP, 0.95), 2.5, true)
+	if playhead:
+		draw_circle(point, 4.0, UP, true, -1, true)
+		draw_circle(point, 2.0, Color.WHITE, true, -1, true)
 
 func _sv_y(value: float) -> float:
 	return 3.0 + (0.5 - 0.5 * value / (1.0 + absf(value))) * (size.y * 0.28 - 4.0)

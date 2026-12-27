@@ -18,6 +18,8 @@ public sealed class PlaySession
     private double? partialEnd;
     public MissMap.Section? ReviewTarget { get; private set; }
     internal PlayKeyHistory Keys { get; } = new();
+    internal PracticeRun Run { get; private set; } = new();
+    public PracticeStats PracticeStats => Run.Read(this);
     public ReplayPresses? ReplayPresses { get; private set; }
     public ReplayOffsets? ReplayOffsets { get; private set; }
     private readonly PlayChart whole;
@@ -27,6 +29,10 @@ public sealed class PlaySession
     private double TransportRate => RateAt(EffectiveReplaySpeed);
     public int TrackEndMs => whole.EndMs;
     public ReadOnlyMemory<byte> NoteDensity { get; }
+    public TrainingCurve? Curve { get; private set; }
+    public void PrepareCurve(PressureCalculator? calculator, Func<PlayChart, MissMap.Section[]?>? history,
+        CancellationToken token) =>
+        Curve ??= TrainingCurve.Build(whole, Mods, NoteDensity, calculator, history, token);
     public int Retries { get; private set; }
     public int RegripMask
     {
@@ -49,7 +55,9 @@ public sealed class PlaySession
         Judge?.Analysis is { Hits: >= 12, MedianMs: not 0 } analysis
         ? RoundPlan.ClampSong(Plan.SongMs + analysis.MedianMs) : null;
     public bool CanReview => !HasRecordedInput && Plan.Practice == null;
-    public bool CanRecord => CanReview && !Mods.Drill.HasValue;
+    public bool IsNsv { get; }
+    public bool IsPractice => Plan.Practice != null || Mods.Drill.HasValue || IsNsv;
+    public bool CanRecord => !HasRecordedInput && !IsPractice;
     public RoundRecording? Recording { get; private set; }
     public double PlayedMs { get; private set; }
     public double ReplaySpeed { get; private set; } = 1;
@@ -73,9 +81,11 @@ public sealed class PlaySession
     public ManiaModSet Mods { get; }
     public JudgementProfile Profile { get; }
     public Judgement Judge { get; private set; } = null!;
-    public DanAttempt? Dan => Judge?.Analysis?.Dan;
+    public DanAttempt? Dan { get; private set; }
     public double Rate { get; private set; }
-    public int PausesLeft { get; private set; }
+    public int Pauses { get; private set; }
+    public int PausesLeft => !HasRecordedInput && Mods.Contains(ManiaModId.NoPause)
+        ? Mods.NoPauseAllowedPauses - Pauses : int.MaxValue;
     public double PositionMs { get; private set; }
     internal int ResumeLeadMs { get; private set; }
     private double? countdownTargetMs;
@@ -155,6 +165,9 @@ public sealed class PlaySession
         Profile = (replay?.Profile ?? dan?.Rules.Profile ?? profile ?? JudgementProfile.Default).ForChart(chart.HasMines);
         InputWarmup.Prepare(Profile);
         Plan = plan ?? new();
+        // Course attempts resolve their own allowed Mods. A local tag can opt
+        // a chart into NSV practice, never make a real SV chart scoreable.
+        IsNsv = dan == null && chart.ScrollProfile.SuppressedBy(Mods, Plan.MarkedSv);
         if (Plan.Practice != null && HasRecordedInput) throw new InvalidOperationException("issue.round.practice");
         var playable = replay == null ? preparedChart ?? ManiaBeatmapModTransformer.Apply(chart, Mods)
             : ManiaBeatmapModTransformer.Apply(chart, Mods, replay.LaneMap);
@@ -187,6 +200,13 @@ public sealed class PlaySession
         }
         if (Mods.HasDynamicRate && audio.Rate == null) throw new NotSupportedException("issue.round.rate");
         ConfigureMix(Plan);
+    }
+
+    // A completed score can move the next attempt to a different personal goal.
+    public void SetPersonalTarget(double? target)
+    {
+        if (audio.HasTrack) throw new InvalidOperationException("issue.round.busy");
+        if (Plan.PersonalTarget != target) Plan = Plan with { PersonalTarget = target };
     }
 
     public void SetPausedMix(int music, int hits)
@@ -268,6 +288,7 @@ public sealed class PlaySession
         var slice = range.Slice(whole);
         Scroll = new(slice, Mods.Contains(ManiaModId.ConstantSpeed));
         Chart = slice;
+        Run = new();
         Retries = 0;
         Recording = null;
         Plan = Plan with { Practice = range };
@@ -315,10 +336,13 @@ public sealed class PlaySession
     private void ResetRound(bool skipIntro, double countInMs)
     {
         mixedOffsets = false;
-        var attempt = CanRecord && Plan.Dan is { } dan
+        Dan = CanRecord && Plan.Dan is { } dan
             ? skipIntro && Dan != null ? Dan : new DanAttempt(dan) : null;
+        var songs = Plan.Dan?.Songs ?? Plan.DanSongs;
+        var breakdown = Dan?.Breakdown ?? (Plan.Practice == null && !Mods.Drill.HasValue && songs.Length > 1
+            ? new DanSongScores(songs) : null);
         Judge = new(Chart, Mods, Profile, Replay?.StableClock(Chart.ReplayOffsetMs) ?? default)
-            { Analysis = new(Chart.StartMs, Chart.EndMs) { Dan = attempt }, Timings = new(Chart), ContinueAfterFailure = Replay != null,
+            { Analysis = new(Chart.StartMs, Chart.EndMs) { DanSongs = breakdown }, Timings = new(Chart), ContinueAfterFailure = Replay != null,
               Misses = Plan.Practice == null && !Mods.IsAutomation ? new(Chart.EndMs) : null,
               MistakeAt = Storyboard is { Board.Bga.HasPoor: true } effects ? effects.Miss : null };
         Recording?.Reset();
@@ -326,7 +350,7 @@ public sealed class PlaySession
         if (!skipIntro)
         {
             PlayedMs = 0;
-            PausesLeft = !HasRecordedInput && Mods.Contains(ManiaModId.NoPause) ? Mods.NoPauseAllowedPauses : int.MaxValue;
+            Pauses = 0;
         }
         Feedback.Reset();
         cursor?.Reset();
@@ -335,7 +359,7 @@ public sealed class PlaySession
         baseRate = Mods.PlaybackRateAt(Plan.Practice?.StartMs ?? whole.StartMs, whole.StartMs, whole.EndMs);
         Keys.Reset(baseRate);
         Judge.Timings!.PlaybackRate = baseRate;
-        IntroAllowed = !skipIntro && Plan.Practice == null && !Mods.IsCinema && countInMs <= 0;
+        IntroAllowed = !skipIntro && Plan.Practice?.CountdownTargetMs == null && !Mods.IsCinema && countInMs <= 0;
     }
 
     // Only the stopped owner can move the transport. Replay the prefix through the
@@ -398,13 +422,14 @@ public sealed class PlaySession
         if (resume && !double.IsFinite(Judge.TimeMs)) resume = false;
         if (!resume)
         {
+            if (!skipIntro && !HasRecordedInput) Run.End(this);
             replayBoost = false;
             ResetRound(skipIntro, countInMs);
         }
         restoring = resume;
         regrip = 0;
         Rate = TransportRate;
-        double? startTargetMs = resume ? Judge.TimeMs : Plan.Practice?.StartMs;
+        double? startTargetMs = resume ? Judge.TimeMs : Plan.Practice?.CountdownTargetMs;
         ResumeLeadMs = resume ? Math.Clamp(resumeLeadMs, 0, 10_000) : 0;
         // An immediate resume still seeks to the exact chart time. Rounding
         // the preceding silence up to whole milliseconds isn't a count-in.
@@ -441,6 +466,7 @@ public sealed class PlaySession
         muted?.Start(resume, Plan);
         try { await audio.PlayAsync(request, token).ConfigureAwait(false); }
         catch { muted?.Restore(); throw; }
+        if (!resume && !skipIntro && !HasRecordedInput) Run.Start();
         finishMs = Math.Clamp(audio.DurationMilliseconds, Chart.EndMs + 850, Chart.EndMs + 3000);
         if (Storyboard != null || storyCues)
         {
@@ -472,9 +498,9 @@ public sealed class PlaySession
 
     public bool TryPause(bool focusLost)
     {
-        if (focusLost) return true;
+        if (focusLost || HasRecordedInput) return true;
         if (PausesLeft == 0) return false;
-        if (PausesLeft != int.MaxValue) PausesLeft--;
+        Pauses++;
         return true;
     }
 
@@ -525,6 +551,7 @@ public sealed class PlaySession
         }
         PlayedMs += Math.Max(0, PositionMs - previous) / Rate;
         Advance(lane, down, capture);
+        if (!HasRecordedInput && Finished) Run.End(this);
         // Transport commands stay out of the input event path.
         if (lane >= 0) return;
         if (Plan.Practice is not { } range || PositionMs + Plan.OffsetMs < range.EndMs)

@@ -64,12 +64,15 @@ internal static class LibraryPaths
         return StableSongs(root);
     }
 
-    private static string StableSongs(string root)
-    {
-        var config = Directory.EnumerateFiles(root, "osu!.*.cfg")
+    internal static string? StableProfile(string root) =>
+        Directory.EnumerateFiles(root, "osu!.*.cfg")
             .OrderByDescending(file => Path.GetFileName(file).Equals($"osu!.{Environment.UserName}.cfg",
                 StringComparison.OrdinalIgnoreCase))
             .ThenByDescending(File.GetLastWriteTimeUtc).FirstOrDefault();
+
+    private static string StableSongs(string root)
+    {
+        var config = StableProfile(root);
         if (config != null)
         {
             foreach (var line in File.ReadLines(config))

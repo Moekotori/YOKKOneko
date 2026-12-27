@@ -10,6 +10,7 @@ signal size_requested(factor: float)
 signal output_requested
 signal offset_opened(panel: Control)
 signal skins_requested
+signal mount_requested(path: String)
 
 const Profile := preload("res://app/shortcuts.gd")
 const PageTurn := preload("res://components/transitions/page_turn.gd")
@@ -19,6 +20,7 @@ var shortcuts := Profile.new()
 var visuals := Visuals.new()
 var judgement_model: Node
 var skin_library: Node
+var osu_sync: Node
 var preview := false
 var tuning := preload("res://app/play_tuning.gd").new(false)
 var _editor: Control
@@ -45,6 +47,9 @@ func _ready() -> void:
 		_editor.capture_binding(id, index)
 	)
 	%EditKeys.pressed.connect(_edit_keys)
+	%OsuSync.visible = OS.has_feature("windows")
+	%OsuSync.pressed.connect(open_osu)
+	%SyncOpen.pressed.connect(open_osu)
 	if OS.has_feature("mobile"):
 		%TestKeys.hide()
 		%EditKeys.offset_right = 0
@@ -104,11 +109,38 @@ func _ready() -> void:
 func drop_shortcuts(path: String) -> bool:
 	if not editing_keys:
 		return false
+	if _editor.has_method("choose_source"):
+		_editor.choose_source(path)
+		return true
 	if not _editor.has_method("read_profile"):
 		return true
-	if path.get_extension().to_lower() == "cfg" or path.get_file().to_lower() == "client.realm":
+	if path.get_extension().to_lower() in ["cfg", "realm"]:
 		_editor.read_profile(path)
 	return true
+
+func open_osu() -> void:
+	if editing_keys or _closing or not OS.has_feature("windows"):
+		return
+	$Drawer.finish_reveal()
+	_open_play_editor(load("res://pages/settings/osu_sync/panel.tscn").instantiate())
+	_editor.closed.connect(func(mount: String) -> void:
+		_close_play_editor(%OsuSync)
+		if mount:
+			hidden.connect(mount_requested.emit.bind(mount), CONNECT_ONE_SHOT | CONNECT_DEFERRED)
+			close()
+	)
+	_editor.open(osu_sync)
+
+func synced() -> void:
+	%KeyRow.sync(shortcuts)
+	list.changed(%KeyRow, shortcuts.modified())
+	$PlayPreferences.sync(tuning)
+	%Storyboard.sync(visuals.storyboard)
+	%BackgroundVideo.sync(visuals.video)
+	%DimSlider.set_value_no_signal(visuals.dim)
+	_show_visuals()
+	_show_offsets()
+	shortcuts_changed.emit()
 
 func _test_keys() -> void:
 	var scene := load("res://pages/settings/key_test/key_test.tscn") as PackedScene
@@ -155,6 +187,9 @@ func _edit_judgement() -> void:
 	_open_play_editor(panel)
 	_editor.closed.connect(_close_play_editor.bind(%EditJudgement).unbind(1))
 	_editor.open_current(%Motion.button_pressed)
+
+func bind_broadcast(output: Node) -> void:
+	%BroadcastRow.bind(output, list)
 
 func _edit_hud(reset := false) -> void:
 	_open_play_editor(load("res://pages/play/hud/editor.tscn").instantiate())
@@ -361,6 +396,11 @@ func _gui_input(event: InputEvent) -> void:
 			accept_event()
 
 func _input(event: InputEvent) -> void:
+	if not editing_keys and is_visible_in_tree() and event is InputEventMouseButton and event.pressed and (
+			event.button_index != MOUSE_BUTTON_LEFT and shortcuts.action(event, ["options", "nav_back"])):
+		get_viewport().set_input_as_handled()
+		close()
+		return
 	if editing_keys or not is_visible_in_tree() or not event is InputEventKey or not event.pressed:
 		return
 	if _closing:
@@ -369,7 +409,7 @@ func _input(event: InputEvent) -> void:
 	var focus := get_viewport().gui_get_focus_owner()
 	if (focus == search and search.has_ime_text()) or language.get_popup().visible or %WindowModeRow.popup_open() or %FrameMode.get_popup().visible:
 		return
-	if Profile.settings_shortcut(event):
+	if Profile.settings_shortcut(event) or (event.get_modifiers_mask() != 0 and shortcuts.action(event, ["options"])):
 		get_viewport().set_input_as_handled()
 		if not event.echo:
 			close()

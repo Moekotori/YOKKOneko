@@ -122,11 +122,19 @@ func _run() -> void:
 	_wave = _player.get_node("Seek")
 	_player.add_child(_preview)
 	_player.bind(_preview)
-	_player.select(1, 0, 180.0)
+	_player.select(1, 0, 30.0)
 	_finish()
+	var needle: Control = _wave.playhead
+	_check(_player.get_node("Stamp/Elapsed").text == "0:12" and _player.get_node("Stamp/Total").text == "3:00",
+		"Preview time replaces the initial duration with the audio clock")
+	_check(needle.visible and needle.mouse_filter == Control.MOUSE_FILTER_IGNORE
+		and is_equal_approx(needle.get_rect().get_center().x, _wave.size.x * 12.0 / 180.0),
+		"The playhead tracks the sample without capturing pointer input")
 	_mouse(0.5, true)
 	_player.prepare(2, 4)
 	_player.select(2, 1, 180.0)
+	_check(not needle.visible and _player.get_node("Stamp/Elapsed").text == "0:00",
+		"A new song clears the playhead and elapsed time while loading")
 	_finish()
 	_mouse(0.75, false)
 	_check(_preview.seeks.is_empty(), "An old drag must not seek the new song")

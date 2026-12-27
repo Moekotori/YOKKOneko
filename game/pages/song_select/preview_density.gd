@@ -56,9 +56,9 @@ func _read(fraction: float) -> void:
 		return
 	_second = second
 	_bin = bin
-	var label := "%s    %.1f NPS" % [UI.clock(second), data.press[bin]]
+	var label := "%s  %.1f NPS" % [UI.clock(second), data.press[bin]]
 	if bin < _bpm.size():
-		label += "    %d BPM" % roundi(_bpm[bin])
+		label += "  %d BPM" % roundi(_bpm[bin])
 	readout_changed.emit(label)
 
 func _move(x: float, begin: bool, done: bool, selecting: bool, cancelled := false) -> void:

@@ -72,13 +72,15 @@ internal sealed class HudWidget(Control node, bool enabled, string kind)
             bar.ShowMilliseconds(settings?.TryGetValue("show_ms", out var showMs) == true && showMs.AsBool());
         if (node is KeyFlow flow) flow.Configure(color, Style);
         if (node is KeyStrip strip) strip.Configure(color, Style);
+        if (node is TrainingPanel stats)
+            stats.Configure(color, Style, settings?.TryGetValue("metric", out var mode) == true ? mode.AsInt32() : 0);
         node.Visible = Enabled;
     }
 
     public void Restore(Vector2 area)
     {
         AnyArtwork = Artwork = false;
-        if (Original) return;
+        if (Original && node is not ScoreDifference) return;
         node.Scale = Vector2.One;
         node.Position = area * OriginalAnchor + OriginalOffset;
         node.Modulate = Colors.White;

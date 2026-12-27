@@ -17,7 +17,7 @@ internal static class PatternChecks
         select new Note(lane, row * 125, row * 125));
 
     private static ChartPattern Read(PlayChart chart, ManiaModSet? mods = null, MsdCalculator? calc = null) =>
-        PreviewAnalysis.Build(chart, mods ?? ManiaModSet.Empty, 0, calc, default, StarAlgorithm.Neko).Pattern;
+        PreviewAnalysis.Build(chart, mods ?? ManiaModSet.Empty, 0, calc, default, StarAlgorithm.Osu).Pattern;
 
     public static void Run(bool native)
     {
@@ -38,13 +38,13 @@ internal static class PatternChecks
             new(0, 0, 0), .. Enumerable.Range(0, 96).Select(i =>
                 new Note(i % 4, i * 125, i * 125 + (i % 12 == 0 ? 500 : 0)))
         ], allowStacks: true);
-        var (rating, rows, _) = ChartDifficulty.Analyze(mixed, ManiaModSet.Empty, algorithm: StarAlgorithm.Neko);
+        var (rating, rows, _) = ChartDifficulty.Analyze(mixed, ManiaModSet.Empty, algorithm: StarAlgorithm.Osu);
         Check(rows.Rows.Length == 96 && rows.Rows[0] == new PatternRow(1, 0) && rows.HoldRatio == 8d / 96,
             "Deduplicate heads and ignore mines, lifts and tails");
-        Check(rating == ChartDifficulty.Calculate(mixed, ManiaModSet.Empty, algorithm: StarAlgorithm.Neko),
+        Check(rating == ChartDifficulty.Calculate(mixed, ManiaModSet.Empty, algorithm: StarAlgorithm.Osu),
             "Pattern capture must not change stars");
         Check(Read(mixed, new([ManiaModId.HoldOff])).HoldRatio == 0, "Analyze transformed notes");
-        var ramp = ChartDifficulty.Analyze(stream, new([ManiaModId.WindUp]), algorithm: StarAlgorithm.Neko).Rows;
+        var ramp = ChartDifficulty.AnalyzePattern(stream, new([ManiaModId.WindUp]), default).Rows;
         Check(ramp.Rate == 1 && ramp.Rows[^1].Seconds < rows.Rows[^1].Seconds, "Ramp uses integrated time");
         var fake = ChartPattern.Estimate(rows, [99, 5, 11, 10, 1, 4, 0, 9]);
         Check(fake.Primary == PatternSkill.Jumpstream && fake.Secondary == PatternSkill.Handstream,

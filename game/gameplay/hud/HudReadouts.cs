@@ -54,7 +54,7 @@ internal sealed class HudReadouts(HudLayout layout) : IDisposable
         {
             int amount = (int)Math.Round(play.MaximumAccuracy * 10000);
             // This hint is visual only. Failure remains the health rule's decision.
-            bool below = play.MaximumAccuracy < .98;
+            bool below = play.Target.Active ? play.Target.Invalid || play.Margin < 0 : play.MaximumAccuracy < .98;
             if (reset || belowTarget != below)
             {
                 foreach (var item in layout.Ceiling.Placements)

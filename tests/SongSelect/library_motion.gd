@@ -181,7 +181,11 @@ func _run() -> void:
 		await process_frame
 	print("Final chart ", _page._chart.title, " audio=", _preview.Duration(), " playing=", _app.get_node("Audio").Running(), " busy=", _preview.Busy(), " error=", _preview.ErrorMessage(), " patterns=", _patterns,
 		" thumbnails=", _uploads - _backgrounds, " backgrounds=", _backgrounds, " checking=", _catalog.LibraryChecking())
-	_check(_page.bars.player._chart == _page._chart.index and _page.carousel._marked.level == _page._level,
+	var marked: Control = _page.carousel._marked
+	var selected: bool = marked != null and marked.level == _page._level
+	if _page._group.count == 1:
+		selected = marked == null and _page.carousel._active.chart == _page._chart.index
+	_check(_page.bars.player._chart == _page._chart.index and selected,
 		"Preview and difficulty must follow the last key")
 	_check(_uploads > 0 and _patterns > 0, "Expected actual artwork and preview data")
 	_check(_pattern_chart == _page._chart.index, "Final pattern did not follow the last key")

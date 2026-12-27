@@ -7,6 +7,8 @@ public readonly record struct HitTiming(double TimeMs, double ErrorMs, Grade Gra
 {
     // When the BPM changes, scale the mark by the actual window of this input.
     public double DynamicLimitMs { get; init; }
+    public int Lane { get; init; }
+    public double PlaybackErrorMs { get; init; }
 }
 
 // Optional history for a live round. One physical strike can settle many stacked
@@ -43,8 +45,9 @@ public sealed class HitTimings(PlayChart? chart = null)
         double dynamicLimit = 0, int scrollGroup = 0)
     {
         ref var hit = ref entries[Total % Capacity];
-        hit = new(at, at - target, grade, edge, scratch) { DynamicLimitMs = dynamicLimit };
-        if (grade != Grade.Miss) playback.Sample(hit.ErrorMs / PlaybackRate);
+        hit = new(at, at - target, grade, edge, scratch)
+            { DynamicLimitMs = dynamicLimit, Lane = lane, PlaybackErrorMs = (at - target) / PlaybackRate };
+        if (grade != Grade.Miss) playback.Sample(hit.PlaybackErrorMs);
         Offsets?.Add(target, lane, hit, scrollGroup);
         Total++;
     }

@@ -73,6 +73,24 @@ func _check_mixer(menu: Control) -> void:
 	_click(mixer.get_node("Music/Reset"))
 	_check(_mix_edits == [Vector2i(50, 100), Vector2i(50, 0), Vector2i(100, 0)], "independent channel commits and reset")
 
+func _check_columns(jacket: Control, count: int) -> void:
+	var row: HBoxContainer = jacket.get_node("Performance")
+	var timeline: Control = jacket.get_node("Timeline")
+	_check(row.size.x == timeline.size.x and row.get_rect().end.y < timeline.position.y,
+		"statistics span the timeline without overlapping it")
+	var width := row.size.x / count
+	var index := 0
+	for column: Control in row.get_children():
+		if not column.visible:
+			continue
+		_check(absf(column.get_rect().get_center().x - width * (index + 0.5)) <= 1, "even column spacing")
+		var caption: Label = column.get_node("Name")
+		var value: Label = column.get_node("Value")
+		_check(caption.get_rect().end.y <= value.position.y and value.get_rect().end.y <= row.size.y,
+			"caption above value within the row")
+		index += 1
+	_check(index == count, "expected visible statistic count")
+
 func _check_regrip(menu: Control, snapshot: Dictionary) -> void:
 	var profile := preload("res://app/shortcuts.gd").new()
 	profile.values["7K"][1] = KEY_Q
@@ -83,11 +101,13 @@ func _check_regrip(menu: Control, snapshot: Dictionary) -> void:
 	menu.fit_safe_area(Vector2(92, 57), Vector2(70, 50))
 	snapshot.regrip = (1 << 1) | (1 << 3)
 	snapshot.pauses_left = 0
+	snapshot.merge({"accuracy": 100.0, "combo": 123456, "miss": 1234, "pauses": 10, "retries": 100})
 	snapshot["from"] = 2000
 	snapshot["to"] = 6000
 	menu.present(snapshot, null, 3500, "", false)
 	for i in 4:
 		await process_frame
+	_check_columns(menu.get_node("%Jacket"), 5)
 	var keys: Control = menu.get_node("%Regrip")
 	var slider: Control = menu.get_node("%CountIn")
 	var limit: Label = menu.get_node("%Limit")
@@ -124,6 +144,7 @@ func _check_regrip(menu: Control, snapshot: Dictionary) -> void:
 func _run() -> void:
 	root.mode = Window.MODE_WINDOWED
 	root.size = Vector2i(2560, 1440)
+	TranslationServer.set_locale("zh_CN")
 	var scene := preload("res://dev/pause_preview.tscn").instantiate()
 	root.add_child(scene)
 	var menu := scene.get_node("PauseMenu")
@@ -137,9 +158,15 @@ func _run() -> void:
 	_check(not menu.get_node("%Hint").visible, "no regrip tip without a held note")
 	var jacket := menu.get_node("%Jacket")
 	var stats := jacket.get_node("Performance")
+	for name in ["Accuracy", "Combo", "Misses", "Pauses", "Retries"]:
+		var label: Label = stats.get_node(name + "/Name")
+		_check(label.tr(label.text) == name, "English pause statistic in Chinese UI: " + name)
+	_check_columns(jacket, 5)
+	_check(jacket.get_node("Credits/Artist").size.x > 0 and jacket.get_node("Credits/Difficulty").size.x > 0,
+		"first layout has room for both artist and difficulty")
 	_check(stats.get_node("Accuracy/Value").text == "98.47%" and stats.get_node("Combo/Value").text == "236×"
-		and stats.get_node("Misses/Value").text == "2" and stats.get_node("Retries/Value").text == "3",
-		"frozen accuracy, current combo, mistakes and retry count")
+		and stats.get_node("Misses/Value").text == "2" and stats.get_node("Pauses/Value").text == "1"
+		and stats.get_node("Retries/Value").text == "3", "frozen accuracy, combo, misses, pauses and retries")
 	_check(jacket.get_node("Timeline/Times/Percent").text == "40.5%" and not menu.get_node("%Limit").visible,
 		"chart progress, no unlimited pause counter")
 	var resume_rect: Rect2 = menu.get_node("%Continue").get_global_rect()
@@ -237,8 +264,11 @@ func _run() -> void:
 	var snapshot := {"title": "Test", "artist": "", "keys": 7, "version": "Expert", "watch": true,
 		"player": "Player", "automatic": false, "at": -500, "end": 12000}
 	menu.present(snapshot, null, 2500, "", false)
-	_check(not stats.get_node("Retries").visible and jacket.get_node("Timeline/Times/Percent").text == "0.0%",
-		"replay hides retries and clamps the intro to zero")
+	await process_frame
+	await process_frame
+	_check_columns(jacket, 3)
+	_check(not stats.get_node("Pauses").visible and not stats.get_node("Retries").visible
+		and jacket.get_node("Timeline/Times/Percent").text == "0.0%", "replay hides pauses and retries and clamps the intro to zero")
 	_check(menu.get_node("%Dim/Slider").value == 99, "reopening pause keeps dim")
 	_check(not menu.get_node("%Offset").visible, "Replay hides offset control")
 	_click(menu.get_node("%Tune"))

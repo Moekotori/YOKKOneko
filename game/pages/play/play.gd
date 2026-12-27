@@ -9,6 +9,7 @@ const Tuning := preload("res://app/play_tuning.gd")
 const PlayOptions := preload("res://app/play_options.gd")
 const PageTurn := preload("res://components/transitions/page_turn.gd")
 const RoundTransition := preload("res://pages/play/round_transition.gd")
+const ChartEntry := preload("res://pages/play/chart_entry.gd")
 const MENU_BACKGROUND := preload("res://assets/home/seaside.png")
 var visuals: Visuals
 var tuning: Tuning
@@ -31,6 +32,10 @@ var home_track: Dictionary = {}
 @onready var card := $Overlay/Card
 @onready var _rotation := $Overlay/Rotation
 @onready var preview := $Preview
+@onready var _entry := ChartEntry.new($Select, $Field)
+
+func bind_broadcast(output: Node) -> void:
+	output.Bind($Round)
 
 func bind_skins(library: Node) -> void:
 	$Round.BindSkins(library, $Field)
@@ -49,6 +54,19 @@ func set_originals(path: String) -> void:
 func prepare_library(music: Node) -> void:
 	music.PrepareSelection($Catalog)
 	$CacheTimeout.start()
+
+func scroll_preferences() -> Node:
+	return $Scroll
+
+func can_sync_osu() -> bool:
+	return _state == "select" and $Select.can_sync_osu()
+
+func refresh_osu(keys: Profile) -> void:
+	_bind_keys(keys)
+	$Select.popups.bind_visuals(visuals)
+
+func mount_osu(path: String) -> void:
+	$Select.mount_osu(path)
 
 func park() -> void:
 	hide()
@@ -144,7 +162,7 @@ func _manage_after_scan(_message: String) -> void:
 func _bind_keys(profile: Profile) -> void:
 	shortcuts = profile
 	for width in Profile.WIDTHS:
-		$Field.BindKeys(profile.lanes(width), profile.center_alt(width))
+		$Field.BindLayout(profile.lanes(width), profile.center_alt(width), profile.additional(width))
 	$Field.ScratchAxis = profile.scratch_axis
 	$Catalog.AutoScratch = profile.auto_scratch
 	$Select.bind_keys(profile)
@@ -171,6 +189,7 @@ func _ready() -> void:
 	$PauseMenu.volume = $Select.popups.volume
 	if not tuning:
 		tuning = Tuning.new()
+	PlayOptions.bind_mixer($Select, tuning)
 	$PauseMenu.tuning = tuning
 	$Studio.bind($Sheet, tuning, $Round)
 	$Offsets.bind(tuning, $Select, $OffsetPanel, $PauseMenu, $Round)
@@ -245,11 +264,13 @@ func _open_mods(motion: bool) -> void:
 	var song: String = $Select.suspend_for_mods()
 	$Mods.open(song, $Select.current_cover(), motion, $Select.current_bpm())
 
-func _leave_selection(to_home := false) -> bool:
+func _leave_selection(to_home := false, launch := false) -> bool:
 	if _state != "select":
 		return false
 	_state = "leaving"
 	$Select.suspend(to_home and keep_preview.is_valid())
+	if launch and _motion and _activity.accepts_input:
+		_entry.start()
 	visuals.save()
 	$Scroll.save()
 	if to_home and keep_preview.is_valid():
@@ -309,13 +330,14 @@ func _home() -> void:
 
 func _prepare_hud(keys: int, skin: String) -> void:
 	tuning.hud.prepare_pictures(keys, skin)
+	$Round.ShowCurve = tuning.hud.uses_curve(keys, skin)
 
 func _begin(index: int, details: Dictionary) -> void:
 	if _state == "dan" and details.has("dan_ticket"):
 		_state = "leaving"
 		if not await _stop_preview():
 			return
-	elif not await _leave_selection():
+	elif not await _leave_selection(false, true):
 		return
 	$Controllers.PrepareMidi(Profile.Devices.bound(shortcuts.devices.midi))
 	_watching = details.has("replay_path")
@@ -422,12 +444,16 @@ func _show_state(state: String, message: String) -> void:
 			return
 		$PauseMenu.dismiss()
 		$PauseMenu.process_mode = Node.PROCESS_MODE_INHERIT
-	RoundTransition.change(self, previous, state, _motion and _activity.accepts_input,
-		running.get("countdown_ms", 0.0) if leaving_pause else 0.0)
-	$Select.visible = state == "select" and _pending_round.is_empty() and not $Dan.returning
+	var animate := _motion and _activity.accepts_input
+	$Overlay.visible = state in ["results", "error"]
+	if not $Overlay.visible:
+		RoundTransition.change(self, previous, state, animate,
+			running.get("countdown_ms", 0.0) if leaving_pause else 0.0)
+	_entry.change(state, animate)
+	if state == "select" and _pending_round.is_empty() and not $Dan.returning:
+		$Select.show()
 	if state != "results" and _rotation.visible:
 		_rotation.dismiss()
-	$Overlay.visible = state in ["results", "error"]
 	$Field.visible = on_field
 	if state in ["paused", "select", "results", "error"]:
 		$Scroll.save()
@@ -488,7 +514,8 @@ func _show_state(state: String, message: String) -> void:
 		var result: Dictionary = $Round.Results() if state == "results" else {}
 		if state == "results" and not result.from_replay and not result.practice:
 			_rotation.offer($Catalog)
-		$Overlay.present(result, shortcuts.label("retry"), message, _chart_art, _motion)
+		$Overlay.present(result, shortcuts.label("retry"), message, _chart_art, animate)
+		RoundTransition.to_results(self, animate, card.failed)
 
 func _pause(press: InputEvent) -> void:
 	if _state not in ["playing", "replay_paused"] or not _activity.accepts_input:
@@ -557,41 +584,57 @@ func _input(event: InputEvent) -> void:
 		if _round_key(event):
 			get_viewport().set_input_as_handled()
 		return
-	if event.button_index == MOUSE_BUTTON_XBUTTON1:
+	if event.canceled:
+		return
+	if event.button_index == MOUSE_BUTTON_LEFT and _state in ["paused", "results", "error"]:
+		return
+	if not $Sheet.visible and _state != "error" and _quick_action(event):
+		get_viewport().set_input_as_handled()
+		return
+	var bound := shortcuts.action(event, Profile.ROUND)
+	if bound and not $Sheet.visible and _round_action(bound, event):
+		get_viewport().set_input_as_handled()
+		return
+	if event.button_index == MOUSE_BUTTON_XBUTTON1 or shortcuts.action(event, ["nav_back"]):
 		if $Sheet.visible:
 			$Sheet.close()
 		else:
 			_round_action("back", event)
-	elif event.button_index == MOUSE_BUTTON_MIDDLE and _state in ["playing", "paused"] and not $Sheet.visible:
+	elif event.button_index == MOUSE_BUTTON_MIDDLE and shortcuts.values.pause == [KEY_ESCAPE] and _state in ["playing", "paused"] and not $Sheet.visible:
 		_round_action("pause", event)
 	else:
 		return
 	get_viewport().set_input_as_handled()
+
+func _quick_action(event: InputEvent) -> bool:
+	return $QuickActions.handle(event, shortcuts.values.retry[0], _state == "results" and not card.failed, shortcuts)
 
 func _round_key(event: InputEventKey) -> bool:
 	if $Sheet.visible and (_state != "results" or $Studio.trial_active()):
 		return false
 	if get_viewport().gui_get_focus_owner() is LineEdit:
 		return false
-	if _state != "error" and $QuickActions.handle(event, shortcuts.values.retry[0], _state == "results" and not card.failed):
+	if _state != "error" and _quick_action(event):
 		return true
 	# A focused report action (including its close button) handles its own confirmation.
 	if $QuickActions.visible and _state in ["paused", "results"] and not event.echo:
 		$QuickActions.cancel()
 	if $Sheet.visible:
 		return false
-	if event.keycode == KEY_ESCAPE:
+	if event.keycode == KEY_ESCAPE or shortcuts.action(event, ["nav_back"]):
 		return not event.echo and _round_action("back", event)
 	if _state == "results":
+		if $Overlay.skip_failure(event):
+			return true
 		return _rotation.handle(event) or card.navigate(event)
-	if _state not in ["playing", "replay_paused", "paused"] or event.get_modifiers_mask() != 0:
+	if _state not in ["playing", "replay_paused", "paused"]:
 		return false
 	if _watching and event.keycode == KEY_SPACE:
 		return not event.echo and _round_action("pause", event)
 	var action := shortcuts.action(event, Profile.ROUND)
 	if action:
 		return not event.echo and _round_action(action, event)
-	return _state == "paused" and $PauseMenu.navigate(event)
+	return _state == "paused" and event.get_modifiers_mask() == 0 and $PauseMenu.navigate(event)
 
 func _device_command(action: String) -> void:
 	if _state == "results" and card.editing_layout():

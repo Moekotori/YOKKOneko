@@ -174,12 +174,69 @@ func _states(overlay: Control, sample: RefCounted) -> void:
 			"Stale hit samples")
 	var issues: String = card.get_node("Metrics/Comparison").text
 	_check(issues.contains(tr("studio.score_failed")) and issues.contains(tr("studio.trace_failed")), "Save failures")
+	_failure_motion(overlay, data)
 	overlay.present({}, "R", "error", null, false)
 	_check(not overlay.get_node("Art").material.get_shader_parameter("summary"), "Keep art behind errors subdued")
 	_check(not card.get_node("Chart").visible and not card.get_node("Grades").visible and
 			card.get_node("Score").text.is_empty() and card.get_node("Return").visible, "Stale score after error")
 	overlay.hide()
 	_check(overlay.get_node("Art").texture == null, "Jacket held after return")
+
+func _failure_motion(overlay: Control, data: Dictionary) -> void:
+	var card := overlay.get_node("Card")
+	var notice: Control = overlay.get_node("Failure")
+	var player: AnimationPlayer = overlay.get_node("Entrance")
+	var art: ShaderMaterial = overlay.get_node("Art").material
+	var retry: Rect2 = card.get_node("Continue").get_global_rect()
+	_check(not notice.visible and not player.is_playing() and card.modulate.a == 1.0, "Motion off skips the notice")
+	data.practice = true
+	overlay.present(data, "R", "", ART, true)
+	player.advance(0.32)
+	_check(notice.visible and notice.get_node("Reason").text == "mods.fail.Health" and
+			card.modulate.a == 0.0 and art.get_shader_parameter("settle") == 0.0, "Cause precedes practice results")
+	var key := InputEventKey.new()
+	key.pressed = true
+	key.keycode = KEY_SPACE
+	_check(overlay.skip_failure(key) and not notice.visible and not player.is_playing() and
+			not overlay.skip_failure(key), "Only the first confirm skips the notice")
+	_check(card.modulate.a == 1.0 and art.get_shader_parameter("settle") == 1.0, "Skipping restores the sheet")
+	data.failure = "SuddenDeath"
+	overlay.present(data, "R", "", ART, true)
+	player.advance(0.28)
+	_check(notice.get_node("Reason").text == "mods.fail.SuddenDeath", "Each failure uses its own reason")
+	var actions := []
+	card.analysis_requested.connect(func() -> void: actions.append("report"), CONNECT_ONE_SHOT)
+	for down in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.pressed = down
+		click.position = card.get_node("Inspect").get_global_rect().get_center()
+		root.push_input(click, true)
+	_check(not notice.visible and actions.is_empty(), "A click skips without opening analysis underneath")
+	overlay.present(data, "R", "", ART, true)
+	var tap := InputEventScreenTouch.new()
+	tap.position = card.get_node("Inspect").get_global_rect().get_center()
+	tap.pressed = true
+	root.push_input(tap, true)
+	tap.pressed = false
+	root.push_input(tap, true)
+	_check(not notice.visible and actions.is_empty(), "Touch skips the notice without passing through")
+	overlay.present(data, "R", "", ART, true)
+	key.keycode = KEY_DOWN
+	_check(not overlay.skip_failure(key) and not notice.visible and card.navigate(key) and
+			card.get_node("Continue").has_focus(), "Down selects retry even during the notice")
+	overlay.present(data, "R", "", ART, true)
+	player.advance(0.8)
+	_check(not notice.visible and card.modulate.a > 0.0 and card.modulate.a < 1.0 and
+			card.get_node("Grades").modulate.a > card.get_node("Timing").modulate.a and
+			card.get_node("Continue").get_global_rect() == retry, "Statistics follow the score with a fixed retry target")
+	overlay.hide()
+	_check(not player.is_playing() and card.get_node("Rank").scale == Vector2.ONE and
+			card.get_node("Timing").modulate.a == 1.0, "Retry interrupts and clears the reveal")
+	overlay.show()
+	data.from_replay = true
+	overlay.present(data, "R", "", ART, true)
+	_check(not notice.visible and player.current_animation == "reveal", "Replay keeps its usual reveal")
 
 func _check_labels(node: Node, locale: String) -> void:
 	if node is Label and node.is_visible_in_tree() and node.text:

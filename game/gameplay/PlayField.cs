@@ -24,6 +24,7 @@ public partial class PlayField : SkinField
     private int burstMilestone;
     private double burstTime;
     private readonly PlayCounters counters = new();
+    private readonly ManiaFeedback maniaFeedback = new();
     private readonly LaneCaptions laneCaptions = new();
     private PlayArea area = null!;
     private Control backdrop = null!, clip = null!;
@@ -183,6 +184,8 @@ public partial class PlayField : SkinField
             bmsHud?.Arrange(PlayBounds.Position.X, PlayBounds.End.X, area.Map(new(0, travel)).Y);
         }
         widgets.Arrange(Size, area, bmsHud != null);
+        if (Textures.Mania != null && !Layout.Plain && clearance != null)
+            RivalPlacement.Arrange(this, area, clearance);
         counters.Arrange(widgets, custom);
         HitErrorLayout.Arrange(readouts.HitError, this, area, travel, clearance, bmsHud);
         backdrop.QueueRedraw();
@@ -191,11 +194,14 @@ public partial class PlayField : SkinField
 
     private readonly Key[][] bindings = new Key[PlayChart.MaxLanes + 1][];
     private readonly AlternateKey[] alternates = new AlternateKey[PlayChart.MaxLanes + 1];
+    private readonly LaneBindings[] laneBindings = new LaneBindings[PlayChart.MaxLanes + 1];
     internal AlternateKey Alternate(int count) => alternates[count];
-    public void BindKeys(int[] row, int centerAlternate)
+    public void BindKeys(int[] row, int centerAlternate) => BindLayout(row, centerAlternate, []);
+    public void BindLayout(int[] row, int centerAlternate, int[] additional)
     {
         bindings[row.Length] = Array.ConvertAll(row, key => (Key)key);
         alternates[row.Length] = new(row.Length / 2, centerAlternate);
+        laneBindings[row.Length] = new(row, alternates[row.Length], additional);
     }
     public int ScratchAxis { get; set; } = -1;
     private readonly ScratchControls scratch = new();
@@ -275,7 +281,7 @@ public partial class PlayField : SkinField
         ArrangeHud();
         if (!frozen && showHud && !play.Mods.IsCinema) CounterGlyphs.Prepare(widgets, play.Rules);
         ResetContacts();
-        captions = Array.ConvertAll(keys, k => (int)k is >= 33 and <= 126
+        captions = Array.ConvertAll(keys, k => PointerKeys.Caption((int)k) is { Length: > 0 } mouse ? mouse : (int)k is >= 33 and <= 126
             ? ((char)k).ToString() : OS.GetKeycodeString(k).ToUpperInvariant());
         previousCount = -1;
         widgets.BindKeys(captions);
@@ -291,6 +297,7 @@ public partial class PlayField : SkinField
     public void ResetContacts()
     {
         contacts.Reset();
+        laneBindings[keys.Length]?.Reset();
         if (bridge?.Live is { } play) scratch.Reset(play.Chart.Bms, ScratchAxis, bridge, contacts);
     }
 
@@ -334,6 +341,15 @@ public partial class PlayField : SkinField
         if (e is not (InputEventKey or InputEventScreenTouch or InputEventMouseButton or InputEventJoypadMotion)) return;
         long at = Stopwatch.GetTimestamp();
         if (!IsVisibleInTree() || bridge?.Live == null) return;
+        if (!bridge.Live.HasRecordedInput && laneBindings[keys.Length] is { } inputs &&
+            inputs.Handle(e, bridge.RawMask, out int bound, out bool pressed, out bool edge, out bool pulse))
+        {
+            GetViewport().SetInputAsHandled();
+            if (bridge.Live.Chart.Bms.Manual) scratch.Update(at);
+            if (edge && contacts.Changed(bound, pressed)) bridge.InputAt(at, bound, pressed);
+            if (edge && pulse && contacts.Changed(bound, false)) bridge.InputAt(at, bound, false);
+            return;
+        }
         Vector2? press = e switch
         {
             InputEventScreenTouch { Pressed: true, Canceled: false } tap => tap.Position,
@@ -352,16 +368,7 @@ public partial class PlayField : SkinField
         if (bridge.Live.Chart.Bms.Manual) scratch.Update(at);
         int lane;
         bool down, changed;
-        if (e is InputEventKey key)
-        {
-            if (key.Echo) return;
-            var code = key.PhysicalKeycode == Key.None ? key.Keycode : key.PhysicalKeycode;
-            int slot = Alternate(keys.Length).Resolve((int)code, Array.IndexOf(keys, code));
-            if (slot < 0) return;
-            down = key.Pressed;
-            changed = contacts.KeyChanged(slot, down, bridge.RawMask, out lane);
-        }
-        else if (e is InputEventScreenTouch touch)
+        if (e is InputEventScreenTouch touch)
         {
             int target = -1;
             if (touch.Pressed && !touch.Canceled)
@@ -402,7 +409,11 @@ public partial class PlayField : SkinField
             if (milestone > burstMilestone) burstTime = play.LastHitMs;
             burstMilestone = milestone;
             if (reset) UpdateHudVisibility(showHud, play.ShowHealth);
-            if (showHud) counters.Present(this, play, previousCount < 0);
+            if (showHud)
+            {
+                if (Textures.Mania != null) maniaFeedback.Update(play, reset, previousCombo, counters.Combo);
+                counters.Present(this, play, reset);
+            }
             previousCount = count;
             previousCombo = result.Combo;
         }
@@ -434,9 +445,15 @@ public partial class PlayField : SkinField
         bmsHud?.Gauges((float)play.Health, (float)Math.Clamp(now / Math.Max(1, play.Chart.EndMs), 0, 1), play.ShowHealth);
         double elapsed = feedback - play.LastHitMs;
         if (elapsed is >= 0 and < 440 && SkinRating(play) is { } rating)
-            DrawRating(rating, elapsed / 1000);
+            DrawRating(rating, elapsed / 1000, play.LastGrade == Grade.Miss);
         bmsHud?.Result(counters.Combo, play.LastName, play.LastGrade, elapsed, bmsHud.HasRating(play));
-        if (Hud is { } hud) DrawCounters(hud, counters.Score, counters.Accuracy, counters.Combo, ScoreMargin);
+        if (Hud is not { } hud) return;
+        if (Textures.Mania == null) DrawCounters(hud, counters.Score, counters.Accuracy, counters.Combo, ScoreMargin);
+        else
+        {
+            var combo = maniaFeedback.Combo(play, hud, counters.Combo);
+            DrawCounters(hud, counters.Score, counters.Accuracy, combo.Text, ScoreMargin, combo.Tint, combo.Zoom);
+        }
     }
 
     protected virtual void DrawLanes()

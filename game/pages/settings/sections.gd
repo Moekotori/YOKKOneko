@@ -65,6 +65,8 @@ func _ready() -> void:
 		_unavailable.assign([%WindowModeRow, %ResolutionRow, %FrameRow, %FocusPause])
 	if not OS.has_feature("windows"):
 		_unavailable.append(%RawInput)
+		_unavailable.append(%SyncRow)
+		_unavailable.append(%BroadcastRow)
 	for row in _unavailable:
 		row.hide()
 

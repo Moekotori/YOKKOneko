@@ -7,7 +7,7 @@ const KEEP_FOCUS := -2
 # The last tick is an open upper bound. The first 100 span 10 stars or 50 MSD.
 const ALL_STARS := Vector2i(0, 101)
 const Difficulty := preload("res://themes/difficulty_colors.gd")
-const FORMATS := ["", "osu!mania", "BMS", "BMSON", "Malody", "Quaver", "Etterna", "PMS", "DJMAX"]
+const FORMATS := ["", "osu!mania", "SV", "BMS", "BMSON", "Malody", "Quaver", "Etterna", "PMS", "DJMAX"]
 var star_limits := ALL_STARS
 var star_step := 0.1
 var chart_format := 0
@@ -72,7 +72,11 @@ func unfiltered_collections() -> bool:
 
 func search_text() -> String:
 	# Prefix these terms so even an unfinished quoted title cannot swallow the range.
-	var terms := "format=%s " % FORMATS[chart_format] if chart_format else ""
+	var terms := ""
+	if sv_only():
+		terms = "sv=yes "
+	elif chart_format:
+		terms = "format=%s " % FORMATS[chart_format]
 	if scratch:
 		terms += "scratch=yes " if scratch == 1 else "scratch=no "
 	if star_limits.x > 0:
@@ -169,8 +173,11 @@ func set_format(value: int) -> void:
 		scratch = 0
 	filter_requested.emit(KEEP_FOCUS, -1)
 
+func sv_only() -> bool:
+	return FORMATS[chart_format] == "SV"
+
 func supports_scratch() -> bool:
-	return FORMATS[chart_format] in ["", "BMS", "BMSON"]
+	return FORMATS[chart_format] in ["BMS", "BMSON"]
 
 func set_scratch(value: int) -> void:
 	if not supports_scratch():

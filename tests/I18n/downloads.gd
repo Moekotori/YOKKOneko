@@ -1,5 +1,5 @@
 extends SceneTree
-## A live queue and an oversized pack, without a downloader or network access.
+## A live queue and an oversized pack, without network access.
 
 var _errors := 0
 
@@ -10,7 +10,10 @@ func _run() -> void:
 	root.size = Vector2i(2560, 1440)
 	var transfer := preload("res://pages/downloads/transfer.tscn").instantiate()
 	var offer := preload("res://pages/downloads/offer.tscn").instantiate()
+	var offline := preload("res://../tests/SongSelect/download_fixture.gd").new(null)
+	root.add_child(offline)
 	root.add_child(transfer)
+	transfer.bind(offline)
 	transfer.size = Vector2(506, 68)
 	root.add_child(offer)
 	offer.size = Vector2(760, 175)
@@ -31,14 +34,16 @@ func _run() -> void:
 		var progress := "Mirror A  ·  " + tr("download.checking")
 		_check(transfer.get_node("%Status").text == progress, "Transfer state")
 		_check(transfer.get_node("%Open").tooltip_text == "Today\n" + progress, "Queue hint")
-		_check(first.get_node("Info/State").text == progress, "Active row")
+		_check(first.get_node("%State").text == progress, "Active row")
 		_check(first.get_node("Remove").accessibility_name == tr("download.cancel") + " Today", "Cancel label")
 		_check(transfer.states() == {"a": "downloading", "b": "queued"}, "Queue changed")
 		var caption := tr("download.songs") % 45 + "   ·   " + tr("download.keyboard")
 		_check(offer.get_node("Text/Artist").text == caption, "Pack type and count")
 		_check(offer.tooltip_text.begins_with("Today\n" + caption), "Pack hint")
 		_check(offer.accessibility_name.contains(tr("download.web_only")), "Pack limit")
-		var rank := offer.get_node("Text/Stats/Status") as Label
+		var action := offer.get_node("Fetch") as BaseButton
+		_check(action.atr(action.accessibility_name) == tr("download.source"), "Pack link label")
+		var rank := offer.get_node("Stats/Status") as Label
 		_check(rank.atr(rank.text) == tr("Qualified") and offer.accessibility_name.contains(tr("Qualified")), "Status badge")
 	transfer._changed([{"key": "c", "title": "Today", "problem": "browser_timeout",
 		"browser_retry": true, "context": "7K  3.58 – 12.36", "canceling": false}])
@@ -52,7 +57,7 @@ func _run() -> void:
 		var summary := transfer.get_node("%Status") as Label
 		_check(summary.text == tr("download.brief.browser_timeout"), "Short error")
 		_check(transfer.get_node("%Open").tooltip_text.ends_with(tr("download.browser_timeout")), "Full error")
-		var problem := rows.get_child(0).get_node("Info/State") as Label
+		var problem := rows.get_child(0).get_node("%State") as Label
 		_check(problem.size.x >= 184, "Retry button squeezed the queue title")
 		_check(problem.get_visible_line_count() == problem.get_line_count(), "Clipped recovery message")
 		_check(problem.atr(problem.text) == tr("download.browser_timeout"), "Queue recovery steps")
@@ -66,6 +71,7 @@ func _run() -> void:
 	offer.reset()
 	offer.queue_free()
 	transfer.queue_free()
+	offline.queue_free()
 	await process_frame
 	print("i18n downloads: %d errors" % _errors)
 	quit(1 if _errors else 0)

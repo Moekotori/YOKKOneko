@@ -170,7 +170,9 @@ func _resize_grid(rows: GridContainer, scroll: ScrollContainer) -> void:
 		await process_frame
 		await process_frame
 		_check(rows.columns == entry[2] and rows.get_child(0) == first, "resize and reuse at %d" % entry[0])
+		_check(scroll.size.x >= root.get_visible_rect().size.x * 0.94, "use the window width at %d" % entry[0])
 		_check(first.get_node("Text").size.y <= first.size.y, "labels fit at %d" % entry[0])
+		_check_footer(first)
 		print("Resize: ", root.size, ", ", rows.columns, " columns, card ", first.size)
 		if entry[0] == 1280:
 			var anchor := rows.get_child(6) as Control
@@ -186,6 +188,13 @@ func _resize_grid(rows: GridContainer, scroll: ScrollContainer) -> void:
 	await process_frame
 	await process_frame
 
+func _check_footer(card: Control) -> void:
+	var stats: Rect2 = card.get_node("Stats").get_rect()
+	var action: Rect2 = card.get_node("Fetch").get_rect()
+	_check(card.get_rect().size == action.end and stats.end.x <= action.position.x and
+		stats.has_point(Vector2(stats.get_center().x, action.get_center().y)), "quick action beside footer data")
+	_check(action.size.x >= 44 and action.size.y >= 44, "keep the quick action easy to tap")
+
 func _density(list: Node, rows: GridContainer, scroll: ScrollContainer) -> void:
 	var first := rows.get_child(0) as Control
 	var height := first.size.y
@@ -198,6 +207,7 @@ func _density(list: Node, rows: GridContainer, scroll: ScrollContainer) -> void:
 	var columns := 4 if root.size.x >= 1920 else 3
 	_check(rows.columns == columns and first.size.y < height and first == rows.get_child(0),
 		"compact layout reuses cards")
+	_check_footer(first)
 	_check(not first.get_node("Text/Meta").visible and first.get_node("Stats/Summary").visible and
 		first.get_node("Text").size.y <= first.size.y, "compact keeps chart rating without crowding the title")
 	_check(scroll.get_global_rect().encloses(anchor.get_global_rect()), "density switch retains visible work")
@@ -405,6 +415,9 @@ func _quick_action(card: BaseButton, query: LineEdit, offline: TransferFixture) 
 	_hover(action)
 	await process_frame
 	_check(action.modulate.a == 1 and action.is_hovered(), "pointer can move onto download")
+	if offline:
+		_check(action.get_tooltip().is_empty() and action.atr(action.accessibility_name) == tr("download.get"),
+			"label download for screen readers without a popup over the cards")
 	_check(title_rect == card.get_node("Text/Title").get_global_rect(), "hover keeps text in place")
 	await _capture("hover")
 	if offline:

@@ -67,6 +67,9 @@ msgstr "%d / %d곡 합격"
 msgid "dan.best"
 msgstr "최고 합격 기록    %.2f%%"
 
+msgid "dan.song_accuracy"
+msgstr "곡별 정확도"
+
 msgid "dan.continuous"
 msgstr "전체 정확도"
 
@@ -441,6 +444,9 @@ msgstr "%d~%d 사이의 정수를 입력하고 Enter를 누르세요"
 
 msgid "settings.mute"
 msgstr "음소거"
+
+msgid "settings.unmute"
+msgstr "음소거 해제"
 
 msgid "settings.language"
 msgstr "언어"
@@ -1363,8 +1369,11 @@ msgstr "점수  ×%s"
 msgid "play.results"
 msgstr "플레이 결과"
 
-msgid "play.misses"
-msgstr "실수"
+msgid "play.combo"
+msgstr "콤보"
+
+msgid "play.pauses"
+msgstr "일시 정지"
 
 msgid "play.retries"
 msgstr "재시도 횟수"
@@ -1676,7 +1685,7 @@ msgid "mods.CS"
 msgstr "고정 속도"
 
 msgid "mods.desc.CS"
-msgstr "채보의 BPM과 스크롤 속도 변화를 무시합니다. 화면 표시에만 적용됩니다."
+msgstr "판정 시점은 그대로 두고 스크롤 속도를 고정합니다. SV 채보에서는 점수를 기록하지 않습니다."
 
 msgid "mods.AD"
 msgstr "자동 플레이"
@@ -2045,9 +2054,9 @@ msgid "select.group_label"
 msgstr "그룹"
 
 msgid "select.format_label"
-msgstr "형식"
+msgstr "모드"
 
-msgid "select.all_formats"
+msgid "select.filter_all"
 msgstr "전체"
 
 msgid "select.scratch_hint"
@@ -2474,7 +2483,7 @@ msgid "keys.center_capture"
 msgstr "7K 중앙 레인에 추가할 키를 누르세요. Delete 또는 Backspace로 지우고 Esc로 취소합니다."
 
 msgid "keys.capture_any"
-msgstr "키보드 키, HID 버튼, MIDI 건반을 누르거나 스틱을 움직이세요. Esc로 취소합니다."
+msgstr "키보드 키, 마우스 버튼, HID 버튼, MIDI 건반을 누르거나 스틱을 움직이세요. Esc로 취소합니다."
 
 msgid "keys.signal_lost"
 msgstr "입력이 끊겼습니다. 다시 눌러 보세요."
@@ -2492,7 +2501,7 @@ msgid "keys.choose"
 msgstr "client.realm 또는 osu!.사용자명.cfg 선택"
 
 msgid "keys.guide"
-msgstr "키를 선택하고 새 키를 누르세요. 같은 줄의 레인 키는 바로 맞바꿀 수 있습니다. Esc로 취소합니다."
+msgstr "키를 선택하고 키보드나 마우스 버튼을 누르세요. 추가 바인딩으로 기존 키를 유지합니다. 동작은 Ctrl, Alt, Shift와 조합할 수 있습니다."
 
 msgid "keys.hint"
 msgstr "Shift + 무작위로 되돌릴 수 있습니다. 미세 조정은 배속 패널에서 켜세요. osu!에서 읽기만 하며 적용할 때 저장합니다."
@@ -2502,6 +2511,9 @@ msgstr "보조 키를 함께 누르지 말고 키 하나만 누르세요."
 
 msgid "keys.capture"
 msgstr "새 키를 누르세요. Esc로 취소합니다."
+
+msgid "keys.optional_capture"
+msgstr "키 또는 키 조합을 누르세요. Delete로 지우고 Esc로 취소합니다."
 
 msgid "keys.conflict"
 msgstr "%s에 예약 키 또는 중복된 키가 지정되었습니다. 다시 설정하세요."
@@ -4126,6 +4138,15 @@ msgstr "SV로 표시"
 msgid "select.sv_no"
 msgstr "SV 아님"
 
+msgid "select.nsv_on"
+msgstr "NSV · 일정한 스크롤 속도로 연습합니다. 점수는 기록되지 않습니다."
+
+msgid "select.nsv_off"
+msgstr "NSV를 끄고 원래 스크롤 속도로 복원"
+
+msgid "select.nsv_unranked"
+msgstr "점수 미기록"
+
 msgid "select.autoplay"
 msgstr "자동 플레이   Ctrl+Enter"
 
@@ -4418,7 +4439,7 @@ msgid "hud.ceiling"
 msgstr "최대 가능 정확도"
 
 msgid "hud.ceiling_hint"
-msgstr "남은 노트를 모두 정확히 쳤을 때의 정확도입니다. 98% 미만이면 색이 바뀝니다."
+msgstr "남은 노트를 모두 정확히 쳤을 때의 정확도입니다. 목표 미만이면 색이 바뀝니다. 기본값은 98%입니다."
 
 msgid "rotation.start"
 msgstr "연속 선곡 시작"
@@ -6627,3 +6648,387 @@ msgstr "지난 실수  %d"
 
 msgid "sections.history_tip"
 msgstr "같은 채보와 모드의 최근 로컬 리플레이에서 실수한 구간이 빨간색으로 표시됩니다. 누르면 각 구간을 차례로 선택합니다."
+
+msgid "sync.title"
+msgstr "osu! 동기화"
+
+msgid "sync.detected"
+msgstr "이 PC에서 osu!를 찾았어요"
+
+msgid "sync.offer"
+msgstr "곡과 키 설정, 스킨을 가져오세요. 나중에 설정에서도 할 수 있어요."
+
+msgid "sync.open"
+msgstr "항목 선택"
+
+msgid "sync.stop"
+msgstr "자동 동기화 중지"
+
+msgid "sync.stopped"
+msgstr "자동 동기화를 중지했습니다. 현재 설정은 유지됩니다."
+
+msgid "sync.guide"
+msgstr "출처와 아래 값을 확인하세요. 선택한 항목만 반영하며 osu! 파일을 수정하거나 로그인 정보를 가져오지 않습니다."
+
+msgid "sync.browse"
+msgstr "파일 또는 폴더 선택"
+
+msgid "sync.refresh"
+msgstr "다시 찾기"
+
+msgid "sync.auto"
+msgstr "자동 동기화"
+
+msgid "sync.auto_hint"
+msgstr "시작할 때와 메뉴에서 변경 사항을 확인합니다. 플레이 중에는 설정을 유지하며 곡 라이브러리는 별도로 업데이트됩니다."
+
+msgid "sync.guide_path"
+msgstr "osu! 폴더를 선택하거나 stable의 osu!.사용자명.cfg 또는 lazer의 client.realm을 드래그하세요."
+
+msgid "sync.apply"
+msgstr "지금 동기화"
+
+msgid "sync.apply_mount"
+msgstr "동기화 후 선곡"
+
+msgid "sync.disconnected"
+msgstr "이전 설정을 찾을 수 없습니다. 드라이브를 연결하거나 다른 출처를 선택하세요."
+
+msgid "sync.mounted"
+msgstr "이미 연결되어 있습니다. 라이브러리 관리에서 해제할 수 있습니다."
+
+msgid "sync.mount"
+msgstr "읽기 전용으로 연결하여 곡과 컬렉션을 최신 상태로 유지합니다."
+
+msgid "sync.missing"
+msgstr "지원하는 설정이 없어 기존 설정을 유지합니다."
+
+msgid "sync.no_skin"
+msgstr "현재 스킨을 유지합니다. 자동 동기화 중에 지원되는 사용자 스킨을 선택하면 반영됩니다."
+
+msgid "sync.ready"
+msgstr "선택한 항목의 기존 설정을 덮어씁니다."
+
+msgid "sync.offset_hint"
+msgstr "1배속 기준 %+d ms. 기기 변경 시 다시 보정하세요."
+
+msgid "sync.on"
+msgstr "켜짐"
+
+msgid "sync.off"
+msgstr "꺼짐"
+
+msgid "sync.working"
+msgstr "설정을 적용하는 중…"
+
+msgid "sync.following"
+msgstr "동기화했습니다. osu!의 변경 사항을 자동으로 적용합니다."
+
+msgid "sync.done"
+msgstr "동기화하여 이 PC에 저장했습니다."
+
+msgid "sync.conflicts"
+msgstr "충돌한 키는 기존 설정을 유지했습니다."
+
+msgid "sync.skipped"
+msgstr "충돌하거나 지원하지 않아 건너뜀 (%s)"
+
+msgid "sync.library"
+msgstr "곡 및 컬렉션"
+
+msgid "sync.lanes"
+msgstr "레인 키"
+
+msgid "sync.actions"
+msgstr "단축키"
+
+msgid "sync.skin"
+msgstr "현재 스킨 따라가기"
+
+msgid "sync.speed"
+msgstr "스크롤 속도"
+
+msgid "sync.visuals"
+msgstr "플레이 배경"
+
+msgid "sync.mix"
+msgstr "플레이 음량"
+
+msgid "sync.offset"
+msgstr "전체 오프셋"
+
+msgid "sync.dim"
+msgstr "어둡기"
+
+msgid "sync.video"
+msgstr "동영상"
+
+msgid "sync.storyboard"
+msgstr "스토리보드"
+
+msgid "sync.music"
+msgstr "음악"
+
+msgid "sync.hits"
+msgstr "키음"
+
+msgid "keys.previous"
+msgstr "이전 곡"
+
+msgid "keys.next"
+msgstr "다음 곡"
+
+msgid "keys.music_play"
+msgstr "홈 재생"
+
+msgid "keys.profile"
+msgstr "프로필"
+
+msgid "keys.beatmap_options"
+msgstr "비트맵 옵션"
+
+msgid "keys.undo_random"
+msgstr "무작위 취소"
+
+msgid "keys.clear_mods"
+msgstr "모드 해제"
+
+msgid "keys.rate_up"
+msgstr "배속 높이기"
+
+msgid "keys.rate_down"
+msgstr "배속 낮추기"
+
+msgid "keys.skip"
+msgstr "전주 건너뛰기"
+
+msgid "keys.quick_exit"
+msgstr "빠른 종료"
+
+msgid "keys.retry_alt"
+msgstr "보조 재시작"
+
+msgid "keys.toggle_hud"
+msgstr "HUD 전환"
+
+msgid "keys.board"
+msgstr "순위표"
+
+msgid "keys.offset_up"
+msgstr "오프셋 증가"
+
+msgid "keys.offset_down"
+msgstr "오프셋 감소"
+
+msgid "sync.expand"
+msgstr "키 보기"
+
+msgid "sync.collapse"
+msgstr "접기"
+
+msgid "sync.action_count"
+msgstr "단축키 %d개 감지됨"
+
+msgid "keys.volume_up"
+msgstr "음량 높이기"
+
+msgid "keys.volume_down"
+msgstr "음량 낮추기"
+
+msgid "keys.prev_set"
+msgstr "이전 곡 묶음"
+
+msgid "keys.next_set"
+msgstr "다음 곡 묶음"
+
+msgid "keys.go_home"
+msgstr "홈으로"
+
+msgid "keys.replay_pause"
+msgstr "리플레이 일시 정지"
+
+msgid "keys.replay_menu"
+msgstr "리플레이 제어"
+
+msgid "keys.step_forward"
+msgstr "다음 프레임"
+
+msgid "keys.step_back"
+msgstr "이전 프레임"
+
+msgid "keys.seek_forward"
+msgstr "앞으로 이동"
+
+msgid "keys.seek_back"
+msgstr "뒤로 이동"
+
+msgid "sync.catalog"
+msgstr "모든 플레이 스킨"
+
+msgid "sync.catalog_hint"
+msgstr "스킨 패키지 %d개 발견. 지원되는 모든 프리셋을 가져오고 기존 스킨을 유지합니다."
+
+msgid "sync.catalog_working"
+msgstr "스킨을 가져오는 중… 취소해도 이미 가져온 스킨은 유지됩니다."
+
+msgid "sync.catalog_result"
+msgstr "추가 %d개, 중복 %d개, 건너뜀 %d개."
+
+msgid "keys.add_binding"
+msgstr "추가 바인딩"
+
+msgid "keys.add_hint"
+msgstr "키를 선택한 뒤 키나 마우스 버튼을 누르세요. Delete로 마지막 추가 키를 지우고 Esc로 취소합니다."
+
+msgid "keys.nav_back"
+msgstr "뒤로"
+
+msgid "hud.training"
+msgstr "연습"
+
+msgid "hud.training_preset"
+msgstr "연습 통계"
+
+msgid "hud.target"
+msgstr "목표 및 여유"
+
+msgid "hud.curve"
+msgstr "난이도 그래프"
+
+msgid "hud.bias"
+msgstr "레인별 오차"
+
+msgid "hud.load"
+msgstr "레인별 KPS"
+
+msgid "hud.run"
+msgstr "이번 연습"
+
+msgid "hud.target_acc"
+msgstr "목표 정확도"
+
+msgid "hud.dan_target"
+msgstr "단위 목표"
+
+msgid "hud.challenge_target"
+msgstr "도전 목표"
+
+msgid "hud.invalid"
+msgstr "실격"
+
+msgid "hud.margin"
+msgstr "여유"
+
+msgid "hud.peak"
+msgstr "최고"
+
+msgid "hud.recent"
+msgstr "최근 UR"
+
+msgid "hud.mean"
+msgstr "평균 오차"
+
+msgid "hud.tail"
+msgstr "끝 오차"
+
+msgid "hud.best"
+msgstr "최고 정확도"
+
+msgid "hud.furthest"
+msgstr "최대 진행률"
+
+msgid "hud.last_five"
+msgstr "최근 5회"
+
+msgid "hud.retries"
+msgstr "재시도"
+
+msgid "hud.attempts"
+msgstr "시도 횟수"
+
+msgid "hud.pressure"
+msgstr "종합 부하"
+
+msgid "hud.hands"
+msgstr "왼손 / 오른손 부하"
+
+msgid "hud.hands_nps"
+msgstr "왼손 / 오른손 밀도"
+
+msgid "hud.density"
+msgstr "노트 밀도"
+
+msgid "hud.repeats"
+msgstr "연타 밀도"
+
+msgid "hud.holds"
+msgstr "롱 노트 점유율"
+
+msgid "hud.previous_miss"
+msgstr "이전 실수"
+
+msgid "hud.target_hint"
+msgstr "여유는 가능한 최고 정확도와 목표의 차이입니다. 단위, 도전, 개인 목표 순으로 표시합니다."
+
+msgid "hud.curve_hint"
+msgstr "판정 시간을 따릅니다. 분홍색은 이전 실수이며 부하 데이터가 없으면 밀도를 표시합니다."
+
+msgid "hud.load_hint"
+msgstr "최근 1초 동안 레인별 입력과 최고치입니다. L, C, R은 왼쪽, 가운데, 오른쪽입니다."
+
+msgid "hud.bias_hint"
+msgstr "최근 64개 기록 중 유효한 입력입니다. 왼쪽은 빠름, 오른쪽은 느림이며 레인별 평균은 실제 밀리초입니다."
+
+msgid "hud.run_hint"
+msgstr "같은 플레이의 반복 및 재시도 통계입니다. 최고 정확도와 추이는 완주만 포함하며 리플레이에서는 숨깁니다."
+
+msgid "hud.share"
+msgstr "가져오기 / 내보내기"
+
+msgid "hud.import"
+msgstr "레이아웃 또는 위젯 가져오기…"
+
+msgid "hud.export"
+msgstr "현재 레이아웃 내보내기…"
+
+msgid "hud.export_item"
+msgstr "선택한 위젯 내보내기…"
+
+msgid "hud.exported"
+msgstr "내보냈습니다. .ynhud 파일을 공유하세요."
+
+msgid "hud.imported"
+msgstr "초안에 가져왔습니다. 실행 취소하거나 적용해서 저장하세요."
+
+msgid "hud.export_error"
+msgstr "이미지와 저장 위치를 확인하세요."
+
+msgid "hud.import_error"
+msgstr "파일 버전, 내용 및 크기를 확인하세요."
+
+msgid "hud.import_full"
+msgstr "위젯이 너무 많습니다. 복사본을 삭제한 후 다시 시도하세요."
+
+msgid "broadcast.title"
+msgstr "OBS 방송 및 로컬 API"
+
+msgid "broadcast.hint"
+msgstr "이 컴퓨터에서만 플레이 데이터를 읽을 수 있습니다."
+
+msgid "broadcast.port"
+msgstr "포트입니다. 끄면 변경할 수 있습니다."
+
+msgid "broadcast.busy"
+msgstr "시작할 수 없습니다. 다른 포트를 사용하세요."
+
+msgid "broadcast.studio"
+msgstr "방송 화면 편집"
+
+msgid "broadcast.obs"
+msgstr "OBS 주소 복사"
+
+msgid "broadcast.socket"
+msgstr "WS 주소 복사"
+
+msgid "broadcast.copied"
+msgstr "주소를 복사했습니다"

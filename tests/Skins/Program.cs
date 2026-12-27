@@ -89,6 +89,7 @@ try
     }
     BmsSkinChecks.Run(root);
     byte[] png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
+    ManiaSkinChecks.Run(root, png);
     ImportedDeckChecks.Run(root, png);
     string directory = Path.Combine(root, "osu");
     Directory.CreateDirectory(Path.Combine(directory, "Notes"));

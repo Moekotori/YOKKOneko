@@ -1,6 +1,7 @@
 extends Control
 
 signal like_requested
+signal credit_requested(field: String, value: String)
 signal score_requested(score: Dictionary)
 signal replays_requested
 signal overview_requested
@@ -12,7 +13,6 @@ var _scroll: Node
 var _reveal: Tween
 var _id := -1
 var _replay_count := 0
-@onready var _preview_width: float = $Scores/Keys.size.x
 var _heart: Tween
 var _burst := 1.0:
 	set(value):
@@ -23,6 +23,7 @@ func _ready() -> void:
 	$Scores.score_requested.connect(score_requested.emit)
 	$Scores/Replays.pressed.connect(replays_requested.emit)
 	$Info.draw.connect(_metadata)
+	$Info/Credits.filter_requested.connect(credit_requested.emit)
 	$Info/Love.pressed.connect(like_requested.emit)
 	var match_button: Button = $Info/MatchRate
 	match_button.add_theme_stylebox_override("normal", UI.panel(Color("111b30e8"), 13, Color("85e2d899")))
@@ -55,9 +56,7 @@ func show_replay_count(count: int) -> void:
 
 func _zoom_preview(expanded: bool) -> void:
 	$Info.visible = not expanded
-	$Scores/Keys.offset_top = -$Scores.offset_top if expanded else 0.0
-	$Scores/Replays.position.y = $Scores/Keys.offset_top - 4
-	$Scores/Keys.offset_right = 736.0 if expanded else _preview_width
+	$Scores.zoom_preview(expanded)
 
 func score_order() -> String:
 	return $Scores.current_order()
@@ -108,6 +107,7 @@ func load_pattern(lanes: Array, projection: RefCounted = null) -> void:
 func update_stars(data: Dictionary) -> void:
 	_level = data
 	_match_rate()
+	$Info/Credits.present(data, $Info/MatchRate.visible)
 	$Info/Stats.present(data, _rate)
 
 func set_judgement(data: Dictionary) -> void:
@@ -159,6 +159,7 @@ func present(catalog: Node, group: Dictionary, data: Dictionary, rate: float, mo
 	_level = data
 	_rate = rate
 	_match_rate()
+	$Info/Credits.present(data, $Info/MatchRate.visible)
 	$Info/Stats.present(data, rate)
 	_update_scroll()
 	var title: Label = $Info/Title
@@ -174,10 +175,13 @@ func present(catalog: Node, group: Dictionary, data: Dictionary, rate: float, mo
 			_reveal.kill()
 		$Info.position.x = 0.0
 		$Info.modulate.a = 1.0
-	elif entering and not (_reveal and _reveal.is_running()):
-		_reveal = create_tween().set_parallel().set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
-		_reveal.tween_property($Info, "position:x", 0.0, 0.29).from(-24.0)
-		_reveal.tween_property($Info, "modulate:a", 1.0, 0.19).from(0.15)
+	elif fresh and not (_reveal and _reveal.is_running()):
+		# Repeated keys replace the text in flight without flashing the panel again.
+		$Info.position.x = -32.0 if entering else -22.0
+		$Info.modulate.a = 0.15 if entering else 0.48
+		_reveal = create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		_reveal.tween_property($Info, "position:x", 0.0, 0.31 if entering else 0.23)
+		_reveal.tween_property($Info, "modulate:a", 1.0, 0.21 if entering else 0.15)
 
 func _fit_title(title: Label) -> void:
 	var font := title.get_theme_font("font")
@@ -202,17 +206,3 @@ func _metadata() -> void:
 			var point := center + dir * lerpf(11, 49, _burst)
 			var ink := UI.PINK if i % 2 == 0 else Color("ffe2a3")
 			node.draw_circle(point, 3.3 * (1.0 - _burst), ink, true, -1, true)
-	var strong := get_theme_font("strong", "Song")
-	var body := get_theme_font("body", "Song")
-	var artist: String = _level.artist
-	var author_w := minf(399, strong.get_string_size(artist, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x)
-	node.draw_string(strong, Vector2(3, 117), artist, HORIZONTAL_ALIGNMENT_LEFT, 405, 26, UI.LIGHT)
-	var credit: String = _level.creator
-	if _level.get("format", ""):
-		credit = "%s   ·   %s" % [credit, _level.format] if credit else _level.format
-		if _level.get("source_keys", 0) == 5 and not _level.get("scratch", false):
-			credit += "  5K → 7K"
-	if credit:
-		UI.icon(node, "pen", Vector2(author_w + 58, 108), 21, UI.LIGHT)
-		var width := minf(379, 580 - author_w) if $Info/MatchRate.visible else 379.0
-		node.draw_string(body, Vector2(author_w + 79, 116), credit, HORIZONTAL_ALIGNMENT_LEFT, width, 21, UI.LIGHT)

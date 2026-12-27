@@ -38,13 +38,10 @@ func _ready() -> void:
 	%Measurement.unavailable.connect(func(reason: String) -> void:
 		_return_to_editor()
 		%How.display(reason)
-		%How.add_theme_color_override("font_color", Color("b32656"))
+		%How.add_theme_color_override("font_color", %Status.get_theme_color("font_color"))
 	)
 	%Measurement.adopt.connect(_adopt)
-	%Measurement.pulse.connect(func(i: int) -> void:
-		if _motion:
-			$Body.pulse(i)
-	)
+	%Measurement.pulse.connect($Body.pulse)
 	set_process_input(false)
 	if visible:
 		open(Tuning.new(false), {"identity": "sample", "title": "Blue Signal", "version": "4K · Pulse"}, false)

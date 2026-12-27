@@ -45,7 +45,10 @@ internal sealed class IndexOutput(Stream stream) : BinaryWriter(stream, Utf8, le
 
 internal sealed class IndexInput(Stream stream) : BinaryReader(stream, IndexOutput.Utf8, leaveOpen: true)
 {
-    private readonly List<string> strings = [];
+    // Keep growing string tables off the large object heap. No copies of previous pages.
+    private const int PageBits = 12, PageSize = 1 << PageBits;
+    private readonly List<string[]> pages = [];
+    private int count;
 
     public int Count(int maximum)
     {
@@ -59,7 +62,11 @@ internal sealed class IndexInput(Stream stream) : BinaryReader(stream, IndexOutp
         int code = Read7BitEncodedInt();
         if (code == 0) return null;
         if (code != 1)
-            return (uint)(code - 2) < strings.Count ? strings[code - 2] : throw new InvalidDataException("issue.library.index");
+        {
+            int id = code - 2;
+            if ((uint)id >= count) throw new InvalidDataException("issue.library.index");
+            return pages[id >> PageBits][id & (PageSize - 1)];
+        }
         int size = Read7BitEncodedInt();
         if ((uint)size > IndexOutput.MaxField) throw new InvalidDataException("issue.library.index");
         byte[]? rented = null;
@@ -68,7 +75,13 @@ internal sealed class IndexInput(Stream stream) : BinaryReader(stream, IndexOutp
         {
             BaseStream.ReadExactly(data);
             string value = IndexOutput.Utf8.GetString(data);
-            if (strings.Count < IndexOutput.MaxStrings) strings.Add(value);
+            if (count < IndexOutput.MaxStrings)
+            {
+                int slot = count & (PageSize - 1);
+                if (slot == 0) pages.Add(new string[PageSize]);
+                pages[^1][slot] = value;
+                count++;
+            }
             return value;
         }
         finally { if (rented != null) ArrayPool<byte>.Shared.Return(rented); }
@@ -78,10 +91,13 @@ internal sealed class IndexInput(Stream stream) : BinaryReader(stream, IndexOutp
     public int? Integer() => ReadBoolean() ? ReadInt32() : null;
     public double? Number() => ReadBoolean() ? ReadDouble() : null;
 
-    public LibraryFile? FileRef()
+    public LibraryFile? FileRef(LibraryFile? previous = null)
     {
         if (Text() is not { } path) return null;
         if (!Path.IsPathFullyQualified(path) || path.Contains('\0')) throw new InvalidDataException("issue.library.index");
-        return new(path, Text()) { Container = Text() };
+        string? entry = Text(), container = Text();
+        if (previous != null && previous.Path == path && previous.Entry == entry && previous.Container == container)
+            return previous;
+        return new(path, entry) { Container = container };
     }
 }

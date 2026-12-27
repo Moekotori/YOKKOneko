@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../src/Runtime/YokkoNeko.Runtime.csproj" />
+    <EmbeddedResource Include="web/*" LogicalName="overlay/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../../../game/assets/fonts/outfit.ttf" LogicalName="overlay/outfit.ttf" />
+    <EmbeddedResource Include="../../../game/assets/fonts/outfit-OFL.txt" LogicalName="overlay/outfit-OFL.txt" />
+    <EmbeddedResource Include="../../../game/assets/home/wordmark.svg" LogicalName="overlay/wordmark.svg" />
+    <EmbeddedResource Include="../../../game/assets/home/seaside.png" LogicalName="overlay/seaside.png" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="576" height="192" viewBox="0 0 192 64">
+  <defs>
+    <linearGradient id="disc" x1="0" y1="0" x2=".23" y2="1">
+      <stop stop-color="#ffb3cd"/>
+      <stop offset=".58" stop-color="#ff85ac"/>
+      <stop offset="1" stop-color="#ff699e"/>
+    </linearGradient>
+  </defs>
+  <circle cx="32" cy="32" r="32" fill="url(#disc)"/>
+  <path d="M3 28A29.3 29.3 0 0 1 55 14" fill="none" stroke="#fff" opacity=".46" stroke-width="1.8" stroke-linecap="round"/>
+  <g fill="#fff">
+    <path id="play" transform="translate(64 16)" d="M7 6.5Q7 2 11 4.5l16 9q4 2.5 0 5l-16 9Q7 30 7 25.5Z"/>
+    <g id="pause" transform="translate(96 16)">
+      <rect x="6" y="5" width="7" height="22" rx="2.4"/>
+      <rect x="19" y="5" width="7" height="22" rx="2.4"/>
+    </g>
+    <g id="next" transform="translate(128 16)">
+      <path d="M4 7q0-4 3.4-1.8l13.8 8.7q3.2 2.1 0 4.2L7.4 26.8Q4 29 4 25Z"/>
+      <rect x="24.5" y="5" width="4" height="22" rx="2"/>
+    </g>
+  </g>
+  <path id="shuffle" transform="translate(160 16)" fill="none" stroke="#fff" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round" d="M3 8h3c8 0 10 16 18 16h5m-4.5-4.5L29 24l-4.5 4.5M3 24h3q3 0 6-4m6-8q3-4 6-4h5m-4.5-4.5L29 8l-4.5 4.5"/>
+</svg>

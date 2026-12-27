@@ -34,6 +34,7 @@ var _live_status := false
 var _background := false
 var _play: Control
 var _standby: Control
+var _broadcast: Node
 
 func _notification(what: int) -> void:
 	if not is_node_ready():
@@ -115,9 +116,36 @@ func _ready() -> void:
 	$Music.CoverReady.connect($Home.player.set_cover)
 	if OS.has_feature("windows"):
 		# Build the controls before the first menu frame. Only the active page owns input and audio.
+		_broadcast = preload("res://app/WindowsBroadcast.cs").new()
+		add_child(_broadcast)
+		$Home.settings.bind_broadcast(_broadcast)
 		_standby = _create_play()
 		_standby.prepare_library($Music)
+		_bind_osu()
 	$Music.Move(1)
+
+func _bind_osu() -> void:
+	var sync := preload("res://app/osu_sync.gd").new()
+	add_child(sync)
+	var drawer: Control = $Home.settings
+	drawer.osu_sync = sync
+	sync.bind(drawer.shortcuts, _visuals, _tuning, $Skins.library, _standby.scroll_preferences(), func() -> bool:
+		if drawer.visible or $Skins.visible or $Output.visible:
+			return false
+		return _play.can_sync_osu() if _play else $Home.visible and $Home.can_process() and not $Home.sheet.visible
+	)
+	sync.offered.connect($Home.offer_osu)
+	sync.changed.connect(func() -> void:
+		drawer.synced()
+		if _play:
+			_play.refresh_osu(drawer.shortcuts)
+	)
+	drawer.mount_requested.connect(func(path: String) -> void:
+		if _play:
+			_play.mount_osu(path)
+		else:
+			_enter_play("", false, {"osu_mount": path})
+	)
 
 func _bind_home_downloads(page: Control) -> void:
 	var model := preload("res://app/ChartDownloader.cs").new()
@@ -239,6 +267,8 @@ func _create_play() -> Control:
 	add_child(page)
 	move_child(page, $Home.settings.get_index())
 	page.bind_settings($Home.settings, $Home.open_settings, $Home.menu_preferences)
+	if _broadcast:
+		page.bind_broadcast(_broadcast)
 	page.round_activity.connect($FrameControls.round_activity)
 	_keep_in_safe_area(page)
 	page.closed.connect(_leave_play.bind(page))

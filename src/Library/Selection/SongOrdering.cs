@@ -1,3 +1,4 @@
+using System.Buffers;
 using YokkoNeko.Core;
 
 namespace YokkoNeko.Library.Selection;
@@ -9,6 +10,32 @@ internal static class SongOrdering
     public static bool Separate(SongOrder order, PackKind kind) =>
         order == SongOrder.Difficulty || kind is PackKind.Stars or PackKind.Grade ||
         (kind == PackKind.LastPlayed && order == SongOrder.LastPlayed);
+
+    // Reuse an existing browse order for broad queries. Set aggregates cannot
+    // change, but the first surviving difficulty supplies the artist and ties.
+    public static SongGroup[]? InBrowseOrder(ReadOnlySpan<SongGroup> matches, SongGroup[] view,
+        int groupCount, CancellationToken token)
+    {
+        if (matches.Length < 128 || matches.Length * 16 < groupCount) return null;
+        var positions = ArrayPool<int>.Shared.Rent(groupCount);
+        try
+        {
+            positions.AsSpan(0, groupCount).Fill(-1);
+            for (int i = 0; i < matches.Length; i++) positions[matches[i].Id] = i;
+            var result = new SongGroup[matches.Length];
+            int next = 0;
+            foreach (var group in view)
+            {
+                token.ThrowIfCancellationRequested();
+                int at = positions[group.Id];
+                if (at < 0) continue;
+                if (group.Charts[0] != matches[at].Charts[0]) return null;
+                result[next++] = matches[at];
+            }
+            return next == result.Length ? result : null;
+        }
+        finally { ArrayPool<int>.Shared.Return(positions); }
+    }
 
     public static SongGroup[] Sort(SongIndex index, SongGroup[] matches, SongOrder order, SongShelf shelf,
         SongHistory history, SongShelves shelves, bool individual = false)

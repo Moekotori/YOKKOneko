@@ -67,6 +67,9 @@ msgstr "已通过 %d / %d 曲"
 msgid "dan.best"
 msgstr "最佳过段成绩    %.2f%%"
 
+msgid "dan.song_accuracy"
+msgstr "单曲准确率"
+
 msgid "dan.continuous"
 msgstr "全程累计准确率"
 
@@ -441,6 +444,9 @@ msgstr "输入 %d 到 %d 之间的整数，按回车确认"
 
 msgid "settings.mute"
 msgstr "静音"
+
+msgid "settings.unmute"
+msgstr "取消静音"
 
 msgid "settings.language"
 msgstr "语言"
@@ -1363,11 +1369,14 @@ msgstr "分数  ×%s"
 msgid "play.results"
 msgstr "Results"
 
-msgid "play.misses"
-msgstr "失误"
+msgid "play.combo"
+msgstr "Combo"
+
+msgid "play.pauses"
+msgstr "Pauses"
 
 msgid "play.retries"
-msgstr "重试次数"
+msgstr "Retries"
 
 msgid "play.regrip"
 msgstr "倒数时按住亮起的键"
@@ -1676,7 +1685,7 @@ msgid "mods.CS"
 msgstr "恒速"
 
 msgid "mods.desc.CS"
-msgstr "忽略谱面中的 BPM 和滚动速度变化，仅影响显示。"
+msgstr "固定音符滚速，保留原判定时间。SV 谱面开启恒速后不记成绩。"
 
 msgid "mods.AD"
 msgstr "自动演奏"
@@ -2046,9 +2055,9 @@ msgid "select.group_label"
 msgstr "分组"
 
 msgid "select.format_label"
-msgstr "格式"
+msgstr "模式"
 
-msgid "select.all_formats"
+msgid "select.filter_all"
 msgstr "全部"
 
 msgid "select.scratch_hint"
@@ -2475,7 +2484,7 @@ msgid "keys.center_capture"
 msgstr "按新键绑定 7K 中轨，原键保留。按 Delete 或退格清除，按 Esc 取消。"
 
 msgid "keys.capture_any"
-msgstr "请按键盘键、HID 按钮或 MIDI 琴键，也可推动摇杆。按 Esc 取消。"
+msgstr "请按键盘键、鼠标键、HID 按钮或 MIDI 琴键，也可推动摇杆。按 Esc 取消。"
 
 msgid "keys.signal_lost"
 msgstr "输入中断，请重新试按。"
@@ -2493,7 +2502,7 @@ msgid "keys.choose"
 msgstr "选择 client.realm 或 osu!.用户名.cfg"
 
 msgid "keys.guide"
-msgstr "点击键帽后按新键。同一排的轨道键可直接互换，按 Esc 取消录入。"
+msgstr "点击键帽后按键盘或鼠标键。用「追加绑定」保留原键。操作支持 Ctrl、Alt、Shift 组合。Esc 取消。"
 
 msgid "keys.hint"
 msgstr "Shift + 随机可撤回。流速微调请在速度面板开启。同步只读取 osu!，应用后才会保存。"
@@ -2503,6 +2512,9 @@ msgstr "请单独按一个键，不要同时按修饰键。"
 
 msgid "keys.capture"
 msgstr "请按新键，或按 Esc 取消。"
+
+msgid "keys.optional_capture"
+msgstr "按单键或组合键绑定。按 Delete 清除，按 Esc 取消。"
 
 msgid "keys.conflict"
 msgstr "%s 使用了保留键或与其他操作重复，请重新设置。"
@@ -2889,7 +2901,7 @@ msgid "studio.music"
 msgstr "局内音乐"
 
 msgid "studio.hits"
-msgstr "局内键音"
+msgstr "打击音"
 
 msgid "studio.raw"
 msgstr "Windows 原始键盘输入（仅游戏前台）"
@@ -4127,6 +4139,15 @@ msgstr "标为 SV"
 msgid "select.sv_no"
 msgstr "非 SV"
 
+msgid "select.nsv_on"
+msgstr "NSV · 以恒定滚速练习，开启后不记成绩"
+
+msgid "select.nsv_off"
+msgstr "关闭 NSV，恢复谱面变速"
+
+msgid "select.nsv_unranked"
+msgstr "不记成绩"
+
 msgid "select.autoplay"
 msgstr "自动演示   Ctrl+Enter"
 
@@ -4419,7 +4440,7 @@ msgid "hud.ceiling"
 msgstr "最高可达准确率"
 
 msgid "hud.ceiling_hint"
-msgstr "剩余全部打准时的准确率，低于 98% 时变色。"
+msgstr "剩余全打准时的准确率。低于目标会变色，无目标时按 98% 提示。"
 
 msgid "rotation.start"
 msgstr "开始连续选曲"
@@ -6628,3 +6649,387 @@ msgstr "上次失误  %d"
 
 msgid "sections.history_tip"
 msgstr "红线标出同谱、同 Mod 的最近一次本机回放失误。点按依次选中失误段。"
+
+msgid "sync.title"
+msgstr "同步 osu!"
+
+msgid "sync.detected"
+msgstr "发现本机的 osu!"
+
+msgid "sync.offer"
+msgstr "带上曲库、键位和皮肤。稍后也可以在设置里同步。"
+
+msgid "sync.open"
+msgstr "选择同步项"
+
+msgid "sync.stop"
+msgstr "停止自动同步"
+
+msgid "sync.stopped"
+msgstr "已停止自动同步，保留当前设置。"
+
+msgid "sync.guide"
+msgstr "选一个 osu! 来源，核对下方内容后再同步。只更新勾选项，不会修改 osu! 或导入登录凭据。"
+
+msgid "sync.browse"
+msgstr "选择文件或目录"
+
+msgid "sync.refresh"
+msgstr "重新检测"
+
+msgid "sync.auto"
+msgstr "自动同步"
+
+msgid "sync.auto_hint"
+msgstr "启动或返回菜单时检查 osu! 的变化。局内不切换设置，已挂载的曲库单独更新。"
+
+msgid "sync.guide_path"
+msgstr "选择 osu! 目录，或拖入 stable 的 osu!.用户名.cfg、lazer 的 client.realm。"
+
+msgid "sync.apply"
+msgstr "立即同步"
+
+msgid "sync.apply_mount"
+msgstr "同步并进入选曲"
+
+msgid "sync.disconnected"
+msgstr "找不到上次的配置。请重新连接磁盘或选择其他来源。"
+
+msgid "sync.mounted"
+msgstr "曲库已挂载，可在曲库管理中移除。"
+
+msgid "sync.mount"
+msgstr "只读挂载，谱面和收藏夹跟随原库更新。"
+
+msgid "sync.missing"
+msgstr "未找到可用配置，保留本地设置。"
+
+msgid "sync.no_skin"
+msgstr "保留本地皮肤。开启自动同步后，切到兼容的自定义皮肤时会跟随。"
+
+msgid "sync.ready"
+msgstr "勾选的项目将替换对应的本地设置。"
+
+msgid "sync.offset_hint"
+msgstr "%+d ms，按 1× 换算。换设备后建议重新校准。"
+
+msgid "sync.on"
+msgstr "开"
+
+msgid "sync.off"
+msgstr "关"
+
+msgid "sync.working"
+msgstr "正在应用设置，请稍候…"
+
+msgid "sync.following"
+msgstr "同步完成。来源有变化时将自动更新。"
+
+msgid "sync.done"
+msgstr "同步完成，已保存到本机。"
+
+msgid "sync.conflicts"
+msgstr "部分按键冲突，保留了原键位。"
+
+msgid "sync.skipped"
+msgstr "冲突或无法识别，已跳过 %s"
+
+msgid "sync.library"
+msgstr "谱面和收藏夹"
+
+msgid "sync.lanes"
+msgstr "轨道按键"
+
+msgid "sync.actions"
+msgstr "操作快捷键"
+
+msgid "sync.skin"
+msgstr "跟随当前皮肤"
+
+msgid "sync.speed"
+msgstr "下落流速"
+
+msgid "sync.visuals"
+msgstr "游玩背景"
+
+msgid "sync.mix"
+msgstr "局内音量"
+
+msgid "sync.offset"
+msgstr "全局判定偏移"
+
+msgid "sync.dim"
+msgstr "暗度"
+
+msgid "sync.video"
+msgstr "视频"
+
+msgid "sync.storyboard"
+msgstr "故事板"
+
+msgid "sync.music"
+msgstr "音乐"
+
+msgid "sync.hits"
+msgstr "键音"
+
+msgid "keys.previous"
+msgstr "上一首"
+
+msgid "keys.next"
+msgstr "下一首"
+
+msgid "keys.music_play"
+msgstr "首页播放"
+
+msgid "keys.profile"
+msgstr "个人资料"
+
+msgid "keys.beatmap_options"
+msgstr "谱面选项"
+
+msgid "keys.undo_random"
+msgstr "撤回随机"
+
+msgid "keys.clear_mods"
+msgstr "清除模组"
+
+msgid "keys.rate_up"
+msgstr "提高倍率"
+
+msgid "keys.rate_down"
+msgstr "降低倍率"
+
+msgid "keys.skip"
+msgstr "跳过前奏"
+
+msgid "keys.quick_exit"
+msgstr "快速退出"
+
+msgid "keys.retry_alt"
+msgstr "备用重试"
+
+msgid "keys.toggle_hud"
+msgstr "切换 HUD"
+
+msgid "keys.board"
+msgstr "局内排行"
+
+msgid "keys.offset_up"
+msgstr "增加偏移"
+
+msgid "keys.offset_down"
+msgstr "减少偏移"
+
+msgid "sync.expand"
+msgstr "查看键位"
+
+msgid "sync.collapse"
+msgstr "收起"
+
+msgid "sync.action_count"
+msgstr "识别到 %d 个快捷键"
+
+msgid "keys.volume_up"
+msgstr "提高音量"
+
+msgid "keys.volume_down"
+msgstr "降低音量"
+
+msgid "keys.prev_set"
+msgstr "上一曲组"
+
+msgid "keys.next_set"
+msgstr "下一曲组"
+
+msgid "keys.go_home"
+msgstr "返回首页"
+
+msgid "keys.replay_pause"
+msgstr "暂停回放"
+
+msgid "keys.replay_menu"
+msgstr "回放控制栏"
+
+msgid "keys.step_forward"
+msgstr "下一帧"
+
+msgid "keys.step_back"
+msgstr "上一帧"
+
+msgid "keys.seek_forward"
+msgstr "回放快进"
+
+msgid "keys.seek_back"
+msgstr "回放快退"
+
+msgid "sync.catalog"
+msgstr "全部打歌皮肤"
+
+msgid "sync.catalog_hint"
+msgstr "发现 %d 个皮肤包。导入所有兼容预设，保留本地皮肤。"
+
+msgid "sync.catalog_working"
+msgstr "正在导入全部皮肤… 取消后会保留已导入的皮肤。"
+
+msgid "sync.catalog_result"
+msgstr "新增 %d 个，重复 %d 个，跳过 %d 个。"
+
+msgid "keys.add_binding"
+msgstr "追加绑定"
+
+msgid "keys.add_hint"
+msgstr "点键帽，再按键盘或鼠标键追加。Delete 移除最后一个附加键，Esc 取消。"
+
+msgid "keys.nav_back"
+msgstr "返回上一级"
+
+msgid "hud.training"
+msgstr "训练"
+
+msgid "hud.training_preset"
+msgstr "训练统计"
+
+msgid "hud.target"
+msgstr "目标与容错"
+
+msgid "hud.curve"
+msgstr "难度进度条"
+
+msgid "hud.bias"
+msgstr "按键偏差"
+
+msgid "hud.load"
+msgstr "每轨按键频率"
+
+msgid "hud.run"
+msgstr "本次练习"
+
+msgid "hud.target_acc"
+msgstr "目标准确率"
+
+msgid "hud.dan_target"
+msgstr "过段目标"
+
+msgid "hud.challenge_target"
+msgstr "挑战目标"
+
+msgid "hud.invalid"
+msgstr "已失格"
+
+msgid "hud.margin"
+msgstr "余量"
+
+msgid "hud.peak"
+msgstr "峰值"
+
+msgid "hud.recent"
+msgstr "近期 UR"
+
+msgid "hud.mean"
+msgstr "平均偏差"
+
+msgid "hud.tail"
+msgstr "条尾偏差"
+
+msgid "hud.best"
+msgstr "最佳准确率"
+
+msgid "hud.furthest"
+msgstr "最远进度"
+
+msgid "hud.last_five"
+msgstr "最近五次"
+
+msgid "hud.retries"
+msgstr "主动重试"
+
+msgid "hud.attempts"
+msgstr "尝试次数"
+
+msgid "hud.pressure"
+msgstr "综合负荷"
+
+msgid "hud.hands"
+msgstr "左手 / 右手负荷"
+
+msgid "hud.hands_nps"
+msgstr "左手 / 右手密度"
+
+msgid "hud.density"
+msgstr "按键密度"
+
+msgid "hud.repeats"
+msgstr "纵连密度"
+
+msgid "hud.holds"
+msgstr "长条占用"
+
+msgid "hud.previous_miss"
+msgstr "上次失误"
+
+msgid "hud.target_hint"
+msgstr "余量是最高可达准确率与目标相差的百分点。优先显示过段目标，其次是准确率挑战和个人目标。"
+
+msgid "hud.curve_hint"
+msgstr "按判定时间显示进度。粉色短线标记上次失误。缺少负荷数据时显示按键密度。"
+
+msgid "hud.load_hint"
+msgstr "最近一秒每轨按下次数和本局峰值。L、C、R 分别为左侧、中键和右侧。"
+
+msgid "hud.bias_hint"
+msgstr "最近 64 次记录中的有效击打。左早右晚，负早正晚，偏差按实际速度换算为毫秒。"
+
+msgid "hud.run_hint"
+msgstr "同一局连续手打的时长与尝试次数。最佳准确率和趋势只计完整演奏，回放中隐藏。"
+
+msgid "hud.share"
+msgstr "导入 / 导出"
+
+msgid "hud.import"
+msgstr "导入布局或组件…"
+
+msgid "hud.export"
+msgstr "导出当前布局…"
+
+msgid "hud.export_item"
+msgstr "导出选中组件…"
+
+msgid "hud.exported"
+msgstr "已导出，可把 .ynhud 文件分享给其他玩家。"
+
+msgid "hud.imported"
+msgstr "已导入草稿。可撤销，点「应用」保存。"
+
+msgid "hud.export_error"
+msgstr "无法导出。请检查图片和保存位置。"
+
+msgid "hud.import_error"
+msgstr "无法读取布局，请检查文件版本、内容和大小。"
+
+msgid "hud.import_full"
+msgstr "组件已达上限，请先删除一个副本。"
+
+msgid "broadcast.title"
+msgstr "OBS 直播与本地接口"
+
+msgid "broadcast.hint"
+msgstr "仅限本机，开启后可读取本局数据。"
+
+msgid "broadcast.port"
+msgstr "本机端口。关闭后可修改。"
+
+msgid "broadcast.busy"
+msgstr "无法启动，请更换端口后重试。"
+
+msgid "broadcast.studio"
+msgstr "编辑直播布局"
+
+msgid "broadcast.obs"
+msgstr "复制 OBS 地址"
+
+msgid "broadcast.socket"
+msgstr "复制 WS 地址"
+
+msgid "broadcast.copied"
+msgstr "地址已复制"

@@ -44,7 +44,7 @@ public partial class OnlineBridge : Node
         selected = index >= 0 ? catalog.Selected(index) : null;
         setup = null;
         replayId = "";
-        if (selected == null) return;
+        if (selected == null || mods.IsNsvFor(index)) return;
         var chart = selected.Metadata;
         var active = mods.Active;
         string id = SongHistory.Identity(selected);

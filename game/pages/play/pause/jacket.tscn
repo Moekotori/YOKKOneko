@@ -2,12 +2,13 @@
 
 [ext_resource type="Script" path="res://components/formatted_label.gd" id="formatted_label"]
 [ext_resource type="Script" path="res://pages/play/pause/jacket.gd" id="script"]
+[ext_resource type="PackedScene" path="res://pages/play/pause/statistic.tscn" id="stat"]
 [ext_resource type="Script" path="res://pages/play/pause/timeline.gd" id="timeline"]
 [ext_resource type="FontVariation" path="res://themes/fonts/semibold.tres" id="title"]
 
 [node name="Jacket" type="Control"]
 offset_right = 722
-offset_bottom = 315
+offset_bottom = 353
 mouse_filter = 2
 script = ExtResource("script")
 
@@ -71,76 +72,45 @@ mouse_filter = 1
 
 [node name="Performance" type="HBoxContainer" parent="."]
 anchor_right = 1.0
-offset_top = 176
-offset_bottom = 210
-alignment = 2
-theme_override_constants/separation = 29
+offset_top = 186
+offset_bottom = 250
+theme_override_constants/separation = 0
 mouse_filter = 2
 
-[node name="Accuracy" type="HBoxContainer" parent="Performance"]
+[node name="Accuracy" parent="Performance" instance=ExtResource("stat")]
 layout_mode = 2
-theme_override_constants/separation = 8
 
-[node name="Name" type="Label" parent="Performance/Accuracy"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 20
-theme_override_colors/font_color = Color(0.91, 0.93, 0.98, 0.76)
-text = "hud.accuracy"
+[node name="Name" parent="Performance/Accuracy" index="0"]
+text = "results.accuracy"
 
-[node name="Value" type="Label" parent="Performance/Accuracy"]
+[node name="Combo" parent="Performance" instance=ExtResource("stat")]
 layout_mode = 2
-theme_override_font_sizes/font_size = 23
-theme_override_colors/font_color = Color(0.99, 0.98, 0.97, 0.95)
 
-[node name="Combo" type="HBoxContainer" parent="Performance"]
-layout_mode = 2
-theme_override_constants/separation = 8
+[node name="Name" parent="Performance/Combo" index="0"]
+text = "play.combo"
 
-[node name="Name" type="Label" parent="Performance/Combo"]
+[node name="Misses" parent="Performance" instance=ExtResource("stat")]
 layout_mode = 2
-theme_override_font_sizes/font_size = 20
-theme_override_colors/font_color = Color(0.91, 0.93, 0.98, 0.76)
-text = "hud.combo"
 
-[node name="Value" type="Label" parent="Performance/Combo"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 23
-theme_override_colors/font_color = Color(0.99, 0.98, 0.97, 0.95)
+[node name="Name" parent="Performance/Misses" index="0"]
+text = "results.misses"
 
-[node name="Misses" type="HBoxContainer" parent="Performance"]
+[node name="Pauses" parent="Performance" instance=ExtResource("stat")]
 layout_mode = 2
-theme_override_constants/separation = 8
 
-[node name="Name" type="Label" parent="Performance/Misses"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 20
-theme_override_colors/font_color = Color(0.91, 0.93, 0.98, 0.76)
-text = "play.misses"
+[node name="Name" parent="Performance/Pauses" index="0"]
+text = "play.pauses"
 
-[node name="Value" type="Label" parent="Performance/Misses"]
+[node name="Retries" parent="Performance" instance=ExtResource("stat")]
 layout_mode = 2
-theme_override_font_sizes/font_size = 23
-theme_override_colors/font_color = Color(0.99, 0.98, 0.97, 0.95)
 
-[node name="Retries" type="HBoxContainer" parent="Performance"]
-layout_mode = 2
-theme_override_constants/separation = 8
-
-[node name="Name" type="Label" parent="Performance/Retries"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 20
-theme_override_colors/font_color = Color(0.91, 0.93, 0.98, 0.76)
+[node name="Name" parent="Performance/Retries" index="0"]
 text = "play.retries"
-
-[node name="Value" type="Label" parent="Performance/Retries"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 23
-theme_override_colors/font_color = Color(0.99, 0.98, 0.97, 0.95)
 
 [node name="Timeline" type="Control" parent="."]
 anchor_right = 1.0
-offset_top = 235
-offset_bottom = 315
+offset_top = 273
+offset_bottom = 353
 mouse_filter = 2
 script = ExtResource("timeline")
 
@@ -182,3 +152,9 @@ theme_override_colors/font_color = Color(1,0.98,0.95,0.94)
 theme_override_font_sizes/font_size = 22
 horizontal_alignment = 2
 vertical_alignment = 1
+
+[editable path="Performance/Accuracy"]
+[editable path="Performance/Combo"]
+[editable path="Performance/Misses"]
+[editable path="Performance/Pauses"]
+[editable path="Performance/Retries"]

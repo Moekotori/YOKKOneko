@@ -21,21 +21,28 @@ func _ready() -> void:
 	$Hold.timeout.connect(_confirm)
 	cancel()
 
-func handle(event: InputEventKey, retry_key: int, instant_exit: bool) -> bool:
-	if not event.pressed or event.echo or event.alt_pressed or event.shift_pressed:
+func handle(event: InputEvent, retry_key: int, instant_exit: bool, profile: Profile = null) -> bool:
+	if not event.is_pressed() or event.is_echo():
 		return false
-	var key := Profile.physical(event)
-	var chord := event.is_command_or_control_pressed()
-	if chord:
-		if key not in [KEY_R, KEY_QUOTELEFT]:
-			return false
-	elif key != retry_key or event.get_modifiers_mask() != 0:
+	var code := Profile.input_code(event)
+	var leaving := code == (KEY_MASK_CTRL | KEY_QUOTELEFT)
+	var retrying := code == retry_key or code == (KEY_MASK_CTRL | KEY_R)
+	if profile:
+		if profile.values.quick_exit[0]:
+			leaving = code in profile.values.quick_exit
+		retrying = code in profile.values.retry or code in profile.values.retry_alt or (
+			not profile.values.retry_alt[0] and profile.values.retry.size() == 1 and code == (KEY_MASK_CTRL | KEY_R))
+	if not leaving and not retrying:
 		return false
 	if _trigger:
 		cancel()
 		return true
-	var leaving := chord and key == KEY_QUOTELEFT
-	if leaving and instant_exit:
+	if event is InputEventMouseButton and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN, MOUSE_BUTTON_WHEEL_LEFT, MOUSE_BUTTON_WHEEL_RIGHT]:
+		if leaving:
+			exit_requested.emit()
+		else:
+			retry_requested.emit()
+	elif leaving and instant_exit:
 		exit_requested.emit()
 	else:
 		_begin(event, leaving, SHORTCUT_SECONDS)

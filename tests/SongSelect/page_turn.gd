@@ -91,17 +91,18 @@ func _run() -> void:
 	_check(not frame.visible and not Turn._active(root), "Motion off removes the old image immediately")
 	await _frames(2)
 
+	Turn.forward(page, true)
 	RoundTurn.change(page, "leaving", "loading", true)
 	page.color = Color.GREEN
 	await _frames(3)
 	image = root.get_texture().get_image()
-	_check(image.get_pixelv(mid).g > 0.65 and image.get_pixelv(mid).b > 0.0,
-			"Selection fades quickly while the chart is loading")
+	_check(not Turn._active(root) and image.get_pixelv(mid).g > 0.99,
+			"No stale page capture covers the live song entrance")
 	RoundTurn.change(page, "loading", "playing", true)
 	page.color = Color.BLUE
 	await _frames(1)
 	_check(not Turn._active(root) and root.get_texture().get_image().get_pixelv(mid).b > 0.99,
-			"A fast chart launch cuts off any remaining fade")
+			"A fast chart launch has no overlay above the lanes")
 
 	RoundTurn.change(page, "playing", "loading", true)
 	page.color = Color.RED
@@ -121,6 +122,18 @@ func _run() -> void:
 	_check(not Turn._active(root).visible, "The menu clears within the first beat at the minimum delay")
 	RoundTurn.change(page, "loading", "playing", false, 1500.0)
 	_check(not Turn._active(root), "Disabled motion skips the resume fade")
+	RoundTurn.change(page, "playing", "loading", true)
+	page.color = Color.RED
+	await _frames(2)
+	RoundTurn.to_results(page, true, true)
+	page.color = Color.BLUE
+	await _frames(12)
+	mixed = root.get_texture().get_image().get_pixelv(mid)
+	_check(mixed.g > 0.2 and mixed.b > 0.2 and mixed.r < 0.01,
+			"Failure blends the last field into results without a loading flash")
+	RoundTurn.change(page, "results", "loading", true)
+	RoundTurn.change(page, "loading", "playing", true)
+	_check(not Turn._active(root), "A retry immediately clears the failed field")
 	Turn.forward(page, true)
 	root.size = Vector2i(960, 540)
 	await _frames(2)

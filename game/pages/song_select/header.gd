@@ -139,12 +139,15 @@ func extend_background(first: Vector2, last: Vector2) -> void:
 
 func _draw() -> void:
 	var h := size.y
-	draw_rect(Rect2(-_first.x, -_first.y, size.x + _first.x + _last.x, h + _first.y), Color("101226f5"))
+	draw_rect(Rect2(-_first.x, -_first.y, size.x + _first.x + _last.x, h + _first.y), Color("101327f2"))
 	draw_line(Vector2(-_first.x, h), Vector2(size.x + _last.x, h), Color("d3d7ff24"), 1.0)
 	var cut := Vector2(h * Action.SLOPE, -h)
 	var start := Vector2(_mark.bounds.x - cut.x * 0.5, h)
 	var end := start + Vector2(_mark.bounds.y, 0)
-	draw_colored_polygon(PackedVector2Array([start, start + cut, end + cut, end]), Color("ff8aaf1e"))
+	var blush := Color(UI.PINK, 0.24)
+	var clear := Color(UI.PINK, 0.035)
+	draw_polygon(PackedVector2Array([start, start + cut, end + cut, end]),
+			PackedColorArray([blush, clear, clear, blush]))
 	var lip := cut * (4.0 / h)
 	draw_colored_polygon(PackedVector2Array([start, start + lip, end + lip, end]), UI.PINK)
 	for x in [$Open.position.x - 12, size.x - 191]:

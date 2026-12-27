@@ -17,8 +17,14 @@ static async Task Reject(Func<Task> operation, string reason)
 var root = Directory.CreateTempSubdirectory("neko-online-");
 var clock = new ManualClock();
 string charts = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../game/assets/audio"));
+string fixtures = root.CreateSubdirectory("charts").FullName;
+foreach (string path in Directory.EnumerateFiles(charts, "*.osu"))
+    File.Copy(path, Path.Combine(fixtures, Path.GetFileName(path)));
+string svPath = Path.Combine(fixtures, "practice.osu");
+File.WriteAllText(svPath, File.ReadAllText(Path.Combine(charts, "blue_signal_4k.osu"))
+    .Replace("[HitObjects]", "400,-50,4,1,0,80,0,0\n\n[HitObjects]"));
 var server = YokkoNeko.Server.Program.Build(["--urls","http://127.0.0.1:0", "--database",
-    Path.Combine(root.FullName,"test.db"),"--Logging:LogLevel:Default","Warning"], clock);
+    Path.Combine(root.FullName,"test.db"), "--charts", fixtures, "--Logging:LogLevel:Default","Warning"], clock);
 try
 {
     await server.StartAsync();
@@ -57,6 +63,10 @@ try
     await Reject(() => guest.Login(acc with { Password = "wrong-test-password" }, false, default), "invalid");
     await Reject(() => guest.Login(acc, true, default), "name_taken");
     Check((await one.ReadBoard(setup,default)).Rows.Length == 0,"fresh board");
+    var sv = setup with { Chart = Convert.ToHexString(MD5.HashData(File.ReadAllBytes(svPath))) + "-0" };
+    var nsv = sv with { Mods = ManiaModConfigurationCodec.Capture(new([ManiaModId.ConstantSpeed])) };
+    await Reject(() => one.Submit(new(nsv, trace), default), "rules");
+    Check((await one.ReadBoard(sv, default)).Rows.Length == 0, "NSV never enters standings");
     await one.UpdateRoom("create", setup, default);
     string code = one.Room!.Code;
     var different = setup with { Mods = ManiaModConfigurationCodec.Capture(new ManiaModSet([ManiaModId.Mirror])) };

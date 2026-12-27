@@ -13,7 +13,9 @@
 
 点卡片进入[谱面详情](../../game/pages/downloads/details.tscn)。横幅下沿显示曲名、署名、镜像选择和[下载按钮](../../game/pages/downloads/download_action.gd)，[横幅高度](../../game/pages/downloads/detail_choices.gd)随难度数量调整。点右上角的展开图标查看[完整封面](../../game/pages/downloads/cover_view.gd)。用 ↑ / ↓ 或点[难度行](../../game/pages/downloads/difficulty_row.gd)切换难度，数据区标出当前键数和难度名，[时长、BPM 和物量](../../game/pages/downloads/detail_stats.gd)跟随选择。osu!mania 和 Quaver 同时提供单键数和长条数时，用[环形图](../../game/pages/downloads/note_balance.gd)显示长条占比，同时列出两个计数。下载会获取整个谱集，入库后优先定位到所选难度。
 
-点底部的[缩略图](../../game/pages/downloads/related_strip.gd)或按 ← / → 浏览本页其他结果。包内单曲显示[图包名和曲序](../../game/pages/downloads/pack_link.gd)，← / → 切换包内可打开的曲目，点图包名返回曲目清单。点左上角 **返回**、按 Esc、Alt + ← 或鼠标后退键逐层返回，保留筛选、页码、滚动位置和焦点。鼠标移到卡片上或用键盘聚焦时，封面上显示[快捷操作](../../game/pages/downloads/quick_action.gd)。触屏设备常显，已下载的条目保留对勾。下载箭头直接取包，外链图标打开作品页。
+点底部的[缩略图](../../game/pages/downloads/related_strip.gd)或按 ← / → 浏览本页其他结果。包内单曲显示[图包名和曲序](../../game/pages/downloads/pack_link.gd)，← / → 切换包内可打开的曲目，点图包名返回曲目清单。点左上角 **返回**、按 Esc、Alt + ← 或鼠标后退键逐层返回，保留筛选、页码、滚动位置和焦点。
+
+鼠标移到卡片上或用键盘聚焦时，卡片底栏右端显示[快捷操作](../../game/pages/downloads/quick_action.gd)，曲名、难度和时长保持原位。触屏设备常显，已下载的条目保留对勾。点[下载箭头](../../game/pages/downloads/quick_download.svg)直接取包，点外链图标打开作品页。
 
 | 来源 | 查找与下载 |
 | --- | --- |

@@ -62,12 +62,16 @@ public sealed record DanRules(DanFamily Family, int Target, JudgeStyle Style, Da
         return new(allowed);
     }
 
+    // The same prerequisite affects both the live target and the final verdict.
+    public double ClearAccuracy(bool prerequisite) =>
+        Element > 1 && !prerequisite ? Math.Max(.98, Target / 10000d) : Target / 10000d;
+
     public DanVerdict Evaluate(double accuracy, bool prerequisite = true)
     {
         if (Master > 0 && accuracy >= Master / 10000d) return DanVerdict.Master;
         if (Master > 0 && accuracy >= .97) return DanVerdict.Overclear;
         if (accuracy < Target / 10000d) return Master > 0 ? DanVerdict.Hp : DanVerdict.Below;
-        if (Element > 1 && !prerequisite && accuracy < .98) return DanVerdict.Prerequisite;
+        if (accuracy < ClearAccuracy(prerequisite)) return DanVerdict.Prerequisite;
         return Halo ? DanVerdict.Halo : DanVerdict.Clear;
     }
 

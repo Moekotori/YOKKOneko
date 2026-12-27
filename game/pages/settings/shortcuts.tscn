@@ -83,6 +83,7 @@ text = "keys.browse"
 unique_name_in_owner = true
 text = "keys.guide"
 theme_type_variation = &"Caption"
+autowrap_mode = 2
 
 [node name="Lanes" type="VBoxContainer" parent="Card/Rows"]
 unique_name_in_owner = true
@@ -93,10 +94,15 @@ unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 2)
 color = Color(0.88, 0.92, 0.99, 1)
 
-[node name="Groups" type="HBoxContainer" parent="Card/Rows"]
+[node name="Groups" type="ScrollContainer" parent="Card/Rows"]
 unique_name_in_owner = true
-theme_override_constants/separation = 38
 size_flags_vertical = 3
+horizontal_scroll_mode = 0
+follow_focus = true
+
+[node name="Columns" type="HBoxContainer" parent="Card/Rows/Groups"]
+size_flags_horizontal = 3
+theme_override_constants/separation = 30
 
 [node name="Decks" type="VBoxContainer" parent="Card/Rows"]
 unique_name_in_owner = true
@@ -150,6 +156,13 @@ text = "keys.reset"
 [node name="Spacer" type="Control" parent="Card/Rows/Footer"]
 size_flags_horizontal = 3
 
+[node name="AddBinding" type="Button" parent="Card/Rows/Footer"]
+unique_name_in_owner = true
+toggle_mode = true
+mouse_default_cursor_shape = 2
+theme_type_variation = &"Link"
+text = "keys.add_binding"
+
 [node name="Cancel" type="Button" parent="Card/Rows/Footer"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(125, 54)
@@ -167,6 +180,6 @@ text = "keys.apply"
 title = "keys.choose"
 file_mode = 0
 access = 2
-filters = PackedStringArray("client.realm,*.cfg ; osu!lazer / osu!stable", "client.realm ; osu!lazer", "*.cfg ; osu!stable")
+filters = PackedStringArray("client*.realm,*.cfg ; osu!lazer / osu!stable", "client*.realm ; osu!lazer", "*.cfg ; osu!stable")
 use_native_dialog = true
 size = Vector2i(950, 680)

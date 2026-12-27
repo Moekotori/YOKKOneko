@@ -6,7 +6,7 @@ signal options_requested
 const UI := preload("res://pages/song_select/palette.gd")
 const ButtonFace := preload("res://pages/song_select/filter_button.gd")
 const FORMATS := preload("res://pages/song_select/navigation.gd").FORMATS
-const KEYS := {0: "select.all", 4: "4K", 5: "5K", 6: "6K", 7: "7K", 8: "8K", 9: "9K", 10: "10K", 14: "14K"}
+const KEYS := {0: "select.filter_all", 4: "4K", 5: "5K", 6: "6K", 7: "7K", 8: "8K", 9: "9K", 10: "10K", 14: "14K"}
 const SCRATCH := {0: "select.scratch_any", 1: "select.with_scratch", 2: "select.no_scratch"}
 const ORDER := {0: "select.title", 1: "select.by_artist", 2: "BPM", 3: "select.length",
 	4: "select.difficulty", 5: "select.by_mapper", 6: "select.by_source", 7: "select.by_added",
@@ -16,9 +16,9 @@ const GROUPS := {0: "select.none", 3: "select.collections", 5: "select.by_artist
 	11: "select.by_source", 12: "select.by_played", 13: "select.title", 14: "select.by_length",
 	15: "select.by_ranked", 16: "select.by_grade", 17: "select.by_keys", 18: "select.favourites"}
 
-var _base := UI.panel(Color("121425ef"), 0)
-var _field := ButtonFace.face(Color("282b40"))
-var _focus := ButtonFace.face(Color("202338"), UI.PINK)
+var _base := UI.panel(Color("101327ec"), 0, Color("b9c1de24"))
+var _field := ButtonFace.face(Color("252a45"), Color("b9c1de26"))
+var _focus := ButtonFace.face(Color("20243b"), UI.PINK)
 var _right := 0.0
 var _count := -1
 @onready var query: LineEdit = $Query
@@ -32,7 +32,7 @@ var _count := -1
 @onready var _field_right: float = $Query.offset_right
 
 func _ready() -> void:
-	_base.corner_radius_bottom_left = 12
+	_base.corner_radius_bottom_left = 18
 	# Add space on both sides of the built-in clear icon and keep its native click handling.
 	var clear_icon := AtlasTexture.new()
 	clear_icon.atlas = query.get_theme_icon("clear")
@@ -44,7 +44,7 @@ func _ready() -> void:
 	key_button.items = KEYS
 	scratch_button.items = SCRATCH
 	scratch_button.compact_items = {0: "select.scratch", 1: "select.scratch_on", 2: "select.scratch_off"}
-	format_button.items = {0: "select.all_formats"}
+	format_button.items = {0: "select.filter_all"}
 	for id in range(1, FORMATS.size()):
 		format_button.items[id] = FORMATS[id]
 	query.focus_entered.connect(queue_redraw)
@@ -85,7 +85,7 @@ func listed(count: int) -> void:
 func _show_count() -> void:
 	var matches: Label = $Query/Matches
 	matches.text = tr("select.result_count") % _count if _count >= 0 else ""
-	matches.add_theme_color_override("font_color", UI.PINK if _count == 0 else Color("ffdc83"))
+	matches.add_theme_color_override("font_color", UI.PINK if _count == 0 else Color("c1c8e5"))
 
 func extend_background(right: float) -> void:
 	_right = right
@@ -98,5 +98,5 @@ func _draw() -> void:
 	draw_set_transform(Vector2.ZERO)
 	var field := query.get_rect()
 	draw_style_box(_focus if query.has_focus() else _field, field)
-	UI.icon(self, "search", Vector2(field.end.x - 28, field.get_center().y), 24,
-			UI.PINK if query.has_focus() else UI.LIGHT)
+	UI.icon(self, "search", Vector2(field.position.x + 33, field.get_center().y), 27,
+			Color.WHITE if query.has_focus() else UI.PINK)

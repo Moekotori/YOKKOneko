@@ -1,0 +1,61 @@
+@font-face { font-family: Outfit; src: url(/outfit.ttf) format("truetype"); font-weight: 100 900; font-display: swap; }
+body.transparent { position:fixed; inset:0; margin:0; overflow:hidden; background:transparent; }
+.surface {
+    --accent:#ff90b7; --alpha:.86; --mint:#77edce; --dim:#c4c9de;
+    position:absolute; left:50%; top:50%; width:1920px; height:1080px; transform-origin:center;
+    color:#fafaff; font:600 24px/1.16 Outfit,"Microsoft YaHei UI",sans-serif; font-variant-numeric:tabular-nums;
+}
+.surface.blank .widget, .surface .absent, .surface [hidden] { display:none; }
+.widget {
+    box-sizing:border-box; position:absolute; top:0; left:0; transform-origin:0 0; padding:16px 22px;
+    border-radius:5px 17px 17px 5px; border-left:5px solid var(--accent);
+    background:rgba(16,18,39,var(--alpha)); text-shadow:0 2px 5px #0a0c1d6e;
+}
+.widget * { box-sizing:border-box; }
+.widget small { color:var(--dim); font-size:17px; font-weight:650; letter-spacing:1.5px; }
+.widget .line { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.widget b { font-weight:650; }
+.widget.song { display:flex; align-items:center; gap:21px; }
+.widget .key-count {
+    color:var(--accent); font-weight:800; font-size:38px; letter-spacing:-2px;
+    min-width:69px; text-align:center; transform:skew(-7deg);
+}
+.widget .track { min-width:0; border-left:1px solid #ffffff38; padding-left:18px; }
+.widget .track > * { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.widget .title { font-size:29px; line-height:1.3; }
+.widget .difficulty { color:var(--dim); font-size:18px; }
+.widget.score { padding-top:13px; }
+.widget .mode, .widget .speed, .widget .ur { color:var(--accent); }
+.widget .mode:before { content:""; display:inline-block; width:10px; height:10px; margin-right:10px; border-radius:50%; background:currentColor; }
+.widget .points { font-size:64px; font-weight:800; line-height:1.04; letter-spacing:2px; font-style:italic; }
+.widget .accuracy, .widget .margin, .widget .early { color:var(--mint); }
+.widget .grade { font-size:25px; margin-top:4px; }
+.widget .miss, .widget .margin.lost, .widget .late { color:var(--accent); }
+.widget .miss { font-size:21px; }
+.widget.curve { padding-top:12px; }
+.widget .time { font-size:19px; }
+.widget .graph { height:40px; position:relative; margin-top:6px; border-bottom:2px solid #ffffff42; }
+.widget .bars { height:100%; display:flex; align-items:end; gap:1px; }
+.widget .bars i { flex:1; background:currentColor; opacity:.72; }
+.widget .graph:before { content:""; position:absolute; inset:auto auto -2px 0; width:var(--progress); height:4px; background:var(--accent); z-index:1; }
+.widget .needle { position:absolute; left:var(--progress); bottom:0; height:100%; width:3px; background:var(--accent); }
+.widget .needle:after { content:""; position:absolute; left:-4px; bottom:-5px; width:11px; height:11px; background:inherit; border-radius:50%; }
+.widget .hands { word-spacing:8px; white-space:pre; }
+.widget .caps { display:flex; gap:8px; height:90px; margin-top:12px; }
+.widget .cap { flex:1; position:relative; text-align:center; border-radius:5px; overflow:hidden;
+    background:#d6d9ff18; border-bottom:5px solid #c9d3f0; }
+.widget .cap.center { border-color:var(--accent); }
+.widget .cap i { position:absolute; inset:auto 0 0; background:var(--mint); opacity:.34; }
+.widget .cap b { position:absolute; bottom:9px; left:0; right:0; font-size:28px; }
+.widget .cap.down { background:var(--accent); color:#17182c; text-shadow:none; border-color:white; }
+.widget .down i { opacity:0; }
+.widget .caps.dense { gap:4px; }
+.widget .dense b { font-size:17px; }
+.widget .error { height:7px; background:var(--accent); margin:12px 0; position:relative; }
+.widget .error i { display:block; height:100%; background:var(--mint); }
+.widget .error:after { content:""; position:absolute; left:50%; top:-5px; width:3px; height:17px; background:white; }
+.widget.target, .widget.run { padding-top:18px; }
+.widget .goal-values, .widget .run-values { font-size:26px; margin-top:10px; }
+.widget.run .line > *, .widget.target .line > * { flex:1; white-space:nowrap; }
+.widget.run .line > :nth-child(2), .widget.target .line > :nth-child(2) { text-align:center; }
+.widget.run .line > :last-child, .widget.target .line > :last-child { text-align:right; }

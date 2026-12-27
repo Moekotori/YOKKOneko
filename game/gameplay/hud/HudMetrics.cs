@@ -46,6 +46,7 @@ internal sealed class HudMetrics(HudLayout layout) : IDisposable
         foreach (var counter in counters) counter.Show(enabled);
         layout.Text.Show(enabled);
         layout.Flow.Show(enabled);
+        foreach (var widget in layout.Training) widget.Show(enabled);
         foreach (var item in layout.Image.Placements)
             item.Node.Visible = enabled && item.Enabled && ((HudImage)item.Node).HasContent;
         wantsPP = layout["PP"].AnyEnabled;
@@ -81,6 +82,18 @@ internal sealed class HudMetrics(HudLayout layout) : IDisposable
 
     private void Update(in HudValues data, bool reset)
     {
+        foreach (var widget in layout.Training)
+        {
+            if (!widget.AnyEnabled) continue;
+            if (widget.Kind == "Run")
+            {
+                bool manual = data.Frame is not { HasRecordedInput: true };
+                if (reset) widget.Show(manual);
+                if (!manual) continue;
+            }
+            foreach (var item in widget.Placements)
+                if (item.Enabled) ((TrainingPanel)item.Node).Present(data.Frame, data.Keys, reset);
+        }
         foreach (var counter in counters) counter.Present(data, reset);
         if (layout.Text.AnyEnabled)
             foreach (var item in layout.Text.Placements)

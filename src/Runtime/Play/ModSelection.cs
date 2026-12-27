@@ -32,6 +32,37 @@ public sealed class ModSelection
     };
     private readonly Dictionary<string, ManiaModConfigurationEntry> remembered = [];
     public ManiaModSet Active { get; private set; } = ManiaModSet.Empty;
+    // The footer borrows CS for one difficulty. Preferences, rating filters and
+    // course selection still use Active, even when another Mod is edited.
+    private int svChart = -1;
+    private bool quickNsv;
+    public ManiaModSet ForChart(int index) =>
+        quickNsv && index == svChart ? Active.With(ConstantSpeed, true) : Active;
+    public ManiaModSet Current => ForChart(svChart);
+    public bool Nsv => IsNsvFor(svChart);
+    public bool IsNsvFor(int index) => index >= 0 && index == svChart && (quickNsv || Active.Contains(ConstantSpeed));
+
+    public bool SelectSvChart(int index)
+    {
+        if (index == svChart) return false;
+        svChart = index;
+        bool cleared = quickNsv;
+        quickNsv = false;
+        return cleared;
+    }
+
+    // Return true only when disabling a saved CS also changed the preferences.
+    public bool ToggleNsv()
+    {
+        if (svChart < 0) return false;
+        if (Active.Contains(ConstantSpeed))
+        {
+            Active = Active.With(ConstantSpeed, false);
+            return true;
+        }
+        quickNsv = !quickNsv;
+        return false;
+    }
 
     private static bool Persistent(ManiaModId id) => id is not
         (Autoplay or Cinema or Perfect or SuddenDeath or AccuracyChallenge or >= DrillJack and <= DrillHold);
@@ -73,12 +104,17 @@ public sealed class ModSelection
             remembered.Clear();
             foreach (var entry in data.Remembered) remembered[entry.Key] = entry;
             Active = active;
+            quickNsv = false;
             return true;
         }
         catch (Exception e) when (e is InvalidDataException or JsonException or NotSupportedException) { return false; }
     }
 
-    public void Clear() => Active = ManiaModSet.Empty;
+    public void Clear()
+    {
+        Active = ManiaModSet.Empty;
+        quickNsv = false;
+    }
 
     public ModOption PlaybackRate => Active.HasDynamicRate
         ? new("rate", Active.PlaybackRate, .5, 2, .01)
@@ -124,6 +160,11 @@ public sealed class ModSelection
     public void Toggle(string key)
     {
         var id = Id(key);
+        if (id == ConstantSpeed && quickNsv)
+        {
+            quickNsv = false;
+            return;
+        }
         bool enable = !Active.Contains(id);
         Active = Active.With(id, enable);
         if (!enable) return;

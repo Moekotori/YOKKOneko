@@ -4,10 +4,10 @@
 [ext_resource type="Script" path="res://pages/play/offset/offset.gd" id="panel"]
 [ext_resource type="PackedScene" path="res://pages/play/offset/editor.tscn" id="editor"]
 [ext_resource type="PackedScene" path="res://pages/play/offset/measurement.tscn" id="meter"]
-[ext_resource type="Theme" path="res://pages/play/offset/ice.tres" id="theme"]
+[ext_resource type="Theme" path="res://pages/play/offset/theme.tres" id="theme"]
 [ext_resource type="Texture2D" path="res://pages/play/offset/beat-cat.svg" id="cat"]
 [ext_resource type="Texture2D" path="res://pages/play/offset/stage.svg" id="stage"]
-[ext_resource type="Shader" path="res://pages/play/offset/shade.gdshader" id="shade"]
+[ext_resource type="Shader" path="res://pages/play/mods/shade.gdshader" id="shade"]
 [ext_resource type="Texture2D" path="res://pages/play/offset/icons.svg" id="icons"]
 [ext_resource type="Script" path="res://pages/play/offset/face.gd" id="layout"]
 [ext_resource type="FontVariation" path="res://themes/fonts/display.tres" id="strong"]
@@ -159,6 +159,7 @@ clip_text = true
 text_overrun_behavior = 3
 
 [node name="Tabs" type="HBoxContainer" parent="Body/Manual"]
+unique_name_in_owner = true
 offset_left = 491
 offset_top = 168
 offset_right = 1301
@@ -198,17 +199,18 @@ offset_bottom = 555
 
 [node name="Options" type="HBoxContainer" parent="Body/Manual"]
 offset_left = 491
-offset_top = 573
-offset_right = 1306
-offset_bottom = 628
-theme_override_constants/separation = 9
+offset_top = 577
+offset_right = 1301
+offset_bottom = 627
+alignment = 1
+theme_override_constants/separation = 16
 
 [node name="Reset" type="Button" parent="Body/Manual/Options"]
 unique_name_in_owner = true
 mouse_default_cursor_shape = 2
 theme_type_variation = &"Quiet"
 text = "offset.zero"
-custom_minimum_size = Vector2(98, 50)
+custom_minimum_size = Vector2(104, 50)
 icon = SubResource("reset")
 theme_override_constants/icon_max_width = 22
 
@@ -217,23 +219,15 @@ unique_name_in_owner = true
 mouse_default_cursor_shape = 2
 theme_type_variation = &"Quiet"
 text = "offset.undo"
-custom_minimum_size = Vector2(101, 50)
+custom_minimum_size = Vector2(104, 50)
 icon = SubResource("undo")
 theme_override_constants/icon_max_width = 22
-
-[node name="Spacer" type="Control" parent="Body/Manual/Options"]
-size_flags_horizontal = 3
-mouse_filter = 2
 
 [node name="Stable" type="CheckButton" parent="Body/Manual/Options"]
 unique_name_in_owner = true
 visible = false
 mouse_default_cursor_shape = 2
 theme_override_font_sizes/font_size = 17
-theme_override_colors/font_color = Color(0.15,0.25,0.45,1)
-theme_override_colors/font_hover_color = Color(0.1,0.3,0.88,1)
-theme_override_colors/font_pressed_color = Color(0.1,0.3,0.88,1)
-theme_override_colors/font_hover_pressed_color = Color(0.1,0.3,0.88,1)
 
 [node name="Suggest" type="Button" parent="Body/Manual/Options"]
 unique_name_in_owner = true
@@ -242,15 +236,14 @@ theme_type_variation = &"Subtle"
 visible = false
 custom_minimum_size = Vector2(206, 48)
 theme_override_font_sizes/font_size = 17
-theme_override_colors/font_color = Color(0.09,0.35,0.84,1)
 tooltip_text = "offset.suggest_hint"
 
 [node name="Combined" type="HBoxContainer" parent="Body/Manual"]
-offset_left = 497
-offset_top = 660
+offset_left = 491
+offset_top = 662
 offset_right = 970
-offset_bottom = 714
-theme_override_constants/separation = 18
+offset_bottom = 716
+theme_override_constants/separation = 14
 
 [node name="Effective" type="Label" parent="Body/Manual/Combined"]
 unique_name_in_owner = true
@@ -268,36 +261,35 @@ theme_type_variation = &"Metric"
 
 [node name="Keys" type="Label" parent="Body/Manual"]
 unique_name_in_owner = true
-offset_left = 497
+offset_left = 491
 offset_top = 712
 offset_right = 960
 offset_bottom = 746
 vertical_alignment = 1
 horizontal_alignment = 0
-theme_type_variation = &"Fine"
+theme_type_variation = &"Caption"
 text = "offset.keys"
 theme_override_font_sizes/font_size = 17
 
 [node name="Status" type="Label" parent="Body/Manual"]
 script = ExtResource("formatted")
 unique_name_in_owner = true
-offset_left = 497
+offset_left = 491
 offset_top = 709
 offset_right = 973
 offset_bottom = 749
 vertical_alignment = 1
 horizontal_alignment = 0
-theme_type_variation = &"Caption"
+theme_type_variation = &"Warning"
 visible = false
-theme_override_colors/font_color = Color(0.8,0.16,0.25,1)
 theme_override_font_sizes/font_size = 18
 
 [node name="Cancel" type="Button" parent="Body/Manual"]
 unique_name_in_owner = true
 offset_left = 986
-offset_top = 671
+offset_top = 673
 offset_right = 1115
-offset_bottom = 739
+offset_bottom = 741
 mouse_default_cursor_shape = 2
 theme_type_variation = &"Subtle"
 text = "judge.cancel"
@@ -305,9 +297,9 @@ text = "judge.cancel"
 [node name="Apply" type="Button" parent="Body/Manual"]
 unique_name_in_owner = true
 offset_left = 1133
-offset_top = 671
+offset_top = 673
 offset_right = 1301
-offset_bottom = 739
+offset_bottom = 741
 mouse_default_cursor_shape = 2
 theme_type_variation = &"Save"
 text = "judge.apply"

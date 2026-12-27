@@ -91,7 +91,7 @@ tracks/9/keys = {
 "times": PackedFloat32Array(0.04, 0.36),
 "transitions": PackedFloat32Array(0.31, 1),
 "update": 0,
-"values": [-344.0, -381.0]
+"values": [-382.0, -419.0]
 }
 tracks/10/type = "value"
 tracks/10/path = NodePath("Safe/Body/Controls/Tune:modulate:a")

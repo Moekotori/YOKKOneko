@@ -4,6 +4,7 @@ using YokkoNeko.Core.Play;
 using YokkoNeko.Import;
 using YokkoNeko.Library;
 using YokkoNeko.Library.Selection;
+using YokkoNeko.Runtime.Audio;
 using YokkoNeko.Runtime.Play;
 
 internal static class ScrollProfileChecks
@@ -101,6 +102,7 @@ internal static class ScrollProfileChecks
             "CS suppresses the preview effect only");
         Check(analysis.Preview.Lanes.Length == 0 && locked.Preview.Lanes.Length == 0 &&
             analysis.Preview.Density.SequenceEqual(locked.Preview.Density), "projection needs no duplicate note arrays");
+        await NsvPractice(chart, Read(Steady));
         var ramp = new PlayChart(4, [new(0, 0, 3000)], new ChartTiming([], [
             new ScrollTrack(1, [new(1000, 2)], [new(0, -1, 2000), new(1000, 2, 250)])]));
         var p = ChartProgress.Build(ramp, mods, 3000);
@@ -108,6 +110,45 @@ internal static class ScrollProfileChecks
             "interrupted duration ramp, followed by plateau");
         await Catalog(cs);
         Console.WriteLine("SV labels, cache, filters and preview projection passed");
+    }
+
+    private static async Task NsvPractice(PlayChart chart, PlayChart steady)
+    {
+        var selection = new ModSelection();
+        selection.SetPlaybackRate(1.25);
+        selection.SelectSvChart(7);
+        string preferences = selection.Save();
+        selection.ToggleNsv();
+        Check(selection.Nsv && selection.Save() == preferences && !selection.SelectSvChart(7) &&
+            !selection.ForChart(8).Contains(ManiaModId.ConstantSpeed), "NSV stays local to the selected difficulty");
+        var clock = new Clock();
+        await using var audio = new AudioSession(clock);
+        var track = new AudioEngineStartRequest("silent", 0, "", 48000, 0);
+        var mods = selection.ForChart(7);
+        var play = new PlaySession(chart, audio, track, mods);
+        await play.StartAsync(false, default);
+        foreach (var input in ManiaBeatmapModTransformer.AutoInputs(chart, mods))
+            play.Tick(clock.At(input.TimeMs), 1000, input.Lane, input.Down);
+        play.Tick(clock.At(chart.EndMs + 3100), 1000);
+        Check(play.Finished && play.IsNsv && !play.CanRecord && play.CanReview && play.Recording != null &&
+            play.Judge.Result.Perfect == play.Judge.Total && clock.PlaybackRate == 1.25,
+            "cleared NSV attempt keeps timing, score display and review, never records");
+        await play.StopAsync();
+        Check(selection.SelectSvChart(8) && !selection.Nsv && new PlaySession(chart, audio, track, selection.Current).CanRecord,
+            "switching difficulty restores normal scoring");
+        selection.Toggle("constant-speed");
+        Check(!new PlaySession(chart, audio, track, selection.Current).CanRecord &&
+            new PlaySession(steady, audio, track, selection.Current).CanRecord &&
+            !new PlaySession(steady, audio, track, selection.Current, plan: new() { MarkedSv = true }).CanRecord,
+            "CS on SV, ordinary, and manually tagged difficulties");
+        selection.ToggleNsv();
+        Check(!selection.Nsv && !selection.Active.Contains(ManiaModId.ConstantSpeed), "footer disables saved CS");
+        selection.ToggleNsv();
+        selection.Toggle("constant-speed");
+        Check(!selection.Nsv, "Mod panel disables temporary NSV");
+        selection.ToggleNsv();
+        selection.Clear();
+        Check(selection.Current.IsEmpty && !selection.Nsv, "clear includes NSV");
     }
 
     private static async Task Catalog(ManiaModSet cs)
@@ -121,14 +162,14 @@ internal static class ScrollProfileChecks
             File.WriteAllText(Path.Combine(root, "sample.ogg"), "OggS");
             var index = new SongIndex(await ChartScanner.ScanAsync(root));
             var history = new SongHistory(root);
-            var ratings = new SongStars(index, new(root), StarAlgorithm.Neko, ManiaModSet.Empty, false);
+            var ratings = new SongStars(index, new(root), StarAlgorithm.Osu, ManiaModSet.Empty, false);
             var query = new RatedSongQuery(index, ratings);
             int[] Search(string text) => query.Run(text, 0, 0, 0, history, -1, 0, default)
                 .Groups.SelectMany(g => g.Charts).ToArray();
             int a = Search("format=Quaver 4K sv=yes").Single(), b = Search("sv:0").Single();
             Check(a != b && index.Charts[a].Metadata.Difficulty == "Zoom" &&
                 Search("sv!=false sr>=0").SequenceEqual([a]), "combined search");
-            var cached = new SongStars(index, new(root), StarAlgorithm.Neko, ManiaModSet.Empty, false);
+            var cached = new SongStars(index, new(root), StarAlgorithm.Osu, ManiaModSet.Empty, false);
             cached.Resolve(a, default, new PlayChart(4, [new(0, 1, 1)]));
             Check(cached.HasSv(a, history) == true, "automatic label survives cache reload");
             int delivered = 0;
@@ -137,10 +178,10 @@ internal static class ScrollProfileChecks
             Check(delivered == 1, "a completed but superseded badge refresh is delivered once");
             await cached.ResolveVisibleAsync([a, b], () => delivered++, default);
             Check(delivered == 2 && !cached.Pending(b), "cached selection and one new neighbour need one refresh");
-            var browsing = new SongStars(index, new(root), StarAlgorithm.Neko, ManiaModSet.Empty, false);
+            var browsing = new SongStars(index, new(root), StarAlgorithm.Osu, ManiaModSet.Empty, false);
             await browsing.ResolveVisibleAsync([a], () => delivered++, default, replacing: true);
             Check(delivered == 3 && browsing.HasSv(a, history) == true, "disk hit while skipping songs");
-            var constant = ratings.WithOptions(StarAlgorithm.Neko, cs, false);
+            var constant = ratings.WithOptions(StarAlgorithm.Osu, cs, false);
             using (var skipped = new CancellationTokenSource(160))
             {
                 try { await constant.ResolveVisibleAsync([b], () => delivered++, skipped.Token, replacing: true); }

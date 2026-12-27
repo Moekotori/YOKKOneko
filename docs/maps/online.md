@@ -14,7 +14,7 @@
 ## 模块与边界
 
 - [客户端](../../platform/online/OnlineClient.cs)和[场景桥](../../game/bridge/OnlineBridge.cs)使用[共享消息](../../src/Runtime/Online/Protocol.cs)。仅回环允许 HTTP，远程地址使用 HTTPS。地址保存在 `user://community.cfg`，密码与会话令牌不写本地偏好。服务端不会主动连接玩家，也不参与本地实时判定。
-- [启动入口](../../server/Program.cs)可通过 `--urls`、`--database`、`--charts` 配置监听、数据库和散谱目录。默认 SQLite 位于本机应用数据目录下的 `YokkoNeko/Server/neko.db`。[服务端曲库](../../server/ChartReferee.cs)在启动时读取散谱，默认发布包只附带内置谱面文本。添加自有谱面后重启。客户端仍需自己的音轨。回放提交会拒绝自动演奏、越界输入和挑战失败。
+- [启动入口](../../server/Program.cs)可通过 `--urls`、`--database`、`--charts` 配置监听、数据库和散谱目录。默认 SQLite 位于本机应用数据目录下的 `YokkoNeko/Server/neko.db`。[服务端曲库](../../server/ChartReferee.cs)在启动时读取散谱，默认发布包只附带内置谱面文本。添加自有谱面后重启。客户端仍需自己的音轨。回放提交会拒绝自动演奏、越界输入和挑战失败。服务端按自身谱面识别 SV，拒绝在变速谱上使用 CS 的 [NSV 练习](song-select.md#sv-标记)规则。
 - [账号](../../server/Accounts.cs)用 ASP.NET Core Identity 的 PasswordHasher，令牌存于服务进程内，12 小时到期。新登录使旧令牌失效。[SQLite 成绩](../../server/ScoreDatabase.cs)跨重启保存。[房间](../../server/Rooms.cs)随进程退出清空，闲置 30 分钟后回收，支持房主转交和重赛。实现参考 [PasswordHasher](https://learn.microsoft.com/en-us/aspnet/core/security/data-protection/consumer-apis/password-hashing?view=aspnetcore-10.0)、[请求限流](https://learn.microsoft.com/en-us/aspnet/core/performance/rate-limit?view=aspnetcore-10.0)和 [SQLite 参数](https://learn.microsoft.com/en-us/dotnet/standard/data/sqlite/parameters)。
 
 ## 快速验证

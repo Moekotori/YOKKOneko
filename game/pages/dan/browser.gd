@@ -12,7 +12,7 @@ var _last := Vector2.ZERO
 var _motion := false
 var _focus := -1
 var _practice_song := -1
-var _entrance: Tween
+var _transition: Tween
 var _catalog: Node
 
 func _ready() -> void:
@@ -20,6 +20,7 @@ func _ready() -> void:
 	$Frame/Brand.pressed.connect(close)
 	$Bridge.CoursesReady.connect(_loaded)
 	_courses.filter_changed.connect(_filter)
+	_courses.window_requested.connect(_read_window)
 	_courses.selected.connect(_select)
 	_detail.mod_requested.connect(_toggle)
 	_detail.halo_requested.connect(_halo)
@@ -54,30 +55,35 @@ func open(catalog: Node, mods: Node, judge: Node, preview: Node, focus: int, mot
 	$Bridge.OpenCourses(catalog, mods, judge)
 
 func _appear() -> void:
+	if _transition:
+		_transition.kill()
+	$Frame.process_mode = Node.PROCESS_MODE_INHERIT
+	mouse_behavior_recursive = MOUSE_BEHAVIOR_INHERITED
+	scale = Vector2.ONE
+	modulate.a = 1.0
 	$Art.bind(_catalog, _motion)
 	_courses.motion = _motion
 	show()
-	if _entrance:
-		_entrance.kill()
 	$Frame.modulate.a = 1.0
 	if _motion:
-		_entrance = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		_entrance.tween_property($Frame, "modulate:a", 1.0, 0.18).from(0.4)
+		_transition = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		_transition.tween_property($Frame, "modulate:a", 1.0, 0.18).from(0.4)
 
 func close() -> void:
-	if not visible:
+	if returning or not visible:
 		return
-	hide()
 	$Bridge.CloseCourses()
-	_release()
+	$Audition.clear()
+	$Art.release()
+	_hide_browser()
 	_catalog = null
 	closed.emit()
 
-func _release() -> void:
-	$Audition.clear()
+func _hide_browser() -> void:
+	hide()
 	_detail.clear()
 	_courses.release()
-	$Art.release()
+	$Art.clear()
 
 func _loaded(series: PackedStringArray, error: String) -> void:
 	if error:
@@ -93,10 +99,12 @@ func _filter(search: String, keys: int, series: String) -> void:
 	if not found.x:
 		_status("dan.no_matches" if search or keys or series else "dan.empty")
 
-func _select(row: int, page_start: int, page_size: int) -> void:
-	var rows: Array = $Bridge.ReadPage(page_start, page_size)
+func _read_window(first: int, limit: int) -> void:
+	var rows: Array = $Bridge.ReadPage(first, limit)
 	$Art.prepare(rows)
-	_courses.show_page(rows)
+	_courses.show_window(rows)
+
+func _select(row: int) -> void:
 	var data: Dictionary = $Bridge.InspectCourse(row)
 	if data.is_empty():
 		_status("issue.library.changed")
@@ -130,7 +138,7 @@ func _halo(active: bool) -> void:
 		_detail.update_variant(data, _motion)
 
 func _start(song: int, practice: bool) -> void:
-	if not visible or not _detail.visible:
+	if returning or not visible or not _detail.visible:
 		return
 	var details: Dictionary = $Bridge.StartCourse(song, practice)
 	if not details.has("dan_ticket"):
@@ -138,17 +146,38 @@ func _start(song: int, practice: bool) -> void:
 		return
 	returning = true
 	_practice_song = song if practice else -1
-	hide()
-	_release()
+	$Audition.clear()
+	$Art.release(details.index)
+	if _motion:
+		_depart()
+	else:
+		_hide_browser()
 	launch.emit(details.index, details)
 
+func _depart() -> void:
+	# Reveal the live field underneath without intercepting its input.
+	if _transition:
+		_transition.kill()
+	$Frame.process_mode = Node.PROCESS_MODE_DISABLED
+	mouse_behavior_recursive = MOUSE_BEHAVIOR_DISABLED
+	pivot_offset = size * 0.5
+	_transition = create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	if _practice_song >= 0:
+		_detail.confirm_practice(_practice_song, _transition)
+	_transition.tween_property(self, "scale", Vector2.ONE * 1.035, 0.22)
+	_transition.tween_property($Frame, "modulate:a", 0.0, 0.14).set_delay(0.025)
+	_transition.tween_property(self, "modulate:a", 0.0, 0.17).set_delay(0.05)
+	_transition.finished.connect(_hide_browser)
+
 func resume() -> void:
+	if visible:
+		_hide_browser()
 	returning = false
 	_appear()
 	_courses.refresh()
 
 func _input(event: InputEvent) -> void:
-	if not is_visible_in_tree() or _courses.drop_down_open():
+	if returning or not is_visible_in_tree() or _courses.drop_down_open():
 		return
 	if event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_XBUTTON1:

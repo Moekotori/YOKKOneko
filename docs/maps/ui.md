@@ -62,15 +62,17 @@ Windows 在空的临时目录中将 `APPDATA` 和 `NEKO_ISOLATED_LIBRARY` 指向
 ## 界面动效
 
 - [页面转场](../../game/components/transitions/page_turn.gd)负责首页、选曲、下载详情、段位和编辑器的前进与返回。前进从右侧展开，耗时 265 毫秒，返回从左侧展开，耗时 225 毫秒。[斜向边缘](../../game/components/transitions/previous_frame.gdshader)只混合交界处。[上一帧](../../game/components/transitions/previous_frame.gd)由子视口在 GPU 上采样一次，快速反向时接续当前画面。画面最多保留 2560×1440 个像素，结束后可复用 0.6 秒。桌面切窗时按[后台帧率](pacing.md#选择帧率)完成转场。调整窗口大小、应用挂起、移动端失焦或关闭动效时立即移除。
-- [对局状态切换](../../game/pages/play/round_transition.gd)在开局加载时用 75 毫秒淡出选曲页，在暂停和结算准备时最多停留 120 毫秒后淡出。进入暂停页时曲绘与菜单分层淡入。继续时若有[准备倒数](play.md#暂停与准备时间)，暂停画面在第一拍内淡出，最长 160 毫秒。没有倒数时首帧移除转场，输入、音频和判定都不等待动画。
+- 从选曲页确认开局时，[退场动画](../../game/pages/song_select/launch.tres)和停止试听同时开始。菜单向外展开并在 220 毫秒内淡出，曲绘轻推后在 360 毫秒内淡出。[开局衔接](../../game/pages/play/chart_entry.gd)让轨道就绪后立即在原位淡入，耗时 190 毫秒。加载快时菜单在轨道下方完成退场，加载慢时保留局内曲绘。重试和继续不重播入场。Windows 2K 已用内置谱静音检查切歌、开局与返回，移动端待验。
+- [对局状态切换](../../game/pages/play/round_transition.gd)在暂停和结算准备时最多停留 120 毫秒后淡出。进入暂停页时曲绘与菜单分层淡入。继续时若有[准备倒数](play.md#暂停与准备时间)，暂停画面在第一拍内淡出，最长 160 毫秒。没有倒数时首帧移除转场，输入、音频和判定都不等待动画。
 - [首页菜单](../../game/pages/home/menu_motion.gd)统一控制开场、返回和收起菜单。设置、选曲和 Mod 通过[分类标记](../../game/components/tab_motion.gd)从当前两端位置滑向新目标。首页对话框、通用工具面板、Mod、皮肤、判定和偏移共用[弹窗进出场](../../game/components/panel_entrance.gd)。关闭时立即归还焦点，画面淡出 135 毫秒。选曲小菜单仅在菜单附近淡出 105 毫秒。
-- [选曲曲绘](../../game/pages/song_select/artwork.gd)用同一进度控制画幅、遮罩和菜单。[背景](../../game/pages/song_select/wallpaper.gd)在切回上一张时保留两图混合比例。[难度列表](../../game/pages/song_select/carousel.gd)从当前箭头位置衔接下一行。
+- [选曲曲绘](../../game/pages/song_select/artwork.gd)用同一进度控制画幅、遮罩和菜单。[背景](../../game/pages/song_select/wallpaper.gd)在切回上一张时保留两图混合比例。点选或键盘切歌时，[曲目信息](../../game/pages/song_select/details.gd)从左滑入，[难度列表](../../game/pages/song_select/carousel.gd)逐行展开。滚轮浏览时整列一起移动。同曲切难度时箭头从当前位置滑向新行，曲名保持原位。
 - [暂停](../../game/pages/play/pause/entrance.tres)和[结算](../../game/pages/play/results_entrance.tres)可在各自的 Entrance 节点调整。关闭动效或中途隐藏时，[播放器](../../game/components/panel_sequence.gd)直接定位到末帧。暂停和结算的按钮不随入场移动。[结算预览](../../game/dev/results_preview.tscn)展示分数轻微放大、评级与统计淡入，↑ / ↓ 切换判定预设。
+- [失败转场](../../game/pages/play/results/failure.tres)复用最后一帧，480 毫秒内淡出轨道。[失败提示](../../game/pages/play/results/failure.tscn)沿用本局的失败原因，脉冲收平后，曲绘、分数、评级和统计依次出现，全程约 1.08 秒。[跳过、重试与返回](play.md#重试与结算)均不等待动画。Windows 2K 样例已检查区间练习失败，[结算短测](../../tests/SongSelect/results.gd)覆盖关闭动效、跳过、中断和回放，移动端待验。
 - Windows 上运行 `godot --headless --path game --audio-driver Dummy --fixed-fps 60 --script ../tests/SongSelect/transitions.gd` 做[切换短测](../../tests/SongSelect/transitions.gd)，覆盖连续反向、关闭动效、空列表提示、暂停按钮和结算中断。换用 `--windowed` 和 [page_turn.gd](../../tests/SongSelect/page_turn.gd) 检查实际像素、点击、窗口变化和首个可玩帧。Windows 兼容渲染器已通过，移动端待验。
 
 ## 界面字体
 
-[首页主题](../../game/themes/home.tres)保留原有英文字体和中文字形，并接入日韩字体。[工程默认字体](../../game/project.godot)、[浅色主题](../../game/themes/light.tres)、选曲和游玩共用[字体资源](../../game/themes/fonts/)。英文和数字用 Outfit，中文用 MiSans。日文界面优先使用 Noto Sans JP 的日文字形，韩文音节使用 Noto Sans KR。随包字体都没有的字符再交给系统。正文用 [body](../../game/themes/fonts/body.tres)，强调文字用 semibold 或 bold，大号标题和数字用 display，斜体用 italic。[选曲主题](../../game/pages/song_select/theme.tres)单独保留曲名和评级的倾斜角度。
+[首页主题](../../game/themes/home.tres)保留原有英文字体和中文字形，并接入日韩字体。[工程默认字体](../../game/project.godot)、[浅色主题](../../game/themes/light.tres)、选曲和游玩共用[字体资源](../../game/themes/fonts/)。英文和数字用 Outfit，中文用 MiSans。日文界面优先使用 Noto Sans JP 的日文字形，韩文音节使用 Noto Sans KR。随包字体都没有的字符再交给系统。正文用 [body](../../game/themes/fonts/body.tres)，强调文字用 semibold 或 bold，大号标题和数字用 display，斜体用 italic。选曲左上角的曲名和设置页标题共用[圆体标题字体](../../game/themes/fonts/round_display.tres)，评级仍沿用[选曲主题](../../game/pages/song_select/theme.tres)的斜体。
 
 设置抽屉和快捷键面板用 [Yokko Round](../../game/assets/fonts/yokko-round.ttf) 排印常用中、英、日文与数字，韩文通过共用字体回退。预览时按 **O** 搜索 `Noto`、`MiSans` 或 `Yokko Round` 可查看字体署名。来源、许可和生成方式见[素材说明](../art/home.md)。
 
@@ -93,11 +95,12 @@ Windows 在空的临时目录中将 `APPDATA` 和 `NEKO_ISOLATED_LIBRARY` 指向
 - [键位预览](../../game/pages/settings/bindings.gd)展示已保存的 4K、7K、9K 键位及播放、静音、局内暂停、重试和流速键。点键帽可直接进入对应位置录入，按一次 Esc 取消录入，再按一次退回设置。[改键转场](../../game/pages/settings/shortcut_motion.gd)支持中途返回。键位只在应用草稿后更新。
 - 「音频」中可搜索「偏移」或 `offset`，调整[全局判定与画面偏移](studio.md#偏移调节)，也可点耳机猫下方的「开始测量」进入[跟拍测量](studio.md#跟拍测量)。此处还原保留各难度自己的设置。
 - [游玩偏好](../../game/pages/settings/play_preferences.gd)沿用 `user://play-tuning.cfg`。「音频」分别调节局内音乐和键音占当前音量的比例。「外观」调判定线位置和轨道宽度，不改变判定窗。「显示」调整[游玩帧率、右下角读数和局内统计](pacing.md#选择帧率)，Windows 在「快捷键」切换原始键盘输入。可逐项还原。桌面帧率和右下角读数也可在局内切换。[控件短测](../../tests/Home/play_preferences.gd)需隔离 APPDATA 并设置 `NEKO_ISOLATED_ROUND=1`。
-- 「外观」里的[游玩界面布局](play.md#游玩界面布局)与暂停页共用，搜索 HUD 也能找到。打开后先选中游玩区域。可拖动轨道、等比缩放或单独调节宽高，在「分数与判定」「游玩信息」「实时与素材」中编辑 25 种组件。可点「复制」或按 Ctrl+D 增加副本，独立调整[样式、文字和图片](../../game/pages/play/hud/appearance.tscn)。选择「套用布局 → 实时数据」可预览 PP、UR、CPS 和按键轨迹。画布上方可按皮肤和键数切换编辑对象。点皮肤旁的[复制按钮](../../game/pages/play/hud/copy_layout.tscn)可预览其他皮肤的布局，按住「对比」查看原布局。点「应用」才保存所有已改布局，当前游戏选皮保持不变。
+- 「外观」里的[游玩界面布局](play.md#游玩界面布局)与暂停页共用，搜索 HUD 也能找到。打开后先选中游玩区域。可拖动轨道、等比缩放或单独调节宽高，在「分数与判定」「游玩信息」「实时与素材」「训练」中编辑 30 种组件。可点「复制」或按 Ctrl+D 增加副本，独立调整[样式、文字和图片](../../game/pages/play/hud/appearance.tscn)。选择「套用布局 → 实时数据」可预览 PP、UR、CPS 和按键轨迹。画布上方可按皮肤和键数切换编辑对象。点皮肤旁的[复制按钮](../../game/pages/play/hud/copy_layout.tscn)可预览其他皮肤的布局，按住「对比」查看原布局。点「应用」才保存所有已改布局，当前游戏选皮保持不变。
+- 选「套用布局 → 训练统计」启用[训练 HUD](live.md#训练-hud)，顶部「导入 / 导出」支持 .ynhud 文件。Windows 的「外观」中搜索 OBS 打开[直播设置](live.md#windows-直播)，默认关闭。
 - 「显示」中可搜索 `storyboard`、`mp4` 或 `background dim`，调整[故事板、背景视频与游玩背景暗度](storyboard.md#如何使用)。
 - 音量、判定线、轨宽、游玩背景暗度和看板娘大小可拖动同行的[滑条](../../game/pages/settings/slider.gd)，也可点右侧[数值](../../game/pages/settings/percentage.gd)输入整数。回车或移开焦点确认，Esc 取消，越界值不生效。悬停或键盘聚焦时展开刻度，拖动时对照起始值和实时值，滑块移开后短线标出默认位置。拖动大小时[背景遮罩](../../game/pages/settings/scrim.gdshader)减淡，松手后恢复。
 - 「已修改」显示偏离默认值的偏好数量，点击可只看这些项。点选项左侧的粉色回转箭头可单独还原。列表空白时点「显示全部设置」可退出筛选或清空搜索。[首页](../../game/pages/home/home.gd)沿用 `user://home.cfg` 保存首页音量、静音、界面动效、看板娘显隐和大小。
-- 抽屉内可以调节音乐音量和静音。切歌、播放、暂停和波形定位集中在首页右上角的[播放器](../../game/pages/home/player.gd)。
+- 抽屉里的总音量、静音、局内音乐和打击音与[选曲和暂停调音](play.md#暂停与准备时间)同步。切歌、播放、暂停和波形定位集中在首页右上角的[播放器](../../game/pages/home/player.gd)。
 - [Windows 入口](../../game/app/windows.gd)接入[音频输出](audio.md)与[皮肤](skins.md)，两个子面板分别管理自己的配置，不参与抽屉还原。音频行显示已配置的后端和采样率，实际输出参数见子面板。首页独立预览中这两项禁用。
 - Windows 已检查 2560×1440 中英日韩四语、1024×768 英文和 1680×720 中文预览。另有 1920×1080 中英文画面、子面板入口和 1280×720、1280×800、1024×768、2560×1080 控件位置的验证记录。抽屉预览使用静音驱动，移动端触控与安全区待真机验证。
 - [抽屉短测](../../tests/Home/settings.gd)使用 `--headless --fixed-fps 60 --path game --script ../tests/Home/settings.gd`，覆盖键盘导航、百分比编辑、还原计数、筛选回位和连续分类跳转。将脚本改为 [settings_motion.gd](../../tests/Home/settings_motion.gd) 检查开场中断、分类下划线、列表可用高度、搜索框回位、轨道与常用键录入、改键中途返回和连续跳转时关闭动效。[首页叠加测试](../../tests/Home/settings_overlay.gd)检查打开前后的首页位置、焦点恢复、菜单快捷键、遮罩防误触与拉手的点击、短拖、长拖及模拟触控取消。
@@ -112,6 +115,17 @@ Windows 在空的临时目录中将 `APPDATA` 和 `NEKO_ISOLATED_LIBRARY` 指向
 
 Windows 已用实窗检查模式切换、F11、实际渲染尺寸、单项还原和配置恢复。将 `APPDATA` 与 `NEKO_ISOLATED_LIBRARY` 指向同一空临时目录，用 Godot .NET 执行 `--path game --audio-driver Dummy --script ../tests/Home/display.gd` 运行[显示短测](../../tests/Home/display.gd)。多显示器切换尚未实测。
 
+## 同步 osu!
+
+Windows 首次发现本机配置时，[首页提示](../../game/pages/settings/osu_sync/offer.tscn)可直接进入[同步面板](../../game/pages/settings/osu_sync/panel.tscn)，也可稍后在首页或选曲按 **Ctrl+O**，点标题旁的「同步 osu!」或搜索 `osu! sync`。选择目录、stable 的 `osu!.用户名.cfg` 或 lazer 的 `client.realm`，展开快捷键核对后勾选需要的项目。确认前不会应用改动。
+
+- [来源发现](../../src/Library/OsuProfileLocations.cs)优先使用上次选择，其次检查已挂载目录和常见安装位置。找不到已选文件时不会自动切换来源。[读取桥](../../game/bridge/OsuSyncSource.cs)在后台读取[支持的配置项](../../src/Library/OsuProfile.cs)，包括 lazer 同目录的 `game.ini`、`framework.ini`。只读本地来源，不导入账号或云端数据。
+- [同步流程](../../game/app/osu_sync.gd)用 `user://osu-sync.cfg` 保存一个来源、勾选项和各组上次的值。自动同步在启动、回到前台以及菜单中每 15 秒检查一次，仅应用变化的组。打歌和编辑设置时暂缓。停止后保留已有设置。[曲库及收藏夹](library.md)只读挂载，独立更新，需在曲库管理中移除。[回放库](replays.md)仍独立导入。
+- [分组与合并](../../game/app/osu_profile.gd)分别处理轨道和操作，冲突或无法识别时保留该项原键位。导入轨道占用单盘转盘键时，按已有 BMS 规则给转盘换一个空闲键。下落流速按 osu!mania 单位导入，背景包括暗度、故事板和视频。局内音乐、键音音量和全局判定偏移默认不选，偏移按 1× 换算，换设备后建议重新校准。
+- 「全部打歌皮肤」和「跟随当前皮肤」可以分别开启。只想导入并自己挑选时，保留第一项并取消第二项。来源范围、预设和去重见[自动同步 osu! 皮肤](skins.md#自动同步-osu-皮肤)。
+
+Windows .NET 增量构建后，给每次测试单独建一个空临时目录，把 `APPDATA` 和 `NEKO_ISOLATED_SETTINGS` 都指向它。用 Godot .NET 运行 `--headless --audio-driver Dummy --path game --script ../tests/Home/osu_sync.gd` 做[同步短测](../../tests/Home/osu_sync.gd)，或换为 [osu_onboarding.gd](../../tests/Home/osu_onboarding.gd) 验证首页到选曲。前者可通过 `NEKO_OSU_PROFILE` 指定含自定义打歌皮肤的本机配置。移动端未接入。
+
 ## 快捷键
 
 点击「修改键位」→ **HID · MIDI** 打开[外设键位](../../game/pages/settings/device_keys.tscn)。选中轨道或局内操作后也能直接按下外设键。悬停键盘键帽可查看附加绑定。[外设配置](../../game/app/device_bindings.gd)和键盘共用一次应用或取消，导入 osu! 不改外设绑定。连续录入、试按、通道与平台限制见 [HID 和 MIDI](pacing.md#hid-和-midi)。
@@ -122,11 +136,15 @@ Windows 已用实窗检查模式切换、F11、实际渲染尺寸、单项还原
 
 首页设置按 **Ctrl+4**，打开[快捷键面板](../../game/pages/settings/shortcuts.tscn)。点键帽后按新键，同排轨道键可互换。Esc 取消录入，再按一次放弃草稿。恢复默认也要点「应用」才保存。不同页面可复用相同键，局内暂停、重试、流速不能与任一键数的轨道冲突。Esc 始终可暂停或返回，Shift 配合随机撤回上次选择。[流速微调](play.md#流速)由速度面板的开关控制。文档列出的快捷键均为默认值。
 
+向下滚动操作列表可以调整同步来的附加键位，包括切换曲组、快速退出、HUD、回放逐帧和快进。点 `+` 录入，录入时按 Delete 清除可选绑定。
+
 **BMS 转盘**可改绑单盘和双侧两组键位，开关自动打盘或选择控制器轴。单盘与两套普通键位分别检查冲突，双侧两组一起检查。详见 [BMS 操作说明](charts.md#bms)。
 
 - **7K 中轨双键**位于快捷键面板右上方。点 `+` 后按一个键，再点「应用」。第 4 轨的主键默认是空格，改过主键也能另绑一个键。点第二个键后用 Delete 或退格清除。两键重叠时只触发一次，最后一个松开才抬键。适用于七轨布局，包括 [DJMAX 5B](charts.md#djmax)。
 - [键位配置](../../game/app/shortcuts.gd)保存主键、可选的 `center_alt` 和上次同步文件路径到 `user://shortcuts.cfg`。首页将当前配置传给[游玩页](../../game/pages/play/play.gd)，选曲快捷键提示和 [PlayField](../../game/gameplay/PlayField.cs) 使用这份配置。谱面预览不显示键位。局内按下和抬起继续用原有输入时间戳。
-- Windows 点击「从 osu! 同步」，选择 lazer 的 `client.realm` 或 stable 的 `osu!.用户名.cfg`。正式入口也可在快捷键面板拖入文件。应用后再次同步会重读该文件，可点「更换文件」切换来源。[导入桥](../../game/bridge/ShortcutImport.cs)在后台调用[只读解析](../../src/Library/OsuShortcuts.cs)，同步完整的单人 4K / 7K、暂停、重试和流速。lazer 还可读模组、随机、静音和设置。每项只取一个可识别的键盘单键，组合键、鼠标及缺失项不覆盖原值。不会监听文件变化或写回 osu!。
+- Windows 改键面板里的「从 osu! 同步」只导入一次键位草稿，也可拖入配置文件，点「应用」后保存。持续跟随请用[同步 osu!](#同步-osu)。[导入桥](../../game/bridge/ShortcutImport.cs)调用[只读解析](../../src/Library/OsuShortcuts.cs)，读取完整的单人 4K / 7K / 9K 和可映射的操作，保留同一动作的多条绑定。HID 和 MIDI 仍由外设面板单独维护。
+- **追加绑定**开启后，点键帽再按键或滚动鼠标滚轮，按 Delete 移除最后一个附加绑定，Esc 取消。M1 / M2 / M3 对应左、右、中键，M4 / M5 是两个侧键，MW 表示滚轮方向。操作可以组合 Ctrl、Alt、Shift，每个轨道绑定使用单独的键或鼠标输入。左右修饰键不区分，超出 Godot 标准两个侧键的按钮无法直接映射。
+- [绑定存储](../../game/app/binding_slots.gd)为每个操作保存一组键，为每条轨道独立保存附加键。[打歌输入与按键测试](../../game/bridge/LaneBindings.cs)合并同轨按住状态，最后一个键松开才抬轨，滚轮按瞬时点按处理。打歌保留主键的原始输入，附加键和鼠标通过 Godot 输入事件进入同一判定路径。诊断面板对带附加键的轨道使用 Godot 事件。使用与[同步短测](#同步-osu)相同的临时环境运行 [4K 静音输入短测](../../tests/Home/osu_lane_input.gd)，覆盖模拟按键、鼠标接力和暂停。未验证实体多侧键鼠标。
 - Windows .NET 增量构建后，运行 [快捷键短测](../../tests/Home/shortcuts.gd)，参数为 `--headless --path game --script ../tests/Home/shortcuts.gd`。已验证 stable 样例、换位、冲突、取消、保存恢复、选曲提示和 Mods 改键。另用本机 lazer 数据读取两套布局，4K 单音符静音输入通过。移动端未接入 osu! 同步，外接键盘待验证。
 
 ## 界面语言

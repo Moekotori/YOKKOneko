@@ -78,6 +78,8 @@ internal static class IndexChecks
         using (var warm = await MountedSongs.OpenAsync(profile, sources, "", mode: LibraryOpenMode.Browse))
         {
             var view = warm.Read(focus);
+            Check(view.Songs.Charts[^1].Audio is { } audio &&
+                ReferenceEquals(audio, view.Songs.Charts[^2].Audio), "reuse identical nested audio references");
             var pack = view.Songs.QueryPacks("duo track 512 key=4", 4, PackKind.Archive).Single();
             Check(view.Focus == 513 && view.Reused == 514 && pack is { Four: 1, Songs.Length: 1 } &&
                 view.Songs.Charts[pack.Songs[0].Charts[0]].File.Container == "songs.osz", "nested pack after reload");

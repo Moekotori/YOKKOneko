@@ -83,7 +83,7 @@ public static class PatternHistory
     public static ChartPattern Measure(PlayChart chart, ManiaModSet mods, MsdCalculator? calc, CancellationToken token)
     {
         if ((chart.Bms == default ? chart.Keys : chart.Bms.Keys) is not (4 or 7)) return default;
-        return ChartDifficulty.Analyze(chart, mods, token, StarAlgorithm.Neko, calc).Pattern;
+        return ChartDifficulty.AnalyzePattern(chart, mods, token, calc).Pattern;
     }
 
     public static (ChartPattern Pattern, float[]? Ssr) Evaluate(PlayChart chart, ManiaModSet mods, double accuracy,
@@ -92,7 +92,7 @@ public static class PatternHistory
         if (chart.Keys is not (4 or 7) || mods.IsAutomation) return default;
         if (rating == null || mods.HasAdaptiveSpeed || accuracy is not (> 0 and <= 1))
             return (prepared ?? Measure(chart, mods, calc, token), null);
-        var measured = ChartDifficulty.Analyze(chart, mods, token, StarAlgorithm.Neko, prepared == null ? calc : null);
+        var measured = ChartDifficulty.AnalyzePattern(chart, mods, token, prepared == null ? calc : null);
         var ssr = rating.Score(measured.Rows, accuracy, token);
         return (prepared ?? measured.Pattern, PlayerRating.Valid(ssr) ? ssr : null);
     }

@@ -20,7 +20,7 @@ internal static class SunnyStars
             OD = mods.EffectiveOverallDifficulty(chart.OverallDifficulty),
             Notes = new(chart.Count - chart.MineCount)
         };
-        var ramp = mods.HasTimeRamp ? RampTimes(chart, mods, token) : null;
+        var ramp = mods.HasTimeRamp ? ChartRampTimes.Build(chart, mods, token) : null;
         double rate = mods.PlaybackRate;
         int origin = Math.Min(0, chart.StartMs);
         // The reference floors both endpoints independently, including DT and HT.
@@ -46,30 +46,5 @@ internal static class SunnyStars
         }
         token.ThrowIfCancellationRequested();
         return double.IsFinite(stars) && stars >= 0 ? Math.Round(stars, 2) : null;
-    }
-
-    // Integrate a common playback clock across heads AND releases. Dividing
-    // absolute times by a varying speed can reverse the order of events.
-    private static Dictionary<int, int> RampTimes(PlayChart chart, ManiaModSet mods, CancellationToken token)
-    {
-        var times = new SortedSet<int>();
-        for (int lane = 0; lane < chart.Keys; lane++)
-            foreach (ref readonly var note in chart.Lane(lane))
-                if (note.Kind != NoteKind.Mine)
-                {
-                    times.Add(note.StartMs);
-                    if (note.IsHold) times.Add(note.EndMs);
-                }
-        var mapped = new Dictionary<int, int>(times.Count);
-        int previous = chart.StartMs;
-        double clock = Math.Max(0, previous) / mods.PlaybackRate;
-        foreach (int time in times)
-        {
-            token.ThrowIfCancellationRequested();
-            clock += (time - previous) / mods.PlaybackRateAt((time + previous) * .5, chart.StartMs, chart.EndMs);
-            mapped.Add(time, (int)Math.Floor(clock));
-            previous = time;
-        }
-        return mapped;
     }
 }

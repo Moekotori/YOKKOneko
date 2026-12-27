@@ -67,6 +67,9 @@ msgstr "合格 %d / %d 曲"
 msgid "dan.best"
 msgstr "自己ベスト    %.2f%%"
 
+msgid "dan.song_accuracy"
+msgstr "曲ごとの精度"
+
 msgid "dan.continuous"
 msgstr "全曲通算の精度"
 
@@ -441,6 +444,9 @@ msgstr "%d から %d までの整数を入力して Enter で確定"
 
 msgid "settings.mute"
 msgstr "ミュート"
+
+msgid "settings.unmute"
+msgstr "ミュート解除"
 
 msgid "settings.language"
 msgstr "言語"
@@ -1363,8 +1369,11 @@ msgstr "スコア  ×%s"
 msgid "play.results"
 msgstr "リザルト"
 
-msgid "play.misses"
-msgstr "ミス"
+msgid "play.combo"
+msgstr "コンボ"
+
+msgid "play.pauses"
+msgstr "一時停止"
 
 msgid "play.retries"
 msgstr "リトライ回数"
@@ -1676,7 +1685,7 @@ msgid "mods.CS"
 msgstr "定速"
 
 msgid "mods.desc.CS"
-msgstr "譜面の BPM とスクロール速度の変化を無視します。表示のみに影響します。"
+msgstr "判定タイミングを変えずにスクロール速度を固定します。SV 譜面ではスコアが記録されません。"
 
 msgid "mods.AD"
 msgstr "オートプレイ"
@@ -2045,9 +2054,9 @@ msgid "select.group_label"
 msgstr "グループ"
 
 msgid "select.format_label"
-msgstr "形式"
+msgstr "モード"
 
-msgid "select.all_formats"
+msgid "select.filter_all"
 msgstr "すべて"
 
 msgid "select.scratch_hint"
@@ -2474,7 +2483,7 @@ msgid "keys.center_capture"
 msgstr "7K 中央レーンのサブキーを押してください。Delete または Backspace で解除、Esc でキャンセルします。"
 
 msgid "keys.capture_any"
-msgstr "キーボード、HID ボタン、MIDI 鍵盤を押すか、スティックを動かします。Esc でキャンセル。"
+msgstr "キー、マウスボタン、HID ボタン、MIDI 鍵盤を押すか、スティックを動かします。Esc でキャンセル。"
 
 msgid "keys.signal_lost"
 msgstr "入力が途切れました。もう一度押してください。"
@@ -2492,7 +2501,7 @@ msgid "keys.choose"
 msgstr "client.realm または osu!.ユーザー名.cfg を選択"
 
 msgid "keys.guide"
-msgstr "キーを選んで新しいキーを押します。同じ列のキーはそのまま交換できます。Esc でキャンセル。"
+msgstr "キーを選び、キーかマウスボタンを押します。「割り当てを追加」で元のキーも残せます。操作には Ctrl、Alt、Shift も使えます。"
 
 msgid "keys.hint"
 msgstr "Shift + ランダムで元に戻します。微調整は速度パネルで有効にします。osu! からは読み取りのみ行い、適用時に保存します。"
@@ -2502,6 +2511,9 @@ msgstr "修飾キーと組み合わせず、1 キーだけ押してください�
 
 msgid "keys.capture"
 msgstr "新しいキーを押してください。Esc でキャンセル。"
+
+msgid "keys.optional_capture"
+msgstr "単独キーまたは組み合わせを押してください。Delete で解除、Esc でキャンセル。"
 
 msgid "keys.conflict"
 msgstr "%s は予約済みか、他の操作と重複しています。設定し直してください。"
@@ -2888,7 +2900,7 @@ msgid "studio.music"
 msgstr "プレイ中の音楽"
 
 msgid "studio.hits"
-msgstr "プレイ中のキー音"
+msgstr "ヒット音"
 
 msgid "studio.raw"
 msgstr "Windows Raw Input（前面時のみ）"
@@ -4126,6 +4138,15 @@ msgstr "SV に指定"
 msgid "select.sv_no"
 msgstr "SV なし"
 
+msgid "select.nsv_on"
+msgstr "NSV · 等速スクロールで練習します。スコアは記録されません。"
+
+msgid "select.nsv_off"
+msgstr "NSV をオフにして譜面の速度変化を戻す"
+
+msgid "select.nsv_unranked"
+msgstr "スコア記録なし"
+
 msgid "select.autoplay"
 msgstr "オートプレイ   Ctrl+Enter"
 
@@ -4418,7 +4439,7 @@ msgid "hud.ceiling"
 msgstr "到達可能な精度"
 
 msgid "hud.ceiling_hint"
-msgstr "残りをすべて最高判定で叩いた場合の精度。98%未満で色が変わります。"
+msgstr "残りをすべて最高判定で叩いた場合の精度。目標未満で色が変わります。未設定時は 98% です。"
 
 msgid "rotation.start"
 msgstr "連続選曲を開始"
@@ -6627,3 +6648,387 @@ msgstr "前回のミス  %d"
 
 msgid "sections.history_tip"
 msgstr "同じ譜面と Mod の直近のローカルリプレイのミスを赤線で表示します。押すと各区間を順に選択します。"
+
+msgid "sync.title"
+msgstr "osu! と同期"
+
+msgid "sync.detected"
+msgstr "osu! が見つかりました"
+
+msgid "sync.offer"
+msgstr "曲やキー配置、スキンを設定からいつでも同期できます。"
+
+msgid "sync.open"
+msgstr "同期する項目"
+
+msgid "sync.stop"
+msgstr "自動同期を停止"
+
+msgid "sync.stopped"
+msgstr "自動同期を停止しました。現在の設定は維持されます。"
+
+msgid "sync.guide"
+msgstr "同期元と項目を確認してください。選んだ項目だけを反映します。osu! には書き込まず、ログイン情報も取り込みません。"
+
+msgid "sync.browse"
+msgstr "ファイル・フォルダーを選択"
+
+msgid "sync.refresh"
+msgstr "再検出"
+
+msgid "sync.auto"
+msgstr "自動同期"
+
+msgid "sync.auto_hint"
+msgstr "起動時とメニューで変更を確認します。プレイ中の設定は固定され、曲ライブラリは別に更新されます。"
+
+msgid "sync.guide_path"
+msgstr "osu! フォルダーを選ぶか、stable の osu!.ユーザー名.cfg または lazer の client.realm をドロップしてください。"
+
+msgid "sync.apply"
+msgstr "今すぐ同期"
+
+msgid "sync.apply_mount"
+msgstr "同期して選曲へ"
+
+msgid "sync.disconnected"
+msgstr "前回の設定が見つかりません。ドライブを接続するか別の同期元を選んでください。"
+
+msgid "sync.mounted"
+msgstr "連携済みです。ライブラリ管理から解除できます。"
+
+msgid "sync.mount"
+msgstr "読み取り専用で曲とコレクションの更新を反映します。"
+
+msgid "sync.missing"
+msgstr "対応する設定がないため、現在の設定を維持します。"
+
+msgid "sync.no_skin"
+msgstr "今のスキンを維持します。自動同期中は対応するカスタムスキンに切り替えると反映されます。"
+
+msgid "sync.ready"
+msgstr "選んだ項目を現在の設定に上書きします。"
+
+msgid "sync.offset_hint"
+msgstr "等速で %+d ms。機器を変えたら再調整してください。"
+
+msgid "sync.on"
+msgstr "オン"
+
+msgid "sync.off"
+msgstr "オフ"
+
+msgid "sync.working"
+msgstr "設定を反映中…"
+
+msgid "sync.following"
+msgstr "同期しました。変更は自動で反映されます。"
+
+msgid "sync.done"
+msgstr "同期してこの PC に保存しました。"
+
+msgid "sync.conflicts"
+msgstr "重複したキーは変更されませんでした。"
+
+msgid "sync.skipped"
+msgstr "重複または未対応のためスキップしました（%s）"
+
+msgid "sync.library"
+msgstr "曲とコレクション"
+
+msgid "sync.lanes"
+msgstr "レーンキー"
+
+msgid "sync.actions"
+msgstr "ショートカット"
+
+msgid "sync.skin"
+msgstr "使用中のスキンに追従"
+
+msgid "sync.speed"
+msgstr "スクロール速度"
+
+msgid "sync.visuals"
+msgstr "プレイ背景"
+
+msgid "sync.mix"
+msgstr "プレイ音量"
+
+msgid "sync.offset"
+msgstr "全体オフセット"
+
+msgid "sync.dim"
+msgstr "暗さ"
+
+msgid "sync.video"
+msgstr "動画"
+
+msgid "sync.storyboard"
+msgstr "ストーリーボード"
+
+msgid "sync.music"
+msgstr "音楽"
+
+msgid "sync.hits"
+msgstr "ヒット音"
+
+msgid "keys.previous"
+msgstr "前の曲"
+
+msgid "keys.next"
+msgstr "次の曲"
+
+msgid "keys.music_play"
+msgstr "ホーム再生"
+
+msgid "keys.profile"
+msgstr "プロフィール"
+
+msgid "keys.beatmap_options"
+msgstr "譜面オプション"
+
+msgid "keys.undo_random"
+msgstr "ランダムを戻す"
+
+msgid "keys.clear_mods"
+msgstr "Mod 解除"
+
+msgid "keys.rate_up"
+msgstr "倍率を上げる"
+
+msgid "keys.rate_down"
+msgstr "倍率を下げる"
+
+msgid "keys.skip"
+msgstr "イントロをスキップ"
+
+msgid "keys.quick_exit"
+msgstr "クイック終了"
+
+msgid "keys.retry_alt"
+msgstr "リトライ（予備）"
+
+msgid "keys.toggle_hud"
+msgstr "HUD 切り替え"
+
+msgid "keys.board"
+msgstr "ランキング"
+
+msgid "keys.offset_up"
+msgstr "オフセットを増やす"
+
+msgid "keys.offset_down"
+msgstr "オフセットを減らす"
+
+msgid "sync.expand"
+msgstr "キーを表示"
+
+msgid "sync.collapse"
+msgstr "閉じる"
+
+msgid "sync.action_count"
+msgstr "%d 件のショートカット"
+
+msgid "keys.volume_up"
+msgstr "音量を上げる"
+
+msgid "keys.volume_down"
+msgstr "音量を下げる"
+
+msgid "keys.prev_set"
+msgstr "前の譜面セット"
+
+msgid "keys.next_set"
+msgstr "次の譜面セット"
+
+msgid "keys.go_home"
+msgstr "ホームに戻る"
+
+msgid "keys.replay_pause"
+msgstr "リプレイの一時停止"
+
+msgid "keys.replay_menu"
+msgstr "リプレイ操作"
+
+msgid "keys.step_forward"
+msgstr "次のフレーム"
+
+msgid "keys.step_back"
+msgstr "前のフレーム"
+
+msgid "keys.seek_forward"
+msgstr "早送り"
+
+msgid "keys.seek_back"
+msgstr "巻き戻し"
+
+msgid "sync.catalog"
+msgstr "すべてのプレイスキン"
+
+msgid "sync.catalog_hint"
+msgstr "スキンを %d 件検出。対応する全プリセットを取り込み、手元のスキンは保持します。"
+
+msgid "sync.catalog_working"
+msgstr "スキンを取り込み中… 中止しても取り込み済みのスキンは残ります。"
+
+msgid "sync.catalog_result"
+msgstr "%d 件追加、%d 件重複、%d 件スキップ。"
+
+msgid "keys.add_binding"
+msgstr "割り当てを追加"
+
+msgid "keys.add_hint"
+msgstr "キーを選び、キーかマウスボタンを押して追加。Delete で最後の追加分を削除、Esc で中止。"
+
+msgid "keys.nav_back"
+msgstr "戻る"
+
+msgid "hud.training"
+msgstr "練習"
+
+msgid "hud.training_preset"
+msgstr "練習データ"
+
+msgid "hud.target"
+msgstr "目標と余裕"
+
+msgid "hud.curve"
+msgstr "難易度グラフ"
+
+msgid "hud.bias"
+msgstr "レーン別のずれ"
+
+msgid "hud.load"
+msgstr "レーン別 KPS"
+
+msgid "hud.run"
+msgstr "今回の練習"
+
+msgid "hud.target_acc"
+msgstr "目標精度"
+
+msgid "hud.dan_target"
+msgstr "合格ライン"
+
+msgid "hud.challenge_target"
+msgstr "チャレンジ"
+
+msgid "hud.invalid"
+msgstr "失格"
+
+msgid "hud.margin"
+msgstr "余裕"
+
+msgid "hud.peak"
+msgstr "最高"
+
+msgid "hud.recent"
+msgstr "直近の UR"
+
+msgid "hud.mean"
+msgstr "平均ずれ"
+
+msgid "hud.tail"
+msgstr "終点ずれ"
+
+msgid "hud.best"
+msgstr "最高精度"
+
+msgid "hud.furthest"
+msgstr "最長到達点"
+
+msgid "hud.last_five"
+msgstr "直近 5 回"
+
+msgid "hud.retries"
+msgstr "リトライ"
+
+msgid "hud.attempts"
+msgstr "挑戦回数"
+
+msgid "hud.pressure"
+msgstr "総合負荷"
+
+msgid "hud.hands"
+msgstr "左手 / 右手負荷"
+
+msgid "hud.hands_nps"
+msgstr "左手 / 右手密度"
+
+msgid "hud.density"
+msgstr "ノーツ密度"
+
+msgid "hud.repeats"
+msgstr "縦連密度"
+
+msgid "hud.holds"
+msgstr "長押しの占有率"
+
+msgid "hud.previous_miss"
+msgstr "前回のミス"
+
+msgid "hud.target_hint"
+msgstr "余裕は到達可能な最高精度と目標との差です。段位、チャレンジ、個人目標の順で表示します。"
+
+msgid "hud.curve_hint"
+msgstr "判定時間に沿って進みます。前回のミスはピンクで、負荷データがない場合は密度を表示します。"
+
+msgid "hud.load_hint"
+msgstr "直近 1 秒のレーン別打鍵数と最高値。L、C、R は左側、中央、右側です。"
+
+msgid "hud.bias_hint"
+msgstr "直近 64 件の有効入力。左が早め、右が遅め。レーン別の平均は実時間のミリ秒です。"
+
+msgid "hud.run_hint"
+msgstr "同じプレイの再挑戦とループを集計。最高精度と推移は完走分のみ。リプレイでは非表示です。"
+
+msgid "hud.share"
+msgstr "読み込み / 書き出し"
+
+msgid "hud.import"
+msgstr "レイアウト・パーツを読み込む…"
+
+msgid "hud.export"
+msgstr "レイアウトを書き出す…"
+
+msgid "hud.export_item"
+msgstr "選択したパーツを書き出す…"
+
+msgid "hud.exported"
+msgstr "書き出しました。.ynhud ファイルを共有できます。"
+
+msgid "hud.imported"
+msgstr "下書きに読み込みました。適用で保存、元に戻すで取り消せます。"
+
+msgid "hud.export_error"
+msgstr "画像と保存先を確認してください。"
+
+msgid "hud.import_error"
+msgstr "ファイルのバージョン、内容、サイズを確認してください。"
+
+msgid "hud.import_full"
+msgstr "複製の上限です。追加する前に削除してください。"
+
+msgid "broadcast.title"
+msgstr "OBS 配信とローカル API"
+
+msgid "broadcast.hint"
+msgstr "この端末からのみプレイデータを読み取れます。"
+
+msgid "broadcast.port"
+msgstr "ポート。オフにすると変更できます。"
+
+msgid "broadcast.busy"
+msgstr "起動できません。別のポートをお試しください。"
+
+msgid "broadcast.studio"
+msgstr "配信画面を編集"
+
+msgid "broadcast.obs"
+msgstr "OBS URL をコピー"
+
+msgid "broadcast.socket"
+msgstr "WS URL をコピー"
+
+msgid "broadcast.copied"
+msgstr "URL をコピーしました"

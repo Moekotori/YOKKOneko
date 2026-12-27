@@ -20,6 +20,7 @@
 | Godot | [Godot 4.6.3 .NET](https://godotengine.org/download/archive/4.6.3-stable/) | 对应版本的 .NET 导出模板，设置 `GODOT4` 或使用 PATH。先打开 `game/project.godot` 导入资源 |
 | C# | Core、Runtime、Import、Library、桌面游戏为 net8.0，移动游戏和服务器为 net10.0 | 运行 `dotnet build game/YokkoNeko.csproj`，平台条件见[项目文件](../../game/YokkoNeko.csproj) |
 | C++ | Windows 音频和[键型分析](song-select.md#键型分析)使用 CMake 3.25+ 和 VS 2022 x64 | [MinaCalc 构建脚本](../../scripts/build-minacalc.ps1)生成 `build/minacalc/Release/neko_minacalc.dll`。正式启动脚本在缺库时构建，修改原生源码后手动重跑脚本。Windows 导出会增量构建并检查 DLL 和许可 |
+| [Mixed 段位](../../platform/windows/Mixed/README.md) | Windows x64 通过 NuGet 引入 ClearScript V8，算法和模型嵌入独立程序集 | 常规构建无需 Node.js。随包保留 ClearScript 本机库和 Mixed 许可目录。Android、iOS 不加载 V8 |
 | Windows | VS 2022 x64，CMake 3.25+ | `./scripts/export.ps1 -Platform Windows` 默认含 ASIO，缺 SDK 可加 `-WasapiOnly` |
 | Android | JDK 17、Android SDK 36、Build Tools 36.1.0、NDK 27.2、CMake、Ninja | 设 `JAVA_HOME`、`ANDROID_HOME`，多个 NDK 可用 `ANDROID_NDK_ROOT` 指定。Godot 编辑器的 Android SDK 和 Java 路径应一致 |
 | iOS | macOS、Xcode、iOS SDK、CMake、.NET 10 | 在本机配置签名团队，运行 `bash scripts/export-ios.sh`，用 Xcode 完成签名和部署 |
@@ -36,6 +37,8 @@ Windows 需要自动更新的发行包从[发布与恢复](updates.md)进入。�
 - 参考 [Windows 导出](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_windows.html)、[Android 导出](https://docs.godotengine.org/en/4.6/tutorials/export/exporting_for_android.html) 和[渲染器](https://docs.godotengine.org/en/4.6/tutorials/rendering/renderers.html)。
 
 ## 平台接入表
+
+[OBS 与本地接口](live.md#windows-直播)只在 Windows 由 [Godot 工程](../../game/YokkoNeko.csproj)引用，网页和字体由[直播程序集](../../platform/windows/Broadcast/YokkoNeko.Broadcast.csproj)内嵌。移动端保留训练 HUD，隐藏监听服务。
 
 未验证的路径仍为候选实现。桌面和移动共用谱面、判定、计分及回放。平台层只提供设备能力，不维护另一套游戏规则。
 

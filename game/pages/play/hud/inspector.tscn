@@ -113,7 +113,7 @@ theme_type_variation = &"Inset"
 [node name="Stats" type="Button" parent="Tabs"]
 offset_left = 4
 offset_top = 4
-anchor_right = 0.33333
+anchor_right = 0.25
 offset_right = -1
 offset_bottom = 40
 focus_mode = 0
@@ -121,11 +121,11 @@ toggle_mode = true
 mouse_default_cursor_shape = 2
 text = "hud.stats"
 theme_type_variation = &"KeyMode"
-theme_override_font_sizes/font_size = 17
+theme_override_font_sizes/font_size = 15
 
 [node name="Info" type="Button" parent="Tabs"]
-anchor_left = 0.33333
-anchor_right = 0.66667
+anchor_left = 0.25
+anchor_right = 0.50
 offset_left = 1
 offset_top = 4
 offset_right = -1
@@ -135,10 +135,24 @@ toggle_mode = true
 mouse_default_cursor_shape = 2
 text = "hud.info"
 theme_type_variation = &"KeyMode"
-theme_override_font_sizes/font_size = 17
+theme_override_font_sizes/font_size = 15
 
 [node name="Extras" type="Button" parent="Tabs"]
-anchor_left = 0.66667
+anchor_left = 0.5
+anchor_right = 0.75
+offset_left = 1
+offset_top = 4
+offset_right = -1
+offset_bottom = 40
+focus_mode = 0
+toggle_mode = true
+mouse_default_cursor_shape = 2
+text = "hud.extras"
+theme_type_variation = &"KeyMode"
+theme_override_font_sizes/font_size = 15
+
+[node name="Training" type="Button" parent="Tabs"]
+anchor_left = 0.75
 anchor_right = 1
 offset_left = 1
 offset_top = 4
@@ -147,9 +161,9 @@ offset_bottom = 40
 focus_mode = 0
 toggle_mode = true
 mouse_default_cursor_shape = 2
-text = "hud.extras"
+text = "hud.training"
 theme_type_variation = &"KeyMode"
-theme_override_font_sizes/font_size = 17
+theme_override_font_sizes/font_size = 15
 
 [node name="List" type="ScrollContainer" parent="."]
 anchor_right = 1.0
@@ -313,6 +327,16 @@ theme_override_font_sizes/font_size = 19
 text = "hud.show_hit_ms"
 tooltip_text = "hud.hit_error_hint"
 script = ExtResource("switch")
+
+[node name="Metric" type="OptionButton" parent="Edit"]
+visible = false
+anchor_right = 1.0
+offset_top = 307
+offset_bottom = 355
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 19
+accessibility_name = "hud.curve"
 
 [node name="Note" type="Label" parent="Edit"]
 anchor_right = 1.0

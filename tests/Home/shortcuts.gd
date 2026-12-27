@@ -34,6 +34,34 @@ func _run() -> void:
 	var ui = drawer.get_node("Shortcuts")
 	await process_frame
 	_check(ui.get_node("Card").get_global_rect().encloses(ui.get_node("%Apply").get_global_rect()), "Apply fits")
+	for id in Profile.DEFAULTS:
+		_check(ui._buttons.has(id), "Editable binding " + id)
+	ui._buttons.replay_menu[0].pressed.emit()
+	var chord := InputEventKey.new()
+	chord.keycode = KEY_H
+	chord.ctrl_pressed = true
+	chord.pressed = true
+	root.push_input(chord, true)
+	_check(ui._draft.replay_menu == [KEY_MASK_CTRL | KEY_H], "Edit a replay chord")
+	ui._buttons.replay_menu[0].pressed.emit()
+	_key(KEY_DELETE)
+	_check(ui._draft == Profile.DEFAULTS, "Clear an optional shortcut")
+	ui.get_node("%AddBinding").button_pressed = true
+	var mouse := InputEventMouseButton.new()
+	mouse.button_index = MOUSE_BUTTON_XBUTTON2
+	mouse.pressed = true
+	ui._buttons.mods[0].pressed.emit()
+	root.push_input(mouse, true)
+	_check(ui._draft.mods == [KEY_F1, Profile.input_code(mouse)], "Capture an extra mouse binding")
+	ui._buttons.mods[0].pressed.emit()
+	_key(KEY_DELETE)
+	ui._buttons["4K"][0].pressed.emit()
+	root.push_input(mouse, true)
+	_check(ui._draft.get("4K:0") == [Profile.input_code(mouse)], "Add a mouse button to a lane")
+	ui._buttons["4K"][0].pressed.emit()
+	_key(KEY_DELETE)
+	ui.get_node("%AddBinding").button_pressed = false
+	_check(ui._draft == Profile.DEFAULTS, "Removing the last extra keeps primary keys")
 	ui._buttons["4K"][0].pressed.emit()
 	_key(KEY_A, KEY_F)
 	_check(ui._draft["4K"] == [KEY_F, KEY_D, KEY_J, KEY_K], "Physical lane swap")

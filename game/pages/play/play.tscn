@@ -255,9 +255,6 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="Dan" parent="." instance=ExtResource("dan")]
-visible = false
-
 [node name="Field" parent="." instance=ExtResource("field")]
 visible = false
 
@@ -306,6 +303,9 @@ theme_override_constants/outline_size = 6
 [node name="IntroSkip" parent="RoundControls" instance=ExtResource("intro_skip")]
 
 [node name="ReplayControls" parent="." instance=ExtResource("replay_controls")]
+
+[node name="Dan" parent="." instance=ExtResource("dan")]
+visible = false
 
 [node name="Overlay" parent="." instance=ExtResource("results")]
 visible = false

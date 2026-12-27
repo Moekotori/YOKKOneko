@@ -13,6 +13,8 @@ func _ready() -> void:
 	_number.skew = _body.skew
 	mouse_entered.connect(_hover.bind(true))
 	mouse_exited.connect(_hover.bind(false))
+	button_down.connect(queue_redraw)
+	button_up.connect(queue_redraw)
 	$Challenge.pressed.connect(challenge_requested.emit)
 
 func _hover(inside: bool) -> void:
@@ -20,6 +22,9 @@ func _hover(inside: bool) -> void:
 	queue_redraw()
 
 func present(song: Dictionary, independent: bool, show_challenge: bool) -> void:
+	scale = Vector2.ONE
+	self_modulate = Color.WHITE
+	$Number.visible = true
 	$Challenge.visible = show_challenge
 	$Title.offset_right = -275 if show_challenge else -207
 	$Info.offset_right = $Title.offset_right
@@ -49,9 +54,18 @@ func highlight(current: bool) -> void:
 	$Number.add_theme_color_override("font_color", UI.INK if current else UI.LIGHT)
 	queue_redraw()
 
+func confirm(tween: Tween) -> void:
+	pivot_offset = size * 0.5
+	scale = Vector2.ONE * 0.976
+	self_modulate = Color(1.48, 1.24, 1.36)
+	tween.tween_property(self, "scale", Vector2.ONE, 0.13).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tween.tween_property(self, "self_modulate", Color.WHITE, 0.15)
+
 func _draw() -> void:
 	_body.bg_color = Color("393047ef") if _selected else Color("171931e5")
-	if is_hovered():
+	if is_pressed():
+		_body.bg_color = _body.bg_color.lerp(UI.PINK, 0.28)
+	elif is_hovered():
 		_body.bg_color = _body.bg_color.lightened(0.08)
 	_number.bg_color = UI.PINK if _selected else Color("3a3e5bed")
 	draw_style_box(_body, Rect2(13, 1, size.x - 26, size.y - 2))

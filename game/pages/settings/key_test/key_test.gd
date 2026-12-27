@@ -92,7 +92,7 @@ func _start(count: int) -> void:
 		return
 	var raw := OS.has_feature("windows") and Tuning.new().value("raw") == 1
 	$Probe.GapLimitMs = %Limit.get_selected_id()
-	var mask: int = $Probe.Begin(_bindings, raw, profile.center_alt(count))
+	var mask: int = $Probe.BeginLayout(_bindings, raw, profile.center_alt(count), profile.additional(count))
 	%Table.configure(_mode, _captions, mask)
 	%Max.text = "probe.peak" if _mode == Mode.FREE else "probe.completed"
 	%Total.text = ["probe.total", "probe.repeats", "probe.chord"][_mode]

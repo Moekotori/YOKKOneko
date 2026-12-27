@@ -29,6 +29,7 @@ internal sealed class HudLayout
     public HudWidget Flow { get; }
     public HudWidget Text { get; }
     public HudWidget Image { get; }
+    public HudWidget[] Training { get; }
     internal Dictionary<string, HudWidget>.ValueCollection Items => items.Values;
     public HudWidget this[string name] => items[name];
 
@@ -69,6 +70,7 @@ internal sealed class HudLayout
         Flow = Register("Flow");
         Text = Register("Text");
         Image = Register("Image");
+        Training = [Register("Target"), Register("Curve"), Register("Load"), Register("Bias"), Register("Run")];
     }
 
     public void Read(Settings layout, Vector2 area)
@@ -133,10 +135,11 @@ internal sealed class HudLayout
         // Stack either kind of accuracy under the score's natural bounds. Moving
         // the score alone must not drag a separately editable counter with it.
         Vector2? accuracy = null;
-        if (!deck && Accuracy.Anchored)
+        if (!deck && Accuracy.Anchored && !(field.CounterPanels != null && Accuracy.Artwork && Score.Artwork))
         {
             var half = Accuracy.Reference.Size * (Accuracy.Scale * .5f);
-            accuracy = Score.Reference.End + new Vector2(-half.X, half.Y);
+            float gap = field.Textures.Mania != null && Accuracy.Artwork ? 4 : 0;
+            accuracy = Score.Reference.End + new Vector2(-half.X, half.Y + gap);
         }
         Vector2? Anchor(HudWidget item) => stage.Moved && item.Anchored && !(deck && item.Artwork)
             ? stage.Anchor(item.Reference.GetCenter()) : null;

@@ -34,6 +34,9 @@ func _run() -> void:
 		quit(1)
 		return
 	root.size = Vector2i(2560, 1440)
+	var tuning := preload("res://app/play_tuning.gd")
+	_check(tuning.new().value("stars") == tuning.MANIA, "default rating")
+	_check(tuning.new().write({"stars": 1}, "") == OK, "seed retired rating preference")
 	_page = preload("res://pages/play/play.tscn").instantiate()
 	root.add_child(_page)
 	_select = _page.get_node("Select")
@@ -43,9 +46,12 @@ func _run() -> void:
 	_page._sync_stars()
 	_select.bind(catalog, null, "@builtin")
 	await _wait_for("osu!mania")
-	_check(header.caption.begins_with("osu!mania ") and _select._chart.level > 0, "default osu!mania")
+	_check(header.caption.begins_with("osu!mania ") and _select._chart.level > 0, "old preference uses osu!mania")
 	header.pressed.emit()
 	_check(picker.visible and picker.get_node("Mania").active and not _page.get_node("Sheet").visible, "default picker")
+	_check(not picker.has_node("Neko") and picker.get_child_count() == 3, "no retired rating option")
+	var last := picker.get_node("Etterna" if OS.has_feature("windows") else "Sunny") as Control
+	_check(last.visible and picker.size.y - last.get_rect().end.y == 13, "no empty rating row")
 	picker.get_node("Sunny").pressed.emit()
 	_check(not picker.visible and _select.can_process(), "single choice returns to selection")
 	await _wait_for("Sunny")
@@ -65,13 +71,8 @@ func _run() -> void:
 	header.pressed.emit()
 	_check(picker.get_node("Sunny").active, "Sunny picker")
 	await _capture("star-picker")
-	picker.get_node("Neko").pressed.emit()
-	await _wait_for("Neko")
-	_check(header.caption.begins_with("Neko "), "legacy label")
-	var tuning := preload("res://app/play_tuning.gd")
-	_check(tuning.new().value("stars") == 1, "persisted choice")
+	_check(tuning.new().value("stars") == tuning.SUNNY, "persisted Sunny choice")
 	if OS.has_feature("windows"):
-		header.pressed.emit()
 		picker.get_node("Etterna").pressed.emit()
 		await _wait_for("Etterna MSD")
 		if _errors:
@@ -89,7 +90,7 @@ func _run() -> void:
 		_check(_select.navigation.search_text().strip_edges() == "sr>=15.0 sr<=25.0", "MSD range in native units")
 		await _wait_for("")
 		_check(_select._count == 0, "MSD range excludes low ratings")
-	header.pressed.emit()
+		header.pressed.emit()
 	picker.get_node("Mania").pressed.emit()
 	await _wait_for("osu!mania")
 	_check(_select.navigation.star_limits == Vector2i(0, 101) and _select.navigation.star_step == 0.1,

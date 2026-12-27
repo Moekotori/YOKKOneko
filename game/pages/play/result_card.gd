@@ -9,7 +9,9 @@ signal summary_changed(visible: bool)
 const Navigation := preload("res://pages/play/menu_navigation.gd")
 const PageTurn := preload("res://components/transitions/page_turn.gd")
 const UI := preload("res://pages/song_select/palette.gd")
-var failed := false
+var failure_heading := ""
+var failed: bool:
+	get: return not failure_heading.is_empty()
 var _result: Dictionary
 var _watching := false
 var _motion := false
@@ -82,7 +84,7 @@ func present(r: Dictionary, watching: bool, retry_key: String, message: String, 
 	$Board.hide()
 	$BoardSwitch.visible = r.has("performance")
 	var available := not r.is_empty()
-	failed = available and not watching and r.failure != "None"
+	failure_heading = "mods.fail." + r.failure if available and not watching and r.failure != "None" else ""
 	for node: Control in [$Chart, $Rank, $Score, $Metrics, $Grades, $Timing, $ModSummary, $Settings,
 			$Inspect, $Analysis, $Continue]:
 		node.visible = available
@@ -96,9 +98,7 @@ func present(r: Dictionary, watching: bool, retry_key: String, message: String, 
 		summary_changed.emit(false)
 		$Score.text = ""
 		return
-	$Heading.text = "replays.results" if watching else "play.results"
-	if failed:
-		$Heading.text = "mods.fail." + r.failure
+	$Heading.text = failure_heading if failed else ("replays.results" if watching else "play.results")
 	$Heading.modulate = UI.PINK if failed else Color.WHITE
 	$Rank.present("F" if failed else r.get("grade", ""))
 	$Score.text = "%07d" % r.score
@@ -118,7 +118,7 @@ func _translate(r: Dictionary) -> void:
 		performer = tr("mods.CN" if r.get("cinema", false) else "mods.AD")
 	elif r.practice:
 		var mode := "studio.practice" if r.get("from", -1) >= 0 else "results.drill"
-		performer = tr(mode) + "     /     " + performer
+		performer = ("NSV" if r.get("nsv", false) else tr(mode)) + "     /     " + performer
 	var title: Label = $Heading
 	var width := title.get_theme_font("font").get_string_size(tr(title.text), HORIZONTAL_ALIGNMENT_LEFT,
 			-1, title.get_theme_font_size("font_size")).x

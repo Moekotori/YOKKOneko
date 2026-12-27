@@ -1,0 +1,9 @@
+[gd_resource type="FontVariation" format=3]
+
+[ext_resource type="FontFile" path="res://assets/fonts/yokko-round.ttf" id="rounded"]
+[ext_resource type="FontVariation" path="res://themes/fonts/display.tres" id="fallback"]
+
+[resource]
+base_font = ExtResource("rounded")
+variation_opentype = {2003265652: 765.0}
+fallbacks = Array[Font]([ExtResource("fallback")])

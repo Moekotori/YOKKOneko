@@ -7,6 +7,12 @@ using YokkoNeko.Runtime.Play;
 
 internal static class StarChecks
 {
+    private sealed class Batches : IProgress<SongPage>
+    {
+        public List<SongPage> Pages { get; } = [];
+        public void Report(SongPage value) => Pages.Add(value);
+    }
+
     private static void Check(bool ok, string label)
     {
         if (!ok) throw new Exception("Stars: " + label);
@@ -48,15 +54,18 @@ internal static class StarChecks
             Check(transformed.Difficulty.Holds == 0 && transformed.Difficulty.Stars != expected[0], "HO applied before rating");
             var legacy = new PlaySession(chart, audio, new("test", 0, "", 48000, 0),
                 plan: new() { Stars = StarAlgorithm.Neko });
-            Check(legacy.Difficulty.Algorithm == StarAlgorithm.Neko && legacy.Difficulty.Stars != expected[0], "Neko option");
+            Check(legacy.Difficulty == ChartDifficulty.Calculate(chart, nm, algorithm: StarAlgorithm.Osu),
+                "retired option uses osu!mania");
             var ramp = ChartDifficulty.Calculate(chart, new([ManiaModId.WindUp]));
             Check(ramp.Algorithm == StarAlgorithm.Sunny && ramp.Stars > 0, "dynamic rate");
         }
 
         var shortChart = new PlayChart(4, [new(0, -100, 0), new(2, 20, 20)]);
         Check(double.IsFinite(ChartDifficulty.Calculate(shortChart, nm).Stars), "short pre-roll");
-        var dp = new PlayChart(14, [new(13, 0, 0)], bms: new(14, false));
-        Check(ChartDifficulty.Calculate(dp, nm).Algorithm == StarAlgorithm.Neko, "label 14K fallback");
+        var dp = new PlayChart(14, [new(13, 0, 0), new(0, 150, 150)], bms: new(14, false));
+        var fallback = ChartDifficulty.Calculate(dp, nm);
+        Check(fallback is { Algorithm: StarAlgorithm.Osu, Stars: > 0 } &&
+            fallback == ChartDifficulty.Calculate(dp, nm, algorithm: StarAlgorithm.Osu), "14K Sunny fallback");
         var folder = Directory.CreateTempSubdirectory("neko-stars-");
         try
         {
@@ -102,17 +111,18 @@ internal static class StarChecks
             Check(query.Run("title=\"Blue Signal\" played=no sr=0.67", 0, 0, 0, history, -1, 0, default)
                 .Groups.Single().Charts.Single() == id, "quoted search with star comparison");
             var row = index.Charts[id];
+            CheckLiveRange(row, history, cache, dt);
             var qua = row with { Metadata = row.Metadata with { Format = YokkoNeko.Core.ChartFormat.Quaver, Osu = null } };
             var mineIndex = new SongIndex([new BeatmapSet("mines", [qua])]);
-            var mineRatings = new SongStars(mineIndex, cache, StarAlgorithm.Neko, nm, false);
+            var mineRatings = new SongStars(mineIndex, cache, StarAlgorithm.Osu, nm, false);
             Check(mineRatings.HasMines(0) == null && ratings.HasMines(id) == false, "mine availability before parsing");
             var mineChart = YokkoNeko.Import.ChartReader.ReadPlayable(
                 "Mode: Keys4\nHitObjects:\n- {Lane: 1, StartTime: 200}\n- {Lane: 2, StartTime: 300, Type: Mine}"u8, ".qua");
             mineRatings.Resolve(0, default, mineChart);
-            var mineCache = new SongStars(mineIndex, new StarCache(folder.FullName), StarAlgorithm.Neko, nm, false);
+            var mineCache = new SongStars(mineIndex, new StarCache(folder.FullName), StarAlgorithm.Osu, nm, false);
             mineCache.Resolve(0, default, shortChart);
             Check(mineRatings.HasMines(0) == true && mineCache.HasMines(0) == true, "mine presence survives cached lookup");
-            var plain = new SongStars(mineIndex, cache, StarAlgorithm.Neko, dt, false);
+            var plain = new SongStars(mineIndex, cache, StarAlgorithm.Osu, dt, false);
             plain.Resolve(0, default, shortChart);
             Check(plain.HasMines(0) == false, "a Quaver difficulty without mines cannot enable the switch");
             Check(history.EditCollection("", "practice", row), "new local collection");
@@ -132,13 +142,17 @@ internal static class StarChecks
             var modded = new SongStars(index, cache, StarAlgorithm.Sunny, dt, false);
             modded.Resolve(id, default);
             Check(modded.Get(id)?.Difficulty.Stars == .87, "DT isolated from NM cache");
+            var old = new
+            {
+                Key = $"Sunny-{row.Metadata.Format}-{row.Metadata.Bms(false).Automatic}-{SongHistory.Identity(row)}",
+                Value = new SongRating(new(6.67, 0, 0, 0, 0, 0) { Algorithm = StarAlgorithm.Neko }, 100)
+            };
+            File.AppendAllText(Path.Combine(folder.FullName, "stars-v2.jsonl"), "\n" + System.Text.Json.JsonSerializer.Serialize(old));
             var restored = new SongStars(index, new StarCache(folder.FullName), StarAlgorithm.Sunny, nm, false);
             restored.Resolve(id, default, shortChart);
-            Check(restored.Get(id) == ratings.Get(id), "persistent cache");
-            var neko = new SongStars(index, cache, StarAlgorithm.Neko, nm, false);
-            neko.Resolve(id, default);
-            Check(neko.Get(id)?.Difficulty.Algorithm == StarAlgorithm.Neko, "algorithm cache separation");
-            try { neko.Resolve(id, new(true)); throw new Exception("cancellation ignored"); }
+            Check(restored.Get(id) == ratings.Get(id), "keep cached Sunny, ignore retired fallback");
+            await StarCacheChecks.Verify(folder.CreateSubdirectory("blocks").FullName, index, id, old.Key, shortChart);
+            try { restored.Resolve(id, new(true)); throw new Exception("cancellation ignored"); }
             catch (OperationCanceledException) { }
             history.Record(new("legacy", 1, 1, 1, 1, "") { Keys = 4, Difficulty = 8 });
             history.Record(new("new", 1, 1, 1, 2, "") { Keys = 4, Difficulty = 2, StarSystem = StarAlgorithm.Sunny });
@@ -149,5 +163,30 @@ internal static class StarChecks
         }
         finally { folder.Delete(true); }
         Console.WriteLine("Sunny reference values, Mods, fallback, search, cache and history passed");
+    }
+
+    private static void CheckLiveRange(IndexedChart sample, SongHistory history, StarCache cache, ManiaModSet dt)
+    {
+        IndexedChart Imported(double value) => sample with
+        {
+            Metadata = sample.Metadata with { Osu = sample.Metadata.Osu! with { StarRating = value } }
+        };
+        var index = new SongIndex([
+            new BeatmapSet("imported", [Imported(2.39), Imported(2.4), Imported(8.6), Imported(8.61)]),
+            new BeatmapSet("local", [sample])
+        ]);
+        var stars = new SongStars(index, cache, StarAlgorithm.Osu, ManiaModSet.Empty, false);
+        var query = new RatedSongQuery(index, stars);
+        var batches = new Batches();
+        var result = query.Run("sr<=8.6", 4, 0, 0, history, -1, 0, default, batches);
+        Check(batches.Pages is [{ Done: 0, Total: 1, Groups: [{ Charts: [0, 1, 2] }] }] &&
+            result.Groups is [{ Charts: [0, 1, 2] }, { Charts: [4] }], "publish known stars before reading missing charts");
+        Check(stars.Pending(1) && stars.Value(1) == 2.4 && stars.Get(1) == null, "imported stars need no note analysis");
+        batches.Pages.Clear();
+        result = query.Run("sr>=2.4 sr<=8.6", 4, 0, 0, history, -1, 0, default, batches);
+        Check(result.Groups is [{ Charts: [1, 2] }] && batches.Pages.Count == 0, "inclusive range uses ready values");
+        Check(stars.WithOptions(StarAlgorithm.Osu, dt, false).Value(1) == null &&
+            stars.WithOptions(StarAlgorithm.Sunny, ManiaModSet.Empty, false).Value(1) == null,
+            "source stars cannot leak into other Mods or algorithms");
     }
 }

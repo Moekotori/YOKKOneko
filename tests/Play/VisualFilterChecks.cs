@@ -52,7 +52,7 @@ internal static class VisualFilterChecks
                 """);
             var index = new SongIndex(await ChartScanner.ScanAsync(root));
             var history = new SongHistory(root);
-            var stars = new SongStars(index, new(root), StarAlgorithm.Neko, ManiaModSet.Empty, false);
+            var stars = new SongStars(index, new(root), StarAlgorithm.Osu, ManiaModSet.Empty, false);
             var query = new RatedSongQuery(index, stars);
             int[] Search(string text) => query.Run(text, 4, 0, 0, history, -1, 0, default)
                 .Groups.SelectMany(g => g.Charts).ToArray();

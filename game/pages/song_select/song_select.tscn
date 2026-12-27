@@ -4,6 +4,8 @@
 [ext_resource type="PackedScene" path="res://pages/song_select/tables/browser.tscn" id="tables"]
 
 [ext_resource type="Script" path="res://pages/song_select/song_select.gd" id="page"]
+[ext_resource type="Script" path="res://pages/song_select/launch.gd" id="launch"]
+[ext_resource type="AnimationLibrary" path="res://pages/song_select/launch.tres" id="departure"]
 [ext_resource type="Script" path="res://pages/song_select/artwork.gd" id="viewer"]
 [ext_resource type="Script" path="res://pages/song_select/wallpaper.gd" id="art"]
 [ext_resource type="Shader" path="res://pages/song_select/wallpaper.gdshader" id="photo"]
@@ -166,6 +168,12 @@ theme_override_font_sizes/font_size = 20
 visible = false
 
 [node name="Popovers" parent="." instance=ExtResource("popovers")]
+
+[node name="Launch" type="AnimationPlayer" parent="." node_paths=PackedStringArray("surface")]
+process_mode = 3
+libraries = {&"": ExtResource("departure")}
+script = ExtResource("launch")
+surface = NodePath("../Surface")
 
 [node name="Artwork" type="Node" parent="." node_paths=PackedStringArray("cover", "surface", "tint", "glints")]
 script = ExtResource("viewer")

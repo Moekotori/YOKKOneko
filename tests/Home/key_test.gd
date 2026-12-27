@@ -25,6 +25,12 @@ func _run() -> void:
 	root.add_child(drawer)
 	drawer.shortcuts = preload("res://app/shortcuts.gd").new()
 	drawer.shortcuts.values["4K"][0] = KEY_Z
+	var mouse := InputEventMouseButton.new()
+	mouse.button_index = MOUSE_BUTTON_XBUTTON2
+	var wheel := InputEventMouseButton.new()
+	wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
+	drawer.shortcuts.values["4K:1"] = [KEY_Q, drawer.shortcuts.input_code(mouse)]
+	drawer.shortcuts.values["4K:2"] = [drawer.shortcuts.input_code(wheel)]
 	drawer.shortcuts.values.center_alt[0] = KEY_V
 	drawer.open(0.55, false, false, true, 0.68, 0.68, 0.55)
 	await process_frame
@@ -49,6 +55,22 @@ func _run() -> void:
 	await process_frame
 	_check(panel.get_node("%Count").text == "2" and row.get_node("Gap").text.ends_with("ms") and
 		panel.get_node("%Held").text == "0 / 4", "Short taps, duplicate suppression and interval")
+	_key(KEY_F, true)
+	mouse.pressed = true
+	root.push_input(mouse, true)
+	_key(KEY_Q, true)
+	_key(KEY_F, false)
+	_key(KEY_Q, false)
+	await process_frame
+	await process_frame
+	_check(panel.get_node("%Count").text == "3" and panel.get_node("%Held").text == "1 / 4", "Mouse holds a shared lane")
+	mouse.pressed = false
+	root.push_input(mouse, true)
+	wheel.pressed = true
+	root.push_input(wheel, true)
+	await process_frame
+	await process_frame
+	_check(panel.get_node("%Count").text == "4" and panel.get_node("%Held").text == "0 / 4", "Wheel pulse releases immediately")
 	panel.get_node("%Seven").button_pressed = true
 	for key in drawer.shortcuts.lanes(7):
 		_key(key, true)

@@ -19,6 +19,7 @@ public abstract partial class SkinBridge : Node
     [Export] public SkinField Preview { get; set; } = null!;
     private SkinSession session = null!;
     internal SkinSession Session => session;
+    internal bool IsBusy => busy;
     private readonly CancellationTokenSource lifetime = new();
     private bool busy;
     private readonly HashSet<Task> workers = new();

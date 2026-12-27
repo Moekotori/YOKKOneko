@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 using YokkoNeko.Core;
 
 namespace YokkoNeko.Library.Selection;
@@ -8,17 +9,36 @@ internal readonly record struct SongTerm(string Text, string Field, string Op, d
 {
     public bool Plain => Field.Length == 0;
     public bool Visual => Field is "storyboard" or "video";
+    public string QueryText => Text.Contains('"') || Text.Any(char.IsWhiteSpace)
+        ? "\"" + Text.Replace("\"", "\"\"") + "\"" : Text;
+
     public static SongTerm[] Split(string search)
     {
         if (string.IsNullOrWhiteSpace(search)) return [];
         List<SongTerm> result = [];
         int start = 0;
+        StringBuilder? quoted = null;
         bool quote = false;
         for (int i = 0; i <= search.Length; i++)
         {
-            if (i < search.Length && search[i] == '"') quote = !quote;
+            if (i < search.Length && search[i] == '"')
+            {
+                quoted ??= new();
+                quoted.Append(search, start, i - start);
+                // A doubled quote inside a quoted name represents one literal quote.
+                if (quote && i + 1 < search.Length && search[i + 1] == '"')
+                {
+                    quoted.Append('"');
+                    i++;
+                }
+                else quote = !quote;
+                start = i + 1;
+                continue;
+            }
             if (i < search.Length && (quote || !char.IsWhiteSpace(search[i]))) continue;
-            if (i > start && search[start..i].Replace("\"", "") is { Length: > 0 } term) result.Add(Parse(term));
+            var term = quoted == null ? search[start..i] : quoted.Append(search, start, i - start).ToString();
+            if (term.Length != 0) result.Add(Parse(term));
+            quoted = null;
             start = i + 1;
         }
         return result.ToArray();
@@ -31,8 +51,7 @@ internal readonly record struct SongTerm(string Text, string Field, string Op, d
 
     public static string Replace(string search, string field, string? value)
     {
-        var kept = Split(search).Where(t => t.Field != field)
-            .Select(t => t.Text.Any(char.IsWhiteSpace) ? $"\"{t.Text}\"" : t.Text);
+        var kept = Split(search).Where(t => t.Field != field).Select(t => t.QueryText);
         return string.Join(' ', value == null ? kept : kept.Prepend(field + "=" + value));
     }
 
@@ -133,11 +152,14 @@ internal readonly record struct SongTerm(string Text, string Field, string Op, d
         if (ValueText is { } value)
         {
             bool Contains(string? field) => field?.Contains(value, StringComparison.OrdinalIgnoreCase) == true;
+            bool exactName = Op == "==";
+            bool NameMatches(string? name) => exactName
+                ? string.Equals(name, value, StringComparison.OrdinalIgnoreCase) : Contains(name);
             bool match = Field switch
             {
-                "artist" => Contains(m.Artist) || Contains(m.ArtistUnicode),
+                "artist" => NameMatches(m.Artist) || NameMatches(m.ArtistUnicode),
                 "title" => Contains(m.Title) || Contains(m.TitleUnicode),
-                "mapper" => Contains(m.Creator), "diff" => Contains(m.Difficulty),
+                "mapper" => NameMatches(m.Creator), "diff" => Contains(m.Difficulty),
                 "source" => Contains(m.Osu?.Source), "tag" => Contains(m.Osu?.Tags),
                 "format" => chart.FormatName.Equals(value, StringComparison.OrdinalIgnoreCase),
                 "scratch" => m.Format == ChartFormat.Bms &&
@@ -153,26 +175,28 @@ internal readonly record struct SongTerm(string Text, string Field, string Op, d
             };
             return match != (Op == "!=");
         }
-        return MatchesNumber(NumberAt(m));
+        return MatchesNumber(NumberReader?.Invoke(m) ?? double.NaN);
     }
 
-    public static double LengthSeconds(ChartMetadata m) =>
+    private static double LengthSeconds(ChartMetadata m) =>
         SongIndex.LengthMs(m) is > 0 and var length ? Math.Floor(length / 1000) : double.NaN;
 
-    public double NumberAt(ChartMetadata m) => (Field switch
+    // Resolve the field once when building a numeric column. Small catalogs
+    // and indexed comparisons use the same getters and missing-value rules.
+    public Func<ChartMetadata, double?>? NumberReader => Field switch
     {
-        "id" when m.Osu != null => m.BeatmapId,
-        "set" when m.Osu != null => m.BeatmapSetId,
-        "keys" => m.Keys,
-        "cs" => m.Osu?.CircleSize,
-        "ar" => m.Osu?.ApproachRate,
-        "od" => m.Osu?.OverallDifficulty,
-        "hp" => m.Osu?.DrainRate,
-        "stars" => m.Osu?.StarRating,
-        "bpm" => m.CommonBpm ?? m.InitialBpm,
-        "length" => LengthSeconds(m),
-        _ => (double?)null
-    }) ?? double.NaN;
+        "id" => static m => m.Osu != null ? m.BeatmapId : null,
+        "set" => static m => m.Osu != null ? m.BeatmapSetId : null,
+        "keys" => static m => m.Keys,
+        "cs" => static m => m.Osu?.CircleSize,
+        "ar" => static m => m.Osu?.ApproachRate,
+        "od" => static m => m.Osu?.OverallDifficulty,
+        "hp" => static m => m.Osu?.DrainRate,
+        "stars" => static m => m.Osu?.StarRating,
+        "bpm" => static m => m.CommonBpm ?? m.InitialBpm,
+        "length" => static m => LengthSeconds(m),
+        _ => null
+    };
 
     public bool MatchesNumber(double x)
     {

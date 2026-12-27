@@ -43,10 +43,12 @@ func clear() -> void:
 		_catalog.KeepCovers(_page, -1)
 	$Cover.request(-1, null, WALL, false, 0.5)
 
-func release() -> void:
+## Stop issuing requests before gameplay takes over the same cache. Leave the
+## displayed textures intact until the browser has finished fading.
+func release(playing := -1) -> void:
 	if is_instance_valid(_catalog):
 		_catalog.CoverLoaded.disconnect(_loaded)
-	clear()
+		_catalog.KeepCovers(PackedInt32Array(), playing)
 	_catalog = null
 
 func _exit_tree() -> void:

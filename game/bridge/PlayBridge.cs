@@ -6,6 +6,7 @@ using Godot;
 using YokkoNeko.Core.Mods;
 using YokkoNeko.Core.Play;
 using YokkoNeko.Library;
+using YokkoNeko.Library.Dans;
 using YokkoNeko.Library.Selection;
 using YokkoNeko.Runtime.Audio;
 using YokkoNeko.Runtime.Play;
@@ -95,6 +96,7 @@ public partial class PlayBridge : Node
             position["accuracy"] = result.Accuracy * 100;
             position["combo"] = result.Combo;
             position["miss"] = result.Mistakes;
+            position["pauses"] = s.Pauses;
             position["retries"] = s.Retries;
             position["pauses_left"] = s.PausesLeft == int.MaxValue ? -1 : s.PausesLeft;
             position["note_density"] = s.NoteDensity.ToArray();
@@ -188,11 +190,13 @@ public partial class PlayBridge : Node
     private AudioSession audio = null!;
     private RoundDriver? driver;
     internal PlayFrame? Live => driver?.Frame;
+    internal BroadcastTap? Broadcast { get; set; }
     internal void LatchReceptors() => driver?.LatchReceptors();
     internal IRoundKeyboard? Keyboard { get; set; }
     internal int RawMask => driver?.RawMask ?? 0;
     public bool RawInputEnabled { get; set; } = true;
     public bool ShowTiming { get; set; }
+    public bool ShowCurve { get; set; }
     public bool ShowRace { get; set; } = true;
     private bool showPresses = true;
     public bool ShowPresses
@@ -260,13 +264,19 @@ public partial class PlayBridge : Node
         bool validCourse = ticket == null || inBounds && launch?.Index == index && replayPath.Length == 0 &&
             ReferenceEquals(ticket.Chart, charts[index]);
         if (launch != null) plan = plan with { Dan = launch.Challenge, Practice = launch.Practice };
-        var mods = plan.Dan?.Mods ?? ModSelector?.Active;
+        var configured = plan.Dan?.Mods ?? ModSelector?.Active;
+        var mods = ticket == null ? ModSelector?.ForChart(index) : configured;
+        if (ticket == null && replayPath.Length == 0 && ModSelector?.IsNsvFor(index) == true)
+            plan = plan with { MarkedSv = true };
         if (autoplay && replayPath.Length == 0 && ticket == null)
+        {
             mods = (mods ?? ManiaModSet.Empty).With(ManiaModId.Autoplay, true);
+            configured = mods;
+        }
         var ratings = catalog.Stars;
         patternCalculator = Preview?.PatternCalculator;
         ratingCalculator = Preview?.Ratings;
-        roundPattern = inBounds && mods != null && ratings.Matches(plan.Stars, mods, autoScratch)
+        roundPattern = inBounds && configured != null && ratings.Matches(plan.Stars, configured, autoScratch)
             ? ratings.PatternFor(index) : null;
         bool showStoryboard = ShowStoryboard;
         bool showVideo = ShowVideo;
@@ -294,6 +304,9 @@ public partial class PlayBridge : Node
                     RecordedOffset = replay.RecordedOffsetMs };
             }
             files = PlayFiles.Open(chart, token, showStoryboard, mix, autoScratch: autoScratch, video: showVideo);
+            if (plan.Dan == null && plan.Practice == null &&
+                DanMarathons.ForResults(chart, files.Chart, token) is { Length: > 0 } songs)
+                plan = plan with { DanSongs = songs };
             if (files.Videos.Length > 0 && OpenVideo is { } open)
                 Videos = new(files.Videos, open);
             var profile = plan.Dan?.Rules.Profile ?? judgement?.Resolve(new(chart.Metadata.Osu == null ? null : files.Chart.OverallDifficulty,
@@ -302,7 +315,7 @@ public partial class PlayBridge : Node
             var track = new AudioEngineStartRequest(files.AudioPath, (AudioBackendKind)mode, device, hz, frames)
                 { PreferExclusive = preferExclusive, VirtualDurationMs = files.VirtualDurationMs };
             // PlayFiles.Open has verified this difficulty's content hash.
-            var playable = replay == null && mods != null && ratings.Matches(plan.Stars, mods, autoScratch)
+            var playable = replay == null && configured != null && ratings.Matches(plan.Stars, configured, autoScratch)
                 ? ratings.Prepare(chartIndex, token, files.Chart) : null;
             var preparedDifficulty = playable != null ? ratings.Get(chartIndex)?.Difficulty : null;
             session = new(files.Chart, audio, track, mods, profile: profile, replay: replay, plan: plan,
@@ -370,8 +383,22 @@ public partial class PlayBridge : Node
         resuming = resume;
         long target = scheduled;
         scheduled = 0;
-        Submit("playing", token => retry ? session!.RetryAsync(token) : session!.StartAsync(resume, token, target == 0 ? 0 :
-            Stopwatch.GetElapsedTime(Stopwatch.GetTimestamp(), target).TotalMilliseconds, resumeLeadMs));
+        bool curve = ShowCurve || Broadcast?.Feed != null;
+        var pressure = catalog.Pressure;
+        var history = catalog.History;
+        bool refreshTarget = !resume && (firstStart || destination == "results") &&
+            session is { CanRecord: true, Plan.Dan: null, Mods.HasDynamicRate: false };
+        Submit("playing", token =>
+        {
+            if (refreshTarget)
+                session!.SetPersonalTarget(new TrainingGoals(history).NextTarget(
+                    SongHistory.Identity(current), session.Chart.Keys, session.Mods.PlaybackRate));
+            if (curve && session!.Curve == null)
+                session.PrepareCurve(pressure, session.HasRecordedInput ? null :
+                    chart => SectionHistory.Latest(history, traces, current, chart, session.Mods, token), token);
+            return retry ? session!.RetryAsync(token) : session!.StartAsync(resume, token, target == 0 ? 0 :
+                Stopwatch.GetElapsedTime(Stopwatch.GetTimestamp(), target).TotalMilliseconds, resumeLeadMs);
+        });
     }
 
     public int AdjustSong(int delta) => driver?.AdjustSong(Stopwatch.GetTimestamp(), delta) ?? int.MinValue;
@@ -500,6 +527,7 @@ public partial class PlayBridge : Node
     private void Submit(string next, Func<CancellationToken, Task> action, bool skipping = false)
     {
         if (pending != null) throw new InvalidOperationException("issue.round.busy");
+        Broadcast?.Transition(next, Live);
         if (playback?.Busy != true) playback = null;
         driver?.Dispose();
         driver = null;
@@ -554,6 +582,7 @@ public partial class PlayBridge : Node
             // Submit idle edges at their deadlines before advancing the audio clock to this frame.
             if (Live is { Chart.Bms.Manual: true, HasRecordedInput: false }) field?.ReleaseIdleScratch(now);
             Tick(now);
+            if (Live is { } frame) Broadcast?.Update(frame, now);
             return;
         }
         if (!pending.IsCompleted) return;
@@ -599,6 +628,8 @@ public partial class PlayBridge : Node
         if (destination is not ("playing" or "replay_paused")) playback = null;
         else if (RunReplayCommand()) return;
         if (destination is "error" or "select") storyImages.Dispose();
+        if (destination == "error") Broadcast?.Transition("error", null);
+        else if (destination == "paused") Broadcast?.Feed?.ConfirmPause(session?.Dan?.Disqualified == true);
         if (destination == "prepared")
         {
             // GPU upload precedes the audio lead-in. Restarts reuse the field's textures.
@@ -622,6 +653,7 @@ public partial class PlayBridge : Node
                 if (session!.HasRecordedInput) playback ??= new ReplayTransport(session);
                 driver = new(session!, RawInputEnabled ? Keyboard : null,
                     field?.PhysicalKeys(session!.Chart.Keys) ?? [], ShowTiming, field?.Alternate(session!.Chart.Keys) ?? default);
+                Broadcast?.Begin(current, driver.Frame, destination == "replay_paused");
             }
             catch (Exception ex)
             {
@@ -640,7 +672,7 @@ public partial class PlayBridge : Node
         }
         if (destination == "results" && session != null)
         {
-            best = PersonalBest.Find(catalog.History.For(SongHistory.Identity(current)), session.Mods.Fingerprint,
+            best = session.IsNsv ? null : PersonalBest.Find(catalog.History.For(SongHistory.Identity(current)), session.Mods.Fingerprint,
                 session.Judge.Rules.Fingerprint, current.Metadata.HasScratch ? session.Chart.Keys : null);
             if (completed != null)
             {
@@ -672,6 +704,7 @@ public partial class PlayBridge : Node
 
     public override void _ExitTree()
     {
+        Broadcast?.Transition("select", null);
         driver?.Dispose();
         driver = null;
         Keyboard?.Dispose();

@@ -65,17 +65,11 @@ func fit(columns: int, height: int, compact: bool) -> void:
 	$Text/Title.add_theme_font_size_override("font_size", (21 if compact else 26) + extra)
 	$Text/Artist.add_theme_font_size_override("font_size", (16 if compact else 19) + extra)
 	$Text/Meta.fit(compact, 16 + extra)
+	$Fetch.fit(footer, compact)
 	$Stats.offset_top = -footer
 	$Stats.offset_left = $Text.offset_left
-	$Stats.offset_right = -$Text.offset_left
+	$Stats.offset_right = $Fetch.offset_left - 6
 	$Stats.fit(compact, (15 if compact else 16) + extra)
-	var radius := 23 if compact else 28
-	$Fetch.offset_left = -radius
-	$Fetch.offset_right = radius
-	$Fetch.offset_top = -radius - footer * 0.5
-	$Fetch.offset_bottom = radius - footer * 0.5
-	$Fetch.pixels = 22 if compact else 26
-	$Fetch.queue_redraw()
 	queue_redraw()
 
 func _draw() -> void:
@@ -179,8 +173,8 @@ func _action() -> void:
 	$Fetch.set_icon(icon)
 	$Fetch.active_color = Style.MINT if _job == "downloading" else (Style.SECONDARY if _job else Style.ACCENT)
 	$Fetch.active = _installed or not _job.is_empty()
-	$Fetch.tooltip_text = hint
-	$Fetch.accessibility_name = $Fetch.tooltip_text
+	$Fetch.tooltip_text = "" if hint == "download.get" else hint
+	$Fetch.accessibility_name = hint
 	lock(disabled)
 
 func lock(busy: bool) -> void:

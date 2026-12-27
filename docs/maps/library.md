@@ -37,7 +37,11 @@ Windows 正式入口的[首页](../../game/app/windows.gd)和[选曲页](../../g
 
 [磁盘索引](../../src/Library/Index/SongIndexCache.cs)保存在 `user://song-select/index/*.ynlib`。按来源独立写临时文件，再原子替换。[快照](../../src/Library/Index/IndexSnapshot.cs)保存[难度摘要](../../src/Library/Index/IndexChart.cs)、资源位置、谱集、收藏夹引用和诊断，重复文本使用[文件内字符串表](../../src/Library/Index/IndexStream.cs)。只保存扫描完整的结果。每来源上限 192 MiB、50 万张谱、10 万个收藏夹和 200 万条收藏关联。超过上限或用户目录不可写时仍可使用内存曲库。不兼容版本、长度或校验和不符时重建。v6 兼容 v3 至 v5 旧索引，首次核对普通 ZIP 时[重新枚举成员](../../src/Library/ArchiveSeed.cs)，复用已知谱面并补入原先未识别的 [PMS](charts.md#pms) 和 [DJMAX](charts.md#djmax)。[混合曲包短测](../../tests/Downloads/PmsIndexChecks.cs)检查首次补入与再次复用。旧版 JSONL 摘要首次使用时重新生成，来源设置、收藏和成绩独立保留。
 
-[检索](../../src/Library/Selection/SongSearch.cs)以可玩难度为单位。少于 512 张直接匹配，较大曲库用[位图](../../src/Library/Selection/SongPostings.cs)按字符、相邻字符、在线 ID 和键数缩小范围，再按[查询条件](../../src/Library/Selection/SongTerm.cs)精确核对[原字段](../../src/Library/Selection/SongText.cs)。键数、BPM、时长、星级使用[连续数值列](../../src/Library/Selection/SongNumbers.cs)，CS、AR、OD、HP 首次查询时创建。多个条件须在同一难度成立，包名可单独满足文本条件。仅缓存全库无关键词的 3 种键数视图 × 5 种排序和单难度分组。同一键数的不同排序共享难度列表，不累积玩家输入的关键词或收藏、最近游玩结果。
+[检索](../../src/Library/Selection/SongSearch.cs)以可玩难度为单位。少于 512 张直接匹配。较大曲库用[位图](../../src/Library/Selection/SongPostings.cs)按字符、相邻字符和在线 ID 缩小范围，[每页最多 4096 张](../../src/Library/Selection/PostingPage.cs)，只存非零的 64 位块。[键数、格式和转盘](../../src/Library/Selection/SongFacets.cs)用独立位图。组合查询中一至两个英文字母的普通词可以直接命中。普通词如 `mani`、`7k` 可由格式名或键数确认，其他候选继续按[查询条件](../../src/Library/Selection/SongTerm.cs)核对[原字段](../../src/Library/Selection/SongText.cs)。多个条件须在同一难度成立，包名可单独满足文本条件。
+
+BPM、时长、来源星级、CS、AR、OD、HP 的[连续数值列](../../src/Library/Selection/SongNumbers.cs)按需建立。首次比较时若候选不超过全库的 1/32，直接读取候选的元数据。
+
+全库复用 3 种键数 × 5 种排序的浏览视图和单难度行。大范围筛选时，若各曲组首个可见难度未变，可沿用[原有排序](../../src/Library/Selection/SongOrdering.cs)。[构建分组](../../src/Library/Selection/SongBuckets.cs)时按曲目依次归入对应组别。每份索引另保留最近一种可复用分组的完整成员，搜索时从完整成员筛选。收藏夹随成员变更失效，依赖当前时间、游玩记录、喜爱状态或星级的分组每次重新计算。输入过的关键词和对应结果不会累积。
 
 [选曲格式菜单](song-select.md#打开与操作)通过 `format=` 精确匹配[谱面格式名](../../src/Library/ScanResult.cs)，忽略大小写。例如 `format=BMS`、`format=BMSON` 与 `format=PMS` 分开筛选，曲名、包名中的同名文字不会命中。可用 `format!=Quaver` 排除指定格式。
 
@@ -118,14 +122,18 @@ dotnet run --project tests/Scan -c Release --no-build -- --perf
 
 `--osu` 运行[双库短测](../../tests/Scan/OsuMountChecks.cs)、[副本与缺失字段短测](../../tests/Scan/OsuCompatibilityChecks.cs)和 [stable 数据库样本](../../tests/Scan/StableFixture.cs)，检查只读、别名、同库和跨库去重、两库新增、跨库收藏、来源切换、音频缺失与恢复、独立采样及超长谱面。[独立写入进程](../../tests/Scan/LiveLazerChecks.cs)保持临时 Realm 打开，只向数据库提交一首歌，验证无需退出客户端即可同步。实际安装的只读首批验证见[选曲页面短测](song-select.md#快速验证)。
 
-`--index` 单独运行[索引恢复](../../tests/Scan/IndexChecks.cs)和[检索对照](../../tests/Scan/SearchChecks.cs)。[性能短测](../../tests/Scan/LibraryPerformance.cs)用临时用户目录。`--perf` 默认生成[5 万曲组、10 万难度](../../tests/Scan/LibrarySample.cs)，先测首次调用，再报告后续 9 次查询的中位数、最大值和调用线程分配量。传 `--perf <曲库路径>` 比较首次扫描、重开和后台核对，每次打开限时 10 秒。大库只测首批用 `--first <曲库路径>`，限时 5 秒。
+`--index` 单独运行[索引恢复](../../tests/Scan/IndexChecks.cs)、[检索对照](../../tests/Scan/SearchChecks.cs)和[筛选后排序、取消及失效检查](../../tests/Scan/SearchOrderChecks.cs)。[性能短测](../../tests/Scan/LibraryPerformance.cs)用临时用户目录。`--perf` 默认生成[5 万曲组、10 万难度](../../tests/Scan/LibrarySample.cs)，先测首次调用，再报告后续 9 次查询的中位数、最大值和调用线程分配量。传 `--perf <曲库路径>` 比较首次扫描、重开和后台核对，每次打开限时 10 秒。大库只测首批用 `--first <曲库路径>`，限时 5 秒。
 
-以下为 Windows x64、Ryzen 9 9950X3D、.NET 8 Release 短测记录。合成库列出两次测量的范围。时间只包含曲库调用，不含输入防抖、Godot 绘制、试听或设备延迟。
+以下为 Windows x64、Ryzen 9 9950X3D、.NET 8 Release 短测记录。合成库对照在两个独立进程中设置 `DOTNET_TieredCompilation=0`，减少不同查询预热程度的影响。时间只包含曲库调用，不含界面、试听或设备延迟。
 
 | 场景 | 结果 |
 | --- | --- |
-| 合成库建内存索引 | 约 54–65 ms，输入数据之外增加约 18.8 MiB 托管内存，未计后续按需创建的视图 |
-| 合成库重复查询中位数 | `夜空` 0.11–0.12 ms，`Signal 48917` 0.56–0.57 ms，`key=4 bpm>=150 stars<6 length>=1:30` 0.43–0.44 ms，命中全部 7K 的 `hyper` 5.64–9.88 ms。无关键词的全库、4K 和艺人排序命中缓存后每次分配 0 B |
+| 合成库建内存索引 | 本轮前后分别为 63.8 和 66.0 ms，输入数据之外的托管内存为 10.9 和 10.8 MiB。未计后续按需创建的数值列和视图 |
+| 合成库查询 | `m`、`ma` 和全库命中的 `format=osu!mania` 重复查询中位数均低于 0.01 ms。已按艺人排序后筛选 `bpm>=120` 匹配 37,480 首，中位数从 19.34 降至 0.93 ms |
+| 合成库分组 | 首次按艺人分组从 51.3 降至 25.3 ms。按键数分组并筛选 `bpm>=120` 首次从 52.0 降至 16.4 ms，重复查询中位数 2.43 ms |
+| 合成库星级范围 | 无 Mod 且都有 osu! 来源星级。4–7 星筛选均匹配 28,572 首，中位数从 22.33 降至 2.12 ms。全库按星级排序后筛选 4K、3–6 星，从 17.83 降至 1.41 ms |
+| 合成库星级排序 | 首次全库排序从 50.2 降至 37.6 ms。重复排序复用完整顺序，中位数低于 0.01 ms，每次分配从 11,601,024 降至 344 B。未计入缺失评级的读谱与计算时间 |
+| 三来源缓存副本，34,768 张可玩谱 | 首页预读和合并完成后，回收后存活的托管内存增量从 64.5 降至 60.9 MiB。首次载入星级缓存的累计分配从 32.8 降至 19.4 MiB。独立曲库进程测量，未启动 Godot 或重新扫描原库 |
 | lazer 实库 3,156 首、7,554 张可玩谱 | 首批 185 ms，全量约 1.72 秒，重开 25 ms，含后台核对约 541 ms，索引约 3.44 MiB。首批切到完整列表后选中难度保留 |
 | stable 实库首次打开 | 约 277 ms 列出首批 45 首、139 张可玩谱。本轮短测未等到大库全量完成 |
 

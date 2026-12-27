@@ -115,6 +115,17 @@ func _run() -> void:
 					return
 			if blue.b < .95 or red.r < .95 or absf(mix.r - .5) > .03 or absf(mix.g - .5) > .03 or mix.b > .05:
 				break
+			# Re-activate at the same chart time to exercise unchanged, cached planes.
+			var board := page.get_node("Storyboard")
+			var model := page.get_node("Round")
+			board.Activate(model, 1.0, field)
+			if stage.visible or back.visible or layer.visible or second.visible or board.Drawn != 0:
+				printerr("Fully dimmed BGA still visible")
+				break
+			board.Activate(model, 0.0, field)
+			if not (stage.visible and back.visible and layer.visible and second.visible):
+				printerr("BGA layers did not return after dimming")
+				break
 			checks += 1
 		elif checks == 1 and poor.visible:
 			await RenderingServer.frame_post_draw

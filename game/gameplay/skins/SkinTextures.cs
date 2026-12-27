@@ -17,12 +17,14 @@ internal sealed class SkinTextures : IDisposable
     private readonly Dictionary<int, Sheet> sheets = new();
     private NoteModelView[] models = [];
     public double Beats { get; set; }
+    public ManiaDisplay? Mania { get; private set; }
     public ActorPlayback? Playback { get; private set; }
     public ActorSignals? Signals { get; private set; }
 
     public void Upload(PreparedSkin skin, Node? owner = null, SkinTextures? reference = null)
     {
         Dispose();
+        Mania = skin.Mania;
         if (skin.CreateActorUpdate != null && skin.Mode.Scripts is { } scripts)
         {
             Playback = new(scripts.Slots, skin.CreateActorUpdate);
@@ -191,6 +193,7 @@ internal sealed class SkinTextures : IDisposable
 
     public void Dispose()
     {
+        Mania = null;
         Playback?.Dispose();
         Playback = null;
         Signals = null;

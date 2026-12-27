@@ -70,11 +70,22 @@ internal sealed class BgaRenderer : IDisposable
             background.Size = matte.Size;
         }
         if (background.Visible != black) background.Visible = black;
+        SetVisiblePlanes(active);
+        return BitOperations.PopCount((uint)active);
+    }
+
+    public void Hide()
+    {
+        background.Hide();
+        SetVisiblePlanes(0);
+    }
+
+    private void SetVisiblePlanes(int active)
+    {
         int changes = active ^ visible;
         for (int i = 0; changes != 0; i++, changes >>= 1)
             if ((changes & 1) != 0) planes[i].View.Visible = (active & (1 << i)) != 0;
         visible = active;
-        return BitOperations.PopCount((uint)active);
     }
 
     public void Dispose()

@@ -27,10 +27,18 @@ void fragment() {
 	float aa = max(fwidth(p.x) * 0.6, 0.35);
 	float mask = 1.0 - smoothstep(-2.0 * aa, 0.0, dist);
 
-	vec3 paper = mix(vec3(0.103, 0.108, 0.191), vec3(0.145, 0.152, 0.252), 1.0 - UV.y);
-	vec3 pearl = mix(vec3(1.0, 0.986, 0.989), vec3(1.0, 0.864, 0.91), smoothstep(0.41, 1.0, UV.x));
-	vec3 surface = mix(paper + 0.05 * hover, pearl, focused);
 	float cut = p.x - 180.0 + (p.y - half_size.y) * 0.32;
+	vec3 paper = mix(vec3(0.135, 0.15, 0.255), vec3(0.076, 0.085, 0.16), UV.y);
+	// Echo the artwork through the dark end of the sleeve. Keep the title area quiet.
+	if (!missing && focused < 1.0 && UV.x > 0.28) {
+		vec2 span = vec2(rect_size.x - 180.0, rect_size.y) * TEXTURE_PIXEL_SIZE;
+		vec2 uv = (vec2((p.x - 180.0) / (rect_size.x - 180.0), UV.y) - 0.5) * span / max(span.x, span.y);
+		vec4 art = texture(TEXTURE, 0.5 + uv);
+		float wash = smoothstep(0.28, 0.94, UV.x) * (0.22 + hover * 0.08);
+		paper = mix(paper, art.rgb, art.a * wash);
+	}
+	vec3 pearl = mix(vec3(1.0, 0.995, 1.0), vec3(1.0, 0.90, 0.944), smoothstep(0.40, 1.0, UV.x));
+	vec3 surface = mix(paper + vec3(0.052, 0.042, 0.068) * hover, pearl, focused);
 	if (cut < 10.0) {
 		// Aspect-fill even for square album art and narrow stable thumbnails.
 		vec2 box = vec2(180.0 + half_size.y * 0.32 - inset, rect_size.y);
@@ -43,14 +51,14 @@ void fragment() {
 		} else {
 			picture = mix(paper, picture, sample_color.a);
 		}
-		picture *= 0.85 + 0.15 * max(focused, hover);
+		picture *= 0.90 + 0.10 * max(focused, hover);
 		float seam = 1.0 - smoothstep(6.0 - aa, 6.0 + aa, cut);
-		surface = mix(surface, accent.rgb, seam * focused);
+		surface = mix(surface, mix(vec3(0.73, 0.77, 1.0), accent.rgb, focused), seam * (0.14 + 0.86 * focused));
 		surface = mix(picture, surface, smoothstep(-aa, aa, cut));
 	}
 	float glint = 1.0 - smoothstep(0.0, 0.09, abs(UV.x + 0.045 * UV.y - shine));
 	surface += vec3(0.14, 0.12, 0.13) * glint;
 	float rim = smoothstep(-1.2 - aa, -1.2 + aa, dist);
-	surface = mix(surface, vec3(0.88, 0.9, 1.0), rim * (0.12 + 0.19 * hover) * (1.0 - focused));
+	surface = mix(surface, vec3(0.88, 0.9, 1.0), rim * (0.13 + 0.27 * hover) * (1.0 - focused));
 	COLOR = vec4(surface, mask * mix(0.965, 1.0, focused)) * tint;
 }

@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://pages/song_select/filter_menu.gd" id="filters"]
 [ext_resource type="PackedScene" path="res://pages/song_select/speed_panel.tscn" id="speed"]
 [ext_resource type="PackedScene" path="res://pages/play/speed_rail.tscn" id="rail"]
+[ext_resource type="PackedScene" path="res://pages/play/mixer.tscn" id="mixer"]
 
 [node name="Popovers" type="Control"]
 anchors_preset = 15
@@ -125,7 +126,7 @@ anchor_right = 1
 offset_left = -741
 offset_top = 82
 offset_right = -433
-offset_bottom = 322
+offset_bottom = 268
 visible = false
 
 [node name="Mania" type="BaseButton" parent="Stars"]
@@ -149,21 +150,11 @@ caption = "Sunny"
 tooltip_text = "sunnyxxy · Star Rating Rebirth"
 metadata/system = 0
 
-[node name="Neko" type="BaseButton" parent="Stars"]
+[node name="Etterna" type="BaseButton" parent="Stars"]
 offset_left = 15
 offset_top = 121
 offset_right = 293
 offset_bottom = 173
-mouse_default_cursor_shape = 2
-script = ExtResource("action")
-caption = "Neko"
-metadata/system = 1
-
-[node name="Etterna" type="BaseButton" parent="Stars"]
-offset_left = 15
-offset_top = 175
-offset_right = 293
-offset_bottom = 227
 mouse_default_cursor_shape = 2
 script = ExtResource("action")
 caption = "Etterna MSD"
@@ -334,47 +325,21 @@ tooltip_text = "select.art"
 [node name="Sound" type="Panel" parent="."]
 anchor_left = 1
 anchor_right = 1
-offset_left = -624
+offset_left = -722
 offset_top = 82
-offset_right = -245
-offset_bottom = 170
+offset_right = -147
+offset_bottom = 290
+mouse_force_pass_scroll_events = false
 visible = false
 
-[node name="Toggle" type="BaseButton" parent="Sound"]
+[node name="Mixer" parent="Sound" instance=ExtResource("mixer")]
+anchor_right = 1
+anchor_bottom = 1
 offset_left = 14
-offset_top = 14
-offset_right = 72
-offset_bottom = 74
-focus_mode = 0
-mouse_default_cursor_shape = 2
-script = ExtResource("action")
-glyph = "volume"
-pixels = 27
-kind = ""
-caption = ""
-font_size = 21
-tooltip_text = "select.volume"
-
-[node name="Gain" type="HSlider" parent="Sound"]
-offset_left = 83
-offset_top = 24
-offset_right = 276
-offset_bottom = 64
-max_value = 100.0
-step = 1.0
-value = 55.0
-
-[node name="Value" type="Label" parent="Sound"]
-offset_left = 283
-offset_top = 13
-offset_right = 355
-offset_bottom = 75
-mouse_filter = 2
-vertical_alignment = 1
-clip_text = true
-text_overrun_behavior = 3
-horizontal_alignment = 1
-theme_override_font_sizes/font_size = 20
+offset_top = 17
+offset_right = -14
+offset_bottom = -17
+theme_override_constants/separation = 12
 
 [node name="Scroll" parent="." instance=ExtResource("speed")]
 anchor_top = 1

@@ -14,11 +14,10 @@ namespace YokkoNeko.Bridge;
 internal sealed class DownloadCovers
 {
     private readonly SemaphoreSlim slots = new(4);
-    private readonly Dictionary<Uri, Texture2D> cache = [];
-    private readonly LinkedList<Uri> order = [];
+    private readonly CoverTextures<Uri> cache = new(64);
     private CancellationTokenSource? page;
 
-    public Texture2D? Cached(Uri? key) => key != null && cache.TryGetValue(key, out var image) ? image : null;
+    public Texture2D? Cached(Uri? key) => key == null ? null : cache.Get(key, touch: false);
 
     public void Cancel(bool discard = false)
     {
@@ -26,14 +25,13 @@ internal sealed class DownloadCovers
         page = null;
         previous?.Cancel();
         if (!discard) return;
-        order.Clear();
         cache.Clear();
     }
 
-    public Task LoadAsync(ChartDownloads downloads, ChartOffer[] items, Action<int, Texture2D> ready, Uri? index = null) =>
+    public Task LoadAsync(ChartDownloads downloads, ChartOffer[] items, Action<int, Variant> ready, Uri? index = null) =>
         LoadAsync(downloads, Array.ConvertAll(items, item => (item.ThumbnailKey, item.Thumbnail)), ready, index);
 
-    public async Task LoadAsync(ChartDownloads downloads, (Uri? Key, Uri? Image)[] items, Action<int, Texture2D> ready,
+    public async Task LoadAsync(ChartDownloads downloads, (Uri? Key, Uri? Image)[] items, Action<int, Variant> ready,
         Uri? index = null)
     {
         Cancel();
@@ -44,7 +42,7 @@ internal sealed class DownloadCovers
         for (int i = 0; i < items.Length && page == batch; i++)
         {
             if (items[i].Key is not { } key) continue;
-            if (index != null && items[i].Image == null && !cache.ContainsKey(key)) missing.Add(i);
+            if (index != null && items[i].Image == null && Cached(key) == null) missing.Add(i);
             else tasks.Add(LoadOne(i, key, items[i].Image, batch.Token));
         }
         if (missing.Count > 0) tasks.Add(LoadMissing(index!));
@@ -71,7 +69,8 @@ internal sealed class DownloadCovers
         {
             try
             {
-                if (!cache.TryGetValue(key, out var texture))
+                var texture = cache.Get(key);
+                if (texture == null)
                 {
                     if (address == null) return;
                     await slots.WaitAsync(token);
@@ -80,20 +79,13 @@ internal sealed class DownloadCovers
                         var bytes = await downloads.ThumbnailAsync(address, token);
                         using var image = await Task.Run(() => Decode(bytes), token);
                         if (image == null || token.IsCancellationRequested) return;
-                        texture = ImageTexture.CreateFromImage(image);
-                        cache[key] = texture;
+                        texture = cache.Upload(key, image);
                     }
                     finally { slots.Release(); }
                 }
                 if (token.IsCancellationRequested) return;
-                order.Remove(key);
-                order.AddLast(key);
-                if (order.Count > 64)
-                {
-                    cache.Remove(order.First!.Value);
-                    order.RemoveFirst();
-                }
-                ready(index, texture);
+                using var art = Variant.From(texture);
+                ready(index, art);
             }
             catch (Exception ex) when (ex is OperationCanceledException or DownloadException or HttpRequestException
                 or IOException or InvalidDataException or ObjectDisposedException)

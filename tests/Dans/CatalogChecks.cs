@@ -81,6 +81,11 @@ static class CatalogChecks
             var progress = new DanProgress(directory, history);
             var range = progress.Start(unknown, 1, true, ManiaModSet.Empty).Practice!;
             var notes = PlayFiles.ReadNotes(charts[unknown.Tracks[0].Index], default);
+            Check(DanMarathons.ForResults(charts[unknown.Tracks[0].Index], notes, default).SequenceEqual(unknown.Songs),
+                "ordinary launch uses the same titles and boundaries as the 7K challenge");
+            foreach (var chart in charts.Where(c => c.Metadata.Title == "Dancing" || c.Metadata.Difficulty.Contains("practice")))
+                Check(DanMarathons.ForResults(chart, PlayFiles.ReadNotes(chart, default), default).Length == 0,
+                    "ordinary multi-break chart and practice pack stay out of dan results");
             var slice = range.Slice(notes);
             Check(slice.Count == 71 && slice.StartMs == 11000 && slice.EndMs == 18000, "single practice slice");
             Check(unknown.PreviewRange(1, 23000) == (11000, 18000), "marathon preview follows the selected song");

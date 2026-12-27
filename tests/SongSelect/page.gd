@@ -53,6 +53,7 @@ func _run() -> void:
 	var page := fixture.get_node("Select")
 	var scores := page.get_node("Surface/Details/Scores")
 	var cards := page.get_node("Surface/Carousel/Cards")
+	var pool := cards.get_children()
 	var play := page.get_node("Surface/Bars/Footer/Start")
 	page.configure({"gain": 0.0, "muted": true, "motion": false})
 	_check(page._count == 9 and page._chart.index == 31, "initial chart")
@@ -117,6 +118,14 @@ func _run() -> void:
 	page._select(3, 2)
 	page.popups.keys_changed.emit(7)
 	_check(page._chart.index == 32 and page._group.count == 1, "preserve filtered chart")
+	var selected: Control = page.carousel._active
+	var subtitle: Label = selected.get_node("Artist")
+	var sv: Label = selected.get_node("SV")
+	_check(subtitle.text.find("[7K] Another") >= 0 and subtitle.text.find("[7K] Another") < subtitle.text.find("YOKKO"),
+			"Single-chart layout and difficulty precede the artist")
+	_check(sv.visible and subtitle.get_rect().end.x < sv.position.x and
+			sv.get_rect().end.x <= selected.get_node("Title").get_rect().end.x,
+			"Single-chart subtitle, SV and playback marker have separate space")
 	for card: Control in cards.get_children():
 		_check(not card.visible or (card.position.y >= 0 and card.get_rect().end.y <= page.carousel.size.y),
 			"single difficulty keeps every visible card within the list")
@@ -141,7 +150,8 @@ func _run() -> void:
 	_check(page._count == 9 and not play.disabled, "clear filters")
 	for i in 20:
 		_press(KEY_DOWN)
-	_check(cards.get_child_count() == 7, "recycled card count")
+	_check(pool.size() == 2 * page.carousel.Scroll.MAX_SPAN + 1 and cards.get_children() == pool,
+			"Selection reuses the same bounded pool of song cards")
 	page.get_node("Surface/Bars/Footer/Speed").pressed.emit()
 	page.get_node("Popovers/Scroll/Playback/Slider").value = 1.3
 	_check(is_equal_approx(page._rate, 1.3) and not page.carousel.is_processing_input(), "rate and overlay")

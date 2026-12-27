@@ -1,5 +1,6 @@
 extends Node
 ## Stand in for the home menu without touching the player's preferences.
+const PlayOptions := preload("res://app/play_options.gd")
 var drawer: Control
 var _prefs := {"gain": 0.55, "muted": false, "motion": true}
 var _mascot := true
@@ -12,6 +13,7 @@ func bind(page: Control, mods: Control, judgement: Control) -> void:
 	drawer.shortcuts = page.shortcuts
 	add_child(drawer)
 	page.popups.bind_visuals(drawer.visuals)
+	PlayOptions.bind_mixer(page, drawer.tuning)
 	page.level_changed.connect(_level)
 	page.motion_changed.connect(_motion)
 	drawer.level_changed.connect(_level.bind(false))
@@ -21,7 +23,7 @@ func bind(page: Control, mods: Control, judgement: Control) -> void:
 	drawer.mascot_changed.connect(func(value: bool): _mascot = value)
 	drawer.size_requested.connect(func(value: float): _size = value)
 	page.fullscreen_requested.connect(drawer.display.toggle_fullscreen)
-	preload("res://app/play_options.gd").bind_settings(page, drawer, judgement, _open, func():
+	PlayOptions.bind_settings(page, drawer, judgement, _open, func():
 		_prefs.pause_on_focus_loss = drawer.tuning.pause_on_focus_loss
 		page.configure(_prefs)
 		page.bind_keys(drawer.shortcuts)

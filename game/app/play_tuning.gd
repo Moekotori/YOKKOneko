@@ -7,9 +7,11 @@ const FILE := "user://play-tuning.cfg"
 const Pacing := preload("res://app/frame_pacing.gd")
 const HudProfiles := preload("res://app/hud_profiles.gd")
 const PREP_STEP_MS := 500
+const SUNNY := 0
+const MANIA := 2
 const ETTERNA := 3
 const LIMITS := {
-	"stars": [0, ETTERNA, 2],
+	"stars": [SUNNY, ETTERNA, MANIA],
 	"resume_ms": [PREP_STEP_MS, 5000, 1500],
 	"pause_on_focus_loss": [0, 1, 0],
 	"global": [-500, 500, 0], "visual": [-500, 500, 0], "line": [-120, 60, 0],
@@ -41,13 +43,21 @@ func value(name: String, identity := "") -> int:
 	if key.is_empty():
 		return 0
 	var saved: Variant = _config.get_value(section, key, limits[2])
-	if name == "stars" and (not saved is int or saved > limits[1] or (saved == ETTERNA and not OS.has_feature("windows"))):
-		return limits[2]
+	if name == "stars":
+		# Keep the stored IDs stable. Old Neko selections (1) use the default.
+		if saved is int and (saved == SUNNY or (saved == ETTERNA and OS.has_feature("windows"))):
+			return saved
+		return MANIA
 	if name == "frame_mode" and (not saved is int or not Pacing.OPTIONS.has(saved)):
 		return limits[2]
 	if name == "resume_ms" and saved is int:
 		saved = snappedi(clampi(saved, limits[0], limits[1]), PREP_STEP_MS)
 	return clampi(saved, limits[0], limits[1]) if saved is int else limits[2]
+
+func unmuted_level(channel: String) -> int:
+	var limits: Array = LIMITS[channel]
+	var previous: Variant = _config.get_value("before_mute", channel, limits[2])
+	return previous if previous is int and previous > 0 and previous <= limits[1] else limits[2]
 
 func write(changes: Dictionary, identity: String) -> Error:
 	var next := ConfigFile.new()
@@ -57,6 +67,8 @@ func write(changes: Dictionary, identity: String) -> Error:
 			if identity:
 				next.set_value("songs", identity, int(changes[name]))
 		elif LIMITS.has(name):
+			if name in ["music", "hits"] and changes[name] == 0 and value(name) > 0:
+				next.set_value("before_mute", name, value(name))
 			next.set_value("play", name, int(changes[name]))
 	var error := next.save(FILE + ".tmp") if _persist else OK
 	if _persist and error == OK:

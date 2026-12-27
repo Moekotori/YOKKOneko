@@ -21,7 +21,7 @@ internal static class DanChecks
 
         var normal = Analyze(holds);
         Check(normal is { Reform: "6", LongNote: not null }, "both 4K scales");
-        Check(Analyze(holds, algorithm: StarAlgorithm.Neko) == normal, "independent of displayed star scale");
+        Check(Analyze(holds, algorithm: StarAlgorithm.Osu) == normal, "independent of displayed star scale");
         Check(Analyze(holds, known: new ChartDifficulty { Stars = 6.48, Algorithm = StarAlgorithm.Sunny })
             == new DanEstimate("6", "10"), "reuses the selected Sunny rating");
         Check(Analyze(taps) == new DanEstimate("6", null) &&
@@ -47,14 +47,14 @@ internal static class DanChecks
         Check(Analyze(Seven(35)).Regular == "3–4" && Analyze(Seven(15)).Regular == "Stellium+",
             "near-tied 7K courses and upper limit");
         Check(Analyze(seven, algorithm: StarAlgorithm.Osu) == both &&
-            Analyze(seven, known: new ChartDifficulty { Algorithm = StarAlgorithm.Neko, Stars = 99 }) == both &&
-            PreviewAnalysis.Build(seven, ManiaModSet.Empty, 0, null, default, StarAlgorithm.Neko).Dan == both,
+            Analyze(seven, known: new ChartDifficulty { Algorithm = StarAlgorithm.Etterna, Stars = 99 }) == both &&
+            PreviewAnalysis.Build(seven, ManiaModSet.Empty, 0, null, default, StarAlgorithm.Osu).Dan == both,
             "7K independent of star display, cached rating and native library");
         Check(Analyze(Seven(45, 8, 40)).LongNote != null && Analyze(Seven(45, 8, 41)).LongNote == null &&
             Analyze(Seven(45, 7, 32)).LongNote == null && Analyze(Seven(45, 0, 7)) == default,
             "7K LN thresholds and short chart");
         var centre = new PlayChart(7, Enumerable.Range(0, 640).Select(i => new Note(3, i * 45, i * 45)));
-        var fallback = PreviewAnalysis.Build(centre, ManiaModSet.Empty, 0, null, default, StarAlgorithm.Neko);
+        var fallback = PreviewAnalysis.Build(centre, ManiaModSet.Empty, 0, null, default, StarAlgorithm.Osu);
         Check(fallback.Pattern.Msd == null && fallback.Dan.Regular != null && fallback.Dan.Regular != regular.Regular,
             "7K centre-only rows are scored without MSD");
         var five = new PlayChart(7, Enumerable.Range(0, 100).Select(i => new Note(1 + i % 5, i * 45, i * 45)),

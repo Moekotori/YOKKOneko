@@ -11,6 +11,7 @@ var _hud := true
 var _board := false
 var _peek := false
 var _bound := PackedInt32Array()
+var _keys := Profile.new()
 
 func setup(bridge: Node, offsets: Node, field: Control) -> void:
 	_bridge = bridge
@@ -20,9 +21,10 @@ func setup(bridge: Node, offsets: Node, field: Control) -> void:
 	$IntroSkip.pressed.connect(_skip_intro)
 
 func prepare(keys: Profile, solo: bool, scores: Array, lanes: int) -> void:
+	_keys = keys
 	_bound = keys.bound_keys(lanes) if lanes in Profile.WIDTHS else PackedInt32Array()
 	for action: String in Profile.ROUND:
-		_bound.append(keys.values[action][0])
+		_bound.append_array(PackedInt32Array(keys.values[action]))
 	_solo = solo
 	var lines := PackedStringArray()
 	for i in scores.size():
@@ -75,29 +77,30 @@ func _input(event: InputEvent) -> void:
 		if event.pressed and not event.canceled and $IntroSkip.covers(event.position) and _skip_intro():
 			get_viewport().set_input_as_handled()
 		return
-	if event is InputEventMouseButton:
-		if event.pressed and event.button_index == MOUSE_BUTTON_XBUTTON2 and _skip_intro():
-			get_viewport().set_input_as_handled()
+	if not (event is InputEventMouseButton or event is InputEventKey) or event.is_echo():
 		return
-	if not event is InputEventKey or event.echo:
+	var code := Profile.input_code(event)
+	var key := code & ~Profile.MODIFIERS
+	if event is InputEventMouseButton and (event.canceled or key in _bound):
 		return
-	var key := Profile.physical(event)
 	if key == KEY_CTRL:
 		_peek = event.pressed
 		_sync()
-	if not event.pressed or event.is_command_or_control_pressed() or event.alt_pressed:
+	if not event.pressed:
 		return
-	if key == KEY_TAB and key not in _bound:
-		if event.shift_pressed:
+	var action := _keys.action(event, Profile.ROUND_EXTRA)
+	if action in ["board", "toggle_hud"] or (key == KEY_TAB and key not in _bound and event.get_modifiers_mask() in [0, KEY_MASK_SHIFT]):
+		if action == "toggle_hud" or (not action and event.shift_pressed):
 			_hud = not _hud
 		else:
 			_board = not _board
 		_sync()
-	elif _solo and not _watching and key == KEY_SPACE:
+	elif _solo and not _watching and (code in _keys.values.skip or (_keys.values.skip == [0] and
+			(code == KEY_SPACE or (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_XBUTTON2)))):
 		if not _skip_intro():
 			return
-	elif _solo and key not in _bound and key in [KEY_EQUAL, KEY_PLUS, KEY_MINUS, KEY_KP_ADD, KEY_KP_SUBTRACT]:
-		var step := -1 if key in [KEY_MINUS, KEY_KP_SUBTRACT] else 1
+	elif _solo and (action in ["offset_up", "offset_down"] or (key not in _bound and code in [KEY_EQUAL, KEY_PLUS, KEY_MINUS, KEY_KP_ADD, KEY_KP_SUBTRACT])):
+		var step := -1 if action == "offset_down" or (not action and key in [KEY_MINUS, KEY_KP_SUBTRACT]) else 1
 		var value: Variant = _offsets.adjust(step)
 		if value == null:
 			return

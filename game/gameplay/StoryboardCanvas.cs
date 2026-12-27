@@ -95,19 +95,24 @@ public partial class StoryboardCanvas : Control
             field = target;
             field.Resized += LayoutBackground;
         }
-        bool show = source.Live?.Storyboard is { } player &&
+        var player = source.Live?.Storyboard;
+        bool show = dim < 1 && player != null &&
             (available || source.Videos != null || player.Board.BackgroundOffset != default);
         Visible = Front.Visible = show;
         LayoutBackground();
-        SetProcess(show);
-        if (show)
+        SetProcess(show || player?.HasSignals == true);
+        if (!show)
         {
-            Front.SelfModulate = Colors.White;
-            Front.Modulate = new Color(1, 1, 1, source.Live!.Mods.IsCinema ? 1 : 1 - dim);
-            viewport = default;
-            _Process(0);
+            // Movies and BGA planes are siblings, outside the clipped sprite canvas.
+            if (bga != null) bga.Hide();
+            else Movie.Hide();
+            Drawn = 0;
+            return false;
         }
-        return show;
+        Front.SelfModulate = Colors.White;
+        Front.Modulate = new Color(1, 1, 1, 1 - dim);
+        _Process(0);
+        return true;
     }
 
     private void LayoutBackground()
@@ -135,7 +140,8 @@ public partial class StoryboardCanvas : Control
     public override void _Process(double delta)
     {
         if (bridge?.Live is not { Storyboard: { } player } play) return;
-        RenderAt(player, play.DisplayTimeMs);
+        if (Visible) RenderAt(player, play.DisplayTimeMs);
+        else player.AdvancePublished(play.DisplayTimeMs);
     }
 
     internal void RenderAt(StoryboardPlayer player, double timeMs)

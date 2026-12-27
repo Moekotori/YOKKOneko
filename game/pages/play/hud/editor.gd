@@ -33,6 +33,7 @@ func _ready() -> void:
 	%Preview.pressed.connect(_preview.bind(true))
 	%ExitPreview.pressed.connect(_preview.bind(false))
 	%Preset.item_selected.connect(_preset)
+	%Share.transferred.connect(_transferred)
 	%SkinChooser.loading.connect(_loading)
 	%SkinChooser.updated.connect(_presented)
 	%SkinChooser.copy_requested.connect(_open_copy)
@@ -71,6 +72,7 @@ func open(tuning: Tuning, shortcuts: Shortcuts, visuals: Visuals, motion: bool,
 	for id: String in Profiles.ITEMS:
 		defaults[id] = %Field.HudDefaultVisible(id)
 	_draft = Draft.new(tuning.hud, keys, defaults)
+	%Share.bind(_draft, tuning.hud)
 	_title = chart.get("title", "Blue Signal")
 	_version = chart.get("version", "")
 	%Field.SetHudMetadata(chart)
@@ -140,6 +142,7 @@ func _notification(what: int) -> void:
 		_refresh()
 
 func _loading() -> void:
+	%Share.disabled = true
 	%Handles.release()
 	_finish()
 	$Body/Loading.show()
@@ -147,6 +150,7 @@ func _loading() -> void:
 	%Inspector.process_mode = Node.PROCESS_MODE_DISABLED
 
 func _presented(id: String) -> void:
+	%Share.disabled = false
 	_draft.select_skin(id)
 	$Body/Loading.hide()
 	%Apply.disabled = false
@@ -179,6 +183,8 @@ func _presets(mode: int) -> void:
 	%Preset.add_separator()
 	%Preset.add_item("hud.live_preset")
 	%Preset.set_item_metadata(%Preset.item_count - 1, -4)
+	%Preset.add_item("hud.training_preset")
+	%Preset.set_item_metadata(%Preset.item_count - 1, -5)
 	if %SkinChooser.catalog:
 		%Preset.add_separator()
 		%Preset.add_item("hud.copy_skin")
@@ -195,7 +201,7 @@ func _preset(index: int) -> void:
 
 func _copy_controls(copying: bool) -> void:
 	PageTurn.dissolve(self, _motion)
-	for node in [$Body/Header/Modes, $Body/Tools, $Body/Foot, %Inspector, %Handles, %SkinChooser, %Preset]:
+	for node in [$Body/Header/Modes, %Share, $Body/Tools, $Body/Foot, %Inspector, %Handles, %SkinChooser, %Preset]:
 		node.visible = not copying
 	$Body/Header/Title.text = "hud.copy_layout" if copying else "hud.title"
 	%Apply.text = "hud.copy_confirm" if copying else "hud.apply"
@@ -226,9 +232,10 @@ func _cancel() -> void:
 
 func _replace(source: int) -> void:
 	var preset := {}
-	if source == -4:
+	if source in [-4, -5]:
 		var live := preload("res://pages/play/hud/live_preset.gd").new(%Stage.size, %Field.HudBounds(Profiles.AREA))
-		preset = live.build(%Field)
+		preset = live.training(%Field) if source == -5 else live.build(%Field)
+		source = -4
 	_draft.replace(source, preset)
 	_refresh()
 
@@ -242,7 +249,7 @@ func _pick(id: String) -> void:
 	_refresh()
 
 func _initial(id: String) -> Dictionary:
-	if id not in Profiles.EXTRAS or _draft.current.has(id):
+	if (id not in Profiles.EXTRAS and id not in Profiles.TRAINING) or _draft.current.has(id):
 		return {}
 	return %Handles.placement(%Field.HudInsetBounds()).initial(id, %Field.HudBounds(id))
 
@@ -266,6 +273,11 @@ func _remove(id: String) -> void:
 	_draft.selected = id
 	_draft.remove_item()
 	_refresh()
+
+func _transferred(status: String, success: bool) -> void:
+	_refresh()
+	%Hint.text = status
+	%Hint.modulate = Color.WHITE if success else Color("ff96b0")
 
 func _import_picture(path: String) -> void:
 	if Profiles.kind(_draft.selected) != "Image":
@@ -371,7 +383,7 @@ func close() -> void:
 		get_tree().quit()
 
 func _input(event: InputEvent) -> void:
-	if not is_visible_in_tree() or %Preset.get_popup().visible or %Inspector.picking_color() or not event.is_pressed():
+	if not is_visible_in_tree() or %Share.picking() or %Preset.get_popup().visible or %Inspector.picking_color() or not event.is_pressed():
 		return
 	var back: bool = event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_XBUTTON1
 	if not back and not event is InputEventKey:

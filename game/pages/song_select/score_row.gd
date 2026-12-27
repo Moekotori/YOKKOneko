@@ -4,6 +4,8 @@ extends Control
 const UI := preload("res://pages/song_select/palette.gd")
 const MINT := Color("78ffd4")
 const DARK := Color("172335")
+const COMBO_WIDTH := 68.0
+const ACCURACY_WIDTH := 83.0
 var _row: Dictionary
 var _place := 0
 var _motion := true
@@ -16,6 +18,7 @@ func _notification(what: int) -> void:
 
 func _ready() -> void:
 	_surface.set_shader_parameter(&"rect_size", $Surface.size)
+	_surface.set_shader_parameter(&"mint", MINT)
 
 func set_avatar(texture: Texture2D) -> void:
 	_surface.set_shader_parameter(&"portrait", texture)
@@ -82,28 +85,30 @@ func _draw() -> void:
 	var body := get_theme_font("body", "Song")
 	var strong := get_theme_font("strong", "Song")
 	var grade := get_theme_font("grade", "Song")
-	var rank_color := DARK if _row.best else UI.LIGHT
+	var rank_color := DARK if _row.best else UI.MUTED
 	if _place > 0:
-		_digits(strong, Vector2(10, 41), "#%d" % _place, 45, 20, rank_color, HORIZONTAL_ALIGNMENT_CENTER)
+		_digits(strong, Vector2(5, 41), "#%d" % _place, 45, 20, rank_color, HORIZONTAL_ALIGNMENT_CENTER)
 	else:
-		UI.icon(self, "trophy" if _row.best else "history", Vector2(32, 34), 23, rank_color)
-	var x := 134
+		UI.icon(self, "trophy" if _row.best else "history", Vector2(28, 34), 23, rank_color)
+	var x := 128
 	if _row.best and _place > 0:
-		UI.icon(self, "trophy", Vector2(x + 8, 20), 16, MINT)
+		UI.icon(self, "trophy", Vector2(x + 8, 47), 16, MINT)
 		x += 21
 	if not str(_row.get("replay", "")).is_empty():
-		UI.icon(self, "play", Vector2(x + 8, 20), 16, UI.PINK)
+		UI.icon(self, "play", Vector2(x + 8, 47), 16, UI.PINK)
 		x += 21
-	draw_string(body, Vector2(x, 25), _elapsed(_row.played),
+	draw_string(body, Vector2(x, 52), _elapsed(_row.played),
 			HORIZONTAL_ALIGNMENT_LEFT, 263 - x, 15, UI.MUTED)
 
-	draw_string(strong, Vector2(269, 24), tr("select.combo"), HORIZONTAL_ALIGNMENT_RIGHT, 74, 13, UI.MUTED)
-	_digits(body, Vector2(269, 50), "%d×" % _row.combo, 74, 20, UI.LIGHT, HORIZONTAL_ALIGNMENT_RIGHT)
-	draw_string(strong, Vector2(352, 24), tr("select.accuracy"), HORIZONTAL_ALIGNMENT_RIGHT, 83, 13, UI.MUTED)
-	_digits(body, Vector2(352, 50), "%.2f%%" % _row.accuracy, 83, 20,
-			MINT if _row.grade == "SS" else Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT)
 	var mods: Label = $Mods
+	var accuracy_x := mods.position.x - 12.0 - ACCURACY_WIDTH
+	var combo_x := accuracy_x - 10.0 - COMBO_WIDTH
+	draw_string(strong, Vector2(combo_x, 24), tr("select.combo"), HORIZONTAL_ALIGNMENT_RIGHT, COMBO_WIDTH, 13, UI.MUTED)
+	_digits(body, Vector2(combo_x, 50), "%d×" % _row.combo, COMBO_WIDTH, 20, UI.LIGHT, HORIZONTAL_ALIGNMENT_RIGHT)
+	draw_string(strong, Vector2(accuracy_x, 24), tr("select.accuracy"), HORIZONTAL_ALIGNMENT_RIGHT, ACCURACY_WIDTH, 13, UI.MUTED)
+	_digits(body, Vector2(accuracy_x, 50), "%.2f%%" % _row.accuracy, ACCURACY_WIDTH, 20,
+			MINT if _row.grade == "SS" else Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT)
 	_digits(strong, Vector2(mods.position.x, 34 if mods.visible else 43), _number(_row.score), mods.size.x, 25,
-			Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT)
-	_digits(grade, Vector2(size.x - 49, 42 if _row.grade == "SS" else 45),
-			_row.grade, 37, 23 if _row.grade == "SS" else 31, DARK, HORIZONTAL_ALIGNMENT_CENTER)
+			MINT if _row.best else Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT)
+	_digits(grade, Vector2(size.x - 48, 42 if _row.grade == "SS" else 45),
+			_row.grade, 37, 23 if _row.grade == "SS" else 31, UI.RANKS.get(_row.grade, UI.LIGHT), HORIZONTAL_ALIGNMENT_CENTER)

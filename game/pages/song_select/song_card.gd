@@ -26,7 +26,7 @@ var _focus := 0.0:
 		_surface.set_shader_parameter(&"inset", _inset())
 		var ink := smoothstep(0.37, 0.54, value)
 		$Title.self_modulate = Color.WHITE.lerp(UI.INK, ink)
-		$Artist.self_modulate = (Color("ffb7ce") if _collection else Color("b8bdd8")).lerp(Color("705873"), ink)
+		$Artist.self_modulate = (Color("ffb7ce") if _collection else Color("c4cae4")).lerp(Color("765269"), ink)
 var _active := false
 var _motion := true
 var _levels := PackedFloat32Array()
@@ -114,12 +114,15 @@ func configure(index: int, data: Dictionary, selected: bool, art: Texture2D, mot
 
 func update_stars(data: Dictionary) -> void:
 	$SV.visible = not _expanded and data.get("has_sv", false)
-	$Artist.offset_right = -169.0 if $SV.visible else -105.0
+	$Artist.offset_right = $Title.offset_right - (64.0 if $SV.visible else 0.0)
 	var levels: PackedFloat32Array = data.get("levels", PackedFloat32Array())
 	var factor := UI.Difficulty.MSD_PER_STAR if data.get("msd", false) else 1.0
 	if data.get("standalone", false):
 		var unit := "MSD" if data.get("msd", false) else "★"
-		$Artist.text = ("%s %.2f    " % [unit, levels[0]] if _active and levels.size() and levels[0] > 0 else "") + data.artist
+		var rating := "%s %.2f    " % [unit, levels[0]] if _active and levels.size() and levels[0] > 0 else ""
+		# A long artist credit must not push the only playable difficulty off the card.
+		var credit := "   ·   " + str(data.artist) if data.artist else ""
+		$Artist.text = "%s[%s] %s%s" % [rating, data.layout, data.version, credit]
 		tooltip_text = data.title + "\n" + $Artist.text
 	if _levels == levels and _scale_factor == factor:
 		return
@@ -165,7 +168,7 @@ func _fit_labels() -> void:
 	var small := height < 90.0
 	var artist_px := 18 if small else 21
 	if _title_px == 0:
-		_title_px = 26 if small else (34 if _active else 30)
+		_title_px = 26 if small else (36 if _active else 30)
 		var title: Label = $Title
 		var width := title.get_theme_font(&"font").get_string_size(title.text, HORIZONTAL_ALIGNMENT_LEFT, -1, _title_px).x
 		if width > title.size.x:

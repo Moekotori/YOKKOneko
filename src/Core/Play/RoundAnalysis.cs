@@ -4,7 +4,7 @@ namespace YokkoNeko.Core.Play;
 // held tails and coincident stacked heads must not skew a calibration suggestion.
 public sealed class RoundAnalysis(int firstMs, int lastMs)
 {
-    public Dans.DanAttempt? Dan { get; init; }
+    public Dans.DanSongScores? DanSongs { get; init; }
     private readonly int[] offsets = new int[1001];
     public PerformanceTimeline Timeline { get; } = new(firstMs, lastMs);
     private LaneAnalysis[] lanes = [];

@@ -1,0 +1,27 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/settings/switch.gd" id="switch"]
+
+[node name="Choice" type="HBoxContainer"]
+custom_minimum_size = Vector2(0, 51)
+theme_override_constants/separation = 26
+
+[node name="Toggle" type="CheckButton" parent="."]
+custom_minimum_size = Vector2(252, 48)
+mouse_default_cursor_shape = 2
+script = ExtResource("switch")
+
+[node name="Detail" type="Label" parent="."]
+theme_type_variation = &"Caption"
+size_flags_horizontal = 3
+autowrap_mode = 2
+mouse_filter = 1
+
+[node name="Expand" type="Button" parent="."]
+visible = false
+theme_type_variation = &"Link"
+size_flags_vertical = 4
+custom_minimum_size = Vector2(112, 42)
+toggle_mode = true
+mouse_default_cursor_shape = 2
+text = "sync.expand"

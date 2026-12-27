@@ -1,6 +1,7 @@
 extends Control
 
 signal applied(data: Dictionary)
+signal scroll_changed(data: Dictionary)
 const Profile := preload("res://app/shortcuts.gd")
 var shortcuts := Profile.new()
 
@@ -100,6 +101,17 @@ func clear_mods() -> void:
 	model.ResetMods()
 	_apply_selection()
 
+func select_sv_chart(index: int) -> void:
+	if model.SelectSvChart(index):
+		scroll_changed.emit(summary())
+
+func toggle_nsv() -> void:
+	if model.ToggleNsv():
+		# Turning off a previously saved CS also updates the global Mod selection.
+		_apply_selection()
+	else:
+		scroll_changed.emit(summary())
+
 func set_playback_rate(rate: float) -> void:
 	model.SetPlaybackRate(rate)
 	_apply_selection()
@@ -154,7 +166,13 @@ func _gui_input(event: InputEvent) -> void:
 func _input(event: InputEvent) -> void:
 	if not is_visible_in_tree() or not event.is_pressed():
 		return
-	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_XBUTTON1:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and get_viewport().gui_get_hovered_control() is BaseButton:
+		return
+	if event is InputEventMouseButton and shortcuts.selection_action(event) == "mods":
+		get_viewport().set_input_as_handled()
+		_close()
+		return
+	if shortcuts.action(event, ["nav_back"]) or (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_XBUTTON1):
 		get_viewport().set_input_as_handled()
 		_back()
 		return
@@ -165,11 +183,11 @@ func _input(event: InputEvent) -> void:
 	if editing and focus.has_ime_text():
 		return
 	var code := Profile.physical(event)
-	var shortcut := shortcuts.action(event, ["mods"]) == "mods"
+	var shortcut := shortcuts.selection_action(event) == "mods"
 	if code == KEY_ESCAPE:
 		if not event.echo:
 			_back(true)
-	elif shortcut and (code >= KEY_F1 or (not editing and event.alt_pressed)):
+	elif shortcut and (code >= KEY_F1 or not editing or event.alt_pressed or event.is_command_or_control_pressed()):
 		if not event.echo:
 			_close()
 	elif editing and focus != search:
@@ -315,8 +333,9 @@ func _reroll(key: String) -> void:
 	editor.sync(key, model.Options(key))
 
 func _stats(data: Dictionary) -> void:
-	$Body/Stats/ScoreCaption.text = "drill.unranked" if data.drill else "mods.score"
-	$Body/Stats/Score.visible = data.drill.is_empty()
+	var unranked: bool = data.nsv or not data.drill.is_empty()
+	$Body/Stats/ScoreCaption.text = "drill.unranked" if unranked else "mods.score"
+	$Body/Stats/Score.visible = not unranked
 	var value: float = snappedf(data.multiplier, 0.00001)
 	$Body/Stats/Score.text = "×%.2f" % value if is_equal_approx(value, snappedf(value, 0.01)) else "×" + str(value)
 	$Body/Tempo/Caption.text = "mods.start" if data.dynamic else "mods.rate"

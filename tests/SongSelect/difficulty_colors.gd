@@ -23,14 +23,14 @@ func _run() -> void:
 	_expect(Difficulty.ink(9), Color("f6f05c"), "text gradient start")
 	_expect(Difficulty.ink(10.6), Color("ff4e6f"), "text gradient middle")
 	_expect(Difficulty.ink(19), Color("6563de"), "text gradient limit")
-	_expect(Style.rating_color("OsuMania", 8.5), Color("ffd966"), "high stars on dark surface")
+	_expect(Style.rating_color("OsuMania", 8.5, 4), Color("ffd966"), "high stars on dark surface")
 
 	var slider := RangeControl.new()
 	for spec: Array in [["OsuMania", 3.3, 3.3], ["Bms", 6, 3.3], ["Quaver", 16.5, 3.3], ["Etterna", 21, 4.2]]:
 		slider.present(spec[0], -1, -1)
-		_expect(slider._colors.sample(float(spec[1]) / slider.ceiling()), Difficulty.fill(spec[2]), spec[0])
+		_expect(slider.label_color(spec[1]), Difficulty.fill(spec[2]).lerp(Style.TEXT, 0.49), spec[0])
 	slider.present("OsuMania", 2, 13)
-	_expect(slider._colors.sample(4.9 / 13), Color("ff4e6f"), "extended scale")
+	_expect(slider.label_color(4.9), Color("ff4e6f").lerp(Style.TEXT, 0.49), "extended scale")
 	slider.free()
 	_check_row()
 	print("Difficulty colour checks: ", _errors, " errors")

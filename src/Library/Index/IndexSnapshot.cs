@@ -79,7 +79,7 @@ internal static class IndexSnapshot
         for (int i = 0; i < charts.Length; i++)
         {
             token.ThrowIfCancellationRequested();
-            charts[i] = IndexChart.Read(r, database);
+            charts[i] = IndexChart.Read(r, database, i == 0 ? null : charts[i - 1]);
         }
         var sets = new BeatmapSet[r.Count(charts.Length)];
         var seen = new bool[charts.Length];

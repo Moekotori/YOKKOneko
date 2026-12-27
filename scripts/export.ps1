@@ -61,7 +61,9 @@ if ($Platform -eq "Windows") {
     $data = Join-Path $destination "data_YokkoNeko_windows_x86_64"
     $pck = [System.IO.Path]::ChangeExtension($file, ".pck")
     foreach ($item in @($pck, (Join-Path $data "YokkoNeko.dll"), (Join-Path $data "yokko_audio_native.dll"),
-            (Join-Path $data "neko_minacalc.dll"), (Join-Path $data "Etterna-LICENSE.txt"))) {
+            (Join-Path $data "neko_minacalc.dll"), (Join-Path $data "Etterna-LICENSE.txt"),
+            (Join-Path $data "YokkoNeko.Mixed.dll"), (Join-Path $data "ClearScriptV8.win-x64.dll"),
+            (Join-Path $data "Mixed/ManiaMapAnalyser-LICENSE.txt"))) {
         if (!(Test-Path -LiteralPath $item) -or (Get-Item -LiteralPath $item).Length -eq 0) {
             throw "Incomplete export, missing $item"
         }

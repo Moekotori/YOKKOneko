@@ -179,8 +179,35 @@ func _check_background(page: Control, picker: Control, enabled: bool, video: boo
 		if dim == 100:
 			ok = ok and frame.get_pixel(420, 720).v < 0.01
 		print("Gameplay storyboard ", enabled, " video ", video, " dim ", dim, "% ", ok)
+		if ok and enabled and video:
+			ok = await _check_dimming(page, limit)
 		page.get_node("Round").Leave()
 		while page._state != "select" and Time.get_ticks_msec() < limit:
 			await process_frame
 		return ok and page._state == "select"
 	return false
+
+func _check_dimming(page: Control, limit: int) -> bool:
+	var model := page.get_node("Round")
+	var board := page.get_node("Storyboard")
+	var movie := page.get_node("Movie")
+	var front := page.get_node("Field/StoryOverlay")
+	for percent: int in [100, 65]:
+		model.PauseRound()
+		while page._state == "loading" and Time.get_ticks_msec() < limit:
+			await process_frame
+		if page._state != "paused":
+			return false
+		page.get_node("PauseMenu/%Dim/Slider").value = percent
+		model.Restart(true, 0)
+		while page._state == "loading" and Time.get_ticks_msec() < limit:
+			await process_frame
+		if page._state != "playing":
+			return false
+		var shown := percent < 100
+		if board.visible != shown or front.visible != shown or movie.visible != shown \
+				or board.is_processing() != shown or board.Drawn != (3 if shown else 0):
+			printerr("Unexpected storyboard layers after resuming at ", percent, "% dim")
+			return false
+	print("Fully dimmed storyboard and video hidden, restored on resume")
+	return true

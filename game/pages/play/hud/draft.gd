@@ -163,6 +163,8 @@ func change(property: String, amount: Variant) -> void:
 			fallback = Profiles.DEFAULT_TEXT
 		"builtin", "show_ms":
 			fallback = false
+		"metric":
+			fallback = 0
 	if amount == fallback:
 		item.erase(property)
 	else:
@@ -200,6 +202,35 @@ func copy_from(id: String, group: int) -> void:
 	begin()
 	layouts[mode] = source_layout(id, group)
 	finish()
+
+func import_pack(pack: Dictionary) -> bool:
+	finish()
+	if pack.kind == "layout":
+		begin()
+		layouts[mode] = pack.items
+		selected = Profiles.AREA
+		finish()
+		return true
+	var base: String = pack.items.keys()[0]
+	var item: Dictionary = pack.items[base]
+	var previous := selected
+	selected = base
+	if shown(base) or current.has(base):
+		if not can_duplicate():
+			selected = previous
+			return false
+		for n in range(2, Profiles.COPY_LIMIT + 2):
+			var id := "%s_%d" % [base, n]
+			if not current.has(id):
+				selected = id
+				break
+	var target := selected
+	selected = previous
+	begin()
+	selected = target
+	current[selected] = item
+	finish()
+	return true
 
 func replace(source: int, preset := {}) -> void:
 	begin()

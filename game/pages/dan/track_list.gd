@@ -31,10 +31,18 @@ func move(step: int) -> void:
 	if _count:
 		_choose(clampi(selected + step, 0, _count - 1))
 
-func _choose(i: int) -> void:
+func confirm_practice(i: int, tween: Tween) -> void:
+	# Highlight a direct click without starting a new preview on the way out.
+	_highlight(i)
+	_rows.get_child(i).confirm(tween)
+
+func _highlight(i: int) -> void:
 	selected = i
 	for j in _count:
 		_rows.get_child(j).highlight(i == j)
+
+func _choose(i: int) -> void:
+	_highlight(i)
 	_follow.call_deferred(i)
 	chosen.emit(i)
 

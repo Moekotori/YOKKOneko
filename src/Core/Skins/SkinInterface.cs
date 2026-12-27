@@ -13,6 +13,7 @@ public sealed record SkinGauge(Sprite? Back, Sprite? Fill, bool Vertical, bool L
     float Scale, float X, float Y);
 
 public sealed record SkinCounterLayout(float ComboX, float ScoreScale, float AccuracyScale, float RatingHeight);
+public sealed record ManiaComboStyle(uint Hold, uint Break, bool RandomBursts);
 
 public sealed record SkinHud(DigitFont? Score, DigitFont? Combo, float ComboPosition, Sprite? ScoreBar,
     Sprite? BarFill, Sprite? Warning, float OverlayScale = 1, Sprite? Marker = null,
@@ -22,6 +23,8 @@ public sealed record SkinHud(DigitFont? Score, DigitFont? Combo, float ComboPosi
     public SkinGauge? Gauge { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public SkinCounterLayout? Counters { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ManiaComboStyle? ManiaCombo { get; init; }
     public IEnumerable<Sprite?> Sprites() => (Score?.Glyphs ?? []).Concat(Combo?.Glyphs ?? [])
         .Concat([ScoreBar, BarFill, Warning, Marker, Danger, Critical, Burst, Gauge?.Back, Gauge?.Fill]);
 }

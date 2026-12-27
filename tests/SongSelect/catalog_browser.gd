@@ -21,10 +21,15 @@ class Catalog extends Node:
 		return 1 if chart == 42 else 0
 
 class UpdatingCatalog extends Catalog:
+	signal StarProgress(done: int, total: int)
 	var checking := true
 	var partial := true
 	var changed := false
 	var DropAccepted := true
+	var cancellations := 0
+
+	func CancelFilter() -> void:
+		cancellations += 1
 
 	func ScanDropped(paths: PackedStringArray, _add: bool, _skipped: int) -> void:
 		source = paths[0]
@@ -116,5 +121,39 @@ func _run() -> void:
 		push_error("A paired replay requires a successful drop and a ready list")
 		quit(1)
 		return
-	print("Deferred selection and replay checks passed")
+	events.clear()
+	live.filter_requested.connect(func() -> void: events.append(navigation.search_text().strip_edges()))
+	live.queue_filter("", true)
+	live.filter("sr>=2.4", 0, 42)
+	for tick in range(25, 40):
+		navigation.star_limits.x = tick
+		live.queue_filter("", true)
+	# Simulate the timer expiring before the worker posts its first page.
+	debounce.stop()
+	debounce.timeout.emit()
+	if updating.cancellations or not events.is_empty() or not live.has_queued_filter():
+		push_error("Faster pointer events must not starve the active range query")
+		quit(1)
+		return
+	updating.StarProgress.emit(0, 10)
+	updating.Listed.emit(3, 0)
+	await process_frame
+	if not live.filtering or events != ["sr>=3.9"]:
+		push_error("The first batch must schedule the most recent range")
+		quit(1)
+		return
+	live.filter(navigation.search_text(), 0, 42)
+	updating.StarProgress.emit(0, 2)
+	updating.Listed.emit(0, -1)
+	if not live.filtering:
+		push_error("An empty first batch is not a finished search")
+		quit(1)
+		return
+	updating.StarProgress.emit(0, 0)
+	updating.Listed.emit(1, 0)
+	if live.filtering or live.has_queued_filter():
+		push_error("The final range must release navigation")
+		quit(1)
+		return
+	print("Deferred selection, replay and live range checks passed")
 	quit()

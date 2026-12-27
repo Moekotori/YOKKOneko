@@ -12,13 +12,14 @@ func _check(ok: bool, message: String) -> void:
 		_failed = true
 		push_error(message)
 
-func _key(key: Key, alt := false) -> void:
+func _key(key: Key, alt := false, shift := false) -> void:
 	for pressed in [true, false]:
 		var event := InputEventKey.new()
 		event.keycode = key
 		event.physical_keycode = key
 		event.pressed = pressed
 		event.alt_pressed = alt
+		event.shift_pressed = shift
 		root.push_input(event, true)
 
 func _click(button: Control) -> void:
@@ -68,7 +69,7 @@ func _run() -> void:
 	var list := browser.get_node("Frame/Courses")
 	var detail := browser.get_node("Frame/Detail")
 	var songs := detail.get_node("Tracks/Scroll/List")
-	_end = Time.get_ticks_msec() + 8000
+	_end = Time.get_ticks_msec() + (11000 if "--capture" in OS.get_cmdline_user_args() else 8000)
 	if not await _wait(func(): return not picker._busy() and picker._chart.has("index"), "open library"):
 		return
 	var index: int = picker._chart.index
@@ -78,7 +79,7 @@ func _run() -> void:
 	if not await _wait(func(): return detail.is_visible_in_tree(), "inspect course"):
 		return
 	_check(not picker.visible and list._count == 13, "Only 13 real 4K/7K courses, got %d" % list._count)
-	_check(list.get_node("Rows").get_child_count() == 7, "Bounded card pool")
+	_check(list.get_node("Rows").get_child_count() == 9, "Seven rows plus two scrolling buffers")
 	list.get_node("Filters/Seven").pressed.emit()
 	_check(list._count == 2, "7K key restriction")
 	list.get_node("Search").text = "冬日"
@@ -139,21 +140,40 @@ func _run() -> void:
 		return
 	_check(not model.Position().dan.invalid, "Fresh attempt on retry")
 	model.Leave()
-	if not await _wait(func(): return detail.is_visible_in_tree(), "return to browser"):
+	if not await _wait(func(): return not browser.returning and detail.is_visible_in_tree(), "return to browser"):
 		return
 	_check(list._row == 3 and not picker.visible, "Return to selected rank")
 	if not await _wait(func(): return _signal_at(audio, preview, 2.0), "preview on return"):
 		return
 	_click(songs.get_child(1))
+	_check(browser.returning and browser.visible and songs.get_child(1).scale.x < 1.0,
+		"Direct practice click gives feedback before fading")
+	_click(songs.get_child(2))
+	if "--capture" in OS.get_cmdline_user_args() and DisplayServer.get_name() != "headless":
+		await create_timer(0.065).timeout
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("user://practice-transition.png")
 	if not await _wait(func(): return _page._state == "playing", "practice"):
 		return
 	run = model.Position()
-	_check(not run.has("dan") and run.from > 11000 and run.to < 32000, "Practice exactly the chosen song with no credit")
-	model.Leave()
-	if not await _wait(func(): return detail.is_visible_in_tree(), "leave practice"):
+	_check(not run.has("dan") and run.from == 13000 and run.to < 32000 and run.countdown_ms == 0,
+		"Practice only the second song with a normal two-second approach")
+	if not await _wait(func(): return not browser.visible, "finish fading over the round"):
 		return
-	_check(detail.get_node("Tracks").selected == 1, "Remember practiced song")
+	model.Leave()
+	if not await _wait(func(): return not browser.returning and detail.is_visible_in_tree(), "leave practice"):
+		return
+	_check(detail.get_node("Tracks").selected == 1 and songs.get_child(1).scale == Vector2.ONE and browser.scale == Vector2.ONE,
+		"Remember practiced song and restore the row")
 	if not await _wait(func(): return _signal_at(audio, preview, 15.0), "preview practiced song"):
+		return
+	_click(detail.get_node("Practice"))
+	_check(songs.get_child(1).scale.x < 1.0, "Footer practice confirms the selected song")
+	if not await _wait(func(): return _page._state == "playing", "footer practice"):
+		return
+	_check(model.Position().from == 13000 and model.Position().countdown_ms == 0, "Footer uses the same opening")
+	model.Leave()
+	if not await _wait(func(): return not browser.returning and detail.is_visible_in_tree(), "quick return during fade"):
 		return
 	list.get_node("Search").text = "Just a Song"
 	list.get_node("Search").text_changed.emit("Just a Song")
@@ -167,9 +187,10 @@ func _run() -> void:
 	if not await _wait(func(): return _page._state == "playing", "independent practice"):
 		return
 	run = model.Position()
-	_check(not run.has("dan") and run.from == 0 and run.to == 1450, "Independent practice without credit")
+	_check(not run.has("dan") and run.from == 0 and run.to == 1450 and run.countdown_ms == 0,
+		"Independent practice without credit or countdown")
 	model.Leave()
-	if not await _wait(func(): return detail.is_visible_in_tree(), "leave independent practice"):
+	if not await _wait(func(): return not browser.returning and detail.is_visible_in_tree(), "leave independent practice"):
 		return
 	await process_frame
 	_click(songs.get_child(0).get_node("Challenge"))
@@ -186,10 +207,19 @@ func _run() -> void:
 	if not await _wait(func(): return picker.visible and not picker._busy() and preview.Duration() > 0, "restore picker and music"):
 		return
 	_check(picker._chart.index == index and mods.SerializePreferences() == previous, "Maintain regular settings")
+	picker._set_motion(false, false)
 	_key(KEY_D, true)
 	if not await _wait(func(): return detail.is_visible_in_tree(), "reopen with cached courses"):
 		return
 	_check(list._count == 13 and list.get_node("Search").text.is_empty(), "Clean filters when reopening")
+	_key(KEY_ENTER, false, true)
+	_check(not browser.visible and browser.returning, "Shift+Enter skips the transition with motion off")
+	if not await _wait(func(): return _page._state == "playing", "keyboard practice"):
+		return
+	_check(model.Position().from == 0 and model.Position().countdown_ms == 0, "Keyboard practice uses normal intro")
+	model.Leave()
+	if not await _wait(func(): return not browser.returning and detail.is_visible_in_tree(), "leave keyboard practice"):
+		return
 	_key(KEY_ESCAPE)
 	print("Dan browser: ", "failed" if _failed else "passed")
 	quit(1 if _failed else 0)

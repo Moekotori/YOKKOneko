@@ -3,6 +3,7 @@ extends Control
 ## Even a 0.1-star interval leaves room for both numbers and touch targets.
 
 signal changed(limits: Vector2i)
+signal committed
 signal interacted
 
 const UI := preload("res://pages/song_select/palette.gd")
@@ -23,9 +24,8 @@ var _grab_x := 0.0
 var _origin := ALL
 var _hot := -1
 var _spectrum := GradientTexture1D.new()
-var _base := Face.face(Color("151727"))
-var _outline := Face.face(Color.TRANSPARENT, Color.WHITE)
-var _knobs := [Face.face(Color.WHITE), Face.face(Color.WHITE)]
+var _base := Face.face(Face.SURFACE)
+var _knobs := [Face.face(Color.WHITE, Color.WHITE), Face.face(Color.WHITE, Color.WHITE)]
 
 func _ready() -> void:
 	_spectrum.gradient = UI.Difficulty.track(10.0)
@@ -57,6 +57,7 @@ func _reset() -> void:
 	interacted.emit()
 	present(ALL)
 	changed.emit(ALL)
+	committed.emit()
 
 func _travel() -> float:
 	return size.x - _start - WIDTH * 2
@@ -117,6 +118,7 @@ func _press(point: Vector2, pointer: int, pressed: bool, canceled: bool) -> void
 			_move(point.x)
 		_pointer = IDLE
 		_hover(-1)
+		committed.emit()
 	queue_redraw()
 
 func _move(x: float) -> void:
@@ -141,19 +143,20 @@ func _draw() -> void:
 	var right := _center(1)
 	draw_style_box(_base, Rect2(_start, 0, size.x - _start, size.y))
 	draw_set_transform_matrix(Transform2D(Vector2.RIGHT, Vector2(-Face.SLOPE, 1), Vector2(0, y)))
-	var begin := _start + 4.0
-	var end := size.x - 4.0
+	# Keep the full-height interaction area even though the spectrum is a thin rail.
+	var begin := _start + 6.0
+	var end := size.x - 6.0
 	var part := _part if _pointer != IDLE else _hot
-	var brightness := 0.96 if part == BAND else 0.82
-	draw_texture_rect(_spectrum, Rect2(begin, -y, end - begin, size.y), false, Color(Color.WHITE, brightness))
-	var dim := Color("111325b5")
-	draw_rect(Rect2(begin, -y, left - begin, size.y), dim)
-	draw_rect(Rect2(right, -y, end - right, size.y), dim)
+	var half := 6.0 if part == BAND else 5.0
+	var band := Rect2(begin, -half, end - begin, half * 2)
+	draw_rect(band.grow(1), Color("b9c1de5e"))
+	draw_texture_rect(_spectrum, band, false)
+	var dim := Color("14162bc9")
+	draw_rect(Rect2(begin - 1, -half - 1, left - begin + 1, band.size.y + 2), dim)
+	draw_rect(Rect2(right, -half - 1, end - right + 1, band.size.y + 2), dim)
 	draw_set_transform(Vector2.ZERO)
 	for i in 2:
 		_draw_handle(i, Vector2(_center(i), y))
-	_outline.border_color = Color("fff4fa") if part != -1 else Color("ffffff70")
-	draw_style_box(_outline, Rect2(left - WIDTH * 0.5, 0, right - left + WIDTH, size.y))
 
 func _draw_handle(i: int, center: Vector2) -> void:
 	var unlimited := _limits[i] == ALL.y
@@ -162,11 +165,13 @@ func _draw_handle(i: int, center: Vector2) -> void:
 	var active := part == BAND or part == i
 	var box: StyleBoxFlat = _knobs[i]
 	var tone := _spectrum.gradient.sample(value / 10.0)
-	box.bg_color = tone.lerp(Color("262b47"), smoothstep(7.4, 8.2, value))
-	box.bg_color = box.bg_color.lightened(0.12 if active else 0.0)
+	box.bg_color = tone.lerp(Face.LABEL, smoothstep(7.4, 8.2, value))
+	box.bg_color = box.bg_color.lightened(0.2 if active else 0.08)
+	box.border_color = Color.WHITE if active else Color("ffffff45")
 	box.shadow_color = Color("090a184d")
 	box.shadow_size = 4
-	draw_style_box(box, Rect2(center - Vector2(WIDTH, size.y) * 0.5, Vector2(WIDTH, size.y)))
+	var extent := Vector2(WIDTH, size.y - (0.0 if active else 4.0))
+	draw_style_box(box, Rect2(center - extent * 0.5, extent))
 	if unlimited:
 		UI.icon(self, "all", center, 23)
 	else:

@@ -5,16 +5,8 @@ namespace YokkoNeko.Core.Play;
 // Course equivalents for the selected chart, independent of player scores.
 public readonly record struct DanEstimate(string? Reform, string? LongNote, string? Regular = null)
 {
-    // MinaCalc v515 overall MSD of the 4K REFORM marathons (sets 1079991 and
-    // 1079998). Average the two editions of 6th. No hold tails enter this scale.
-    private static readonly DanCourse[] ReformCourses =
-    [
-        new(5.79, "Intro 1"), new(9.45, "Intro 2"), new(13.04, "Intro 3"),
-        new(15.37, "1"), new(17.08, "2"), new(17.21, "3"), new(19.82, "4"), new(21.43, "5"),
-        new(23.49, "6"), new(24.34, "7"), new(25.12, "8"), new(26.23, "9"), new(26.40, "10"),
-        new(27.75, "Alpha"), new(27.92, "Beta"), new(30.89, "Gamma"), new(32.26, "Delta"),
-        new(34.88, "Epsilon")
-    ];
+    public string? MixedRoute { get; init; }
+    public double? Numeric { get; init; }
 
     // 4K LN Dan Courses v2. Use the marathons where available and smoothed
     // medians of the four stage packs elsewhere. Sunny includes releases and
@@ -39,12 +31,14 @@ public readonly record struct DanEstimate(string? Reform, string? LongNote, stri
 
         if (chart.Keys != 4 || pattern.Msd == null) return default;
         double msd = pattern.Msd[0];
-        string reform = DanCourse.Nearest(ReformCourses, msd);
-        if (!rateHolds) return new(reform, null);
+        var reform = ReformDan.Estimate(msd);
+        if (!rateHolds) return reform;
 
-        // Never interpret the alternative Neko scale as Sunny stars.
+        // Only Sunny stars can be compared with the LN course thresholds.
         double? sunny = rating.Algorithm == StarAlgorithm.Sunny
             ? rating.Stars : SunnyStars.Calculate(chart, mods, token);
-        return new(reform, sunny is > 0 ? DanCourse.Nearest(LongNoteCourses, sunny.Value + msd / 16) : null);
+        return sunny is > 0
+            ? reform with { LongNote = DanCourse.Nearest(LongNoteCourses, sunny.Value + msd / 16) }
+            : reform;
     }
 }

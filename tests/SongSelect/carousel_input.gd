@@ -113,15 +113,24 @@ func _run() -> void:
 	_wheel(start, MOUSE_BUTTON_WHEEL_DOWN)
 	_check(not row.visible and page.carousel.levels_folded, "Wheel should preserve a manual fold")
 	page.popups.keys_changed.emit(7)
+	var starts: Array[int] = []
+	page.chosen.connect(func(index: int, _data: Dictionary) -> void: starts.append(index))
 	_wheel(start, MOUSE_BUTTON_WHEEL_UP)
-	_check(page._group.count == 1 and row.visible, "Wheel should preserve an expanded single difficulty")
+	var card: Control = page.carousel._active
+	_check(page._group.count == 1 and not row.visible and page.carousel._marked == null,
+		"A single matching difficulty needs no extra row on scroll")
+	_check(card.get_node("Artist").text.contains("[7K] Another") and card.get_node("Artist").text.contains("5.76"),
+		"The card shows the only matching chart and rating")
+	_click(page.carousel._following)
+	_check(page._chart.index == 42 and not row.visible and starts.is_empty(),
+		"Clicking another single chart selects it without starting")
 	_click(page.carousel._active)
-	_check(not row.visible, "A single difficulty can still be folded")
-	_click(page.carousel._active)
-	_check(row.visible, "A single difficulty can still be opened")
+	_check(starts == [42] and not page.carousel.levels_folded and not row.visible,
+		"Clicking the selected single chart plays it without toggling rows")
 	page.navigation.set_keys(0)
 	page.bars.query.text = "Blue Signal"
 	page._filter()
+	_check(page._count == 1 and row.visible, "A single song with several difficulties still expands")
 	_click(page.carousel._active)
 	_check(page._count == 1 and not row.visible, "Clicking the selected song collapses its difficulties")
 	var chart: int = page._chart.index

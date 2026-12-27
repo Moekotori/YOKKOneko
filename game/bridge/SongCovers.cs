@@ -12,12 +12,10 @@ namespace YokkoNeko.Bridge;
 internal sealed class SongCovers(RecentChartDetails? details = null)
 {
     private readonly record struct Slot(int Index, bool Full);
-    private readonly record struct Asset(LibraryFile File, bool Full);
     private readonly Dictionary<Slot, CancellationTokenSource> requests = [];
-    private readonly Dictionary<Asset, Texture2D> cache = [];
-    private readonly LinkedList<Asset> thumbnails = new(), backgrounds = new();
+    private readonly CoverTextures<LibraryFile> thumbnails = new(24), backgrounds = new(2);
     private readonly SemaphoreSlim decoders = new(2);
-    public event Action<int, bool, Texture2D>? Loaded;
+    public event Action<int, bool, Variant>? Loaded;
     public event Action<int>? Missing;
 
     public Texture2D? Get(int index, bool full, IndexedChart chart)
@@ -26,27 +24,12 @@ internal sealed class SongCovers(RecentChartDetails? details = null)
         // when a full wallpaper is requested, even if the thumbnail is cached.
         if (chart.Background is { } file && (!full || chart.Sha256 != null))
         {
-            var asset = new Asset(file, full);
-            if (cache.TryGetValue(asset, out var texture))
-            {
-                Touch(asset);
-                return texture;
-            }
+            if ((full ? backgrounds : thumbnails).Get(file) is { } texture) return texture;
         }
         else if (chart.Sha256 != null) return null;
         var slot = new Slot(index, full);
         if (!requests.ContainsKey(slot)) Load(slot, chart);
         return null;
-    }
-
-    private void Touch(Asset asset)
-    {
-        var lru = asset.Full ? backgrounds : thumbnails;
-        lru.Remove(asset);
-        lru.AddLast(asset);
-        if (lru.Count <= (asset.Full ? 2 : 24)) return;
-        cache.Remove(lru.First!.Value);
-        lru.RemoveFirst();
     }
 
     public void Retain(int[] ids, int active)
@@ -62,7 +45,6 @@ internal sealed class SongCovers(RecentChartDetails? details = null)
     public void Clear()
     {
         Retain([], -1);
-        cache.Clear();
         backgrounds.Clear();
         thumbnails.Clear();
     }
@@ -87,17 +69,18 @@ internal sealed class SongCovers(RecentChartDetails? details = null)
                     file = result.Background ?? file;
                 }
                 if (file == null || token.IsCancellationRequested) return;
-                var asset = new Asset(file, slot.Full);
-                if (!cache.TryGetValue(asset, out var texture))
+                var cache = slot.Full ? backgrounds : thumbnails;
+                var texture = cache.Get(file);
+                if (texture == null)
                 {
                     using var image = await Task.Run(() => Decode(file, slot.Full, token), token);
                     if (image == null || token.IsCancellationRequested) return;
-                    texture = ImageTexture.CreateFromImage(image);
-                    cache[asset] = texture;
+                    texture = cache.Upload(file, image);
                 }
-                Touch(asset);
                 delivered = true;
-                Loaded?.Invoke(slot.Index, slot.Full, texture);
+                // The signal argument itself holds a native reference until disposed.
+                using var art = Variant.From(texture);
+                Loaded?.Invoke(slot.Index, slot.Full, art);
             }
             finally { decoders.Release(); }
         }

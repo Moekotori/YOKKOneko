@@ -24,6 +24,9 @@ func _ready() -> void:
 func _select_song(slot: int) -> void:
 	song_selected.emit(slot, _songs[slot])
 
+func confirm_practice(slot: int, tween: Tween) -> void:
+	$Tracks.confirm_practice(slot, tween)
+
 func _draw() -> void:
 	UI.icon(self, "piano", Vector2(67, 213), 27, UI.LIGHT)
 	draw_style_box(_goal, Rect2(60, 251, 216, 49))

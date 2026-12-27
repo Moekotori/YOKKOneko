@@ -19,7 +19,13 @@ var _labels: Array
 func _ready() -> void:
 	$Shape.draw.connect(_draw_shape)
 	resized.connect(_centre_shape)
+	resized.connect(_fit_footer)
 	_centre_shape()
+	_fit_footer()
+
+func _fit_footer() -> void:
+	$Footer/Dans.fit_width(size.x - 2 * GUTTER - $Footer.get_theme_constant("separation")
+		- $Footer/Source.get_combined_minimum_size().x)
 
 func _centre_shape() -> void:
 	$Shape.position = Vector2(ROW_START * 0.5, $Footer.position.y * 0.5 + 4)

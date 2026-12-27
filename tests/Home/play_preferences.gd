@@ -24,7 +24,7 @@ func _run() -> void:
 		return
 	root.size = Vector2i(2560, 1440)
 	var saved := Tuning.new()
-	saved.write({"line": -23, "width": 125, "music": 65, "song": 18, "stars": 1}, "chart")
+	saved.write({"line": -23, "width": 125, "music": 65, "song": 18, "stars": Tuning.SUNNY}, "chart")
 	var drawer := load("res://pages/settings/drawer.tscn").instantiate() as Control
 	drawer.hide()
 	drawer.tuning = Tuning.new()
@@ -42,6 +42,11 @@ func _run() -> void:
 			"drag updates the label before committing")
 	hits.drag_ended.emit(true)
 	_check(Tuning.new().value("hits") == 42, "drag saves on release")
+	hits.value = 0
+	var muted := Tuning.new()
+	_check(muted.value("hits") == 0 and muted.unmuted_level("hits") == 42
+			and muted.value("music") == 65, "remember hit sound level across reloads without changing music")
+	hits.value = muted.unmuted_level("hits")
 	drawer.list.navigate(1)
 	await process_frame
 	if not OS.has_feature("mobile"):
@@ -88,7 +93,7 @@ func _run() -> void:
 		_check(Tuning.new().value("raw") == 0, "save raw input")
 	drawer.close()
 	saved = Tuning.new()
-	_check(saved.value("song", "chart") == 18 and saved.value("stars") == 1, "preserve offset and star system")
+	_check(saved.value("song", "chart") == 18 and saved.value("stars") == Tuning.SUNNY, "preserve offset and star system")
 	drawer.queue_free()
 	await process_frame
 	print("Play preferences: %d errors" % _errors)

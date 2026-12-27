@@ -58,5 +58,27 @@ internal static class IntroChecks
         Check(clock.Request is { StartMilliseconds: 0, LeadInMilliseconds: 1500 } &&
             early.PositionMs == -1500 && early.CountdownMs == 0, "skip retains a negative-time approach");
         await early.StopAsync();
+
+        early.SetPractice(PracticeRange.SingleSong(0, 1350, 500, 1));
+        await early.StartAsync(false, default);
+        Check(Remaining(early) == 5000 && early.CountdownMs == 0, "single song keeps a skippable authored intro");
+        await early.StopAsync();
+
+        var second = PracticeRange.SingleSong(7001, 9850, 9000, mods.PlaybackRate);
+        var practice = new PlaySession(new PlayChart(7, [new(0, 7000, 7000), new(3, 9000, 9000)]),
+            audio, track, mods, plan: new(SongMs: -19, Practice: second));
+        await practice.StartAsync(false, default);
+        Check(clock.Request is { StartMilliseconds: 7001, LeadInMilliseconds: 680 } &&
+            practice.PositionMs == 6000 && practice.CountdownMs == 0 && practice.Chart.Count == 1 &&
+            !practice.CanRecord, "short gap pads the approach at 1.5x without playing the preceding song");
+        practice.Tick(2000, 1000, 3, true);
+        Check(practice.Judge.Result.Perfect == 1, "first practice note follows the same offset and rate");
+        await practice.StopAsync();
+        await practice.StartAsync(true, default, resumeLeadMs: 500);
+        Check(practice.CountdownMs == 500, "resuming a single song keeps the chosen countdown");
+        await practice.StopAsync();
+        await practice.RetryAsync(default);
+        Check(practice.PositionMs == 6000 && practice.CountdownMs == 0, "single-song retry skips countdown");
+        await practice.StopAsync();
     }
 }

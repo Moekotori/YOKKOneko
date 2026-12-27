@@ -1,6 +1,7 @@
 extends RefCounted
 ## Keyboard shortcuts and optional controller bindings share the same lane order.
 const Devices := preload("res://app/device_bindings.gd")
+const Slots := preload("res://app/binding_slots.gd")
 const FILE := "user://shortcuts.cfg"
 const DEFAULTS := {
 	"4K": [KEY_D, KEY_F, KEY_J, KEY_K],
@@ -15,11 +16,28 @@ const DEFAULTS := {
 	"judgement": [KEY_F6], "offset": [KEY_F7],
 	"playback": [KEY_S], "mute": [KEY_M],
 	"select": [KEY_P], "editor": [KEY_E], "download": [KEY_D], "library": [KEY_B], "options": [KEY_O],
+	"previous": [0], "next": [0], "music_play": [0], "profile": [0],
+	"beatmap_options": [0], "undo_random": [0], "clear_mods": [0], "rate_up": [0], "rate_down": [0],
+	"skip": [0], "quick_exit": [0], "retry_alt": [0], "toggle_hud": [0], "board": [0],
+	"offset_up": [0], "offset_down": [0],
+	"volume_up": [0], "volume_down": [0], "prev_set": [0], "next_set": [0], "go_home": [0],
+	"replay_pause": [0], "replay_menu": [0], "step_forward": [0], "step_back": [0],
+	"seek_forward": [0], "seek_back": [0], "nav_back": [0],
 }
+const HOME_EXTRA := ["previous", "next", "music_play", "profile", "volume_up", "volume_down"]
+const SELECT_EXTRA := ["beatmap_options", "undo_random", "clear_mods", "rate_up", "rate_down", "profile",
+	"options", "download", "volume_up", "volume_down", "prev_set", "next_set", "go_home", "nav_back"]
+const ROUND_EXTRA := ["quick_exit", "retry_alt", "toggle_hud", "board", "offset_up", "offset_down"]
+const REPLAY := ["replay_pause", "replay_menu", "step_forward", "step_back", "seek_forward", "seek_back"]
+const IMPORTED_SELECT := ["mods", "random", "beatmap_options", "undo_random", "clear_mods", "rate_up", "rate_down",
+	"volume_up", "volume_down", "prev_set", "next_set", "go_home", "profile", "nav_back"]
+const MODIFIERS := KEY_MASK_CTRL | KEY_MASK_SHIFT | KEY_MASK_ALT
 const HOME := ["select", "editor", "download", "library", "options", "playback", "mute"]
 const HOME_MUSIC := {KEY_F1: "previous", KEY_F3: "playback", KEY_F5: "next"}
 const MEDIA := {KEY_MEDIAPREVIOUS: "previous", KEY_MEDIAPLAY: "playback", KEY_MEDIANEXT: "next"}
 const SELECT := ["mods", "random", "like", "art", "sources", "playback", "mute", "judgement", "offset"]
+const HOME_BINDINGS := HOME + HOME_EXTRA
+const SELECT_BINDINGS := SELECT + SELECT_EXTRA
 const ROUND := ["pause", "retry", "slower", "faster", "offset"]
 const BANKS := ["4K", "7K", "9K", "scratch", "dp_left", "dp_right"]
 const LAYOUTS := [["4K", "scratch"], ["7K", "scratch"], ["9K"], ["dp_left", "dp_right"]]
@@ -35,19 +53,40 @@ const WIDTHS := [4, 5, 6, 7, 8, 9, 10, 12, 14, 16]
 static func physical(event: InputEventKey) -> int:
 	return event.physical_keycode if event.physical_keycode else event.keycode
 
+static func input_code(event: InputEvent) -> int:
+	if event is InputEventMouseButton:
+		return (Slots.POINTER + event.button_index) | event.get_modifiers_mask()
+	if not event is InputEventKey:
+		return KEY_NONE
+	return physical(event) | event.get_modifiers_mask()
+
 static func settings_shortcut(event: InputEventKey) -> bool:
 	return event.is_command_or_control_pressed() and not event.alt_pressed and not event.shift_pressed \
 		and (event.keycode == KEY_O or (event.keycode == KEY_NONE and physical(event) == KEY_O))
 
 static func caption(code: int) -> String:
+	if code & MODIFIERS:
+		return ("Ctrl+" if code & KEY_MASK_CTRL else "") + ("Alt+" if code & KEY_MASK_ALT else "") \
+			+ ("Shift+" if code & KEY_MASK_SHIFT else "") + caption(code & ~MODIFIERS)
 	if code == KEY_ESCAPE:
 		return "ESC"
+	if Slots.is_mouse(code):
+		return Slots.MOUSE_NAMES[code - Slots.POINTER]
 	if code >= 33 and code <= 126:
 		return String.chr(code)
 	return OS.get_keycode_string(code).to_upper().replace("KP ", "KP")
 
+static func caption_list(codes: Array) -> String:
+	var names := PackedStringArray()
+	for code: int in codes:
+		if code:
+			names.append(caption(code))
+	return " / ".join(names)
+
 func label(id: String) -> String:
 	var code: int = values[id][0]
+	if id in IMPORTED_SELECT and (source or id in SELECT_EXTRA):
+		return caption(code)
 	return ("Alt+" if id in SELECT and code >= 33 and code <= 126 else "") + caption(code)
 
 static func menu_shortcut(event: InputEventKey) -> String:
@@ -58,28 +97,41 @@ static func menu_shortcut(event: InputEventKey) -> String:
 			KEY_F4: return "mute"
 	return ""
 
-func home_action(event: InputEventKey) -> String:
-	var bound := action(event, HOME)
-	if bound or event.get_modifiers_mask() != 0:
+func home_action(event: InputEvent) -> String:
+	var bound := action(event, HOME_BINDINGS)
+	if bound == "music_play":
+		return "playback"
+	if bound or not event is InputEventKey or event.get_modifiers_mask() != 0:
 		return bound
 	var code := physical(event)
 	return HOME_MUSIC.get(code, MEDIA.get(code, ""))
 
-func selection_action(event: InputEventKey) -> String:
+func selection_action(event: InputEvent) -> String:
+	var bound := action(event, SELECT_BINDINGS)
+	if not event is InputEventKey:
+		return bound
+	var code := physical(event)
+	var direct := bound in IMPORTED_SELECT and (not source.is_empty() or bound in SELECT_EXTRA)
+	if bound and (code < 33 or code > 126 or event.get_modifiers_mask() != 0 or direct):
+		return bound
+	if event.shift_pressed and (input_code(event) & ~KEY_MASK_SHIFT) in values.random:
+		return "undo_random"
 	if event.is_command_or_control_pressed():
 		return menu_shortcut(event)
-	var code := physical(event)
-	if code >= 33 and code <= 126 and not event.alt_pressed:
-		return ""
-	var bound := action(event, SELECT)
+	if code >= 33 and code <= 126:
+		if not event.alt_pressed:
+			return ""
+		for id: String in SELECT:
+			if code in values[id]:
+				return id
 	if bound or event.get_modifiers_mask() != 0:
 		return bound
 	return MEDIA.get(code, "")
 
-func action(event: InputEventKey, context: Array) -> String:
-	var key := physical(event)
+func action(event: InputEvent, context: Array) -> String:
+	var key := input_code(event)
 	for id: String in context:
-		if key == values[id][0]:
+		if key != 0 and key in values[id]:
 			return id
 	return ""
 
@@ -89,15 +141,39 @@ func lanes(count: int) -> PackedInt32Array:
 func center_alt(count: int) -> int:
 	return values.center_alt[0] if count == 7 else KEY_NONE
 
+func additional(count: int) -> PackedInt32Array:
+	var banks := {}
+	for bank: String in BANKS:
+		banks[bank] = []
+		for index in values[bank].size():
+			banks[bank].append(values.get(Slots.extra_id(bank, index), []))
+	var layout := lane_row(count, banks)
+	var pairs := PackedInt32Array()
+	for i in layout.size():
+		for code: int in layout[i]:
+			pairs.append(i)
+			pairs.append(code)
+	return pairs
+
 func bound_keys(count: int) -> PackedInt32Array:
 	var keys := lanes(count)
 	if center_alt(count):
 		keys.append(center_alt(count))
+	var pairs := additional(count)
+	for i in range(1, pairs.size(), 2):
+		keys.append(pairs[i])
 	return keys
 
 func lane_caption(count: int, index: int, code: int) -> String:
 	var alt := center_alt(count)
-	return caption(code) + "/" + caption(alt) if alt and index == 3 else caption(code)
+	var names := [code]
+	if alt and index == 3:
+		names.append(alt)
+	var pairs := additional(count)
+	for i in range(0, pairs.size(), 2):
+		if pairs[i] == index:
+			names.append(pairs[i + 1])
+	return caption_list(names).replace(" / ", "/")
 
 static func lane_row(count: int, rows: Dictionary) -> Array:
 	match count:
@@ -130,7 +206,7 @@ static func fit_bms(draft: Dictionary, ids: Array) -> void:
 	for id: String in ids:
 		var taken := controls.duplicate()
 		if id == "scratch":
-			taken += draft["4K"] + draft["7K"]
+			taken += Slots.all_keys(draft, "4K") + Slots.all_keys(draft, "7K")
 		elif id == "9K":
 			taken += draft["9K"]
 		else:
@@ -146,19 +222,28 @@ static func fit_bms(draft: Dictionary, ids: Array) -> void:
 					break
 
 static func conflict(draft: Dictionary) -> String:
+	var expanded := draft.duplicate()
 	for id: String in DEFAULTS:
 		var row: Array = draft[id]
-		if row.size() != DEFAULTS[id].size():
+		if row.is_empty() or row.size() > Slots.MAX_KEYS or ((id in BANKS or id == "center_alt") and row.size() != DEFAULTS[id].size()):
 			return id
+		if id in BANKS:
+			row = Slots.all_keys(draft, id)
+			expanded[id] = row
 		for code: Variant in row:
-			if id == "center_alt" and code is int and code == KEY_NONE:
+			if row.size() == 1 and DEFAULTS[id][0] == KEY_NONE and code is int and code == KEY_NONE:
 				continue
-			if not code is int or code <= 0 or code >= KEY_UNKNOWN or code in [
+			if not code is int:
+				return id
+			var base: int = code & ~MODIFIERS
+			if base <= 0 or base >= KEY_UNKNOWN or base in [
 					KEY_SHIFT, KEY_CTRL, KEY_ALT, KEY_META, KEY_CAPSLOCK, KEY_NUMLOCK, KEY_SCROLLLOCK]:
 				return id
-			if code == KEY_ESCAPE and id != "pause":
+			if (id in BANKS or id == "center_alt") and base != code:
 				return id
-			if OS.get_keycode_string(code).is_empty() or row.count(code) > 1:
+			if base == KEY_ESCAPE and (id != "pause" or code != base):
+				return id
+			if (not Slots.is_mouse(base) and OS.get_keycode_string(base).is_empty()) or row.count(code) > 1:
 				return id
 			if (id in HOME or id in SELECT) and code in MENUS:
 				return id
@@ -168,10 +253,17 @@ static func conflict(draft: Dictionary) -> String:
 				return id
 			if id in ROUND and code in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE, KEY_TAB]:
 				return id
-	var contexts := [HOME, SELECT, ROUND + ["7K", "center_alt"]]
+	var contexts := [HOME_BINDINGS, SELECT_BINDINGS.duplicate(), ROUND + ROUND_EXTRA + ["7K", "center_alt"],
+		ROUND.filter(func(key): return key != "pause") + ROUND_EXTRA + REPLAY,
+		ROUND + ROUND_EXTRA + ["skip", "nav_back"]]
+	# O opens settings at home and Alt+O opens sources in selection.
+	for id in ["options", "download"]:
+		var code: int = draft[id][0]
+		if code >= 33 and code <= 126:
+			contexts[1].erase(id)
 	for layout: Array in LAYOUTS:
-		contexts.append(ROUND + layout)
-	return duplicate_binding(draft, contexts)
+		contexts.append(ROUND + ROUND_EXTRA + layout)
+	return duplicate_binding(expanded, contexts)
 
 static func duplicate_binding(draft: Dictionary, contexts: Array) -> String:
 	for context: Array in contexts:
@@ -203,6 +295,11 @@ func restore(path := FILE) -> void:
 		var row: Variant = prefs.get_value("bindings", id, draft[id])
 		if row is Array:
 			draft[id] = row
+	if prefs.has_section("additional"):
+		for id in prefs.get_section_keys("additional"):
+			var extra: Variant = prefs.get_value("additional", id)
+			if Slots.is_extra(id, DEFAULTS, BANKS) and extra is Array and extra.size() <= Slots.MAX_KEYS:
+				draft[id] = extra
 	# Preserve custom assignments, including a lane already bound to the grave key.
 	var legacy := not prefs.has_section_key("bindings", "version")
 	if legacy and draft.retry == [KEY_R] and not BANKS.any(func(id): return KEY_QUOTELEFT in draft[id]) and not ROUND.any(func(id): return KEY_QUOTELEFT in draft[id]):
@@ -254,12 +351,16 @@ func apply(draft: Dictionary, path: String, file := FILE, automatic := auto_scra
 		return false
 	for id: String in DEFAULTS:
 		prefs.set_value("bindings", id, draft[id])
-	prefs.set_value("bindings", "version", 2)
+	for id: String in draft:
+		if id not in DEFAULTS and Slots.is_extra(id, DEFAULTS, BANKS):
+			prefs.set_value("additional", id, draft[id])
+	prefs.set_value("bindings", "version", 4)
 	prefs.set_value("osu", "source", path)
 	prefs.set_value("bms", "auto", automatic)
 	prefs.set_value("bms", "axis", axis)
-	if persist and prefs.save(file) != OK:
-		return false
+	if persist:
+		if prefs.save(file + ".tmp") != OK or DirAccess.rename_absolute(file + ".tmp", file) != OK:
+			return false
 	values = draft.duplicate(true)
 	devices = external.duplicate(true)
 	auto_scratch = automatic

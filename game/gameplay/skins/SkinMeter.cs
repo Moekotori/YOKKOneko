@@ -5,7 +5,7 @@ using YokkoNeko.Core.Skins;
 namespace YokkoNeko.Gameplay;
 
 // Legacy score bars and Quaver gauges keep their own fill, marker and crop.
-internal readonly record struct SkinMeter(Rect2 Track, float Unit)
+internal readonly record struct SkinMeter(Rect2 Track, float Unit, bool Modern = false)
 {
     public static SkinMeter Place(SkinHud hud, SkinTextures textures, float height, float left, float width, float top = 0)
     {
@@ -18,9 +18,11 @@ internal readonly record struct SkinMeter(Rect2 Track, float Unit)
             return new(new(x + g.X * u, top + y + g.Y * u, w, h), u);
         }
         if (hud.BarFill is not { } fill) return default;
-        float unit = height / 768;
-        return new(new(5 * unit, 16 * unit, textures.LegacyWidth(fill) * unit * 1.6f,
-            textures.LegacyHeight(fill) * unit * 1.6f), unit);
+        float unit = height / 480;
+        bool modern = textures.Mania?.ModernMeter == true;
+        var inset = modern ? new Vector2(7.5f, 7.8f) : new Vector2(3, 10);
+        return new(new(inset * unit, new Vector2(textures.LegacyWidth(fill), textures.LegacyHeight(fill)) * unit),
+            unit, modern);
     }
 
     private static Rect2 Background(SkinTextures textures, Sprite bg, float height)
@@ -31,7 +33,7 @@ internal readonly record struct SkinMeter(Rect2 Track, float Unit)
 
     private Vector2 MarkerSize(SkinTextures textures, Sprite marker)
     {
-        float width = textures.LegacyWidth(marker) * Unit * 1.6f;
+        float width = textures.LegacyWidth(marker) * Unit;
         return new(width, width * textures.Aspect(marker));
     }
 
@@ -45,11 +47,11 @@ internal readonly record struct SkinMeter(Rect2 Track, float Unit)
             bounds = bounds.Merge(Background(textures, bg, height));
         if (hud.BarFill != null)
         {
-            foreach (var marker in (ReadOnlySpan<Sprite?>)[hud.Marker, hud.Danger, hud.Critical])
+            foreach (var marker in (ReadOnlySpan<Sprite?>)[hud.Marker, Modern ? null : hud.Danger, Modern ? null : hud.Critical])
             {
                 if (marker == null) continue;
                 var size = MarkerSize(textures, marker);
-                bounds = bounds.Merge(new(new Vector2(Track.Position.X, Track.GetCenter().Y) - size / 2,
+                bounds = bounds.Merge(new(new Vector2(Track.Position.X, MarkerY(Track)) - size / 2,
                     new Vector2(Track.Size.X + size.X, size.Y)));
             }
         }
@@ -79,6 +81,11 @@ internal readonly record struct SkinMeter(Rect2 Track, float Unit)
         var box = item?.Map(Track) ?? Track;
         if (hud.Gauge?.Back is { } back) textures.Draw(canvas, back, box, time, tint: tint);
         float amount = Math.Clamp(health, 0, 1);
+        if (Modern && amount < .5f)
+        {
+            float shade = Mathf.Clamp((amount - .2f) / .3f, 0, 1);
+            tint = (tint ?? Colors.White) * new Color(1, shade, shade);
+        }
         if ((hud.Gauge?.Fill ?? hud.BarFill) is { } fill && amount > 0)
         {
             if (hud.Gauge?.Vertical == true)
@@ -86,10 +93,13 @@ internal readonly record struct SkinMeter(Rect2 Track, float Unit)
                     box.Size.Y * amount), time, start: 1 - amount, tint: tint);
             else textures.Draw(canvas, fill, new(box.Position, box.Size * new Vector2(amount, 1)), time, endX: amount, tint: tint);
         }
-        var marker = (amount < .2f ? hud.Critical : null) ?? (amount < .5f ? hud.Danger : null) ?? hud.Marker;
+        var marker = Modern ? hud.Marker :
+            (amount < .2f ? hud.Critical : null) ?? (amount < .5f ? hud.Danger : null) ?? hud.Marker;
         if (marker == null || hud.BarFill == null) return;
         Vector2 size = MarkerSize(textures, marker) * (box.Size.X / Track.Size.X);
-        Vector2 center = new(box.Position.X + box.Size.X * amount, box.GetCenter().Y);
+        Vector2 center = new(box.Position.X + box.Size.X * amount, MarkerY(box));
         textures.Draw(canvas, marker, new(center - size / 2, size), time, tint: tint);
     }
+
+    private float MarkerY(Rect2 box) => Modern ? box.GetCenter().Y : box.Position.Y;
 }

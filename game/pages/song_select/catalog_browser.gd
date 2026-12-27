@@ -3,6 +3,7 @@ extends RefCounted
 signal scan_started(updating: bool)
 signal source_ready(builtin: bool, group: int, chart: int)
 signal status_changed(message: String, fields: Array)
+signal filter_requested
 signal listed(count: int, selected: int, level: int)
 signal replay_requested(path: String)
 signal replay_batch_requested(paths: PackedStringArray)
@@ -22,11 +23,15 @@ var _demo_source := false
 var _checking := false
 var _examined := 0
 var _rating := false
+var _text_queued := false
+var _range_queued := false
+var _range_in_flight := false
 
 func bind(catalog: Node, navigation: Navigation, debounce: Timer) -> void:
 	_catalog = catalog
 	_navigation = navigation
 	_debounce = debounce
+	_debounce.timeout.connect(_flush_range)
 	managed = _catalog.has_method("LibraryChanged")
 	_catalog.Scanned.connect(_scanned)
 	_catalog.Listed.connect(_listed)
@@ -40,6 +45,9 @@ func _star_progress(done: int, total: int) -> void:
 	status_changed.emit("select.star_progress" if _rating else _catalog.SaveError(), [done, total] if _rating else [])
 
 func start(source: String, files := {}) -> void:
+	if files.has("osu_mount"):
+		mount_osu(PackedStringArray([files.osu_mount]))
+		return
 	if files:
 		if files.songs:
 			drop_files(files)
@@ -129,6 +137,7 @@ func mount_osu(paths: PackedStringArray) -> void:
 
 func _begin_scan(path: String) -> void:
 	_rating = false
+	cancel_queued()
 	_target = Vector2i(-1, -1)
 	if path != "@update":
 		_pending_replay = PackedStringArray()
@@ -139,7 +148,6 @@ func _begin_scan(path: String) -> void:
 	loading = true
 	filtering = false
 	_demo_source = path == DEMOS
-	_debounce.stop()
 	scan_started.emit(path == "@update")
 
 func scan(path: String, add := false, identity := "", replay := "") -> void:
@@ -170,20 +178,56 @@ func _scanned(message: String) -> void:
 		source_ready.emit(builtin, -1, -1)
 
 func queue_filter(_text: String, continuous := false) -> void:
-	# A held slider samples the latest limits on each timer tick, even during motion.
-	if continuous and not _debounce.is_stopped():
+	# A pending text edit reads the latest controls, including changes in this input batch.
+	if _text_queued or (continuous and _range_queued):
 		return
+	# Run the sampling timer alongside the current query. Even when the timer
+	# wins, let one result reach the screen before requesting the latest range.
+	_range_queued = continuous
+	if continuous:
+		_debounce.start()
+		if _range_in_flight:
+			return
 	if managed and (filtering or _rating):
 		_catalog.CancelFilter()
+	_range_in_flight = false
 	filtering = true
-	_debounce.start()
+	if not continuous:
+		_debounce.stop()
+		_text_queued = true
+		_flush_text.call_deferred()
+
+func _flush_range() -> void:
+	if not _range_in_flight and _debounce.is_stopped():
+		commit_range()
+
+func commit_range() -> void:
+	if _range_queued:
+		filter_requested.emit()
+
+func _flush_text() -> void:
+	if _text_queued:
+		_text_queued = false
+		filter_requested.emit()
+
+func cancel_queued() -> void:
+	_text_queued = false
+	_range_queued = false
+	_range_in_flight = false
+	_debounce.stop()
+
+func has_queued_filter() -> bool:
+	return _text_queued or _range_queued
 
 func selection_or_target(group: Dictionary, chart: Dictionary) -> Vector2i:
 	# Keep the previous selection when leaving a layer that currently has no matches.
 	return _target if group.is_empty() else Vector2i(group.id, chart.get("index", -1))
 
 func filter(text: String, target: int, chart: int) -> void:
+	_text_queued = false
 	_debounce.stop()
+	_range_in_flight = managed and _range_queued
+	_range_queued = false
 	if _rating:
 		_star_progress(0, 0)
 	filtering = true
@@ -194,7 +238,10 @@ func filter(text: String, target: int, chart: int) -> void:
 		_target.x, _navigation.pack, _navigation.grouping if _navigation.shelf == Navigation.COLLECTIONS else 0, _target.y)
 
 func _listed(count: int, selected: int) -> void:
-	filtering = not _debounce.is_stopped()
+	_range_in_flight = false
+	if _range_queued and _debounce.is_stopped():
+		_flush_range.call_deferred()
+	filtering = has_queued_filter() or (_rating and count == 0)
 	var level := maxi(0, _catalog.FindLevel(selected, _target.y)) if selected >= 0 else 0
 	listed.emit(count, maxi(0, selected), level)
 	_try_replay()

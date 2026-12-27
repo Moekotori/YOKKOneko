@@ -19,10 +19,12 @@ var _last_y := 0.0
 var _time := 0
 var _velocity := 0.0
 
-func cancel() -> void:
+func cancel(keep_drag := false) -> void:
 	if _pointer == NONE:
 		return
 	var moving := _pointer != RIGHT and suppress_click
+	if keep_drag and (moving or (_pointer == RIGHT and _card == NO_CARD)):
+		return
 	_pointer = NONE
 	suppress_click = true
 	if moving:

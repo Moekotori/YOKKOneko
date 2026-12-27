@@ -3,28 +3,41 @@ using YokkoNeko.Core;
 
 namespace YokkoNeko.Library.Selection;
 
-// Populate the common comparisons during the text pass. Only materialise the
-// four osu!-specific stat columns if a player actually filters on them.
+// Browsing and text search need no double arrays. Build each numeric column
+// only on its first comparison, and publish it only once fully populated.
 internal sealed class SongNumbers(IndexedChart[] charts)
 {
-    private readonly double[]?[] columns =
-        [new double[charts.Length], new double[charts.Length], new double[charts.Length], new double[charts.Length],
-            null, null, null, null];
-
-    public void Add(int row, ChartMetadata metadata)
-    {
-        columns[0]![row] = metadata.Keys ?? double.NaN;
-        columns[1]![row] = metadata.CommonBpm ?? metadata.InitialBpm ?? double.NaN;
-        columns[2]![row] = SongTerm.LengthSeconds(metadata);
-        columns[3]![row] = metadata.Osu?.StarRating ?? double.NaN;
-    }
+    private readonly double[]?[] columns = new double[7][];
 
     private static int Slot(string field) => field switch
     {
-        "keys" => 0, "bpm" => 1, "length" => 2, "stars" => 3,
-        "cs" => 4, "ar" => 5, "od" => 6, "hp" => 7,
+        "bpm" => 0, "length" => 1, "stars" => 2, "cs" => 3,
+        "ar" => 4, "od" => 5, "hp" => 6,
         _ => -1
     };
+
+    // One pass over metadata when a pasted query needs several cold columns.
+    private void Populate(SongTerm[] terms, CancellationToken token)
+    {
+        var pending = new List<(Func<ChartMetadata, double?> Read, int Slot, double[] Values)>(columns.Length);
+        int requested = 0;
+        foreach (ref readonly var term in terms.AsSpan())
+        {
+            int slot = Slot(term.Field);
+            if (slot < 0 || (requested & (1 << slot)) != 0 || Volatile.Read(ref columns[slot]) != null) continue;
+            requested |= 1 << slot;
+            pending.Add((term.NumberReader!, slot, new double[charts.Length]));
+        }
+        for (int start = 0; start < charts.Length; start += 256)
+        {
+            token.ThrowIfCancellationRequested();
+            int end = Math.Min(start + 256, charts.Length);
+            foreach (var (read, _, values) in pending)
+                for (int i = start; i < end; i++) values[i] = read(charts[i].Metadata) ?? double.NaN;
+        }
+        foreach (var (_, slot, values) in pending)
+            Interlocked.CompareExchange(ref columns[slot], values, null);
+    }
 
     public SongTerm[] Apply(SongTerm[] terms, Span<ulong> bits, CancellationToken token)
     {
@@ -37,13 +50,17 @@ internal sealed class SongNumbers(IndexedChart[] charts)
             var values = Volatile.Read(ref columns[slot]);
             if (values == null)
             {
-                values = new double[charts.Length];
-                for (int i = 0; i < charts.Length; i++)
+                // A rare title or ID can leave just a handful of candidates.
+                // Keep the scalar checks instead of populating whole columns.
+                int count = 0;
+                foreach (ulong word in bits)
                 {
-                    if ((i & 1023) == 0) token.ThrowIfCancellationRequested();
-                    values[i] = term.NumberAt(charts[i].Metadata);
+                    count += BitOperations.PopCount(word);
+                    if (count > charts.Length / 32) break;
                 }
-                Interlocked.CompareExchange(ref columns[slot], values, null);
+                if (count <= charts.Length / 32) return terms;
+                Populate(terms, token);
+                values = Volatile.Read(ref columns[slot])!;
             }
             for (int block = 0; block < bits.Length; block++)
             {

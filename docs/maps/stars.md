@@ -4,9 +4,10 @@
 
 ## 使用
 
-- 本地选曲默认使用 **osu!mania**。无 Mod 且有来源星数时沿用导入值。其余由[本地计算器](../../src/Core/Play/ManiaStars.cs)按列和整体应变、长条重叠、每 400 ms 的峰值计算。点顶栏星数，在[下拉菜单](../../game/pages/song_select/popovers.tscn)选 osu!mania、Sunny（Star Rating Rebirth）、Neko 或 [Etterna MSD](#etterna-msd)，选择后立即刷新。[设置](../../game/app/play_tuning.gd)保存在 `user://play-tuning.cfg`。
+- 本地选曲默认使用 **osu!mania**。无 Mod 且有来源星数时沿用导入值。其余由[本地计算器](../../src/Core/Play/ManiaStars.cs)按列和整体应变、长条重叠、每 400 ms 的峰值计算。点顶栏星数，在[下拉菜单](../../game/pages/song_select/popovers.tscn)选 osu!mania、Sunny（Star Rating Rebirth）或 [Etterna MSD](#etterna-msd)，选择后立即刷新。[设置](../../game/app/play_tuning.gd)保存在 `user://play-tuning.cfg`。旧版选了 Neko 时自动使用 osu!mania。
 - 难度卡、详情、顶栏、难度排序和 `stars`、`star`、`sr` 查询共用当前 Mod 下的两位小数。例子为 `keys=4 sr>=3.5 sr<5`。按难度排序时，每个难度单独占一行，所有歌曲一起按星数从低到高排列。提示里保留可用的来源星级、OD 或 LV。[在线下载](downloads.md)仍按远端提供的难度筛选。
-- 选曲[星级滑杆](../../game/pages/song_select/star_range.gd)每格 0.1 星，最低 0.0，最高 10.0 或 ∞。两端至少相隔一格，拖过另一端时会推动它。设定有限上限后，拖动中间彩条可在 0.0 到 10.0 星内等宽平移。[导航](../../game/pages/song_select/navigation.gd)在各列表和收藏夹之间共用区间，切换曲库时清除。拖动中[曲库请求](../../game/pages/song_select/catalog_browser.gd)按 30 ms 定时器取最新范围，组合 `sr>=` 和 `sr<=` 条件，与搜索框内容取交集。无上下限时保留未评级谱面。
+- 选曲[星级滑杆](../../game/pages/song_select/star_range.gd)每格 0.1 星，最低 0.0，最高 10.0 或 ∞。两端至少相隔一格，拖过另一端时会推动它。设定有限上限后，拖动中间彩条可在 0.0 到 10.0 星内等宽平移。[导航](../../game/pages/song_select/navigation.gd)在各列表和收藏夹之间共用区间，切换曲库时清除。区间组合为 `sr>=` 和 `sr<=` 条件，与搜索框内容取交集。无上下限时保留未评级谱面。
+- 拖动时结果数和列表一起刷新。[曲库请求](../../game/pages/song_select/catalog_browser.gd)用 30 ms 定时器合并连续移动。如果上一档还没返回首批结果，保留最新范围，等首批显示后再查。松手、抬指和重置时立即提交尚未查询的范围。
 - [单局](../../src/Runtime/Play/PlaySession.cs)按完整谱面计算，练习截取不改变星数。结算和本机成绩保存实际算法和数值。[个人趋势](../../src/Library/Selection/PlayerStats.cs)按当前算法分开计算。旧成绩的已有星数归 Neko，原始成绩和总局数不变。
 
 ## Etterna MSD
@@ -27,22 +28,29 @@
 
 ## 计算和缓存
 
+- 大范围无 Mod 的 osu!mania 查询按需建立来源星级列。[星级排序](../../src/Library/Selection/StarOrder.cs)只保留当前算法与 Mod 下的一份完整顺序，筛选可复用其中的单难度行。收藏夹和最近游玩保留各自的同分顺序。已知星级不匹配时跳过该难度的 SV、视频和键型读取。按星级排序还有至少 128 张谱待计算时，先发布临时列表，未评级项靠后。临时顺序不进入缓存。
 - [可见星级](../../src/Library/Selection/SongStars.cs)等待 85 ms 后优先处理当前难度。替换未完成的请求时，仍按时读取已有缓存，未命中则再等 225 ms 才读谱计算。周围未缓存的难度在当前难度之后再等 240 ms，替换请求时改为 400 ms。新选择会取消上一批。
 - [转谱缓存](../../src/Library/Selection/PlayableCache.cs)属于单个曲库快照、星数算法、Mod 参数与种子、自动盘组合。选曲预览和可见星级共享已排列的列，按最近使用顺序保留最多 6 张、合计 80,000 个音符。首个预览计算星级时也复用同一份起键行。
 - [开局](../../game/bridge/PlayBridge.cs)仍经 [PlayFiles](../../src/Library/PlayFiles.cs)校验文件内容并读取完整资源，复用列时绑定本次故事板与采样。播放外部或本地回放时使用录制的排列与 Mod。大谱、缓存未命中和自动演奏参数不匹配时按原流程转谱。缓存不写入磁盘。
 
 - [ChartDifficulty](../../src/Core/Play/ChartDifficulty.cs)接收转谱后的谱面。[SunnyStars](../../src/Core/Play/SunnyStars.cs)把轨道、起键、长条尾和 OD 传给 [StarRatingRebirth 0.1.1](https://github.com/zzzzv/StarRatingRebirth)，对应 [sunnyxxy 的 2025-04-15 算法](https://github.com/sunnyxxy/Star-Rating-Rebirth)。[Core 工程](../../src/Core/YokkoNeko.Core.csproj)从 NuGet 还原纯托管依赖，并带上[第三方声明](../../src/Core/StarRatingRebirth.NOTICE.txt)。运行时无需 Python 或其他游戏的安装目录。
 - 固定倍速对头尾分别除以播放倍率并向下取整，渐变速按头尾间隔换算，自适应速度取初速。使用谱面 OD 或 DA 指定的 OD。地雷跳过，滚条按长条、抬键按单点估算。判定预设、显示流速和画面偏移不参与星数计算。
-- Sunny 超过 10 轨、为限制内存而超过计算预算（非地雷音符数与普通长条数之和乘轨数超过 240000）或算法无法给出有效结果时，显示实际使用的 Neko 估算。文件读失败显示短横线，星数筛选跳过该难度。
-- [SongStars](../../src/Library/Selection/SongStars.cs)优先处理选中难度和可见卡片。[RatedSongQuery](../../src/Library/Selection/RatedSongQuery.cs)先按文本、键数等缩小候选，再后台计算筛选或排序所需的星数。首次处理大库会分批更新，计算中显示进度。切换查询、谱库、算法或 Mod 时丢弃旧任务结果，离开选曲停止后续计算。
+- 谱面超过 10 轨、超出 Sunny 计算预算（非地雷音符数与普通长条数之和乘轨数超过 240000）或 Sunny 无法给出有效结果时，该谱面改用本地 osu!mania 计算，并按实际算法显示和保存。[星数缓存](../../src/Library/Selection/StarCache.cs)会跳过旧版的 Neko 估算，保留其余有效结果。文件读失败显示短横线，星数筛选跳过该难度。
+- [SongStars](../../src/Library/Selection/SongStars.cs)在 osu!mania 无 Mod 时直接读取索引中有效的来源星数，供筛选、排序、分组和卡片共用。SV、密度等详情继续按需计算。[RatedSongQuery](../../src/Library/Selection/RatedSongQuery.cs)先按文本、键数等缩小候选，星级筛选先显示已有评级的匹配项。缺少评级时在后台补算，计算期间显示进度，结果数可能继续增加。切换查询、谱库、算法或 Mod 时丢弃旧任务结果，离开选曲停止后续计算。
 - [缓存](../../src/Library/Selection/StarCache.cs)仅将无 Mod 结果写入 `user://song-select/stars-v2.jsonl`，按算法、格式、自动盘、内容摘要和难度编号区分，最多 125000 项。v2 保存[自动识别的 SV 标记](song-select.md#sv-标记)，缺少该字段的 v1 缓存按需重算。转谱规则或算法变化时需更新缓存版本。带 Mod 的结果只保留在当前选曲快照。
+
+- [星级缓存读取](../../src/Library/Selection/StarCacheReader.cs)按 64 KiB 分块处理 UTF-8。快速切歌取消后，文件长度和修改时间不变时从未完成的行继续。选曲缓存到期后释放字典，下一次按需重读。[星级筛选](../../src/Library/Selection/RatedGroups.cs)复用整组命中的难度列表，部分命中时只复制匹配项。
 
 ## 快速验证
 
+Windows x64 用 17,857 条评级的缓存副本做中断续读，结果与完整读取逐条一致。[曲库性能短测](library.md#快速验证)包含大库星级滑杆使用的范围查询。
+
 Windows x64 构建 [MinaCalc](../../scripts/build-minacalc.ps1) 后运行 `dotnet run --project tests/Play -- --patterns --native`。已用 [4K SM 和 7K SSC 样例](../../tests/Play/EtternaRatingChecks.cs)验证原生评分。[7K 中键对照](../../tests/Play/SevenKeyThumbChecks.cs)覆盖纯中键、镜像、多押、纵连、旧缓存和历史成绩补算。下方选曲短测已验证 Windows 2560×1440 内置谱的 MSD 切换、保存和滑杆。未逐谱对照外部客户端。
 
-运行 `dotnet run --project tests/Play -- --stars` 检查[原版对照、转谱、排序、图包和历史](../../tests/Play/StarChecks.cs)。构建游戏后，在临时 PowerShell 7 窗口设置 `$env:APPDATA = [System.IO.Directory]::CreateTempSubdirectory().FullName` 和 `$env:NEKO_ISOLATED_ROUND = '1'`，运行 `godot --headless --path game --audio-driver Dummy --script ../tests/SongSelect/stars.gd` 做[页面短测](../../tests/SongSelect/stars.gd)。
+运行 `dotnet run --project tests/Play -- --stars` 检查[原版对照、转谱、排序、图包和历史](../../tests/Play/StarChecks.cs)，以及[缓存跨块、异常行、末行和释放后重读](../../tests/Play/StarCacheChecks.cs)。构建游戏后，在临时 PowerShell 7 窗口设置 `$env:APPDATA = [System.IO.Directory]::CreateTempSubdirectory().FullName` 和 `$env:NEKO_ISOLATED_ROUND = '1'`，运行 `godot --headless --path game --audio-driver Dummy --script ../tests/SongSelect/stars.gd` 做[页面短测](../../tests/SongSelect/stars.gd)。
+
+将页面短测脚本换为 [catalog_browser.gd](../../tests/SongSelect/catalog_browser.gd) 检查慢查询期间连续拖动，换为 [filters.gd](../../tests/SongSelect/filters.gd) 检查滑块、区间平移和重置。Windows 2K 无窗口模式已用 34,768 张谱面的索引副本验证松手前多次刷新、结果数和列表同步，以及反向拖动后松手落在 2.4–8.6 星。触摸仅用模拟输入。
 
 运行 `godot --headless --path game --audio-driver Dummy --script ../tests/SongSelect/difficulty_colors.gd` 检查[色阶边界和下载筛选条](../../tests/SongSelect/difficulty_colors.gd)。
 
-Windows 已验证 osu!mania 选曲、切换、保存及重置。尚未逐谱对照外部客户端。Sunny 已对照四张内置谱及两张混合长条、和弦样例的原速、DT 和 HT，另已验证 2560×1440 选曲、切换、保存、重置及快速切歌。难度配色已检查 Windows 2560×1440 选曲和离线下载界面。大库完整耗时、移动端和导出包待验证。
+Windows 2560×1440 已验证旧设置回退、三项菜单、切换、保存及重置。尚未逐谱对照外部客户端。Sunny 已对照四张内置谱及两张混合长条、和弦样例的原速、DT 和 HT，另已验证快速切歌。难度配色已检查 Windows 2560×1440 选曲和离线下载界面。大库完整耗时、移动端和导出包待验证。

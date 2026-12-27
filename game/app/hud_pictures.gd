@@ -19,6 +19,14 @@ static func _read(path: String) -> Image:
 
 func import_file(path: String) -> String:
 	var image := _read(path)
+	return _stage(image)
+
+func import_png(data: PackedByteArray) -> String:
+	if data.size() < 12 or data.size() > BYTE_LIMIT:
+		return ""
+	return _stage(Decoder.new().Decode(data))
+
+func _stage(image: Image) -> String:
 	if image == null:
 		return ""
 	var data := image.save_png_to_buffer()

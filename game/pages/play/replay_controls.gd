@@ -178,17 +178,9 @@ func handle(event: InputEvent, keys: Profile) -> bool:
 		_hidden = false
 		_expand(true)
 		return true
-	if event is InputEventMouseButton and event.pressed:
-		if event.button_index == MOUSE_BUTTON_MIDDLE:
-			toggle()
-		elif event.button_index == MOUSE_BUTTON_XBUTTON1:
-			leave_requested.emit()
-		else:
-			return false
-		return true
-	if not event is InputEventKey:
+	if not (event is InputEventKey or event is InputEventMouseButton):
 		return false
-	var key := Profile.physical(event)
+	var key := Profile.physical(event) if event is InputEventKey else KEY_NONE
 	if key == KEY_SHIFT and not event.echo:
 		if event.pressed and not event.alt_pressed and not event.is_command_or_control_pressed():
 			_boosting = true
@@ -196,7 +188,33 @@ func handle(event: InputEvent, keys: Profile) -> bool:
 		else:
 			release_boost()
 		return true
-	if not event.pressed or event.alt_pressed:
+	if not event.pressed:
+		return false
+	var bound := keys.action(event, Profile.REPLAY)
+	if bound:
+		match bound:
+			"replay_pause":
+				if not event.is_echo():
+					toggle()
+			"replay_menu":
+				if not event.is_echo():
+					_hidden = visible
+					_expand(true)
+			"seek_forward", "seek_back": _send("jump", 1.0 if bound == "seek_forward" else -1.0)
+			"step_forward", "step_back": _send("step", 1.0 if bound == "step_forward" else -1.0)
+		return true
+	if keys.action(event, ["nav_back"]):
+		leave_requested.emit()
+		return true
+	if event is InputEventMouseButton:
+		if event.button_index == MOUSE_BUTTON_MIDDLE and keys.values.replay_pause == [0]:
+			toggle()
+		elif event.button_index == MOUSE_BUTTON_XBUTTON1:
+			leave_requested.emit()
+		else:
+			return false
+		return true
+	if event.alt_pressed:
 		return false
 	if event.is_command_or_control_pressed():
 		if key != KEY_H or event.shift_pressed:

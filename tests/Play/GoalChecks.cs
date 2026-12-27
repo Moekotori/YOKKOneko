@@ -28,6 +28,8 @@ internal static class GoalChecks
             history.Record(Score(1, 11) with { Keys = 4 });
             history.Record(Score(1, 12) with { FixedRate = null });
             history.Record(Score(1, 13) with { Chart = "else" });
+            Check(goals.NextTarget(draft.Chart, 7, rate) == .99 && goals.NextTarget(draft.Chart, 4, rate) == null &&
+                goals.NextTarget(draft.Chart, 7, 1.06) == null, "live priority and exact key/rate");
             Check(goals.Read().All(x => x.Best == null), "exact rate, layout, unknown and unrelated scores");
             var pass = Score(.97, 200);
             Check(goals.Reached(pass) == .97, "first threshold");
@@ -43,10 +45,12 @@ internal static class GoalChecks
             Check(rows is [{ Best: .98, Achieved: null }, { Best: .98, Achieved: 150 }] &&
                 rows[0].Goal.Rate == rate && restored.Favourites.Contains("keep"), "restore, earliest clear and PB");
             var goal = rows[0].Goal;
+            Check(goals.NextTarget(draft.Chart, 7, rate) == .99, "next unmet goal");
             Check(TrainingGoals.Locate([chart], false, goal, default) == 0 &&
                 TrainingGoals.Locate([], false, goal, default) == -1, "matching and missing source");
             Check(goals.Store(goal, rate, .98, 2) && goals.Read().Any(x => x.Achieved == 350) &&
                 !goals.Store(goal, rate, .92, 3) && goals.Remove(goal.Id) && !goals.Remove(goal.Id), "edit and remove");
+            Check(goals.NextTarget(draft.Chart, 7, rate) == .97, "retain achieved goal when none pending");
             await restored.FlushAsync();
             Check(new TrainingGoals(new SongHistory(folder.FullName)).Read().Length == 1, "persistent delete");
         }

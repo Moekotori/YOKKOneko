@@ -2,16 +2,14 @@ using YokkoNeko.Core.Skins;
 
 namespace YokkoNeko.Import.Skins;
 
-internal sealed class ManiaSkin(SkinSource source, IniSection general, IniSection fonts,
-    bool preferStandard, string presetFolder)
+internal sealed class ManiaSkin(SkinSource source, IniSection general, ManiaArt art,
+    ManiaInterface counters, string presetFolder)
 {
-    private static readonly string[] standard = [".png", "@2x.png", ".jpg", "@2x.jpg", ".jpeg", ".webp"];
-    private static readonly string[] retina = ["@2x.png", ".png", "@2x.jpg", ".jpg", ".jpeg", ".webp"];
-    private readonly Dictionary<string, Sprite?> cache = new(StringComparer.OrdinalIgnoreCase);
-
     public static SkinDefinition Read(SkinSource source, string label, bool preferStandard, string ini,
         string text, List<IniSection> sections)
     {
+        var main = !ini.Equals("skin.ini", StringComparison.OrdinalIgnoreCase)
+            ? IniSection.Parse(source.Text("skin.ini")) : [];
         string file = Path.GetFileName(ini).ToLowerInvariant();
         if (file != "skin.ini" && !sections.Any(s => s.Name == "mania"))
         {
@@ -21,19 +19,21 @@ internal sealed class ManiaSkin(SkinSource source, IniSection general, IniSectio
                 throw new InvalidDataException("issue.skin.mania");
             // Standalone key-count snippets replace only the lane layout. Preserve
             // the parent skin's fonts and general settings, never its key binds.
-            sections = IniSection.Parse(source.Text("skin.ini"));
-            sections.RemoveAll(s => s.Name == "mania");
-            sections.Add(IniSection.Parse($"[Mania]\nKeys: {file[0]}\n{text}")[1]);
+            sections = [IniSection.Parse($"[Mania]\nKeys: {file[0]}\n{text}")[1]];
         }
-        var general = sections.FirstOrDefault(s => s.Name == "general") ?? new IniSection("");
-        IniSection Section(string name) => sections.FirstOrDefault(s => s.Name == name) ?? new(name);
-        var skin = new ManiaSkin(source, general, Section("fonts"), preferStandard,
-            ini[..(ini.LastIndexOf('/') + 1)]);
+        IniSection Section(string name)
+        {
+            var result = new IniSection(name);
+            foreach (var section in main.Concat(sections).Where(s => s.Name == name))
+                foreach (var entry in section) result[entry.Key] = entry.Value;
+            return result;
+        }
+        var general = Section("general");
+        string folder = ini[..(ini.LastIndexOf('/') + 1)];
+        var art = new ManiaArt(source, general, preferStandard, folder);
+        var skin = new ManiaSkin(source, general, art, new(art, general, Section("fonts")), folder);
         var mania = sections.Where(s => s.Name == "mania").ToArray();
-        // Replacement INIs may still reference deleted variants. Only borrow missing
-        // sprites from the same key count in this skin's main configuration.
-        var parent = !ini.Equals("skin.ini", StringComparison.OrdinalIgnoreCase)
-            ? IniSection.Parse(source.Text("skin.ini")).Where(s => s.Name == "mania").ToArray() : [];
+        var parent = main.Where(s => s.Name == "mania").ToArray();
         var modes = new List<SkinMode>();
         SkinMode? common = null;
         foreach (int keys in new[] { 4, 7 })
@@ -45,69 +45,36 @@ internal sealed class ManiaSkin(SkinSource source, IniSection general, IniSectio
             if (mode.Lanes.Any(l => l.Tap != null || l.Head != null || l.Body != null || l.Key != null)
                 || section != null && (mode.Bottom != null || mode.Hint != null || mode.Left != null ||
                     mode.Right != null || section.ContainsKey("ColumnWidth"))) modes.Add(mode);
+            else if (section != null && (mode.Ratings!.Any(r => r != null) || mode.Hud!.Sprites().Any(s => s != null)))
+                modes.Add(mode with { InterfaceOnly = true });
         }
         // An osu! skin without a Mania section can still provide a gameplay HUD.
         // Never invent a second key count for a skin with a dedicated layout.
         if (mania.Length == 0 && modes.Count == 0 && common?.Hud is { } hud
-            && source.Has("skin.ini") && hud.Sprites().Any(s => s != null))
+            && source.Has("skin.ini") && (hud.Sprites().Any(s => s != null) || common.Ratings!.Any(r => r != null)))
         {
             foreach (int keys in new[] { 4, 7 })
                 modes.Add(SkinMode.Default(keys) with
                 {
-                    Hud = hud, InterfaceOnly = true, LayeredSounds = common.LayeredSounds
+                    Hud = hud, Ratings = common.Ratings, InterfaceOnly = true, LayeredSounds = common.LayeredSounds
                 });
         }
         return new(general.Value("Name", label), general.Value("Author"), "osu!mania", modes.ToArray());
     }
 
-    private Sprite? SpriteFor(string key, bool flip = false, bool single = false)
-    {
-        key = key.Replace('\\', '/').Trim('"');
-        if (key.StartsWith("./")) key = key[2..];
-        if (Path.GetExtension(key).ToLowerInvariant() is ".png" or ".jpg" or ".jpeg" or ".webp")
-            key = key[..key.LastIndexOf('.')];
-        string cacheKey = single ? "static:" + key : key;
-        if (!cache.TryGetValue(cacheKey, out var sprite))
-        {
-            bool hd = false, firstHd = false;
-            int? Find(string stem)
-            {
-                foreach (string suffix in single || preferStandard ? standard : retina)
-                    if (source.Has(stem + suffix))
-                    {
-                        hd = suffix.StartsWith('@') || stem.EndsWith("@2x", StringComparison.OrdinalIgnoreCase);
-                        return source.Asset(stem + suffix);
-                    }
-                return null;
-            }
-            var frames = new List<int>();
-            for (int i = 0; i < (single ? 1 : 256) && Find($"{key}-{i}") is int id; i++)
-            {
-                if (i == 0) firstHd = hd;
-                frames.Add(id);
-            }
-            if (frames.Count > 0) hd = firstHd;
-            if (frames.Count == 0 && Find(key) is int staticFrame) frames.Add(staticFrame);
-            float fps = general.Number("AnimationFramerate", 0, 0, 1000);
-            sprite = frames.Count == 0 ? null : new(frames.ToArray(), fps > 0 ? fps : frames.Count, HiDpi: hd);
-            cache.Add(cacheKey, sprite);
-        }
-        return flip && sprite != null ? sprite with { Flip = true } : sprite;
-    }
-
     private Sprite? ColumnImage(string path, int keys, bool flip)
     {
-        var exact = SpriteFor(path, flip);
+        var exact = art.Get(path, flip);
         if (exact != null) return exact;
         path = path.Replace('\\', '/').Trim('"');
         int start = path.LastIndexOf('/') + 1;
         // Presets sometimes ship the images that would be copied alongside skin.ini.
         // Match by filename only in the selected preset, never in arbitrary sibling folders.
         if (presetFolder.Length > start && presetFolder.StartsWith(path[..start], StringComparison.OrdinalIgnoreCase)
-            && SpriteFor(presetFolder + path[start..], flip) is { } local) return local;
+            && art.Get(presetFolder + path[start..], flip) is { } local) return local;
         string keyFolder = $"{keys}k/";
         return start > keyFolder.Length && path.StartsWith(keyFolder, StringComparison.OrdinalIgnoreCase)
-            ? SpriteFor(keyFolder + path[start..], flip) : null;
+            ? art.Get(keyFolder + path[start..], flip) : null;
     }
 
     private Sprite? ColumnSprite(string configured, string fallback, int keys, string related, bool flip)
@@ -123,29 +90,16 @@ internal sealed class ManiaSkin(SkinSource source, IniSection general, IniSectio
         foreach (string? dir in new[] { parent, $"{keys}k/notes", $"Notes{keys}K", $"{keys}k", $"mania/{keys}k", "mania" })
         {
             if (dir == null) continue;
-            if (SpriteFor($"{dir}/{fallback}", flip) is { } candidate) return candidate;
+            if (art.Get($"{dir}/{fallback}", flip) is { } candidate) return candidate;
         }
         if (fallback.StartsWith("mania-key", StringComparison.Ordinal))
         {
             string prefix = $"{keys}k/keys/";
             string state = fallback.EndsWith('D') ? "D" : "";
-            return SpriteFor(prefix + fallback, flip) ?? SpriteFor(prefix + fallback["mania-".Length..], flip)
-                ?? SpriteFor(prefix + "key1" + state, flip);
+            return art.Get(prefix + fallback, flip) ?? art.Get(prefix + fallback["mania-".Length..], flip)
+                ?? art.Get(prefix + "key1" + state, flip);
         }
         return null;
-    }
-
-    private DigitFont? Font(string type)
-    {
-        string prefix = fonts.Value(type + "Prefix", "score");
-        var glyphs = new Sprite?[DigitFont.Characters.Length];
-        for (int i = 0; i < glyphs.Length; i++)
-        {
-            string suffix = i switch { 10 => "dot", 11 => "percent", 12 => "x", _ => i.ToString() };
-            glyphs[i] = SpriteFor($"{prefix}-{suffix}") ?? SpriteFor($"score-{suffix}");
-        }
-        if (glyphs.Take(10).Any(g => g == null)) return null;
-        return new(glyphs, fonts.Number(type + "Overlap", 0, -128, 128));
     }
 
     private LaneCover[] Covers(int keys, bool reverse)
@@ -163,8 +117,8 @@ internal sealed class ManiaSkin(SkinSource source, IniSection general, IniSectio
             {
                 char type = (keys == 4 ? "1221" : "121S121")[i];
                 string stem = $"{folder}/mania-key{type}";
-                idle[i] = SpriteFor(stem, reverse);
-                pressed[i] = SpriteFor(stem + "D", reverse) ?? idle[i];
+                idle[i] = art.Get(stem, reverse);
+                pressed[i] = art.Get(stem + "D", reverse) ?? idle[i];
             }
             if (idle.Any(s => s != null)) covers.Add(new(Path.GetFileName(folder), idle, pressed));
         }
@@ -195,8 +149,12 @@ internal sealed class ManiaSkin(SkinSource source, IniSection general, IniSectio
             bool Flip(string part, string suffix = "")
             {
                 string name = part + "FlipWhenUpsideDown";
-                return reverse && s.Flag(name + i + suffix, s.Flag(name + i, s.Flag(name, true)));
+                bool enabled = s.Flag(name + i + suffix,
+                    s.Flag(name + suffix, s.Flag(name + i, s.Flag(name, true))));
+                return (reverse ^ (modern && suffix == "T")) && enabled;
             }
+            Sprite? Reuse(Sprite? sprite, string part, string suffix = "") =>
+                sprite == null || sprite.Flip == Flip(part, suffix) ? sprite : sprite with { Flip = !sprite.Flip };
             string bodyPath = s.Value($"NoteImage{i}L");
             Sprite? Part(string suffix)
             {
@@ -216,54 +174,47 @@ internal sealed class ManiaSkin(SkinSource source, IniSection general, IniSectio
             if (tap == null && keys == 7 && keyPath.Contains('/'))
             {
                 string prefix = keyPath[..(keyPath.LastIndexOf('/') + 1)] + "mania-note";
-                if (SpriteFor(prefix + "1H") != null && SpriteFor(prefix + "2H") != null && SpriteFor(prefix + "3H") != null)
-                    tap = SpriteFor(prefix + (type == 'S' ? '3' : type) + "H", Flip("Note"));
+                if (art.Get(prefix + "1H") != null && art.Get(prefix + "2H") != null && art.Get(prefix + "3H") != null)
+                    tap = art.Get(prefix + (type == 'S' ? '3' : type) + "H", Flip("Note"));
             }
-            head ??= tap;
+            tap ??= Reuse(head, "Note");
+            head ??= Reuse(tap, "Note", "H");
             // Some replacement folders include a common noteL/noteT pair with the
             // per-column tap sprites, while their ini still refers to a removed set.
-            Sprite? Shared(string suffix) => presetFolder.Length > 0 && SpriteFor(presetFolder + note) != null
-                ? SpriteFor(presetFolder + "note" + suffix, Flip("Note", suffix)) : null;
-            var tail = Part("T") ?? Shared("T") ?? head;
+            Sprite? Shared(string suffix) => presetFolder.Length > 0 && art.Get(presetFolder + note) != null
+                ? art.Get(presetFolder + "note" + suffix, Flip("Note", suffix)) : null;
+            var tail = Part("T") ?? Shared("T") ?? Reuse(head, "Note", "T");
             var body = Part("L") ?? Shared("L");
-            if (body == null && source.Has($"{keys}k/notes/{note}.png"))
-                body = SpriteFor($"{keys}k/notes/mania-note1L", Flip("Note", "L"));
+            if (body == null && art.Get($"{keys}k/notes/{note}") != null)
+                body = art.Get($"{keys}k/notes/mania-note1L", Flip("Note", "L"));
             var idle = ColumnSprite(s.Value($"KeyImage{i}", key), key, keys, s.Value($"KeyImage{i}D"), Flip("Key"));
             lanes[i] = new(width[i], i == keys - 1 ? 0 : Math.Max(gap[i], 1 - width[i]),
                 s.Color($"Colour{i + 1}", 0x000000ff), tap, head, body, tail, idle,
                 ColumnSprite(s.Value($"KeyImage{i}D", key + "D"), key + "D", keys,
-                    s.Value($"KeyImage{i}"), Flip("Key", "D")) ?? idle,
+                    s.Value($"KeyImage{i}"), Flip("Key", "D")) ?? Reuse(idle, "Key", "D"),
                 Style(s.Value($"NoteBodyStyle{i}"), bodyStyle),
-                Flash: SpriteFor(s.Value("LightingN", "lightingN"), reverse),
-                Glow: SpriteFor(s.Value("LightingL", "lightingL"), reverse),
+                Flash: art.Named(s, "LightingN", "lightingN", reverse),
+                Glow: art.Named(s, "LightingL", "lightingL", reverse),
                 LightColor: s.Color($"ColourLight{i + 1}", 0xffffffff),
                 FlashWidth: flash[i], GlowWidth: glow[i]);
         }
-        Sprite? Rating(string grade) => SpriteFor(s.Value("Hit" + grade, "mania-hit" + grade))
-            ?? SpriteFor("mania-hit" + grade);
-        var light = SpriteFor(s.Value("StageLight", "mania-stage-light"), reverse);
+        Sprite? Rating(string grade) => art.Named(s, "Hit" + grade, "mania-hit" + grade);
+        var light = art.Named(s, "StageLight", "mania-stage-light", reverse);
         return new(lanes, s.Number("HitPosition", 402, 240), reverse, s.Flag("KeysUnderNotes"),
             s.Number("WidthForNoteHeightScale", width.Min(), 1, 200),
             s.List("ColumnLineWidth", keys + 1, 2, 0, 30), s.Color("ColourColumnLine", 0xffffffff),
-            SpriteFor(s.Value("StageHint", "mania-stage-hint")),
-            SpriteFor(s.Value("StageLeft", "mania-stage-left")),
-            SpriteFor(s.Value("StageRight", "mania-stage-right")),
-            SpriteFor(s.Value("StageBottom", "mania-stage-bottom"), reverse),
+            art.Named(s, "StageHint", "mania-stage-hint", reverse),
+            art.Named(s, "StageLeft", "mania-stage-left"),
+            art.Named(s, "StageRight", "mania-stage-right"),
+            art.Named(s, "StageBottom", "mania-stage-bottom", reverse),
             s.Flag("JudgementLine"), s.Color("ColourJudgementLine", 0xffffffff),
             Ratings: [Rating("300g"), Rating("300"), Rating("200"), Rating("100"), Rating("50"), Rating("0")],
             ScorePosition: s.Number("ScorePosition", 160),
             StageLight: light == null ? null : light with { Fps = s.Number("LightFramePerSecond", 24, 1, 1000) },
             LightPosition: s.Number("LightPosition", 413),
             ColumnStart: s.ContainsKey("ColumnStart") ? s.Number("ColumnStart", 0, 0, 2048) : null,
-            ColumnRight: s.Number("ColumnRight", 0, 0, 2048),
-            Hud: new(Font("Score"), Font("Combo"), s.Number("ComboPosition", 111, -480, 960),
-                SpriteFor("scorebar-bg"), SpriteFor("scorebar-colour"),
-                SpriteFor(s.Value("WarningArrow", "mania-warningarrow"), reverse),
-                modern || general.Number("Version", 1) >= 2.4 ? 1 : 1.6f,
-                SpriteFor("scorebar-marker") ?? SpriteFor("scorebar-ki"),
-                SpriteFor("scorebar-kidanger"), SpriteFor("scorebar-kidanger2"),
-                SpriteFor("comboburst-mania", single: true) ?? SpriteFor("comboburst", single: true),
-                s.Value("ComboBurstStyle").ToLowerInvariant() switch { "1" or "right" => 1, "2" or "both" => 2, _ => 0 }),
+            ColumnRight: s.Number("ColumnRight", 19, 0, 2048),
+            Hud: counters.Read(s, modern, reverse),
             Covers: Covers(keys, reverse),
             BarHeight: s.Number("BarlineHeight", 1.2f, 0, 32), BarColor: s.Color("ColourBarline", 0xffffff60),
             LayeredSounds: general.Flag("LayeredHitSounds", true));

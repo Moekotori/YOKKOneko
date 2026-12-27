@@ -55,8 +55,8 @@ public sealed class DanProgress(DanDirectory library, SongHistory history)
             // adjoining song. Chart coordinates stay absolute for the music.
             int left = separate || selected == 0 ? 0 : songs[selected - 1].EndMs + 1;
             int right = separate || selected + 1 == songs.Length ? 86_400_001 : songs[selected + 1].StartMs;
-            range = new(Math.Max(left, songs[selected].StartMs - 1800),
-                Math.Min(right, songs[selected].EndMs + 850), false);
+            range = PracticeRange.SingleSong(left, Math.Min(right, songs[selected].EndMs + 850),
+                songs[selected].StartMs, challenge.Mods.PlaybackRate);
         }
         return new(current.Index, challenge, range);
     }

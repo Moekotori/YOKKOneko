@@ -27,7 +27,8 @@ internal static class RoundResults
             ["end"] = session.TrackEndMs, ["stars"] = session.Difficulty.Stars,
             ["star_system"] = ChartDifficulty.Name(session.Difficulty.Algorithm),
             ["unit"] = SongCatalog.RatingUnit(session.Difficulty.Algorithm, session.Difficulty.Stars),
-            ["practice"] = practice != null || session.Mods.Drill.HasValue,
+            ["practice"] = session.IsPractice,
+            ["nsv"] = session.IsNsv,
             ["from"] = practice?.StartMs ?? -1, ["to"] = practice?.EndMs ?? -1,
             ["watched"] = session.HasRecordedInput, ["from_replay"] = session.Replay != null,
             ["player"] = session.Replay?.Player ?? "", ["cinema"] = session.Mods.IsCinema,
@@ -41,6 +42,7 @@ internal static class RoundResults
             ["comparison"] = JudgementBridge.ReplayComparison(judge, session.Replay?.RecordedResult)
         };
         if (session.Dan is { } dan) data["dan"] = DanReport.Pack(dan, judge);
+        else if (judge.Analysis?.DanSongs is { } songs) data["dan_songs"] = DanReport.Songs(songs);
         if (saved?.Ssr515 is { } ssr)
         {
             data["ssr"] = ssr;

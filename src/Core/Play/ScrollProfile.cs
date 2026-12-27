@@ -1,3 +1,5 @@
+using YokkoNeko.Core.Mods;
+
 namespace YokkoNeko.Core.Play;
 
 // One continuous interval between velocity changes, zoom jumps or ramp endpoints.
@@ -36,6 +38,9 @@ public sealed class ScrollProfile
     }
 
     public bool HasSv => Sections().Any(section => section.Significant);
+
+    public bool SuppressedBy(ManiaModSet mods, bool markedSv = false) =>
+        mods.Contains(ManiaModId.ConstantSpeed) && (markedSv || HasSv);
 
     public IEnumerable<ScrollSection> Sections()
     {

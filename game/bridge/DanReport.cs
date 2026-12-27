@@ -21,25 +21,30 @@ internal static class DanReport
         ["start"] = song.StartMs, ["end"] = song.EndMs, ["notes"] = song.Notes
     };
 
+    public static Array<Dictionary> Songs(DanSongScores breakdown, int track = 0, bool includeScores = true)
+    {
+        Array<Dictionary> songs = [];
+        for (int i = 0; i < breakdown.Songs.Length; ++i)
+        {
+            var song = Song(breakdown.Songs[i], track == 0 ? i + 1 : track);
+            if (includeScores)
+            {
+                var score = breakdown.Scores[i];
+                song["accuracy"] = score.Judged == 0 ? -1 : score.Accuracy * 100;
+                song["miss"] = score.Mistakes;
+            }
+            songs.Add(song);
+        }
+        return songs;
+    }
+
     public static Dictionary Pack(DanAttempt attempt, Judgement? judge = null)
     {
         var course = attempt.Challenge;
         var result = Rule(course.Rules);
         result["name"] = course.Name;
         result["invalid"] = attempt.Disqualified;
-        Array<Dictionary> songs = [];
-        for (int i = 0; i < course.Songs.Length; ++i)
-        {
-            var song = Song(course.Songs[i], course.Track == 0 ? i + 1 : course.Track);
-            if (judge != null)
-            {
-                var score = attempt.Scores[i];
-                song["accuracy"] = score.Judged == 0 ? -1 : score.Accuracy * 100;
-                song["miss"] = score.Mistakes;
-            }
-            songs.Add(song);
-        }
-        result["songs"] = songs;
+        result["songs"] = Songs(attempt.Breakdown, course.Track, includeScores: judge != null);
         if (judge != null)
         {
             bool clear = attempt.Passed(judge);

@@ -11,25 +11,23 @@ internal sealed class SongSearch
     private readonly SongIndex index;
     private readonly SongPostings? postings;
     private readonly SongGroup[]?[] views = new SongGroup[15][];
-    private readonly SongGroup?[] singles;
 
     public SongSearch(SongIndex index, CancellationToken token)
     {
         this.index = index;
         views[0] = index.Groups;
-        singles = new SongGroup[index.Charts.Length];
         if (index.Charts.Length >= 512) postings = new(index.Charts, token);
     }
 
-    public SongGroup[] Query(string search, int keys, SongShelf shelf, SongOrder order, SongHistory history,
+    public SongGroup[] Query(SongTerm[] terms, int keys, SongShelf shelf, SongOrder order, SongHistory history,
         CancellationToken token, int pack, SongGroup[]? scope = null)
     {
         token.ThrowIfCancellationRequested();
-        var terms = SongTerm.Split(search);
         var all = pack < 0 ? index.Groups : scope ?? index.Packs[pack].Songs;
-        int slot = pack < 0 && terms.Length == 0 && shelf == SongShelf.All && keys is 0 or 4 or 7 &&
+        int browseSlot = pack < 0 && shelf == SongShelf.All && keys is 0 or 4 or 7 &&
             order is >= SongOrder.Title and <= SongOrder.Difficulty
             ? (keys == 0 ? 0 : keys == 4 ? 5 : 10) + (int)order : -1;
+        int slot = terms.Length == 0 ? browseSlot : -1;
         if (slot >= 0 && Volatile.Read(ref views[slot]) is { } cached) return cached;
 
         var shelves = history.Shelves;
@@ -37,12 +35,16 @@ internal sealed class SongSearch
         // All sorts of one key mode share the same filtered groups. A song with
         // several matching difficulties should only need one projection.
         if (slot >= 0 && keys != 0 && order != SongOrder.Title)
-            matches = Query("", keys, SongShelf.All, SongOrder.Title, history, token, -1);
+            matches = Query([], keys, SongShelf.All, SongOrder.Title, history, token, -1);
         else if (terms.Length == 0 && keys == 0 && shelf is SongShelf.All or SongShelf.Packs)
             matches = all;
         else
         {
             using var candidates = postings?.Select(terms, keys, token, out terms) ?? default;
+            // A first letter can match the format of the entire library. Reuse the
+            // normal browse view, including its order, without projecting any rows.
+            if (candidates.MatchesAllForKeys && slot < 0 && browseSlot >= 0)
+                return Query([], keys, shelf, order, history, token, -1);
             var buffer = ArrayPool<SongGroup>.Shared.Rent(all.Length);
             int count = 0;
             try
@@ -63,6 +65,10 @@ internal sealed class SongSearch
                         shelf == SongShelf.Recent && !shelves.Recent.ContainsKey(shelves.Key(index, group.Id))) continue;
                     if (Filter(group, keys, terms, candidates, history, token) is { } match) buffer[count++] = match;
                 }
+                if (slot < 0 && browseSlot >= 0 && order != SongOrder.Title &&
+                    Volatile.Read(ref views[browseSlot]) is { } view &&
+                    SongOrdering.InBrowseOrder(buffer.AsSpan(0, count), view, all.Length, token) is { } ordered)
+                    return ordered;
                 matches = buffer.AsSpan(0, count).ToArray();
             }
             finally
@@ -78,13 +84,13 @@ internal sealed class SongSearch
         return slot < 0 ? result : Interlocked.CompareExchange(ref views[slot], result, null) ?? result;
     }
 
-    public SongPack[] QueryPacks(string search, int keys, PackKind kind, CancellationToken token, SongPack[]? custom, SongHistory? history)
+    public SongPack[] QueryPacks(SongTerm[] words, int keys, PackKind kind, CancellationToken token, SongPack[]? custom, SongHistory? history)
     {
         token.ThrowIfCancellationRequested();
-        var words = SongTerm.Split(search);
         if (words.Length == 0 && keys == 0 && kind == PackKind.All) return index.Packs;
         var checks = words;
         using var candidates = postings?.Select(words, keys, token, out checks) ?? default;
+        if (candidates.MatchesAllForKeys) words = [];
         List<SongPack> result = [];
         foreach (var pack in custom ?? index.Packs)
         {
@@ -97,31 +103,45 @@ internal sealed class SongSearch
             // A term satisfied by the pack name must not exclude its songs from the bitmap.
             var mask = terms == words ? candidates : default;
             if (terms == words) terms = checks;
-            if (pack.Songs.Length == 1)
-            {
-                var only = Filter(pack.Songs[0], keys, terms, mask, history, token);
-                if (only != null) result.Add(ReferenceEquals(only, pack.Songs[0]) ? pack :
-                    SongPack.Create(pack.Id, pack.Name, pack.Kind, [only], index));
-                continue;
-            }
-            List<SongGroup>? songs = null;
-            for (int i = 0; i < pack.Songs.Length; i++)
-            {
-                token.ThrowIfCancellationRequested();
-                var song = pack.Songs[i];
-                var match = Filter(song, keys, terms, mask, history, token);
-                if (songs == null && ReferenceEquals(song, match)) continue;
-                if (songs == null)
-                {
-                    songs = new(i + 1);
-                    songs.AddRange(pack.Songs.AsSpan(0, i));
-                }
-                if (match != null) songs.Add(match);
-            }
-            if (songs == null) result.Add(pack);
-            else if (songs.Count > 0) result.Add(SongPack.Create(pack.Id, pack.Name, pack.Kind, songs.ToArray(), index));
+            var songs = FilterPack(pack.Songs, keys, terms, mask, history, token);
+            if (songs == pack.Songs) result.Add(pack);
+            else if (songs.Length > 0) result.Add(SongPack.Create(pack.Id, pack.Name, pack.Kind, songs, index));
         }
         return result.ToArray();
+    }
+
+    private SongGroup[] FilterPack(SongGroup[] songs, int keys, SongTerm[] terms, Candidates mask,
+        SongHistory? history, CancellationToken token)
+    {
+        SongGroup[]? buffer = null;
+        int count = 0;
+        try
+        {
+            for (int i = 0; i < songs.Length; i++)
+            {
+                token.ThrowIfCancellationRequested();
+                var song = songs[i];
+                var match = Filter(song, keys, terms, mask, history, token);
+                if (buffer == null)
+                {
+                    if (ReferenceEquals(song, match)) continue;
+                    if (songs.Length == 1) return match == null ? [] : [match];
+                    buffer = ArrayPool<SongGroup>.Shared.Rent(songs.Length);
+                    songs.AsSpan(0, i).CopyTo(buffer);
+                    count = i;
+                }
+                if (match != null) buffer[count++] = match;
+            }
+            return buffer == null ? songs : buffer.AsSpan(0, count).ToArray();
+        }
+        finally
+        {
+            if (buffer != null)
+            {
+                Array.Clear(buffer, 0, count);
+                ArrayPool<SongGroup>.Shared.Return(buffer);
+            }
+        }
     }
 
     private static SongTerm[] Remaining(SongTerm[] words, string name)
@@ -154,8 +174,13 @@ internal sealed class SongSearch
             foreach (int id in ids)
             {
                 if (!candidates.Contains(id)) continue;
+                if (candidates.Indexed && (terms.Length == 0 || candidates.Confirmed(id)))
+                {
+                    kept[count++] = id;
+                    continue;
+                }
                 var chart = index.Charts[id];
-                if (keys != 0 && chart.Metadata.Keys != keys) continue;
+                if (!candidates.Indexed && keys != 0 && chart.Metadata.Keys != keys) continue;
                 int i = 0;
                 for (; i < terms.Length; i++)
                 {
@@ -171,13 +196,7 @@ internal sealed class SongSearch
             }
             if (count == 0) return null;
             if (count == ids.Length) return group;
-            if (count == 1)
-            {
-                ref var single = ref singles[kept[0]];
-                if (Volatile.Read(ref single) is { } cached) return cached;
-                var row = group with { Charts = [kept[0]] };
-                return Interlocked.CompareExchange(ref single, row, null) ?? row;
-            }
+            if (count == 1) return index.Single(kept[0]);
             return group with { Charts = kept[..count].ToArray() };
         }
         finally

@@ -22,6 +22,7 @@ var _drag := preload("res://pages/song_select/carousel_drag.gd").new()
 var _scroll := Scroll.new()
 var _cards: Array[BaseButton] = []
 var _window := -1
+var _anchor: BaseButton
 var _pack_mode := false
 var viewport_row: int:
 	get: return roundi(_scroll.target)
@@ -97,7 +98,20 @@ func page_step() -> int:
 func reset_browse() -> void:
 	set_process(false)
 	_scroll.reset()
+	_anchor = null
 	levels_folded = false
+
+func prepare_refresh(count: int, difficulty_only: bool) -> void:
+	if count == 0:
+		reset_browse()
+	elif not difficulty_only and viewport_row >= 0:
+		# The cards still describe the previous batch, even if the preview is offscreen.
+		for card in _cards:
+			if card.visible and card.row == _window:
+				_anchor = card
+				break
+	# A held click cannot confirm a recycled card. A drag can keep scrolling.
+	_drag.cancel(_anchor != null)
 
 func toggle_levels() -> void:
 	var fold := not levels_folded
@@ -201,6 +215,10 @@ func present(catalog: Node, count: int, position_index: int, difficulty: int, in
 	var total: int = 0 if levels_folded or info.get("standalone", false) else info.get("count", 0)
 	var level_height := mini(Levels.LIMIT, total) * Levels.STEP
 	_scroll.fit(size.y, count, level_height)
+	if _anchor:
+		var row: int = -1 if packs else catalog.LocateChart(_anchor.chart).x
+		_scroll.reanchor(position_index, row if row >= 0 else _window, _anchor.position.y, count)
+		_anchor = null
 	if browsing and not motion:
 		_scroll.snap()
 		set_process(false)
@@ -265,8 +283,9 @@ func present(catalog: Node, count: int, position_index: int, difficulty: int, in
 		card.configure(spec[0], spec[3], selected, banner, motion, selected and total > 0)
 		card.z_index = 1 if distance == 0 else 0
 		card.place(target, row_height if selected else pitch - GAP, opacity, fresh, spec[1], _last == -1, browsing)
-	# Recycled difficulties scroll into view with their header, without a second entrance.
-	var replacing: bool = (browsing and not _marked) or (changed and _marked != null)
+	# Only a recycled header during free scrolling brings its rows in already open.
+	# An explicit song choice always unfolds the new difficulties.
+	var replacing: bool = browsing and (changed or not _marked)
 	if changed:
 		$Rows.clear()
 	_show_count(difficulty, total if _active else 0)

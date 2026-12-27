@@ -3,7 +3,7 @@
 [ext_resource type="FontFile" path="res://assets/fonts/yokko-round.ttf" id="rounded"]
 [ext_resource type="FontVariation" path="res://themes/fonts/body.tres" id="fallback"]
 [ext_resource type="FontVariation" path="res://themes/fonts/semibold.tres" id="strong_fallback"]
-[ext_resource type="FontVariation" path="res://themes/fonts/display.tres" id="display_fallback"]
+[ext_resource type="FontVariation" path="res://themes/fonts/round_display.tres" id="display"]
 [ext_resource type="Texture2D" path="res://pages/settings/symbols.svg" id="icons"]
 
 [sub_resource type="FontVariation" id="reading"]
@@ -15,11 +15,6 @@ fallbacks = Array[Font]([ExtResource("fallback")])
 base_font = ExtResource("rounded")
 variation_opentype = {2003265652: 650.0}
 fallbacks = Array[Font]([ExtResource("strong_fallback")])
-
-[sub_resource type="FontVariation" id="display"]
-base_font = ExtResource("rounded")
-variation_opentype = {2003265652: 765.0}
-fallbacks = Array[Font]([ExtResource("display_fallback")])
 
 [sub_resource type="StyleBoxEmpty" id="empty"]
 
@@ -259,11 +254,11 @@ default_font = SubResource("reading")
 default_font_size = 21
 Label/colors/font_color = Color(0.173, 0.255, 0.388, 1)
 DrawerTitle/base_type = &"Label"
-DrawerTitle/fonts/font = SubResource("display")
+DrawerTitle/fonts/font = ExtResource("display")
 DrawerTitle/font_sizes/font_size = 35
 DrawerTitle/colors/font_color = Color(0.125, 0.204, 0.357, 1)
 SectionTitle/base_type = &"Label"
-SectionTitle/fonts/font = SubResource("display")
+SectionTitle/fonts/font = ExtResource("display")
 SectionTitle/font_sizes/font_size = 27
 SectionTitle/colors/font_color = Color(0.125, 0.204, 0.357, 1)
 SectionTitle/colors/active = Color(0.204, 0.4, 0.933, 1)
@@ -392,7 +387,7 @@ ScratchKey/styles/hover = SubResource("key_conflict")
 ScratchKey/colors/font_color = Color(0.76, 0.16, 0.4, 1)
 ScratchKey/colors/font_hover_color = Color(0.66, 0.10, 0.3, 1)
 KeyWaiting/base_type = &"Primary"
-KeyWaiting/fonts/font = SubResource("display")
+KeyWaiting/fonts/font = ExtResource("display")
 KeyConflict/base_type = &"KeyCap"
 KeyConflict/styles/normal = SubResource("key_conflict")
 KeyConflict/styles/hover = SubResource("key_conflict")

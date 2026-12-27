@@ -3,6 +3,7 @@ extends Control
 
 const UI := preload("res://pages/song_select/palette.gd")
 const GAP := 18.0
+var _strip := UI.panel(Color("101327c7"), 12, Color("c2c9e42e"))
 var _chart: Dictionary
 var _rate := 1.0
 var _judge_family := ""
@@ -28,7 +29,7 @@ func present(chart: Dictionary, rate: float) -> void:
 	_chart = chart
 	_rate = rate
 	$SV.visible = chart.get("has_sv", false)
-	$Version.offset_left = 173.0 if $SV.visible else 117.0
+	$Version.offset_left = $SV.get_rect().end.x + 12.0 if $SV.visible else $SV.offset_left
 	var layout: String = chart.get("layout", "%dK" % chart.keys)
 	var version: String = chart.version
 	if version == layout or (chart.get("format") in ["BMS", "BMSON", "PMS"] and version == "Level " + chart.get("play_level", "")):
@@ -106,18 +107,20 @@ func _layout() -> void:
 	params.visible = not params.text.is_empty()
 	_fit(params, 350)
 	var width := params.size.x + GAP if params.visible else 0.0
-	var available := size.x - version.position.x - GAP * 2 - width
+	var available := size.x - version.position.x - GAP * 3 - width
 	_fit(version, clampf(available - _metrics_width, 100, 258))
 	params.position.x = version.get_rect().end.x + GAP
 	_metrics_x = params.position.x + width + GAP
-	_metrics_scale = minf(1.0, (size.x - _metrics_x) / _metrics_width)
+	_metrics_scale = minf(1.0, (size.x - GAP - _metrics_x) / _metrics_width)
 	queue_redraw()
 
 func _draw() -> void:
 	if _chart.is_empty():
 		return
 	var mid := size.y * 0.5
-	UI.badge(self, Rect2(2, mid - 18, 100, 36), _chart)
+	var end := _metrics_x + _metrics_width * _metrics_scale + GAP
+	draw_style_box(_strip, Rect2(0, 0, end, size.y))
+	UI.badge(self, Rect2(6, mid - 18, 100, 36), _chart)
 	var edge := _metrics_x - GAP
 	draw_line(Vector2(edge, mid - 10), Vector2(edge, mid + 10), Color("e2e3f94d"), 2.0)
 	draw_set_transform(Vector2(_metrics_x, mid), 0, Vector2.ONE * _metrics_scale)

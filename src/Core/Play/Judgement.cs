@@ -675,7 +675,7 @@ public sealed class Judgement
     {
         Misses?.Add((int)Math.Round(at));
         Result = Result.DropHold();
-        Analysis?.Dan?.DropHold(at);
+        Analysis?.DanSongs?.DropHold(at);
         ScoreChanged?.Invoke(at, Score);
         Health.Apply(Grade.Miss, Result);
         Analysis?.Holds.Drop(lane);
@@ -702,7 +702,7 @@ public sealed class Judgement
         if (MistakeAt != null && (mistake || Rules.BreaksCombo(grade))) MistakeAt(at);
         if (mistake) Misses?.Add(objectTime);
         Analysis?.Record(note, grade, tail, mistake);
-        Analysis?.Dan?.Record(objectTime, grade, Rules, error ?? at - objectTime, hitMine);
+        Analysis?.DanSongs?.Record(objectTime, grade, Rules, error ?? at - objectTime, hitMine);
         ScoreChanged?.Invoke(at, Score);
         if (hitMine) TriggeredMines++;
         Health.Apply(grade, Result, hitMine, note.MineDamage);

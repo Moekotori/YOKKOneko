@@ -28,6 +28,7 @@ var _origins := PackedFloat32Array()
 var _views: Array[ScoreRow] = []
 var _avatar: Texture2D
 var _player_name := ""
+@onready var _preview_width: float = $Keys.size.x
 
 func set_avatar(texture: Texture2D) -> void:
 	_avatar = texture
@@ -44,10 +45,23 @@ func _display_name() -> String:
 	return tr("profile.player") if _player_name.is_empty() else _player_name
 
 func _ready() -> void:
+	_place_replays()
 	mouse_exited.connect(func() -> void:
 		_cancel_press()
 		_highlight(-1)
 	)
+
+func zoom_preview(expanded: bool) -> void:
+	$Keys.offset_top = -offset_top if expanded else 0.0
+	$Keys.offset_right = 736.0 if expanded else _preview_width
+	_place_replays()
+
+func _place_replays() -> void:
+	if _total:
+		$Replays.position = Vector2(0, size.y + 4)
+	else:
+		var preview: Rect2 = $Keys.get_rect()
+		$Replays.position = Vector2(preview.end.x + 8, preview.position.y)
 
 func cover(progress: float) -> void:
 	# The chart-entry fade can still be running when the user opens the radar.
@@ -143,7 +157,7 @@ func _refresh(animate := false, reorder := false, direction := 0) -> void:
 			_views[i].hide()
 	_position_rows(0.0 if animate_rows else 1.0)
 	size.y = _rows.size() * STEP if _total else $Keys.offset_bottom
-	$Replays.position = Vector2(0, size.y + 4) if _total else Vector2(225, $Keys.offset_top - 4)
+	_place_replays()
 	mouse_filter = MOUSE_FILTER_STOP if _total else MOUSE_FILTER_IGNORE
 	_highlight(-1)
 

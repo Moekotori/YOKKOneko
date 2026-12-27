@@ -12,6 +12,7 @@ Windows 进入 PLAY，选择 4K 或 7K 的 osu!mania 难度。直接拖入 `.osu
 - osu!mania 优先按 `Video` 或 `1` 事件的时间和偏移播放。没有这类事件时，使用 `Background` 或 `0` 指向的视频，最后才尝试 Windows 上谱面明确指定的 MP4 主音轨。音画同文件时只解包一次。Quaver、Malody、SM / SSC 的单张背景字段直接指向视频时从音轨零点播放。视频不额外混入声音。
 - BMS、PMS 和 BMSON 的 BGA 图片及 GIF 跟随「故事板」，视频层跟随「背景视频」。
 - 「游玩背景暗度」默认 70%，每次调节 1%。0% 保持原亮度，100% 背景全黑。暗度作用于静态曲绘、视频和故事板，轨道、音符与 HUD 保持原亮度。**F1 → 影院** 隐藏轨道并临时使用 0% 暗度，仍遵循这两个开关。
+- 暗度为 100% 时，[画布](../../game/gameplay/StoryboardCanvas.cs)跳过精灵绘制、视频帧上传和 BGA 合成。开局仍准备素材，有触发事件的谱面继续按显示时间处理已发布的事件。暂停时调亮，继续游玩即可恢复画面。
 - 选曲页滑杆按钮中的「选曲背景暗度」默认 17%，只影响选曲页，范围 0–70%。`user://play-visuals.cfg` 用 `display.dim` 保存游玩暗度，`display.menu_dim` 单独保存选曲暗度。已保存的值继续生效，只有游玩暗度的旧配置沿用该值作为两者的初始值。独立选曲预览不写玩家设置。
 
 ## 选曲筛选
@@ -63,6 +64,7 @@ Windows 进入 PLAY，选择 4K 或 7K 的 osu!mania 难度。直接拖入 `.osu
 
 ## 范围与验证
 
+- Windows、Ryzen 9 9950X3D、RTX 5070 Ti、Godot 4.6.3 .NET GL Compatibility、Debug，3840×2160 全屏不限帧。用带 36 个全屏半透明精灵的 4K 合成谱在 100% 暗度下静音练习，优化前后各采样约 0.62 秒。平均帧率从 473 提高到 1234 FPS，主循环帧间隔 P95 / P99 从 3.77 / 4.83 ms 降至 1.09 / 1.43 ms。仅反映这组遮挡负载。Windows 2K 另验证暂停调暗后恢复视频、故事板以及 BGA 多层的隐藏和恢复，移动端待测。
 - 使用临时 APPDATA 并设置 `NEKO_ISOLATED_ROUND=1` 后，运行 `godot --headless --path game --script ../tests/SongSelect/visuals.gd`。Windows [显示设置短测](../../tests/SongSelect/visuals.gd)覆盖旧配置、搜索、百分比输入、三个入口的同步、取消、重置和写入后重读。移动端交互待实测。
 - 在同样的隔离环境下将 `LOCALAPPDATA` 也指向临时目录，运行 `godot --path game --audio-driver Dummy --script ../tests/SongSelect/visual_filters.gd`。Windows 2560×1440 已验证 [F3 筛选](../../tests/SongSelect/visual_filters.gd)、组合条件、空结果恢复和保留带空格的搜索词。[离线筛选用例](../../tests/Play/VisualFilterChecks.cs)随 `--storyboard` 运行。真实大曲库、移动端尚未验证。
 - 一份共享脚本最多 48 MiB。每局最多 10 万个精灵、200 万条属性指令、4096 张图片，单个动画最多 2048 帧。图片支持 PNG、JPEG、WebP 和 BMP，按文件头解码。单图最多 16 MiB、16 Mi 像素，每局最多 128 MiB 编码图片和 64 Mi 像素。每帧最多提交 8192 个精灵，触发队列可暂存 512 个信号，溢出计入 `DroppedSignals`。

@@ -16,7 +16,7 @@ var _held: Button
 var _delta := 0
 
 func _ready() -> void:
-	$Pencil.pressed.connect(func() -> void:
+	$Unit.pressed.connect(func() -> void:
 		entry.grab_focus()
 		entry.select_all()
 	)
@@ -33,6 +33,8 @@ func _ready() -> void:
 			_read_entry()
 	)
 	entry.focus_exited.connect(commit)
+	entry.focus_entered.connect(_place_unit)
+	entry.focus_exited.connect(_place_unit)
 	entry.text_submitted.connect(func(_text: String) -> void:
 		if _valid:
 			entry.release_focus()
@@ -93,9 +95,18 @@ func _set_ms(ms: int, notify := true, typing := false) -> void:
 	if not typing:
 		_normalize()
 	entry.add_theme_color_override("font_color", Ruler.tone(_ms))
-	entry.add_theme_font_size_override("font_size", 76 if absi(_ms) >= 1000 else 86)
+	_place_unit()
 	if notify:
 		adjusted.emit(_ms)
+
+func _place_unit() -> void:
+	# Keep the number centered over zero. Leave the full field clear when typing.
+	var width := entry.size.x
+	if _valid and not entry.has_focus():
+		var font := entry.get_theme_font("font")
+		width = minf(width, font.get_string_size(entry.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
+				entry.get_theme_font_size("font_size")).x + 12)
+	$Unit.position.x = entry.position.x + (entry.size.x + width) * 0.5
 
 func _normalize() -> void:
 	if _valid:
@@ -121,7 +132,7 @@ func _validity(valid: bool) -> void:
 		return
 	_valid = valid
 	if not valid:
-		entry.add_theme_color_override("font_color", Color("c74438"))
+		entry.add_theme_color_override("font_color", get_theme_color("font_color", "Warning"))
 	validity_changed.emit(valid)
 
 func handle(event: InputEvent) -> bool:

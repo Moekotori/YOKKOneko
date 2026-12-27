@@ -95,26 +95,47 @@ func _run() -> void:
 	while not (badge.visible and rows.marked.get_node("SV").visible) and Time.get_ticks_msec() < _deadline:
 		await process_frame
 	_check(badge.visible and rows.marked.get_node("SV").visible, "selected SV and card badge")
+	var nsv: BaseButton = _page.bars.get_node("Footer/NSV")
+	var shuffle: Control = _page.bars.get_node("Footer/Shuffle")
+	_check(nsv.visible, "SV reveals NSV")
+	await create_timer(0.29).timeout
+	_check(not nsv.disabled and nsv.offset_right < shuffle.position.x, "expanded NSV fits before the player")
 	_check(not rows.get_child(1 - sv).get_node("SV").visible, "ordinary sibling")
 	_mark("select.sv_no")
 	_check(not badge.visible and not rows.marked.get_node("SV").visible, "suppress automatic label")
+	await create_timer(0.05).timeout
+	var partial := nsv.size.x
+	_check(nsv.disabled and partial > 0 and partial < nsv.WIDTH, "NSV dismisses smoothly without catching clicks")
 	_mark("select.sv_auto")
+	_check(nsv.size.x == partial, "reversing the animation keeps its current width")
+	_page._set_motion(false, false)
+	_check(nsv.size.x == nsv.WIDTH and not nsv.disabled, "reduced motion finishes the reveal")
 	_check(badge.visible, "return to automatic")
 	_page._difficulty(1 - sv)
-	_check(not badge.visible, "clear SV on difficulty switch")
+	_check(not badge.visible and not nsv.visible and nsv.size.x == 0, "clear SV on difficulty switch")
 	_mark("select.sv_yes")
-	_check(badge.visible and rows.marked.get_node("SV").visible, "manual mark on ordinary chart")
+	_check(badge.visible and rows.marked.get_node("SV").visible and nsv.visible, "manual mark on ordinary chart")
 	_mark("select.sv_auto")
-	_page.bars.query.text = "format=Quaver sv=yes"
+	_page._set_motion(true, false)
+	_page.navigation.set_format(_page.navigation.FORMATS.find("Quaver"))
+	await _settle()
+	_check(_page._group.count == 2 and _page._chart.format == "Quaver", "Quaver mode includes both difficulties")
+	_page.bars.query.text = "sv=yes"
 	_page._filter()
 	await _settle()
 	_check(_page._count == 1 and _page._group.count == 1 and _page._chart.version == "Refraction",
 		"filter on the effective label")
+	var card: Control = _page.carousel._active
+	_check(rows.marked == null and card.get_node("SV").visible and card.get_node("Artist").text.contains("[4K] Refraction"),
+		"The only matching difficulty and SV badge share the song card")
+	_page.bars.query.clear()
+	_page.navigation.set_format(_page.navigation.FORMATS.find("SV"))
+	await _settle()
+	_check(_page._group.count == 1 and _page._chart.version == "Refraction", "SV mode includes Quaver charts")
 	_mark("select.sv_no")
 	await _settle()
-	_check(_page._count == 0, "manual change refreshes active SV filter")
-	_page.bars.query.clear()
-	_page._filter()
+	_check(_page._count == 0, "manual change refreshes SV mode with an empty search box")
+	_page.navigation.set_format(0)
 	await _settle()
 	_page._select(0, sv)
 	_mark("select.sv_auto")

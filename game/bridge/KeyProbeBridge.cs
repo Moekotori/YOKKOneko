@@ -22,20 +22,21 @@ public partial class KeyProbeBridge : Node
     public int HoldSeconds => KeyExercises.HoldSeconds;
     public int GapLimitMs { get; set; } = 100;
     private int[] bindings = [];
-    private AlternateKey alternate;
-    private KeyboardHolds held;
+    private LaneBindings inputs = null!;
     private long nextReport;
     private int live;
 
     public override void _Ready() => Stop();
 
-    public int Begin(int[] keys, bool raw, int centerAlternate)
+    public int Begin(int[] keys, bool raw, int centerAlternate) => BeginLayout(keys, raw, centerAlternate, []);
+
+    public int BeginLayout(int[] keys, bool raw, int centerAlternate, int[] additional)
     {
         Stop();
         bindings = keys;
-        alternate = new(keys.Length / 2, centerAlternate);
-        held = default;
-        Session = new(raw ? Keyboard : null, keys, GapLimitMs, alternate);
+        var alternate = new AlternateKey(keys.Length / 2, centerAlternate);
+        inputs = new(keys, alternate, additional);
+        Session = new(raw ? Keyboard : null, inputs.ProbeKeys, GapLimitMs, alternate);
         live = 0;
         nextReport = 0;
         SetProcessInput(true);
@@ -54,13 +55,13 @@ public partial class KeyProbeBridge : Node
 
     public override void _Input(InputEvent input)
     {
-        if (Session == null || input is not InputEventKey key) return;
+        if (Session == null || input is not (InputEventKey or InputEventMouseButton)) return;
         long at = Stopwatch.GetTimestamp();
-        var code = key.PhysicalKeycode == Key.None ? key.Keycode : key.PhysicalKeycode;
-        int slot = alternate.Resolve((int)code, Array.IndexOf(bindings, (int)code));
-        if (slot < 0) return;
-        GetViewport().SetInputAsHandled();
-        if (!key.Echo && held.Change(slot, key.Pressed, out int lane)) Session.Engine(new(at, lane, key.Pressed));
+        if (!inputs.Handle(input, Session.RawMask, out int lane, out bool down, out bool edge, out bool pulse)) return;
+        if (input is InputEventKey) GetViewport().SetInputAsHandled();
+        if (!edge) return;
+        Session.Engine(new(at, lane, down));
+        if (pulse) Session.Engine(new(at, lane, false));
     }
 
     private static double Milliseconds(long ticks) => ticks < 0 ? -1 : ticks * 1000d / Stopwatch.Frequency;

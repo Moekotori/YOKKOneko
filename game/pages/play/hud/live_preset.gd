@@ -37,6 +37,20 @@ func _place(width: float, y: float, scale := 100, style := "", right := false) -
 		result.style = style
 	return result
 
+func training(field: Control) -> Dictionary:
+	var inset: Rect2 = field.HudInsetBounds()
+	if inset.has_area():
+		_monitor_columns(inset)
+	var zoom := 80 if inset.has_area() else 100
+	return {
+		"Difference": {"visible": false}, "Track": _place(468, 0.118, zoom),
+		"Target": _place(404, 0.254, zoom, "glass", true),
+		"Run": _place(404, 0.440, zoom, "glass", true),
+		"Curve": _place(440, 0.795, zoom, "glass", true),
+		"Bias": _place(440, 0.424, zoom, "glass"),
+		"Load": _place(440, 0.670, zoom, "glass"), "Keys": _place(400, 0.804, zoom)
+	}
+
 func build(field: Control) -> Dictionary:
 	var inset: Rect2 = field.HudInsetBounds()
 	if inset.has_area():
@@ -64,7 +78,7 @@ func build(field: Control) -> Dictionary:
 		result.Difference = _place(333, 0.312, 100, "", true)
 	return result
 
-func _monitor(inset: Rect2) -> Dictionary:
+func _monitor_columns(inset: Rect2) -> void:
 	# A deck may own both header and footer. Leave its score, BPM, time
 	# and progress intact and put the optional readouts inside the window.
 	var gap := minf(44, inset.size.x * 0.04)
@@ -73,6 +87,9 @@ func _monitor(inset: Rect2) -> Dictionary:
 	_right = Vector2(inset.end.x - gap, width)
 	_top = inset.position.y / _canvas.y
 	_span = inset.size.y / _canvas.y
+
+func _monitor(inset: Rect2) -> Dictionary:
+	_monitor_columns(inset)
 	var compact := inset.size.x < 850
 	var result := {
 		"Track": _place(468, 0.104, 90),

@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using YokkoNeko.Core.Mods;
+using YokkoNeko.Core.Play;
 using YokkoNeko.Library.Selection;
 
 // Opt-in microbenchmark. Only the isolated profile is writable, never the supplied library.
@@ -102,16 +104,38 @@ internal static class LibraryPerformance
             Measure("all", "", 0);
             Measure("4K", "", 4);
             Measure("artist sort", "", 0, SongOrder.Artist);
+            Measure("first letter", "m", 0);
+            Measure("two letters", "ma", 0);
+            Measure("title field", "title=48917", 0);
+            Measure("mapper field", "mapper==\"Mapper 81\"", 0);
             Measure("rare", "Signal 48917", 0);
             Measure("common", "hyper", 7);
+            Measure("format", "format=osu!mania", 0);
+            Measure("key + text", "keys=7 ma", 0);
+            Measure("artist + bpm", "bpm>=120", 0, SongOrder.Artist);
             Measure("CJK", "夜空", 0);
             Measure("absent", "zzmissing", 0);
             Measure("by ID", "id=98765", 0);
             Measure("numeric", "key=4 bpm>=150 stars<6 length>=1:30", 0);
+            var stars = new SongStars(index, new StarCache(profile.FullName), StarAlgorithm.Osu, ManiaModSet.Empty, false);
+            var rated = new RatedSongQuery(index, stars);
+            Measure("artist group", "", 0, ratings: rated, group: PackKind.Artist);
+            Measure("key group", "bpm>=120", 0, ratings: rated, group: PackKind.Keys);
+            Measure("star range", "stars>=4 stars<=7", 0, ratings: rated);
+            Measure("star sort", "", 0, SongOrder.Difficulty, rated);
+            Measure("sorted range", "stars>=3 stars<=6", 4, SongOrder.Difficulty, rated);
 
-            void Measure(string name, string text, int keys, SongOrder order = SongOrder.Title)
+            void Measure(string name, string text, int keys, SongOrder order = SongOrder.Title,
+                RatedSongQuery? ratings = null, PackKind group = PackKind.All)
             {
-                int Find() => index.Query(text, keys, SongShelf.All, order, history).Length;
+                int Find()
+                {
+                    if (ratings == null) return index.Query(text, keys, SongShelf.All, order, history).Length;
+                    if (group == PackKind.All)
+                        return ratings.Run(text, keys, SongShelf.All, order, history, -1, group, default).Groups.Length;
+                    return ratings.Run(text, keys, SongShelf.Packs, order, history, -1, group, default)
+                        .Packs.Sum(pack => pack.ChartCount);
+                }
                 long first = Stopwatch.GetTimestamp();
                 int count = Find();
                 double initial = Stopwatch.GetElapsedTime(first).TotalMilliseconds;

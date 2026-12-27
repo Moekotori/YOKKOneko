@@ -14,12 +14,16 @@ func _check(ok: bool, reason: String) -> void:
 func _loaded(button: BaseButton, expanded := false) -> bool:
 	# Budget only the request, not scene startup and previous PNG encodes.
 	var deadline := Time.get_ticks_msec() + 2000
-	while (not button.is_visible_in_tree() or button._profile.is_empty()) and Time.get_ticks_msec() < deadline:
+	while (not button.is_visible_in_tree() or button._profile.is_empty() or
+			button._profile.get("dan_pending", false)) and Time.get_ticks_msec() < deadline:
 		await process_frame
 	if not button.is_visible_in_tree() or button._profile.is_empty():
 		_check(false, "Missing pattern estimate")
 		return false
 	_check(button._profile.skills.size() == 7 and button._profile.msd > 0, "Expected Windows MinaCalc")
+	_check(not button._profile.get("mixed_route", "").is_empty(), "Missing Mixed estimate")
+	print("Mixed ", button._profile.mixed_route, " ", button._profile.reform, button._profile.regular,
+		" | ", button._profile.ln_dan)
 	_check(button.button_pressed == expanded and button.get_node("Breakdown").visible == expanded,
 		"Selection preserves the user's expansion choice")
 	if expanded:
@@ -98,8 +102,9 @@ func _run() -> void:
 			_reverse(button, scores)
 			await process_frame
 			_check(button.get_node("Breakdown").is_visible_in_tree(), "Open 4K breakdown after rate change")
-			_check(dans.visible and dans.get_node("CourseLabel").text == "pattern.reform" and
-				dans.get_node("Course").text == "≈ " + button._profile.reform and
+			_check(dans.visible and dans.get_node("Mixed").visible and
+				dans.get_node("CourseLabel").text == "pattern.reform" and
+				dans.get_node("Course").text == "< Intro 1 low" and
 				dans.get_node("LongNote").text == "—", "Sparse LN sample only rates Reform")
 			await _capture("pattern-4k.png")
 		var height: float = button.get_node("Panel").offset_bottom
@@ -116,8 +121,8 @@ func _run() -> void:
 				and button._profile.skills.has("Bracketing"), "Original 7K names")
 			_check(radar.is_visible_in_tree() and not scores.visible and not button._slide, "No second reveal")
 			_check(dans.is_visible_in_tree() and dans.get_node("CourseLabel").text == "pattern.regular" and
-				button._profile.reform.is_empty() and button._profile.regular == "<0" and
-				dans.get_node("Course").text == "pattern.below_zero" and dans.get_node("LongNote").text == "—",
+				button._profile.reform.is_empty() and button._profile.mixed_route == "Polaris" and
+				dans.get_node("Course").text == "< 0 low" and dans.get_node("LongNote").text == "—",
 				"7K uses its own Regular course and clears the 4K estimate")
 			await _capture("pattern.png")
 			TranslationServer.set_locale("en")
@@ -125,7 +130,7 @@ func _run() -> void:
 			_check(tr(button.get_node("Summary/Primary").text) == "Stream" and
 				tr(button.get_node("Summary/Secondary").text) == "Chordstream", "English skill names")
 			_check(dans.tr(dans.get_node("CourseLabel").text) == "Regular Dan" and
-				dans.tr(dans.get_node("Course").text) == "Below 0th", "Translated 7K course and lower bound")
+				dans.get_node("Course").text == "< 0 low", "Translated 7K course and lower bound")
 			var escape := InputEventKey.new()
 			escape.keycode = KEY_ESCAPE
 			escape.pressed = true
@@ -145,13 +150,27 @@ func _run() -> void:
 			TranslationServer.set_locale("zh_CN")
 			if await _loaded(button, true):
 				var profile: Dictionary = button._profile.duplicate()
-				profile.merge({"reform": "Epsilon+", "ln_dan": "Yuugure", "ln": 0.8}, true)
+				profile.merge({"reform": "10 mid/high", "mixed_route": "Azusa+Companella", "dan_numeric": 10.21}, true)
+				button.present(profile)
+				await process_frame
+				_check(dans.get_node("Mixed").visible and button.tooltip_text.contains("10.21") and
+					dans.get_node("Course").text == "≈ 10 mid/high" and
+					dans.get_global_rect().end.x <= radar.get_global_rect().end.x, "Mixed estimate fits the footer")
+				profile.merge({"reform": "Epsilon mid", "ln_dan": "15 mid/high", "ln": 0.8}, true)
 				button.present(profile)
 				button.motion = false
 				_check(button._slide == null and not scores.visible and dans.is_visible_in_tree() and
 					dans.get_node("CourseLabel").text == "pattern.reform" and
-					dans.get_node("LongNote").text == "≈ Yuugure", "Instant 4K LN reveal without motion")
+					dans.get_node("LongNote").text == "≈ 15 mid/high", "Instant 4K LN reveal without motion")
 				await _capture("pattern-ln.png")
+				var wide: Dictionary = profile.duplicate()
+				wide.merge({"reform": "CloverWisp Theta mid/high", "ln_dan": "Hypersovae LN 16 mid/high"}, true)
+				button.present(wide)
+				await process_frame
+				await process_frame
+				_check(dans.columns == 3 and radar.get_global_rect().encloses(dans.get_global_rect()),
+					"Long Mixed labels keep each rating on its own line")
+				button.present(profile)
 				page._song(1)
 				_check(page._chart.index != old and button.button_pressed and not scores.visible,
 					"Song navigation also preserves the panel")
