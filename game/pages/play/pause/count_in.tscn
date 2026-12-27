@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://pages/play/pause/count_in.gd" id="control"]
 [ext_resource type="Theme" path="res://pages/play/stepper.tres" id="stepper"]
+[ext_resource type="AtlasTexture" path="res://pages/settings/restore.tres" id="reset"]
 
 [sub_resource type="StyleBoxEmpty" id="clear"]
 
@@ -18,6 +19,7 @@ height = 12
 
 [node name="CountIn" type="HSlider"]
 custom_minimum_size = Vector2(0, 48)
+accessibility_name = "play.preparation"
 mouse_default_cursor_shape = 2
 scrollable = false
 theme_override_styles/slider = SubResource("clear")
@@ -84,12 +86,15 @@ alignment = 2
 
 [node name="Reset" type="Button" parent="Row/Trailing"]
 layout_mode = 2
-custom_minimum_size = Vector2(110,48)
+custom_minimum_size = Vector2(52,52)
 size_flags_vertical = 4
-theme_override_font_sizes/font_size = 19
-theme_override_colors/font_color = Color(0.82,0.84,0.96,1)
-theme_override_colors/font_disabled_color = Color(0.63,0.66,0.78,1)
+theme_override_constants/icon_max_width = 28
+theme_override_colors/icon_normal_color = Color(0.82,0.84,0.96,1)
+theme_override_colors/icon_disabled_color = Color(0.63,0.66,0.78,0.45)
+icon = ExtResource("reset")
+icon_alignment = 1
 focus_mode = 0
 mouse_default_cursor_shape = 2
 flat = true
-text = "studio.reset"
+tooltip_text = "studio.reset"
+accessibility_name = "studio.reset"

@@ -30,7 +30,7 @@ internal static class FilterChecks
                {"mode":"mania","cs":4,"id":1005,"difficulty_rating":3.1,"total_length":175,"count_circles":320}]}]
             """);
         var chart = (await service.SearchAsync(osu, query.Compose(), 0, default)).Items.Single();
-        if (chart.SetId != 107 || chart.Difficulties is not [{ Id: 1004, Notes: 800, Holds: 10, Bpm: 167 }] ||
+        if (chart.SetId != 107 || chart.Status != "loved" || chart.Difficulties is not [{ Id: 1004, Notes: 800, Holds: 10, Bpm: 167 }] ||
             !mock.Last.Query.Contains("status=4") || mock.Last.Query.Contains("installed"))
             throw new Exception("Respect installed state, category, and every metric on a single chart.");
         mock.Content = () => new StringContent("""

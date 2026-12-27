@@ -1,3 +1,5 @@
+using YokkoNeko.Core.Storyboards;
+
 namespace YokkoNeko.Runtime.Play;
 
 // A decoder belongs to the video worker. It never owns a playback clock or
@@ -29,7 +31,7 @@ public sealed class VideoFrames : IDisposable
     private byte[]? displayed;
     private bool stopped, eof, visible;
     private int revision, selected, stream;
-    private double target, end;
+    private double target, end, durationMs, frameMs;
     public string? Error { get; private set; }
 
     public VideoFrames(Func<IVideoDecoder> open) : this(_ => open(), 0) { }
@@ -58,6 +60,7 @@ public sealed class VideoFrames : IDisposable
             {
                 selected = index;
                 stream++;
+                durationMs = frameMs = 0;
                 ready.Clear();
                 free.Clear();
                 displayed = null;
@@ -71,12 +74,13 @@ public sealed class VideoFrames : IDisposable
 
     // The returned buffer remains borrowed until the next call. A null frame
     // with a true result means the GPU still holds the most recent frame.
-    public bool Present(double ms, out VideoFrame? update)
+    public bool Present(double ms, out VideoFrame? update, bool loop = false, BgaPlayback playback = default)
     {
         update = null;
         lock (gate)
         {
-            if (stopped) return false;
+            if (stopped || (playback.RequiresFrameDuration && frameMs <= 0) ||
+                (playback.HoldLast || loop) && durationMs <= 0) return false;
             bool wake = false;
             if (displayed != null)
             {
@@ -84,6 +88,7 @@ public sealed class VideoFrames : IDisposable
                 displayed = null;
                 wake = true;
             }
+            ms = playback.Position(ms, frameMs, durationMs, loop);
             double at = Math.Max(0, ms);
             if (at < target - .5 || at > target + 750)
             {
@@ -102,7 +107,7 @@ public sealed class VideoFrames : IDisposable
                 visible = wake = true;
             }
             if (wake) Monitor.Pulse(gate);
-            return ms >= 0 && visible && !(eof && ready.Count == 0 && ms >= end);
+            return ms >= 0 && visible && (playback.HoldLast || !eof || ready.Count != 0 || ms < end);
         }
     }
 
@@ -139,11 +144,12 @@ public sealed class VideoFrames : IDisposable
         int sourceWidth = decoder.SourceWidth, sourceHeight = decoder.SourceHeight;
         double clipDuration = decoder.DurationMs;
         if (width <= 0 || height <= 0 || (long)width * height > 1920 * 1080)
-            throw new InvalidDataException("Video dimensions exceed the frame budget.");
+            throw new InvalidDataException("issue.video.budget");
         int current;
         lock (gate)
         {
             if (stopped || generation != stream) return;
+            durationMs = clipDuration;
             current = target == 0 ? revision : revision - 1;
             free.Clear();
         }
@@ -157,6 +163,7 @@ public sealed class VideoFrames : IDisposable
                 free.Push(buffers[i]);
             }
         }
+        double lastEnd = 0;
         while (true)
         {
             double seek;
@@ -175,6 +182,13 @@ public sealed class VideoFrames : IDisposable
             lock (gate)
             {
                 if (stopped || generation != stream) return;
+                if (read)
+                {
+                    if (frameMs <= 0) frameMs = duration;
+                    lastEnd = time + duration;
+                }
+                else if (seek < 0 && lastEnd > 0 && !double.IsFinite(durationMs))
+                    durationMs = lastEnd;
                 if (current != revision || !read || time + duration < target - 100)
                 {
                     free.Push(bytes);

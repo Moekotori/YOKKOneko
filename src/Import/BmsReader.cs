@@ -9,12 +9,15 @@ internal static class BmsReader
     private readonly record struct Object(int Channel, int Id, double Start, double End, bool Mine = false,
         int Tail = -1);
 
-    public static ChartMetadata Read(ReadOnlySpan<char> text, bool seven, ChartBody? body, CancellationToken token)
+    public static ChartMetadata Read(ReadOnlySpan<char> text, string extension, ChartBody? body, CancellationToken token)
     {
-        var doc = new BmsDocument(text, token);
+        bool seven = extension.Equals(".bme", StringComparison.OrdinalIgnoreCase);
+        bool pms = extension.Equals(".pms", StringComparison.OrdinalIgnoreCase);
+        var doc = new BmsDocument(text, token, pms, body?.ReadBga == true);
+        var buttons = new PmsChannels();
         var headers = doc.Headers;
         double initial = ChartReader.Number(headers.GetValueOrDefault("BPM", "130"));
-        if (initial <= 0) throw new InvalidDataException("Invalid BMS BPM.");
+        if (initial <= 0) throw new InvalidDataException("issue.bms.bpm");
         var starts = new double[1001];
         var timing = new BeatEvents();
         timing.At(0).Bpm = initial;
@@ -64,10 +67,13 @@ internal static class BmsReader
                     if (doc.Lookup("STOP", e.Id) is { } stop)
                         timing.At(beat).StopMs += Math.Max(0, ChartReader.Number(stop)) * 60000 / (48 * bpm);
                     continue;
+                case BmsDocument.MillisecondStop:
+                    timing.At(beat).StopMs += e.Id;
+                    continue;
                 case BmsDocument.Scroll:
                     if (doc.Lookup("SCROLL", e.Id) is { } speed) timing.At(beat).Scroll = ChartReader.Number(speed);
                     continue;
-                case 4 or 6 or 7: continue;
+                case var channel when BmsBga.IsChannel(channel): continue;
             }
 
             bool invisible = e.Channel is >= 30 and < 50;
@@ -75,10 +81,14 @@ internal static class BmsReader
             {
                 >= 100 => e.Channel - 90, >= 50 => e.Channel - 40, >= 30 => e.Channel - 20, _ => e.Channel
             };
-            dual |= lane >= 20;
-            seven |= lane % 10 is 8 or 9;
-            five |= lane % 10 == 5;
-            scratch |= lane % 10 == 6;
+            if (pms) buttons.Observe(lane);
+            else
+            {
+                dual |= lane >= 20;
+                seven |= lane % 10 is 8 or 9;
+                five |= lane % 10 == 5;
+                scratch |= lane % 10 == 6;
+            }
             if (invisible)
             {
                 hasAudio |= doc.Lookup("WAV", e.Id) != null;
@@ -130,15 +140,16 @@ internal static class BmsReader
 
         var timeline = timing.Build(token);
         int width = seven ? 7 : five || dual ? 5 : 4;
-        int keys = dual ? width * 2 : width;
+        int keys = pms ? 9 : dual ? width * 2 : width;
         int scratches = 0, scratchHolds = 0;
         foreach (var note in notes)
-            if (note.Channel % 10 == 6)
+            if (scratch && note.Channel % 10 == 6)
             {
                 scratches++;
                 if (note.End > note.Start) scratchHolds++;
             }
         var layout = BmsLayout.Resolve(keys, scratch, body?.AutoScratch == true, notes.Count, scratches);
+        int Lane(int channel) => pms ? PmsChannels.Lane(channel) : layout.Lane(channel);
         var summary = new NoteSummary(body, layout.Lanes);
         string? mineSound = doc.Lookup("WAV", doc.Pack("00"));
         double lastBeat = 0;
@@ -167,11 +178,18 @@ internal static class BmsReader
                 hasAudio = true;
                 if (body is { MineLayer: 0 }) body.MineLayer = body.Layer(mineSound, 100);
             }
-            summary.Add(layout.Lane(note.Channel), start, timeline.Time(note.End), NoteSummary.Color(note.Start),
+            summary.Add(Lane(note.Channel), start, timeline.Time(note.End), NoteSummary.Color(note.Start),
                 new HitSample { Layer = layer }, note.Mine ? NoteKind.Mine : NoteKind.Normal,
                 mineDamage: note.Mine ? doc.MineDamage(note.Id) : (byte)0);
         }
-        if (summary.Count == 0) throw new InvalidDataException("Empty BMS chart.");
+        if (summary.Count == 0) throw new InvalidDataException("issue.bms.empty");
+        int rank = int.TryParse(headers.GetValueOrDefault("RANK"), NumberStyles.Integer,
+            CultureInfo.InvariantCulture, out int value) && value is >= 0 and <= 4 ? value : -1;
+        double? percent = ChartReader.BmsPositive(headers.GetValueOrDefault("DEFEXRANK"));
+        // DEFEXRANK is relative to NORMAL (75% of the unscaled windows).
+        // Keep the original value in the catalogue, selecting the nearest playable rank.
+        if (percent is double scale)
+            rank = (int)Math.Clamp(Math.Round(Math.Floor(scale * .75) / 25) - 1, 0, 4);
         if (body != null)
         {
             body.HoldMode = headers.GetValueOrDefault("LNMODE") switch
@@ -179,19 +197,19 @@ internal static class BmsReader
                 "2" => BmsHoldMode.Charge, "3" => BmsHoldMode.HellCharge, _ => BmsHoldMode.Normal
             };
             body.Timing = timeline.Timing(0, lastBeat);
-            var images = body.ReadStoryboard ? new BmsImages() : null;
+            var images = body.ReadBga ? new BmsBga(doc, body.BgaAsset, layout, pms) : null;
             foreach (var e in doc.Events)
             {
                 token.ThrowIfCancellationRequested();
                 if (e.Channel == 1)
                     body.Cue(timeline.Time(Beat(e.Measure, e.Fraction)), doc.Lookup("WAV", e.Id), 100);
                 if (e.Channel is >= 30 and < 50 && !(e.Channel % 10 == 6 && layout.Automatic))
-                    body.KeyChanges.Add(new(layout.Lane(e.Channel - 20), timeline.Time(Beat(e.Measure, e.Fraction)),
+                    body.KeyChanges.Add(new(Lane(e.Channel - 20), timeline.Time(Beat(e.Measure, e.Fraction)),
                         body.Layer(doc.Lookup("WAV", e.Id), 100)));
-                if (e.Channel is 4 or 6 or 7)
-                    images?.Add(e.Channel, timeline.Time(Beat(e.Measure, e.Fraction)), doc.Lookup("BMP", e.Id));
+                if (BmsBga.IsChannel(e.Channel))
+                    images?.Add(e.Channel, timeline.Time(Beat(e.Measure, e.Fraction)), e.Id);
             }
-            body.Storyboard = images?.Build(timeline.Time(lastBeat) + 3000);
+            body.Storyboard = images?.Build();
         }
         string? level = headers.GetValueOrDefault("PLAYLEVEL");
         return new ChartMetadata(ChartFormat.Bms,
@@ -205,8 +223,9 @@ internal static class BmsReader
         {
             HasBmsSamples = hasAudio,
             ScratchCount = scratches, ScratchHolds = scratchHolds,
-            BmsRank = int.TryParse(headers.GetValueOrDefault("RANK"), NumberStyles.Integer,
-                CultureInfo.InvariantCulture, out int rank) && rank is >= 0 and <= 4 ? rank : -1
+            BmsRank = rank,
+            BmsDifficulty = new(percent ?? (rank >= 0 ? rank : null),
+                ChartReader.BmsPositive(headers.GetValueOrDefault("TOTAL")), RankIsPercent: percent.HasValue)
         };
     }
 

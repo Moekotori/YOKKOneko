@@ -1,3 +1,4 @@
+using YokkoNeko.Core;
 using System.Globalization;
 using System.Text.Json;
 
@@ -15,7 +16,7 @@ internal static class BmsonData
         var field = Field(obj, name, old);
         if (field.ValueKind is JsonValueKind.Null or JsonValueKind.Undefined) return [];
         if (field.ValueKind != JsonValueKind.Array || field.GetArrayLength() > 250_000)
-            throw new InvalidDataException($"无效的 BMSON 数组 {name}");
+            throw new InvalidDataException(Issue.With("issue.bmson.array", name));
         return field.EnumerateArray();
     }
 
@@ -33,14 +34,14 @@ internal static class BmsonData
         if ((v.ValueKind == JsonValueKind.Number && v.TryGetDouble(out double n) ||
             v.ValueKind == JsonValueKind.String && double.TryParse(v.GetString(), NumberStyles.Float,
                 CultureInfo.InvariantCulture, out n)) && double.IsFinite(n)) return n;
-        throw new InvalidDataException($"无效的 BMSON 数值 {name}");
+        throw new InvalidDataException(Issue.With("issue.bmson.value", name));
     }
 
     public static int Pulse(JsonElement item, string key = "y", string? old = null)
     {
         double y = Value(item, key, 0, old);
         return y is >= 0 and <= int.MaxValue && y == Math.Truncate(y)
-            ? (int)y : throw new InvalidDataException($"无效的 BMSON 位置 {key}");
+            ? (int)y : throw new InvalidDataException(Issue.With("issue.bmson.position", key));
     }
 
     public static bool Flag(JsonElement item, string key)

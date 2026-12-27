@@ -25,9 +25,6 @@ public static class OsuLibraryLocations
         }
     }
 
-    private static bool Stable(string owner) => File.Exists(Path.Combine(owner, "osu!.db")) ||
-        File.Exists(Path.Combine(owner, "osu!.exe")) || File.Exists(Path.Combine(owner, "collection.db"));
-
     internal static OsuLibraryLocation? Describe(string path, int index = -1)
     {
         try
@@ -36,9 +33,8 @@ public static class OsuLibraryLocations
             string name = Path.GetFileName(selected);
             if (Directory.Exists(selected))
             {
-                if (name.Equals("Songs", StringComparison.OrdinalIgnoreCase) && Path.GetDirectoryName(selected) is { } parent &&
-                    Stable(parent)) return new(OsuClient.Stable, selected, selected, index);
-                if (!Stable(selected) && !name.Equals("files", StringComparison.OrdinalIgnoreCase) &&
+                if (!LibraryPaths.IsStableRoot(LibraryPaths.CollectionOwner(selected, selected)) &&
+                    !name.Equals("files", StringComparison.OrdinalIgnoreCase) &&
                     !Directory.Exists(Path.Combine(selected, "files")) &&
                     !File.Exists(Path.Combine(selected, "storage.ini"))) return null;
             }
@@ -50,7 +46,7 @@ public static class OsuLibraryLocations
                     return new(OsuClient.Lazer, selected, target, index);
                 return null;
             }
-            if (!Directory.Exists(target) || !Stable(LibraryPaths.CollectionOwner(selected, target))) return null;
+            if (!Directory.Exists(target) || !LibraryPaths.IsStableRoot(LibraryPaths.CollectionOwner(selected, target))) return null;
             return new(OsuClient.Stable, selected, target, index);
         }
         catch (Exception e) when (ScanBuilder.FileError(e)) { return null; }

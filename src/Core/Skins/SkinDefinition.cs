@@ -5,6 +5,8 @@ namespace YokkoNeko.Core.Skins;
 
 public sealed record SkinDefinition(string Name, string Author, string Format, SkinMode[] Modes)
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public BmsSkinDesign? Deck { get; init; }
     // Optional for packages installed before support for osu! UseSkinSprites.
     public string[]? ImageNames { get; init; }
 }
@@ -16,7 +18,7 @@ public sealed record SkinMode(
     bool JudgementLine = true, uint JudgementColor = 0xffffffff, bool Centered = false,
     float BodyStart = 0, float BodyStop = 0, Sprite?[]? Ratings = null, float ScorePosition = 160,
     Sprite? StageLight = null, float LightPosition = 413, float? ColumnStart = null, float ColumnRight = 0,
-    SkinHud? Hud = null, LaneCover[]? Covers = null, SkinMenus? Menus = null, Sprite? Top = null,
+    SkinHud? Hud = null, LaneCover[]? Covers = null, Sprite? Top = null,
     float BarHeight = 0, uint BarColor = 0xffffff80, bool LayeredSounds = true, bool InterfaceOnly = false)
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

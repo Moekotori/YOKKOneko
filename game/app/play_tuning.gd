@@ -1,25 +1,36 @@
 extends RefCounted
 
 signal offsets_changed
+signal frame_preferences_changed
 
 const FILE := "user://play-tuning.cfg"
 const Pacing := preload("res://app/frame_pacing.gd")
+const HudProfiles := preload("res://app/hud_profiles.gd")
 const PREP_STEP_MS := 500
+const ETTERNA := 3
 const LIMITS := {
-	"stars": [0, 1, 0],
+	"stars": [0, ETTERNA, 2],
 	"resume_ms": [PREP_STEP_MS, 5000, 1500],
+	"pause_on_focus_loss": [0, 1, 0],
 	"global": [-500, 500, 0], "visual": [-500, 500, 0], "line": [-120, 60, 0],
 	"width": [60, 145, 100], "music": [0, 100, 100], "hits": [0, 100, 100],
 	"raw": [0, 1, 1], "stable": [0, 1, 0], "song": [-1000, 1000, 0],
-	"frame_mode": [0, Pacing.Mode.CUSTOM, Pacing.Mode.AUTO],
-	"custom_fps": [60, Pacing.CAP, 480], "timing": [0, 1, 0]
+	"frame_mode": [0, Pacing.Mode.UNLIMITED, Pacing.Mode.AUTO],
+	"custom_fps": [60, Pacing.MAX_CUSTOM_FPS, 480], "fps_counter": [0, 1, 0],
+	"timing": [0, 1, 0], "race": [0, 1, 1]
 }
 var _config := ConfigFile.new()
 var _persist: bool
+var _pending_frames := false
+var hud: HudProfiles
 var _estimate := preload("res://bridge/OffsetPreview.cs").new()
+
+var pause_on_focus_loss: bool:
+	get: return OS.has_feature("mobile") or value("pause_on_focus_loss") == 1
 
 func _init(persist := true) -> void:
 	_persist = persist
+	hud = HudProfiles.new(persist)
 	if _persist:
 		_config.load(FILE)
 
@@ -30,6 +41,10 @@ func value(name: String, identity := "") -> int:
 	if key.is_empty():
 		return 0
 	var saved: Variant = _config.get_value(section, key, limits[2])
+	if name == "stars" and (not saved is int or saved > limits[1] or (saved == ETTERNA and not OS.has_feature("windows"))):
+		return limits[2]
+	if name == "frame_mode" and (not saved is int or not Pacing.OPTIONS.has(saved)):
+		return limits[2]
 	if name == "resume_ms" and saved is int:
 		saved = snappedi(clampi(saved, limits[0], limits[1]), PREP_STEP_MS)
 	return clampi(saved, limits[0], limits[1]) if saved is int else limits[2]
@@ -48,9 +63,26 @@ func write(changes: Dictionary, identity: String) -> Error:
 		error = DirAccess.rename_absolute(FILE + ".tmp", FILE)
 	if error == OK:
 		_config = next
+		_pending_frames = false
+		if changes.has("frame_mode") or changes.has("custom_fps") or changes.has("fps_counter"):
+			frame_preferences_changed.emit()
 		if changes.has("global") or changes.has("song") or changes.has("visual") or changes.has("stable"):
 			offsets_changed.emit()
 	return error
+
+# Shortcuts apply immediately. Defer file replacement until play stops.
+func frame_shortcut(key: String, setting: int, in_round: bool) -> Error:
+	if key not in ["frame_mode", "fps_counter"]:
+		return ERR_INVALID_PARAMETER
+	if not in_round:
+		return write({key: setting}, "")
+	_config.set_value("play", key, setting)
+	_pending_frames = true
+	frame_preferences_changed.emit()
+	return OK
+
+func flush_frames() -> Error:
+	return write({}, "") if _pending_frames else OK
 
 func offsets(chart: Dictionary) -> Dictionary:
 	return {"global": value("global"), "song": value("song", chart.get("identity", "")),
@@ -66,6 +98,7 @@ func apply(field: Node, bridge: Node, chart: Dictionary) -> void:
 	field.ConfigureLanes(value("width"), value("line"))
 	bridge.RawInputEnabled = value("raw") == 1
 	bridge.ShowTiming = value("timing") == 1
+	bridge.ShowRace = value("race") == 1
 	var timing := offsets(chart)
 	bridge.Configure(timing.global, timing.song, stable_ms(chart, timing), timing.visual,
 		value("music"), value("hits"), chart.get("from", 0), chart.get("to", 0), chart.get("loop", false))

@@ -6,7 +6,9 @@ namespace YokkoNeko.Bridge;
 
 internal static class AudioOutputMessage
 {
-    internal static string Reason(Node owner, ExclusiveOutputIssue issue) => owner.Tr(issue switch
+    internal static string Reason(Node owner, ExclusiveOutputIssue issue) => owner.Tr(ReasonKey(issue));
+
+    private static string ReasonKey(ExclusiveOutputIssue issue) => issue switch
     {
         ExclusiveOutputIssue.InUse => "audio.exclusive_busy",
         ExclusiveOutputIssue.Disabled => "audio.exclusive_disabled",
@@ -15,10 +17,14 @@ internal static class AudioOutputMessage
         ExclusiveOutputIssue.Unstable => "audio.exclusive_unstable",
         ExclusiveOutputIssue.Clock => "audio.exclusive_clock",
         _ => "audio.exclusive_unavailable"
-    });
+    };
 
-    internal static string Error(Node owner, Exception? error) =>
-        error is IAudioOutputError { ExclusiveIssue: not ExclusiveOutputIssue.None } failure
-            ? string.Format(owner.Tr("audio.exclusive_failed"), Reason(owner, failure.ExclusiveIssue))
-            : error?.Message ?? "";
+    internal static string Error(Exception? error)
+    {
+        if (error == null) return "";
+        error = Runtime.FailureReason.Unwrap(error);
+        return error is IAudioOutputError { ExclusiveIssue: not ExclusiveOutputIssue.None } failure
+            ? Core.Issue.With("audio.exclusive_failed", ReasonKey(failure.ExclusiveIssue))
+            : Runtime.FailureReason.Describe(error);
+    }
 }

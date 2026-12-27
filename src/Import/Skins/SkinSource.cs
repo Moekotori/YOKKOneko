@@ -1,3 +1,4 @@
+using YokkoNeko.Core;
 using System.IO.Compression;
 using System.Text;
 using YokkoNeko.Core.Skins;
@@ -22,7 +23,7 @@ public sealed class SkinSource : IDisposable
         Options.Select(c => (prefix + c.Key, c.Label)).ToArray();
     private SkinConfiguration Option(string key) =>
         Options.FirstOrDefault(c => c.Key.Equals(key, StringComparison.OrdinalIgnoreCase))
-        ?? throw new InvalidDataException("所选配置已不存在，请重新打开皮肤包。");
+        ?? throw new InvalidDataException("issue.skin.preset");
 
     static SkinSource() => Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
 
@@ -34,17 +35,17 @@ public sealed class SkinSource : IDisposable
         this.token = token;
         foreach (var (key, file) in entries)
             Add(key, () => File.OpenRead(file));
-        Options = SkinConfiguration.Find(files.Keys);
+        Options = SkinConfiguration.Find(files.Keys, IsPlaySkin);
     }
 
     private void Add(string key, Func<Stream> read)
     {
         token.ThrowIfCancellationRequested();
-        if (++indexed > 20000) throw new InvalidDataException("皮肤文件过多，请选择单个皮肤目录。");
+        if (++indexed > 20000) throw new InvalidDataException("issue.skin.files");
         key = key.Replace('\\', '/');
         if (key.EndsWith('/')) return;
         if (key.Length > 768 || key.Contains(':') || key.Split('/').Any(s => s is "" or ".." or "."))
-            throw new InvalidDataException("皮肤包包含无效路径。");
+            throw new InvalidDataException("issue.skin.path");
         if (!key.StartsWith("__MACOSX/", StringComparison.OrdinalIgnoreCase))
             files.TryAdd(key, read);
     }
@@ -52,7 +53,8 @@ public sealed class SkinSource : IDisposable
     public SkinSource(string path, CancellationToken token)
     {
         this.token = token;
-        if (File.Exists(path) && IsConfiguration(Path.GetFileName(path)))
+        string? direct = File.Exists(path) && BmsSkinFiles.Candidate(path) ? Path.GetFileName(path) : null;
+        if (direct != null || File.Exists(path) && IsConfiguration(Path.GetFileName(path)))
             path = Path.GetDirectoryName(Path.GetFullPath(path))!;
         bool directory = Directory.Exists(path);
         name = directory ? new DirectoryInfo(path).Name : Path.GetFileNameWithoutExtension(path);
@@ -68,41 +70,63 @@ public sealed class SkinSource : IDisposable
         {
             string extension = Path.GetExtension(path).ToLowerInvariant();
             if (extension is not (".zip" or ".osk" or ".smzip" or ".qs"))
-                throw new InvalidDataException("请选择 .osk、.qs、.zip、.smzip 或皮肤文件夹。");
+                throw new InvalidDataException("issue.skin.format");
             long maxSize = extension == ".zip" ? 1024 : 512;
-            if (new FileInfo(path).Length > maxSize << 20) throw new InvalidDataException($"皮肤包超过 {maxSize} MiB。");
+            if (new FileInfo(path).Length > maxSize << 20) throw new InvalidDataException(Issue.With("issue.skin.size", $"{maxSize}"));
             zip = ZipFile.OpenRead(path);
             try
             {
                 // Windows archives can have unflagged GBK names. Keep valid UTF-8 untouched.
                 if (zip.Entries.Any(e => e.FullName.Contains('\ufffd')))
                 {
+                    bool lr2 = zip.Entries.Any(e => e.Name.EndsWith(".lr2skin", StringComparison.OrdinalIgnoreCase));
                     zip.Dispose();
-                    zip = ZipFile.Open(path, ZipArchiveMode.Read, Encoding.GetEncoding(936));
+                    zip = ZipFile.Open(path, ZipArchiveMode.Read, Encoding.GetEncoding(lr2 ? 932 : 936));
                 }
                 foreach (var entry in zip.Entries) Add(entry.FullName, entry.Open);
             }
             catch { zip.Dispose(); throw; }
         }
-        Options = SkinConfiguration.Find(files.Keys);
+        try
+        {
+            Options = SkinConfiguration.Find(files.Keys, key => (direct == null || key.Equals(direct,
+                StringComparison.OrdinalIgnoreCase)) && IsPlaySkin(key));
+            if (direct != null)
+                Options = Options.Where(c => c.Key.Equals(direct, StringComparison.OrdinalIgnoreCase)).ToArray();
+        }
+        catch { zip?.Dispose(); throw; }
     }
 
-    public static bool IsConfiguration(string name) => name.ToLowerInvariant() is "skin.ini" or "skin.yml" or "metrics.ini" or "noteskin.lua";
+    private int probeBudget = 8 << 20;
+    private bool IsPlaySkin(string key)
+    {
+        if (probeBudget <= 0) return false;
+        using var stream = files[key]();
+        return BmsSkinFiles.Probe(stream, key, ref probeBudget);
+    }
+
+    public static bool IsConfiguration(string name) => name.ToLowerInvariant() is "skin.ini" or "skin.yml" or "metrics.ini" or "noteskin.lua"
+        || name.EndsWith(".lr2skin", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".jsonskin", StringComparison.OrdinalIgnoreCase)
+        || name.EndsWith(".luaskin", StringComparison.OrdinalIgnoreCase);
+    public static bool IsPlayJson(string path, Func<Stream> open, ref int budget) =>
+        BmsSkinFiles.IsPlayJson(path, open, ref budget);
     public static bool IsNoteAsset(string name) => name.StartsWith("mania-note", StringComparison.OrdinalIgnoreCase)
         || name.StartsWith("note-hitobject-", StringComparison.OrdinalIgnoreCase)
         || name.Contains("Tap Note", StringComparison.OrdinalIgnoreCase);
 
     public SkinDefinition Read(bool preferStandard = false, string? configuration = null)
     {
-        if (Options.Length == 0) throw new InvalidDataException("未找到 osu!mania、Quaver 或 Etterna 皮肤。");
+        if (Options.Length == 0) throw new InvalidDataException("issue.skin.missing");
         if (configuration == null && Options.Length > 1)
-            throw new InvalidDataException("包含多套皮肤，请选择要导入的皮肤。");
+            throw new InvalidDataException("issue.skin.choice");
         var choice = configuration == null ? Options[0] : Option(configuration);
         root = choice.Root;
         string ini = choice.Key.EndsWith(".ini", StringComparison.OrdinalIgnoreCase)
             ? choice.Key[root.Length..] : "skin.ini";
         var label = root.Length == 0 ? name : Path.GetFileName(root.TrimEnd('/'));
         SkinDefinition definition;
+        if (choice.Kind == SkinKind.LR2) return Lr2PlaySkin.Read(this, choice.Key);
+        if (choice.Kind == SkinKind.Beatoraja) return BeatorajaPlaySkin.Read(this, choice.Key, token);
         if (choice.Kind == SkinKind.Etterna) definition = EtternaSkin.Read(this, label);
         else
         {
@@ -114,7 +138,7 @@ public sealed class SkinSource : IDisposable
                 ManiaSkin.Read(this, label, preferStandard, ini, text, sections);
         }
         if (definition.Modes.Length == 0)
-            throw new InvalidDataException("没有可用的 4K / 7K 音符贴图，请检查模式和资源路径。");
+            throw new InvalidDataException("issue.skin.notes");
         string preset = choice.Key.EndsWith(".ini", StringComparison.OrdinalIgnoreCase) ? choice.Preset : "";
         if (preset.Length > 0) definition = definition with { Name = $"{definition.Name} · {preset}" };
         if (definition.Format == "osu!mania") definition = definition with
@@ -135,12 +159,12 @@ public sealed class SkinSource : IDisposable
     // A bundled theme can supply static interface art but never Lua or files outside this index.
     internal IEnumerable<string> ThemeNames => files.Keys.Where(IsTheme);
     internal int ThemeAsset(string key) => IsTheme(key) && files.ContainsKey(key)
-        ? Index(key) : throw new InvalidDataException("无效的主题资源。");
+        ? Index(key) : throw new InvalidDataException("issue.skin.asset");
     internal int Asset(string key) => Index(root + key);
     private int Index(string key)
     {
         if (ids.TryGetValue(key, out int id)) return id;
-        if (assets.Count >= 2048) throw new InvalidDataException("皮肤引用的图片超过 2048 张。");
+        if (assets.Count >= 2048) throw new InvalidDataException("issue.skin.count");
         ids.Add(key, assets.Count);
         assets.Add(key);
         return assets.Count - 1;
@@ -156,7 +180,7 @@ public sealed class SkinSource : IDisposable
         while ((read = stream.Read(buffer)) > 0)
         {
             token.ThrowIfCancellationRequested();
-            if (result.Length + read > limit) throw new InvalidDataException("皮肤资源超出大小限制。");
+            if (result.Length + read > limit) throw new InvalidDataException("issue.skin.resource_size");
             result.Write(buffer[..read]);
         }
         return result.ToArray();
@@ -171,10 +195,10 @@ public sealed class SkinSource : IDisposable
     private string Container { get; } = "";
     internal string GameFolder => root.Length == 0 ? Container : name.ToLowerInvariant();
     internal IEnumerable<string> IndexedNames => files.Keys;
-    internal int IndexedAsset(string path) => files.ContainsKey(path) ? Index(path) : throw new InvalidDataException();
+    internal int IndexedAsset(string path) => files.ContainsKey(path) ? Index(path) : throw new InvalidDataException("issue.skin.required");
     internal string Text(string key) => IndexedText(root + key);
 
-    internal string IndexedText(string key)
+    internal string IndexedText(string key, int fallback = 936)
     {
         if (!files.ContainsKey(key)) return "";
         byte[] bytes = Bytes(key, Math.Min(1 << 20, textBudget));
@@ -184,7 +208,7 @@ public sealed class SkinSource : IDisposable
             using var reader = new StreamReader(new MemoryStream(bytes), new UTF8Encoding(false, true), true);
             return reader.ReadToEnd();
         }
-        catch (DecoderFallbackException) { return Encoding.GetEncoding(936).GetString(bytes); }
+        catch (DecoderFallbackException) { return Encoding.GetEncoding(fallback).GetString(bytes); }
     }
 
     public void Dispose() => zip?.Dispose();

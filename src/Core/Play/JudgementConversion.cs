@@ -22,6 +22,7 @@ public static class JudgementConversion
 
     public static JudgementProfile WithWidth(JudgementProfile profile, int percent)
     {
+        if (!profile.UsesOd) return profile;
         var standard = profile with { Custom = null };
         return percent == 100 ? standard : standard with
         {
@@ -41,6 +42,7 @@ public static class JudgementConversion
     public static JudgementProfile Match(JudgeStyle style, JudgementSource reference)
     {
         var preset = JudgementProfile.Preset(style);
+        if (!preset.UsesOd) return preset;
         HitWindows source;
         if (reference.HasBmsRank)
         {
@@ -77,6 +79,7 @@ public static class JudgementConversion
         private static Candidate[] Build(JudgeStyle style)
         {
             var profile = JudgementProfile.Preset(style);
+            if (!profile.UsesOd) return [];
             bool width = profile.Family is JudgeFamily.Neko or JudgeFamily.Quaver;
             int first = profile.Family is JudgeFamily.Neko or JudgeFamily.Malody ? 0 : 1;
             var choices = new List<Candidate>();

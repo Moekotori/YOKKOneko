@@ -1,0 +1,206 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/play/result_card.gd" id="card"]
+[ext_resource type="Theme" path="res://pages/song_select/theme.tres" id="theme"]
+[ext_resource type="Theme" path="res://pages/play/results/actions.tres" id="actions"]
+[ext_resource type="FontVariation" path="res://themes/fonts/italic.tres" id="display"]
+[ext_resource type="Script" path="res://components/formatted_label.gd" id="formatted"]
+[ext_resource type="Script" path="res://components/issue_label.gd" id="issue"]
+[ext_resource type="PackedScene" path="res://pages/play/results/board/board.tscn" id="board"]
+[ext_resource type="PackedScene" path="res://pages/play/results/chart.tscn" id="chart"]
+[ext_resource type="Script" path="res://pages/play/results/rank.gd" id="rank"]
+[ext_resource type="PackedScene" path="res://pages/play/results/metrics.tscn" id="metrics"]
+[ext_resource type="PackedScene" path="res://pages/play/results/grades.tscn" id="grades"]
+[ext_resource type="PackedScene" path="res://pages/play/results/timing.tscn" id="timing"]
+[ext_resource type="Script" path="res://pages/play/results/action.gd" id="action"]
+
+[node name="Card" type="Control"]
+offset_right = 1664
+offset_bottom = 980
+theme = ExtResource("theme")
+script = ExtResource("card")
+
+[node name="Chart" parent="." instance=ExtResource("chart")]
+
+[node name="Heading" type="Label" parent="."]
+offset_bottom = 41
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 22
+vertical_alignment = 1
+text = "play.results"
+offset_left = 138
+offset_right = 728
+
+[node name="Rank" type="Control" parent="."]
+mouse_filter = 2
+script = ExtResource("rank")
+offset_left = 1490
+offset_top = 29
+offset_right = 1664
+offset_bottom = 186
+
+[node name="Metrics" parent="." instance=ExtResource("metrics")]
+offset_left = 852
+offset_top = 0
+offset_right = 1664
+offset_bottom = 288
+
+[node name="Score" type="Label" parent="."]
+theme_override_fonts/font = ExtResource("display")
+auto_translate_mode = 2
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+pivot_offset = Vector2(110, 80)
+offset_left = 844
+offset_top = 29
+offset_right = 1485
+offset_bottom = 186
+theme_override_font_sizes/font_size = 126
+
+[node name="Timing" parent="." instance=ExtResource("timing")]
+offset_left = 852
+offset_top = 650
+offset_right = 1664
+offset_bottom = 845
+
+[node name="Grades" parent="." instance=ExtResource("grades")]
+offset_left = 852
+offset_top = 314
+offset_right = 1664
+offset_bottom = 682
+
+[node name="Inspect" type="BaseButton" parent="."]
+anchor_right = 1.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+tooltip_text = "studio.report"
+accessibility_name = "studio.report"
+offset_left = 823
+offset_top = 0
+offset_bottom = 850
+
+[node name="Error" type="Label" parent="."]
+visible = false
+offset_left = 90
+offset_top = 219
+offset_right = 1574
+offset_bottom = 316
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 57
+theme_override_colors/font_color = Color(1, 0.54, 0.71, 1)
+text = "play.error"
+horizontal_alignment = 1
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="Track" type="Label" parent="."]
+script = ExtResource("formatted")
+visible = false
+mirror_tooltip = true
+mouse_filter = 1
+offset_left = 90
+offset_top = 330
+offset_right = 1574
+offset_bottom = 417
+theme_override_font_sizes/font_size = 32
+auto_translate_mode = 2
+horizontal_alignment = 1
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="Details" type="Label" parent="."]
+script = ExtResource("issue")
+visible = false
+mirror_tooltip = true
+autowrap_mode = 3
+offset_left = 223
+offset_top = 440
+offset_right = 1441
+offset_bottom = 740
+theme_override_font_sizes/font_size = 29
+theme_override_colors/font_color = Color(0.87, 0.88, 0.98, 1)
+auto_translate_mode = 2
+horizontal_alignment = 1
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="Return" type="Button" parent="."]
+theme = ExtResource("actions")
+mouse_default_cursor_shape = 2
+text = "play.return"
+offset_left = 0
+offset_top = 896
+offset_right = 216
+offset_bottom = 970
+script = ExtResource("action")
+
+[node name="ModSummary" type="Label" parent="."]
+mouse_filter = 1
+theme_type_variation = &"Heading"
+auto_translate_mode = 2
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+offset_left = 249
+offset_top = 894
+offset_right = 775
+offset_bottom = 930
+theme_override_font_sizes/font_size = 20
+
+[node name="Settings" type="Label" parent="."]
+mouse_filter = 1
+theme_override_colors/font_color = Color(0.75, 0.76, 0.87, 1)
+auto_translate_mode = 2
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+offset_left = 249
+offset_top = 930
+offset_right = 775
+offset_bottom = 972
+theme_override_font_sizes/font_size = 18
+
+[node name="BoardSwitch" type="Button" parent="."]
+visible = false
+theme = ExtResource("actions")
+mouse_default_cursor_shape = 2
+clip_text = true
+text = "board.open"
+offset_left = 785
+offset_top = 896
+offset_right = 989
+offset_bottom = 970
+theme_override_font_sizes/font_size = 21
+script = ExtResource("action")
+symbol = "layout"
+
+[node name="Analysis" type="Button" parent="."]
+theme = ExtResource("actions")
+mouse_default_cursor_shape = 2
+text = "studio.report"
+offset_left = 1007
+offset_top = 896
+offset_right = 1253
+offset_bottom = 970
+theme_override_font_sizes/font_size = 21
+script = ExtResource("action")
+symbol = "chart"
+
+[node name="Continue" type="Button" parent="."]
+theme = ExtResource("actions")
+theme_type_variation = &"Retry"
+mouse_default_cursor_shape = 2
+text_overrun_behavior = 3
+offset_left = 1281
+offset_top = 896
+offset_right = 1664
+offset_bottom = 970
+script = ExtResource("action")
+symbol = "retry"
+
+[node name="Board" parent="." instance=ExtResource("board")]
+visible = false

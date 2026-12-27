@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://pages/song_select/popovers.gd" id="popups"]
 [ext_resource type="Script" path="res://pages/song_select/action.gd" id="action"]
+[ext_resource type="Script" path="res://pages/song_select/filter_menu.gd" id="filters"]
 [ext_resource type="PackedScene" path="res://pages/song_select/speed_panel.tscn" id="speed"]
 [ext_resource type="PackedScene" path="res://pages/play/speed_rail.tscn" id="rail"]
 
@@ -19,7 +20,7 @@ script = ExtResource("popups")
 offset_left = 424
 offset_top = 82
 offset_right = 682
-offset_bottom = 432
+offset_bottom = 486
 visible = false
 
 [node name="File" type="BaseButton" parent="Sources"]
@@ -75,7 +76,7 @@ script = ExtResource("action")
 glyph = "history"
 pixels = 24
 kind = ""
-caption = "select.replay"
+caption = "replays.library"
 font_size = 21
 
 [node name="Library" type="BaseButton" parent="Sources"]
@@ -105,84 +106,89 @@ pixels = 24
 caption = "download.title"
 font_size = 21
 
-[node name="Sort" type="Panel" parent="."]
-anchor_left = 1
-anchor_right = 1
-offset_left = -283
-offset_top = 174
-offset_right = -44
-offset_bottom = 470
-visible = false
-
-[node name="Title" type="BaseButton" parent="Sort"]
+[node name="Tables" type="BaseButton" parent="Sources"]
 offset_left = 15
-offset_top = 13
-offset_right = 224
-offset_bottom = 65
-focus_mode = 0
-mouse_default_cursor_shape = 2
-script = ExtResource("action")
-glyph = "note"
-pixels = 24
-kind = ""
-caption = "select.title"
-font_size = 21
-
-[node name="Artist" type="BaseButton" parent="Sort"]
-offset_left = 15
-offset_top = 67
-offset_right = 224
-offset_bottom = 119
-focus_mode = 0
-mouse_default_cursor_shape = 2
-script = ExtResource("action")
-glyph = "pen"
-pixels = 24
-kind = ""
-caption = "select.by_artist"
-font_size = 21
-
-[node name="Tempo" type="BaseButton" parent="Sort"]
-offset_left = 15
-offset_top = 121
-offset_right = 224
-offset_bottom = 173
-focus_mode = 0
-mouse_default_cursor_shape = 2
-script = ExtResource("action")
-glyph = "pulse"
-pixels = 24
-kind = ""
-caption = "BPM"
-font_size = 21
-
-[node name="Length" type="BaseButton" parent="Sort"]
-offset_left = 15
-offset_top = 175
-offset_right = 224
-offset_bottom = 227
-focus_mode = 0
-mouse_default_cursor_shape = 2
-script = ExtResource("action")
-glyph = "clock"
-pixels = 24
-kind = ""
-caption = "select.length"
-font_size = 21
-
-[node name="Difficulty" type="BaseButton" parent="Sort"]
-offset_left = 15
-offset_top = 229
-offset_right = 224
-offset_bottom = 281
+offset_top = 337
+offset_right = 243
+offset_bottom = 389
 focus_mode = 0
 mouse_default_cursor_shape = 2
 script = ExtResource("action")
 glyph = "chart"
 pixels = 24
-kind = ""
-caption = "select.difficulty"
+caption = "tables.title"
 font_size = 21
+
+[node name="Stars" type="Panel" parent="."]
+anchor_left = 1
+anchor_right = 1
+offset_left = -741
+offset_top = 82
+offset_right = -433
+offset_bottom = 322
+visible = false
+
+[node name="Mania" type="BaseButton" parent="Stars"]
+offset_left = 15
+offset_top = 13
+offset_right = 293
+offset_bottom = 65
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+caption = "osu!mania"
+metadata/system = 2
+
+[node name="Sunny" type="BaseButton" parent="Stars"]
+offset_left = 15
+offset_top = 67
+offset_right = 293
+offset_bottom = 119
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+caption = "Sunny"
+tooltip_text = "sunnyxxy · Star Rating Rebirth"
+metadata/system = 0
+
+[node name="Neko" type="BaseButton" parent="Stars"]
+offset_left = 15
+offset_top = 121
+offset_right = 293
+offset_bottom = 173
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+caption = "Neko"
+metadata/system = 1
+
+[node name="Etterna" type="BaseButton" parent="Stars"]
+offset_left = 15
+offset_top = 175
+offset_right = 293
+offset_bottom = 227
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+caption = "Etterna MSD"
+tooltip_text = "MinaCalc v515 · Overall · 4K / 7K"
+metadata/system = 3
+
+[node name="Sort" type="PanelContainer" parent="."]
+visible = false
+script = ExtResource("filters")
+
+[node name="Group" type="PanelContainer" parent="."]
+visible = false
+script = ExtResource("filters")
+
+[node name="Keys" type="PanelContainer" parent="."]
+visible = false
+script = ExtResource("filters")
+
+[node name="Scratch" type="PanelContainer" parent="."]
+visible = false
+script = ExtResource("filters")
+
+[node name="Format" type="PanelContainer" parent="."]
+visible = false
+script = ExtResource("filters")
 
 [node name="Display" type="Panel" parent="."]
 anchor_left = 1
@@ -190,7 +196,7 @@ anchor_right = 1
 offset_left = -494
 offset_top = 82
 offset_right = -134
-offset_bottom = 463
+offset_bottom = 518
 visible = false
 
 [node name="Dim" type="Label" parent="Display"]
@@ -243,19 +249,33 @@ caption = "select.storyboard"
 accessibility_name = "select.storyboard"
 font_size = 21
 
+[node name="Video" type="BaseButton" parent="Display"]
+offset_left = 15
+offset_top = 151
+offset_right = 345
+offset_bottom = 204
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+glyph = "check"
+pixels = 26
+kind = ""
+caption = "select.background_video"
+accessibility_name = "select.background_video"
+font_size = 21
+
 [node name="Divider" type="ColorRect" parent="Display"]
 offset_left = 26
-offset_top = 157
+offset_top = 212
 offset_right = 332
-offset_bottom = 158
+offset_bottom = 213
 mouse_filter = 2
 color = Color(0.83, 0.81, 1, 0.17)
 
 [node name="MenuDim" type="Label" parent="Display"]
 offset_left = 26
-offset_top = 173
+offset_top = 228
 offset_right = 266
-offset_bottom = 220
+offset_bottom = 275
 mouse_filter = 2
 vertical_alignment = 1
 theme_override_font_sizes/font_size = 22
@@ -264,9 +284,9 @@ text = "select.menu_dim"
 
 [node name="MenuValue" type="Label" parent="Display"]
 offset_left = 266
-offset_top = 173
+offset_top = 228
 offset_right = 330
-offset_bottom = 220
+offset_bottom = 275
 mouse_filter = 2
 vertical_alignment = 1
 horizontal_alignment = 2
@@ -276,17 +296,17 @@ theme_override_colors/font_color = Color(1, 0.55, 0.7, 1)
 
 [node name="MenuSlider" parent="Display" instance=ExtResource("rail")]
 offset_left = 23
-offset_top = 209
+offset_top = 264
 offset_right = 337
-offset_bottom = 257
+offset_bottom = 312
 accessibility_name = "select.menu_dim"
 rail_style = 2
 
 [node name="Motion" type="BaseButton" parent="Display"]
 offset_left = 15
-offset_top = 261
+offset_top = 316
 offset_right = 345
-offset_bottom = 314
+offset_bottom = 369
 focus_mode = 0
 mouse_default_cursor_shape = 2
 script = ExtResource("action")
@@ -298,9 +318,9 @@ font_size = 21
 
 [node name="Artwork" type="BaseButton" parent="Display"]
 offset_left = 15
-offset_top = 316
+offset_top = 371
 offset_right = 345
-offset_bottom = 369
+offset_bottom = 424
 focus_mode = 0
 mouse_default_cursor_shape = 2
 script = ExtResource("action")
@@ -314,9 +334,9 @@ tooltip_text = "select.art"
 [node name="Sound" type="Panel" parent="."]
 anchor_left = 1
 anchor_right = 1
-offset_left = -547
+offset_left = -624
 offset_top = 82
-offset_right = -168
+offset_right = -245
 offset_bottom = 170
 visible = false
 
@@ -360,7 +380,7 @@ theme_override_font_sizes/font_size = 20
 anchor_top = 1
 anchor_bottom = 1
 offset_left = 86
-offset_top = -347
+offset_top = -415
 offset_right = 710
 offset_bottom = -105
 visible = false

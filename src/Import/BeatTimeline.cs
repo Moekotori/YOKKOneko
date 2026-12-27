@@ -18,9 +18,9 @@ internal sealed class BeatEvents
     public Change At(double beat)
     {
         if (!double.IsFinite(beat) || Math.Abs(beat) > 10_000_000)
-            throw new InvalidDataException("无效的节拍位置");
+            throw new InvalidDataException("issue.chart.beat");
         if (events.TryGetValue(beat, out var entry)) return entry;
-        if (events.Count >= 250_000) throw new InvalidDataException("谱面时间点过多");
+        if (events.Count >= 250_000) throw new InvalidDataException("issue.chart.timing_count");
         return events[beat] = new();
     }
 
@@ -51,17 +51,17 @@ internal sealed class BeatEvents
             if (beat == 0) origin = before;
             bpm = point.Bpm ?? bpm;
             if (!double.IsFinite(bpm) || bpm is <= 0 or > 10_000_000 || point.StopMs < 0 || point.DelayMs < 0)
-                throw new InvalidDataException("无效的 BPM 或停顿");
+                throw new InvalidDataException("issue.chart.tempo");
             period = 60_000 / bpm;
             warpEnd = Math.Max(warpEnd, point.WarpEnd);
             fakeEnd = Math.Max(fakeEnd, point.FakeEnd);
             scroll = point.Scroll ?? scroll;
             bar = point.BarBeats ?? bar;
             if (!double.IsFinite(bar) || bar is < (1d / 48) or > 1024)
-                throw new InvalidDataException("无效的小节长度");
+                throw new InvalidDataException("issue.chart.measure");
             double row = before + point.DelayMs;
             after = row + point.StopMs;
-            if (!double.IsFinite(after)) throw new InvalidDataException("谱面时间超出支持范围");
+            if (!double.IsFinite(after)) throw new InvalidDataException("issue.chart.time");
             entries[i++] = new(beat, before, row, after, period, scroll, bar, warpEnd > beat, fakeEnd);
             previous = beat;
         }
@@ -141,7 +141,7 @@ internal sealed class BeatTimeline(BeatTimeline.Part[] parts, double origin)
         void AddBar(double beat)
         {
             // A warp can collapse millions of bars to the same timestamp.
-            if (++barCount > 250_000) throw new InvalidDataException("小节线过多");
+            if (++barCount > 250_000) throw new InvalidDataException("issue.chart.barlines");
             double at = Time(beat) + offset;
             if (bars.Count == 0 || at > bars[^1] + .00001) bars.Add(at);
         }

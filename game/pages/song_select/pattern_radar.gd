@@ -1,22 +1,32 @@
 extends Control
-## Seven fixed axes in MinaCalc order, scaled to the strongest skill.
+## The plot and score rows use the same clockwise MinaCalc order and scale.
 
 const UI := preload("res://pages/song_select/palette.gd")
-const RADIUS := 127.0
-const FOOTER := 47.0
-const ROSE := Color("ff91ba")
-const LILAC := Color("c0afff")
-const ICE := Color("80edff")
-const LABELS := [Vector2(0, -175), Vector2(135, -94), Vector2(153, 24), Vector2(85, 138),
-	Vector2(-85, 138), Vector2(-153, 24), Vector2(-135, -94)]
+const PatternNames := preload("res://components/difficulty/pattern_names.gd")
+const RADIUS := 89.0
+const LABELS := {
+	"Stream": "STR", "Jumpstream": "JS", "Handstream": "HS",
+	"Chordstream": "CS", "Bracketing": "BR", "Stamina": "STA",
+	"JackSpeed": "JACK", "Chordjack": "CJ", "Technical": "TECH",
+}
+const GUTTER := 20.0
+const ROW_START := 264.0
+const ROW_STEP := 32.0
 var _profile: Dictionary
 var _shape: PackedVector2Array
-var _peak: int
-var _inks := PackedColorArray()
-var _entry: Tween
-var _amount := 1.0:
-	set(value):
-		_amount = value
+var _labels: Array
+
+func _ready() -> void:
+	$Shape.draw.connect(_draw_shape)
+	resized.connect(_centre_shape)
+	_centre_shape()
+
+func _centre_shape() -> void:
+	$Shape.position = Vector2(ROW_START * 0.5, $Footer.position.y * 0.5 + 4)
+	queue_redraw()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
 		queue_redraw()
 
 static func axis(index: int) -> Vector2:
@@ -29,105 +39,83 @@ static func normalized_shape(profile: Dictionary) -> PackedVector2Array:
 		shape.append(axis(shape.size()) * (profile.skills[skill] / top))
 	return shape
 
-func reveal(profile: Dictionary, shape: PackedVector2Array, motion: bool) -> void:
+func present(profile: Dictionary, shape: PackedVector2Array, pending_keys := 0) -> void:
 	_profile = profile
 	_shape = shape
-	_peak = profile.skills.keys().find(profile.primary)
-	# Keep the strongest axis pink even when a different skill takes the lead.
-	_inks.clear()
-	for i in 7:
-		var distance := absi(i - _peak)
-		_inks.append([ROSE, Color("efa5e7"), LILAC, ICE][mini(distance, 7 - distance)])
-	_inks.append(_inks[0])
-	$Note.text = "pattern.centre" if profile.keys == 7 else "pattern.heads"
-	show()
-	_amount = 1.0
-	modulate.a = 1.0
-	if motion:
-		_entry = create_tween().set_parallel().set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
-		_entry.tween_property(self, "modulate:a", 1.0, 0.17).from(0.0)
-		_entry.tween_property(self, "_amount", 1.0, 0.30).from(0.18)
+	if not profile.is_empty():
+		_labels = profile.skills.keys()
+	elif pending_keys in [4, 7]:
+		_labels = PatternNames.axes(pending_keys)
+	else:
+		_labels = []
+	$Footer/Dans.present(profile)
+	queue_redraw()
+	$Shape.queue_redraw()
 
-func dismiss() -> void:
-	if _entry:
-		_entry.kill()
-		_entry = null
-	hide()
-	_profile = {}
+func set_reveal(progress: float) -> void:
+	modulate.a = smoothstep(0.16, 0.63, progress)
+	$Shape.scale = Vector2.ONE * lerpf(0.65, 1.0, smoothstep(0.28, 1.0, progress))
+	$Footer.modulate.a = smoothstep(0.72, 0.98, progress)
 
 func _draw() -> void:
-	if _profile.is_empty():
-		return
-	var foot := size.y - FOOTER
-	var mid := size.x * 0.5
-	draw_line(Vector2(22, foot), Vector2(size.x - 22, foot), Color("ced9ff25"))
-	UI.icon(self, "chart", Vector2(29, foot + FOOTER * 0.5), 18, LILAC)
-	draw_set_transform(Vector2(mid, foot * 0.5 + 9))
-	_sky()
-	_grid()
-	var labels: Array = _profile.skills.keys()
-	var shape := PackedVector2Array()
+	var foot: float = $Footer.position.y
+	for y in [0.5, foot + 0.5]:
+		draw_line(Vector2(GUTTER, y), Vector2(size.x - GUTTER, y), Color(UI.MUTED, 0.19))
+	_grid($Shape.position)
+	var first := foot * 0.5 - 3.0 * ROW_STEP
 	for i in 7:
-		shape.append(_shape[i] * RADIUS * _amount)
-		_label(i, labels[i], _profile.skills[labels[i]])
-	_fill(shape)
+		_row(i, first + i * ROW_STEP, "" if _labels.is_empty() else _labels[i])
 
-func _sky() -> void:
-	for pos in [Vector2(-210, -148), Vector2(173, -152), Vector2(-192, 100), Vector2(223, 119)]:
-		UI.icon(self, "spark", pos, 12, Color("d2d5ff85"))
-		UI.icon(self, "spark", pos + Vector2(10, -9), 5, Color("ffe5fcb5"))
-	for pos in [Vector2(123, -178), Vector2(-94, -137), Vector2(-227, -19), Vector2(189, -13),
-			Vector2(-234, 151), Vector2(-154, 84), Vector2(218, 87), Vector2(90, 98)]:
-		draw_circle(pos, 1.5, Color("d0e7ff85"), true, -1, true)
-
-func _grid() -> void:
+func _grid(centre: Vector2) -> void:
 	for level in range(1, 5):
 		var rim := PackedVector2Array()
 		for i in 7:
-			rim.append(axis(i) * RADIUS * level * 0.25)
+			rim.append(centre + axis(i) * RADIUS * level * 0.25)
 		rim.append(rim[0])
-		draw_polyline(rim, Color("c5d3ff65") if level == 4 else Color("c5d3ff32"), 1.15, true)
+		draw_polyline(rim, Color(UI.MUTED, 0.45 if level == 4 else 0.18), 1.0, true)
 	for i in 7:
-		var point := axis(i) * RADIUS
-		draw_line(Vector2.ZERO, point, Color("d9e1ff44"), 1.0, true)
-		draw_circle(point, 2.2, Color("bbc4f8"), true, -1, true)
-	# A fine dial outside the data grid leaves the outer heptagon as the scale limit.
-	for i in 84:
-		if i == _peak * 12:
-			continue
-		var dir := Vector2.UP.rotated(TAU * i / 84.0)
-		var major := i % 12 == 0
-		draw_line(dir * (RADIUS + 8), dir * (RADIUS + (13 if major else 11)),
-			Color("dee1ff9c") if major else Color("d1d6ff4c"), 1.1 if major else 0.7, true)
+		draw_line(centre, centre + axis(i) * RADIUS, Color(UI.MUTED, 0.21), 1.0, true)
 
-func _fill(shape: PackedVector2Array) -> void:
-	# Separate sectors also handle a chart with one or more empty axes.
+static func draw_profile(layer: CanvasItem, centre: Vector2, points: PackedVector2Array,
+		radius: float, width: float, fill: Color) -> void:
+	var shape := PackedVector2Array()
+	for point in points:
+		shape.append(centre + point * radius)
+	shape.append(shape[0])
+	# Separate sectors also handle charts with one or more empty axes.
 	for i in 7:
-		var j := (i + 1) % 7
-		if shape[i].is_zero_approx() or shape[j].is_zero_approx():
-			continue
-		draw_polygon(PackedVector2Array([Vector2.ZERO, shape[i], shape[j]]),
-			PackedColorArray([Color("9a88fa28"), Color(_inks[i], 0.56), Color(_inks[j], 0.56)]))
-	var outline := shape.duplicate()
-	outline.append(shape[0])
-	draw_polyline(outline, Color("baaaff1a"), 12, true)
-	draw_polyline(outline, Color("efeaff26"), 6, true)
-	draw_polyline_colors(outline, _inks, 2.6, true)
-	for i in 7:
-		if i == _peak:
-			continue
-		draw_circle(shape[i], 9, Color(_inks[i], 0.16), true, -1, true)
-		draw_circle(shape[i], 4.8, _inks[i], true, -1, true)
-		draw_circle(shape[i], 2.6, Color.WHITE, true, -1, true)
-	var peak := shape[_peak]
-	draw_circle(peak, 15, Color(ROSE, 0.16), true, -1, true)
-	draw_circle(peak, 8, ROSE, true, -1, true)
-	UI.icon(self, "spark", peak, 23, Color.WHITE)
+		if shape[i] != centre and shape[i + 1] != centre:
+			layer.draw_colored_polygon(PackedVector2Array([centre, shape[i], shape[i + 1]]), fill)
+	layer.draw_polyline(shape, UI.PINK, width, true)
 
-func _label(i: int, skill: String, value: float) -> void:
-	var x: float = LABELS[i].x
-	var align := HORIZONTAL_ALIGNMENT_CENTER if i == 0 else (HORIZONTAL_ALIGNMENT_LEFT if x > 0 else HORIZONTAL_ALIGNMENT_RIGHT)
-	var pos: Vector2 = LABELS[i] - Vector2(66 if i == 0 else (132 if x < 0 else 0), 0)
-	var ink := Color("ffd2e1") if i == _peak else UI.LIGHT
-	draw_string(get_theme_font("strong", "Song"), pos, skill, align, 132, 18, ink)
-	draw_string(get_theme_font("digits"), pos + Vector2(0, 25), "%.2f" % value, align, 132, 23, _inks[i])
+func _draw_shape() -> void:
+	if _shape.is_empty():
+		return
+	var layer: Node2D = $Shape
+	draw_profile(layer, Vector2.ZERO, _shape, RADIUS, 2.0, Color(UI.PINK, 0.20))
+	var peak := _labels.find(_profile.primary)
+	for i in 7:
+		layer.draw_circle(_shape[i] * RADIUS, 5.0 if i == peak else 2.6,
+			UI.PINK if i == peak else Color.WHITE, true, -1, true)
+
+func _row(i: int, y: float, skill: String) -> void:
+	var right := size.x - GUTTER
+	var track := Rect2(ROW_START + 123.0, y - 2.0, right - 65.0 - ROW_START - 123.0, 4.0)
+	draw_rect(track, Color(UI.MUTED, 0.14))
+	var strong := get_theme_font("strong", "Song")
+	var peak: bool = not _profile.is_empty() and skill == _profile.primary
+	var label := tr(PatternNames.key(skill))
+	var at: Vector2 = $Shape.position + axis(i) * (RADIUS + 19)
+	if i == 1 or i == 6:
+		at.y -= 6.0
+	draw_string(strong, at + Vector2(-24, 5), LABELS.get(skill, skill), HORIZONTAL_ALIGNMENT_CENTER,
+		48, 13, UI.PINK if peak else UI.MUTED)
+	draw_string(strong if peak else get_theme_font("body", "Song"), Vector2(ROW_START, y + 6),
+		label, HORIZONTAL_ALIGNMENT_LEFT, 118, 17, UI.PINK if peak else UI.LIGHT)
+	if _profile.is_empty():
+		draw_string(strong, Vector2(right - 60, y + 6), "—", HORIZONTAL_ALIGNMENT_RIGHT, 60, 18, UI.MUTED)
+		return
+	track.size.x *= _shape[i].length()
+	draw_rect(track, UI.PINK if peak else UI.MUTED)
+	draw_string(strong, Vector2(right - 60, y + 6), "%.2f" % _profile.skills[skill],
+		HORIZONTAL_ALIGNMENT_RIGHT, 60, 18, UI.PINK if peak else Color.WHITE)

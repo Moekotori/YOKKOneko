@@ -8,7 +8,7 @@ using YokkoNeko.Runtime.Downloads;
 
 internal static class PackChecks
 {
-    private static byte[] Pack(params byte[][] sets)
+    internal static byte[] Pack(params byte[][] sets)
     {
         using var bytes = new MemoryStream();
         using (var zip = new ZipArchive(bytes, ZipArchiveMode.Create, leaveOpen: true))
@@ -26,7 +26,7 @@ internal static class PackChecks
         using var feed = new ChartFeed(mock);
         var service = new ChartDownloads(feed, new DownloadedCharts(directory));
         Task<ChartPage> Find(string term, int page = 0, bool packs = true) =>
-            service.SearchAsync(ChartFormat.OsuMania, term, page, default, packs);
+            service.SearchAsync(ChartFormat.OsuMania, term, page, default, packs ? ChartListing.OsuPacks : ChartListing.Default);
         var entries = Enumerable.Range(342, 35).Reverse().Select(i => new
         {
             tag = $"SM{i}", name = $"osu!mania Beatmap Pack #{i}", pack_type = "standard",
@@ -41,7 +41,7 @@ internal static class PackChecks
             pack.Sources is [{ Name: "osu!" }, { Name: "hinai" }] &&
             (await Find("archive")).Items.Single().Sources is [{ Name: "hinai" }] && mock.Calls == 1,
             "mania only, paging, cached keyword search and legacy ZIP source");
-        Check(ChartQuery.Parse(ChartFormat.OsuMania, "key=4", true).Problem == "osu_pack_filters" &&
+        Check(ChartQuery.Parse(ChartFormat.OsuMania, "key=4", ChartListing.OsuPacks).Problem == "osu_pack_filters" &&
             (await Find("https://example.org/pack.zip")).Items.Single().IsOsuPack &&
             (await Find("https://example.org/download?id=3")).Items.Single().IsOsuPack &&
             (await Find("https://packs.ppy.sh/SM375%20-%20Maps.zip", packs: false)).Items.Single().IsOsuPack &&
@@ -87,7 +87,8 @@ internal static class PackChecks
             Directory.EnumerateFiles(folder, "*.zip", SearchOption.AllDirectories).Count() == 1 &&
             !(await Find("installed=no")).Items.Any(p => p.PackTag == pack.PackTag),
             "automatic pack fallback, repeat, installed filter and filename");
-        var state = new LibrarySources([], LibrarySources.BuiltIn).Select(folder) with { Focus = saved.Identity };
+        var state = LibrarySources.Read(directory);
+        Check(state.Active == folder && state.Focus == saved.Identity, "automatic pack registration");
         using var library = await MountedSongs.OpenAsync(directory, state, "");
         var view = library.Read(state.Focus);
         Check(view.Songs.Charts.Length == 3 && view.Songs.Groups.Length == 2 &&

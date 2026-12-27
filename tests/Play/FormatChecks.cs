@@ -123,7 +123,7 @@ internal static class FormatChecks
                     Check(m is { TitleUnicode: "标题", PreviewTimeMs: 2500, HoldCount: 1, Creator: "猫" } &&
                         chart.Lane(0)[0].StartMs == 150 && chart.Lane(3)[0] is { StartMs: 1150, EndMs: 1775 },
                         "Malody beat origin, fraction, tempo change and offset");
-                    Check(chart.Timing.PeriodAt(1400) == 250 && chart.Timing.ScrollPosition(1750) <
+                    Check(chart.ScrollProfile.HasSv && chart.Timing.PeriodAt(1400) == 250 && chart.Timing.ScrollPosition(1750) <
                         chart.Timing.ScrollPosition(1650) && chart.Samples.Cues.Single().At == 450, "Malody effects");
                     await Samples(files);
                 }
@@ -136,7 +136,7 @@ internal static class FormatChecks
                     Check(m is { DifficultyIndex: 1, Title: "Time: Test; Mix", Creator: "Mapper", PreviewTimeMs: 2500 } &&
                         chart.Lane(0)[0].StartMs == 125 && chart.Lane(1)[0] is { StartMs: 625, EndMs: 2375 } &&
                         chart.Lane(2)[0].StartMs == 1375 && chart.Lane(3)[0].StartMs == 2875, "SM delay before row, stop after row");
-                    Check(chart.Timing.ScrollPosition(1125) == chart.Timing.ScrollPosition(1875) &&
+                    Check(chart.ScrollProfile.HasSv && chart.Timing.ScrollPosition(1125) == chart.Timing.ScrollPosition(1875) &&
                         chart.Timing.NextBar(125) == 2875, "stop scroll and bar grid");
                 }
                 else if (m is { Title: "Split", Keys: 7 })
@@ -224,6 +224,9 @@ internal static class FormatChecks
         var result = await ChartScanner.ScanAsync(bad);
         Check(result.Issues.Count == 3 && result.Charts.Count(PlayFiles.Supported) == 1 &&
             result.Charts.Single(PlayFiles.Supported).Metadata.DifficultyIndex == 2, "isolate bad rows, modes and paths");
+        Check(result.Issues.All(i => Issue.FromMessage(i.Reason) == i.Reason) &&
+            result.Issues.Any(i => i.Reason.Contains("issue.quaver.yaml")) &&
+            result.Issues.Any(i => i.Reason.Contains("issue.sim.difficulty")), "localized chart scan failures");
         Check(ChartReader.ReadPlayable(File.ReadAllBytes(file), ".sm").Keys == 7,
             "default difficulty skips unsupported and broken blocks");
         File.AppendAllText(file, "\n// changed");
@@ -329,6 +332,7 @@ internal static class FormatChecks
             """u8, ".ssc");
         Check(thirds.Count == 2 && thirds.Lane(2)[0].StartMs == 0 && thirds.Lane(3)[0].StartMs == 500 &&
             Math.Abs(thirds.Timing.ScrollScale(2750d / 3) - 1.5) < .0001, "fractional warp/fake endpoints and speed ramp");
+        Check(!thirds.ScrollProfile.HasSv, "SPEEDS after the last note cannot move the field");
         var dense = new PlayChart(4, [
             new Note(0, 500, 500) { Kind = NoteKind.Mine }, new Note(0, 525, 525),
             new Note(1, 500, 500) { Kind = NoteKind.Mine }, new Note(1, 540, 540) { Kind = NoteKind.Lift }
@@ -349,9 +353,9 @@ internal static class FormatChecks
         var session = new PlaySession(files.Chart, audio, new(files.AudioPath, 0, "", 48000, 0));
         await session.PrepareSoundsAsync(null, null, default, files.SamplePaths);
         await session.StartAsync(false, default);
-        session.Tick(1650, 1000, 0, true);
-        session.Tick(1950, 1000);
-        session.Tick(1951, 1000);
+        session.Tick(engine.At(150), 1000, 0, true);
+        session.Tick(engine.At(450), 1000);
+        session.Tick(engine.At(451), 1000);
         Check(engine.Gains.SequenceEqual([.8, .25]), "hit and scheduled sound gain");
         await session.StopAsync();
         await session.StartAsync(true, default);
@@ -359,7 +363,7 @@ internal static class FormatChecks
         Check(engine.Gains.Count == 2, "pause does not replay sound cues");
         await session.StopAsync();
         await session.StartAsync(false, default);
-        session.Tick(1950, 1000);
+        session.Tick(engine.At(450), 1000);
         Check(engine.Gains.Count == 3, "retry resets cues");
         await session.StopAsync();
         await session.ReleaseSoundsAsync();

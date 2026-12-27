@@ -17,9 +17,16 @@ func present(context: Dictionary) -> void:
 	_position = "%02d  /  %02d" % [context.position + 1, context.total]
 	_progress = float(context.position + 1) / context.total
 	_pending = false
+	show()
+	_describe()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready() and _position:
+		_describe()
+
+func _describe() -> void:
 	tooltip_text = tr("download.tracklist") + "    " + _title
 	accessibility_name = tooltip_text + "    " + _position
-	show()
 	queue_redraw()
 
 func loading() -> void:

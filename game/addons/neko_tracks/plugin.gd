@@ -14,7 +14,7 @@ class Tracks extends EditorExportPlugin:
 			var path := "res://assets/audio/" + file
 			var data := FileAccess.get_file_as_bytes(path)
 			if data.is_empty():
-				push_error("Empty or missing bundled media: " + file)
+				push_error(TranslationServer.translate("issue.bundle.empty") % file)
 				continue
 			manifest[file] = FileAccess.get_sha256(path)
 			add_file("res://neko_tracks/" + file + ".bin", data, false)

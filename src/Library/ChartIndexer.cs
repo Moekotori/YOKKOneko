@@ -20,6 +20,10 @@ internal sealed class ChartIndexer(ScanBuilder scan, CancellationToken token,
 
     public bool ReusePackage(FileInfo file) => archives?.TryReuse(file, scan, token) == true;
 
+    internal static bool NeedsBmsScan(IndexedChart chart) => chart.NeedsBmsRefresh ||
+        chart.Metadata is { Format: ChartFormat.Bms } m &&
+        (m.BmsRank == null || m.HasBmsSamples == null || m.BmsDifficulty == null || m.BmsMd5 == null);
+
     public void SeedChart(IndexedChart chart, ScanResult previous, HashSet<string>? changes)
     {
         if (chart.File.Entry != null)
@@ -32,7 +36,7 @@ internal sealed class ChartIndexer(ScanBuilder scan, CancellationToken token,
         // Database summaries belong to the current stable/Realm reader. In particular,
         // don't let a disappeared osu!.db leave a cached MD5-only row in a local scan.
         if (chart.Sha256 == null || chart.Source == ChartSource.Lazer) return;
-        if (chart.Metadata is { Format: ChartFormat.Bms } bms && (bms.BmsRank == null || bms.HasBmsSamples == null)) return;
+        if (NeedsBmsScan(chart)) return;
         // Older cached summaries lack the replay lookup key. Reparse these files once.
         if (chart.Metadata is { ReplayKey: null, Format: ChartFormat.Malody or ChartFormat.Quaver or ChartFormat.Etterna })
             return;
@@ -75,10 +79,10 @@ internal sealed class ChartIndexer(ScanBuilder scan, CancellationToken token,
             else
             {
                 long length = member?.Length ?? size;
-                if (length is <= 0 or > MaxChartBytes) throw new InvalidDataException("Invalid chart size.");
+                if (length is <= 0 or > MaxChartBytes) throw new InvalidDataException("issue.library.chart_size");
                 using var stream = member?.Open() ?? container.OpenRead();
                 var (difficulties, sha, md5) = Parse(stream, (int)length, extension, token,
-                    reason => scan.Warning(file, reason));
+                    reason => scan.Warning(file, reason), file.Entry ?? file.Path);
                 if (difficulties.Count == 0) scan.Skip(file);
                 foreach (var metadata in difficulties) Add(metadata, sha, md5);
             }
@@ -96,7 +100,7 @@ internal sealed class ChartIndexer(ScanBuilder scan, CancellationToken token,
                 {
                     if (LibraryPaths.RelativeName(raw) is not { } name) return null;
                     var found = resolve(name);
-                    if (found == null && audio && metadata.Format is ChartFormat.Bms or ChartFormat.Etterna)
+                    if (found == null && audio && metadata.Format is ChartFormat.Bms or ChartFormat.Etterna or ChartFormat.Djmax)
                     {
                         foreach (string ext in new[] { ".ogg", ".wav", ".mp3", ".flac" })
                             if (resolve(Path.ChangeExtension(name, ext)) is { } alternative) return alternative;
@@ -104,14 +108,20 @@ internal sealed class ChartIndexer(ScanBuilder scan, CancellationToken token,
                     return found;
                 }
 
-                var background = Asset(metadata.BackgroundName);
+                var background = metadata.BackgroundName is { } name && BgaMedia.IsVideo(name)
+                    ? null : Asset(metadata.BackgroundName);
                 if (source == ChartSource.Local && metadata.Osu != null)
                     background ??= scan.StableCover(metadata.BeatmapSetId);
                 var track = Asset(metadata.AudioName, true);
                 if (metadata.Format == ChartFormat.Etterna && string.IsNullOrWhiteSpace(metadata.AudioName))
                     track = singleTrack();
+                if (metadata.Format == ChartFormat.Djmax)
+                {
+                    track ??= Asset(metadata.Title + ".ogg", true) ?? singleTrack();
+                    background = Asset(metadata.Title + ".jpg") ?? Asset(metadata.Title + ".png") ?? Asset("cover.jpg") ?? Asset("cover.png");
+                }
                 var preview = Asset(metadata.PreviewName, true);
-                if (metadata.Format == ChartFormat.Bms && preview == null)
+                if (metadata.Format is ChartFormat.Bms or ChartFormat.Djmax && preview == null)
                     preview = Asset("preview.ogg", true);
                 scan.Add(new(source, file, sha, metadata, track, background,
                     preview, size, ticks, md5) { SelectedStoryboard = selectedStoryboard });
@@ -119,13 +129,13 @@ internal sealed class ChartIndexer(ScanBuilder scan, CancellationToken token,
         }
         catch (Exception e) when (ScanBuilder.FileError(e))
         {
-            if (e is IOException) scan.Incomplete(file.Path, e.Message);
-            else scan.Error(file, e.Message);
+            if (e is IOException) scan.Incomplete(file.Path, Runtime.FailureReason.Describe(e));
+            else scan.Error(file, Runtime.FailureReason.Describe(e));
         }
     }
 
     internal static (IReadOnlyList<ChartMetadata>, string, string?) Parse(Stream input, int length, string extension,
-        CancellationToken token, Action<string>? warning = null)
+        CancellationToken token, Action<string>? warning = null, string? fileName = null)
     {
         byte[] buffer = ArrayPool<byte>.Shared.Rent(length);
         try
@@ -136,8 +146,8 @@ internal sealed class ChartIndexer(ScanBuilder scan, CancellationToken token,
                 token.ThrowIfCancellationRequested();
                 input.ReadExactly(bytes.Slice(pos, Math.Min(length - pos, 65536)));
             }
-            if (input.ReadByte() != -1) throw new InvalidDataException("Chart size changed during scan.");
-            var metadata = ChartReader.ReadAll(bytes, extension, token, warning);
+            if (input.ReadByte() != -1) throw new InvalidDataException("issue.library.scanning");
+            var metadata = ChartReader.ReadAll(bytes, extension, token, warning, fileName);
             // MD5 is osu!'s collection lookup key. SHA-256 remains the content identity.
             return (metadata, metadata.Count == 0 ? "" : Convert.ToHexString(SHA256.HashData(bytes)),
                 metadata.Count == 0 || metadata[0].Osu == null ? null : Convert.ToHexString(MD5.HashData(bytes)));

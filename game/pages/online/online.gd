@@ -49,11 +49,12 @@ func _main() -> void:
 	if not model.Account():
 		_login()
 		return
-	var hint: String = _song.get("title", tr("net.select"))
+	var hint: String = _song.get("title", "net.select")
 	if _song.has("version"):
 		hint += "   /   " + str(_song.version)
 	_screen = "main"
-	view.present(tr("net.title") + "    /    " + model.Account(), hint, Vector2(1050, 692), _motion)
+	view.present("net.title", hint, Vector2(1050, 692), _motion)
+	view.heading.display("%s    /    %s", [&"net.title", model.Account()])
 	if model.InRoom():
 		view.action("net.room", _room.bind(model.RoomState()), true)
 	if model.HasChart():
@@ -63,7 +64,7 @@ func _main() -> void:
 		if _can_post():
 			_share_row()
 		if not _from_results and not model.InRoom():
-			view.label(view.row(),"net.room_hint", UI.MUTED, 19).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			view.paragraph(view.items, "net.room_hint", UI.MUTED, 19)
 			var row: HBoxContainer = view.row()
 			_invite = _field(row, "net.invite", 8)
 			view.button(row,"net.join",_join)
@@ -79,14 +80,14 @@ func _can_post() -> bool:
 
 func _share_row() -> void:
 	var row: HBoxContainer = view.row()
-	view.label(row, "net.share_tip", UI.MUTED, 18).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	view.paragraph(row, "net.share_tip")
 	view.button(row, "net.share" if _from_results else "net.best", _share, true)
 
 func _field(row: Control, hint: String, limit: int) -> LineEdit:
 	var edit := LineEdit.new()
 	row.add_child(edit)
 	edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	edit.placeholder_text = tr(hint)
+	edit.placeholder_text = hint
 	edit.max_length = limit
 	edit.custom_minimum_size = Vector2(360, 54)
 	return edit
@@ -106,7 +107,7 @@ func _login() -> void:
 	_password = _field(password,"net.password_hint",128)
 	_password.secret = true
 	_password.text_submitted.connect(func(_text: String) -> void: _auth(false))
-	view.label(view.row(),"net.session",UI.MUTED,18).autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	view.paragraph(view.items, "net.session")
 	view.action("net.login",_auth.bind(false),true)
 	view.action("net.register",_auth.bind(true))
 	if not _from_results:
@@ -210,9 +211,10 @@ func _room(data: Dictionary) -> void:
 		return
 	_last = data
 	_screen = "room"
-	view.present(tr("net.room") + "   /   " + data.code, "%s    ·    %s" % [data.title,data.rules], Vector2(980, 800), false)
+	view.present("net.room", "%s    ·    %s" % [data.title,data.rules], Vector2(980, 800), false)
+	view.heading.display("%s   /   %s", [&"net.room", data.code])
 	var listed: HBoxContainer = view.row()
-	view.label(listed, tr("net.owner") % data.host, UI.PINK)
+	view.label(listed, "net.owner", UI.PINK, 22, [data.host])
 	view.button(listed, "net.copy", func() -> void: DisplayServer.clipboard_set(data.code))
 	var ready := false
 	for player: Dictionary in data.players:
@@ -254,7 +256,7 @@ func _completed(action: String, data: Dictionary, problem: String) -> void:
 		if not model.Account() and _screen != "login":
 			_login()
 		var key := "net.err." + problem
-		view.status(tr(key) if tr(key) != key else tr("net.err.server"))
+		view.status(key if tr(key) != key else "net.err.server")
 		if _screen == "room":
 			view.action("net.back", _main)
 		return

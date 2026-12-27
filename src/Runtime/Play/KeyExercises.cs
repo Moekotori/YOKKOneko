@@ -22,7 +22,7 @@ public sealed class KeyExercises
 
     public KeyExercises(int keys, long frequency, int gapMs)
     {
-        if (gapMs <= 0 || frequency <= 0) throw new ArgumentOutOfRangeException();
+        if (gapMs <= 0 || frequency <= 0) throw new ArgumentOutOfRangeException(null, "issue.keys.timing");
         gapLimit = frequency * gapMs / 1000;
         holdTarget = frequency * HoldSeconds;
         trials = new Trial[keys];

@@ -1,12 +1,18 @@
 extends Control
 
 signal like_requested
-signal watch(id: String)
+signal score_requested(score: Dictionary)
+signal replays_requested
+signal overview_requested
+signal match_rate_requested(rate: float)
 const UI := preload("res://pages/song_select/palette.gd")
 var _level: Dictionary
 var _rate := 1.0
+var _scroll: Node
 var _reveal: Tween
 var _id := -1
+var _replay_count := 0
+@onready var _preview_width: float = $Scores/Keys.size.x
 var _heart: Tween
 var _burst := 1.0:
 	set(value):
@@ -14,40 +20,107 @@ var _burst := 1.0:
 		$Info.queue_redraw()
 
 func _ready() -> void:
-	$Scores.watch.connect(watch.emit)
+	$Scores.score_requested.connect(score_requested.emit)
+	$Scores/Replays.pressed.connect(replays_requested.emit)
 	$Info.draw.connect(_metadata)
 	$Info/Love.pressed.connect(like_requested.emit)
-	$Info/Pattern.toggled.connect(func(expanded: bool) -> void: $Scores.visible = not expanded)
+	var match_button: Button = $Info/MatchRate
+	match_button.add_theme_stylebox_override("normal", UI.panel(Color("111b30e8"), 13, Color("85e2d899")))
+	match_button.add_theme_stylebox_override("hover", UI.panel(Color("203754"), 13, Color("85e2d8")))
+	match_button.add_theme_stylebox_override("disabled", UI.panel(Color("152235e0"), 13))
+	match_button.add_theme_color_override("font_disabled_color", UI.LIGHT)
+	$Info/MatchRate.pressed.connect(func() -> void: match_rate_requested.emit(_level.matched_rate))
+	$Info/Pattern.expansion_changed.connect($Scores.cover)
+	$Scores/Keys.toggled.connect(_zoom_preview)
+	$Scores/Keys/Heading/Overview.pressed.connect(overview_requested.emit)
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		if _replay_count > 0:
+			show_replay_count(_replay_count)
+		_match_rate()
+
+func _match_rate() -> void:
+	var target: float = _level.get("matched_rate", 0)
+	$Info/MatchRate.visible = target > 0
+	if target > 0:
+		$Info/MatchRate.disabled = absf(target - _rate) < 1e-8
+		$Info/MatchRate.text = tr("ranges.match") % String.num(target, 8)
+
+func show_replay_count(count: int) -> void:
+	_replay_count = count
+	$Scores/Replays.visible = count > 0
+	if count:
+		$Scores/Replays.set_caption(tr("replays.count") % count)
+
+func _zoom_preview(expanded: bool) -> void:
+	$Info.visible = not expanded
+	$Scores/Keys.offset_top = -$Scores.offset_top if expanded else 0.0
+	$Scores/Replays.position.y = $Scores/Keys.offset_top - 4
+	$Scores/Keys.offset_right = 736.0 if expanded else _preview_width
+
+func score_order() -> String:
+	return $Scores.current_order()
+
+func sort_scores(recent: bool) -> void:
+	$Scores.sort_scores(recent)
+
+func set_avatar(texture: Texture2D) -> void:
+	$Scores.set_avatar(texture)
+
+func set_player_name(value: String) -> void:
+	$Scores.set_player_name(value)
 
 func scroll_scores(at: Vector2, step: int) -> bool:
-	if not visible or not $Scores.visible or not $Scores.get_global_rect().has_point(at):
+	if not visible or $Scores/Keys.visible or $Scores.mouse_behavior_recursive == MOUSE_BEHAVIOR_DISABLED \
+			or not $Scores.get_global_rect().has_point(at):
 		return false
 	$Scores.scroll(step)
 	return true
 
 func bind_keys(profile: RefCounted) -> void:
 	$Info/Love.tooltip_text = tr("select.like") % profile.label("like")
-	$Scores/Keys.bind_keys(profile)
 
 func enable_motion(enabled: bool) -> void:
 	$Scores/Keys.enable(enabled)
 	$Info/Pattern.motion = enabled
 
+func bind_scroll(scroll: Node) -> void:
+	_scroll = scroll
+	_scroll.speed_changed.connect(_update_scroll)
+	_update_scroll()
+
+func _update_scroll() -> void:
+	if _scroll:
+		$Scores/Keys.set_window_ms(_scroll.chart_window_ms(_rate))
+
 func enable_preview(enabled: bool) -> void:
 	$Scores/Keys.has_audio = enabled
 
-func load_pattern(lanes: Array) -> void:
-	$Scores/Keys.load_pattern(lanes)
+func bind_preview(player: Control) -> void:
+	player.pattern_loaded.connect(load_pattern)
+	player.skills_invalidated.connect(func() -> void: $Info/Pattern.invalidate(_level.get("keys", 0)))
+	player.bind_timeline($Scores/Keys)
+
+func load_pattern(lanes: Array, projection: RefCounted = null) -> void:
+	$Scores/Keys.load_pattern(lanes, projection)
 
 func update_stars(data: Dictionary) -> void:
 	_level = data
-	$Info.queue_redraw()
+	_match_rate()
+	$Info/Stats.present(data, _rate)
+
+func set_judgement(data: Dictionary) -> void:
+	$Info/Stats.set_judgement(data)
 
 func show_skills(profile: Dictionary) -> void:
 	$Info/Pattern.present(profile)
 
-func collapse_skills() -> bool:
-	if not $Info/Pattern.button_pressed:
+func collapse_panel() -> bool:
+	if $Scores/Keys.button_pressed:
+		$Scores/Keys.button_pressed = false
+		return true
+	if not $Info/Pattern.button_pressed or $Info/Pattern.disabled:
 		return false
 	$Info/Pattern.button_pressed = false
 	return true
@@ -80,22 +153,19 @@ func present(catalog: Node, group: Dictionary, data: Dictionary, rate: float, mo
 	visible = not data.is_empty()
 	if not visible:
 		return
+	var entering := _id < 0
 	var fresh: bool = _id != group.id
 	_id = group.id
 	_level = data
 	_rate = rate
+	_match_rate()
+	$Info/Stats.present(data, rate)
+	_update_scroll()
 	var title: Label = $Info/Title
-	title.text = data.title
+	if title.text != data.title or fresh:
+		title.text = data.title
+		_fit_title(title)
 	title.tooltip_text = "%s · %s" % [data.title, data.format] if data.has("format") else data.title
-	var font := title.get_theme_font("font")
-	var px := 69
-	var width := font.get_string_size(data.title, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-	if width > 800:
-		px = clampi(floori(px * 800 / width), 39, px)
-		width = font.get_string_size(data.title, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-	title.add_theme_font_size_override("font_size", px)
-	title.size.x = minf(813, width + 20)
-	$Info/Love.position.x = minf(826, width + 25)
 	liked(group.liked)
 	$Info.queue_redraw()
 	$Scores.present(catalog, data, motion)
@@ -104,12 +174,22 @@ func present(catalog: Node, group: Dictionary, data: Dictionary, rate: float, mo
 			_reveal.kill()
 		$Info.position.x = 0.0
 		$Info.modulate.a = 1.0
-	elif fresh:
-		if _reveal:
-			_reveal.kill()
+	elif entering and not (_reveal and _reveal.is_running()):
 		_reveal = create_tween().set_parallel().set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
 		_reveal.tween_property($Info, "position:x", 0.0, 0.29).from(-24.0)
 		_reveal.tween_property($Info, "modulate:a", 1.0, 0.19).from(0.15)
+
+func _fit_title(title: Label) -> void:
+	var font := title.get_theme_font("font")
+	# Share the title glyph atlas across tracks, including fallback fonts.
+	# Keep the original centre line and let the label clip at minimum size.
+	var px := title.get_theme_font_size(&"font_size")
+	var width := font.get_string_size(title.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	var fit := clampf(800.0 / maxf(width, 1.0), 39.0 / px, 1.0)
+	title.pivot_offset.y = title.size.y * 0.5
+	title.scale = Vector2.ONE * fit
+	title.size.x = minf(813.0, width * fit + 20.0) / fit
+	$Info/Love.position.x = minf(826.0, width * fit + 25.0)
 
 func _metadata() -> void:
 	if _level.is_empty():
@@ -125,7 +205,6 @@ func _metadata() -> void:
 	var strong := get_theme_font("strong", "Song")
 	var body := get_theme_font("body", "Song")
 	var artist: String = _level.artist
-	var version: String = "%s · %s" % [_level.get("layout", "%dK" % _level.keys), _level.version]
 	var author_w := minf(399, strong.get_string_size(artist, HORIZONTAL_ALIGNMENT_LEFT, -1, 26).x)
 	node.draw_string(strong, Vector2(3, 117), artist, HORIZONTAL_ALIGNMENT_LEFT, 405, 26, UI.LIGHT)
 	var credit: String = _level.creator
@@ -135,25 +214,5 @@ func _metadata() -> void:
 			credit += "  5K → 7K"
 	if credit:
 		UI.icon(node, "pen", Vector2(author_w + 58, 108), 21, UI.LIGHT)
-		node.draw_string(body, Vector2(author_w + 79, 116), credit, HORIZONTAL_ALIGNMENT_LEFT, 379, 21, UI.LIGHT)
-	var mid := 164.0
-	UI.badge(node, Rect2(2, mid - 18, 100, 36), _level)
-	var w := minf(255.0, strong.get_string_size(version, HORIZONTAL_ALIGNMENT_LEFT, -1, 21).x)
-	node.draw_string(strong, Vector2(117, mid + 7), version, HORIZONTAL_ALIGNMENT_LEFT, w + 4, 21)
-	var x := w + 142.0
-	node.draw_line(Vector2(x, mid - 10), Vector2(x, mid + 10), Color("e2e3f94d"), 2.0)
-	x += 22
-	var time := UI.clock(roundf(_level.length / _rate)) if _level.length > 0 else "–"
-	var bpm := String.num(_level.bpm * _rate, 1).trim_suffix(".0") if _level.bpm > 0 else "–"
-	var taps := str(_level.taps) if _level.taps >= 0 else "–"
-	var holds := str(_level.holds) if _level.holds >= 0 else "–"
-	for stat in [["clock", time, ""], ["pulse", bpm, "BPM"], ["", taps, "TAP"], ["", holds, "HOLD"]]:
-		if stat[0]:
-			UI.icon(node, stat[0], Vector2(x + 11, mid), 22, UI.LIGHT)
-			x += 29
-		node.draw_string(strong, Vector2(x, mid + 7), stat[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 20)
-		x += strong.get_string_size(stat[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x + 6
-		if stat[2]:
-			node.draw_string(strong, Vector2(x, mid + 6), stat[2], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("cbcde1"))
-			x += strong.get_string_size(stat[2], HORIZONTAL_ALIGNMENT_LEFT, -1, 15).x
-		x += 20
+		var width := minf(379, 580 - author_w) if $Info/MatchRate.visible else 379.0
+		node.draw_string(body, Vector2(author_w + 79, 116), credit, HORIZONTAL_ALIGNMENT_LEFT, width, 21, UI.LIGHT)

@@ -1,12 +1,14 @@
 [gd_scene format=3]
 
 [ext_resource type="Theme" path="res://pages/song_select/tuning.tres" id="theme"]
+[ext_resource type="Script" path="res://pages/song_select/target_bpm.gd" id="bpm"]
 [ext_resource type="Script" path="res://pages/song_select/speed_panel.gd" id="art"]
 [ext_resource type="PackedScene" path="res://pages/play/speed_rail.tscn" id="rail"]
 [ext_resource type="Script" path="res://pages/play/scroll_speed.gd" id="speed"]
 [ext_resource type="Theme" path="res://pages/settings/drawer.tres" id="controls"]
 [ext_resource type="Script" path="res://pages/song_select/tuning_switch.gd" id="switch"]
 [ext_resource type="PackedScene" path="res://pages/song_select/adjustment.tscn" id="adjustment"]
+[ext_resource type="FontVariation" path="res://themes/fonts/italic.tres" id="digits"]
 
 [sub_resource type="StyleBoxFlat" id="surface"]
 bg_color = Color(0.083,0.079,0.153,0.99)
@@ -39,13 +41,9 @@ corner_radius_bottom_right = 5
 expand_margin_top = -7
 expand_margin_bottom = -7
 
-[sub_resource type="StyleBoxEmpty" id="unchosen"]
-content_margin_left = 14
-content_margin_right = 14
-
 [node name="SpeedPanel" type="Panel"]
 offset_right = 624
-offset_bottom = 242
+offset_bottom = 310
 theme = ExtResource("theme")
 theme_override_styles/panel = SubResource("surface")
 script = ExtResource("art")
@@ -91,23 +89,28 @@ layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
 
-[node name="Unit" type="TabBar" parent="Speed/Rows/Header"]
+[node name="Unit" type="OptionButton" parent="Speed/Rows/Header"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(194,48)
+custom_minimum_size = Vector2(170,50)
 layout_mode = 2
 size_flags_vertical = 4
-tab_alignment = 1
-clip_tabs = false
+alignment = 1
 focus_mode = 0
 mouse_default_cursor_shape = 2
 tooltip_text = "speed.unit"
-theme_override_colors/font_selected_color = Color(0.15,0.08,0.18,1)
-theme_override_colors/font_hovered_color = Color(1,0.86,0.94,1)
-theme_override_colors/font_unselected_color = Color(0.66,0.67,0.79,1)
-theme_override_styles/tab_selected = SubResource("chosen")
-theme_override_styles/tab_unselected = SubResource("unchosen")
-theme_override_styles/tab_hovered = SubResource("unchosen")
-theme_override_styles/tab_focus = SubResource("clear")
+theme = ExtResource("controls")
+theme_override_fonts/font = ExtResource("digits")
+theme_override_font_sizes/font_size = 22
+theme_override_constants/arrow_margin = 9
+theme_override_constants/modulate_arrow = 1
+theme_override_colors/font_color = Color(0.15,0.08,0.18,1)
+theme_override_colors/font_hover_color = Color(0.37,0.08,0.23,1)
+theme_override_colors/font_pressed_color = Color(0.15,0.08,0.18,1)
+theme_override_colors/font_hover_pressed_color = Color(0.15,0.08,0.18,1)
+theme_override_styles/normal = SubResource("chosen")
+theme_override_styles/hover = SubResource("chosen")
+theme_override_styles/pressed = SubResource("chosen")
+theme_override_styles/hover_pressed = SubResource("chosen")
 
 [node name="Micro" type="CheckButton" parent="Speed/Rows/Header"]
 unique_name_in_owner = true
@@ -164,3 +167,37 @@ offset_right = 598
 offset_bottom = 227
 caption = "select.od"
 reset_hint = "select.restore_od"
+
+[node name="Bpm" type="HBoxContainer" parent="."]
+offset_left = 26
+offset_top = 239
+offset_right = 598
+offset_bottom = 295
+theme_override_constants/separation = 12
+script = ExtResource("bpm")
+
+[node name="Label" type="Label" parent="Bpm"]
+theme_override_font_sizes/font_size = 21
+text = "bpm.target"
+
+[node name="Source" type="Label" parent="Bpm"]
+size_flags_horizontal = 3
+horizontal_alignment = 2
+theme_override_colors/font_color = Color(0.73,0.73,0.84,1)
+theme_override_font_sizes/font_size = 20
+text_overrun_behavior = 3
+
+[node name="Target" type="LineEdit" parent="Bpm"]
+custom_minimum_size = Vector2(145,52)
+alignment = 1
+select_all_on_focus = true
+placeholder_text = "BPM"
+max_length = 10
+theme_override_font_sizes/font_size = 26
+theme_override_colors/font_color = Color(1,0.65,0.78,1)
+
+[node name="Apply" type="Button" parent="Bpm"]
+custom_minimum_size = Vector2(80,52)
+mouse_default_cursor_shape = 2
+text = "bpm.set"
+theme_override_font_sizes/font_size = 19

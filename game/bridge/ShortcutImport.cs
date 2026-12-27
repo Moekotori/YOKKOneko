@@ -9,12 +9,13 @@ namespace YokkoNeko.Bridge;
 
 public partial class ShortcutImport : Node
 {
-    [Signal] public delegate void LoadedEventHandler(Godot.Collections.Dictionary bindings);
+    [Signal] public delegate void LoadedEventHandler(Godot.Collections.Dictionary bindings, string problem);
 
     public async void ReadProfile(string path)
     {
 #if GODOT_WINDOWS
         var snapshot = new Godot.Collections.Dictionary();
+        string problem = "";
         try
         {
             var rows = await Task.Run(() => OsuShortcuts.Read(path));
@@ -23,12 +24,13 @@ public partial class ShortcutImport : Node
         }
         catch (Exception ex)
         {
-            GD.PushWarning($"osu! shortcut import: {ex.GetType().Name}");
+            problem = Runtime.FailureReason.Describe(ex);
+            IssueLog.Warn(problem);
         }
-        if (IsInstanceValid(this) && IsInsideTree()) EmitSignal(SignalName.Loaded, snapshot);
+        if (IsInstanceValid(this) && IsInsideTree()) EmitSignal(SignalName.Loaded, snapshot, problem);
 #else
         await System.Threading.Tasks.Task.CompletedTask;
-        EmitSignal(SignalName.Loaded, new Godot.Collections.Dictionary());
+        EmitSignal(SignalName.Loaded, new Godot.Collections.Dictionary(), "issue.system.unavailable");
 #endif
     }
 

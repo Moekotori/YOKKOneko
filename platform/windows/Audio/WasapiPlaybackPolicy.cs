@@ -32,7 +32,7 @@ internal sealed class WasapiPlaybackPolicy(TimeProvider? time = null)
             // Keep the same endpoint for the format query, check and playback.
             device = await Task.Run(NativeWasapiDevices.DefaultId, token).ConfigureAwait(false);
             if (fixedExclusive && string.IsNullOrWhiteSpace(device))
-                throw new WasapiOpenException("No default WASAPI output.", ExclusiveOutputIssue.Unavailable);
+                throw new WasapiOpenException("issue.audio.default", ExclusiveOutputIssue.Unavailable);
         }
         int rate = request.PreferredSampleRate;
         if (rate == 0)

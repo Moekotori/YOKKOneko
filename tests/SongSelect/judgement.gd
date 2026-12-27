@@ -29,11 +29,6 @@ func _click(button: Control) -> void:
 	e.pressed = false
 	root.push_input(e, true)
 
-func _type(edit: LineEdit, value: String) -> void:
-	edit.grab_focus()
-	edit.text = value
-	_press(KEY_ENTER)
-
 func _run() -> void:
 	root.size = Vector2i(2560, 1440)
 	var fixture := preload("res://dev/song_select_preview.tscn").instantiate()
@@ -45,68 +40,91 @@ func _run() -> void:
 	var tabs := panel.get_node("Body/Tabs")
 	var button := page.get_node("Surface/Bars/Footer/Judgement")
 	page.configure({"gain":0.0, "muted":true, "motion":false})
-	_check(not panel.visible and button.caption == "Neko 90%", "OD9 is matched before opening F6")
+	_check(not panel.visible and button.caption == "osu!lazer OD9", "OD9 is matched before opening F6")
 	_press(KEY_F6)
 	await process_frame
 	await process_frame
-	_check(panel.visible and panel.preview and not page.can_process() and panel._data.style == "Neko", "F6 isolates selection")
-	_check(panel._data.automatic and panel.get_node("Body/Follow").button_pressed and panel._data.width_percent == 90
-		and panel.get_node("Body/ResetAll").disabled and panel.model.Probe(36.01) == "GREAT", "default Neko follows OD9")
-	_press(KEY_PAGEDOWN)
-	_check(panel._data.style == "Bms7" and page._chart.index == 31, "PgDown changes rule only")
+	_check(panel.visible and panel.preview and not page.can_process() and panel._data.style == "OsuLazer", "F6 isolates selection")
+	var tails := panel.get_node("Body/Tails") as CheckButton
+	var mines := panel.get_node("Body/Mines") as CheckButton
+	_check(panel._data.automatic and panel._data.source_od == 9 and tails.button_pressed
+		and mines.disabled and not mines.button_pressed, "lazer follows OD9 and ordinary charts disable mines")
+	_check(panel.find_children("*", "LineEdit", true, false).is_empty() and
+		panel.find_children("*", "Range", true, false).is_empty() and
+		panel.find_children("*", "CheckButton", true, false).size() == 2 and
+		not panel.has_node("Body/Levels") and not panel.model.has_method("SetWindow"),
+		"read-only windows and only two switches")
+	_click(mines)
+	_check(panel._data.mines_enabled and not mines.button_pressed, "unavailable mines keep stored preference")
+	_click(tabs.get_child(6))
+	await process_frame
+	_check(panel.caption() == "EZ2AC FNEX" and panel._data.od == -1 and not tails.visible
+		and not panel._data.judge_tails and not panel.model.SetOd(80), "FNEX has no OD or tail switch")
+	_check(panel.model.Probe(16.67) == "KOOL" and panel.model.Probe(16.68) == "COOL"
+		and panel.model.Probe(40) == "GOOD" and panel.model.Probe(90) == "MISS"
+		and panel.model.Probe(101) == "FAIL" and panel.model.Probe(-117) == "—"
+		and table.get_child(3).get_node("Name").text == "MISS" and not table.get_child(4).visible,
+		"FNEX has five grades, including distinct MISS and FAIL")
+	if DisplayServer.get_name() != "headless":
+		var initial := TranslationServer.get_locale()
+		for language in ["zh_CN", "en", "ja", "ko"]:
+			TranslationServer.set_locale(language)
+			await process_frame
+			await RenderingServer.frame_post_draw
+			root.get_texture().get_image().save_png("user://ez2ac-" + language + ".png")
+		TranslationServer.set_locale(initial)
+	_click(tabs.get_child(7))
+	await process_frame
+	_check(panel.caption() == "O2Jam Normal" and panel._data.od == -1 and not panel.model.SetOd(70)
+		and panel._data.pills and not panel._data.fixed_timing and tails.visible
+		and panel._data.rows.size() == 3 and panel._data.rows[2].grade == "BAD"
+		and panel.model.Probe(0) == "COOL", "O2Jam uses BPM with no OD override")
+	_click(panel.get_node("Body/Variants").get_child(2))
+	_check(panel.caption() == "O2Jam Hard", "O2Jam gauge")
+	_click(tabs.get_child(2))
+	_check(tails.visible and tails.button_pressed, "switching away restores the tail preference")
+	_press(KEY_PAGEUP)
+	_check(panel._data.style == "Bms7" and page._chart.index == 31, "PgUp changes game only")
 	await process_frame
 	_check(panel._data.automatic and panel._data.source_od == 9 and panel._data.level == 1 and
-		not panel.get_node("Body/Link").button_pressed and panel.model.Probe(130) == "BAD", "OD9 to BMS R1")
+		table.get_child(3).get_node("Late").text == "140" and panel.model.Probe(130) == "BAD", "OD9 to BMS R1")
 	_click(panel.get_node("Body/Variants").get_child(1))
-	_check(panel._data.style == "Bms5" and panel.get_node("Body/Link").button_pressed, "5KEY variant")
-	_click(panel.get_node("Body/Levels").get_child(1))
-	var early := table.get_child(0).get_node("Early/Entry") as LineEdit
-	_type(early, "8,75")
-	_check(panel._data.rows[0].late == 8.75 and panel.visible, "linked decimal edit")
-	_click(panel.get_node("Body/Link"))
-	_click(table.get_child(0).get_node("Late/More"))
-	_check(panel._data.rows[0].late == 9.75 and panel._data.rows[0].early == 8.75, "independent late edit")
-	_type(early, "500")
-	_check(panel._invalid and panel._data.rows[0].early == 8.75, "crossed window rejected")
-	_click(panel.get_node("Body/Reset"))
-	_check(not panel._invalid and not panel._data.edited and panel._data.level == 1, "reset one difficulty")
+	_check(panel._data.style == "Bms5", "5KEY variant")
 	_click(tabs.get_child(2))
-	_check(panel._data.level == -1 and not table.get_child(4).get_node("Late/Entry").editable, "stable early only")
 	await process_frame
+	_click(panel.get_node("Body/Variants").get_child(0))
+	_check(panel._data.level == -1 and table.get_child(4).get_node("Late").text == "—", "stable early only")
 	_click(panel.get_node("Body/Variants").get_child(1))
-	_type(panel.get_node("Body/Od/Entry"), "8.5")
-	_type(panel.get_node("Body/Release/Entry"), "120%")
-	_check(panel._data.level == 85 and panel._data.release == 120 and panel._data.style == "OsuLazer", "lazer level and release")
-	_click(panel.get_node("Body/Follow"))
-	_check(panel._data.level == -1 and panel._data.release == 100, "return to chart OD")
-	_type(early, "12.25")
-	_check(panel._data.level == 90 and panel._data.rows[0].early == 12.25, "manual windows pin OD")
+	_click(tails)
+	_check(not panel._data.judge_tails and not panel._data.timed and panel._data.level == -1,
+		"tail switch does not pin OD")
 	_click(tabs.get_child(3))
 	await process_frame
 	_click(panel.get_node("Body/Variants").get_child(2))
-	_click(panel.get_node("Body/Levels").get_child(4))
-	_check(panel._data.style == "MalodyPro" and panel.model.Probe(20.1) == "COOL", "Malody V Pro E")
+	_check(panel._data.style == "MalodyPro" and not tails.button_pressed and panel._data.level == 2, "Malody V Pro C")
 	_click(tabs.get_child(4))
 	await process_frame
 	_check(panel._data.automatic and panel._data.level == 5, "OD9 to J5")
 	_click(panel.get_node("Body/Apply"))
-	_press(KEY_LEFT)
+	_press(KEY_UP)
 	_check(button.caption == "Etterna J4", "footer follows new difficulty")
-	_press(KEY_RIGHT)
+	_press(KEY_DOWN)
 	_check(button.caption == "Etterna J5", "converting back does not drift")
+	_click(button)
+	await process_frame
+	_press(KEY_PAGEUP)
+	_click(tails)
+	_check(panel._data.style == "MalodyPro" and tails.button_pressed, "variant and toggle survive apply")
+	_press(KEY_ESCAPE)
+	_check(not panel.visible and page.can_process() and panel.caption() == "Etterna J5"
+		and not panel.model.Summary().judge_tails, "cancel rolls back game and switch")
 	_press(KEY_F6)
 	await process_frame
-	_click(panel.get_node("Body/Levels").get_child(5))
-	_check(panel._data.level == 9 and panel._data.grace == 250, "Etterna Justice")
+	_click(tabs.get_child(6))
 	_click(panel.get_node("Body/Apply"))
-	_check(page.can_process() and not panel.visible and button.caption == "Etterna Justice", "apply and resume")
-	_click(button)
-	_press(KEY_PAGEUP)
-	_click(panel.get_node("Body/ResetAll"))
-	_check(panel._data.style == "Neko" and panel._data.automatic and panel._data.width_percent == 90
-		and not panel._data.can_reset, "reset all restores matching on the current chart")
-	_press(KEY_ESCAPE)
-	_check(not panel.visible and page.can_process() and panel.caption() == "Etterna Justice", "cancel rolls back")
+	_press(KEY_UP)
+	_check(button.caption == "EZ2AC FNEX" and not page.popups.get_node("Scroll/Od/Slider").editable,
+		"changing charts preserves fixed timing in the footer and disables the OD shortcut")
 	fixture.queue_free()
 	await process_frame
 	await _persistence()
@@ -123,8 +141,22 @@ func _run() -> void:
 	root.add_child(drawer)
 	drawer.get_node("%EditJudgement").pressed.emit()
 	_check(drawer.editing_keys and drawer._editor.visible and not drawer.get_node("Drawer").visible, "settings entry")
+	_check(not drawer._editor.get_node("Body/Mines").disabled, "global settings have no chart restriction")
 	_press(KEY_ESCAPE)
 	_check(not drawer.editing_keys and drawer.get_node("Drawer").visible, "settings restore")
+	var live := PanelScene.instantiate()
+	live.preview = true
+	live.hide()
+	root.add_child(live)
+	live.for_chart({"has_mines": false}, null)
+	drawer.judgement_model = live.model
+	drawer.get_node("%EditJudgement").pressed.emit()
+	var shared := drawer._editor.get_node("Body/Mines") as CheckButton
+	_check(shared.disabled, "shared settings wait for difficulty data")
+	live.for_chart({"has_mines": true}, null)
+	_check(not shared.disabled and shared.button_pressed, "open drawer reflects a newly parsed mine chart")
+	_press(KEY_ESCAPE)
+	live.queue_free()
 	drawer.queue_free()
 	await process_frame
 	print("Judgement UI: %d errors" % errors)
@@ -151,35 +183,33 @@ func _persistence() -> void:
 	panel.hide()
 	panel.preferences_path = path
 	root.add_child(panel)
-	panel.open({"od": 7.3}, false)
-	panel._family("Osu")
-	panel._edit(13.25, 0, false)
-	panel._release(125)
-	panel._apply()
+	panel.open({"od": 7.3, "has_mines": true}, false)
+	await process_frame
+	_check(not panel.get_node("Body/Mines").disabled and panel.get_node("Body/Mines").button_pressed,
+		"mines default on when present")
+	_click(panel.get_node("Body/Mines"))
+	_click(panel.get_node("Body/Tails"))
+	panel._variant("OsuStable")
+	_click(panel.get_node("Body/Apply"))
 	panel.queue_free()
 	await process_frame
-	var fresh := PanelScene.instantiate()
-	fresh.hide()
-	fresh.preferences_path = path
-	root.add_child(fresh)
-	fresh.open({"od": 5.0}, false)
-	_check(fresh._data.level == 73 and fresh._data.release == 125 and fresh._data.rows[0].early == 13.25,
-		"saved rule survives new scene and different chart")
-	fresh._reset_all()
-	fresh._apply()
 	var restored := PanelScene.instantiate()
 	restored.hide()
 	restored.preferences_path = path
 	root.add_child(restored)
-	restored.open({"od": 9.0}, false)
-	_check(restored.caption() == "Neko 90%" and restored._data.automatic and not restored._data.can_reset, "reset all persisted")
-	restored._family("Osu")
-	_check(restored._data.level == -1 and restored._data.release == 100 and not restored._data.edited, "automatic defaults after reset")
+	restored.open({"od": 5.0, "has_mines": false}, false)
+	_check(restored.caption() == "osu!stable OD5" and not restored._data.judge_tails
+		and not restored._data.mines_enabled and restored.get_node("Body/Mines").disabled,
+		"saved game and switches survive reload and changing OD")
+	restored.for_chart({"has_mines": true}, null)
+	var mines := restored.get_node("Body/Mines") as CheckButton
+	_check(not mines.disabled and not mines.button_pressed, "reselecting a mine chart restores preference")
+	_click(mines)
+	_check(restored._data.mines_enabled, "mines can be re-enabled")
 	restored.for_chart({"bms_rank": 1, "source_keys": 7}, null)
 	_check(restored._data.level >= 0 and restored._data.automatic, "BMS to OD")
 	restored._family("Bms")
 	_check(restored._data.level == 1, "native BMS rank")
 	restored._cancel()
 	restored.queue_free()
-	fresh.queue_free()
 	DirAccess.remove_absolute(path)

@@ -55,7 +55,7 @@ internal sealed class MountedSource(string root, ScanResult? seed, Action change
                 }
                 else
                 {
-                    failure = current.Issues.FirstOrDefault()?.Reason;
+                    failure = FirstIssue(current);
                     if (fallback is { IsComplete: false }) fallback = null;
                 }
                 mount = next;
@@ -82,12 +82,22 @@ internal sealed class MountedSource(string root, ScanResult? seed, Action change
             }
             else
             {
-                var error = result.Issues.FirstOrDefault()?.Reason;
+                var error = FirstIssue(result);
                 if (error == failure) return;
                 failure = error;
             }
             changed();
         }
+    }
+
+    private static string? FirstIssue(ScanResult scan)
+    {
+        if (scan.Issues.FirstOrDefault() is not { } issue) return null;
+        var name = Path.GetFileName(issue.File.Entry ?? issue.File.Path);
+        // Older snapshots stored exception prose. Keep the cache usable until
+        // the next scan, without leaking that prose in a different locale.
+        var reason = Core.Issue.FromMessage(issue.Reason) ?? "issue.library.cached";
+        return string.IsNullOrEmpty(name) ? reason : Core.Issue.With("issue.file", name, reason);
     }
 
     public void ReportFailure(string message)
@@ -110,7 +120,7 @@ internal sealed class MountedSource(string root, ScanResult? seed, Action change
         {
             ObjectDisposedException.ThrowIf(disposed, this);
             scan = fallback ?? mount?.Snapshot ?? Waiting;
-            warning ??= failure ?? scan.Issues.FirstOrDefault()?.Reason ?? mount?.WatchError;
+            warning ??= failure ?? FirstIssue(scan) ?? mount?.WatchError;
             if (failure != null) return scan with { IsOffline = true };
             last = saved;
             if (directory == null || !scan.IsComplete || ReferenceEquals(scan, last)) return scan;

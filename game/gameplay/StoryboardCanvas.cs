@@ -14,9 +14,16 @@ public partial class StoryboardCanvas : Control
     [Export] public TextureRect Art { get; set; } = null!;
     [Export] public StoryboardMovie Movie { get; set; } = null!;
     [Export] public StoryboardMovie LayerMovie { get; set; } = null!;
+    [Export] public StoryboardMovie Underlay { get; set; } = null!;
+    [Export] public StoryboardMovie Layer2Movie { get; set; } = null!;
+    [Export] public StoryboardMovie KeyAnimation { get; set; } = null!;
+    [Export] public StoryboardMovie PoorMovie { get; set; } = null!;
+    [Export] public ColorRect BgaBackdrop { get; set; } = null!;
+    private BgaRenderer? bga;
     private PlayBridge? bridge;
     private PlayField? field;
     private Rect2 frame;
+    private bool floatingBga;
     private readonly Batches back = new(), front = new();
     private readonly StoryboardMaterials materials = new();
     private readonly record struct Texture(ImageTexture Resource, Rid Id, Vector2 Size);
@@ -28,22 +35,33 @@ public partial class StoryboardCanvas : Control
     public int Drawn { get; private set; }
     public bool InsetBga { get; private set; }
 
-    public override void _Ready() => SetProcess(false);
+    public override void _Ready()
+    {
+        SetProcess(false);
+        BgaBackdrop.Draw += DrawBgaTrim;
+    }
 
-    internal void Upload(Image?[] decoded, Storyboard? board, SkinTextures? skin, string[]? names)
+    private void DrawBgaTrim()
+    {
+        if (floatingBga) field?.DrawBgaTrim(BgaBackdrop);
+    }
+
+    internal void Upload(StoryboardImages source, Storyboard? board, SkinTextures? skin, string[]? names)
     {
         ClearBoard();
         if (board == null) return;
+        var decoded = source.Images;
         originals = new Texture[decoded.Length];
         for (int i = 0; i < decoded.Length; i++)
         {
             if (decoded[i] is not { } image) continue;
             var texture = ImageTexture.CreateFromImage(image);
             if (texture == null) continue;
-            var size = texture.GetSize();
-            if (board.FitToStage) size *= Mathf.Min(640f / size.X, 480f / size.Y);
-            originals[i] = new(texture, texture.GetRid(), size);
+            originals[i] = new(texture, texture.GetRid(), texture.GetSize());
         }
+        if (board.Bga != null)
+            bga = new(BgaBackdrop, [Underlay, Movie, LayerMovie, Layer2Movie, KeyAnimation, PoorMovie],
+                new BgaTextures(Array.ConvertAll(originals, t => t.Resource), source));
         BindSkin(board, skin, names);
         if (available) materials.Begin(GetViewport(), !board.FitToStage);
     }
@@ -78,7 +96,7 @@ public partial class StoryboardCanvas : Control
             field.Resized += LayoutBackground;
         }
         bool show = source.Live?.Storyboard is { } player &&
-            (available || source.Video != null || source.LayerVideo != null || player.Board.BackgroundOffset != default);
+            (available || source.Videos != null || player.Board.BackgroundOffset != default);
         Visible = Front.Visible = show;
         LayoutBackground();
         SetProcess(show);
@@ -107,6 +125,10 @@ public partial class StoryboardCanvas : Control
         var inset = Visible && bridge?.Live is { Mods.IsCinema: false, Storyboard.Board.FitToStage: true }
             ? field!.BgaFrame : default;
         InsetBga = inset.HasArea();
+        // A floating picture has no physical monitor to mask. Its matte
+        // follows the current media, leaving the surrounding artwork visible.
+        floatingBga = InsetBga && !next.HasArea();
+        BgaBackdrop.QueueRedraw();
         frame = InsetBga ? inset : next;
     }
 
@@ -119,6 +141,11 @@ public partial class StoryboardCanvas : Control
     internal void RenderAt(StoryboardPlayer player, double timeMs)
     {
         var area = frame.HasArea() ? frame.Size : GetParent<Control>().Size;
+        if (bga != null)
+        {
+            Drawn = bga.Draw(player, timeMs, bridge?.Videos, new(frame.Position, area), floatingBga);
+            return;
+        }
         if (area != viewport)
         {
             viewport = area;
@@ -133,8 +160,7 @@ public partial class StoryboardCanvas : Control
             if (!InsetBga) Art.Position = frame.Position + new Vector2(offset.X, offset.Y) * unit;
         }
         var frames = player.DrawPublished(timeMs);
-        if (bridge?.Video is { } source) Movie.DrawAt(source, player, timeMs, frame);
-        if (bridge?.LayerVideo is { } layer) LayerMovie.DrawAt(layer, player, timeMs, frame);
+        if (bridge?.Videos?[BgaPlane.Base] is { } source) Movie.DrawAt(source, player, timeMs, frame);
         if (!available) return;
         back.Begin();
         front.Begin();
@@ -190,10 +216,11 @@ public partial class StoryboardCanvas : Control
             else Art.Position = Vector2.Zero;
         }
         frame = default;
-        InsetBga = false;
+        InsetBga = floatingBga = false;
         if (IsInstanceValid(Front)) Front.Hide();
-        if (IsInstanceValid(Movie)) Movie.ClearMovie();
-        if (IsInstanceValid(LayerMovie)) LayerMovie.ClearMovie();
+        if (bga != null) bga.Dispose();
+        else if (IsInstanceValid(Movie)) Movie.ClearMovie();
+        bga = null;
         bridge = null;
         back.Clear();
         front.Clear();
@@ -205,6 +232,7 @@ public partial class StoryboardCanvas : Control
 
     public override void _ExitTree()
     {
+        if (IsInstanceValid(BgaBackdrop)) BgaBackdrop.Draw -= DrawBgaTrim;
         ClearBoard();
         materials.Dispose();
     }

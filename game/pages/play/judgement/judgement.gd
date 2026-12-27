@@ -7,61 +7,51 @@ const UI := preload("res://pages/song_select/palette.gd")
 const Action := preload("res://pages/song_select/action.gd")
 const Row := preload("res://pages/play/judgement/window_row.tscn")
 const Ruler := preload("res://pages/play/judgement/ruler.gd")
-const TABS := {"Neko":"Neko", "Bms":"BMS", "Osu":"osu!mania", "Malody":"Malody", "Etterna":"Etterna", "Quaver":"Quaver"}
+const TABS := {"Neko":"Neko", "Bms":"BMS", "Osu":"osu!mania", "Malody":"Malody", "Etterna":"Etterna", "Quaver":"Quaver", "Ez2Ac":"EZ2AC", "O2Jam":"O2Jam"}
 const VERSIONS := {
 	"Bms": {"Bms7":"7KEY", "Bms5":"5KEY"},
 	"Osu": {"OsuStable":"stable", "OsuLazer":"lazer"},
-	"Malody": {"MalodyPc":"4 PC", "MalodyV":"V", "MalodyPro":"V Pro"}
+	"Malody": {"MalodyPc":"4 PC", "MalodyV":"V", "MalodyPro":"V Pro"},
+	"O2Jam": {"O2JamEasy":"Easy", "O2Jam":"Normal", "O2JamHard":"Hard"}
 }
-const RANK := ["judge.r0", "judge.r1", "judge.r2", "judge.r3", "judge.r4"]
 @export var preview := false
 var preferences_path := FILE
-@onready var model := $Model
-@onready var widths: PackedInt32Array = model.Widths()
+var shared_model: Node
+@onready var model := shared_model if shared_model else $Model
 @onready var body := $Body
 var _before := ""
 var _data: Dictionary = {}
 var _motion := true
-var _anim: Tween
+@onready var _entrance := preload("res://components/panel_entrance.gd").new(self, body)
 var _chips := UI.panel(Color("0c0f2388"), 14)
 var _pick := UI.panel(Color("ff82aa28"), 12, Color("ff82aa66"))
 var _line := UI.panel(UI.PINK, 3, Color.TRANSPARENT, 0, Color("ff82aa45"), 8)
-var _invalid := false
 
 func _ready() -> void:
-	if not preview and get_tree().current_scene != self:
+	if not shared_model and not preview and get_tree().current_scene != self:
 		var prefs := ConfigFile.new()
 		if prefs.load(preferences_path) == OK and prefs.has_section_key("gameplay", "rules"):
 			var json: Variant = prefs.get_value("gameplay", "rules", "")
 			if not json is String or not model.Restore(json):
-				push_warning("Invalid judgement preferences")
+				push_warning(tr("issue.settings.judgement"))
+	model.ContextChanged.connect(_context_changed)
 	for family: String in TABS:
 		_button($Body/Tabs, TABS[family], _family.bind(family))
-	for box in [$Body/Tabs, $Body/Variants, $Body/Levels]:
+	for box in [$Body/Tabs, $Body/Variants]:
 		box.draw.connect(_draw_buttons.bind(box))
 		box.sort_children.connect(box.queue_redraw)
 	for i in 5:
 		var row := Row.instantiate()
 		$Body/Rows.add_child(row)
 		row.get_node("Name").self_modulate = Ruler.COLORS[i]
-		row.get_node("Early").changed.connect(_edit.bind(i, false))
-		row.get_node("Late").changed.connect(_edit.bind(i, true))
 	$Body/Ruler.inspected.connect(_probe)
-	$Body/Follow.toggled.connect(_follow)
-	$Body/Follow.accessibility_name = "judge.auto"
-	$Body/Matching.tooltip_text = "judge.auto_tip"
-	$Body/Od.step = 0.1
-	$Body/Od.changed.connect(_od)
-	$Body/OdSlider.value_changed.connect(func(value: float) -> void: _level(roundi(value)))
-	$Body/Release.changed.connect(_release)
-	$Body/ReleaseSlider.value_changed.connect(_release)
+	$Body/Tails.toggled.connect(_tails)
+	$Body/Mines.toggled.connect(_mines)
+	$Body/Tails.accessibility_name = "judge.tails"
+	$Body/Mines.accessibility_name = "judge.mines"
 	$Body/Close.pressed.connect(_cancel)
 	$Body/Cancel.pressed.connect(_cancel)
-	$Body/Reset.pressed.connect(_reset)
-	$Body/ResetAll.pressed.connect(_reset_all)
 	$Body/Apply.pressed.connect(_apply)
-	$Body/Link.tooltip_text = "judge.link_tip"
-	$Body/Link.accessibility_name = "judge.link"
 	$Body/Close.accessibility_name = "judge.cancel"
 	if visible:
 		preview = true
@@ -73,7 +63,7 @@ func caption() -> String:
 func quick_od(value: float, automatic: bool) -> void:
 	var before: String = model.SerializePreferences()
 	if automatic:
-		model.SetAutomatic(true)
+		model.ClearOd()
 	elif not is_finite(value) or not model.SetOd(roundi(value * 10)):
 		return
 	if not _save():
@@ -81,29 +71,32 @@ func quick_od(value: float, automatic: bool) -> void:
 		push_warning(tr("judge.save_error"))
 
 func for_chart(chart: Dictionary, mods: Node) -> String:
-	model.SetContext(chart.get("od", -1.0), chart.get("bms_rank", -1), chart.get("source_keys", 0), mods)
-	if visible:
-		_sync()
+	model.SetContext(chart.get("od", -1.0), chart.get("bms_rank", -1), chart.get("source_keys", 0),
+		mods, chart.get("has_mines", chart.is_empty()), chart.get("bpm", 120.0))
 	return caption()
 
+func _context_changed() -> void:
+	if visible:
+		_sync()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready() and visible and not _data.is_empty():
+		_translate()
+
 func open(chart: Dictionary = {}, motion := true, mods: Node = null) -> void:
-	_motion = motion
 	for_chart(chart, mods)
+	open_current(motion)
+
+func open_current(motion: bool) -> void:
+	_motion = motion
 	_before = model.SerializePreferences()
 	show()
 	$Body/Ruler.reset()
-	_sync(true)
+	_sync()
 	for button in body.find_children("*", "BaseButton", true, false):
 		if button.get_script() == Action:
 			button.motion = motion
-	if _anim:
-		_anim.kill()
-	body.scale = Vector2.ONE
-	modulate.a = 1
-	if motion:
-		_anim = create_tween().set_parallel().set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
-		_anim.tween_property(body, "scale", Vector2.ONE, 0.19).from(Vector2.ONE * 0.965)
-		_anim.tween_property(self, "modulate:a", 1.0, 0.14).from(0.0)
+	_entrance.play(motion)
 
 func _button(box: Control, text: String, action: Callable) -> void:
 	var b := Action.new()
@@ -142,10 +135,9 @@ func _mark(box: Control, selected: int) -> void:
 	box.queue_redraw()
 
 func _rebuild() -> void:
-	for box in [$Body/Variants, $Body/Levels]:
-		for b in box.get_children():
-			box.remove_child(b)
-			b.queue_free()
+	for b in $Body/Variants.get_children():
+		$Body/Variants.remove_child(b)
+		b.queue_free()
 	var variants: Dictionary = VERSIONS.get(_data.family, {})
 	for style: String in variants:
 		_button($Body/Variants, variants[style], _variant.bind(style))
@@ -153,77 +145,46 @@ func _rebuild() -> void:
 	$Body/Scoring.visible = variants.is_empty()
 	if variants.is_empty():
 		$Body/Scoring.text = "judge.scoring." + _data.family
-	var osu: bool = _data.family == "Osu"
-	for node in [$Body/Od, $Body/OdSlider]:
-		node.visible = osu
-	$Body/Levels.visible = not osu
-	match _data.family:
-		"Bms":
-			for i in 5:
-				_button($Body/Levels, "R%d" % i, _level.bind(i))
-		"Malody":
-			for i in 5:
-				_button($Body/Levels, String.chr(65 + i), _level.bind(i))
-		"Etterna":
-			for i in range(4, 10):
-				_button($Body/Levels, "J%d" % i, _level.bind(i))
-		"Osu": pass
-		_:
-			for value in widths:
-				_button($Body/Levels, "%d%%" % value, _width.bind(value))
 
-func _sync(preset := false) -> void:
+func _sync() -> void:
 	var last: String = _data.get("family", "")
 	_data = model.Summary()
 	if last != _data.family:
 		_rebuild()
-	_invalid = false
 	$Body/Preset.text = _data.label
-	$Body/Description.text = "judge.desc." + _data.style
-	$Body/Follow.set_pressed_no_signal(_data.automatic)
-	$Body/Follow.queue_redraw()
-	var match_text := tr("judge.follow" if _data.family == "Osu" and _data.source_rank < 0 else "judge.auto")
-	if _data.matched_od >= 0:
-		match_text = "OD " + _ms(_data.matched_od) + " ≈ " + _data.label
-	elif _data.source_rank >= 0:
-		match_text += "   ·   BMS R%d ≈ %s" % [_data.source_rank, _data.suggestion]
-	elif _data.source_od >= 0:
-		match_text += "   ·   OD " + _ms(_data.source_od)
-		if _data.family != "Osu":
-			match_text += " ≈ " + _data.suggestion
+	if _data.family == "O2Jam":
+		$Body/Description.text = "judge.desc.O2Jam" if _data.pills else "judge.desc.O2Override"
 	else:
-		match_text += "   ·   " + tr("judge.no_od")
-	$Body/Matching.text = match_text
-	$Body/Matching.self_modulate = Color.WHITE if _data.automatic else Color(1,1,1,0.67)
+		$Body/Description.text = "judge.desc." + _data.style
 	_mark($Body/Tabs, TABS.keys().find(_data.family))
 	if $Body/Variants.visible:
 		_mark($Body/Variants, VERSIONS[_data.family].keys().find(_data.style))
-	var selected: int = _data.level
-	match _data.family:
-		"Osu":
-			$Body/LevelTitle.text = "judge.od"
-			$Body/Od.display(_data.od, "OD")
-			$Body/OdSlider.set_value_no_signal(_data.od * 10.0)
-		"Bms":
-			$Body/LevelTitle.text = RANK[selected]
-		"Etterna":
-			selected -= 4
-			$Body/LevelTitle.text = "judge.justice"
-		"Malody":
-			$Body/LevelTitle.text = "judge.difficulty"
-		_:
-			selected = widths.find(_data.width_percent)
-			$Body/LevelTitle.text = "judge.width"
-	_mark($Body/Levels, selected)
-	$Body/Release.display(_data.release, tr("judge.release"), "%")
-	$Body/ReleaseSlider.set_value_no_signal(_data.release)
-	if _data.grace > 0:
+	$Body/Tails.visible = _data.tail_toggle
+	$Body/TailLabel.text = "judge.tails" if _data.tail_toggle else "judge.hold_combo"
+	$Body/Tails.set_pressed_no_signal(_data.judge_tails)
+	$Body/Tails.queue_redraw()
+	$Body/Mines.disabled = not _data.mines_available
+	$Body/Mines.set_pressed_no_signal(_data.mines_available and _data.mines_enabled)
+	$Body/Mines.queue_redraw()
+	$Body/Mines.mouse_default_cursor_shape = CURSOR_POINTING_HAND if _data.mines_available else CURSOR_ARROW
+	for node in [$Body/Mines, $Body/MineLabel]:
+		node.modulate.a = 1.0 if _data.mines_available else 0.45
+	$Body/MineHint.text = "judge.mine_hint" if _data.mines_available else "judge.no_mines"
+	_translate()
+	$Body/Ruler.display(_data)
+	$Body/Status.self_modulate = Color.WHITE
+	$Body/Status.text = "judge.adjusted" if _data.adjusted else "judge.tip"
+
+func _translate() -> void:
+	$Body/Matching.text = _matching()
+	if not _data.tail_toggle:
+		$Body/HoldHint.text = "judge.hold." + _data.style
+	elif _data.grace > 0:
 		$Body/HoldHint.text = tr("judge.grace") % _ms(_data.grace)
 	elif _data.timed:
 		$Body/HoldHint.text = tr("judge.timed") % [_ms(_data.tail_early), _ms(_data.tail_late)]
 	else:
 		$Body/HoldHint.text = tr("judge.keep" if _data.nr or _data.family == "Malody" else "judge.hold") % _ms(_data.tail_early)
-	var symmetric := true
 	for i in 5:
 		var row := $Body/Rows.get_child(i)
 		row.visible = i < _data.rows.size()
@@ -231,10 +192,8 @@ func _sync(preset := false) -> void:
 			continue
 		var w: Dictionary = _data.rows[i]
 		row.get_node("Name").text = w.grade
-		row.get_node("Early").display(w.early, w.grade + "  " + tr("judge.early"))
-		row.get_node("Late").display(w.late, w.grade + "  " + tr("judge.late"), "", w.late > 0)
-		if w.late > 0 and not is_equal_approx(w.early, w.late):
-			symmetric = false
+		row.get_node("Early").text = _ms(w.early)
+		row.get_node("Late").text = _ms(w.late) if w.late > 0 else "—"
 		var active := row.get_node("Effective") as Label
 		if w.active_late == 0:
 			active.text = "−" + _ms(w.active_early)
@@ -244,25 +203,27 @@ func _sync(preset := false) -> void:
 			active.text = "−%s / +%s" % [_ms(w.active_early), _ms(w.active_late)]
 		active.add_theme_font_size_override("font_size", 17 if active.text.length() > 18 else 20)
 		active.tooltip_text = tr("judge.breaks") if w.breaks else tr("judge.combo")
-	if preset:
-		$Body/Link.set_pressed_no_signal(symmetric)
-		$Body/Link.queue_redraw()
-	$Body/Ruler.display(_data)
-	$Body/Reset.disabled = not _data.edited
-	$Body/ResetAll.disabled = not _data.can_reset
 	var end := tr("judge.timeout") % [_ms(_data.timeout), _data.miss]
 	if _data.early_miss > _data.rows.back().active_early:
-		end += "     ·     " + tr("judge.miss_band") % _ms(_data.early_miss)
+		end += "     ·     " + tr("judge.miss_band") % [_ms(_data.early_miss), _data.miss]
 	$Body/Timeout.text = end
-	$Body/Status.self_modulate = Color.WHITE
-	var status := "judge.tip"
-	if _data.automatic and _data.source_rank >= 0:
-		status = "judge.matched_bms"
-	elif _data.automatic and _data.source_od >= 0 and _data.family != "Osu":
-		status = "judge.matched"
-	if _data.edited:
-		status = "judge.edited"
-	$Body/Status.text = "judge.adjusted" if _data.adjusted else status
+
+func _matching() -> String:
+	if _data.family == "O2Jam":
+		return tr("judge.by_bpm") % _ms(_data.bpm)
+	if _data.fixed_timing:
+		return tr("judge.fixed_timing")
+	if not _data.automatic:
+		return tr("judge.preset_od") % _ms(_data.od)
+	if _data.native_rank:
+		return tr("judge.follow_rank")
+	if _data.source_rank >= 0:
+		return "BMS R%d  ≈  %s" % [_data.source_rank, _data.difficulty]
+	if _data.source_od < 0:
+		return tr("judge.no_od")
+	if _data.family == "Osu":
+		return tr("judge.follow")
+	return "OD %s  ≈  %s" % [_ms(_data.source_od), _data.difficulty]
 
 func _ms(value: float) -> String:
 	return String.num(value, 4).trim_suffix(".0")
@@ -279,68 +240,24 @@ func _probe(offset: float) -> void:
 
 func _family(family: String) -> void:
 	model.SelectFamily(family)
-	_sync(true)
+	_sync()
 
 func _variant(style: String) -> void:
 	model.SelectStyle(style)
-	_sync(true)
-
-func _level(value: int) -> void:
-	if model.SetLevel(value):
-		_sync(true)
-	else:
-		_error("judge.invalid_od")
-
-func _width(value: int) -> void:
-	model.SetWidth(value)
-	_sync(true)
-
-func _follow(enabled: bool) -> void:
-	model.SetAutomatic(enabled)
-	_sync(true)
-
-func _od(value: float) -> void:
-	if not is_finite(value) or value < 0 or value > 10:
-		_error("judge.invalid_od")
-		return
-	_level(roundi(value * 10))
-
-func _release(value: float) -> void:
-	if not is_finite(value) or value < 50 or value > 200 or not model.SetRelease(roundi(value)):
-		_error("judge.invalid_release")
-		return
 	_sync()
 
-func _edit(value: float, index: int, late: bool) -> void:
-	if model.SetWindow(index, late, value, $Body/Link.button_pressed):
-		_sync()
-	else:
-		_error("judge.invalid")
+func _tails(enabled: bool) -> void:
+	model.SetJudgeTails(enabled)
+	_sync()
 
-func _error(key: String) -> void:
-	_invalid = key != "judge.save_error"
-	$Body/Status.text = key
-	$Body/Status.self_modulate = Color("ff90aa")
-
-func _reset() -> void:
-	model.ResetCurrent()
-	_sync(true)
-
-func _reset_all() -> void:
-	model.ResetAll()
-	$Body/Ruler.reset()
-	_sync(true)
-	$Body/Status.text = "judge.reset_all_done"
+func _mines(enabled: bool) -> void:
+	model.SetMinesEnabled(enabled)
+	_sync()
 
 func _apply() -> void:
-	var focus := get_viewport().gui_get_focus_owner()
-	if focus and is_ancestor_of(focus):
-		focus.release_focus()
-	if _invalid:
-		_invalid = false
-		return
 	if not _save():
-		_error("judge.save_error")
+		$Body/Status.text = "judge.save_error"
+		$Body/Status.self_modulate = Color("ff90aa")
 		return
 	_finish()
 

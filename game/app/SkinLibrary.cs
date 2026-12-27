@@ -20,23 +20,14 @@ public partial class SkinLibrary : Bridge.SkinBridge
     }
 
     // Worker-local CPU images only. Texture creation belongs to the main thread.
-    private static SkinPixels Decode(byte[] bytes, bool singleTexture)
+    private static SkinPixels Decode(byte[] bytes)
     {
         using var image = new Image();
         var result = Gameplay.RasterImage.Decode(image, bytes);
-        if (result != Error.Ok) throw new InvalidDataException("无法解码皮肤图片。");
+        if (result != Error.Ok) throw new InvalidDataException("skins.decode_error");
         image.Convert(Image.Format.Rgba8);
         int width = image.GetWidth(), height = image.GetHeight();
         const int rows = 4096;
-        // Godot's menu controls take a single texture. Only fit oversized interface art.
-        // Stage masks, digits and long note textures keep their original pixels and padding.
-        int edge = System.Math.Max(width, height);
-        if (singleTexture && edge > rows)
-        {
-            width = System.Math.Max(1, width * rows / edge);
-            height = System.Math.Max(1, height * rows / edge);
-            image.Resize(width, height, Image.Interpolation.Bilinear);
-        }
         if (height <= rows) return new(width, height, [image.GetData()]);
         var strips = new byte[(height + rows - 1) / rows][];
         for (int y = 0; y < height; y += rows)

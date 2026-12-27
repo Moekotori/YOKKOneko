@@ -37,6 +37,7 @@ func _run() -> void:
 [General]
 Mode: 3
 AudioFilename: quiet.wav
+AudioLeadIn: 3200
 WidescreenStoryboard: 1
 [Metadata]
 Artist: Test
@@ -90,7 +91,7 @@ Sprite,Overlay,TopLeft,"stripes.png",150,200
 	mods.ResetMods()
 	mods.ToggleMod("cinema")
 	page.visuals.set_gameplay(true, 100)
-	page._focused = true
+	page.notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
 	page._begin(picker._chart.index, picker._chart)
 	var movie := page.get_node("Movie") as TextureRect
 	var first := false
@@ -135,40 +136,49 @@ Sprite,Overlay,TopLeft,"stripes.png",150,200
 	print("Storyboard video transforms, cut, overlay and cleanup ", ok)
 	if ok:
 		mods.ResetMods()
-		ok = await _check_background(page, picker, true, 65, limit)
+		ok = await _check_background(page, picker, true, true, 65, limit)
 	if ok:
-		ok = await _check_background(page, picker, false, 100, limit)
+		ok = await _check_background(page, picker, false, true, 35, limit)
+	if ok:
+		ok = await _check_background(page, picker, true, false, 35, limit)
+	if ok:
+		ok = await _check_background(page, picker, false, false, 100, limit)
 	quit(0 if ok else 1)
 
-func _check_background(page: Control, picker: Control, enabled: bool, dim: int, limit: int) -> bool:
+func _check_background(page: Control, picker: Control, enabled: bool, video: bool, dim: int, limit: int) -> bool:
 	while (picker._chart.is_empty() or picker._busy()) and Time.get_ticks_msec() < limit:
 		await process_frame
 	if Time.get_ticks_msec() >= limit:
 		return false
 	page.visuals.set_gameplay(enabled, dim)
-	page._focused = true
+	page.visuals.set_video(video)
+	page.notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
 	page._begin(picker._chart.index, picker._chart)
 	var movie := page.get_node("Movie") as TextureRect
 	while Time.get_ticks_msec() < limit and page._state not in ["error", "results"]:
 		await process_frame
-		if page._state != "playing" or (enabled and not movie.visible):
+		if page._state != "playing" or (video and not movie.visible):
 			continue
 		await RenderingServer.frame_post_draw
 		var frame := root.get_texture().get_image()
 		var board := page.get_node("Storyboard")
 		var front := page.get_node("Field/StoryOverlay") as Control
 		var ok := is_equal_approx(page.get_node("Shade").color.a, dim / 100.0)
-		ok = ok and board.visible == enabled and front.visible == enabled
+		ok = ok and board.visible == (enabled or video) and front.visible == board.visible
+		var brightness := 1.0 - dim / 100.0
 		if enabled:
 			# The overlay blends over a lane. Sample the same lane just above the dot.
-			var brightness := 1.0 - dim / 100.0
 			var green := lerpf(frame.get_pixel(860, 700).g, 1.0, brightness)
 			ok = ok and absf(frame.get_pixel(860, 720).g - green) < 0.03
+		else:
+			ok = ok and board.Drawn == 0
+		if video:
 			ok = ok and absf(frame.get_pixel(1950, 576).b - 0.5 * brightness) < 0.03
 		else:
-			ok = ok and not movie.visible and movie.texture == null and board.Drawn == 0
+			ok = ok and not movie.visible and movie.texture == null
+		if dim == 100:
 			ok = ok and frame.get_pixel(420, 720).v < 0.01
-		print("Gameplay storyboard ", enabled, " dim ", dim, "% ", ok)
+		print("Gameplay storyboard ", enabled, " video ", video, " dim ", dim, "% ", ok)
 		page.get_node("Round").Leave()
 		while page._state != "select" and Time.get_ticks_msec() < limit:
 			await process_frame

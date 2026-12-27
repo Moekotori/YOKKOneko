@@ -33,8 +33,65 @@ static class JudgementChecks
         return j;
     }
 
+    private static void CheckOptions(PlayChart traps, PlayChart adjacent)
+    {
+        var copy = new JudgementSelection();
+        var selection = new JudgementSelection();
+        selection.SetJudgeTails(false);
+        selection.SetMinesEnabled(false);
+        var request = selection.Request;
+        selection.SelectStyle(Bms5);
+        selection.SelectStyle(MalodyPro);
+        var json = selection.Save();
+        Check(copy.Load(json) && !copy.JudgeTails && !copy.MinesEnabled && copy.Active.Style == MalodyPro &&
+            !copy.Load("{bad") && !copy.Load(json.Replace("Bms5", "Quaver")) && copy.Save() == json,
+            "options persist and refusing invalid preferences is atomic");
+        copy.SelectFamily(JudgeFamily.Bms);
+        Check(copy.Active.Style == Bms5, "variant memory");
+        copy.Context(new(9), null, false);
+        copy.SetMinesEnabled(true);
+        Check(!copy.MinesEnabled && !copy.MinesAvailable, "a chart without mines cannot change the preference");
+        var disabled = request.Resolve(new(9), null);
+        var native = JudgementProfile.Preset(OsuLazer);
+        Check(disabled == (native with { JudgeTails = false, MinesEnabled = false }) &&
+            disabled.ForChart(false).MinesEnabled && disabled.ForChart(true) == disabled &&
+            ReferenceEquals(hold, hold.ForJudgement(disabled)), "capture options and ignore mines on an ordinary chart");
+        Check(new JudgementRules(native).Fingerprint != new JudgementRules(native with { MinesEnabled = false }).Fingerprint &&
+            new JudgementRules(native, mods: new([NoRelease])).Fingerprint !=
+            new JudgementRules(native with { JudgeTails = false }).Fingerprint, "history distinguishes gameplay options");
+        foreach (var style in new[] { OsuLazer, OsuStable, Quaver, Bms7, Neko })
+        {
+            var profile = JudgementProfile.Preset(style) with { JudgeTails = false };
+            var chart = style == Bms7 ? new PlayChart(7, [new(6, 1000, 2000)]) { HoldMode = BmsHoldMode.Charge } : hold;
+            var held = new Judgement(chart, profile: profile);
+            held.Apply(new(1000, 6, true));
+            held.Advance(3000);
+            Check(held.Total == 1 && held.Result is { Count: 1, Perfect: 1 } && !held.Holding(6), $"auto tail {style}");
+            var dropped = new Judgement(chart, profile: profile);
+            dropped.Apply(new(1000, 6, true));
+            dropped.Apply(new(1100, 6, false));
+            dropped.Advance(3000);
+            Check(dropped.Result is { Count: 1, Miss: 1 }, $"disabled tail still requires holding {style}");
+        }
+        foreach (var style in new[] { OsuLazer, Etterna })
+        {
+            var profile = JudgementProfile.Preset(style) with { MinesEnabled = false };
+            var safe = new Judgement(traps, profile: profile);
+            safe.Apply(new(500, 1, true));
+            Check(safe.Total == 4 && safe.TriggeredMines == 0 && safe.Result is { MineHits: 0, AvoidedMines: 0 },
+                $"disabled mine never settles as a hit or dodge {style}");
+            var next = new Judgement(adjacent, profile: profile);
+            foreach (var input in ManiaBeatmapModTransformer.AutoInputs(adjacent, profile: profile)) next.Apply(input);
+            next.Advance(3000);
+            Check(next.Result.Count == next.Total && next.Result.Accuracy == 1 && next.TriggeredMines == 0 &&
+                adjacent.HasMines && adjacent.Count == 4, $"adjacent note and original chart intact {style}");
+        }
+    }
+
     public static async Task Run()
     {
+        ManiaReplayChecks.Run();
+        Ez2AcChecks.Run();
         var bms = JudgementProfile.Preset(Bms7);
         var stable = JudgementProfile.Preset(OsuStable);
         var lazer = JudgementProfile.Preset(OsuLazer);
@@ -71,7 +128,8 @@ static class JudgementChecks
         Check(Hold(Bms7, 0, -90).Result.Perfect == 1 && Hold(Bms7, 0, -100).Result.Great == 1,
             "BMS dedicated release thresholds");
         Check(Hold(OsuStable, 19, 19).Result.Perfect == 1 && Hold(OsuStable, 20, 0).Result.Great == 1 &&
-            Hold(OsuStable, 0, 113).Result.Miss == 1, "stable combined LN");
+            Hold(OsuStable, 0, 113).Result.Good == 1 && Hold(OsuStable, 0, -150).Result.Miss == 1,
+            "stable combined LN, overhold and abandoned body");
         Check(Hold(OsuLazer, 0, 30).Result is { Perfect: 1, Great: 1 } &&
             Hold(OsuLazer, 0, 205).Result is { Perfect: 1, Miss: 1 } &&
             Hold(OsuLazer, 0, 300, new([NoRelease])).Result.Perfect == 2, "split tail and NR");
@@ -119,35 +177,24 @@ static class JudgementChecks
                 "skipped tap expires once after the later objects");
         }
 
-        var editor = new JudgementSelection();
-        editor.SelectStyle(OsuLazer);
-        editor.Context(new(7.3), rate);
-        Check(editor.SetWindow(0, false, 13.25, false) && editor.Active.Level == 73 &&
-            editor.Preview.Windows.Perfect.Early == 19.875 && editor.SetRelease(125), "edit pins OD");
-        var edited = editor.Active;
-        Check(!editor.SetWindow(1, false, 10, false) && !editor.SetWindow(0, false, double.NaN, false) &&
-            !editor.SetLevel(101) && editor.Active == edited, "invalid edits are atomic");
-        editor.SelectStyle(Bms5);
-        editor.SetLevel(1);
-        editor.SetWindow(0, true, 8.75, true);
-        editor.SetLevel(2);
+        CheckOptions(traps, adjacent);
         var copy = new JudgementSelection();
-        Check(copy.Load(editor.Save()) && copy.Active == new JudgementProfile(Bms5, 2) &&
-            !copy.Load("{bad") && !copy.Load(editor.Save().Replace("13.25", "-1")), "validated preferences");
-        copy.SetLevel(1);
-        Check(copy.Active.Custom?.Perfect == new HitWindow(8.75), "per-level memory");
-        copy.ResetCurrent();
-        Check(!copy.Active.Edited, "revert only this level");
-        copy.SelectFamily(JudgeFamily.Osu);
-        Check(copy.Active == edited, "per-variant memory");
         var smart = new JudgementSelection();
-        Check(smart.Automatic && smart.Active == JudgementProfile.Default && !smart.CanReset,
-            "automatic Neko uses standard windows until chart selection");
+        Check(smart.Automatic && smart.Active.Style == OsuLazer && smart.JudgeTails && smart.MinesEnabled,
+            "automatic osu!mania before chart selection");
+        var lifeChart = new PlayChart(4, Enumerable.Range(0, 60).Select(i => new Note(i % 4, i * 200, i * 200)));
+        var hp = new Judgement(lifeChart, profile: smart.Active);
+        hp.Advance(13000);
+        var safe = new Judgement(lifeChart, new([NoFail]), smart.Active);
+        safe.Advance(13000);
+        Check(hp.Health.Enabled && hp.Failed && !safe.Failed, "lazer health and No Fail");
         var startup = smart.Request;
         smart.Context(new(9), null);
-        Check(smart.Automatic && smart.WidthPercent == 90 && !smart.CanReset &&
-            startup.Resolve(new(9), null) == smart.Active && Hit(smart.Active, 36).LastGrade == Grade.Perfect &&
-            Hit(smart.Active, 36.01).LastGrade == Grade.Great, "first chart uses matched Neko windows without opening the editor");
+        Check(smart.Automatic && smart.Preview.OverallDifficulty == 9 && smart.JudgeTails && smart.MinesEnabled &&
+            startup.Resolve(new(9), null) == smart.Active, "first chart uses lazer OD");
+        smart.SelectStyle(Neko);
+        Check(Hit(smart.Active, 36).LastGrade == Grade.Perfect && Hit(smart.Active, 36.01).LastGrade == Grade.Great,
+            "optional Neko windows still match OD");
         foreach (var (style, level) in new[] { (Bms7, 1), (Bms5, 2), (MalodyPc, 2), (MalodyV, 3),
                      (MalodyPro, 2), (Etterna, 5), (OsuStable, -1), (OsuLazer, -1) })
         {
@@ -160,79 +207,44 @@ static class JudgementChecks
         smart.Context(new(4), null);
         Check(smart.Active.Level == 4 && request.Resolve(new(4), null).Level == 4 && request.Resolve(new(null), null).Level == 4,
             "resolve actual chart at launch, default on missing OD");
-        smart.SetLevel(7);
         smart.Context(new(9), null);
-        Check(!smart.Automatic && smart.Active.Level == 7 && smart.Request.Resolve(new(4), null).Level == 7,
-            "manual choice stays pinned");
-        smart.SetAutomatic(true);
         Check(smart.Active.Level == 5 && copy.Load(smart.Save()) && copy.Automatic, "restore automatic match");
         copy.Context(new(9), rate);
         Check(copy.Active.Level == 5 && copy.Preview.Windows.Great.Early == 45 * .84 * 1.5, "rate applied once");
-        copy.SetAutomatic(false);
-        Check(copy.Active.Level == 7, "previous manual level survives auto");
-        copy.SetLevel(4);
-        copy.SetAutomatic(true);
-        Check(smart.Load(copy.Save()), "persist deliberate J4 even though J4 is the native default");
-        smart.SetAutomatic(false);
-        Check(smart.Active.Level == 4 && !smart.Automatic, "toggle restores deliberate J4");
         var adjustment = new ManiaModSet([DifficultyAdjust], difficultyAdjustOverallDifficulty: 9);
         Check(request.Resolve(new(3), adjustment).Level == 5, "explicit DA supplies the conversion OD");
         foreach (var mode in new[] { Neko, Quaver })
         {
             smart.SelectStyle(mode);
             smart.Context(new(9), null);
-            Check(smart.Automatic && smart.WidthPercent == 90, "OD9 to width");
+            Check(smart.Automatic && JudgementConversion.Width(smart.Active) == 90, "OD9 to width");
         }
-        copy.ResetAll();
-        var initial = new JudgementSelection().Save();
-        Check(copy.Automatic && copy.WidthPercent == 90 && !copy.CanReset && copy.Save() == initial, "reset every override");
         var quick = new JudgementSelection();
+        quick.SelectStyle(Neko);
         quick.Context(new(4), null);
-        Check(quick.DisplayOd == 4 && quick.SetOd(90) && !quick.Automatic && quick.WidthPercent == 90 &&
+        Check(quick.DisplayOd == 4 && quick.SetOd(90) && !quick.Automatic && JudgementConversion.Width(quick.Active) == 90 &&
             quick.Request.Resolve(new(2), null) == quick.Active, "OD pin matches Neko without changing ruleset");
         quick.Context(new(6), null);
         Check(quick.DisplayOd == 9 && copy.Load(quick.Save()) && copy.DisplayOd == 9 && copy.Active == quick.Active,
             "pinned OD survives chart changes and restart");
         Check(!quick.SetOd(-1) && !quick.SetOd(101) && quick.DisplayOd == 9, "reject invalid OD");
-        quick.SetAutomatic(true);
+        quick.SetOd(null);
         Check(quick.DisplayOd == 6 && quick.Automatic, "restore automatic OD");
-        quick.SetAutomatic(false);
-        Check(quick.DisplayOd == 9 && quick.SetWidth(125) && quick.DisplayOd == null, "native edit replaces pin");
         quick.SelectStyle(OsuLazer);
-        Check(quick.SetOd(73) && quick.Active.Level == 73 && quick.Preview.OverallDifficulty == 7.3 &&
-            quick.SetLevel(85) && quick.DisplayOd == 8.5, "OD pin shares the osu level with F6");
+        Check(quick.SetOd(73) && quick.Active.Level == 73 && quick.Preview.OverallDifficulty == 7.3,
+            "OD reference selects the corresponding built-in osu preset");
         quick.SelectStyle(Etterna);
-        Check(quick.SetOd(90) && quick.Active.Level == 5 && quick.SetLevel(7) && !quick.MatchedByOd,
-            "switch back to a native judge level");
-        quick.ResetAll();
-        Check(quick.Save() == initial && copy.Load(initial) && copy.Automatic && !copy.CanReset, "clears matched OD");
-        static string Legacy(string levels, string edits = "[]") => $$"""
-            {"Version":1,"Selected":"Neko","Variants":["Neko","Bms7","OsuStable","MalodyPc","Etterna","Quaver"],
-             "Levels":[{{levels}}],"Edits":{{edits}},"Automatic":[false,true,true,true,true,true,true,true,true,true]}
+        Check(quick.SetOd(90) && quick.Active.Level == 5 && !quick.Active.Edited,
+            "OD reference selects a native Etterna preset");
+        const string legacy = """
+            {"Version":1,"Selected":"OsuStable","Variants":["Neko","Bms7","OsuStable","MalodyPc","Etterna","Quaver"],
+             "Levels":[0,2,2,73,-1,2,2,2,9,0],"Edits":[{"Style":"OsuStable","Level":73,"ReleasePercent":120}],
+             "Automatic":[false,true,true,false,true,true,true,true,false,true]}
             """;
-        const string unpinned = "null,null,null,null,null,null,null,null,null,null";
-        const string prefilled = "0,2,2,-1,-1,2,2,2,4,0";
-        Check(copy.Load(Legacy(unpinned)) && copy.Automatic && copy.Save() == initial, "upgrade untouched Neko");
-        Check(copy.Load(Legacy("null,null,null,-1,-1,null,null,null,null,null")) && copy.Save() == initial,
-            "restore chart-follow markers from v1");
-        Check(copy.Load(Legacy(prefilled)) && copy.Save() == initial, "upgrade prefilled defaults from the first editor");
-        foreach (var oldLevels in new[] { unpinned, prefilled })
-        {
-            Check(copy.Load(Legacy(oldLevels, """[{"Style":"Neko","Level":0,"ReleasePercent":120}]""")) &&
-                !copy.Automatic && copy.Active.ReleasePercent == 120, "preserve customized Neko during upgrade");
-        }
-        copy.ResetAll();
-        copy.Context(new(null), null);
-        copy.SetAutomatic(false);
-        Check(copy.CanReset && smart.Load(copy.Save()) && !smart.Automatic && smart.WidthPercent == 100,
-            "explicit standard Neko survives reload on OD9");
-        copy.Context(new(9), null);
-        copy.ResetAll();
-        copy.SetAutomatic(false);
-        smart.Context(new(4), null);
-        Check(smart.Load(copy.Save()) && !smart.Automatic && smart.WidthPercent == 90,
-            "manual Neko retains matched width across charts and reloads");
-        copy.ResetAll();
+        Check(copy.Load(legacy) && copy.Automatic && copy.Active == stable && copy.MinesEnabled && copy.JudgeTails &&
+            !copy.Save().Contains("Edits"), "keep game version only, discard v1 window edits and pins");
+        copy.SelectStyle(Etterna);
+        Check(copy.Automatic && copy.Active.Level == 5, "inactive legacy styles cannot restore manual levels");
         var ranked = ChartReader.Read("#BPM 120\n#RANK 1\n#PLAYLEVEL 12\n#00119:01"u8, ".bme")!;
         Check(ranked is { BmsRank: 1, PlayLevel: "12" } && ranked.Keys == 7, "BMS rank separate from level");
         copy.Context(new(null, ranked.BmsRank, ranked.Keys!.Value), null);
@@ -286,6 +298,9 @@ static class JudgementChecks
         }
 
         await using var audio = new AudioSession(new Clock());
+        // Custom windows are still part of historical replays.
+        var edited = lazer with { Level = 73, ReleasePercent = 125,
+            Custom = new JudgementRules(lazer with { Level = 73 }).BaseWindows with { Perfect = new(13.25) } };
         var saved = new PlayReplay(ChartFormat.OsuMania, "chart", "fixture", 4, edited, ManiaModSet.Empty,
             [new(985, 0, true), new(1000, 0, false)]);
         var play = new PlaySession(tap, audio, new("silent", 0, "", 48000, 0), profile: bms, replay: saved);
@@ -295,6 +310,19 @@ static class JudgementChecks
             play.Tick(4000, 1000);
             Check(play.Finished && play.Profile == edited && play.Judge.Result.Great == 1, "replay profile and retry");
             await play.StopAsync();
+        }
+        var disabled = lazer with { JudgeTails = false, MinesEnabled = false };
+        var trace = new PlayReplay(ChartFormat.Quaver, "chart", "fixture", 7, disabled, ManiaModSet.Empty,
+            [new(1000, 6, true), new(1001, 6, false), new(1060, 6, true), new(1120, 6, false), new(1130, 6, true)]);
+        var playback = new PlaySession(adjacent, audio, new("silent", 0, "", 48000, 0), profile: lazer, replay: trace);
+        for (int retry = 0; retry < 2; retry++)
+        {
+            await playback.StartAsync(false, default);
+            playback.Tick(4000, 1000);
+            Check(playback.Finished && playback.Chart.Count == 3 && !playback.Chart.HasMines &&
+                playback.Judge.Result is { Perfect: 3, Count: 3 } && playback.Judge.TriggeredMines == 0,
+                "replay and retry restore disabled mines and tails on the rendered chart");
+            await playback.StopAsync();
         }
         Console.WriteLine("Judgement checks passed");
     }

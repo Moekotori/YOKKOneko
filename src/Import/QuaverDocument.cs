@@ -1,11 +1,11 @@
+using YokkoNeko.Core;
 using YamlDotNet.Core;
 using YamlDotNet.Core.Events;
 using YokkoNeko.Core.Play;
 
 namespace YokkoNeko.Import;
 
-// Consume YAML events without deserializing arbitrary tagged objects. Aliases may
-// only copy an already parsed pair of numbers, never a YAML graph.
+// Consume YAML events without deserializing arbitrary tagged objects.
 // The writer omits zero-valued fields and may put a sequence at the same indent as its key.
 internal sealed class QuaverDocument
 {
@@ -28,7 +28,7 @@ internal sealed class QuaverDocument
     public readonly Dictionary<string, Group> Groups = new(StringComparer.Ordinal);
     public readonly List<string?> Samples = [];
     public readonly List<(double At, Sound Sound)> Effects = [];
-    private Dictionary<AnchorName, (double At, double Value)>? scrollAnchors;
+    private readonly QuaverScrollReader scroll = new();
     private int records;
 
     public static QuaverDocument Parse(string text, bool playing, CancellationToken token)
@@ -47,12 +47,17 @@ internal sealed class QuaverDocument
                 string key = parser.Consume<Scalar>().Value;
                 switch (key)
                 {
-                    case "TimingPoints" or "HitObjects" or "SliderVelocities" or "ScrollVelocities" or "ScrollSpeedFactors"
-                        or "CustomAudioSamples" or "SoundEffects":
-                        doc.Sequence(parser, key, doc.Default, playing, token);
+                    case "TimingPoints" or "HitObjects" or "CustomAudioSamples" or "SoundEffects":
+                        doc.Sequence(parser, key, playing, token);
+                        break;
+                    case "SliderVelocities" or "ScrollVelocities" or "ScrollSpeedFactors":
+                        doc.scroll.ReadList(parser, key, doc.Default, playing, ref doc.records, token);
+                        break;
+                    case "InitialScrollVelocity" when playing:
+                        doc.Default.Initial = doc.scroll.Number(parser, true);
                         break;
                     case "TimingGroups" when playing && parser.Accept<MappingStart>(out _):
-                        doc.ReadGroups(parser, token);
+                        doc.scroll.ReadGroups(parser, doc.Groups, ref doc.records, token);
                         break;
                     default:
                         if (parser.TryConsume<Scalar>(out var value))
@@ -67,70 +72,43 @@ internal sealed class QuaverDocument
             parser.Consume<DocumentEnd>();
             parser.Consume<StreamEnd>();
         }
-        catch (YamlException ex) { throw new InvalidDataException($"无效的 Quaver YAML（第 {ex.Start.Line} 行）", ex); }
+        catch (YamlException ex) { throw new InvalidDataException(Issue.With("issue.quaver.yaml", $"{ex.Start.Line}"), ex); }
         return doc;
     }
 
-    private void ReadGroups(IParser p, CancellationToken token)
-    {
-        p.Consume<MappingStart>();
-        while (!p.TryConsume<MappingEnd>(out _))
-        {
-            token.ThrowIfCancellationRequested();
-            string id = p.Consume<Scalar>().Value;
-            if (!p.TryConsume<MappingStart>(out _)) { p.SkipThisAndNestedEvents(); continue; }
-            if (Groups.Count >= 4096 || !Groups.TryAdd(id, new()))
-                throw new InvalidDataException("Quaver 流速组过多或重复");
-            var group = Groups[id];
-            while (!p.TryConsume<MappingEnd>(out _))
-            {
-                string key = p.Consume<Scalar>().Value;
-                if (key is "ScrollVelocities" or "SliderVelocities" or "ScrollSpeedFactors") Sequence(p, key, group, true, token);
-                else if (key == "InitialScrollVelocity") group.Initial = (float)ChartReader.Number(p.Consume<Scalar>().Value);
-                else p.SkipThisAndNestedEvents();
-            }
-        }
-    }
-
-    private void Sequence(IParser p, string section, Group group, bool playing, CancellationToken token)
+    private void Sequence(IParser p, string section, bool playing, CancellationToken token)
     {
         if (p.TryConsume<Scalar>(out var empty))
         {
             if (empty.Value is "" or "null" or "~") return;
-            throw new InvalidDataException($"Quaver {section} 不是列表");
+            throw new InvalidDataException(Issue.With("issue.quaver.list", section));
         }
         p.Consume<SequenceStart>();
-        bool scroll = section is "SliderVelocities" or "ScrollVelocities" or "ScrollSpeedFactors";
         while (!p.TryConsume<SequenceEnd>(out _))
         {
             token.ThrowIfCancellationRequested();
-            if (++records > 750_000) throw new InvalidDataException("Quaver 事件过多");
-            if (scroll && p.TryConsume<AnchorAlias>(out var alias))
-            {
-                // Scans skip named groups, which may own this anchor. Resolve
-                // references only when constructing all groups for gameplay.
-                if (!playing) continue;
-                if (scrollAnchors == null || !scrollAnchors.TryGetValue(alias.Value, out var change))
-                    throw new InvalidDataException("无效的 Quaver 变速事件引用");
-                AddScroll(change.At, change.Value);
-                continue;
-            }
-            double start = 0, end = 0, bpm = 0, multiplier = 0;
+            if (++records > 750_000) throw new InvalidDataException("issue.quaver.events");
+            double start = 0, end = 0, bpm = 0;
             int lane = 0, meter = 4, sample = 0, volume = 100;
             string? id = null, path = null;
             bool mine = false, hidden = false;
             byte flags = 0;
             List<Sound>? sounds = null;
-            var anchor = p.Consume<MappingStart>().Anchor;
+            p.Consume<MappingStart>();
             while (!p.TryConsume<MappingEnd>(out _))
             {
                 string key = p.Consume<Scalar>().Value;
+                if (key == "TimingGroup" && playing && section == "HitObjects")
+                {
+                    id = scroll.GroupName(p);
+                    continue;
+                }
                 if (key == "KeySounds" && playing && p.TryConsume<SequenceStart>(out _))
                 {
                     sounds = [];
                     while (!p.TryConsume<SequenceEnd>(out _))
                     {
-                        if (sounds.Count >= 32) throw new InvalidDataException("单个音符采样过多");
+                        if (sounds.Count >= 32) throw new InvalidDataException("issue.quaver.samples");
                         sounds.Add(ReadSound(p));
                     }
                     continue;
@@ -161,26 +139,13 @@ internal sealed class QuaverDocument
                     case "Lane": lane = Integer(value); break;
                     case "Type": mine = value == "1" || value.Equals("Mine", StringComparison.OrdinalIgnoreCase); break;
                     case "HitSound": flags = Flags(value); break;
-                    case "TimingGroup": id = value; break;
-                    case "Multiplier":
-                        // The Quaver player treats a NaN SV interval as a stop.
-                        multiplier = section is "SliderVelocities" or "ScrollVelocities" &&
-                            value.Equals(".nan", StringComparison.OrdinalIgnoreCase) ? 0 : (float)ChartReader.Number(value);
-                        break;
                     case "Path": path = value; break;
                     case "Sample": sample = Integer(value); break;
                     case "Volume": volume = Integer(value); break;
                 }
             }
-            if (Math.Abs(start) > 100_000_000) throw new InvalidDataException("无效的 Quaver 时间点");
+            if (Math.Abs(start) > 100_000_000) throw new InvalidDataException("issue.quaver.timing");
             if (section != "HitObjects") start = (float)start;
-            if (scroll)
-            {
-                if (!playing) continue;
-                if (!anchor.IsEmpty) (scrollAnchors ??= [])[anchor] = (start, multiplier);
-                AddScroll(start, multiplier);
-                continue;
-            }
             switch (section)
             {
                 case "TimingPoints": Tempos.Add(new(start, bpm, meter > 0 ? meter : 4, hidden)); break;
@@ -188,12 +153,6 @@ internal sealed class QuaverDocument
                 case "CustomAudioSamples" when playing: Samples.Add(path); break;
                 case "SoundEffects" when playing: Effects.Add((start, new(sample, volume))); break;
             }
-        }
-
-        void AddScroll(double at, double value)
-        {
-            if (section == "ScrollSpeedFactors") group.Factors.Add(new(at, value));
-            else group.Velocities.Add(new(at, value));
         }
     }
 
@@ -223,7 +182,7 @@ internal sealed class QuaverDocument
     }
 
     private static int Integer(string value) => int.TryParse(value, out int n)
-        ? n : throw new InvalidDataException("无效的 Quaver 整数");
+        ? n : throw new InvalidDataException("issue.quaver.integer");
     public static bool True(string? value) => value == "1" || string.Equals(value, "yes", StringComparison.OrdinalIgnoreCase)
         || bool.TryParse(value, out bool flag) && flag;
 }

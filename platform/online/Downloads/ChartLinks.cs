@@ -6,7 +6,8 @@ namespace YokkoNeko.Online.Downloads;
 
 internal static class ChartLinks
 {
-    public static Task<ChartPage>? Parse(ChartHttp http, OsuPackCatalog packs, ChartQuery query, CancellationToken token)
+    public static Task<ChartPage>? Parse(ChartHttp http, OsuPackCatalog packs, StepManiaCatalog stepMania,
+        ChartQuery query, CancellationToken token)
     {
         var format = query.Format;
         string text = query.Text;
@@ -15,6 +16,8 @@ internal static class ChartLinks
             text.StartsWith("packs.ppy.sh/", StringComparison.OrdinalIgnoreCase) ||
             text.StartsWith("bmssearch.net/", StringComparison.OrdinalIgnoreCase) ||
             text.StartsWith("quavergame.com/", StringComparison.OrdinalIgnoreCase) ||
+            text.StartsWith("stepmaniaonline.net/", StringComparison.OrdinalIgnoreCase) ||
+            text.StartsWith("www.stepmaniaonline.net/", StringComparison.OrdinalIgnoreCase) ||
             text.StartsWith("etternaonline.com/", StringComparison.OrdinalIgnoreCase))
             text = "https://" + text;
         if (Uri.TryCreate(text, UriKind.Absolute, out var url))
@@ -59,9 +62,17 @@ internal static class ChartLinks
                     return QuaverCatalog.Lookup(http, query, sid, bid, token);
                 throw new DownloadException("link");
             }
+            if (url.Host is "stepmaniaonline.net" or "www.stepmaniaonline.net")
+            {
+                if (query.Filtered && query.Listing != ChartListing.StepMania) throw new DownloadException("direct_filter");
+                if ((parts is ["pack", _] or ["download", "pack" or "mirror", _]) && Positive(parts[^1]) is int id)
+                    return stepMania.Search(query, 0, token, id);
+                throw new DownloadException("link");
+            }
             if (url.Host is "etternaonline.com" or "www.etternaonline.com")
             {
-                if (query.Filtered && format != ChartFormat.Etterna) throw new DownloadException("direct_filter");
+                if (query.Filtered && (format != ChartFormat.Etterna || query.Listing == ChartListing.StepMania))
+                    throw new DownloadException("direct_filter");
                 if (parts is ["packs", var pack] && Positive(pack) is int packId)
                     return EtternaCatalog.Lookup(http, query, packId, token);
                 throw new DownloadException("link");
@@ -80,21 +91,25 @@ internal static class ChartLinks
                 ".mcz" => ChartFormat.Malody,
                 ".smzip" => ChartFormat.Etterna,
                 ".zip" when packZip => ChartFormat.OsuMania,
-                ".zip" => format == ChartFormat.Etterna ? ChartFormat.Etterna : ChartFormat.Bms,
+                ".zip" when format is ChartFormat.Quaver or ChartFormat.Malody or ChartFormat.Etterna => format,
+                ".zip" => ChartFormat.Bms,
                 ".rar" or ".7z" or ".lzh" => throw new DownloadException("archive"),
                 _ => format
             };
             var address = BmsCatalog.PackageLink(url) ?? url;
             string name = Uri.UnescapeDataString(url.Segments[^1]).Trim('/');
             if (name.Length == 0 || !Path.HasExtension(name)) name = url.IdnHost;
+            var listing = format == query.Format && !query.OsuPacks ? query.Listing : ChartListing.Default;
             string description = format switch
             {
+                ChartFormat.Bms when listing == ChartListing.Pms => "PMS 9K · ZIP",
+                ChartFormat.Etterna when listing == ChartListing.StepMania => "StepMania · ZIP",
                 ChartFormat.Quaver => "Quaver · QP", ChartFormat.Malody => "Malody Key · MCZ",
                 ChartFormat.Etterna => "Etterna / StepMania", ChartFormat.Bms => "BMS · ZIP",
                 _ => packZip ? "osu!mania · ZIP" : "osu! · OSZ"
             };
             return Task.FromResult(new ChartPage([new(format, name, url.IdnHost, "", description,
-                [new(address.IdnHost, address)], null) { PackTag = packZip ? "" : null }]));
+                [new(address.IdnHost, address)], null) { PackTag = packZip ? "" : null, Listing = listing }]));
         }
 
         if (text.Contains("://") || text.StartsWith("//")) throw new DownloadException("link");

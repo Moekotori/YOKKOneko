@@ -1,22 +1,23 @@
 namespace YokkoNeko.Library.Selection;
 
-public enum PackKind { All, Folder, Archive, Collection, LazerSet }
+public enum PackKind { All, Folder, Archive, Collection, LazerSet, Artist, Creator, Added, Stars, Status, Bpm, Source, LastPlayed, Title,
+    Length, Ranked, Grade, Keys, Favourites }
 
 // A collection can contain one difficulty out of a set. Keep the original song and
 // chart IDs so opening a pack needs neither another scan nor another copy of its files.
 public sealed record SongPack(int Id, string Name, PackKind Kind, SongGroup[] Songs, int Four, int Seven, int Double = 0,
-    int Nine = 0)
+    int Nine = 0, int Five = 0, int Six = 0, int Eight = 0, int Ten = 0)
 {
+    public int ChartCount => Four + Five + Six + Seven + Eight + Nine + Ten + Double;
+
     internal static SongPack Create(int id, string name, PackKind kind, SongGroup[] songs, SongIndex index)
     {
-        int four = 0, seven = 0, dual = 0, nine = 0;
+        var counts = new KeyCounts();
         foreach (var song in songs)
             foreach (int chart in song.Charts)
-                if (index.Charts[chart].Metadata.PlayKeys == 4) four++;
-                else if (index.Charts[chart].Metadata.PlayKeys == 7) seven++;
-                else if (index.Charts[chart].Metadata.PlayKeys == 9) nine++;
-                else dual++;
-        return new(id, name, kind, songs, four, seven, dual, nine);
+                counts.Add(index.Charts[chart].Metadata);
+        return new(id, name, kind, songs, counts.Four, counts.Seven, counts.Double, counts.Nine,
+            counts.Five, counts.Six, counts.Eight, counts.Ten);
     }
 }
 
@@ -96,17 +97,30 @@ internal static class SongPacks
             var first = index.Charts[songs[0].Charts[0]].File;
             if (first.Entry != null && songs.All(g => index.Charts[g.Charts[0]].File.Path == first.Path)) continue;
             string title = name.Length > 0 ? name : rootName.Length > 0 ? rootName : Path.GetFileName(scan.ResolvedPath!);
-            Add(title.Length == 0 ? scan.ResolvedPath! : title, PackKind.Folder, songs.ToArray());
+            Add(title.Length == 0 ? scan.ResolvedPath! : title, PackKind.Folder, Members(songs));
         }
         foreach (var (path, songs) in archives.OrderBy(p => Path.GetFileName(p.Key), StringComparer.OrdinalIgnoreCase))
         {
             token.ThrowIfCancellationRequested();
-            Add(Path.GetFileNameWithoutExtension(path), PackKind.Archive, songs.ToArray());
+            Add(Path.GetFileNameWithoutExtension(path), PackKind.Archive, Members(songs));
         }
         return packs.ToArray();
 
         void Add(string name, PackKind kind, SongGroup[] songs) =>
             packs.Add(SongPack.Create(packs.Count, name, kind, songs, index));
+
+        // An unpacked set and its OSZ can both belong to this folder. Their
+        // shared difficulty has a single ID, even when one copy adds more keys.
+        SongGroup[] Members(List<SongGroup> songs)
+        {
+            if (combined == null || songs.Count < 2) return songs.ToArray();
+            return songs.GroupBy(g => g.Id).Select(group =>
+            {
+                var first = group.First();
+                return group.Count() == 1 ? first :
+                    first with { Charts = group.SelectMany(g => g.Charts).Distinct().ToArray() };
+            }).ToArray();
+        }
 
         static void Append(Dictionary<string, List<SongGroup>> groups, string key, SongGroup group)
         {

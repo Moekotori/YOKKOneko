@@ -75,14 +75,6 @@ internal sealed class EtternaResources
         return null;
     }
 
-    public SkinMenus Menus() => new(
-        Art("screenselectmusic background", "screentitlemenu background", "menu-background"),
-        Art("musicwheelitem song normalpart", "menu-button-background"), Art("menu-back"),
-        Art("screenpause overlay", "screenpause background", "screengameplay pause", "pause-overlay"),
-        Art("pause-continue"), Art("pause-retry"), Art("pause-back"),
-        Art("screenevaluation background", "screenevaluationstage background", "ranking-panel"),
-        Art("screenevaluation header", "ranking-title"), Art("ranking-retry"), null, null);
-
     public Sprite? Texture(string name) => images.GetValueOrDefault(Normalize(name).Split('(')[0].Trim());
 
     public string? Code(string name)

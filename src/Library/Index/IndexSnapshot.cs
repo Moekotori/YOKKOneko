@@ -9,7 +9,8 @@ internal static class IndexSnapshot
     public static void Write(IndexOutput w, string root, ScanResult scan, CancellationToken token)
     {
         if (scan.Charts.Count > MaxCharts || scan.Collections.Count > MaxCollections ||
-            scan.Issues.Count > MaxCharts || scan.SkippedFiles.Count > MaxCharts) throw new InvalidDataException();
+            scan.Issues.Count > MaxCharts || scan.SkippedFiles.Count > MaxCharts)
+            throw new InvalidDataException("issue.library.index_size");
         w.Text(root);
         w.Text(scan.ResolvedPath);
         w.Text(scan.CollectionPath);
@@ -38,7 +39,7 @@ internal static class IndexSnapshot
         {
             token.ThrowIfCancellationRequested();
             remaining -= collection.Charts.Count + collection.MissingMd5.Count;
-            if (remaining < 0) throw new InvalidDataException();
+            if (remaining < 0) throw new InvalidDataException("issue.library.index");
             w.Text(collection.Name);
             w.Write(collection.Charts.Count);
             foreach (var chart in collection.Charts) w.Write(rows[chart]);
@@ -63,17 +64,17 @@ internal static class IndexSnapshot
 
         void CheckSize()
         {
-            if (w.BytesWritten > SongIndexCache.MaxBytes) throw new InvalidDataException();
+            if (w.BytesWritten > SongIndexCache.MaxBytes) throw new InvalidDataException("issue.library.index_size");
         }
     }
 
     public static ScanResult Read(IndexInput r, string root, CancellationToken token, bool legacy)
     {
-        if (r.Required() != root) throw new InvalidDataException();
+        if (r.Required() != root) throw new InvalidDataException("issue.library.index");
         string resolved = r.Required();
         string? collectionPath = r.Text(), database = r.Text();
         if (!Path.IsPathFullyQualified(resolved) || database != null && database != resolved)
-            throw new InvalidDataException();
+            throw new InvalidDataException("issue.library.index");
         var charts = new IndexedChart[r.Count(MaxCharts)];
         for (int i = 0; i < charts.Length; i++)
         {
@@ -88,18 +89,18 @@ internal static class IndexSnapshot
             token.ThrowIfCancellationRequested();
             string key = r.Required();
             var members = new IndexedChart[r.Count(remaining)];
-            if (members.Length == 0) throw new InvalidDataException();
+            if (members.Length == 0) throw new InvalidDataException("issue.library.index");
             remaining -= members.Length;
             for (int j = 0; j < members.Length; j++)
             {
                 int row = r.Count(charts.Length - 1);
-                if (seen[row]) throw new InvalidDataException();
+                if (seen[row]) throw new InvalidDataException("issue.library.index");
                 seen[row] = true;
                 members[j] = charts[row];
             }
             sets[i] = new(key, members);
         }
-        if (remaining != 0) throw new InvalidDataException();
+        if (remaining != 0) throw new InvalidDataException("issue.library.index");
         var collections = new OsuCollection[r.Count(MaxCollections)];
         remaining = MaxMembers;
         for (int i = 0; i < collections.Length; i++)
@@ -118,16 +119,16 @@ internal static class IndexSnapshot
                 missing[j] = r.Required();
                 if (legacy) continue;
                 positions[j] = r.Count(members.Length + j);
-                if (j > 0 && positions[j] <= positions[j - 1]) throw new InvalidDataException();
+                if (j > 0 && positions[j] <= positions[j - 1]) throw new InvalidDataException("issue.library.index");
             }
             collections[i] = new(name, members, missing) { MissingPositions = positions };
         }
         var issues = new ScanIssue[r.Count(MaxCharts)];
         for (int i = 0; i < issues.Length; i++)
-            issues[i] = new(r.FileRef() ?? throw new InvalidDataException(), r.Required());
+            issues[i] = new(r.FileRef() ?? throw new InvalidDataException("issue.library.index"), r.Required());
         var skipped = new LibraryFile[r.Count(MaxCharts)];
-        for (int i = 0; i < skipped.Length; i++) skipped[i] = r.FileRef() ?? throw new InvalidDataException();
-        if (r.BaseStream.Position != r.BaseStream.Length) throw new InvalidDataException();
+        for (int i = 0; i < skipped.Length; i++) skipped[i] = r.FileRef() ?? throw new InvalidDataException("issue.library.index");
+        if (r.BaseStream.Position != r.BaseStream.Length) throw new InvalidDataException("issue.library.index");
         var progress = new ScanProgress(charts.Length, charts.Length, charts.Length, skipped.Length, issues.Length);
         return new(charts, issues, progress, true)
         {
@@ -139,7 +140,8 @@ internal static class IndexSnapshot
     // A verified, unchanged snapshot must not reset the carousel or restart the preview.
     public static bool Same(ScanResult cached, ScanResult current, CancellationToken token)
     {
-        if (!current.IsComplete || cached.ResolvedPath != current.ResolvedPath ||
+        if (!current.IsComplete || cached.RefreshZipMembers != current.RefreshZipMembers ||
+            cached.ResolvedPath != current.ResolvedPath ||
             cached.CollectionPath != current.CollectionPath || cached.LazerDatabase != current.LazerDatabase ||
             cached.Charts.Count != current.Charts.Count || cached.Sets.Count != current.Sets.Count ||
             cached.Collections.Count != current.Collections.Count || !cached.Issues.SequenceEqual(current.Issues) ||

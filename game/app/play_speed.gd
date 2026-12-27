@@ -1,11 +1,13 @@
 extends Node
 
+signal speed_changed
+
 const PREFS := "user://mania-scroll.cfg"
 var _model: RefCounted
 var _persist := true
 var _controls: Array
-var _limits: PackedFloat64Array
-var _cmod := false
+var _units: PackedStringArray
+var _unit := 0
 var _fine := false
 var _dirty := false
 
@@ -13,28 +15,33 @@ func bind(model: RefCounted, controls: Array, persist := true) -> void:
 	_model = model
 	_persist = persist
 	_controls = controls
+	_units = model.SpeedUnits()
 	if _persist:
 		var prefs := ConfigFile.new()
 		prefs.load(PREFS)
 		var value: Variant = prefs.get_value("mania", "speed", model.ScrollSpeed())
 		if value is float or value is int:
 			model.RestoreScrollSpeed(float(value))
-		_cmod = prefs.get_value("mania", "unit", "mania") == "cmod"
+		elif value is String:
+			model.RestoreSpeedText(value)
+		_unit = maxi(0, _units.find(str(prefs.get_value("mania", "unit", "mania"))))
 	for widget in _controls:
+		widget.set_units(_units)
 		widget.adjusted.connect(_adjust)
+		widget.dragged.connect(_drag)
 		widget.unit_changed.connect(_change_unit)
 		widget.fine_changed.connect(_change_fine)
 		widget.nudged.connect(nudge)
 	_configure()
 
 func _configure() -> void:
-	_limits = _model.SpeedRange(_cmod)
+	var limits: PackedFloat64Array = _model.SpeedRange(_unit)
 	for widget in _controls:
-		widget.configure(_limits, _cmod, _fine)
+		widget.configure(limits, _unit, _fine)
 	_display()
 
-func _change_unit(cmod: bool) -> void:
-	_cmod = cmod
+func _change_unit(index: int) -> void:
+	_unit = index
 	_dirty = true
 	_configure()
 
@@ -42,34 +49,43 @@ func _change_fine(enabled: bool) -> void:
 	_fine = enabled
 	_configure()
 
-func _adjust(value: float) -> void:
-	_model.SetScrollSpeed(value, _cmod)
-	_dirty = true
-	_display()
+func chart_window_ms(rate: float) -> float:
+	return _model.ChartWindowMs(rate)
+
+func _adjust(value: float, source: int) -> void:
+	_model.SetScrollSpeed(value, source)
+	_edited()
+
+func _drag(value: float) -> void:
+	_model.SetRailSpeed(value, _unit, _fine)
+	_edited()
 
 func _display() -> void:
-	var value: float = _model.DisplaySpeed(_cmod)
+	var values: PackedFloat64Array = _model.EquivalentSpeeds()
+	var speed: float = _model.ScrollSpeed()
 	for widget in _controls:
-		widget.display(value)
+		widget.display(values, speed)
 
-func shortcut(action: String, shift: bool) -> bool:
+func _edited() -> void:
+	_dirty = true
+	_display()
+	speed_changed.emit()
+
+func shortcut(action: String) -> bool:
 	if action not in ["slower", "faster"]:
 		return false
-	nudge(-1 if action == "slower" else 1, shift)
+	nudge(-1 if action == "slower" else 1)
 	return true
 
-func nudge(direction: int, shift := false) -> void:
-	var step := _limits[2] if _fine or shift else _limits[3]
-	var current: float = _model.DisplaySpeed(_cmod)
-	var next := clampf(current + direction * step, _limits[0], _limits[1])
-	if not is_equal_approx(next, current):
-		_adjust(next)
+func nudge(direction: int) -> void:
+	_model.NudgeSpeed(direction, _unit, _fine)
+	_edited()
 
 func save() -> void:
 	if _persist and _dirty:
 		var prefs := ConfigFile.new()
-		prefs.set_value("mania", "speed", _model.ScrollSpeed())
-		prefs.set_value("mania", "unit", "cmod" if _cmod else "mania")
+		prefs.set_value("mania", "speed", _model.SpeedText())
+		prefs.set_value("mania", "unit", _units[_unit])
 		_dirty = prefs.save(PREFS) != OK
 		if _dirty:
 			push_warning(tr("speed.save_error"))

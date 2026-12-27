@@ -46,7 +46,7 @@ internal sealed class FolderSource(ChartIndexer index, ScanBuilder scan, Cancell
             }
             catch (Exception e) when (ScanBuilder.FileError(e))
             {
-                scan.Incomplete(directory.FullName, e.Message);
+                scan.Incomplete(directory.FullName, Runtime.FailureReason.Describe(e));
             }
         }
     }
@@ -96,7 +96,7 @@ internal sealed class FolderSource(ChartIndexer index, ScanBuilder scan, Cancell
         foreach (var map in matching.Count == 0 ? maps : matching)
             index.ReadChart(ChartSource.Local, new(map.FullName), map, map.Extension, null,
                 assets.Resolve, assets.SingleTrack, Path.GetFileName(path));
-        if (maps.Count == 0) scan.Warning(new(path), "故事板需要同目录的 .osu 谱面");
+        if (maps.Count == 0) scan.Warning(new(path), "issue.library.storyboard");
     }
 
     public bool Visit(FileInfo file, LocalAssets assets)

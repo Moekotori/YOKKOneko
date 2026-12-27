@@ -11,7 +11,7 @@ internal static class Aerial
     private const float Unit = 480f / 1080;
 
     public static PreparedSkin Load(BmsLayout layout, BmsHoldMode holds,
-        Func<byte[], bool, SkinPixels> decode, CancellationToken token)
+        Func<byte[], SkinPixels> decode, CancellationToken token)
     {
         var atlas = new BmsAtlas("Aerial", decode, token);
         var notes = atlas.Read("note");
@@ -51,6 +51,6 @@ internal static class Aerial
         var art = new AerialArtwork(beams, atlas.Add(AerialPixels.Halo()), atlas.Add(AerialPixels.Star()),
             atlas.Add(AerialPixels.Fade()));
         token.ThrowIfCancellationRequested();
-        return new(mode, atlas.Images) { Bms = art };
+        return new(mode, atlas.Images) { Id = Info.Id, Bms = art };
     }
 }

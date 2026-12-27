@@ -42,6 +42,14 @@ internal static class DraftChecks
                 Check(file.Export(folder.FullName, snapshot) != path, "no overwrite");
             }
             var original = (await ChartScanner.ScanAsync(Path.Combine(source, "blue_signal_7k.osu"))).Charts.Single();
+            using (var silent = DraftProject.Edit(folder.FullName, original with { Audio = null }, default))
+            {
+                var exported = silent.Export(folder.FullName, silent.Draft.Capture());
+                var saved = (await ChartScanner.ScanAsync(exported)).Charts.Single();
+                using var opened = PlayFiles.Open(saved, default);
+                Check(saved.Metadata.AudioName == "virtual" && saved.Audio == null &&
+                    opened.VirtualDurationMs == silent.VirtualDurationMs, "virtual timeline survives draft export");
+            }
             using var external = DraftProject.Edit(folder.FullName, original, default);
             Check(external.Draft.Count == original.Metadata.NoteCount, "external import");
             var unsnapped = new ChartDraft(new(4,"a","b","c",120,0,[new(0,111,111)]));

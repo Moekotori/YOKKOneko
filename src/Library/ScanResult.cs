@@ -26,12 +26,17 @@ public sealed record IndexedChart(
     internal string Extension => Source == ChartSource.Lazer ? ".osu" : Path.GetExtension(File.Entry ?? File.Path);
     internal string? LazerDatabase { get; init; }
     internal string? SelectedStoryboard { get; init; }
+    internal bool NeedsBmsRefresh { get; init; }
+    internal bool UsesSampleTrack => Metadata.Format == ChartFormat.Bms ||
+        Metadata.Format == ChartFormat.Djmax && Metadata.AudioName != null;
     public string FormatName => Metadata.Format switch
     {
         ChartFormat.OsuMania => "osu!mania",
         ChartFormat.Malody => "Malody",
         ChartFormat.Quaver => "Quaver",
         ChartFormat.Etterna => "Etterna",
+        ChartFormat.Djmax => "DJMAX",
+        ChartFormat.Bms when Extension.Equals(".pms", StringComparison.OrdinalIgnoreCase) => "PMS",
         ChartFormat.Bms => Extension.Equals(".bmson", StringComparison.OrdinalIgnoreCase) ? "BMSON" : "BMS",
         _ => Metadata.Format.ToString()
     };
@@ -45,6 +50,7 @@ public sealed record ScanResult(IReadOnlyList<IndexedChart> Charts, IReadOnlyLis
     ScanProgress Progress, bool IsComplete)
 {
     internal bool IsOpening { get; init; }
+    internal bool RefreshZipMembers { get; init; }
     internal bool IsOffline { get; init; }
     internal string? LazerDatabase { get; init; }
     internal string? ResolvedPath { get; init; }

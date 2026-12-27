@@ -11,6 +11,7 @@ var _bindings := PackedInt32Array()
 var _selected := -1
 var _actuation := -1
 var _buttons: Array[Button] = []
+var _configuration_values: Array = []
 
 func bind(sensor: Node) -> void:
 	_sensor = sensor
@@ -49,6 +50,7 @@ func stop() -> void:
 		button.disabled = true
 
 func _clear() -> void:
+	_configuration_values.clear()
 	_actuation = -1
 	$Row/Master.text = "—"
 	$Row/Continuous.text = "—"
@@ -68,16 +70,25 @@ func _choose(index: int) -> void:
 			button.disabled = false
 		_buttons[index].theme_type_variation = &"KeyWaiting"
 		_live.get_node("Key").text = Profile.caption(_bindings[index])
-	advice.emit(tr("probe.reading"), false)
+	advice.emit("probe.reading", false)
 	_sensor.Begin(_bindings, index)
 
 func _mm(value: int) -> String:
 	return "%.2f mm" % (value / 100.0) if value >= 0 else "—"
 
 func _rt(value: int) -> String:
-	return _mm(value) if value != 0 else tr("probe.off")
+	return _mm(value) if value != 0 else "probe.off"
 
 func _configuration(master: bool, continuous: bool, ap: PackedInt32Array,
+		down: PackedInt32Array, up: PackedInt32Array) -> void:
+	_configuration_values = [master, continuous, ap, down, up]
+	_describe(master, continuous, ap, down, up)
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready() and not _configuration_values.is_empty():
+		_describe.callv(_configuration_values)
+
+func _describe(master: bool, continuous: bool, ap: PackedInt32Array,
 		down: PackedInt32Array, up: PackedInt32Array) -> void:
 	var toggle := tr("probe.master") % tr("probe.on" if master else "probe.off")
 	var repeat := tr("probe.continuous") % tr("probe.on" if continuous else "probe.off")
@@ -106,14 +117,14 @@ func _configuration(master: bool, continuous: bool, ap: PackedInt32Array,
 	var valid := _actuation > 0
 	if not valid:
 		_live.get_node("Value").text = "—"
-	advice.emit(tr("probe.legend" if valid else "probe.unmapped"), not valid)
+	advice.emit("probe.legend" if valid else "probe.unmapped", not valid)
 
 func _motion(depth: int, peak: int) -> void:
-	_live.get_node("Value").text = _mm(depth) if depth >= 0 else tr("probe.awaiting")
+	_live.get_node("Value").text = _mm(depth) if depth >= 0 else "probe.awaiting"
 	_live.get_node("Peak").text = _mm(peak)
 	_gauge.display(depth, _actuation, peak)
 
 func _unavailable() -> void:
 	_clear()
 	_live.get_node("Value").text = "—"
-	advice.emit(tr("probe.read_failed"), true)
+	advice.emit("probe.read_failed", true)

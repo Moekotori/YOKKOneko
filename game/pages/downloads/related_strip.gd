@@ -6,6 +6,7 @@ const Style := preload("res://pages/downloads/style.gd")
 const Sleeve := preload("res://pages/downloads/sleeve.gd")
 const CAPACITY := 7
 var _entries: Array[Dictionary] = []
+var _selected := Style.UI.panel(Color.TRANSPARENT, 10, Style.ACCENT, 3)
 var _current := -1
 var _start := 0
 var _motion := false
@@ -21,7 +22,7 @@ func _ready() -> void:
 		var button := BaseButton.new()
 		button.focus_mode = FOCUS_ALL
 		button.mouse_default_cursor_shape = CURSOR_POINTING_HAND
-		button.custom_minimum_size = Vector2(105, 68)
+		button.custom_minimum_size = Vector2(194, 84)
 		button.size_flags_vertical = SIZE_SHRINK_CENTER
 		var art := Sleeve.new()
 		art.mouse_filter = MOUSE_FILTER_IGNORE
@@ -81,16 +82,14 @@ func clear() -> void:
 
 func _light(tile: BaseButton, i: int) -> void:
 	var hot := i + _start == _current or tile.is_hovered() or tile.has_focus(true)
-	tile.get_child(0).modulate = Color.WHITE if hot else Color("bec1d9a0")
+	tile.get_child(0).modulate = Color.WHITE if hot else Color("f0eef48f")
 	tile.queue_redraw()
 
 func _marker(tile: BaseButton, i: int) -> void:
 	if i + _start != _current and not tile.has_focus(true):
 		return
-	var line := Style.ACCENT if i + _start == _current else Color.WHITE
-	var y := tile.size.y + 7
-	tile.draw_line(Vector2(0, y), Vector2(tile.size.x - 12, y), Color(line, 0.2), 9, true)
-	tile.draw_line(Vector2(0, y), Vector2(tile.size.x - 12, y), line, 3, true)
+	_selected.border_color = Color.WHITE if tile.has_focus(true) else Style.ACCENT
+	tile.draw_style_box(_selected, Rect2(Vector2.ZERO, tile.size).grow(4))
 
 func _activate(position: int) -> void:
 	var row := _start + position

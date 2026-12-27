@@ -37,6 +37,7 @@ internal static class IndexChecks
 
     public static async Task Run(DirectoryInfo root, string mania)
     {
+        await BmsIndexChecks.Run(root.CreateSubdirectory("BmsMigration"), mania);
         var source = root.CreateSubdirectory("Charts");
         string profile = root.CreateSubdirectory("Profile").FullName;
         string file = Path.Combine(source.FullName, "extra.osu");
@@ -109,11 +110,16 @@ internal static class IndexChecks
         // The name, size and mtime of local charts are unchanged. Resolve missing audio again.
         File.Delete(Path.Combine(source.FullName, "music.ogg"));
         using (var changed = await MountedSongs.OpenAsync(profile, sources, ""))
-            Check(changed.Read(null).Songs.Charts.Length == 513, "missing audio was not reconciled");
+        {
+            var all = changed.Read(null).Songs.Charts;
+            var local = all.Single(c => c.File.Path == file);
+            Check(all.Length == 514 && local.Audio == null && TrackFiles.PreviewSource(local) == local.File,
+                "missing osu! audio should switch to the map's own timeline");
+        }
         File.Delete(archive);
         File.WriteAllText(Path.Combine(source.FullName, "music.ogg"), "");
         using (var smaller = await MountedSongs.OpenAsync(profile, sources, ""))
-            Check(smaller.Read(null).Songs.Charts.Length == 1, "deleted package survived");
+            Check(smaller.Read(null).Songs.Charts is [{ Audio: not null }], "deleted package or restored track");
 
         // Spoil a payload byte without changing the file length. Fall back to the source.
         byte[] damaged = File.ReadAllBytes(cache);

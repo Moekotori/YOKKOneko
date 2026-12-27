@@ -26,7 +26,7 @@ var _height := 0.0:
 
 func _ready() -> void:
 	_wash.set_corner_radius_all(15)
-	_wash.bg_color = Color(0.21, 0.45, 1.0, 0.065)
+	_wash.bg_color = Color(1, 1, 1, 0.05)
 	get_viewport().gui_focus_changed.connect(_focus_changed)
 	%Motion.toggled.connect(_motion_changed)
 

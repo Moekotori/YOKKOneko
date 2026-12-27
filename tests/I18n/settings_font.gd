@@ -1,10 +1,15 @@
 extends SceneTree
-## Check the primary face directly. Font.has_char() may find a thinner fallback.
+## Round covers the settings copy except Hangul, which uses the bundled Korean face.
 
 func _initialize() -> void:
-	var theme := load("res://pages/settings/panel.tres") as Theme
+	var theme := load("res://pages/settings/drawer_panel.tres") as Theme
 	var server := TextServerManager.get_primary_interface()
 	var face := theme.default_font.get_rids()[0]
+	var korean := preload("res://themes/fonts/ja_ko_regular.tres").fallbacks[0].get_rids()[0]
+	if not theme.default_font.get_rids().has(korean):
+		printerr("Settings lost the Korean fallback")
+		quit(1)
+		return
 	var missing := ""
 	var messages := 0
 	for path in ProjectSettings.get_setting("internationalization/locale/translations"):
@@ -14,7 +19,9 @@ func _initialize() -> void:
 				continue
 			messages += 1
 			for ch in String(catalog.get_message(key)):
-				if not ch.strip_edges().is_empty() and ch not in missing and not server.font_has_char(face, ch.unicode_at(0)):
+				var code := ch.unicode_at(0)
+				var expected := korean if code >= 0xac00 and code <= 0xd7a3 else face
+				if not ch.strip_edges().is_empty() and ch not in missing and not server.font_has_char(expected, code):
 					missing += ch
 	if not missing.is_empty():
 		printerr("Settings font missing: ", missing)

@@ -1,60 +1,101 @@
-using System.Numerics;
 using YokkoNeko.Core.Storyboards;
 
 namespace YokkoNeko.Import;
 
-// Each BGA channel replaces only its own previous frame, including on a blank definition.
-internal sealed class BmsImages
+// BMS and bmson share one cut list. Style changes update a plane without
+// interrupting its movie or allocating a storyboard sprite for every cell.
+internal sealed class BmsImages(Func<string, string?>? resolve, bool overlayPoor = false)
 {
+    private readonly Dictionary<string, string?> resolved = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, int> images = new(StringComparer.OrdinalIgnoreCase);
-    private readonly List<StorySprite> sprites = [];
     private readonly List<StoryVideo> videos = [];
-    private readonly Dictionary<int, (double Start, int Image, string? Movie)> active = [];
+    private readonly List<BgaCue> cues = [];
+    private readonly StoryVideo?[] movies = new StoryVideo?[BgaTimeline.PlaneCount];
+    private readonly BgaCue?[] current = new BgaCue?[BgaTimeline.PlaneCount];
+    private readonly (byte? Alpha, int? Key)[] styles = new (byte?, int?)[BgaTimeline.PlaneCount];
+    public bool HasUnderlay => current[(int)BgaPlane.Underlay] is { Image: not BgaCue.Clear };
 
-    public void Add(int channel, double at, string? path)
+    public void Add(BgaPlane plane, double at, string? path, BgaRegion? region = null, int? key = null,
+        byte opacity = 255, bool blank = false, BgaPlayback playback = default, byte depth = 0)
     {
-        Close(channel, at);
-        if (string.IsNullOrWhiteSpace(path) || sprites.Count + videos.Count >= 32768) return;
-        if (Path.GetExtension(path).ToLowerInvariant() is ".mp4" or ".m4v" or ".mov" or ".avi" or
-            ".wmv" or ".asf" or ".mkv" or ".webm" or ".mpg" or ".mpeg" or ".flv" or ".ogv")
+        if (!Valid(at)) return;
+        path = Resolve(path);
+        bool movie = path != null && BgaMedia.IsVideo(path);
+        // DXEmu's MOVIE outranks stills on 04, but an explicit video cut takes precedence.
+        if (!movie && movies[(int)plane] is { Playback.HoldLast: true }) return;
+        Close(plane, at);
+        int image = blank ? BgaCue.Black : BgaCue.Clear;
+        if (path != null)
         {
-            if (channel != 6) active[channel] = (at, -1, path);
-            return;
+            if (movie)
+            {
+                movies[(int)plane] = new(path, at, double.PositiveInfinity, plane) { Playback = playback };
+                image = BgaCue.Movie;
+            }
+            else image = Register(path);
         }
-        if (!images.TryGetValue(path, out int image))
-        {
-            if (images.Count >= 4096) return;
-            images[path] = image = images.Count;
-        }
-        active[channel] = (at, image, null);
+        current[(int)plane] = new(at, plane, image, region, key, opacity) { ColourDepth = depth };
+        Emit(plane, at);
     }
 
-    public Storyboard? Build(double end)
+    public int Picture(string? name) => Resolve(name) is { } path && !BgaMedia.IsVideo(path)
+        ? Register(path) : BgaCue.Clear;
+
+    private int Register(string path)
     {
-        Close(4, end);
-        Close(7, end);
-        Close(6, end);
-        return sprites.Count == 0 && videos.Count == 0 ? null : new Storyboard(false, images.Keys.ToArray(), sprites, -1, 0,
-            videos.OrderBy(v => v.StartMs).ToArray()) { FitToStage = true };
+        if (images.TryGetValue(path, out int image)) return image;
+        if (images.Count >= 4096) return BgaCue.Clear;
+        return images[path] = images.Count;
     }
 
-    private void Close(int channel, double end)
+    private string? Resolve(string? path)
     {
-        if (!active.Remove(channel, out var frame) || end <= frame.Start) return;
-        if (frame.Movie != null)
-        {
-            videos.Add(new(frame.Movie, frame.Start, end, channel == 7));
-            return;
-        }
-        if (channel == 6)
-        {
-            var flash = new StorySequence([new(StoryProperty.Alpha, 0, 0, 350, Vector3.One, Vector3.One)]);
-            var trigger = new StoryTrigger(frame.Start, Math.BitDecrement(end), StoryEvent.Miss, 0, 0, 0, 0, 0, flash);
-            sprites.Add(new(StoryLayer.Foreground, new(.5f, .5f), new(320, 240), [frame.Image], 0, false, null, [trigger]));
-            return;
-        }
-        var sequence = new StorySequence([new(StoryProperty.Alpha, 0, frame.Start, Math.BitDecrement(end), Vector3.One, Vector3.One)]);
-        sprites.Add(new(channel == 4 ? StoryLayer.Background : StoryLayer.Foreground,
-            new(.5f, .5f), new(320, 240), [frame.Image], 0, false, sequence, []));
+        if (string.IsNullOrWhiteSpace(path) || path.Length > 4096) return null;
+        if (resolve == null) return path;
+        if (!resolved.TryGetValue(path, out string? found) && resolved.Count < 4352)
+            resolved[path] = found = resolve(path);
+        return found;
+    }
+
+    public void Seek(double at, double position)
+    {
+        if (!Valid(at)) return;
+        var plane = movies[(int)BgaPlane.Base] != null ? BgaPlane.Base : BgaPlane.Underlay;
+        if (movies[(int)plane] is not { } clip) return;
+        Close(plane, at);
+        movies[(int)plane] = clip with { StartMs = at, Playback = clip.Playback with { FirstFrame = 0, SeekMs = position } };
+        Emit(plane, at);
+    }
+
+    public void Style(BgaPlane plane, double at, byte opacity, int? key)
+    {
+        if (!Valid(at)) return;
+        ref var style = ref styles[(int)plane];
+        style = (opacity, key ?? style.Key);
+        Emit(plane, at);
+    }
+
+    private bool Valid(double at) => at is >= 0 and <= 86_400_000 && cues.Count < 250_000;
+
+    private void Emit(BgaPlane plane, double at)
+    {
+        if (current[(int)plane] is not { } cue) return;
+        var style = styles[(int)plane];
+        cues.Add(cue with { At = at, Opacity = style.Alpha ?? cue.Opacity, ColourKey = style.Key ?? cue.ColourKey });
+    }
+
+    private void Close(BgaPlane plane, double at)
+    {
+        ref var movie = ref movies[(int)plane];
+        if (movie is { } clip && at > clip.StartMs) videos.Add(clip with { EndMs = at });
+        movie = null;
+    }
+
+    public Storyboard? Build(IReadOnlyCollection<BgaBinding>? bindings = null)
+    {
+        for (int i = 0; i < movies.Length; i++) Close((BgaPlane)i, double.PositiveInfinity);
+        if (images.Count == 0 && videos.Count == 0) return null;
+        return new Storyboard(false, images.Keys.ToArray(), [], -1, 0,
+            videos.OrderBy(v => v.StartMs).ThenBy(v => v.Plane).ToArray(), new(cues, overlayPoor, bindings));
     }
 }

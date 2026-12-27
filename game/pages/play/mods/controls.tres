@@ -1,0 +1,159 @@
+[gd_resource type="Theme" format=3]
+
+[ext_resource type="FontVariation" path="res://themes/fonts/bold.tres" id="strong"]
+
+[ext_resource type="Texture2D" path="res://pages/settings/symbols.svg" id="icons"]
+
+[sub_resource type="AtlasTexture" id="down"]
+atlas = ExtResource("icons")
+region = Rect2(56, 16, 32, 16)
+filter_clip = true
+
+[sub_resource type="StyleBoxFlat" id="key"]
+bg_color = Color(0.86, 0.89, 1, 0.074)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="over"]
+bg_color = Color(1, 0.51, 0.67, 0.26)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="active"]
+bg_color = Color(1, 0.51, 0.67, 0.2)
+border_width_bottom = 3
+border_color = Color(1, 0.51, 0.67, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="focus"]
+draw_center = false
+border_width_top = 2
+border_width_bottom = 2
+border_width_left = 2
+border_width_right = 2
+border_color = Color(1, 1, 1, 0.9)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="selector"]
+skew = Vector2(0.16, 0)
+content_margin_left = 21
+content_margin_right = 15
+bg_color = Color(0.145, 0.157, 0.264, 0.98)
+corner_radius_top_left = 13
+corner_radius_top_right = 13
+corner_radius_bottom_right = 13
+corner_radius_bottom_left = 13
+
+[sub_resource type="StyleBoxFlat" id="selector_hot"]
+skew = Vector2(0.16, 0)
+content_margin_left = 21
+content_margin_right = 15
+bg_color = Color(0.217, 0.232, 0.367, 1)
+corner_radius_top_left = 13
+corner_radius_top_right = 13
+corner_radius_bottom_right = 13
+corner_radius_bottom_left = 13
+
+[sub_resource type="StyleBoxFlat" id="track"]
+content_margin_top = 3
+content_margin_bottom = 3
+bg_color = Color(0.26, 0.28, 0.40, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxEmpty" id="quiet"]
+
+[sub_resource type="StyleBoxFlat" id="confirm"]
+skew = Vector2(0.16, 0)
+bg_color = Color(1, 0.545, 0.693, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+
+[sub_resource type="StyleBoxFlat" id="confirm_hot"]
+skew = Vector2(0.16, 0)
+bg_color = Color(1, 0.669, 0.787, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+
+[sub_resource type="StyleBoxFlat" id="confirm_down"]
+skew = Vector2(0.16, 0)
+bg_color = Color(0.95, 0.43, 0.61, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+
+[resource]
+ModSetup/base_type = &"Button"
+ModSetup/styles/normal = SubResource("selector")
+ModSetup/styles/hover = SubResource("selector_hot")
+ModSetup/styles/pressed = SubResource("selector_hot")
+ModSetup/styles/hover_pressed = SubResource("selector_hot")
+ModSetup/constants/icon_max_width = 28
+ModSetup/constants/h_separation = 12
+ModSetup/fonts/font = ExtResource("strong")
+ModSetup/font_sizes/font_size = 23
+ClearMods/base_type = &"Button"
+ClearMods/styles/normal = SubResource("selector")
+ClearMods/styles/hover = SubResource("selector_hot")
+ClearMods/styles/pressed = SubResource("selector_hot")
+ClearMods/styles/disabled = SubResource("key")
+ClearMods/fonts/font = ExtResource("strong")
+ClearMods/font_sizes/font_size = 22
+ScopeTab/base_type = &"Button"
+ScopeTab/styles/normal = SubResource("quiet")
+ScopeTab/styles/hover = SubResource("quiet")
+ScopeTab/styles/pressed = SubResource("quiet")
+ScopeTab/styles/hover_pressed = SubResource("quiet")
+ScopeTab/colors/font_color = Color(0.66, 0.68, 0.77, 1)
+ScopeTab/colors/font_hover_color = Color(1, 1, 1, 1)
+ScopeTab/colors/font_pressed_color = Color(1, 0.57, 0.72, 1)
+ScopeTab/colors/font_hover_pressed_color = Color(1, 0.68, 0.82, 1)
+ScopeTab/fonts/font = ExtResource("strong")
+ScopeTab/font_sizes/font_size = 23
+Confirm/base_type = &"Button"
+Confirm/styles/normal = SubResource("confirm")
+Confirm/styles/hover = SubResource("confirm_hot")
+Confirm/styles/pressed = SubResource("confirm_down")
+Confirm/styles/hover_pressed = SubResource("confirm_down")
+Confirm/colors/font_color = Color(0.17, 0.075, 0.144, 1)
+Confirm/colors/font_hover_color = Color(0.17, 0.075, 0.144, 1)
+Confirm/colors/font_pressed_color = Color(0.17, 0.075, 0.144, 1)
+Confirm/colors/font_hover_pressed_color = Color(0.17, 0.075, 0.144, 1)
+Confirm/fonts/font = ExtResource("strong")
+Confirm/font_sizes/font_size = 26
+Button/styles/normal = SubResource("key")
+Button/styles/disabled = SubResource("key")
+Button/styles/hover = SubResource("over")
+Button/styles/pressed = SubResource("active")
+Button/styles/hover_pressed = SubResource("active")
+Button/styles/focus = SubResource("focus")
+Button/colors/font_color = Color(0.88, 0.9, 0.99, 1)
+Button/colors/font_pressed_color = Color(1, 0.56, 0.72, 1)
+Button/colors/font_hover_pressed_color = Color(1, 0.75, 0.85, 1)
+LineEdit/styles/normal = SubResource("key")
+LineEdit/styles/focus = SubResource("active")
+OptionButton/styles/normal = SubResource("selector")
+OptionButton/styles/hover = SubResource("selector_hot")
+OptionButton/styles/pressed = SubResource("selector_hot")
+OptionButton/styles/hover_pressed = SubResource("selector_hot")
+OptionButton/styles/focus = SubResource("focus")
+OptionButton/icons/arrow = SubResource("down")
+OptionButton/constants/arrow_margin = 12
+HSlider/styles/slider = SubResource("track")

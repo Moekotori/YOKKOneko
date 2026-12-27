@@ -11,19 +11,32 @@ public sealed class RawLaneKeyboard(nint owner) : IRoundKeyboard
     private long nextCheck;
     public string Status { get; private set; } = "idle";
 
-    public int Begin(int[] physicalKeys, LaneInputQueue destination)
+    internal static int Map(int[] physicalKeys, int[] lanes, AlternateKey alternate)
     {
-        End();
-        var lanes = new int[PhysicalScanCodes.Count];
         Array.Fill(lanes, -1);
         int mask = 0;
         for (int i = 0; i < Math.Min(physicalKeys.Length, Core.Play.PlayChart.MaxLanes); i++)
         {
             int scan = PhysicalScanCodes.Binding(physicalKeys[i]);
             if (scan < 0) continue;
+            if (alternate.Code != 0 && i == alternate.Lane)
+            {
+                // RawMask routes whole lanes. Fall back to Godot for both keys together.
+                int other = PhysicalScanCodes.Binding(alternate.Code);
+                if (other < 0 || other == scan) continue;
+                lanes[other] = alternate.Slot;
+            }
             lanes[scan] = i;
             mask |= 1 << i;
         }
+        return mask;
+    }
+
+    public int Begin(int[] physicalKeys, LaneInputQueue destination, AlternateKey alternate = default)
+    {
+        End();
+        var lanes = new int[PhysicalScanCodes.Count];
+        int mask = Map(physicalKeys, lanes, alternate);
         if (mask == 0) { Status = "unsupported-bindings"; return 0; }
         receiver = RawKeyboardWindow.Open(owner, lanes, destination);
         if (receiver == null) { Status = "engine-input"; return 0; }

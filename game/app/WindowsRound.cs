@@ -12,13 +12,15 @@ public partial class WindowsRound : Bridge.PlayBridge
     public override void _Ready()
     {
 #if GODOT_WINDOWS
-        OpenVideo = static path => new MediaFoundationVideo(path);
+        OpenVideo = MediaFoundationVideo.Open;
         if (!DisplayServer.GetName().Equals("headless", System.StringComparison.OrdinalIgnoreCase))
         {
             var handle = (nint)DisplayServer.WindowGetNativeHandle(DisplayServer.HandleType.WindowHandle);
             if (handle != 0) Keyboard = new RawLaneKeyboard(handle);
             StateChanged += UpdateLatency;
         }
+#elif GODOT_MOBILE
+        OpenVideo = static path => new Mobile.Video.MobileVideo(path);
 #endif
         base._Ready();
     }

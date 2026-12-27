@@ -2,6 +2,7 @@
 
 [ext_resource type="FontFile" path="res://assets/fonts/outfit.ttf" id="latin"]
 [ext_resource type="FontFile" path="res://assets/fonts/MiSansVF.ttf" id="han"]
+[ext_resource type="FontVariation" path="res://themes/fonts/ja_ko_display.tres" id="ja_ko"]
 [ext_resource type="FontVariation" path="res://themes/fonts/body.tres" id="body"]
 [ext_resource type="FontVariation" path="res://themes/fonts/bold.tres" id="strong"]
 
@@ -13,14 +14,14 @@ variation_transform = Transform2D(1, 0.119, 0, 1, 0, 0)
 [sub_resource type="FontVariation" id="hero"]
 base_font = ExtResource("latin")
 variation_opentype = {2003265652: 820.0}
-fallbacks = Array[Font]([SubResource("heroCJK")])
+fallbacks = Array[Font]([ExtResource("ja_ko"), SubResource("heroCJK")])
 variation_transform = Transform2D(1, 0.119, 0, 1, 0, 0)
 spacing_glyph = -2
 
 [sub_resource type="FontVariation" id="grade"]
 base_font = ExtResource("latin")
 variation_opentype = {2003265652: 900.0}
-fallbacks = Array[Font]([SubResource("heroCJK")])
+fallbacks = Array[Font]([ExtResource("ja_ko"), SubResource("heroCJK")])
 variation_transform = Transform2D(1, 0.18, 0, 1, 0, 0)
 spacing_glyph = -1
 

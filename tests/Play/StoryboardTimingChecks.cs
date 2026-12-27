@@ -181,7 +181,7 @@ internal static class StoryboardTimingChecks
         var session = new PlaySession(chart, audio, new("test", 0, "", 48000, 0),
             new ManiaModSet([ManiaModId.Cinema]), plan: new(GlobalMs: 100, VisualMs: 50));
         await session.StartAsync(false, default);
-        Check(clock.Request!.LeadInMilliseconds == 11850 && session.DisplayTimeMs == -12000,
+        Check(clock.Request!.LeadInMilliseconds == 11850 && session.DisplayTimeMs == -12000 && session.CountdownMs == 0,
             "long visual lead and offsets");
         session.Tick(14399, 1000);
         Check(!session.Finished, "cinema keeps the authored outro");

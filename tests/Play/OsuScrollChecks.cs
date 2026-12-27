@@ -71,6 +71,19 @@ static class OsuScrollChecks
         Check(t.PeriodAt(1001) == 6 && Math.Abs(Distance(1000, 1003) - 2500) < 1e-8 &&
             Distance(1200, 1400) == 2 && Distance(1400, 1600) == 200, "BPM times inherited SV and invalid sentinels");
         Check(t.PeriodAt(2200) == 250 && Distance(2200, 2500) == 600, "out-of-order red blocks");
+        Check(chart.ScrollProfile.HasSv, "extreme and inherited SV label");
+        var compensated = ChartReader.ReadMania("""
+            osu file format v14
+            [General]
+            Mode:3
+            [TimingPoints]
+            0,500,4,1,0,100,1,0
+            2000,250,4,1,0,100,1,0
+            2000,-200,4,1,0,100,0,0
+            [HitObjects]
+            64,192,3000,1,0
+            """u8);
+        Check(!compensated.ScrollProfile.HasSv, "green line exactly compensates the BPM change");
         var view = new ScrollView(chart, true);
         Check(view.Position(1003) - view.Position(1000) == 3, "constant speed bypass");
         var separated = """
@@ -155,6 +168,13 @@ static class OsuScrollChecks
         var mirrored = ManiaBeatmapModTransformer.Apply(chart, new([ManiaModId.Mirror]));
         var inputs = ManiaBeatmapModTransformer.AutoInputs(mirrored);
         Check(inputs.Length == 4 && inputs[1] == new PlayInput(1200, 3, false), "one action per connected hold");
+        var later = new Note(3, 200, 200);
+        var first = new Note(3, 100, 100) { Sample = new() { Layer = 1 } };
+        var second = first with { Sample = new() { Layer = 2 } };
+        List<Note> unsorted = [later, first, new(1, 75, 75), second];
+        var split = new PlayChart(4, unsorted, allowStacks: true);
+        Check(split.Lane(3).SequenceEqual([first, second, later]) && split.Lane(1).Length == 1 &&
+            split.Lane(0).IsEmpty, "stable order and sample layers when constructing unsorted lanes");
         var pile = Enumerable.Repeat(new Note(3, 123, 123), 195).ToArray();
         judge = new(new PlayChart(4, pile, allowStacks: true));
         judge.Apply(new(53, 3, true));
@@ -186,8 +206,8 @@ static class OsuScrollChecks
         var path = typeof(OsuScrollChecks).Assembly.Location;
         await play.PrepareSoundsAsync(null, null, default, [path, path]);
         await play.StartAsync(false, default);
-        play.Tick(1600, 1000, 0, true);
-        play.Tick(1650, 1000);
+        play.Tick(engine.At(100), 1000, 0, true);
+        play.Tick(engine.At(150), 1000);
         Check(engine.Gains.SequenceEqual([.3, .4]), "distinct layers once per stacked press");
         await play.StopAsync();
         await play.StartAsync(true, default);

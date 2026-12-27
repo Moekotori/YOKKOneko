@@ -10,7 +10,7 @@ script = ExtResource("bounds")
 layout_mode = 2
 theme_type_variation = &"Heading"
 theme_override_font_sizes/font_size = 18
-theme_override_colors/font_color = Color(0.79, 0.77, 0.86, 1)
+theme_override_colors/font_color = Color(0.82, 0.8, 0.9, 1)
 
 [node name="Lower" type="LineEdit" parent="."]
 layout_mode = 2
@@ -26,7 +26,7 @@ accessibility_name = "download.min"
 [node name="Dash" type="Label" parent="."]
 layout_mode = 2
 theme_override_font_sizes/font_size = 17
-theme_override_colors/font_color = Color(0.58, 0.55, 0.68, 1)
+theme_override_colors/font_color = Color(0.66, 0.63, 0.76, 1)
 text = "–"
 
 [node name="Upper" type="LineEdit" parent="."]

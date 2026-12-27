@@ -1,3 +1,4 @@
+using System.Linq;
 using Godot;
 using Godot.Collections;
 using YokkoNeko.Core.Mods;
@@ -13,6 +14,8 @@ public partial class ModBridge : Node
     public string SerializePreferences() => selection.Save();
     public void ResetMods() => selection.Clear();
     public void SetPlaybackRate(double rate) => selection.SetPlaybackRate(rate);
+    public bool SetExactRate(double rate) => selection.SetExactRate(rate);
+    public bool SetTargetBpm(double source, double target) => selection.SetTargetBpm(source, target);
     public void ToggleMod(string key) => selection.Toggle(key);
     public void Reroll() => selection.Reroll();
     public void Configure(string key, string option, double value) => selection.Change(key, option, value);
@@ -21,7 +24,21 @@ public partial class ModBridge : Node
     {
         Array<Dictionary> rows = [];
         foreach (var mod in OsuManiaModParityCatalog.NativeMania)
-            rows.Add(new() { ["key"] = mod.Key, ["code"] = mod.Acronym, ["name"] = mod.Name });
+            rows.Add(new()
+            {
+                ["key"] = mod.Key, ["code"] = mod.Acronym, ["name"] = mod.Name,
+                ["conflicts"] = OsuManiaModParityCatalog.RuntimeAll
+                    .Where(other => ManiaModCompatibility.Conflicts(mod.Id, other.Id))
+                    .Select(other => other.Key).ToArray()
+            });
+        return rows;
+    }
+
+    public Array<Dictionary> Drills()
+    {
+        Array<Dictionary> rows = [];
+        foreach (var mod in OsuManiaModParityCatalog.Drills)
+            rows.Add(new() { ["key"] = mod.Key, ["code"] = mod.Acronym });
         return rows;
     }
 
@@ -37,6 +54,7 @@ public partial class ModBridge : Node
             ["rate_min"] = speed.Min, ["rate_max"] = speed.Max, ["rate_step"] = speed.Step,
             ["rate_key"] = Active.PlaybackRateMod is { } rateMod ? OsuManiaModParityCatalog.Get(rateMod).Key : "",
             ["multiplier"] = Active.ScoreMultiplier, ["dynamic"] = Active.HasDynamicRate,
+            ["drill"] = Active.Drill is { } drill ? OsuManiaModParityCatalog.Get(drill).Key : "",
             ["fingerprint"] = Active.Fingerprint
         };
     }

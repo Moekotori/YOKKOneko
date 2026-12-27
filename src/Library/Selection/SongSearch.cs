@@ -22,11 +22,11 @@ internal sealed class SongSearch
     }
 
     public SongGroup[] Query(string search, int keys, SongShelf shelf, SongOrder order, SongHistory history,
-        CancellationToken token, int pack)
+        CancellationToken token, int pack, SongGroup[]? scope = null)
     {
         token.ThrowIfCancellationRequested();
         var terms = SongTerm.Split(search);
-        var all = pack < 0 ? index.Groups : index.Packs[pack].Songs;
+        var all = pack < 0 ? index.Groups : scope ?? index.Packs[pack].Songs;
         int slot = pack < 0 && terms.Length == 0 && shelf == SongShelf.All && keys is 0 or 4 or 7 &&
             order is >= SongOrder.Title and <= SongOrder.Difficulty
             ? (keys == 0 ? 0 : keys == 4 ? 5 : 10) + (int)order : -1;
@@ -61,7 +61,7 @@ internal sealed class SongSearch
                     var group = all[i];
                     if (shelf == SongShelf.Favourites && !shelves.Favourites.Contains(shelves.Key(index, group.Id)) ||
                         shelf == SongShelf.Recent && !shelves.Recent.ContainsKey(shelves.Key(index, group.Id))) continue;
-                    if (Filter(group, keys, terms, candidates) is { } match) buffer[count++] = match;
+                    if (Filter(group, keys, terms, candidates, history, token) is { } match) buffer[count++] = match;
                 }
                 matches = buffer.AsSpan(0, count).ToArray();
             }
@@ -73,35 +73,12 @@ internal sealed class SongSearch
         }
 
         token.ThrowIfCancellationRequested();
-        var result = Sort(matches, order, shelf, shelves);
+        var result = SongOrdering.Sort(index, matches, order, shelf, history, shelves);
         token.ThrowIfCancellationRequested();
         return slot < 0 ? result : Interlocked.CompareExchange(ref views[slot], result, null) ?? result;
     }
 
-    private SongGroup[] Sort(SongGroup[] matches, SongOrder order, SongShelf shelf, SongShelves shelves)
-    {
-        var sorted = order switch
-        {
-            SongOrder.Artist => matches.OrderBy(g => First(g).Artist, StringComparer.OrdinalIgnoreCase),
-            SongOrder.Bpm => matches.OrderBy(g => First(g).CommonBpm ?? First(g).InitialBpm),
-            SongOrder.Length => matches.OrderBy(g => SongIndex.LengthMs(First(g))),
-            SongOrder.Difficulty => matches.OrderBy(MaxLevel),
-            _ when shelf == SongShelf.Recent => matches.OrderByDescending(g => shelves.Recent[shelves.Key(index, g.Id)]),
-            _ => null
-        };
-        return sorted?.ToArray() ?? matches;
-    }
-
-    private ChartMetadata First(SongGroup group) => index.Charts[group.Charts[0]].Metadata;
-
-    private double MaxLevel(SongGroup group)
-    {
-        double max = double.NegativeInfinity;
-        foreach (int id in group.Charts) max = Math.Max(max, SongIndex.Level(index.Charts[id].Metadata));
-        return max;
-    }
-
-    public SongPack[] QueryPacks(string search, int keys, PackKind kind, CancellationToken token)
+    public SongPack[] QueryPacks(string search, int keys, PackKind kind, CancellationToken token, SongPack[]? custom, SongHistory? history)
     {
         token.ThrowIfCancellationRequested();
         var words = SongTerm.Split(search);
@@ -109,10 +86,11 @@ internal sealed class SongSearch
         var checks = words;
         using var candidates = postings?.Select(words, keys, token, out checks) ?? default;
         List<SongPack> result = [];
-        foreach (var pack in index.Packs)
+        foreach (var pack in custom ?? index.Packs)
         {
             token.ThrowIfCancellationRequested();
-            if (kind != PackKind.All && kind != pack.Kind || keys == 4 && pack.Four == 0 || keys == 7 && pack.Seven == 0)
+            if (kind != PackKind.All && kind != pack.Kind || keys == 4 && pack.Four == 0 ||
+                keys == 5 && pack.Five == 0 || keys == 7 && pack.Seven == 0)
                 continue;
             var terms = Remaining(words, pack.Name);
             if (terms.Length == 0 && keys == 0) { result.Add(pack); continue; }
@@ -121,7 +99,7 @@ internal sealed class SongSearch
             if (terms == words) terms = checks;
             if (pack.Songs.Length == 1)
             {
-                var only = Filter(pack.Songs[0], keys, terms, mask);
+                var only = Filter(pack.Songs[0], keys, terms, mask, history, token);
                 if (only != null) result.Add(ReferenceEquals(only, pack.Songs[0]) ? pack :
                     SongPack.Create(pack.Id, pack.Name, pack.Kind, [only], index));
                 continue;
@@ -131,7 +109,7 @@ internal sealed class SongSearch
             {
                 token.ThrowIfCancellationRequested();
                 var song = pack.Songs[i];
-                var match = Filter(song, keys, terms, mask);
+                var match = Filter(song, keys, terms, mask, history, token);
                 if (songs == null && ReferenceEquals(song, match)) continue;
                 if (songs == null)
                 {
@@ -163,7 +141,8 @@ internal sealed class SongSearch
         return remaining?.ToArray() ?? words;
     }
 
-    private SongGroup? Filter(SongGroup group, int keys, SongTerm[] terms, Candidates candidates)
+    private SongGroup? Filter(SongGroup group, int keys, SongTerm[] terms, Candidates candidates, SongHistory? history,
+        CancellationToken token)
     {
         var ids = group.Charts;
         int[]? rented = null;
@@ -176,9 +155,18 @@ internal sealed class SongSearch
             {
                 if (!candidates.Contains(id)) continue;
                 var chart = index.Charts[id];
-                if (keys != 0 && chart.Metadata.PlayKeys != keys) continue;
+                if (keys != 0 && chart.Metadata.Keys != keys) continue;
                 int i = 0;
-                while (i < terms.Length && terms[i].Matches(chart)) i++;
+                for (; i < terms.Length; i++)
+                {
+                    var term = terms[i];
+                    if (term.Visual)
+                    {
+                        if (index.Visuals.NeedsRead(id, term.Field == "video")) index.Visuals.Resolve(id, token);
+                        if (!term.MatchesNumber(index.Visuals.Value(id, term.Field))) break;
+                    }
+                    else if (!term.Matches(chart, history)) break;
+                }
                 if (i == terms.Length) kept[count++] = id;
             }
             if (count == 0) return null;

@@ -11,6 +11,7 @@ const UI := preload("res://pages/song_select/palette.gd")
 @export var reset_hint := ""
 @onready var slider: HSlider = $Slider
 @onready var _entry: LineEdit = $Entry
+@onready var _size: int = _entry.get_theme_font_size("font_size")
 var _dragging := false
 var _shown := ""
 var _last_position := 0.0
@@ -42,9 +43,7 @@ func display(value: float, original: bool, hint: String, enabled := true) -> voi
 	_entry.editable = enabled
 	$Reset.disabled = original or not enabled
 	$Reset.visible = not $Reset.disabled
-	$Reset.tooltip_text = reset_hint if enabled else hint
-	slider.tooltip_text = hint
-	_entry.tooltip_text = hint
+	set_hint(hint)
 	modulate.a = 1.0 if enabled else 0.55
 	if _dragging and enabled:
 		return
@@ -54,10 +53,24 @@ func display(value: float, original: bool, hint: String, enabled := true) -> voi
 	slider.set_value_no_signal(value if known else (slider.min_value + slider.max_value) * 0.5)
 	_last_position = slider.value
 	_shown = UI.adjustment_value(value) + suffix if known else ""
-	_entry.text = _shown
+	_display_text(_shown)
+
+func _display_text(value: String) -> void:
+	var font := _entry.get_theme_font("font")
+	var space := _entry.size.x - _entry.get_theme_stylebox("normal").get_minimum_size().x - 2
+	var width := font.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, _size).x
+	var pixels := clampi(floori(_size * space / maxf(width, 1.0)), 16, _size)
+	if _entry.get_theme_font_size("font_size") != pixels:
+		_entry.add_theme_font_size_override("font_size", pixels)
+	_entry.text = value
+
+func set_hint(hint: String) -> void:
+	$Reset.tooltip_text = reset_hint if slider.editable else hint
+	slider.tooltip_text = hint
+	_entry.tooltip_text = hint
 
 func _preview(value: float) -> void:
-	_entry.text = UI.adjustment_value(value) + suffix
+	_display_text(UI.adjustment_value(value) + suffix)
 	if not _dragging:
 		changed.emit(value)
 
@@ -68,7 +81,7 @@ func _release(moved: bool) -> void:
 	if moved:
 		changed.emit(slider.value)
 	else:
-		_entry.text = _shown
+		_display_text(_shown)
 
 func _cancel_hidden_drag() -> void:
 	if _dragging and not is_visible_in_tree():

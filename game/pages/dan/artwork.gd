@@ -1,0 +1,54 @@
+extends Control
+## Reuse song select's artwork cache and its two-layer wallpaper. Only the
+## visible page and the selected stage can issue image requests.
+
+signal thumbnail_ready(index: int, art: Texture2D)
+
+const WALL := preload("res://assets/home/blue-signal.png")
+var _catalog: Node
+var _page := PackedInt32Array()
+var _focus := -1
+
+func bind(catalog: Node, motion: bool) -> void:
+	_catalog = catalog
+	_catalog.CoverLoaded.connect(_loaded)
+	$Cover.motion = motion
+
+func prepare(rows: Array) -> void:
+	_page.clear()
+	for row in rows:
+		_page.append(row.index)
+	_catalog.KeepCovers(_page, _focus)
+	for row in rows:
+		row.art = _catalog.Cover(row.index, false)
+
+func select(index: int, has_art: bool) -> void:
+	if index == _focus:
+		return
+	_focus = index
+	_catalog.KeepCovers(_page, index)
+	var art: Texture2D = _catalog.Cover(index, true)
+	$Cover.request(index, art, WALL, has_art and art == null, 0.5)
+
+func _loaded(index: int, full: bool, art: Texture2D) -> void:
+	if full:
+		$Cover.loaded(index, art)
+	elif index in _page:
+		thumbnail_ready.emit(index, art)
+
+func clear() -> void:
+	_page.clear()
+	_focus = -1
+	if is_instance_valid(_catalog):
+		_catalog.KeepCovers(_page, -1)
+	$Cover.request(-1, null, WALL, false, 0.5)
+
+func release() -> void:
+	if is_instance_valid(_catalog):
+		_catalog.CoverLoaded.disconnect(_loaded)
+	clear()
+	_catalog = null
+
+func _exit_tree() -> void:
+	if is_instance_valid(_catalog):
+		_catalog.CoverLoaded.disconnect(_loaded)

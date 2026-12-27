@@ -45,6 +45,7 @@ func display(options: Array, reroll: bool, speed_range: Vector2) -> void:
 				slider.max_value = speed_range.y
 				slider.min_value = speed_range.x
 			slider.theme = preload("res://pages/settings/drawer.tres")
+			slider.add_theme_stylebox_override("slider", get_theme_stylebox("slider", "HSlider"))
 			slider.mouse_default_cursor_shape = CURSOR_POINTING_HAND
 			add_child(slider)
 			slider.value_changed.connect(func(v: float) -> void: changed.emit(key, v))

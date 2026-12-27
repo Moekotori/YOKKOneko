@@ -4,7 +4,7 @@ using YokkoNeko.Runtime.Downloads;
 // All responses come from Fixture. Packages contain only local charts and silent WAV data.
 internal static class GameChecks
 {
-    private const string Quaver = """
+    internal const string Quaver = """
         Mode: Keys4
         Title: Local Quaver
         Artist: Test
@@ -17,7 +17,7 @@ internal static class GameChecks
         HitObjects:
         - {Lane: 1, StartTime: 100}
         """;
-    private const string Simfile = """
+    internal const string Simfile = """
         #TITLE:Local Etterna;#ARTIST:Test;#MUSIC:sound.wav;#BPMS:0=120;
         #NOTES:dance-single:Test:Easy:5:0,0,0,0,0:
         1000
@@ -25,12 +25,12 @@ internal static class GameChecks
         0010
         0000;
         """;
-    private const string Malody = """
+    internal const string Malody = """
         {"meta":{"mode":0,"mode_ext":{"column":4},"song":{"title":"Local Malody","artist":"Test"}},
          "time":[{"beat":[0,0,1],"bpm":120}],
          "note":[{"beat":[0,0,1],"type":1,"sound":"sound.wav"},{"beat":[1,0,1],"column":0}]}
         """;
-    private const string Set = """
+    internal const string Set = """
         {"id":103,"title":"Local Quaver","artist":"Test","creator_username":"Tester","maps":[
          {"id":404,"mapset_id":103,"game_mode":1,"ranked_status":2,"difficulty_rating":15.253,
           "bpm":160,"length":182500,"count_hitobject_normal":810,"count_hitobject_long":50,"difficulty_name":"Normal"},
@@ -63,8 +63,10 @@ internal static class GameChecks
             item.RatingLabel == "DR 15.25" && mock.Last.Query.Contains("mode=1") &&
             mock.Last.Query.Contains("search=Local") && item.Thumbnail?.Host == "cdn.quavergame.com",
             "Quaver matches one difficulty and distinguishes equal osu! set IDs");
+        Check((await Find(quaver, "mapper=Tester diff=normal ln>=5 length=3:02")).Items.Single()
+            .Difficulties is [{ Id: 404 }], "Quaver difficulty name, hold ratio and duration");
         var extra = (await Find(quaver, "status=unranked")).Items.Single();
-        Check(extra.Difficulties.Single() is { Id: 406, Holds: null } && mock.Last.Query.Contains("ranked_status=1"),
+        Check(extra.Status == "unranked" && extra.Difficulties.Single() is { Id: 406, Holds: null } && mock.Last.Query.Contains("ranked_status=1"),
             "unranked Quaver search with missing LN data");
         mock.Content = () => mock.Last.AbsolutePath.EndsWith("/map/404")
             ? new StringContent("""{"map":{"id":404,"mapset_id":103}}""")
@@ -88,6 +90,8 @@ internal static class GameChecks
             pack.Detail.Contains("MSD 18.32") && packs.Items.Last() is { Oversized: true, CanDownload: false, Page: not null },
             "Etterna pack metadata, alternate source and size limit");
         Check((await Find(etterna, "msd>=19")).Items.Length == 0, "Etterna pack rating filter");
+        Check((await Find(etterna, "title=Local songs=42 msd>=18")).Items.Length == 2 &&
+            (await Find(etterna, "曲目数>42")).Items.Length == 0, "Etterna title and song count");
         mock.Content = () => new StringContent("{\"data\":" + Pack + "}");
         Check((await Find(osu, "https://etternaonline.com/packs/45")).Items.Single().Format == etterna, "Etterna pack lookup");
         mock.Content = () => mock.Last.Host == "example.org" ? new ByteArrayContent(package("test.qua", Quaver))

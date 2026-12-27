@@ -4,9 +4,20 @@ namespace YokkoNeko.Core.Play;
 // held tails and coincident stacked heads must not skew a calibration suggestion.
 public sealed class RoundAnalysis(int firstMs, int lastMs)
 {
+    public Dans.DanAttempt? Dan { get; init; }
     private readonly int[] offsets = new int[1001];
-    private readonly double[] accuracy = new double[96];
-    private readonly bool[] occupied = new bool[96];
+    public PerformanceTimeline Timeline { get; } = new(firstMs, lastMs);
+    private LaneAnalysis[] lanes = [];
+    public ReadOnlySpan<LaneAnalysis> Lanes => lanes;
+    public HoldAnalysis Holds { get; } = new();
+
+    internal void Bind(PlayChart chart)
+    {
+        lanes = new LaneAnalysis[chart.Keys];
+        for (int i = 0; i < lanes.Length; i++) lanes[i] = new() { Scratch = chart.Bms.IsScratch(i) };
+        Holds.Spans = chart.HoldSpans;
+    }
+
     private double sum, squares;
     public int Hits { get; private set; }
     public int Early { get; private set; }
@@ -14,8 +25,10 @@ public sealed class RoundAnalysis(int firstMs, int lastMs)
     public double MeanMs => sum / Math.Max(1, Hits);
     public double SpreadMs => Math.Sqrt(Math.Max(0, squares / Math.Max(1, Hits) - MeanMs * MeanMs));
 
-    internal void Head(double error)
+    internal void Head(in Note note, double error)
     {
+        lanes[note.Lane].Timing.Sample(error);
+        if (note.Kind == NoteKind.Normal && note.IsHold) Holds.Press.Sample(error);
         int ms = Math.Clamp((int)Math.Round(error), -500, 500);
         offsets[500 + ms]++;
         Hits++;
@@ -25,11 +38,10 @@ public sealed class RoundAnalysis(int firstMs, int lastMs)
         squares += error * error;
     }
 
-    internal void Point(double at, double value)
+    internal void Record(in Note note, Grade grade, bool tail, bool mistake)
     {
-        int frame = Math.Clamp((int)((at - firstMs) * accuracy.Length / Math.Max(1, lastMs - firstMs)), 0, accuracy.Length - 1);
-        occupied[frame] = true;
-        accuracy[frame] = value;
+        lanes[note.Lane].Record(grade, mistake);
+        Holds.Record(note, tail, mistake);
     }
 
     public int MedianMs
@@ -56,16 +68,5 @@ public sealed class RoundAnalysis(int firstMs, int lastMs)
         return bins;
     }
 
-    public double[] Curve()
-    {
-        int length = Array.LastIndexOf(occupied, true) + 1;
-        double[] result = new double[length];
-        double value = 1;
-        for (int i = 0; i < length; i++)
-        {
-            if (occupied[i]) value = accuracy[i];
-            result[i] = value;
-        }
-        return result;
-    }
+    public double[] Curve() => Timeline.AccuracyCurve();
 }

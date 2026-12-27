@@ -1,8 +1,12 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://pages/settings/drawer.gd" id="script"]
+[ext_resource type="Script" path="res://pages/settings/play_preferences.gd" id="play_preferences"]
+[ext_resource type="PackedScene" path="res://pages/settings/play_value.tscn" id="play_value"]
+[ext_resource type="Script" path="res://app/display_settings.gd" id="display_settings"]
+[ext_resource type="Script" path="res://pages/settings/display_options.gd" id="display_options"]
 [ext_resource type="Shader" path="res://pages/settings/scrim.gdshader" id="scrim"]
-[ext_resource type="Theme" path="res://pages/settings/panel.tres" id="theme"]
+[ext_resource type="Theme" path="res://pages/settings/drawer_panel.tres" id="theme"]
 [ext_resource type="Texture2D" path="res://pages/settings/symbols.svg" id="icons"]
 [ext_resource type="Script" path="res://pages/settings/sections.gd" id="nav"]
 [ext_resource type="Script" path="res://pages/settings/section.gd" id="section"]
@@ -14,13 +18,13 @@
 [ext_resource type="Script" path="res://pages/settings/percentage.gd" id="percent"]
 [ext_resource type="Script" path="res://pages/settings/slider.gd" id="slider"]
 [ext_resource type="Texture2D" path="res://assets/icons/gear.svg" id="gear"]
-[ext_resource type="Texture2D" path="res://assets/icons/close.svg" id="close"]
+[ext_resource type="Texture2D" path="res://pages/settings/headphones.svg" id="headphones"]
 [ext_resource type="AnimationLibrary" path="res://pages/settings/entrance.tres" id="reveal"]
 [ext_resource type="Script" path="res://pages/settings/entrance.gd" id="pose"]
 [ext_resource type="Script" path="res://pages/settings/grip.gd" id="grip"]
 
 [sub_resource type="Gradient" id="fold"]
-colors = PackedColorArray(0.20, 0.34, 0.58, 0.07, 0.20, 0.34, 0.58, 0)
+colors = PackedColorArray(0.04, 0.03, 0.06, 0.24, 0.04, 0.03, 0.06, 0)
 
 [sub_resource type="GradientTexture2D" id="shadow"]
 gradient = SubResource("fold")
@@ -32,6 +36,16 @@ fill_to = Vector2(0, 1)
 resource_local_to_scene = true
 shader = ExtResource("scrim")
 shader_parameter/preview = 0.0
+
+[sub_resource type="AtlasTexture" id="cat"]
+atlas = ExtResource("headphones")
+region = Rect2(0, 0, 1280, 212)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="paws"]
+atlas = ExtResource("headphones")
+region = Rect2(768, 260, 200, 60)
+filter_clip = true
 
 [sub_resource type="AtlasTexture" id="back"]
 atlas = ExtResource("icons")
@@ -77,18 +91,25 @@ filter_clip = true
 resource_local_to_scene = true
 
 [node name="Settings" type="ColorRect"]
+z_index = 8
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-color = Color(0.04, 0.105, 0.26, 1)
+color = Color(0.08, 0.07, 0.12, 1)
 material = SubResource("shade")
 script = ExtResource("script")
 
+[node name="PlayPreferences" type="Node" parent="."]
+script = ExtResource("play_preferences")
+
+[node name="DisplaySettings" type="Timer" parent="."]
+one_shot = true
+wait_time = 0.35
+script = ExtResource("display_settings")
+
 [node name="Drawer" type="Panel" parent="."]
 anchor_bottom = 1.0
-offset_top = 12.0
-offset_right = 768.0
-offset_bottom = -12.0
+offset_right = 640.0
 theme = ExtResource("theme")
 theme_type_variation = &"DrawerPanel"
 script = ExtResource("pose")
@@ -119,7 +140,7 @@ offset_bottom = 64.0
 mouse_filter = 2
 texture = SubResource("arrow")
 expand_mode = 1
-self_modulate = Color(0.15, 0.35, 0.77, 1)
+self_modulate = Color(0.9, 0.88, 0.94, 1)
 flip_h = true
 
 [node name="Scroll" type="ScrollContainer" parent="Drawer"]
@@ -127,48 +148,47 @@ unique_name_in_owner = true
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = 18.0
-offset_top = 156.0
-offset_right = -12.0
-offset_bottom = -24.0
+offset_top = 222.0
+offset_right = -6.0
 horizontal_scroll_mode = 0
 vertical_scroll_mode = 4
 script = ExtResource("nav")
 
 [node name="Inset" type="MarginContainer" parent="Drawer/Scroll"]
 size_flags_horizontal = 3
-theme_override_constants/margin_left = 24
-theme_override_constants/margin_right = 18
-theme_override_constants/margin_top = 18
-theme_override_constants/margin_bottom = 40
+theme_override_constants/margin_left = 2
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_top = 6
+theme_override_constants/margin_bottom = 82
 
 [node name="Sections" type="VBoxContainer" parent="Drawer/Scroll/Inset"]
 unique_name_in_owner = true
-theme_override_constants/separation = 22
+theme_override_constants/separation = 12
 
 [node name="Audio" type="PanelContainer" parent="Drawer/Scroll/Inset/Sections"]
 script = ExtResource("section")
 theme_type_variation = &"Section"
-metadata/keywords = "声音 sound audio 音频"
+metadata/keywords = "声音 sound audio 音频 サウンド オーディオ 소리 오디오 사운드"
 
 [node name="Fields" type="VBoxContainer" parent="Drawer/Scroll/Inset/Sections/Audio"]
-theme_override_constants/separation = 18
+theme_override_constants/separation = 12
 
 [node name="Title" type="Label" parent="Drawer/Scroll/Inset/Sections/Audio/Fields"]
 theme_type_variation = &"GroupTitle"
 text = "settings.audio"
 
 [node name="Rows" type="VBoxContainer" parent="Drawer/Scroll/Inset/Sections/Audio/Fields"]
-theme_override_constants/separation = 22
+theme_override_constants/separation = 14
 
 [node name="OutputRow" type="Control" parent="Drawer/Scroll/Inset/Sections/Audio/Fields/Rows"]
-custom_minimum_size = Vector2(0, 60)
+custom_minimum_size = Vector2(0, 54)
 mouse_filter = 1
-metadata/keywords = "音频输出 输出设备 声卡 采样率 缓冲 延迟 驱动 device wasapi asio output"
+metadata/keywords = "音频输出 输出设备 声卡 采样率 缓冲 延迟 驱动 device wasapi asio output 出力 デバイス バッファ 출력 장치 버퍼"
 
 [node name="Label" type="Label" parent="Drawer/Scroll/Inset/Sections/Audio/Fields/Rows/OutputRow"]
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_right = -340.0
+offset_right = -328.0
 text = "audio.output"
 vertical_alignment = 1
 
@@ -177,28 +197,28 @@ unique_name_in_owner = true
 anchor_left = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -332.0
+offset_left = -320.0
 mouse_filter = 1
 mouse_default_cursor_shape = 2
 theme_type_variation = &"Link"
 accessibility_name = "audio.output"
 text = "WASAPI  /  ASIO"
 tooltip_text = "settings.device_hint"
-alignment = 0
+alignment = 2
 icon = SubResource("arrow")
 icon_alignment = 2
 text_overrun_behavior = 3
 
 [node name="OffsetRow" type="Control" parent="Drawer/Scroll/Inset/Sections/Audio/Fields/Rows"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 60)
+custom_minimum_size = Vector2(0, 54)
 mouse_filter = 1
-metadata/keywords = "偏移 调节 全局 判定 画面 补偿 延迟 校准 早 晚 offset timing latency sync calibration ms"
+metadata/keywords = "偏移 调节 全局 判定 画面 补偿 延迟 校准 早 晚 offset timing latency sync calibration ms オフセット 遅延 タイミング 補正 오프셋 지연 타이밍 보정"
 
 [node name="Label" type="Label" parent="Drawer/Scroll/Inset/Sections/Audio/Fields/Rows/OffsetRow"]
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_right = -340.0
+offset_right = -328.0
 text = "offset.settings"
 vertical_alignment = 1
 
@@ -207,12 +227,12 @@ unique_name_in_owner = true
 anchor_left = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -332.0
+offset_left = -320.0
 mouse_filter = 1
 mouse_default_cursor_shape = 2
 theme_type_variation = &"Link"
 accessibility_name = "offset.settings"
-alignment = 0
+alignment = 2
 icon = SubResource("arrow")
 icon_alignment = 2
 text_overrun_behavior = 3
@@ -221,11 +241,11 @@ text_overrun_behavior = 3
 unique_name_in_owner = true
 mouse_filter = 1
 custom_minimum_size = Vector2(0, 64)
-metadata/keywords = "音乐音量 音乐 试听 music volume gain"
+metadata/keywords = "音乐音量 音乐 试听 music volume gain 音楽 音量 試聴 음악 볼륨 미리듣기"
 
 [node name="Label" type="Label" parent="Drawer/Scroll/Inset/Sections/Audio/Fields/Rows/Volume"]
 anchor_bottom = 1.0
-offset_right = 219.0
+offset_right = 197.0
 vertical_alignment = 1
 text = "settings.volume"
 
@@ -235,7 +255,7 @@ script = ExtResource("slider")
 mouse_filter = 1
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 225.0
+offset_left = 203.0
 offset_right = -88.0
 inline_value = true
 mouse_default_cursor_shape = 2
@@ -265,80 +285,193 @@ slider = NodePath("../Gain")
 unique_name_in_owner = true
 mouse_filter = 1
 mouse_default_cursor_shape = 2
-custom_minimum_size = Vector2(0, 58)
-metadata/keywords = "静音 mute silent"
+custom_minimum_size = Vector2(0, 56)
+metadata/keywords = "静音 mute silent ミュート 消音 음소거"
 text = "settings.mute"
 alignment = 0
 script = ExtResource("switch")
 
+[node name="PlayMusic" parent="Drawer/Scroll/Inset/Sections/Audio/Fields/Rows" instance=ExtResource("play_value")]
+unique_name_in_owner = true
+metadata/keywords = "游玩 局内 演奏 音乐 伴奏 音量 gameplay music mix backing 演奏 伴奏 音量 반주 볼륨"
+
+[node name="PlayHits" parent="Drawer/Scroll/Inset/Sections/Audio/Fields/Rows" instance=ExtResource("play_value")]
+unique_name_in_owner = true
+metadata/keywords = "游玩 局内 音量 按键 音效 键音 打击音 gameplay hitsounds keysounds mix キー音 ヒット音 効果音 音量 키음 타격음 효과음 볼륨"
+
 [node name="Video" type="PanelContainer" parent="Drawer/Scroll/Inset/Sections"]
 script = ExtResource("section")
 theme_type_variation = &"Section"
-metadata/keywords = "显示 画面 display video"
+metadata/keywords = "显示 画面 display video 画面 ディスプレイ 화면 디스플레이"
 
 [node name="Fields" type="VBoxContainer" parent="Drawer/Scroll/Inset/Sections/Video"]
-theme_override_constants/separation = 18
+theme_override_constants/separation = 12
 
 [node name="Title" type="Label" parent="Drawer/Scroll/Inset/Sections/Video/Fields"]
 theme_type_variation = &"GroupTitle"
 text = "settings.display"
 
 [node name="Rows" type="VBoxContainer" parent="Drawer/Scroll/Inset/Sections/Video/Fields"]
-theme_override_constants/separation = 22
+theme_override_constants/separation = 14
 
 [node name="LanguageRow" type="Control" parent="Drawer/Scroll/Inset/Sections/Video/Fields/Rows"]
 unique_name_in_owner = true
 mouse_filter = 1
-custom_minimum_size = Vector2(0, 60)
-metadata/keywords = "语言 语种 跟随系统 中文 简体中文 英文 英语 language locale system default english chinese i18n"
+custom_minimum_size = Vector2(0, 54)
+metadata/keywords = "语言 语种 跟随系统 中文 简体中文 英文 英语 韩语 韩文 日语 日文 language locale system default english chinese korean japanese i18n 言語 システムに合わせる 中国語 簡体字 英語 韓国語 日本語 언어 시스템 설정 따르기 중국어 간체 영어 한국어 일본어"
 
 [node name="Label" type="Label" parent="Drawer/Scroll/Inset/Sections/Video/Fields/Rows/LanguageRow"]
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_right = -340.0
+offset_right = -328.0
 text = "settings.language"
 vertical_alignment = 1
 
 [node name="LanguageChoice" type="OptionButton" parent="Drawer/Scroll/Inset/Sections/Video/Fields/Rows/LanguageRow"]
 unique_name_in_owner = true
+accessibility_name = "settings.language"
 mouse_filter = 1
 mouse_default_cursor_shape = 2
 anchor_left = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -332.0
+offset_left = -320.0
 alignment = 0
 
-[node name="Fullscreen" type="CheckButton" parent="Drawer/Scroll/Inset/Sections/Video/Fields/Rows"]
+[node name="WindowModeRow" type="Control" parent="Drawer/Scroll/Inset/Sections/Video/Fields/Rows"]
+unique_name_in_owner = true
+mouse_filter = 1
+custom_minimum_size = Vector2(0, 54)
+metadata/keywords = "显示模式 全屏模式 窗口化 最大化 fullscreen full screen windowed maximized f11 フルスクリーン 全画面 ウィンドウ 전체 화면 전체화면 창 모드"
+script = ExtResource("display_options")
+
+[node name="Label" type="Label" parent="Drawer/Scroll/Inset/Sections/Video/Fields/Rows/WindowModeRow"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = -328.0
+text = "settings.window_mode"
+vertical_alignment = 1
+
+[node name="WindowMode" type="OptionButton" parent="Drawer/Scroll/Inset/Sections/Video/Fields/Rows/WindowModeRow"]
 unique_name_in_owner = true
 mouse_filter = 1
 mouse_default_cursor_shape = 2
-custom_minimum_size = Vector2(0, 58)
-metadata/keywords = "全屏模式 窗口 fullscreen window f11"
-text = "settings.fullscreen"
-alignment = 0
-script = ExtResource("switch")
-
-[node name="Detail" type="Label" parent="Drawer/Scroll/Inset/Sections/Video/Fields/Rows/Fullscreen"]
 anchor_left = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -124.0
-offset_top = 14.0
-offset_right = -76.0
-offset_bottom = -14.0
-theme_type_variation = &"KeyHint"
-text = "F11"
+offset_left = -320.0
+alignment = 0
+accessibility_name = "settings.window_mode"
+allow_reselect = true
+
+[node name="ResolutionRow" type="Control" parent="Drawer/Scroll/Inset/Sections/Video/Fields/Rows"]
+unique_name_in_owner = true
+mouse_filter = 1
+custom_minimum_size = Vector2(0, 54)
+metadata/keywords = "分辨率 窗口大小 渲染 画质 resolution window size render 720p 1080p 1440p 2160p 2k 4k 解像度 ウィンドウサイズ 해상도 창 크기"
+
+[node name="Label" type="Label" parent="Drawer/Scroll/Inset/Sections/Video/Fields/Rows/ResolutionRow"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = -328.0
+text = "settings.resolution"
 vertical_alignment = 1
-horizontal_alignment = 1
-mouse_filter = 2
+
+[node name="ResolutionChoice" type="OptionButton" parent="Drawer/Scroll/Inset/Sections/Video/Fields/Rows/ResolutionRow"]
+unique_name_in_owner = true
+mouse_filter = 1
+mouse_default_cursor_shape = 2
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -320.0
+alignment = 0
+accessibility_name = "settings.resolution"
+
+[node name="FrameRow" type="Control" parent="Drawer/Scroll/Inset/Sections/Video/Fields/Rows"]
+unique_name_in_owner = true
+mouse_filter = 1
+custom_minimum_size = Vector2(0, 54)
+metadata/keywords = "游玩 帧率 刷新率 垂直同步 自定义 不限帧 解锁 低延迟 gameplay fps frame rate limit unlimited refresh vrr vsync ctrl+f7 フレームレート リフレッシュレート 垂直同期 低遅延 無制限 프레임 제한 주사율 수직 동기화 저지연 무제한"
+
+[node name="Label" type="Label" parent="Drawer/Scroll/Inset/Sections/Video/Fields/Rows/FrameRow"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = -328.0
+vertical_alignment = 1
+text = "studio.fps"
+
+[node name="FrameMode" type="OptionButton" parent="Drawer/Scroll/Inset/Sections/Video/Fields/Rows/FrameRow"]
+unique_name_in_owner = true
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -320.0
+mouse_filter = 1
+mouse_default_cursor_shape = 2
+alignment = 0
+fit_to_longest_item = false
+text_overrun_behavior = 3
+accessibility_name = "studio.fps"
+
+[node name="CustomFPS" type="SpinBox" parent="Drawer/Scroll/Inset/Sections/Video/Fields/Rows/FrameRow"]
+unique_name_in_owner = true
+visible = false
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -150.0
+alignment = 2
+suffix = "FPS"
+accessibility_name = "studio.fps_custom"
+
+[node name="FpsCounter" type="CheckButton" parent="Drawer/Scroll/Inset/Sections/Video/Fields/Rows"]
+unique_name_in_owner = true
+mouse_filter = 1
+mouse_default_cursor_shape = 2
+custom_minimum_size = Vector2(0, 56)
+metadata/keywords = "显示 帧数 帧率 计数器 帧时间 fps ms frame time counter ctrl+f11 フレームレート カウンター 프레임 카운터"
+text = "studio.fps_counter"
+tooltip_text = "Ctrl+F11"
+alignment = 0
+script = ExtResource("switch")
+
+[node name="Race" type="CheckButton" parent="Drawer/Scroll/Inset/Sections/Video/Fields/Rows"]
+unique_name_in_owner = true
+mouse_filter = 1
+mouse_default_cursor_shape = 2
+custom_minimum_size = Vector2(0, 56)
+metadata/keywords = "游玩 回放 个人最佳 分差 角逐 竞赛 score race pb replay リプレイ 自己ベスト スコア差 리플레이 최고 기록 점수 차"
+text = "studio.race"
+alignment = 0
+script = ExtResource("switch")
+
+[node name="Timing" type="CheckButton" parent="Drawer/Scroll/Inset/Sections/Video/Fields/Rows"]
+unique_name_in_owner = true
+mouse_filter = 1
+mouse_default_cursor_shape = 2
+custom_minimum_size = Vector2(0, 56)
+metadata/keywords = "游玩 局内 帧率 帧时间 延迟 输入 统计 gameplay fps frame timing latency stats フレーム時間 遅延 統計 프레임 시간 지연 통계"
+text = "studio.timing"
+alignment = 0
+script = ExtResource("switch")
+
+[node name="FocusPause" type="CheckButton" parent="Drawer/Scroll/Inset/Sections/Video/Fields/Rows"]
+unique_name_in_owner = true
+mouse_filter = 1
+mouse_default_cursor_shape = 2
+custom_minimum_size = Vector2(0, 56)
+metadata/keywords = "窗口 失焦 失去焦点 切屏 切窗 后台 自动暂停 后台运行 游戏 暂停 alt tab focus unfocused background pause gameplay バックグラウンド 一時停止 백그라운드 일시정지"
+text = "settings.pause_on_focus_loss"
+alignment = 0
+script = ExtResource("switch")
 
 [node name="Motion" type="CheckButton" parent="Drawer/Scroll/Inset/Sections/Video/Fields/Rows"]
 unique_name_in_owner = true
 mouse_filter = 1
 mouse_default_cursor_shape = 2
-custom_minimum_size = Vector2(0, 58)
-metadata/keywords = "界面动效 动画 motion animation"
+custom_minimum_size = Vector2(0, 56)
+metadata/keywords = "界面动效 动画 motion animation モーション アニメーション 모션 애니메이션"
 text = "settings.motion"
 alignment = 0
 script = ExtResource("switch")
@@ -347,9 +480,19 @@ script = ExtResource("switch")
 unique_name_in_owner = true
 mouse_filter = 1
 mouse_default_cursor_shape = 2
-custom_minimum_size = Vector2(0, 58)
-metadata/keywords = "游玩 故事板 背景视频 动画 gameplay storyboard video osb bga"
+custom_minimum_size = Vector2(0, 56)
+metadata/keywords = "游玩 故事板 动画 gameplay storyboard osb bga ストーリーボード 스토리보드"
 text = "select.storyboard"
+alignment = 0
+script = ExtResource("switch")
+
+[node name="BackgroundVideo" type="CheckButton" parent="Drawer/Scroll/Inset/Sections/Video/Fields/Rows"]
+unique_name_in_owner = true
+mouse_filter = 1
+mouse_default_cursor_shape = 2
+custom_minimum_size = Vector2(0, 56)
+metadata/keywords = "游玩 背景视频 视频背景 gameplay background video movie mp4 bga 背景動画 배경 동영상"
+text = "select.background_video"
 alignment = 0
 script = ExtResource("switch")
 
@@ -357,11 +500,11 @@ script = ExtResource("switch")
 unique_name_in_owner = true
 mouse_filter = 1
 custom_minimum_size = Vector2(0, 64)
-metadata/keywords = "游玩 背景暗度 曲绘 亮度 压暗 遮罩 gameplay background dim brightness"
+metadata/keywords = "游玩 背景暗度 曲绘 亮度 压暗 遮罩 gameplay background dim brightness 背景 明るさ 暗さ 배경 밝기 어둡게"
 
 [node name="Label" type="Label" parent="Drawer/Scroll/Inset/Sections/Video/Fields/Rows/DimRow"]
 anchor_bottom = 1.0
-offset_right = 219.0
+offset_right = 197.0
 vertical_alignment = 1
 text = "select.dim"
 
@@ -371,7 +514,7 @@ script = ExtResource("slider")
 mouse_filter = 1
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 225.0
+offset_left = 203.0
 offset_right = -88.0
 inline_value = true
 mouse_default_cursor_shape = 2
@@ -401,27 +544,27 @@ slider = NodePath("../DimSlider")
 [node name="Appearance" type="PanelContainer" parent="Drawer/Scroll/Inset/Sections"]
 script = ExtResource("section")
 theme_type_variation = &"Section"
-metadata/keywords = "外观 个性化 appearance style"
+metadata/keywords = "外观 个性化 appearance style 外観 カスタマイズ テーマ 외형 테마 꾸미기"
 
 [node name="Fields" type="VBoxContainer" parent="Drawer/Scroll/Inset/Sections/Appearance"]
-theme_override_constants/separation = 18
+theme_override_constants/separation = 12
 
 [node name="Title" type="Label" parent="Drawer/Scroll/Inset/Sections/Appearance/Fields"]
 theme_type_variation = &"GroupTitle"
 text = "settings.appearance"
 
 [node name="Rows" type="VBoxContainer" parent="Drawer/Scroll/Inset/Sections/Appearance/Fields"]
-theme_override_constants/separation = 18
+theme_override_constants/separation = 14
 
 [node name="SkinsRow" type="Control" parent="Drawer/Scroll/Inset/Sections/Appearance/Fields/Rows"]
-custom_minimum_size = Vector2(0, 60)
+custom_minimum_size = Vector2(0, 54)
 mouse_filter = 1
-metadata/keywords = "轨道皮肤 投皮 导入 预览 挡板 界面 遮挡 hud covers ui 4k 7k skin mania etterna"
+metadata/keywords = "轨道皮肤 投皮 导入 预览 挡板 界面 遮挡 hud covers ui 4k 7k skin mania etterna スキン インポート プレビュー 스킨 가져오기 미리보기"
 
 [node name="Label" type="Label" parent="Drawer/Scroll/Inset/Sections/Appearance/Fields/Rows/SkinsRow"]
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_right = -340.0
+offset_right = -328.0
 text = "skins.title"
 vertical_alignment = 1
 
@@ -430,24 +573,62 @@ unique_name_in_owner = true
 anchor_left = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -332.0
+offset_left = -320.0
 mouse_filter = 1
 mouse_default_cursor_shape = 2
 theme_type_variation = &"Link"
 accessibility_name = "skins.title"
 text = "settings.skin_detail"
 tooltip_text = "settings.skin_hint"
-alignment = 0
+alignment = 2
 icon = SubResource("arrow")
 icon_alignment = 2
 text_overrun_behavior = 3
+
+[node name="HudRow" type="Control" parent="Drawer/Scroll/Inset/Sections/Appearance/Fields/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 54)
+mouse_filter = 1
+metadata/keywords = "游玩界面 局内 打歌 布局 自定义 分数 连击 准确率 判定 血条 歌曲 进度 显隐 hud ui gameplay layout score combo accuracy judgement progress health プレイ画面 レイアウト スコア コンボ 精度 플레이 화면 배치 점수 콤보 정확도"
+
+[node name="Label" type="Label" parent="Drawer/Scroll/Inset/Sections/Appearance/Fields/Rows/HudRow"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = -280.0
+text = "hud.title"
+vertical_alignment = 1
+
+[node name="EditHud" type="Button" parent="Drawer/Scroll/Inset/Sections/Appearance/Fields/Rows/HudRow"]
+unique_name_in_owner = true
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -274.0
+mouse_filter = 1
+mouse_default_cursor_shape = 2
+theme_type_variation = &"Link"
+accessibility_name = "hud.title"
+text = "hud.edit"
+tooltip_text = "hud.hint"
+alignment = 2
+icon = SubResource("arrow")
+icon_alignment = 2
+text_overrun_behavior = 3
+
+[node name="HitLine" parent="Drawer/Scroll/Inset/Sections/Appearance/Fields/Rows" instance=ExtResource("play_value")]
+unique_name_in_owner = true
+metadata/keywords = "游玩 判定线 高度 位置 上下 gameplay hit line position height 判定ライン 高さ 판정선 높이"
+
+[node name="LaneWidth" parent="Drawer/Scroll/Inset/Sections/Appearance/Fields/Rows" instance=ExtResource("play_value")]
+unique_name_in_owner = true
+metadata/keywords = "游玩 轨宽 轨道 宽度 gameplay lane width レーン 幅 레인 너비 폭"
 
 [node name="Mascot" type="CheckButton" parent="Drawer/Scroll/Inset/Sections/Appearance/Fields/Rows"]
 unique_name_in_owner = true
 mouse_filter = 1
 mouse_default_cursor_shape = 2
-custom_minimum_size = Vector2(0, 58)
-metadata/keywords = "显示看板娘 首页 角色 猫 mascot neko"
+custom_minimum_size = Vector2(0, 56)
+metadata/keywords = "显示看板娘 首页 角色 猫 mascot neko ホーム マスコット キャラクター 猫 홈 마스코트 캐릭터 고양이"
 text = "settings.mascot"
 alignment = 0
 script = ExtResource("switch")
@@ -456,11 +637,11 @@ script = ExtResource("switch")
 unique_name_in_owner = true
 mouse_filter = 1
 custom_minimum_size = Vector2(0, 64)
-metadata/keywords = "看板娘大小 缩放 角色比例 mascot size scale"
+metadata/keywords = "看板娘大小 缩放 角色比例 mascot size scale マスコット サイズ 拡大 마스코트 크기 확대"
 
 [node name="Label" type="Label" parent="Drawer/Scroll/Inset/Sections/Appearance/Fields/Rows/ScaleRow"]
 anchor_bottom = 1.0
-offset_right = 219.0
+offset_right = 197.0
 vertical_alignment = 1
 text = "lab.mascot"
 
@@ -470,7 +651,7 @@ script = ExtResource("slider")
 mouse_filter = 1
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 225.0
+offset_left = 203.0
 offset_right = -88.0
 inline_value = true
 mouse_default_cursor_shape = 2
@@ -499,7 +680,7 @@ slider = NodePath("../ScaleSlider")
 
 [node name="Fonts" type="MarginContainer" parent="Drawer/Scroll/Inset/Sections/Appearance/Fields/Rows"]
 mouse_filter = 2
-metadata/keywords = "字体 字型 圆体 fonts typography misans outfit yokko round"
+metadata/keywords = "字体 字型 圆体 fonts typography misans outfit yokko round noto sans jp kr フォント 書体 글꼴 폰트"
 
 [node name="Label" type="Label" parent="Drawer/Scroll/Inset/Sections/Appearance/Fields/Rows/Fonts"]
 theme_type_variation = &"Caption"
@@ -508,24 +689,24 @@ text = "settings.fonts"
 [node name="Keyboard" type="PanelContainer" parent="Drawer/Scroll/Inset/Sections"]
 script = ExtResource("section")
 theme_type_variation = &"Section"
-metadata/keywords = "键盘 按键 键位 改键 同步 快捷键 热键 shortcuts keybind hotkeys keyboard osu! stable lazer mania 4k 7k 9k"
+metadata/keywords = "键盘 按键 键位 改键 同步 快捷键 热键 shortcuts keybind hotkeys keyboard osu! stable lazer mania 4k 7k 9k キーボード キー配置 ショートカット キー設定 키보드 키 배치 키설정 단축키"
 
 [node name="Fields" type="VBoxContainer" parent="Drawer/Scroll/Inset/Sections/Keyboard"]
-theme_override_constants/separation = 18
+theme_override_constants/separation = 12
 
 [node name="Title" type="Label" parent="Drawer/Scroll/Inset/Sections/Keyboard/Fields"]
 theme_type_variation = &"GroupTitle"
 text = "keys.title"
 
 [node name="Rows" type="VBoxContainer" parent="Drawer/Scroll/Inset/Sections/Keyboard/Fields"]
-theme_override_constants/separation = 18
+theme_override_constants/separation = 14
 
 [node name="KeyRow" type="Control" parent="Drawer/Scroll/Inset/Sections/Keyboard/Fields/Rows"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 643)
 mouse_filter = 1
 script = ExtResource("bindings")
-metadata/keywords = "选曲 重试 流速 随机 暂停 播放 静音 手柄 控制器 摇杆 外设 盘控 打击垫 钢琴 踏板 hid midi joystick controller gamepad retry speed random pause playback mute faster slower 磁轴 快速触发 连点 松键 抬键 输入 测试 实时键程 触发点 魔导士 rog falchion key travel rapid trigger rt hall effect magnetic raw input"
+metadata/keywords = "选曲 重试 流速 随机 暂停 播放 静音 手柄 控制器 摇杆 外设 盘控 打击垫 钢琴 踏板 hid midi joystick controller gamepad retry speed random pause playback mute faster slower 磁轴 快速触发 连点 松键 抬键 输入 测试 实时键程 触发点 魔导士 rog falchion key travel rapid trigger rt hall effect magnetic raw input 選曲 速度 リトライ コントローラー ラピッドトリガー キーテスト 선곡 속도 재시작 컨트롤러 래피드 트리거 키 테스트"
 
 [node name="Label" type="Label" parent="Drawer/Scroll/Inset/Sections/Keyboard/Fields/Rows/KeyRow"]
 anchor_right = 1.0
@@ -545,10 +726,10 @@ theme_override_constants/separation = 14
 unique_name_in_owner = true
 anchor_right = 1.0
 offset_top = 291.0
-offset_right = -247.0
+offset_right = -226.0
 offset_bottom = 351.0
 mouse_default_cursor_shape = 2
-theme_type_variation = &"Link"
+theme_type_variation = &"KeyAction"
 text = "keys.edit"
 alignment = 0
 icon = SubResource("arrow")
@@ -558,11 +739,11 @@ icon_alignment = 2
 unique_name_in_owner = true
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -233.0
+offset_left = -212.0
 offset_top = 291.0
 offset_bottom = 351.0
 mouse_default_cursor_shape = 2
-theme_type_variation = &"Link"
+theme_type_variation = &"KeyAction"
 text = "probe.title"
 alignment = 0
 icon = SubResource("arrow")
@@ -581,19 +762,19 @@ offset_top = 444.0
 anchor_bottom = 1.0
 columns = 2
 mouse_filter = 2
-theme_override_constants/h_separation = 56
+theme_override_constants/h_separation = 28
 theme_override_constants/v_separation = 9
 
 [node name="JudgementRow" type="Control" parent="Drawer/Scroll/Inset/Sections/Keyboard/Fields/Rows"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 60)
+custom_minimum_size = Vector2(0, 54)
 mouse_filter = 1
-metadata/keywords = "判定 规则 长条 松键 毫秒 准确率 judgement timing windows release bms osu! malody etterna quaver od justice"
+metadata/keywords = "判定 规则 长条 尾判定 松键 炸弹 地雷 毫秒 准确率 judgement timing windows release ln tail bomb mine bms osu! malody etterna quaver od justice 判定 ルール ロングノーツ キーを離す 판정 규칙 롱노트 떼기"
 
 [node name="Label" type="Label" parent="Drawer/Scroll/Inset/Sections/Keyboard/Fields/Rows/JudgementRow"]
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_right = -340.0
+offset_right = -328.0
 text = "keys.judgement"
 vertical_alignment = 1
 
@@ -602,15 +783,25 @@ unique_name_in_owner = true
 anchor_left = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -332.0
+offset_left = -320.0
 mouse_filter = 1
 mouse_default_cursor_shape = 2
 theme_type_variation = &"Link"
 text = "judge.edit"
 text_overrun_behavior = 3
-alignment = 0
+alignment = 2
 icon = SubResource("arrow")
 icon_alignment = 2
+
+[node name="RawInput" type="CheckButton" parent="Drawer/Scroll/Inset/Sections/Keyboard/Fields/Rows"]
+unique_name_in_owner = true
+mouse_filter = 1
+mouse_default_cursor_shape = 2
+custom_minimum_size = Vector2(0, 56)
+metadata/keywords = "游玩 前台 键盘 原始 输入 windows keyboard raw input キーボード 生入力 키보드 원시 입력"
+text = "studio.raw"
+alignment = 0
+script = ExtResource("switch")
 
 [node name="RowCursor" type="Node2D" parent="Drawer/Scroll/Inset"]
 unique_name_in_owner = true
@@ -620,14 +811,20 @@ script = ExtResource("cursor")
 [node name="Header" type="Control" parent="Drawer"]
 unique_name_in_owner = true
 anchor_right = 1.0
-offset_bottom = 174.0
+offset_bottom = 228.0
 
-[node name="Fill" type="ColorRect" parent="Drawer/Header"]
+[node name="Fill" type="Panel" parent="Drawer/Header"]
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = 84.0
 mouse_filter = 2
-color = Color(0.984, 0.991, 1, 1)
+theme_type_variation = &"DrawerHeader"
+
+[node name="Neko" type="TextureRect" parent="Drawer/Header"]
+anchor_right = 1.0
+offset_bottom = 106.0
+mouse_filter = 2
+texture = SubResource("cat")
+expand_mode = 1
 
 [node name="Shadow" type="TextureRect" parent="Drawer/Header"]
 modulate = Color(1, 1, 1, 0)
@@ -644,9 +841,9 @@ expand_mode = 1
 [node name="Heading" type="HBoxContainer" parent="Drawer/Header"]
 anchor_right = 1.0
 offset_left = 42.0
-offset_top = 20.0
-offset_right = -86.0
-offset_bottom = 94.0
+offset_top = 23.0
+offset_right = -348.0
+offset_bottom = 93.0
 mouse_filter = 2
 theme_override_constants/separation = 12
 
@@ -657,7 +854,7 @@ pivot_offset = Vector2(20, 20)
 texture = ExtResource("gear")
 expand_mode = 1
 mouse_filter = 2
-self_modulate = Color(0, 0.621, 0.85, 1)
+self_modulate = Color(1, 0.51, 0.667, 1)
 
 [node name="Title" type="Label" parent="Drawer/Header/Heading"]
 unique_name_in_owner = true
@@ -665,31 +862,29 @@ theme_type_variation = &"DrawerTitle"
 text = "settings.title"
 mouse_filter = 2
 
-[node name="Spacing" type="Control" parent="Drawer/Header/Heading"]
-custom_minimum_size = Vector2(6, 0)
-mouse_filter = 2
-
-[node name="Search" type="LineEdit" parent="Drawer/Header/Heading"]
+[node name="Search" type="LineEdit" parent="Drawer/Header"]
 unique_name_in_owner = true
 script = ExtResource("search_field")
-custom_minimum_size = Vector2(0, 58)
-size_flags_horizontal = 3
-size_flags_vertical = 4
+anchor_right = 1.0
+offset_left = 36.0
+offset_top = 106.0
+offset_right = -36.0
+offset_bottom = 162.0
 placeholder_text = "settings.search"
 clear_button_enabled = true
 max_length = 64
 
-[node name="Icon" type="TextureRect" parent="Drawer/Header/Heading/Search"]
+[node name="Icon" type="TextureRect" parent="Drawer/Header/Search"]
 pivot_offset = Vector2(14, 14)
 offset_left = 16.0
-offset_top = 15.0
+offset_top = 14.0
 offset_right = 44.0
-offset_bottom = 43.0
+offset_bottom = 42.0
 mouse_filter = 2
 texture = SubResource("search")
 expand_mode = 1
 
-[node name="Shortcut" type="Label" parent="Drawer/Header/Heading/Search"]
+[node name="Shortcut" type="Label" parent="Drawer/Header/Search"]
 anchor_left = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -703,50 +898,60 @@ horizontal_alignment = 1
 vertical_alignment = 1
 mouse_filter = 2
 
+[node name="Paws" type="TextureRect" parent="Drawer/Header/Search"]
+offset_left = 348.0
+offset_top = -14.0
+offset_right = 448.0
+offset_bottom = 16.0
+mouse_filter = 2
+texture = SubResource("paws")
+expand_mode = 1
+
 [node name="Close" type="Button" parent="Drawer/Header"]
 unique_name_in_owner = true
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -74.0
-offset_right = -18.0
-offset_top = 29.0
-offset_bottom = 85.0
+offset_left = -82.0
+offset_right = -32.0
+offset_top = 32.0
+offset_bottom = 82.0
 mouse_default_cursor_shape = 2
-icon = ExtResource("close")
-icon_alignment = 1
-theme_override_constants/icon_max_width = 36
+text = "×"
+theme_type_variation = &"DrawerClose"
 tooltip_text = "common.close"
 accessibility_name = "common.close"
 
 [node name="Categories" type="Control" parent="Drawer/Header"]
 anchor_right = 1.0
 offset_left = 34.0
-offset_top = 104.0
-offset_right = -32.0
-offset_bottom = 174.0
+offset_top = 167.0
+offset_right = -20.0
+offset_bottom = 228.0
 mouse_filter = 1
 
 [node name="Rule" type="ColorRect" parent="Drawer/Header/Categories"]
 anchor_right = 1.0
-offset_top = 66.0
-offset_bottom = 68.0
+offset_left = -34.0
+offset_right = 20.0
+offset_top = 60.0
+offset_bottom = 61.0
 mouse_filter = 2
-color = Color(0.82, 0.875, 0.929, 1)
+color = Color(1, 1, 1, 0.08)
 
 [node name="Indicator" type="Panel" parent="Drawer/Header/Categories"]
 unique_name_in_owner = true
 script = ExtResource("selection")
 theme_type_variation = &"Selection"
-offset_top = 64.0
-offset_bottom = 70.0
+offset_top = 56.0
+offset_bottom = 61.0
 offset_right = 142.0
 mouse_filter = 2
 
 [node name="Tabs" type="HBoxContainer" parent="Drawer/Header/Categories"]
 unique_name_in_owner = true
 anchor_right = 1.0
-offset_right = -148.0
-offset_bottom = 60.0
+offset_right = -134.0
+offset_bottom = 56.0
 theme_override_constants/separation = 0
 
 [node name="Sound" type="Button" parent="Drawer/Header/Categories/Tabs"]
@@ -788,20 +993,20 @@ icon = SubResource("keyboard")
 [node name="Separator" type="ColorRect" parent="Drawer/Header/Categories"]
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -142.0
-offset_right = -140.0
+offset_left = -128.0
+offset_right = -126.0
 offset_top = 16.0
-offset_bottom = 44.0
+offset_bottom = 40.0
 mouse_filter = 2
-color = Color(0.82, 0.875, 0.929, 1)
+color = Color(0.26, 0.25, 0.31, 1)
 
 [node name="Edited" type="Button" parent="Drawer/Header/Categories"]
 unique_name_in_owner = true
 mouse_default_cursor_shape = 2
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -132.0
-offset_bottom = 60.0
+offset_left = -122.0
+offset_bottom = 56.0
 theme_type_variation = &"Tab"
 alignment = 0
 toggle_mode = true
@@ -815,8 +1020,8 @@ visible = false
 anchor_left = 1.0
 anchor_right = 1.0
 offset_left = -30.0
-offset_top = 15.0
-offset_bottom = 45.0
+offset_top = 13.0
+offset_bottom = 43.0
 offset_right = 0.0
 pivot_offset = Vector2(15, 15)
 mouse_filter = 2

@@ -5,8 +5,10 @@ namespace YokkoNeko.Import;
 // Read dimensions before allocating a native decoder for untrusted artwork.
 public static class RasterHeader
 {
-    public static (int Width, int Height) Size(ReadOnlySpan<byte> d)
+    public static (int Width, int Height) Size(ReadOnlySpan<byte> d, bool allowGif = false)
     {
+        if (allowGif && d.Length >= 13 && (d.StartsWith("GIF87a"u8) || d.StartsWith("GIF89a"u8)))
+            return (ReadUInt16LittleEndian(d[6..]), ReadUInt16LittleEndian(d[8..]));
         if (d.Length >= 24 && ReadUInt64BigEndian(d) == 0x89504e470d0a1a0a && d[12..16].SequenceEqual("IHDR"u8))
             return (ReadInt32BigEndian(d[16..]), ReadInt32BigEndian(d[20..]));
         if (d.Length >= 54 && d.StartsWith("BM"u8) && ReadUInt32LittleEndian(d[14..]) >= 40)
@@ -33,6 +35,6 @@ public static class RasterHeader
                 i += 2 + ReadUInt16BigEndian(d[(i + 2)..]);
             }
         }
-        throw new InvalidDataException("图片损坏或格式不支持，请使用 PNG、JPEG、BMP 或 WebP。");
+        throw new InvalidDataException("issue.image.format");
     }
 }

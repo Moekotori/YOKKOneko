@@ -1,0 +1,302 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/song_select/footer.gd" id="footer"]
+[ext_resource type="Script" path="res://pages/song_select/footer_button.gd" id="button"]
+[ext_resource type="Script" path="res://pages/song_select/launch_button.gd" id="start"]
+[ext_resource type="Script" path="res://pages/song_select/transport.gd" id="player"]
+[ext_resource type="Script" path="res://pages/song_select/chart_rail.gd" id="wave"]
+[ext_resource type="FontFile" path="res://assets/fonts/audiowide.ttf" id="wide"]
+
+[sub_resource type="FontVariation" id="launch"]
+base_font = ExtResource("wide")
+variation_embolden = 0.85
+variation_transform = Transform2D(1, 0.18, 0, 1, 0, 0)
+spacing_glyph = 1
+
+[sub_resource type="StyleBoxFlat" id="scrub"]
+bg_color = Color(0.102, 0.108, 0.196, 0.97)
+border_color = Color(1, 0.51, 0.67, 0.55)
+border_width_bottom = 2
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+shadow_color = Color(0.035, 0.04, 0.084, 0.5)
+shadow_size = 10
+
+[node name="Footer" type="Control"]
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -90.0
+script = ExtResource("footer")
+
+[node name="Back" type="BaseButton" parent="."]
+offset_left = 0
+offset_top = 0
+offset_right = 130
+offset_bottom = 90
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("button")
+glyph = "back"
+pixels = 26
+kind = "back"
+caption = ""
+font_size = 20
+tooltip_text = "select.home"
+
+[node name="Mods" type="BaseButton" parent="."]
+offset_left = 130
+offset_top = 0
+offset_right = 306
+offset_bottom = 90
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("button")
+glyph = "mods"
+pixels = 40
+kind = "tool"
+caption = "keys.mods"
+font_size = 22
+tooltip_text = "select.mods"
+
+[node name="Shuffle" type="BaseButton" parent="."]
+button_mask = 3
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -178
+offset_top = 12
+offset_right = -116
+offset_bottom = 78
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("button")
+glyph = "shuffle"
+pixels = 27
+kind = "transport"
+caption = ""
+font_size = 20
+tooltip_text = "select.shuffle"
+
+[node name="Speed" type="BaseButton" parent="."]
+offset_left = 306
+offset_top = 0
+offset_right = 458
+offset_bottom = 90
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("button")
+glyph = "speed"
+pixels = 40
+kind = "tool"
+caption = "1.0×"
+font_size = 23
+tooltip_text = "select.speed"
+
+[node name="Hint" type="Label" parent="Speed"]
+visible = false
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -115
+offset_top = -88
+offset_right = 81
+offset_bottom = -26
+mouse_filter = 2
+theme_type_variation = &"Heading"
+theme_override_styles/normal = SubResource("scrub")
+theme_override_font_sizes/font_size = 24
+theme_override_colors/font_color = Color(1, 0.58, 0.72, 1)
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Codes" type="Label" parent="."]
+offset_left = 184
+offset_top = 12
+offset_right = 279
+offset_bottom = 78
+mouse_filter = 2
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+horizontal_alignment = 0
+theme_override_font_sizes/font_size = 18
+theme_type_variation = &"Heading"
+theme_override_colors/font_color = Color(1,0.55,0.71,1)
+
+[node name="Judgement" type="BaseButton" parent="."]
+offset_left = 458
+offset_top = 0
+offset_right = 736
+offset_bottom = 90
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("button")
+glyph = "timing"
+pixels = 40
+kind = "tool"
+caption = "keys.judgement"
+font_size = 21
+
+[node name="Skins" type="BaseButton" parent="."]
+offset_left = 736
+offset_right = 884
+offset_bottom = 90
+focus_mode = 0
+mouse_default_cursor_shape = 2
+tooltip_text = "play.skin"
+accessibility_name = "play.skin"
+script = ExtResource("button")
+glyph = "skin"
+pixels = 35
+kind = "tool"
+caption = "skins.title"
+font_size = 21
+
+[node name="Start" type="BaseButton" parent="."]
+texture_filter = 4
+theme_override_fonts/font = SubResource("launch")
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -310
+offset_top = 0
+offset_right = 0
+offset_bottom = 90
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("start")
+kind = "start"
+caption = "select.launch"
+font_size = 35
+tooltip_text = "select.start"
+
+[node name="Hint" type="Label" parent="Start"]
+visible = false
+offset_left = 65
+offset_top = -55
+offset_right = 275
+offset_bottom = -12
+grow_horizontal = 0
+mouse_filter = 2
+theme_override_styles/normal = SubResource("scrub")
+theme_override_font_sizes/font_size = 18
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Delay" type="Timer" parent="Start"]
+wait_time = 0.5
+one_shot = true
+
+[node name="Player" type="Control" parent="."]
+anchor_left = 0.5
+anchor_right = 1
+offset_left = -99
+offset_top = 0
+offset_right = -327
+offset_bottom = 90
+script = ExtResource("player")
+
+[node name="Prev" type="BaseButton" parent="Player"]
+offset_left = 0
+offset_top = 12
+offset_right = 62
+offset_bottom = 78
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("button")
+glyph = "prev"
+pixels = 26
+kind = "transport"
+caption = ""
+font_size = 21
+tooltip_text = "select.prev"
+
+[node name="Listen" type="BaseButton" parent="Player"]
+offset_left = 66
+offset_top = 12
+offset_right = 132
+offset_bottom = 78
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("button")
+glyph = "play"
+pixels = 38
+kind = "listen"
+caption = ""
+font_size = 21
+tooltip_text = "select.listen"
+
+[node name="Next" type="BaseButton" parent="Player"]
+offset_left = 136
+offset_top = 12
+offset_right = 198
+offset_bottom = 78
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("button")
+glyph = "skip"
+pixels = 26
+kind = "transport"
+caption = ""
+font_size = 21
+tooltip_text = "select.next"
+
+[node name="Seek" type="Control" parent="Player"]
+anchor_right = 1.0
+offset_left = 219
+offset_top = 16
+offset_right = -151
+offset_bottom = 74
+script = ExtResource("wave")
+mouse_default_cursor_shape = 2
+played_color = Color(1,0.51,0.67,1)
+remaining_color = Color(0.68,0.71,0.86,0.72)
+spacing = 4.9
+amplitude = 0.28
+
+[node name="Stamp" type="Label" parent="Player"]
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -142
+offset_top = 0
+offset_right = 0
+offset_bottom = 90
+mouse_filter = 2
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.79, 0.81, 0.91, 1)
+
+[node name="Unavailable" type="Label" parent="Player"]
+anchor_right = 1.0
+offset_left = 218
+offset_top = 0
+offset_right = -8
+offset_bottom = 90
+mouse_filter = 2
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+horizontal_alignment = 0
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.63, 0.66, 0.77, 1)
+visible = false
+text = "select.silent"
+
+[node name="Sample" type="Timer" parent="Player"]
+wait_time = 0.0333
+
+[node name="Cue" type="Label" parent="Player"]
+visible = false
+offset_top = -35
+offset_bottom = 6
+offset_right = 85
+mouse_filter = 2
+theme_type_variation = &"Heading"
+theme_override_styles/normal = SubResource("scrub")
+theme_override_font_sizes/font_size = 21
+theme_override_colors/font_color = Color(1,0.66,0.78,1)
+horizontal_alignment = 1
+vertical_alignment = 1

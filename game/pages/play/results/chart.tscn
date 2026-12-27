@@ -1,0 +1,85 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/play/results/chart.gd" id="script"]
+[ext_resource type="Texture2D" path="res://assets/home/stage-mark.svg" id="logo"]
+[ext_resource type="FontVariation" path="res://themes/fonts/display.tres" id="title"]
+
+[node name="Chart" type="Control"]
+offset_right = 740
+offset_bottom = 840
+mouse_filter = 2
+script = ExtResource("script")
+
+[node name="Brand" type="TextureRect" parent="."]
+offset_top = 9
+offset_right = 113
+offset_bottom = 32
+texture = ExtResource("logo")
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+self_modulate = Color(1, 0.54, 0.71, 1)
+
+[node name="Status" type="Label" parent="."]
+mouse_filter = 1
+offset_left = 136
+anchor_right = 1.0
+offset_bottom = 41
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 22
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+auto_translate_mode = 2
+
+[node name="Title" type="Label" parent="."]
+offset_left = -3
+offset_top = 572
+anchor_right = 1.0
+offset_bottom = 668
+theme_override_fonts/font = ExtResource("title")
+theme_override_font_sizes/font_size = 66
+theme_override_constants/line_spacing = 0
+max_lines_visible = 2
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+auto_translate_mode = 2
+mouse_filter = 1
+
+[node name="Credits" type="Label" parent="."]
+offset_top = 668
+anchor_right = 1.0
+offset_bottom = 710
+theme_override_font_sizes/font_size = 25
+theme_override_colors/font_color = Color(0.81, 0.83, 0.92, 1)
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+auto_translate_mode = 2
+mouse_filter = 1
+
+[node name="Difficulty" type="Label" parent="."]
+offset_left = 116
+offset_top = 734
+anchor_right = 1.0
+offset_bottom = 782
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 27
+clip_text = true
+text_overrun_behavior = 3
+vertical_alignment = 1
+auto_translate_mode = 2
+mouse_filter = 1
+
+[node name="Stats" type="Label" parent="."]
+offset_top = 789
+anchor_right = 1.0
+offset_bottom = 833
+theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(0.72, 0.74, 0.83, 1)
+clip_text = true
+text_overrun_behavior = 3
+vertical_alignment = 1
+auto_translate_mode = 2
+mouse_filter = 1

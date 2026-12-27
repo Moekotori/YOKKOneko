@@ -15,7 +15,7 @@ public sealed class ActorPlayback : IDisposable
 
     public ActorPlayback(int slots, Func<Action<ActorClock, ActorOverride[]>> create)
     {
-        if (slots is < 1 or > 128) throw new InvalidDataException("皮肤脚本数量超限。");
+        if (slots is < 1 or > 128) throw new InvalidDataException("issue.skin.scripts");
         front = new ActorOverride[slots];
         published = new ActorOverride[slots];
         staging = new ActorOverride[slots];

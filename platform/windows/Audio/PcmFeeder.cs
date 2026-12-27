@@ -11,8 +11,12 @@ internal sealed class PcmFeeder : IDisposable
     internal Task Completion { get; }
     internal Task Primed => primed.Task;
 
-    internal PcmFeeder(DecodedAudioSource source, NativeAudioCore core, int leadFrames, int channels)
+    internal PcmSpectrum? Spectrum { get; }
+
+    internal PcmFeeder(DecodedAudioSource source, NativeAudioCore core, int leadFrames, int channels,
+        PcmSpectrum? spectrum)
     {
+        Spectrum = spectrum;
         // Cancelling start after priming must not cancel ongoing playback.
         var token = cancellation.Token;
         Completion = Task.Run(() => feedPcmAsync(source, core, primed, leadFrames, channels, token));
@@ -21,7 +25,7 @@ internal sealed class PcmFeeder : IDisposable
     internal void Cancel() => cancellation.Cancel();
     public void Dispose() => cancellation.Dispose();
 
-    private static async Task feedPcmAsync(
+    private async Task feedPcmAsync(
         DecodedAudioSource source,
         NativeAudioCore core,
         TaskCompletionSource primed,
@@ -56,6 +60,8 @@ internal sealed class PcmFeeder : IDisposable
                 }
 
                 uint accepted = core.Submit(samples.AsSpan(sampleOffset, sampleCount - sampleOffset));
+                if (accepted != 0)
+                    Spectrum?.Push(samples.AsSpan(sampleOffset, (int)accepted * channels));
                 sampleOffset += checked((int)accepted * channels);
                 if (!primed.Task.IsCompleted && core.GetStatus().State == NativeAudioState.Primed)
                     primed.TrySetResult();

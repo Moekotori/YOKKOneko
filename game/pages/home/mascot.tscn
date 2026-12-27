@@ -1,13 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Texture2D" path="res://assets/home/mascot/00.png" id="1"]
-[ext_resource type="Texture2D" path="res://assets/home/mascot/01.png" id="2"]
-[ext_resource type="Texture2D" path="res://assets/home/mascot/02.png" id="3"]
-[ext_resource type="Texture2D" path="res://assets/home/mascot/03.png" id="4"]
-[ext_resource type="Texture2D" path="res://assets/home/mascot/04.png" id="5"]
-[ext_resource type="Texture2D" path="res://assets/home/mascot/05.png" id="6"]
-[ext_resource type="Texture2D" path="res://assets/home/mascot/10.png" id="11"]
-[ext_resource type="Texture2D" path="res://assets/home/mascot/11.png" id="12"]
+[ext_resource type="PackedScene" path="res://pages/home/box_cat.tscn" id="cat"]
 [ext_resource type="Script" path="res://pages/home/mascot.gd" id="16"]
 
 [ext_resource type="Script" path="res://pages/home/mascot_motion.gd" id="motion"]
@@ -17,6 +10,9 @@
 [ext_resource type="Texture2D" path="res://assets/home/mascot/fish.svg" id="fish"]
 [ext_resource type="Texture2D" path="res://assets/home/mascot/crown.svg" id="crown"]
 [ext_resource type="Theme" path="res://themes/home.tres" id="theme"]
+[ext_resource type="Texture2D" path="res://assets/home/mascot/heart.svg" id="heart"]
+[ext_resource type="Script" path="res://pages/home/cat/yarn.gd" id="rally"]
+[ext_resource type="Texture2D" path="res://assets/home/mascot/yarn.svg" id="ball"]
 
 [sub_resource type="StyleBoxFlat" id="speech"]
 bg_color = Color(1,1,1,0.98)
@@ -28,28 +24,6 @@ corner_detail = 14
 shadow_color = Color(0.02,0.13,0.43,0.23)
 shadow_size = 8
 shadow_offset = Vector2(0,5)
-
-[sub_resource type="SpriteFrames" id="Frames"]
-animations = [{
-"frames": [{"duration": 0.96, "texture": ExtResource("1")},
-{"duration": 1.04, "texture": ExtResource("2")},
-{"duration": 0.96, "texture": ExtResource("3")},
-{"duration": 1.04, "texture": ExtResource("4")},
-{"duration": 0.96, "texture": ExtResource("5")},
-{"duration": 1.04, "texture": ExtResource("6")},
-{"duration": 0.96, "texture": ExtResource("5")},
-{"duration": 1.04, "texture": ExtResource("6")},
-{"duration": 0.96, "texture": ExtResource("5")},
-{"duration": 1.04, "texture": ExtResource("6")},
-{"duration": 0.96, "texture": ExtResource("11")},
-{"duration": 1.04, "texture": ExtResource("12")},
-{"duration": 0.96, "texture": ExtResource("12")},
-{"duration": 1.04, "texture": ExtResource("12")},
-{"duration": 0.96, "texture": ExtResource("12")}],
-"loop": true,
-"name": &"default",
-"speed": 8.0
-}]
 
 [node name="Mascot" type="Control"]
 offset_left = 0
@@ -65,14 +39,28 @@ one_shot = true
 wait_time = 0.65
 
 [node name="Effects" type="Node2D" parent="."]
+texture_filter = 4
 script = ExtResource("effects")
 
-[node name="Sprite" type="AnimatedSprite2D" parent="."]
+[node name="Sprite" type="Node2D" parent="."]
 script = ExtResource("motion")
-sprite_frames = SubResource("Frames")
-centered = false
 position = Vector2(250, 465)
-offset = Vector2(-250, -465)
+
+[node name="BoxCat" parent="Sprite" instance=ExtResource("cat")]
+position = Vector2(-250, -465)
+
+[node name="Yarn" type="Node2D" parent="."]
+visible = false
+script = ExtResource("rally")
+
+[node name="Ball" type="Sprite2D" parent="Yarn"]
+texture_filter = 4
+texture = ExtResource("ball")
+scale = Vector2(0.33333334, 0.33333334)
+
+[node name="Timeout" type="Timer" parent="Yarn"]
+one_shot = true
+wait_time = 8.0
 
 [node name="Crown" type="Sprite2D" parent="Sprite"]
 visible = false
@@ -87,19 +75,18 @@ script = ExtResource("fish_motion")
 texture = ExtResource("fish")
 scale = Vector2(0.5, 0.5)
 
-[node name="Heart" type="Polygon2D" parent="."]
+[node name="Heart" type="Sprite2D" parent="."]
 visible = false
 position = Vector2(422, 130)
 rotation = 0.22
-color = Color(1, 0.29, 0.55, 1)
-antialiased = true
-polygon = PackedVector2Array(0, 20, -19, 2, -22, -6, -20, -14, -14, -18, -7, -18, 0, -12, 7, -18, 14, -18, 20, -14, 22, -6, 19, 2)
+texture_filter = 4
+texture = ExtResource("heart")
 
 [node name="Bubble" type="Panel" parent="."]
 offset_left = -19
-offset_top = -45
+offset_top = -88
 offset_right = 183
-offset_bottom = 1
+offset_bottom = -42
 scale = Vector2(1.3, 1.3)
 mouse_filter = 2
 theme_override_styles/panel = SubResource("speech")

@@ -5,18 +5,21 @@ const FILE := "user://shortcuts.cfg"
 const DEFAULTS := {
 	"4K": [KEY_D, KEY_F, KEY_J, KEY_K],
 	"7K": [KEY_S, KEY_D, KEY_F, KEY_SPACE, KEY_J, KEY_K, KEY_L],
+	"center_alt": [KEY_NONE],
 	"9K": [KEY_A, KEY_S, KEY_D, KEY_F, KEY_SPACE, KEY_J, KEY_K, KEY_L, KEY_SEMICOLON],
 	"scratch": [KEY_Z],
 	"dp_left": [KEY_A, KEY_Z, KEY_S, KEY_X, KEY_D, KEY_C, KEY_F, KEY_V],
 	"dp_right": [KEY_M, KEY_K, KEY_COMMA, KEY_L, KEY_PERIOD, KEY_SEMICOLON, KEY_SLASH, KEY_APOSTROPHE],
-	"pause": [KEY_ESCAPE], "retry": [KEY_R], "slower": [KEY_F3], "faster": [KEY_F4],
+	"pause": [KEY_ESCAPE], "retry": [KEY_QUOTELEFT], "slower": [KEY_F3], "faster": [KEY_F4],
 	"mods": [KEY_F1], "random": [KEY_F2], "like": [KEY_F], "art": [KEY_V], "sources": [KEY_O],
 	"judgement": [KEY_F6], "offset": [KEY_F7],
-	"playback": [KEY_P], "mute": [KEY_M],
-	"select": [KEY_S], "editor": [KEY_E], "online": [KEY_L], "download": [KEY_D], "library": [KEY_B], "options": [KEY_O],
+	"playback": [KEY_S], "mute": [KEY_M],
+	"select": [KEY_P], "editor": [KEY_E], "download": [KEY_D], "library": [KEY_B], "options": [KEY_O],
 }
-const HOME := ["select", "editor", "online", "download", "library", "options", "playback", "mute"]
-const SELECT := ["mods", "random", "like", "art", "sources", "playback", "mute", "slower", "faster", "judgement", "offset"]
+const HOME := ["select", "editor", "download", "library", "options", "playback", "mute"]
+const HOME_MUSIC := {KEY_F1: "previous", KEY_F3: "playback", KEY_F5: "next"}
+const MEDIA := {KEY_MEDIAPREVIOUS: "previous", KEY_MEDIAPLAY: "playback", KEY_MEDIANEXT: "next"}
+const SELECT := ["mods", "random", "like", "art", "sources", "playback", "mute", "judgement", "offset"]
 const ROUND := ["pause", "retry", "slower", "faster", "offset"]
 const BANKS := ["4K", "7K", "9K", "scratch", "dp_left", "dp_right"]
 const LAYOUTS := [["4K", "scratch"], ["7K", "scratch"], ["9K"], ["dp_left", "dp_right"]]
@@ -26,10 +29,15 @@ var devices := Devices.blank(DEFAULTS, BANKS + ROUND)
 var source := ""
 var auto_scratch := false
 var scratch_axis := -1
+var persist := true
 const WIDTHS := [4, 5, 6, 7, 8, 9, 10, 12, 14, 16]
 
 static func physical(event: InputEventKey) -> int:
 	return event.physical_keycode if event.physical_keycode else event.keycode
+
+static func settings_shortcut(event: InputEventKey) -> bool:
+	return event.is_command_or_control_pressed() and not event.alt_pressed and not event.shift_pressed \
+		and (event.keycode == KEY_O or (event.keycode == KEY_NONE and physical(event) == KEY_O))
 
 static func caption(code: int) -> String:
 	if code == KEY_ESCAPE:
@@ -39,7 +47,34 @@ static func caption(code: int) -> String:
 	return OS.get_keycode_string(code).to_upper().replace("KP ", "KP")
 
 func label(id: String) -> String:
-	return caption(values[id][0])
+	var code: int = values[id][0]
+	return ("Alt+" if id in SELECT and code >= 33 and code <= 126 else "") + caption(code)
+
+static func menu_shortcut(event: InputEventKey) -> String:
+	if event.is_command_or_control_pressed() and not event.alt_pressed and not event.shift_pressed:
+		match physical(event):
+			KEY_B: return "download"
+			KEY_P: return "profile"
+			KEY_F4: return "mute"
+	return ""
+
+func home_action(event: InputEventKey) -> String:
+	var bound := action(event, HOME)
+	if bound or event.get_modifiers_mask() != 0:
+		return bound
+	var code := physical(event)
+	return HOME_MUSIC.get(code, MEDIA.get(code, ""))
+
+func selection_action(event: InputEventKey) -> String:
+	if event.is_command_or_control_pressed():
+		return menu_shortcut(event)
+	var code := physical(event)
+	if code >= 33 and code <= 126 and not event.alt_pressed:
+		return ""
+	var bound := action(event, SELECT)
+	if bound or event.get_modifiers_mask() != 0:
+		return bound
+	return MEDIA.get(code, "")
 
 func action(event: InputEventKey, context: Array) -> String:
 	var key := physical(event)
@@ -50,6 +85,19 @@ func action(event: InputEventKey, context: Array) -> String:
 
 func lanes(count: int) -> PackedInt32Array:
 	return PackedInt32Array(lane_row(count, values))
+
+func center_alt(count: int) -> int:
+	return values.center_alt[0] if count == 7 else KEY_NONE
+
+func bound_keys(count: int) -> PackedInt32Array:
+	var keys := lanes(count)
+	if center_alt(count):
+		keys.append(center_alt(count))
+	return keys
+
+func lane_caption(count: int, index: int, code: int) -> String:
+	var alt := center_alt(count)
+	return caption(code) + "/" + caption(alt) if alt and index == 3 else caption(code)
 
 static func lane_row(count: int, rows: Dictionary) -> Array:
 	match count:
@@ -103,6 +151,8 @@ static func conflict(draft: Dictionary) -> String:
 		if row.size() != DEFAULTS[id].size():
 			return id
 		for code: Variant in row:
+			if id == "center_alt" and code is int and code == KEY_NONE:
+				continue
 			if not code is int or code <= 0 or code >= KEY_UNKNOWN or code in [
 					KEY_SHIFT, KEY_CTRL, KEY_ALT, KEY_META, KEY_CAPSLOCK, KEY_NUMLOCK, KEY_SCROLLLOCK]:
 				return id
@@ -118,7 +168,7 @@ static func conflict(draft: Dictionary) -> String:
 				return id
 			if id in ROUND and code in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE, KEY_TAB]:
 				return id
-	var contexts := [HOME, SELECT]
+	var contexts := [HOME, SELECT, ROUND + ["7K", "center_alt"]]
 	for layout: Array in LAYOUTS:
 		contexts.append(ROUND + layout)
 	return duplicate_binding(draft, contexts)
@@ -143,6 +193,8 @@ static func device_problem(rows: Dictionary, axis: int) -> String:
 	return Devices.axis_conflict(rows, axis, ROUND)
 
 func restore(path := FILE) -> void:
+	if not persist:
+		return
 	var prefs := ConfigFile.new()
 	if prefs.load(path) != OK:
 		return
@@ -151,6 +203,13 @@ func restore(path := FILE) -> void:
 		var row: Variant = prefs.get_value("bindings", id, draft[id])
 		if row is Array:
 			draft[id] = row
+	# Preserve custom assignments, including a lane already bound to the grave key.
+	var legacy := not prefs.has_section_key("bindings", "version")
+	if legacy and draft.retry == [KEY_R] and not BANKS.any(func(id): return KEY_QUOTELEFT in draft[id]) and not ROUND.any(func(id): return KEY_QUOTELEFT in draft[id]):
+		draft.retry = [KEY_QUOTELEFT]
+	if legacy and draft.select == [KEY_S] and draft.playback == [KEY_P] and not SELECT.any(func(id): return KEY_S in draft[id]):
+		draft.select = [KEY_P]
+		draft.playback = [KEY_S]
 	var missing := []
 	for id in ["scratch", "dp_left", "dp_right", "9K"]:
 		if not prefs.has_section_key("bindings", id):
@@ -195,10 +254,11 @@ func apply(draft: Dictionary, path: String, file := FILE, automatic := auto_scra
 		return false
 	for id: String in DEFAULTS:
 		prefs.set_value("bindings", id, draft[id])
+	prefs.set_value("bindings", "version", 2)
 	prefs.set_value("osu", "source", path)
 	prefs.set_value("bms", "auto", automatic)
 	prefs.set_value("bms", "axis", axis)
-	if prefs.save(file) != OK:
+	if persist and prefs.save(file) != OK:
 		return false
 	values = draft.duplicate(true)
 	devices = external.duplicate(true)

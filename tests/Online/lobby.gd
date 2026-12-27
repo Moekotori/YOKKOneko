@@ -24,7 +24,8 @@ func _run() -> void:
 	var result: Array = await catalog.Listed
 	_check(result[0] >= 1, "builtin chart")
 	var chart: Dictionary = catalog.Level(0,0)
-	var lobby := page.get_node("Online")
+	var lobby := preload("res://pages/online/online.tscn").instantiate()
+	page.add_child(lobby)
 	var model := lobby.get_node("Model")
 	lobby.open(catalog,chart,page.get_node("Mods/Model"),page.get_node("Judgement/Model"),false)
 	await process_frame

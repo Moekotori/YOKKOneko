@@ -4,234 +4,277 @@ signal song_chosen(index: int)
 signal level_chosen(index: int)
 signal reset_requested
 signal step_requested(delta: int)
-signal drag_requested(delta: int)
-signal play_requested
+signal drag_requested(pixels: float)
+signal seek_requested(fraction: float)
+signal window_changed
+signal options_requested(row: int, level: int)
 
 const CARD := preload("res://pages/song_select/song_card.tscn")
-const LEVEL := preload("res://pages/song_select/level_card.tscn")
+const Levels := preload("res://pages/song_select/difficulty_window.gd")
+const Scroll := preload("res://pages/song_select/carousel_scroll.gd")
 const SONG_STEP := 121
-const LEVEL_STEP := 69
-const WINDOW := 5
+const GAP := Scroll.GAP
+const LIST_X := 60.0
 var _last := -1
 var _active: BaseButton
-var _skin: Dictionary
-var _touch_id := -1
-var _press := Vector2.ZERO
-var _dragged := false
-var _step_y := 0.0
+var _following: BaseButton
+var _drag := preload("res://pages/song_select/carousel_drag.gd").new()
+var _scroll := Scroll.new()
+var _cards: Array[BaseButton] = []
+var _window := -1
 var _pack_mode := false
-var _folded := false
-var _marker_y := -1.0
-var _drag_time := 0
-var _drag_velocity := 0.0
-var _spring: Tween
+var viewport_row: int:
+	get: return roundi(_scroll.target)
+var levels_folded := false
+var _marked: BaseButton:
+	get: return $Rows.marked
 var _motion := true
 var _covers := PackedInt32Array()
-var _pull := 0.0:
-	set(value):
-		_pull = value
-		$Cards.position.y = value
-		$Rows.position.y = value
 
 func _ready() -> void:
-	for i in 7:
+	_drag.dragged.connect(drag_requested.emit)
+	_drag.sought.connect(seek_requested.emit)
+	_drag.options_requested.connect(options_requested.emit)
+	_drag.released.connect(_settle)
+	for i in 2 * Scroll.MAX_SPAN + 1:
 		var card := CARD.instantiate()
+		_cards.append(card)
 		$Cards.add_child(card)
 		card.hide()
 		card.pressed.connect(_pick.bind(card, false))
-	for i in WINDOW:
-		var row := LEVEL.instantiate()
-		$Rows.add_child(row)
-		row.hide()
+		card.gui_input.connect(_options.bind(card, false))
+		card.item_rect_changed.connect(_fit_levels.bind(card))
+	for row in $Rows.get_children():
 		row.pressed.connect(_pick.bind(row, true))
-		row.activated.connect(play_requested.emit)
+		row.gui_input.connect(_options.bind(row, true))
 	$Reset.pressed.connect(reset_requested.emit)
 	$More.pressed.connect(step_requested.emit.bind(1))
 	$Less.pressed.connect(step_requested.emit.bind(-1))
+	clear()
+
+func _options(event: InputEvent, button: BaseButton, difficulty: bool) -> void:
+	if event is InputEventMouseButton and event.pressed and not event.canceled and event.button_index == MOUSE_BUTTON_RIGHT:
+		button.accept_event()
+		var target := Vector2i(-1, button.level) if difficulty else Vector2i(button.row, -1)
+		if is_processing_input():
+			_drag.begin_seek(button.get_global_transform() * event.position, self, target)
+
+func begin_seek(point: Vector2) -> void:
+	if is_processing_input() and is_visible_in_tree():
+		_drag.begin_seek(point, self)
 
 func _pick(card: BaseButton, level: bool) -> void:
-	if _dragged:
+	if _drag.suppress_click:
 		return
 	if level:
 		level_chosen.emit(card.level)
 	else:
 		song_chosen.emit(card.row)
 
-func empty_state(packs: bool, no_packs: bool) -> void:
-	$Empty.text = "select.empty_pack" if packs else "select.empty"
-	$Reset.set_icon("folder" if no_packs else "library")
-	$Reset.set_caption("select.folder" if no_packs else "select.reset")
+func empty_state(collections: bool, return_to_songs: bool) -> void:
+	$Empty.text = "select.empty"
+	if collections:
+		$Empty.text = "select.no_collections" if return_to_songs else "select.empty_collection"
+	$Reset.set_icon("back" if return_to_songs else "library")
+	$Reset.set_caption("select.return_songs" if return_to_songs else "select.reset")
 
 func allow_drag(enabled: bool) -> void:
-	_touch_id = -1
-	_dragged = false
-	_settle()
+	cancel_drag()
 	set_process_input(enabled)
 
+func _notification(what: int) -> void:
+	if what in [NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_APPLICATION_FOCUS_OUT,
+			NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_DISABLED] \
+			or (what == NOTIFICATION_VISIBILITY_CHANGED and not is_visible_in_tree()):
+		cancel_drag()
+
+func cancel_drag() -> void:
+	_drag.cancel()
+
+func page_step() -> int:
+	return maxi(1, floori(size.y / (2.0 * SONG_STEP)))
+
+func reset_browse() -> void:
+	set_process(false)
+	_scroll.reset()
+	levels_folded = false
+
 func toggle_levels() -> void:
-	_folded = not _folded
+	var fold := not levels_folded
+	reset_browse()
+	levels_folded = fold
 
-func expand_levels() -> void:
-	_folded = false
+func browse(step: float, current: int, count: int) -> void:
+	if not _start_scroll(step, current, count, true):
+		return
+	_scroll.wheel(step, count)
+	_update_scroll()
 
-func _settle() -> void:
-	if _spring:
-		_spring.kill()
-	if _motion and not is_zero_approx(_pull):
-		_spring = create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		_spring.tween_property(self, "_pull", 0.0, 0.29)
-	else:
-		_pull = 0.0
+func drag(pixels: float, current: int, count: int) -> void:
+	if not _start_scroll(-pixels, current, count):
+		return
+	_scroll.drag(pixels, count)
+	_update_scroll()
+
+func seek(row: int, current: int, count: int) -> void:
+	if not _start_scroll(row - current, current, count):
+		return
+	_scroll.seek(row)
+	_update_scroll()
+
+func _start_scroll(direction: float, current: int, count: int, wheel := false) -> bool:
+	if viewport_row >= 0:
+		return true
+	if count < 2 or clampf(current + direction, 0.0, count - 1) == current:
+		return false
+	if not wheel:
+		levels_folded = true
+	_scroll.begin(current, _active, _following, not levels_folded and _marked != null)
+	return true
+
+func _settle(flick: int) -> void:
+	if viewport_row >= 0:
+		_scroll.release(flick)
+		_update_scroll()
+
+func _process(delta: float) -> void:
+	_scroll.advance(delta)
+	_update_scroll()
+
+func _update_scroll() -> void:
+	if not _motion:
+		_scroll.snap()
+	set_process(_scroll.moving())
+	if _window != _scroll.window_row():
+		window_changed.emit()
+		return
+	for card in _cards:
+		if card.visible:
+			card.position.y = _scroll.top(card.row)
 
 func _input(event: InputEvent) -> void:
-	if not is_visible_in_tree():
-		return
-	if event is InputEventScreenTouch or (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT):
-		if event.pressed:
-			if _touch_id >= 0 and event is InputEventMouseButton:
-				return
-			_dragged = false
-			if _touch_id == -1 and get_global_rect().has_point(event.position):
-				_touch_id = event.index if event is InputEventScreenTouch else -2
-				_press = event.position
-				_step_y = 0.0
-				_drag_velocity = 0.0
-				_drag_time = Time.get_ticks_msec()
-		elif _touch_id == (event.index if event is InputEventScreenTouch else -2):
-			# A completed card step must not turn into a second skip on release.
-			var flick := absf(_step_y) > 18.0 and signf(_step_y) == signf(_drag_velocity)
-			if _dragged and _motion and flick and Time.get_ticks_msec() - _drag_time < 72 and absf(_drag_velocity) > 1.05:
-				drag_requested.emit(1 if _drag_velocity < 0 else -1)
-			_touch_id = -1
-			_settle()
-	elif event is InputEventScreenDrag or event is InputEventMouseMotion:
-		if _touch_id == -1 or _touch_id != (event.index if event is InputEventScreenDrag else -2):
-			return
-		if not _dragged and absf(event.position.y - _press.y) < 10.0:
-			return
-		_dragged = true
-		if _spring:
-			_spring.kill()
-		var now := Time.get_ticks_msec()
-		var delta_y: float = event.position.y - _press.y
-		_drag_velocity = lerpf(_drag_velocity, delta_y / maxi(1, now - _drag_time), 0.35)
-		_drag_time = now
-		_press = event.position
-		_step_y += delta_y
-		var steps := clampi(roundi(_step_y / 106.0), -3, 3)
-		if steps != 0:
-			_step_y = clampf(_step_y - steps * 106.0, -53, 53)
-			drag_requested.emit(-steps)
-		if _motion:
-			_pull = _step_y * 0.67
+	if is_visible_in_tree():
+		_drag.handle(event, self, _motion)
 
-func present(catalog: Node, count: int, position_index: int, difficulty: int, info: Dictionary, skin: Dictionary, motion: bool, resolve: Callable, samples: Array) -> void:
-	_skin = skin
+func select_difficulty(catalog: Node, difficulty: int, info: Dictionary, chart: Dictionary, resolve: Callable) -> bool:
+	# Returning from a scrolled window also needs to recenter the song cards.
+	if _window >= 0 and viewport_row < 0:
+		return false
+	# All visible levels are already in the outstanding rating request.
+	var slot := _covers.find(_active.chart) if _active else -1
+	if slot < 0 or not $Rows.select_visible(difficulty, chart):
+		return false
+	_covers[slot] = chart.index
+	catalog.KeepCovers(_covers, chart.index)
+	_active.configure(_active.row, info, true, resolve.call(info), _motion, true)
+	_show_count(difficulty, info.count)
+	return true
+
+func _fit_levels(card: BaseButton) -> void:
+	if not _active or not _marked or (card != _active and card != _following):
+		return
+	var bottom := _following.position.y - GAP if _following else INF
+	$Rows.fit_between(_active.position.y + _active.size.y, bottom)
+	if $Count.visible:
+		$Count.position = Vector2(4, $Rows.position.y + ($Rows.size.y - $Count.size.y) * 0.5)
+		$Less.position = Vector2(8, $Count.position.y - 49)
+		$More.position = Vector2(8, $Count.position.y + 43)
+
+func _show_count(difficulty: int, total: int) -> void:
+	var overflow := total > Levels.LIMIT
+	$Less.visible = overflow and difficulty > 0
+	$More.visible = overflow and difficulty < total - 1
+	$Count.visible = overflow
+	if overflow:
+		$Count.text = "%d/%d" % [difficulty + 1, total]
+
+func present(catalog: Node, count: int, position_index: int, difficulty: int, info: Dictionary, motion: bool, resolve: Callable, samples: Array) -> void:
 	_motion = motion
 	var packs := info.has("kind")
 	if packs != _pack_mode:
 		clear()
 		_pack_mode = packs
-	if _last != info.get("id", -1) or info.get("count", 0) <= 1:
-		_folded = false
+	var changed: bool = _last != info.get("id", -1)
 	$Empty.visible = count == 0
 	$Reset.visible = count == 0
-	var total: int = 0 if _folded else info.get("count", 0)
-	var visible_levels := mini(WINDOW, total)
-	var overflow := total > WINDOW
-	$Less.visible = overflow and difficulty > 0
-	$More.visible = overflow and difficulty < total - 1
-	$Count.visible = overflow
-	var start := clampi(difficulty - 2, 0, maxi(0, total - WINDOW))
-	var level_height := visible_levels * LEVEL_STEP
-	var v2: Dictionary = skin.get("selection_layout", {})
-	var row_height := 112.0
-	var gap := 9.0
-	var level_step := float(LEVEL_STEP)
-	var level_start := 119.0
-	var center := roundf((size.y - level_height - 112) * 0.5)
+	var browsing := viewport_row >= 0
+	var total: int = 0 if levels_folded or info.get("standalone", false) else info.get("count", 0)
+	var level_height := mini(Levels.LIMIT, total) * Levels.STEP
+	_scroll.fit(size.y, count, level_height)
+	if browsing and not motion:
+		_scroll.snap()
+		set_process(false)
+	_window = _scroll.window_row() if browsing else -1
+	var anchor := _window if browsing else position_index
+	var row_height := Scroll.CARD_HEIGHT
+	var center := roundf((size.y - level_height - row_height) * 0.5)
 	# Only add the outer pair if both cards fit clear of the top search and footer.
 	var span := 3 if count >= 7 and center >= 304.0 else 2
-	var pitch := minf(SONG_STEP, floorf((center - 5.0) / span))
-	if count < 5:
-		center += clampf((2 * position_index + 1 - count) * 60.5, -115.0, 115.0)
-	if not v2.is_empty():
-		gap = minf(v2["List.Gap"] / scale.y, size.y * 0.035)
-		row_height = clampf(v2["List.SingleDifficultyRowHeight" if total == 1 else "Mapset.Height"] / scale.y, 72, maxf(72, size.y * 0.28))
-		level_step = minf(v2["Difficulty.Height"] / scale.y + gap, (size.y - row_height - gap * 2) / maxi(1, visible_levels))
-		level_height = roundi(visible_levels * level_step)
-		center = (size.y - level_height - row_height) * 0.5
-		level_start = row_height + gap
-		pitch = row_height + gap
-		span = mini(3, (count - 1) / 2) if count >= 5 else 3
-	$Count.text = "%d/%d" % [difficulty + 1, total]
-	$Count.position = Vector2(4, center + 104 + level_height / 2.0 - 8)
-	$Less.position = Vector2(8, $Count.position.y - 49)
-	$More.position = Vector2(8, $Count.position.y + 43)
+	var pitch := minf(SONG_STEP, floorf(center / span))
+	if browsing:
+		span = _scroll.span
+		pitch = _scroll.pitch
+		if total == 0:
+			row_height = pitch - GAP
+	elif count < 5:
+		center += clampf((2 * anchor + 1 - count) * 60.5, -115.0, 115.0)
 	var wanted := {}
 	_covers.clear()
 	for delta in range(-span, span + 1):
-		var row := position_index + delta
-		if count >= 5 and (v2.is_empty() or count >= 7):
-			row = posmod(row, count)
+		var row := anchor + delta
 		if row < 0 or row >= count:
 			continue
 		var top := center + delta * pitch
-		if delta > 0:
-			top += level_start + level_height - pitch
-		if not v2.is_empty() and (top + row_height <= 0 or top >= size.y):
+		if browsing:
+			top = _scroll.top(row)
+		elif delta > 0:
+			top += row_height + level_height + GAP - pitch
+		if not browsing and (top < -52 or top > size.y - 55):
 			continue
-		if v2.is_empty() and (top < -52 or top > size.y - 55):
-			continue
-		var data: Dictionary = info if delta == 0 else catalog.Row(row)
-		wanted[data.id] = [row, delta, top, data]
+		var data: Dictionary = info if row == position_index else catalog.Row(row)
+		wanted[row] = [row, delta, top, data]
 		_covers.push_back(data.index)
 	var free: Array = []
 	var retained := {}
 	var rating_ids := PackedInt32Array()
 	if count > 0:
 		rating_ids.append(info.index)
-	for card in $Cards.get_children():
-		if card.visible and wanted.has(card.group):
-			retained[card.group] = card
+	for card in _cards:
+		if card.visible and wanted.has(card.row) and wanted[card.row][3].id == card.group:
+			retained[card.row] = card
 		else:
 			card.hide()
 			free.push_back(card)
 	retain_covers(catalog, info.get("index", -1), samples)
+	_active = null
+	_following = null
 	for id in wanted:
 		var spec: Array = wanted[id]
 		var distance := absi(spec[1])
 		var fresh := not retained.has(id)
 		var card: BaseButton = free.pop_back() if fresh else retained[id]
-		var target := Vector2(60 + (37 + distance * 22 + distance * distance * 4 if distance else 0), spec[2])
-		if not v2.is_empty():
-			target.x = 60
-		var opacity := 1.0 if distance == 0 else (0.94 if distance == 1 else 0.81)
+		var target := Vector2(LIST_X, spec[2])
 		card.show()
-		if distance == 0:
+		var selected: bool = spec[0] == position_index
+		var opacity := 1.0 if browsing or selected or distance < 2 else 0.94
+		if selected:
 			_active = card
-		var banner: Texture2D = resolve.call(spec[3]) if v2.get("List.ShowBanners", 1) else null
-		card.configure(spec[0], spec[3], distance == 0, banner, _skin, motion)
+		elif spec[0] == position_index + 1:
+			_following = card
+		var banner: Texture2D = resolve.call(spec[3])
+		card.configure(spec[0], spec[3], selected, banner, motion, selected and total > 0)
 		card.z_index = 1 if distance == 0 else 0
-		card.folded = _folded and distance == 0
-		card.place(target, row_height if distance == 0 else pitch - gap, opacity, fresh, distance * 0.038 if _last == -1 else 0.0)
-	for i in WINDOW:
-		var row := $Rows.get_child(i)
-		if i >= visible_levels:
-			row.retire(motion and _folded, WINDOW - i)
-			continue
-		var entering: bool = _last != info.id or not row.visible or row.disabled
-		var level := start + i
-		var chosen := level == difficulty
-		var item: Dictionary = catalog.Level(position_index, level)
-		row.configure(item, level, chosen, motion, skin)
-		if not chosen:
-			rating_ids.append(item.index)
-		var target := Vector2(91 if chosen or not v2.is_empty() else 118, center + level_start + i * level_step)
-		var glide := _marker_y - target.y if chosen and not entering and _marker_y >= 0 else 0.0
-		row.place(target, i if entering else -1, glide, (level_step - gap) / 62.0 if not v2.is_empty() else 1.0)
-		if chosen:
-			_marker_y = target.y
+		card.place(target, row_height if selected else pitch - GAP, opacity, fresh, spec[1], _last == -1, browsing)
+	# Recycled difficulties scroll into view with their header, without a second entrance.
+	var replacing: bool = (browsing and not _marked) or (changed and _marked != null)
+	if changed:
+		$Rows.clear()
+	_show_count(difficulty, total if _active else 0)
+	if total > 0 and _active:
+		$Rows.present(catalog, position_index, difficulty, total, LIST_X, motion, rating_ids, replacing)
+		_fit_levels(_active)
+	else:
+		$Rows.collapse(motion and levels_folded and not browsing)
 	_last = info.get("id", -1)
 	if catalog.has_method("RequestStars"):
 		for spec: Array in wanted.values():
@@ -243,10 +286,8 @@ func present(catalog: Node, count: int, position_index: int, difficulty: int, in
 func update_stars(catalog: Node, position_index: int, difficulty: int) -> void:
 	if _pack_mode:
 		return
-	for row in $Rows.get_children():
-		if row.visible and not row.disabled:
-			row.configure(catalog.Level(position_index, row.level), row.level, row.level == difficulty, _motion, _skin)
-	for card in $Cards.get_children():
+	$Rows.update_stars(catalog, position_index, difficulty, _motion)
+	for card in _cards:
 		if card.visible:
 			card.update_stars(catalog.Row(card.row))
 
@@ -261,24 +302,23 @@ func beat(phase: float) -> void:
 		_active.beat(phase)
 
 func jacket(index: int, texture: Texture2D) -> void:
-	if not _skin.get("selection_layout", {}).get("List.ShowBanners", 1):
-		return
-	if _pack_mode or not _skin.has("row"):
-		for card in $Cards.get_children():
-			if card.visible and card.chart == index:
-				card.set_jacket(texture)
+	for card in _cards:
+		if card.visible and card.chart == index:
+			card.set_jacket(texture)
 
 func clear() -> void:
+	reset_browse()
+	_window = -1
 	_covers.clear()
 	_last = -1
-	_marker_y = -1
-	_folded = false
-	_touch_id = -1
-	if _spring:
-		_spring.kill()
-	_pull = 0.0
-	for card in $Cards.get_children():
+	_active = null
+	_following = null
+	# Until the next result arrives the list is pending, even after an empty search.
+	$Empty.hide()
+	$Reset.hide()
+	_show_count(0, 0)
+	$Rows.clear()
+	cancel_drag()
+	for card in _cards:
 		card.hide()
 		card.set_jacket(null)
-	for row in $Rows.get_children():
-		row.hide()

@@ -17,8 +17,7 @@ internal sealed class SkinSounds : ISkinSounds
     {
         "normal-hitnormal" => "hit", "normal-hitclap" => "hitclap",
         "normal-hitwhistle" => "hitwhistle", "normal-hitfinish" => "hitfinish",
-        "combobreak" => "combobreak", "menuclick" => "click", "menuback" => "back",
-        "menuhit" => "select", "select-difficulty" => "hover", _ => null
+        "combobreak" => "combobreak", _ => null
     };
 
     public static void Pack(SkinSource source, ZipArchive zip, string format)
@@ -47,15 +46,14 @@ internal sealed class SkinSounds : ISkinSounds
         }
     }
 
-    public static SkinSounds Open(string package, CancellationToken token, bool menu)
+    public static SkinSounds Open(string package, CancellationToken token)
     {
         var samples = new SkinSounds();
         try
         {
             using var zip = ZipFile.OpenRead(package);
             int remaining = 16 << 20;
-            int limit = menu ? names.Length : SkinSoundBank.MenuStart;
-            for (int slot = menu ? SkinSoundBank.MenuStart : 0; slot < limit; slot++)
+            for (int slot = 0; slot < names.Length; slot++)
                 foreach (string ext in extensions)
                 {
                     token.ThrowIfCancellationRequested();

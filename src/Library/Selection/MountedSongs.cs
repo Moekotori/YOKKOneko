@@ -15,6 +15,7 @@ public sealed class MountedSongs : IDisposable
     private sealed record Prepared(int Revision, bool Partial, SongIndex Index, string? Warning, int Reused);
     private Task<Prepared>? pending;
     private bool restorePending;
+    private SourceOpening? verification;
     private LibraryProgress? openingProgress;
     private int revision;
     private int applied;
@@ -22,17 +23,32 @@ public sealed class MountedSongs : IDisposable
     public event Action<MountedSongs>? UpdateAvailable;
     public bool Changed => Volatile.Read(ref revision) != Volatile.Read(ref applied);
     public Task Validation { get; private set; } = Task.CompletedTask;
+    public void Navigated()
+    {
+        if (!Validation.IsCompleted) verification?.Navigated();
+    }
     public bool ShowingBatch { get; private set; }
     public bool Watching(string path) => mounts.Any(source => source.Watching(path));
     public LibrarySources Sources { get; private set; }
     private MountedSongs(string directory, LibrarySources sources) => (this.directory, Sources) = (directory, sources);
 
     public static async Task<MountedSongs> OpenAsync(string directory, LibrarySources sources, string demos,
-        CancellationToken token = default, LibraryOpenMode mode = LibraryOpenMode.Verify, LibraryProgress? progress = null)
+        CancellationToken token = default, LibraryOpenMode mode = LibraryOpenMode.Verify, LibraryProgress? progress = null,
+        CachedSelection? cached = null)
     {
         var library = new MountedSongs(directory, sources);
         try
         {
+            if (mode == LibraryOpenMode.Browse && cached != null &&
+                await cached.RestoreAsync(sources, token).ConfigureAwait(false) is { } index)
+            {
+                foreach (var (root, scan) in cached.Entries)
+                    library.mounts.Add(new MountedSource(root, scan, library.Refreshed));
+                library.openingProgress = progress;
+                library.restorePending = true;
+                library.pending = Task.FromResult(new Prepared(0, false, index, null, index.Charts.Length));
+                return library;
+            }
             var roots = sources.Active switch
             {
                 LibrarySources.BuiltIn => new[] { demos },
@@ -180,7 +196,7 @@ public sealed class MountedSongs : IDisposable
         return new(version, partial, index, warning, scans.Sum(s => s.Progress.Reused));
     }
 
-    public SongSnapshot Read(string? focus, CancellationToken token = default)
+    public SongSnapshot Read(string? focus, CancellationToken token = default, TimeSpan validationDelay = default)
     {
         token.ThrowIfCancellationRequested();
         var work = Interlocked.Exchange(ref pending, null);
@@ -192,7 +208,8 @@ public sealed class MountedSongs : IDisposable
         if (restorePending)
         {
             restorePending = false;
-            Validation = new SourceOpening(mounts.ToArray(), openingProgress).RunAsync(lifetime.Token);
+            verification = new SourceOpening(mounts.ToArray(), openingProgress);
+            Validation = verification.RunAsync(lifetime.Token, validationDelay);
         }
         return new(view.Index, view.Warning, view.Reused, selected);
     }

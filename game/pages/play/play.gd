@@ -2,10 +2,14 @@ extends Control
 
 signal closed
 signal skins_dropped(paths: PackedStringArray)
-signal round_activity(playing: bool, manual: bool, frame_mode: int, custom_fps: int)
+signal round_activity(playing: bool, manual_lanes: int)
 const Profile := preload("res://app/shortcuts.gd")
 const Visuals := preload("res://app/play_visuals.gd")
 const Tuning := preload("res://app/play_tuning.gd")
+const PlayOptions := preload("res://app/play_options.gd")
+const PageTurn := preload("res://components/transitions/page_turn.gd")
+const RoundTransition := preload("res://pages/play/round_transition.gd")
+const MENU_BACKGROUND := preload("res://assets/home/seaside.png")
 var visuals: Visuals
 var tuning: Tuning
 var shortcuts := Profile.new()
@@ -13,179 +17,248 @@ var _audio: Node
 var _output: Dictionary
 var _state := "select"
 var _editor: Control
-var _focused := true
+var _activity := preload("res://app/window_activity.gd").new()
 var _watching := false
 var _motion := true
-var _watch_after: Dictionary = {}
+var _pending_round: Dictionary = {}
 var _art_chart := -1
+var _chart_art: Texture2D:
+	set(value):
+		_chart_art = value
+		$Art.texture = value if value else MENU_BACKGROUND
+var keep_preview: Callable
+var home_track: Dictionary = {}
 @onready var card := $Overlay/Card
-@onready var _detail_size: int = $Overlay/Card/Details.get_theme_font_size("font_size")
-@onready var _default_shade: Color = $Shade.color
-var _menu_background: Texture2D = preload("res://assets/home/seaside.png")
-
-func apply_menu_skin(art: Dictionary) -> void:
-	_menu_background = art.get("background", preload("res://assets/home/seaside.png"))
-	$Select.apply_menu_skin(art)
-	if _state == "select":
-		$Art.texture = _menu_background
+@onready var _rotation := $Overlay/Rotation
+@onready var preview := $Preview
 
 func bind_skins(library: Node) -> void:
 	$Round.BindSkins(library, $Field)
-	$PauseSkins.Bind($Round, library, $Field)
-	var picker: Control = $PauseMenu.skin_picker
-	picker.requested.connect($PauseSkins.ListSkins)
-	picker.chosen.connect($PauseSkins.SelectSkin)
-	$PauseSkins.Listed.connect(picker.listed)
-	$PauseSkins.Applied.connect(func(error: String) -> void:
-		if error.is_empty():
-			$PauseMenu.update_skin($Overlay.pause_skin($Field))
-		picker.applied(error)
+	$PauseSkins.BindRound($Round, $Field)
+	$PauseMenu.bind_skins(library, $PauseSkins, $Round)
+	$SkinPicker.bind($SongSkins, library)
+	$Select.skins_requested.connect(func(chart: Dictionary, motion: bool) -> void:
+		$SongSkins.SelectChart($Catalog, chart.get("index", -1))
+		$SkinPicker.open(motion)
 	)
+	$SkinPicker.closed.connect(func() -> void: $Select.process_mode = Node.PROCESS_MODE_INHERIT)
 
 func set_originals(path: String) -> void:
 	$Catalog.SetDemoFolder(path)
 
+func prepare_library(music: Node) -> void:
+	music.PrepareSelection($Catalog)
+	$CacheTimeout.start()
+
+func park() -> void:
+	hide()
+	process_mode = Node.PROCESS_MODE_DISABLED
+	$Select.park()
+	$Catalog.Park()
+	$CacheTimeout.start()
+
 func fit_safe_area(first: Vector2, last: Vector2) -> void:
 	# Leave artwork full bleed. Only interactive content avoids cutouts and system gestures.
 	$Select.fit_safe_area(first, last)
+	$Dan.fit_safe_area(first, last)
 	$PauseMenu.fit_safe_area(first, last)
+	$Overlay.fit_safe_area(first, last)
+	$SkinPicker.offset_left = first.x
+	$SkinPicker.offset_top = first.y
+	$SkinPicker.offset_right = -last.x
+	$SkinPicker.offset_bottom = -last.y
 	$Field.offset_left = first.x
 	$Field.offset_top = first.y
 	$Field.offset_right = -last.x
 	$Field.offset_bottom = -last.y
+	$RoundControls.offset_left = first.x
+	$RoundControls.offset_top = first.y
+	$RoundControls.offset_right = -last.x
+	$RoundControls.offset_bottom = -last.y
+	$ReplayControls.offset_left = first.x
+	$ReplayControls.offset_top = first.y
+	$ReplayControls.offset_right = -last.x
+	$ReplayControls.offset_bottom = -last.y
 	if is_instance_valid(_editor):
 		_editor.fit_safe_area(first, last)
 
 func open(audio: Node, output: Dictionary, preferences := {}, source := "", files := {}) -> void:
+	$CacheTimeout.stop()
+	var first := _audio == null
+	_state = "select"
+	home_track = {}
 	_audio = audio
 	_output = output
-	if audio.has_method("Click"):
-		$Select.menu_cue.connect(audio.Click)
 	if preferences:
-		_motion = preferences.get("motion", true)
-		_bind_keys(preferences.get("shortcuts", shortcuts))
-		$Select.configure(preferences)
-		$Select.level_changed.connect(preferences.set_level)
-		$Select.motion_changed.connect(preferences.set_motion)
-		$Select.fullscreen_requested.connect(preferences.fullscreen)
+		_apply_menu_preferences(preferences)
+		$Select.popups.bind_visuals(visuals)
 	$Preview.Bind(audio, $Catalog, $Mods/Model, output.mode, output.id, output.hz, output.frames)
 	$OffsetPanel.configure_audio(audio, output, shortcuts, $Preview)
 	_sync_stars()
-	$Select.bind($Catalog, $Preview, source, files)
+	process_mode = Node.PROCESS_MODE_INHERIT
+	show()
+	if first:
+		$Select.bind($Catalog, $Preview, source, files)
+	else:
+		$Select.enter(source, files)
+
+func bind_settings(drawer: Control, show_settings: Callable, preferences: Callable) -> void:
+	var menu: Dictionary = preferences.call()
+	$Select.level_changed.connect(menu.set_level)
+	$Select.motion_changed.connect(menu.set_motion)
+	$Select.fullscreen_requested.connect(menu.fullscreen)
+	PlayOptions.bind_settings($Select, drawer, $Judgement, show_settings, func() -> void:
+		_apply_menu_preferences(preferences.call())
+		$OffsetPanel.configure_audio(_audio, _output, shortcuts, $Preview)
+		_sync_stars()
+	)
+
+func _apply_menu_preferences(preferences: Dictionary) -> void:
+	_motion = preferences.get("motion", true)
+	_bind_keys(preferences.get("shortcuts", shortcuts))
+	$Select.configure(preferences)
+
+func _choose_stars(system: int) -> void:
+	if system == tuning.value("stars"):
+		return
+	if tuning.write({"stars": system}, "") != OK:
+		$Select.show_status("studio.save_error")
+		return
+	_sync_stars()
 
 func _sync_stars() -> void:
-	if $Catalog.SetStarOptions($Studio.settings.value("stars"), $Mods/Model):
-		$Select.ratings_changed()
+	var system := tuning.value("stars")
+	$Select.popups.show_star_system(system)
+	if $Catalog.SetStarOptions(system, $Mods/Model, $Preview):
+		$Select.ratings_changed(system == Tuning.ETTERNA)
 
 func _open_profile(motion: bool) -> void:
-	$Profile.open(motion, $Studio.settings.value("stars"))
+	$Profile.open(motion, tuning.value("stars"), $Catalog, $Preview)
 
 func manage_library() -> void:
-	await $Catalog.Scanned
+	$Catalog.Scanned.connect(_manage_after_scan, CONNECT_ONE_SHOT)
+
+func _manage_after_scan(_message: String) -> void:
 	$Select.manage_library()
-
-func open_online() -> void:
-	await $Catalog.Listed
-	$Select.community.call_deferred()
-
-func _online(chart: Dictionary) -> void:
-	$Online.open($Catalog, chart, $Mods/Model, $Judgement/Model, _motion, _state == "results")
 
 func _bind_keys(profile: Profile) -> void:
 	shortcuts = profile
 	for width in Profile.WIDTHS:
-		$Field.BindKeys(profile.lanes(width))
+		$Field.BindKeys(profile.lanes(width), profile.center_alt(width))
 	$Field.ScratchAxis = profile.scratch_axis
 	$Catalog.AutoScratch = profile.auto_scratch
 	$Select.bind_keys(profile)
 	$Mods.shortcuts = profile
-	$Field/Retry.text = tr("play.shortcuts") % [profile.label("slower"), profile.label("faster"), profile.label("retry")]
-	for widget in [$Select.speed, $Field/Speed, $PauseMenu]:
+	for widget in [$Select.speed, $PauseMenu]:
 		widget.bind_keys(profile)
 
 func _ready() -> void:
+	$CacheTimeout.timeout.connect($Catalog.ReleaseCache)
 	$Controllers.Command.connect(_device_command)
 	$Controllers.Interrupted.connect($Round.InputInterrupted)
 	$Select.skins_dropped.connect(skins_dropped.emit)
 	$Downloads.bind($Downloader)
 	$Select.downloads_requested.connect($Downloads.open)
+	$Select.dan_requested.connect(_open_dan)
+	$Dan.closed.connect(_close_dan)
+	$Dan.launch.connect(_begin)
 	$Downloads.closed.connect($Select.downloads_closed)
 	if not visuals:
 		visuals = Visuals.new(true)
 	$Select.popups.bind_visuals(visuals)
 	$Select.popups.hidden.connect(visuals.save)
-	$Studio.bind($Sheet, visuals, tuning)
-	$Offsets.bind($Studio.settings, $Select, $OffsetPanel, $PauseMenu, $Round)
-	$Studio.stars_changed.connect(_sync_stars)
+	$PauseMenu.visuals = visuals
+	$PauseMenu.volume = $Select.popups.volume
+	if not tuning:
+		tuning = Tuning.new()
+	$PauseMenu.tuning = tuning
+	$Studio.bind($Sheet, tuning, $Round)
+	$Offsets.bind(tuning, $Select, $OffsetPanel, $PauseMenu, $Round)
+	$Select.star_system_requested.connect(_choose_stars)
 	$Mods.applied.connect(_sync_stars.unbind(1))
-	$Select.studio_requested.connect($Studio.open)
+	$Select.edit_requested.connect(_edit)
 	$Select.profile_requested.connect(_open_profile)
-	$Select.online_requested.connect(_online)
-	$Online.launch.connect(_begin)
-	$Online.closed.connect(func() -> void:
-		if _state == "select":
-			$Select.process_mode = Node.PROCESS_MODE_INHERIT
-	)
-	$Online.profile.connect(func() -> void:
-		$Select.suspend_for_mods()
-		_open_profile(_motion)
-	)
-	$Overlay/Card/Community.pressed.connect(func() -> void: _online($Round.Results()))
+	$Profile.find_pattern.connect($Select.filter_pattern)
+	$Profile.avatar_changed.connect($Select.set_avatar)
+	$Profile.player_name_changed.connect($Select.set_player_name)
+	$Profile.player_name_changed.connect(card.set_player_name)
+	$Profile.player_name_changed.connect($Field.SetHudPlayer)
 	$Profile.closed.connect(func() -> void: $Select.process_mode = Node.PROCESS_MODE_INHERIT)
 	$Select.motion_changed.connect(func(value: bool) -> void: _motion = value)
-	$Sheet.dismissed.connect(func() -> void:
-		if _state == "select":
-			$Select.process_mode = Node.PROCESS_MODE_INHERIT
-	)
-	$Studio.launch.connect(_begin)
-	$Studio.edit.connect(_edit)
-	$Studio.rate.connect(func(speed: float) -> void: $Round.WatchSpeed(speed, $Studio.settings.value("resume_ms")))
-	$Studio.watch.connect(func(index: int, id: String) -> void:
-		_watch_after = {"index": index, "replay_path": "@local:" + id}
+	$Studio.rate.connect($Round.WatchSpeed)
+	$Studio.seek.connect($Round.SeekReplay)
+	$Studio.section.connect(_review_section)
+	$Studio.moment_requested.connect(_review_moment)
+	card.moment_requested.connect(_review_moment)
+	_rotation.next.connect(func(details: Dictionary) -> void:
+		_pending_round = details
 		$Round.Leave()
 	)
-	$Overlay/Card/Analysis.pressed.connect(func() -> void: $Studio.report($Round.Results(), _motion))
+	$Studio.watch.connect(func(index: int, id: String) -> void:
+		_pending_round = {"index": index, "replay_path": "@local:" + id}
+		$Round.Leave()
+	)
+	card.analysis_requested.connect(func() -> void: $Studio.report($Round.Results(), _motion))
+	card.retry_requested.connect(_retry)
+	card.leave_requested.connect($Round.Leave)
 	$PauseMenu.replay_speed_requested.connect(func() -> void: $Studio.paused($Round.Position(), _motion))
 	$PauseMenu.resume_requested.connect(_continue)
 	$PauseMenu.retry_requested.connect(_retry)
 	$PauseMenu.leave_requested.connect($Round.Leave)
 	$PauseMenu.preparation_changed.connect(func(ms: int) -> void:
-		if $Studio.settings.write({"resume_ms": ms}, "") != OK:
-			$PauseMenu.save_failed($Studio.settings.value("resume_ms"))
+		if tuning.write({"resume_ms": ms}, "") != OK:
+			$PauseMenu.save_failed(tuning.value("resume_ms"))
+	)
+	$PauseMenu.mix_changed.connect(func(music: int, hits: int) -> void:
+		if tuning.write({"music": music, "hits": hits}, "") != OK:
+			$PauseMenu.save_failed(tuning.value("resume_ms"))
+		elif _state == "paused":
+			$Round.SetPausedMix(music, hits)
 	)
 	_bind_keys(shortcuts)
-	$Scroll.bind($Field.ScrollSettings(), [$Select.speed, $Field/Speed, $PauseMenu.speed])
+	$Scroll.bind($Field.ScrollSettings(), [$Select.speed, $PauseMenu.speed])
 	$Select.mod_requested.connect(_open_mods)
-	preload("res://app/play_options.gd").bind($Select, $Mods, $Judgement)
+	PlayOptions.bind($Select, $Mods, $Judgement, $Scroll)
 	$Select.chosen.connect(_begin)
 	$Select.back.connect(_home)
+	$RoundControls.setup($Round, $Offsets, $Field)
+	$ReplayControls.menu_requested.connect($Round.PauseRound)
+	$ReplayControls.practice_requested.connect(_review_section.bind(-1, true))
+	$ReplayControls.leave_requested.connect($Round.Leave)
+	$Field.PauseRequested.connect(_pause)
+	$QuickActions.retry_requested.connect(_retry)
+	$QuickActions.exit_requested.connect(_quick_exit)
+	$PauseMenu.actions_hidden.connect($QuickActions.cancel)
+	$OffsetPanel.visibility_changed.connect($QuickActions.cancel)
+	$Sheet.visibility_changed.connect($QuickActions.cancel)
 	$Round.StateChanged.connect(_show_state)
+	$Round.HudPreparing.connect(_prepare_hud)
 	$Round.ReplayReady.connect(_replay_ready)
 	$Catalog.CoverLoaded.connect(_chart_cover)
-	$Field/Pause.pressed.connect(func() -> void:
-		if $Round.PausesLeft() == 0:
-			$Round.Leave()
-		else:
-			$Round.PauseRound()
-	)
-	card.get_node("Continue").pressed.connect(_continue)
-	card.get_node("Return").pressed.connect($Round.Leave)
 
 func _exit_tree() -> void:
+	$Offsets.store_adjustment()
 	if visuals:
 		visuals.save()
 
-func _open_mods() -> void:
+func _open_mods(motion: bool) -> void:
 	var song: String = $Select.suspend_for_mods()
-	$Mods.open(song, $Select.current_cover())
+	$Mods.open(song, $Select.current_cover(), motion, $Select.current_bpm())
 
-func _leave_selection() -> bool:
+func _leave_selection(to_home := false) -> bool:
 	if _state != "select":
 		return false
 	_state = "leaving"
-	$Select.suspend()
+	$Select.suspend(to_home and keep_preview.is_valid())
 	visuals.save()
 	$Scroll.save()
+	if to_home and keep_preview.is_valid():
+		home_track = keep_preview.call($Preview)
+		if home_track:
+			return true
+	return await _stop_preview()
+
+func _stop_preview() -> bool:
 	if $Preview.StopPreview():
 		var error: String = await $Preview.Stopped
 		if error:
@@ -193,10 +266,25 @@ func _leave_selection() -> bool:
 			return false
 	return true
 
+func _open_dan(index: int, motion: bool) -> void:
+	if not await _leave_selection():
+		return
+	_state = "dan"
+	PageTurn.forward(self, motion)
+	$Select.hide()
+	$Dan.open($Catalog, $Round.ModSelector, $Round.RuleSelector, $Preview, index, motion)
+
+func _close_dan() -> void:
+	_state = "select"
+	PageTurn.back(self, _motion)
+	$Select.show()
+	$Select.resume()
+
 func _edit(index: int) -> void:
 	if not await _leave_selection():
 		return
 	_state = "edit"
+	PageTurn.forward(self, _motion)
 	$Select.hide()
 	var editor := preload("res://pages/editor/editor.tscn").instantiate()
 	_editor = editor
@@ -207,48 +295,73 @@ func _edit(index: int) -> void:
 		editor.queue_free()
 		_editor = null
 		_state = "select"
+		PageTurn.back(self, _motion)
 		$Select.show()
 		$Select.resume(exported)
 	)
 	editor.chart($Catalog, index)
 
 func _home() -> void:
-	if await _leave_selection():
+	if await _leave_selection(true):
+		if $Catalog.Scanned.is_connected(_manage_after_scan):
+			$Catalog.Scanned.disconnect(_manage_after_scan)
 		closed.emit()
 
+func _prepare_hud(keys: int, skin: String) -> void:
+	tuning.hud.prepare_pictures(keys, skin)
+
 func _begin(index: int, details: Dictionary) -> void:
-	if not await _leave_selection():
+	if _state == "dan" and details.has("dan_ticket"):
+		_state = "leaving"
+		if not await _stop_preview():
+			return
+	elif not await _leave_selection():
 		return
 	$Controllers.PrepareMidi(Profile.Devices.bound(shortcuts.devices.midi))
 	_watching = details.has("replay_path")
-	if details.get("match", false):
-		$Round.Schedule($Online.model.StartDelay())
+	if details.get("rotation", false):
+		_rotation.visit($Catalog, index)
 	else:
-		$Online.solo()
-		$Round.Schedule(0)
+		_rotation.clear()
+	$ReplayControls.begin()
+	$Round.Schedule(0)
 	if _watching:
-		card.get_node("Track").text = tr("select.replay")
-		$Art.texture = _menu_background
+		card.set_track("%s", [&"play.replay"])
+		_chart_art = null
 	else:
-		$Field/Heading.text = details.title
-		$Field/Version.text = "%s    /    %s" % [details.get("layout", "%dK" % details.keys), details.version]
-		card.get_node("Track").text = "%s    /    %s" % [details.title, $Field/Version.text]
-		$Art.texture = $Select.current_cover()
+		var layout: String = details.get("layout", "%dK" % details.keys)
+		card.set_track("%s    /    %s    /    %s" % [details.title, layout, details.version])
 		_request_art(index, details.title)
+	$Shade.color = Color(0, 0, 0, visuals.dim / 100.0)
 	$Round.ShowStoryboard = visuals.storyboard
+	$Round.ShowVideo = visuals.video
+	$RoundControls.prepare(shortcuts, true,
+			[] if _watching else $Catalog.Scores(index, false, 0, 5).rows, details.get("lanes", details.get("keys", 0)))
 	$Offsets.round_chart(details)
-	$Studio.settings.apply($Field, $Round, details)
-	var auto_scratch: bool = shortcuts.auto_scratch and not details.get("match", false)
+	tuning.apply($Field, $Round, details)
 	$Round.StartChart(_audio, $Catalog, index, _output.mode, _output.id, _output.hz, _output.frames,
-			details.get("replay_path", ""), auto_scratch, _output.get("play_exclusive", false))
+			details.get("replay_path", ""), shortcuts.auto_scratch, _output.get("play_exclusive", false),
+			details.get("autoplay", false), details.get("dan_ticket"))
+
+func _review_moment(at: int, practice: bool) -> void:
+	_review_section(-1, practice, maxi(0, at))
+
+func _review_section(index: int, practice: bool, at: int = -1) -> void:
+	if practice:
+		var chart: Dictionary = $Round.ReviewChart()
+		$Offsets.round_chart(chart)
+		tuning.apply($Field, $Round, chart)
+	else:
+		$Offsets.round_chart({})
+		$ReplayControls.begin(true)
+	if at >= 0:
+		$Round.ReviewMoment(at, practice)
+	else:
+		$Round.ReviewSection(index, practice)
 
 func _replay_ready(index: int, title: String, version: String, _keys: int, player: String, profile: String) -> void:
-	var label := tr("play.replay") % profile
-	$Field/Heading.text = title
-	$Field/Version.text = "%s    /    %s    /    %s" % [label, $Round.LayoutName(), version]
-	card.get_node("Track").text = "%s    /    %s    /    %s" % [label, title, version]
-	if player:
-		card.get_node("Track").text += "    /    " + player
+	var performer := "    /    " + player if player else ""
+	card.set_track("%s · %s    /    %s    /    %s%s", [&"play.replay", profile, title, version, performer])
 	_request_art(index, title)
 
 func _request_art(index: int, title: String) -> void:
@@ -257,28 +370,51 @@ func _request_art(index: int, title: String) -> void:
 	_chart_cover(index, true, $Select.chart_cover(index, title))
 
 func _chart_cover(index: int, full: bool, texture: Texture2D) -> void:
-	if full and texture and index == _art_chart:
-		$Art.texture = texture
-		if _state == "paused":
-			$PauseMenu.set_cover(texture)
-		if _state == "playing" and not $Storyboard.ReplacesArt():
-			$Art.self_modulate = Color.WHITE
+	if not full or index != _art_chart or index < 0:
+		return
+	_chart_art = texture
+	if _state == "paused":
+		$PauseMenu.set_cover(texture)
+	elif _state == "results":
+		$Overlay.set_cover(texture)
+	if texture and _state in ["playing", "paused", "replay_paused"] and not $Storyboard.ReplacesArt():
+		$Shade.present($Shade.color.a, $Storyboard.visible, false)
 
 func _show_state(state: String, message: String) -> void:
+	$QuickActions.cancel()
+	var previous := _state
 	_state = state
-	var running: Dictionary = $Round.Position() if state == "playing" and not _watching else {}
+	if state in ["skipping", "seeking"]:
+		# Keep the last rendered lanes and storyboard while the audio stream seeks.
+		if state == "skipping":
+			$RoundControls.skipping()
+		else:
+			$RoundControls.running(false)
+		$Storyboard.set_process(false)
+		return
+	var on_field := state in ["playing", "replay_paused"]
+	var running: Dictionary = $Round.Position() if on_field else {}
+	if on_field:
+		_watching = running.watch
+	if not on_field or not _watching:
+		$ReplayControls.dismiss()
+	if state != "playing":
+		$RoundControls.running(false)
+	if state in ["paused", "results", "error", "select"]:
+		$Offsets.store_adjustment()
 	var lanes := int(running.keys) if not running.is_empty() and $Round.ManualInput() else 0
-	var commands := Profile.ROUND if state in ["playing", "paused"] else (["retry"] if state == "results" else [])
+	var commands := Profile.ROUND if on_field or state == "paused" else (["retry"] if state == "results" else [])
 	$Controllers.Route($Field, shortcuts.device_row("hid", lanes, commands),
 			shortcuts.device_row("midi", lanes, commands), PackedStringArray(commands))
 	if state in ["select", "error"]:
 		$Controllers.PrepareMidi(PackedStringArray())
-	if state == "loading" and not _focused:
-		$Round.LostFocus()
+	if state == "loading" and not _activity.accepts_input:
+		_apply_round_focus()
 	var playing := state == "playing"
-	round_activity.emit(playing, playing and $Round.ManualInput(),
-		$Studio.settings.value("frame_mode"), $Studio.settings.value("custom_fps"))
-	if $PauseMenu.visible:
+	round_activity.emit(playing, lanes)
+	var leaving_pause: bool = $PauseMenu.visible
+	if leaving_pause:
+		visuals.save()
 		# Keep the frozen menu in place while the transport restarts.
 		if state == "loading":
 			$PauseMenu.process_mode = Node.PROCESS_MODE_DISABLED
@@ -286,170 +422,210 @@ func _show_state(state: String, message: String) -> void:
 			return
 		$PauseMenu.dismiss()
 		$PauseMenu.process_mode = Node.PROCESS_MODE_INHERIT
-	$Overlay.apply_skin($Field, state)
-	$Select.visible = state == "select"
-	$Overlay.visible = state in ["loading", "results", "error"]
-	$Field.visible = state == "playing"
-	$Overlay/Card/Analysis.visible = state == "results"
-	$Overlay/Card/Community.visible = state == "results" and not _watching and not $Round.Results().practice
+	RoundTransition.change(self, previous, state, _motion and _activity.accepts_input,
+		running.get("countdown_ms", 0.0) if leaving_pause else 0.0)
+	$Select.visible = state == "select" and _pending_round.is_empty() and not $Dan.returning
+	if state != "results" and _rotation.visible:
+		_rotation.dismiss()
+	$Overlay.visible = state in ["results", "error"]
+	$Field.visible = on_field
 	if state in ["paused", "select", "results", "error"]:
 		$Scroll.save()
 	if state in ["select", "error"]:
 		_art_chart = -1
 		$Storyboard.ClearBoard()
-		$Shade.color = _default_shade
-		$Art.self_modulate = Color.WHITE
+		$Shade.reset()
 	elif state != "playing":
 		$Storyboard.set_process(false)
-	if state == "playing":
-		$Field.Activate($Round)
-		if not _watching:
-			$Field/Version.text = "%s    /    %s" % [running.layout, running.version]
-			card.get_node("Track").text = "%s    /    %s" % [running.title, $Field/Version.text]
+	if on_field:
+		var layout := tuning.hud.layout(running.keys, $Field.HudSkinId())
+		$Field.SetHudMetadata(running)
+		$Field.SetHudLayout(tuning.hud.display(layout), running.title, running.version)
+		$Field.Countdown.Motion = _motion
+		$Field.Activate($Round, not playing)
+		$RoundControls.running(playing and not $Round.Cinema(), _motion, _watching, running.get("dan", {}))
+		if _watching:
+			$ReplayControls.present($Round, running, $Field.ReplayDeckBounds())
+		if running.automatic:
+			card.set_track("%s    /    %s    /    %s    /    %s",
+				[&"mods.CN" if running.cinema else &"mods.AD", running.title, running.layout, running.version])
+		elif not _watching:
+			card.set_track("%s    /    %s    /    %s" % [running.title, running.layout, running.version])
 		var dim := 0.0 if $Round.Cinema() else visuals.dim / 100.0
 		var active: bool = $Storyboard.Activate($Round, dim, $Field)
 		# Do not show the menu wallpaper between a video's frames or under a
 		# transparent storyboard while the full-size beatmap image is loading.
-		var hide_art: bool = active and not $Storyboard.InsetBga and ($Storyboard.ReplacesArt() or $Art.texture == _menu_background)
-		$Art.self_modulate = Color.BLACK if hide_art else Color.WHITE
-		$Shade.color = Color(0, 0, 0, dim)
-		var left: int = $Round.PausesLeft()
-		$Field/Pause.text = tr("play.pause") % shortcuts.label("pause") if left > 10 else (tr("mods.pauses_left") % left if left else "mods.quit")
-		if not _focused:
-			$Round.LostFocus()
+		var hide_art: bool = active and not $Storyboard.InsetBga and ($Storyboard.ReplacesArt() or not _chart_art)
+		$Shade.present(dim, active, hide_art)
+		if playing and not _activity.accepts_input:
+			_apply_round_focus()
 	elif state == "paused":
 		var position_info: Dictionary = $Round.Position()
-		$PauseMenu.present(position_info, $Art.texture, $Overlay.pause_skin($Field),
-			$Studio.settings.value("resume_ms"), message, _motion)
+		_watching = position_info.watch
+		if not message and position_info.get("dan", {}).get("invalid", false):
+			message = "dan.invalid"
+		$PauseMenu.present(position_info, _chart_art,
+			tuning.value("resume_ms"), message, _motion)
 		$Offsets.paused(position_info, _motion)
 	elif state == "select":
 		$Offsets.round_chart({})
 		_watching = false
 		$Field.ClearSkin()
-		$Art.texture = _menu_background
-		if not _watch_after.is_empty():
-			var next := _watch_after
-			_watch_after = {}
+		tuning.hud.release_pictures()
+		_chart_art = null
+		if not _pending_round.is_empty():
+			var next := _pending_round
+			_pending_round = {}
 			_begin.call_deferred(next.index, next)
 			return
-		$Select.resume()
-	else:
-		card.get_node("Return").visible = state != "loading"
-		card.get_node("Continue").visible = state == "results"
-		var again := "play.rewatch" if _watching else "play.again"
-		card.get_node("Continue").text = tr(again) % shortcuts.label("retry")
-		card.get_node("Score").text = ""
-		card.get_node("Details").add_theme_font_size_override("font_size", _detail_size)
-		card.get_node("Details").text = message
-		card.get_node("ModSummary").text = ""
-		card.get_node("ModSummary").tooltip_text = ""
-		card.get_node("HeadingArt").show()
-		card.get_node("Heading").text = {"loading": "play.loading", "error": "play.error",
-			"results": "play.results"}[state]
-		if state == "results":
-			var r: Dictionary = $Round.Results()
-			card.get_node("Score").text = "%07d" % r.score
-			if r.grades.size() > 6:
-				card.get_node("Details").add_theme_font_size_override("font_size", 23)
-			card.get_node("Details").text = _result_text(r)
-			if r.failure != "None":
-				$Overlay.show_failure($Field)
-				card.get_node("HeadingArt").hide()
-				card.get_node("Heading").show()
-				card.get_node("Heading").text = tr("mods.fail." + r.failure)
-			var subtitle := "%s %.2f    ·    %s" % [r.star_system, r.stars, r.judgement]
-			if r.practice:
-				subtitle = tr("studio.practice") + "    ·    " + subtitle
-			elif r.score_warning:
-				subtitle = tr("studio.score_failed") + "    ·    " + subtitle
-			elif r.warning:
-				subtitle = tr("studio.trace_failed") + "    ·    " + subtitle
-			if r.mods:
-				subtitle += "    ·    %s    /    ×%s" % [r.mods, str(snappedf(r.multiplier, 0.0001))]
-			card.get_node("ModSummary").text = subtitle
-			card.get_node("ModSummary").tooltip_text = subtitle + "\n" + r.judgement_key + "\n" + r.fingerprint
+		_rotation.clear()
+		if $Dan.returning:
+			_state = "dan"
+			$Dan.resume()
+		else:
+			$Select.resume()
+	elif $Overlay.visible:
+		var result: Dictionary = $Round.Results() if state == "results" else {}
+		if state == "results" and not result.from_replay and not result.practice:
+			_rotation.offer($Catalog)
+		$Overlay.present(result, shortcuts.label("retry"), message, _chart_art, _motion)
 
-func _result_text(result: Dictionary) -> String:
-	var text := tr("judge.result") % [result.accuracy, result.combo]
-	var lines := PackedStringArray()
-	var entries := PackedStringArray()
-	for row: Dictionary in result.grades:
-		entries.append("%s  %d" % [row.grade, row.count])
-		if entries.size() == 3 and result.grades.size() > 4:
-			lines.append("      ".join(entries))
-			entries.clear()
-	if not entries.is_empty():
-		lines.append("      ".join(entries))
-	return text + ("\n\n" if lines.size() == 1 else "\n") + "\n".join(lines)
+func _pause(press: InputEvent) -> void:
+	if _state not in ["playing", "replay_paused"] or not _activity.accepts_input:
+		return
+	if $Round.PausesLeft() > 0:
+		$Round.PauseRound()
+	elif press:
+		$QuickActions.hold_exit(press)
 
 func _continue() -> void:
 	if _state == "paused":
-		$Offsets.before_restart()
-		$Round.Restart(true, $Studio.settings.value("resume_ms"))
-	elif _state == "results":
-		_retry()
+		if not _watching:
+			$Offsets.before_restart()
+		$Round.Restart(true, 0 if _watching else tuning.value("resume_ms"))
 
 func _retry() -> void:
-	if _state in ["playing", "paused", "results"]:
-		if _state != "playing":
+	if _state in ["playing", "replay_paused", "paused", "results"]:
+		if $Sheet.visible:
+			$Sheet.close()
+		if _state != "playing" and not _watching:
 			$Offsets.before_restart()
 		$Round.Restart(false, 0)
 
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED:
-		_focused = false
-		if _state in ["playing", "loading"]:
-			$Round.LostFocus()
-	elif what == NOTIFICATION_APPLICATION_FOCUS_IN or what == NOTIFICATION_APPLICATION_RESUMED:
-		_focused = true
+func _quick_exit() -> void:
+	if $Sheet.visible:
+		$Sheet.close()
+	$Round.Leave()
 
-func _unhandled_key_input(event: InputEvent) -> void:
-	if _state in ["edit", "leaving"] or $OffsetPanel.visible:
+func _notification(what: int) -> void:
+	if not is_node_ready() or not _activity.update(what):
 		return
-	if $Mods.visible or $Judgement.visible or $Sheet.visible or $Online.active() or not event.is_pressed() or event.is_echo():
+	$Field.set_process_input(_activity.accepts_input)
+	$RoundControls.set_process_input(_activity.accepts_input)
+	if not _activity.accepts_input:
+		$RoundControls.cancel()
+		$QuickActions.cancel()
+		$ReplayControls.release_boost()
+	if _state in ["playing", "loading", "skipping", "seeking"]:
+		_apply_round_focus()
+
+func _apply_round_focus() -> void:
+	if _activity.should_pause(tuning.pause_on_focus_loss):
+		$Round.LostFocus()
+	elif _state == "playing":
+		$Field.ResetContacts()
+		$Round.SetInputActive(_activity.accepts_input)
+
+func _input(event: InputEvent) -> void:
+	if not _activity.accepts_input:
 		return
-	if $PauseMenu.skin_picker.visible:
-		if event.keycode == KEY_ESCAPE:
-			$PauseMenu.skin_picker.close()
-		get_viewport().set_input_as_handled()
+	if _state == "results" and card.editing_layout():
+		if card.editor_input(event):
+			get_viewport().set_input_as_handled()
 		return
-	if _state == "select" and not $Select.can_process():
+	if not (event is InputEventKey or event is InputEventMouseButton or (_watching and event is InputEventScreenTouch)):
+		return
+	if $OffsetPanel.visible or $PauseMenu.skin_picker.visible or $PauseMenu.editing_hud:
+		return
+	if _watching and _state in ["playing", "seeking", "replay_paused"] and not $Sheet.visible:
+		if $ReplayControls.handle(event, shortcuts):
+			get_viewport().set_input_as_handled()
+			return
+	if event is InputEventScreenTouch or not event.is_pressed() or _state not in ["playing", "replay_paused", "paused", "results", "error"]:
+		return
+	if event is InputEventKey:
+		if _round_key(event):
+			get_viewport().set_input_as_handled()
+		return
+	if event.button_index == MOUSE_BUTTON_XBUTTON1:
+		if $Sheet.visible:
+			$Sheet.close()
+		else:
+			_round_action("back", event)
+	elif event.button_index == MOUSE_BUTTON_MIDDLE and _state in ["playing", "paused"] and not $Sheet.visible:
+		_round_action("pause", event)
+	else:
+		return
+	get_viewport().set_input_as_handled()
+
+func _round_key(event: InputEventKey) -> bool:
+	if $Sheet.visible and (_state != "results" or $Studio.trial_active()):
+		return false
+	if get_viewport().gui_get_focus_owner() is LineEdit:
+		return false
+	if _state != "error" and $QuickActions.handle(event, shortcuts.values.retry[0], _state == "results" and not card.failed):
+		return true
+	# A focused report action (including its close button) handles its own confirmation.
+	if $QuickActions.visible and _state in ["paused", "results"] and not event.echo:
+		$QuickActions.cancel()
+	if $Sheet.visible:
+		return false
+	if event.keycode == KEY_ESCAPE:
+		return not event.echo and _round_action("back", event)
+	if _state == "results":
+		return _rotation.handle(event) or card.navigate(event)
+	if _state not in ["playing", "replay_paused", "paused"] or event.get_modifiers_mask() != 0:
+		return false
+	if _watching and event.keycode == KEY_SPACE:
+		return not event.echo and _round_action("pause", event)
+	var action := shortcuts.action(event, Profile.ROUND)
+	if action:
+		return not event.echo and _round_action(action, event)
+	return _state == "paused" and $PauseMenu.navigate(event)
+
+func _device_command(action: String) -> void:
+	if _state == "results" and card.editing_layout():
+		return
+	if not _activity.accepts_input or $OffsetPanel.visible or $PauseMenu.skin_picker.visible or $PauseMenu.editing_hud or $Sheet.visible:
 		return
 	if get_viewport().gui_get_focus_owner() is LineEdit:
 		return
-	var action := shortcuts.action(event, Profile.ROUND)
-	if _round_action(action, event.shift_pressed, event.keycode):
-		get_viewport().set_input_as_handled()
+	if action == "retry":
+		_retry()
+	else:
+		_round_action(action)
 
-func _device_command(action: String) -> void:
-	if not _focused or $OffsetPanel.visible or $PauseMenu.skin_picker.visible or $Sheet.visible or $Online.active():
-		return
-	if not get_viewport().gui_get_focus_owner() is LineEdit:
-		_round_action(action, false, KEY_NONE)
-
-func _round_action(action: String, fine: bool, code: Key) -> bool:
-	if _state in ["select", "playing", "paused"] and $Scroll.shortcut(action, fine):
-		if _state == "select":
-			$Select.flash_speed()
+func _round_action(action: String, press: InputEvent = null) -> bool:
+	if _watching and action == "pause" and _state in ["playing", "replay_paused", "seeking"]:
+		$ReplayControls.toggle()
 		return true
-	if _state == "select":
-		return false
-	if action == "offset" and _state in ["playing", "paused"]:
+	if _state in ["playing", "replay_paused", "paused"] and $Scroll.shortcut(action):
+		if _state == "paused":
+			$PauseMenu.show_speed()
+		return true
+	if action == "offset" and not _watching and _state in ["playing", "paused"]:
 		if _state == "playing":
 			$Offsets.request_pause()
 		else:
 			$Offsets.open_paused()
-	elif code == KEY_ESCAPE or (action == "pause" and _state in ["playing", "paused"]):
-		if _state == "playing":
-			$Round.PauseRound()
+	elif action == "back" or (action == "pause" and _state in ["playing", "replay_paused", "paused"]):
+		if _state in ["playing", "replay_paused"]:
+			_pause(press)
 		elif _state == "paused":
-			_continue()
+			if not $PauseMenu.close_adjustments():
+				_continue()
 		elif _state in ["results", "error"]:
 			$Round.Leave()
-	elif code in [KEY_ENTER, KEY_KP_ENTER]:
-		_continue()
-	elif action == "retry":
-		_retry()
 	else:
 		return false
 	return true

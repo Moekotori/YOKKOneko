@@ -9,38 +9,9 @@ var _selected := 0
 var selected_entry: Button:
 	get: return entries[_selected]
 const Typography := preload("res://pages/home/navigation_type.gd")
-const QuaverLayout := preload("res://pages/home/quaver_layout.gd")
-var _grid: QuaverLayout
 @export_enum("Audiowide", "中文标题", "Outfit") var type_style := 0
 var _slide: Tween
-@onready var entries: Array[Button] = [$Play, $Editor, $Online, $Download]
-@onready var _stroke: Color = $Cursor/Stroke.color
-var _skin: Dictionary = {}
-
-func apply_skin(art: Dictionary) -> void:
-	if _grid:
-		_grid.restore()
-		_grid = null
-	_skin = art
-	$Logo.apply_skin(art)
-	if art.has("main_layout"):
-		_grid = QuaverLayout.new($Logo, $Cursor, entries, art)
-	$Cursor/Stroke.color = art.get("accent", _stroke)
-	for row in entries:
-		for state in ["normal", "hover", "pressed", "hover_pressed"]:
-			var color: Color = art.get("action", Color("18263fe6") if _grid else Color.TRANSPARENT)
-			if state != "normal":
-				color = art.get("action_hover", color.lightened(0.12) if _grid else color)
-			var style := StyleBoxFlat.new()
-			style.bg_color = color
-			style.set_corner_radius_all(int(art.get("corner", 0)))
-			row.add_theme_stylebox_override(state, style)
-	choose(_selected, true)
-
-func arrange_grid(area: Vector2, inset: Vector2) -> void:
-	if _grid:
-		_grid.arrange(area, inset)
-		$Cursor.position = entries[_selected].position
+@onready var entries: Array[Button] = [$Play, $Editor, $Download]
 
 func _ready() -> void:
 	for i in entries.size():
@@ -61,8 +32,6 @@ func _notification(what: int) -> void:
 func apply_type(style: int) -> void:
 	type_style = style
 	Typography.apply(entries, style)
-	if _grid:
-		_grid.refresh()
 	choose(_selected, true)
 
 func _hover(index: int) -> void:
@@ -80,20 +49,12 @@ func choose(index: int, immediate := false) -> void:
 	_slide = null
 	if motion and not immediate:
 		_slide = create_tween().set_parallel().set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
-	if _grid:
-		_pose($Cursor, "position", entries[index].position)
-	else:
-		_pose($Cursor, "position:y", entries[index].position.y)
+	_pose($Cursor, "position:y", entries[index].position.y)
 	for i in entries.size():
 		var caption := entries[i].get_node("Caption") as Control
 		var selected := i == index
 		var ink := Color("#12399f") if selected else Color("#365178")
-		if _grid:
-			ink = _skin.get("accent", Color("1fbbff")) if selected else _skin.get("action_text", Color("d9e3f4"))
-		ink = _skin.get("accent" if selected else "action_text", _skin.get("action_text", ink))
 		_pose(caption, "modulate", ink)
-		if _grid:
-			continue
 		var offset := 83.0
 		var scale_factor := 1.0
 		if type_style == 0:
@@ -107,7 +68,7 @@ func choose(index: int, immediate := false) -> void:
 		_pose(caption, "scale", Vector2.ONE * scale_factor)
 		_pose(caption, "position:x", offset)
 
-# Align text and underline before the first frame of a new locale or skin.
+# Align text and underline before the first frame of a new locale.
 func _pose(item: Control, property: NodePath, value: Variant) -> void:
 	if _slide:
 		_slide.tween_property(item, property, value, 0.17)
@@ -120,12 +81,6 @@ func navigate(event: InputEventKey) -> bool:
 			$Logo.expand()
 			return true
 		return false
-	if _grid and event.keycode in [KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT]:
-		var delta := _grid.columns if event.keycode in [KEY_UP, KEY_DOWN] and _grid.columns == 2 else 1
-		if event.keycode in [KEY_LEFT, KEY_UP]:
-			delta = -delta
-		entries[posmod(_selected + delta, entries.size())].grab_focus()
-		return true
 	if event.keycode in [KEY_UP, KEY_DOWN]:
 		var step := 1 if event.keycode == KEY_DOWN else -1
 		entries[posmod(_selected + step, entries.size())].grab_focus()

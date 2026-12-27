@@ -4,8 +4,152 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+msgid "dan.verdict.Halo"
+msgstr "Halo"
+
+msgid "dan.halo_hint"
+msgstr "Use stricter timing with the same target. A Halo clear also counts as a regular clear."
+
+msgid "dan.short"
+msgstr "Dan"
+
+msgid "dan.mode"
+msgstr "Dan Challenges"
+
+msgid "dan.count"
+msgstr "%d courses"
+
+msgid "dan.series"
+msgstr "All series"
+
+msgid "dan.search"
+msgstr "Search courses, editions or songs"
+
+msgid "dan.previous"
+msgstr "Previous page"
+
+msgid "dan.next"
+msgstr "Next page"
+
+msgid "dan.scanning"
+msgstr "Finding courses in your library…"
+
+msgid "dan.empty"
+msgstr "No courses in this library. Return to song select and import a 4K or 7K course."
+
+msgid "dan.no_matches"
+msgstr "No matching courses. Try another key count or series."
+
+msgid "dan.local"
+msgstr "Local goal"
+
+msgid "dan.each"
+msgstr "Per song"
+
+msgid "dan.target"
+msgstr "Target"
+
+msgid "dan.pause.Never"
+msgstr "No pauses"
+
+msgid "dan.pause.BetweenSongs"
+msgstr "Pause between songs only"
+
+msgid "dan.pause.Anytime"
+msgstr "Pauses allowed"
+
+msgid "dan.setlist"
+msgstr "Track list    /    %d"
+
+msgid "dan.progress"
+msgstr "Cleared %d / %d"
+
+msgid "dan.best"
+msgstr "Best clear    %.2f%%"
+
+msgid "dan.continuous"
+msgstr "Overall accuracy"
+
+msgid "dan.prerequisite"
+msgstr "Clear the previous level or reach 98% here."
+
+msgid "dan.missing"
+msgstr "Missing %d songs. You can play the available ones."
+
+msgid "dan.independent"
+msgstr "Play each song separately. Each clear counts once."
+
+msgid "dan.partial"
+msgstr "Some boundaries are unclear. The full chart is scored."
+
+msgid "dan.practice"
+msgstr "Practice song"
+
+msgid "dan.practice_hint"
+msgstr "Select a song to practice. Practice does not count as a clear."
+
+msgid "dan.start"
+msgstr "Start course"
+
+msgid "dan.start_song"
+msgstr "Play song"
+
+msgid "dan.mods"
+msgstr "Allowed mods"
+
+msgid "dan.excluded"
+msgstr "Disabled for this run    %s. Your regular settings are preserved."
+
+msgid "dan.locked"
+msgstr "Judgement and rate follow course rules. Mod changes apply to this course only."
+
+msgid "dan.untitled"
+msgstr "Song %d"
+
+msgid "dan.notes"
+msgstr "%d notes"
+
+msgid "dan.invalid"
+msgstr "Pause outside the rules. Continue for practice or retry for a clear."
+
+msgid "dan.up_next"
+msgstr "Up next"
+
+msgid "dan.verdict.Incomplete"
+msgstr "Incomplete"
+
+msgid "dan.verdict.Failed"
+msgstr "Failed"
+
+msgid "dan.verdict.Paused"
+msgstr "Invalid pause"
+
+msgid "dan.verdict.Below"
+msgstr "Below target"
+
+msgid "dan.verdict.Hp"
+msgstr "HP clear"
+
+msgid "dan.verdict.Prerequisite"
+msgstr "Prerequisite unmet"
+
+msgid "dan.verdict.Clear"
+msgstr "Clear"
+
+msgid "dan.verdict.Overclear"
+msgstr "Overclear"
+
+msgid "dan.verdict.Master"
+msgstr "Master"
+
+msgid "dan.verdict.Easy"
+msgstr "Easy"
+
+msgid "dan.verdict.Hard"
+msgstr "Hard"
+
 msgid "settings.skin_detail"
-msgstr "4K  /  7K    Covers and UI"
+msgstr "4K  /  7K    Covers & trim"
 
 msgid "speed.save_error"
 msgstr "Couldn’t save the scroll speed."
@@ -61,9 +205,6 @@ msgstr "Play"
 msgid "home.editor"
 msgstr "Editor"
 
-msgid "home.online"
-msgstr "Online"
-
 msgid "home.collapse"
 msgstr "Hide menu"
 
@@ -117,12 +258,6 @@ msgstr "Quit"
 
 msgid "home.confirm_exit"
 msgstr "Leave the beach?"
-
-msgid "home.soon"
-msgstr "Coming soon"
-
-msgid "home.lobby"
-msgstr "The online lobby is still in the works."
 
 msgid "home.local"
 msgstr "Neko   /   Local player"
@@ -235,6 +370,42 @@ msgstr "Boing!"
 msgid "mascot.orbit"
 msgstr "To the moon!"
 
+msgid "mascot.hint_yarn"
+msgstr "Tap the paw print!"
+
+msgid "mascot.hint_paw"
+msgstr "Tap my paws!"
+
+msgid "mascot.hint_clip"
+msgstr "Tap my hair clip!"
+
+msgid "mascot.hint_tail"
+msgstr "Try a tail swish!"
+
+msgid "mascot.clip"
+msgstr "How do I look?"
+
+msgid "mascot.paw"
+msgstr "Tap my paw!"
+
+msgid "mascot.highfive"
+msgstr "High five!"
+
+msgid "mascot.tail_pull"
+msgstr "Let go and watch!"
+
+msgid "mascot.tail"
+msgstr "That tickles!"
+
+msgid "mascot.yarn"
+msgstr "Tap the ball 5 times!"
+
+msgid "mascot.yarn_win"
+msgstr "Golden paw!"
+
+msgid "mascot.yarn_end"
+msgstr "Play again soon!"
+
 msgid "settings.all"
 msgstr "All"
 
@@ -248,7 +419,7 @@ msgid "settings.appearance"
 msgstr "Appearance"
 
 msgid "settings.fonts"
-msgstr "Interface fonts    MiSans  /  Outfit  /  Yokko Round"
+msgstr "Fonts    MiSans · Outfit · Yokko Round · Noto Sans JP / KR"
 
 msgid "settings.look"
 msgstr "Style"
@@ -258,6 +429,9 @@ msgstr "Settings"
 
 msgid "settings.search"
 msgstr "Search settings"
+
+msgid "play.master"
+msgstr "Master volume"
 
 msgid "settings.volume"
 msgstr "Music volume"
@@ -277,8 +451,29 @@ msgstr "System default"
 msgid "settings.save_error"
 msgstr "Couldn’t save the language setting"
 
+msgid "settings.window_mode"
+msgstr "Display mode"
+
+msgid "settings.windowed"
+msgstr "Windowed"
+
+msgid "settings.maximized"
+msgstr "Maximized"
+
 msgid "settings.fullscreen"
-msgstr "Full screen"
+msgstr "Full screen   F11"
+
+msgid "settings.resolution"
+msgstr "Window resolution"
+
+msgid "settings.render_resolution"
+msgstr "Render resolution"
+
+msgid "settings.auto_resolution"
+msgstr "Auto · %d × %d"
+
+msgid "settings.pause_on_focus_loss"
+msgstr "Pause when the game loses focus"
 
 msgid "settings.motion"
 msgstr "Interface animations"
@@ -298,6 +493,30 @@ msgstr "Full game only"
 msgid "audio.output"
 msgstr "Audio output"
 
+msgid "audio.mode"
+msgstr "Output mode"
+
+msgid "audio.device"
+msgstr "Output device"
+
+msgid "audio.rate"
+msgstr "Sample rate"
+
+msgid "audio.buffer_size"
+msgstr "Buffer size"
+
+msgid "audio.current"
+msgstr "Current output"
+
+msgid "audio.idle"
+msgstr "Playback is stopped. Changes take effect on next playback."
+
+msgid "audio.loading"
+msgstr "Looking for audio devices…"
+
+msgid "audio.choose"
+msgstr "Choose an output device"
+
 msgid "audio.apply"
 msgstr "Apply audio settings"
 
@@ -314,7 +533,7 @@ msgid "audio.exclusive_hint"
 msgstr "May mute other apps. Uses shared mode if exclusive output is unavailable or unstable."
 
 msgid "audio.shared_hint"
-msgstr "For low latency, use Match device and Auto. Enable timing stats in play settings (F5)."
+msgstr "For low latency, use Match device and Auto. Enable timing stats in Settings → Display."
 
 msgid "audio.exclusive_output_hint"
 msgstr "Exclusive output also affects menus and previews. It may mute other apps and has no automatic fallback."
@@ -383,13 +602,13 @@ msgid "audio.saved"
 msgstr "Saved. Changes take effect on next playback."
 
 msgid "audio.stopped"
-msgstr "Output stopped · 0x{0:X8} / {1}"
+msgstr "Output stopped · 0x{0} / {1}"
 
 msgid "audio.buffer"
 msgstr "{0} frames"
 
 msgid "audio.queue"
-msgstr "Queue target {0} / {1} frames"
+msgstr "Target {0}/{1} frames"
 
 msgid "audio.auto_buffer"
 msgstr "Auto · {0} frames"
@@ -415,17 +634,164 @@ msgstr "Built-in"
 msgid "select.file"
 msgstr "Open chart or pack"
 
+msgid "replays.library"
+msgstr "Replay library"
+
+msgid "replays.files"
+msgstr "Import files"
+
+msgid "replays.folder"
+msgstr "Import folder"
+
+msgid "replays.folders"
+msgstr "Scan folders"
+
+msgid "replays.folders_hint"
+msgstr "Add replay folders for games installed elsewhere. Scans include subfolders. Removing a folder keeps imported replays."
+
+msgid "replays.default_folders"
+msgstr "Scanning near your chart libraries and in common game folders."
+
+msgid "replays.add"
+msgstr "Add replay folder"
+
+msgid "replays.remove"
+msgstr "Remove"
+
+msgid "replays.manual_only"
+msgstr "Auto-import is off. Select “Scan games” to check these folders manually."
+
+msgid "replays.scan"
+msgstr "Scan games"
+
+msgid "replays.stop"
+msgstr "Stop scan"
+
+msgid "replays.stopped"
+msgstr "Scan stopped"
+
+msgid "replays.all"
+msgstr "All"
+
+msgid "replays.current"
+msgstr "This chart"
+
+msgid "replays.ready"
+msgstr "Playable"
+
+msgid "replays.pending"
+msgstr "Unmatched"
+
+msgid "replays.local"
+msgstr "Recorded here"
+
+msgid "replays.search"
+msgstr "Search by song, player, game or mod"
+
+msgid "replays.missing"
+msgstr "No chart"
+
+msgid "replays.incompatible"
+msgstr "Key mismatch"
+
+msgid "replays.events"
+msgstr "%d events"
+
+msgid "replays.empty"
+msgstr "No replays found"
+
+msgid "replays.hint"
+msgstr "Drop replay files or a folder here, or scan your installed games."
+
+msgid "replays.no_matches"
+msgstr "Try a different filter or open the library that contains the original chart."
+
+msgid "replays.auto_on"
+msgstr "Auto-import on"
+
+msgid "replays.auto_off"
+msgstr "Auto-import off"
+
+msgid "replays.auto_hint"
+msgstr "Look for new replays when opening song select or returning to the game. Copies stay on this device."
+
+msgid "replays.issues"
+msgstr "Details"
+
+msgid "replays.tip"
+msgstr "Scores here come from the replay file. Playback rejudges the inputs and never adds a personal score."
+
+msgid "replays.combo"
+msgstr "%d× max combo"
+
+msgid "replays.recomputed"
+msgstr "Replayed"
+
+msgid "replays.max_combo"
+msgstr "Max combo"
+
+msgid "replays.legacy_scale"
+msgstr "MAX is worth 300 in stable and 305 in lazer. Both accuracy values use the same hit counts."
+
+msgid "replays.millisecond"
+msgstr "Replay times are rounded to milliseconds. Releases near a threshold can change by one grade."
+
+msgid "replays.results"
+msgstr "Replay results"
+
+msgid "replays.match_hint"
+msgstr "Open the original chart library. Check the chart version, key count and audio. Saved replays will be matched again automatically."
+
+msgid "replays.scanning"
+msgstr "Finding replays…"
+
+msgid "replays.progress"
+msgstr "Reading  %d / %d"
+
+msgid "replays.summary"
+msgstr "%d / %d playable"
+
+msgid "replays.result"
+msgstr "%d new    %d duplicates    %d skipped"
+
+msgid "replays.limit"
+msgstr "Scan limit reached"
+
+msgid "replays.count"
+msgstr "Replays %d"
+
 msgid "select.replay"
 msgstr "Import replay"
 
 msgid "play.replay"
-msgstr "Replay · %s"
+msgstr "Replay"
 
 msgid "play.rewatch"
 msgstr "Watch again    %s"
 
 msgid "play.replay_hint"
-msgstr "The replay resumes after the countdown. No score will be saved."
+msgstr "Playback resumes immediately from here. No score is saved."
+
+msgid "review.misses"
+msgstr "Misses"
+
+msgid "review.watch"
+msgstr "Watch"
+
+msgid "review.practice"
+msgstr "Practice"
+
+msgid "review.trace"
+msgstr "Show key presses"
+
+msgid "replays.shortcuts"
+msgstr "Space  Pause or play     ← / →  Seek     Hold Shift to fast-forward\nComma / period  Step     ↑ / ↓  Speed     Ctrl+H  Toggle controls\nEsc  Song select"
+
+msgid "replays.previous_frame"
+msgstr "Previous frame"
+
+msgid "replays.next_frame"
+msgstr "Next frame"
 
 msgid "select.folder"
 msgstr "Open library"
@@ -434,10 +800,10 @@ msgid "select.home"
 msgstr "Home   Esc"
 
 msgid "select.start"
-msgstr "Play      ENTER"
+msgstr "Enter to play · Ctrl+click for Auto"
 
 msgid "select.search"
-msgstr "Search song, artist, mapper, difficulty or format"
+msgstr "Try artist=, mapper=, diff=, stars>, played=, status=, sv=yes, storyboard=yes or video=no"
 
 msgid "select.all"
 msgstr "All keys"
@@ -463,20 +829,413 @@ msgstr "%d BPM      Notes  %d"
 msgid "select.empty"
 msgstr "No matching charts"
 
-msgid "select.empty_pack"
-msgstr "No matching packs"
+msgid "select.empty_collection"
+msgstr "No matching collections"
+
+msgid "select.no_collections"
+msgstr "No collections yet. Press F3 on a beatmap to create one."
+
+msgid "select.return_songs"
+msgstr "Back to songs"
 
 msgid "select.no_supported"
-msgstr "No BMS charts with samples or 4K / 7K charts with audio found."
+msgstr "No playable charts with audio or samples found."
 
 msgid "select.incomplete"
 msgstr "Some files could not be read"
 
-msgid "play.pause"
-msgstr "Pause    %s"
+msgid "hud.title"
+msgstr "Gameplay HUD"
 
-msgid "play.shortcuts"
-msgstr "%s / %s   Speed    Shift   Fine    %s   Retry"
+msgid "hud.edit"
+msgstr "Edit layout"
+
+msgid "hud.apply"
+msgstr "Apply"
+
+msgid "hud.area"
+msgstr "Playfield"
+
+msgid "hud.stats"
+msgstr "Scoring"
+
+msgid "hud.info"
+msgstr "Play info"
+
+msgid "hud.extras"
+msgstr "Live & media"
+
+msgid "hud.pp"
+msgstr "Live PP"
+
+msgid "hud.ur"
+msgstr "Unstable rate"
+
+msgid "hud.cps"
+msgstr "Clicks per second"
+
+msgid "hud.flow"
+msgstr "Key trails"
+
+msgid "hud.image"
+msgstr "Custom image"
+
+msgid "hud.text"
+msgstr "Dynamic text"
+
+msgid "hud.pp_hint"
+msgstr "Estimates mania PP from the section played and your judgements."
+
+msgid "hud.ur_hint"
+msgstr "Lower UR means more consistent hit timing."
+
+msgid "hud.cps_hint"
+msgstr "Counts key presses over the last second, including each key of a chord."
+
+msgid "hud.flow_hint"
+msgstr "Longer trails mean longer holds. Each column follows one key."
+
+msgid "hud.text_hint"
+msgstr "Type a label or insert a variable. Edit each copy independently."
+
+msgid "hud.image_hint"
+msgstr "PNG, JPG or WebP. The game keeps a local copy."
+
+msgid "hud.image_error"
+msgstr "Failed to import. Choose an image up to 16 MB and 16 megapixels."
+
+msgid "hud.choose_image"
+msgstr "Choose image"
+
+msgid "hud.change_image"
+msgstr "Change image"
+
+msgid "hud.live_preset"
+msgstr "Live stats"
+
+msgid "hud.duplicate"
+msgstr "Copy"
+
+msgid "hud.duplicate_hint"
+msgstr "Duplicate and edit independently    Ctrl+D"
+
+msgid "hud.copy_limit"
+msgstr "Copy limit reached for this layout"
+
+msgid "hud.remove"
+msgstr "Remove this copy    Delete"
+
+msgid "hud.look_original"
+msgstr "Plain"
+
+msgid "hud.look_glass"
+msgstr "Glass"
+
+msgid "hud.look_neon"
+msgstr "Neon"
+
+msgid "hud.look_stripe"
+msgstr "Stripe"
+
+msgid "hud.style_hint"
+msgstr "Change this copy’s style"
+
+msgid "hud.type_here"
+msgstr "Enter text"
+
+msgid "hud.token"
+msgstr "＋ Field"
+
+msgid "hud.token_hint"
+msgstr "Insert at the cursor"
+
+msgid "hud.token_title"
+msgstr "Title"
+
+msgid "hud.token_artist"
+msgstr "Artist"
+
+msgid "hud.token_diff"
+msgstr "Difficulty"
+
+msgid "hud.token_creator"
+msgstr "Mapper"
+
+msgid "hud.token_player"
+msgstr "Player"
+
+msgid "hud.token_keys"
+msgstr "Key count"
+
+msgid "hud.token_stars"
+msgstr "Stars"
+
+msgid "hud.token_duration"
+msgstr "Duration"
+
+msgid "hud.tokens_live"
+msgstr "Live"
+
+msgid "hud.tokens_map"
+msgstr "Chart"
+
+msgid "hud.tokens_grades"
+msgstr "Scoring"
+
+msgid "hud.token_max_pp"
+msgstr "Max PP"
+
+msgid "hud.token_source"
+msgstr "Source"
+
+msgid "hud.token_status"
+msgstr "Status"
+
+msgid "hud.collapse"
+msgstr "Close"
+
+msgid "hud.image_missing"
+msgstr "Image missing. Select it again to show it during play."
+
+msgid "hud.zoom"
+msgstr "Zoom"
+
+msgid "hud.width"
+msgstr "Width"
+
+msgid "hud.height"
+msgstr "Height"
+
+msgid "hud.bpm"
+msgstr "Live BPM"
+
+msgid "hud.rate"
+msgstr "Playback rate"
+
+msgid "hud.max_combo"
+msgstr "Max combo"
+
+msgid "hud.misses"
+msgstr "Misses"
+
+msgid "hud.remaining"
+msgstr "Time left"
+
+msgid "hud.percent"
+msgstr "Progress %"
+
+msgid "hud.keys"
+msgstr "Key display"
+
+msgid "hud.full_height"
+msgstr "Drag lanes sideways. Reduce height to move vertically. Zoom with the wheel or corner grip."
+
+msgid "hud.area_hint"
+msgstr "Drag lanes to move. Resize from the corner or stretch using the side grips."
+
+msgid "hud.other"
+msgstr "Other"
+
+msgid "hud.score"
+msgstr "Score"
+
+msgid "hud.accuracy"
+msgstr "Accuracy"
+
+msgid "hud.combo"
+msgstr "Combo"
+
+msgid "hud.rating"
+msgstr "Judgement"
+
+msgid "hud.difference"
+msgstr "Replay race"
+
+msgid "hud.progress"
+msgstr "Progress bar"
+
+msgid "hud.health"
+msgstr "Health bar"
+
+msgid "hud.clock"
+msgstr "Song time"
+
+msgid "hud.track"
+msgstr "Song info"
+
+msgid "hud.grades"
+msgstr "Hit counts"
+
+msgid "hud.hit_error"
+msgstr "Hit error bar"
+
+msgid "hud.show_hit_ms"
+msgstr "Show hit error in ms"
+
+msgid "hud.hit_error_hint"
+msgstr "Early on the left, late on the right. Presses above, releases below. The arrow shows the recent average press offset."
+
+msgid "hud.items"
+msgstr "Elements"
+
+msgid "hud.preset"
+msgstr "Layouts"
+
+msgid "hud.minimal"
+msgstr "Minimal"
+
+msgid "hud.detailed"
+msgstr "Detailed"
+
+msgid "hud.copy"
+msgstr "Copy %s"
+
+msgid "hud.reset"
+msgstr "Reset layout"
+
+msgid "hud.reset_item"
+msgstr "Reset"
+
+msgid "hud.reset_hint"
+msgstr "Restore this element’s appearance and position"
+
+msgid "hud.reset_all_hint"
+msgstr "Resetting all skins and key modes. Apply to save or undo to restore."
+
+msgid "hud.undo"
+msgstr "Undo  Ctrl+Z"
+
+msgid "hud.redo"
+msgstr "Redo  Ctrl+Y"
+
+msgid "hud.animate"
+msgstr "Play sample"
+
+msgid "hud.freeze"
+msgstr "Pause sample"
+
+msgid "hud.snap"
+msgstr "Snap to guides"
+
+msgid "hud.snap_hint"
+msgstr "Snap to centers and edges. Hold Alt to move freely."
+
+msgid "hud.preview"
+msgstr "Full preview"
+
+msgid "hud.edit_again"
+msgstr "Tap anywhere to edit"
+
+msgid "hud.hint"
+msgstr "Drag to move. Resize with the wheel or corner grip. Nudge with arrows, hold Shift for larger steps."
+
+msgid "hud.copy_skin"
+msgstr "Copy from another skin"
+
+msgid "hud.copy_layout"
+msgstr "Copy layout"
+
+msgid "hud.copy_source"
+msgstr "Source skin"
+
+msgid "hud.copy_target"
+msgstr "Target skin"
+
+msgid "hud.copy_edited"
+msgstr "●  Customized"
+
+msgid "hud.copy_confirm"
+msgstr "Copy"
+
+msgid "hud.copy_hint"
+msgstr "Preview the lanes and widgets on the target skin. Copy, then use Apply to save."
+
+msgid "hud.copy_empty"
+msgstr "No other skins here. Try another key mode."
+
+msgid "hud.copy_same"
+msgstr "Same as current layout"
+
+msgid "hud.copy_default"
+msgstr "Default skin layout"
+
+msgid "hud.copy_stats"
+msgstr "%d customized    ·    Playfield %d%%"
+
+msgid "hud.compare"
+msgstr "Hold to compare"
+
+msgid "hud.copy_original"
+msgstr "Original layout"
+
+msgid "hud.copied"
+msgstr "Copied to this skin. Undo to restore or Apply to save."
+
+msgid "hud.skin"
+msgstr "Layouts are saved per skin and key mode. Previewing keeps your active skin."
+
+msgid "hud.skin_preview"
+msgstr "Editing"
+
+msgid "hud.active_skin"
+msgstr "Use current skin for preview"
+
+msgid "hud.source_skin"
+msgstr "Skin"
+
+msgid "hud.source_builtin"
+msgstr "Built-in"
+
+msgid "hud.source_hint"
+msgstr "Change just this element’s style. Its position, scale and tint are kept."
+
+msgid "hud.skin_hidden"
+msgstr "This skin hides the element. Choose Built-in to show it."
+
+msgid "hud.skin_error"
+msgstr "Couldn’t load skin. Showing the default."
+
+msgid "hud.hide"
+msgstr "Hide %s"
+
+msgid "hud.show"
+msgstr "Show %s"
+
+msgid "hud.hidden"
+msgstr "Hidden. Use the eye to show it."
+
+msgid "hud.color"
+msgstr "Color"
+
+msgid "hud.custom_color"
+msgstr "Choose color"
+
+msgid "hud.default_color"
+msgstr "Reset color"
+
+msgid "hud.scale"
+msgstr "Size"
+
+msgid "hud.opacity"
+msgstr "Opacity"
+
+msgid "hud.x"
+msgstr "Horizontal position"
+
+msgid "hud.y"
+msgstr "Vertical position"
+
+msgid "hud.health_hint"
+msgstr "Shown when health is active."
+
+msgid "hud.difference_hint"
+msgstr "Live ranks and gaps. Positive means ahead."
+
+msgid "hud.score_hint"
+msgstr "Tap the score outside the lanes to pause."
+
+msgid "hud.hidden_score"
+msgstr "Score hidden. Tap the top right outside the lanes to pause."
 
 msgid "play.return"
 msgstr "Song select"
@@ -484,8 +1243,20 @@ msgstr "Song select"
 msgid "play.retry"
 msgstr "Retry"
 
+msgid "play.backtick"
+msgstr "Backtick"
+
+msgid "play.hold_key"
+msgstr "Hold %s"
+
+msgid "play.skip_intro"
+msgstr "Skip intro"
+
 msgid "play.resume"
 msgstr "Resume"
+
+msgid "play.adjustments"
+msgstr "Adjustments"
 
 msgid "play.preparation"
 msgstr "Resume delay"
@@ -500,13 +1271,10 @@ msgid "play.skin_apply"
 msgstr "Apply skin"
 
 msgid "play.skin_empty"
-msgstr "Only the built-in skin fits this layout. Import skins from Home → Settings → Appearance → Lane skins."
+msgstr "Only the built-in skin fits this layout. Import skins in Settings → Appearance → Skins."
 
 msgid "play.again"
 msgstr "Play again    %s"
-
-msgid "play.loading"
-msgstr "Getting ready…"
 
 msgid "play.error"
 msgstr "Can’t continue"
@@ -514,8 +1282,98 @@ msgstr "Can’t continue"
 msgid "play.paused"
 msgstr "Paused"
 
+msgid "results.score"
+msgstr "Total Score"
+
+msgid "results.accuracy"
+msgstr "Accuracy"
+
+msgid "results.max_combo"
+msgstr "Max Combo"
+
+msgid "results.misses"
+msgstr "Misses"
+
+msgid "results.grades"
+msgstr "Judgements"
+
+msgid "results.early"
+msgstr "Early  %d"
+
+msgid "results.median"
+msgstr "Median  %+d ms"
+
+msgid "results.late"
+msgstr "Late  %d"
+
+msgid "results.personal_best"
+msgstr "Personal Best"
+
+msgid "results.drill"
+msgstr "Pattern practice"
+
+msgid "results.split_hold"
+msgstr "Hold heads and tails counted separately"
+
+msgid "results.no_release"
+msgstr "No release timing"
+
+msgid "results.no_mines"
+msgstr "Mines off"
+
+msgid "results.window"
+msgstr "Key window (ms)"
+
+msgid "results.count"
+msgstr "Count"
+
+msgid "results.share"
+msgstr "Share"
+
+msgid "results.by_bpm"
+msgstr "Variable BPM"
+
+msgid "results.resolved"
+msgstr "Judged  %d / %d"
+
+msgid "results.ticks"
+msgstr "Hold combo  +%d"
+
+msgid "results.rescues"
+msgstr "Pill saves  %d"
+
+msgid "results.empty_press"
+msgstr "Empty MISS  %d"
+
+msgid "results.mines"
+msgstr "MINE  %d    Avoided  %d"
+
+msgid "results.first"
+msgstr "First Clear"
+
+msgid "results.new_best"
+msgstr "New Personal Best"
+
+msgid "results.variable"
+msgstr "Variable"
+
+msgid "results.multiplier"
+msgstr "Score  ×%s"
+
 msgid "play.results"
 msgstr "Results"
+
+msgid "play.misses"
+msgstr "Mistakes"
+
+msgid "play.retries"
+msgstr "Retries"
+
+msgid "play.regrip"
+msgstr "Hold the highlighted keys during the countdown"
+
+msgid "play.pauses_left"
+msgstr "Pauses left  %d"
 
 msgid "play.resume_hint"
 msgstr "Hold any unfinished long notes again during the countdown."
@@ -527,16 +1385,16 @@ msgid "speed.label"
 msgstr "Scroll"
 
 msgid "speed.unit"
-msgstr "Scroll speed units · Mania / Etterna CMod"
+msgstr "Change game units while keeping the current scroll speed"
 
 msgid "speed.input"
-msgstr "Enter a scroll speed and press Enter"
+msgstr "Enter a number or a speed such as C600, Quaver 32.5, 450 ms or GN270. Press Enter to convert."
 
 msgid "speed.less"
 msgstr "Decrease speed  %s"
 
 msgid "speed.drag"
-msgstr "Drag to adjust scroll speed"
+msgstr "Drag right to speed up"
 
 msgid "speed.more"
 msgstr "Increase speed  %s"
@@ -545,16 +1403,22 @@ msgid "speed.fine"
 msgstr "Fine"
 
 msgid "speed.step"
-msgstr "Fine step %s   ·   Shift + %s / %s"
+msgstr "Normal step %s   ·   Fine step %s"
 
 msgid "speed.value"
 msgstr "Speed  %s"
 
 msgid "skins.title"
-msgstr "Lane skins"
+msgstr "Skins"
+
+msgid "skins.search"
+msgstr "Skin, author or source"
+
+msgid "skins.no_match"
+msgstr "No matching skins"
 
 msgid "skins.local"
-msgstr "Import local skins"
+msgstr "Import local"
 
 msgid "skins.local_hint"
 msgstr "Import osu!, Quaver and Etterna skins from common locations. Keep current selections."
@@ -581,7 +1445,7 @@ msgid "skins.original"
 msgstr "Original"
 
 msgid "skins.hint"
-msgstr "Visual only. Release timing stays the same."
+msgstr "Trim keeps release timing unchanged."
 
 msgid "skins.preview"
 msgstr "Preview"
@@ -593,10 +1457,7 @@ msgid "skins.resume"
 msgstr "Resume"
 
 msgid "skins.options"
-msgstr "UI & covers"
-
-msgid "skins.fallback"
-msgstr "Texture missing. Using the built-in interface."
+msgstr "Covers & trim"
 
 msgid "skins.directory"
 msgstr "Choose a skin folder or collection"
@@ -611,22 +1472,13 @@ msgid "skins.import_selected"
 msgstr "Import selected"
 
 msgid "skins.remove"
-msgstr "Remove skin"
+msgstr "Remove"
 
 msgid "skins.lanes"
 msgstr "Lanes"
 
 msgid "skins.full"
 msgstr "Full view"
-
-msgid "skins.pause_art"
-msgstr "Pause screen"
-
-msgid "skins.fail_art"
-msgstr "Failure art"
-
-msgid "skins.results_art"
-msgstr "Results"
 
 msgid "skins.reading"
 msgstr "Reading skin…"
@@ -641,7 +1493,7 @@ msgid "skins.missing_notes"
 msgstr "Using built-in notes for lanes with missing textures."
 
 msgid "skins.interface_only"
-msgstr "Interface skin. Using built-in lanes and notes."
+msgstr "HUD only. Using built-in lanes and notes."
 
 msgid "skins.missing_bodies"
 msgstr "Using built-in hold bodies where textures are missing."
@@ -654,9 +1506,6 @@ msgstr "Built-in skin"
 
 msgid "skins.drop"
 msgstr "Drop a Quaver .qs, Etterna .smzip, .osk, .realm, .zip or skin folder."
-
-msgid "skins.back"
-msgstr "Back to skins"
 
 msgid "skins.amount"
 msgstr "%.1f × key width"
@@ -677,19 +1526,19 @@ msgid "skins.mute_hits"
 msgstr "Mute hit sounds"
 
 msgid "skins.plain"
-msgstr "Use built-in UI"
+msgstr "Built-in HUD"
 
 msgid "skins.layout_hint"
-msgstr "Saved per key count. Covers hide only the lanes."
+msgstr "4K and 7K share trim only."
 
 msgid "skins.cover_default"
-msgstr "Cover texture   /   Skin default"
+msgstr "Cover   /   Skin default"
 
 msgid "skins.hide_stage_cover"
-msgstr "Cover texture   /   Hide stage cover"
+msgstr "Cover   /   Hide stage cover"
 
 msgid "skins.cover"
-msgstr "Cover texture   /   %s"
+msgstr "Cover   /   %s"
 
 msgid "skins.top_amount"
 msgstr "Top cover      %d%%"
@@ -887,7 +1736,121 @@ msgid "mods.NP"
 msgstr "No Pause"
 
 msgid "mods.desc.NP"
-msgstr "Block manual pauses once the allowance runs out. Focus loss still pauses safely."
+msgstr "Block manual pauses once the allowance runs out. Automatic pauses on focus loss don’t count."
+
+msgid "mods.replaces"
+msgstr "Replaces"
+
+msgid "mods.customize"
+msgstr "Customise"
+
+msgid "mods.brief.HT"
+msgstr "Slow down, keep the pitch"
+
+msgid "mods.brief.DC"
+msgstr "Slow down with lower pitch"
+
+msgid "mods.brief.DT"
+msgstr "Speed up, keep the pitch"
+
+msgid "mods.brief.NC"
+msgstr "Speed up with higher pitch"
+
+msgid "mods.brief.WU"
+msgstr "Build up speed as you play"
+
+msgid "mods.brief.WD"
+msgstr "Slow down as you play"
+
+msgid "mods.brief.AS"
+msgstr "Adapt to your timing"
+
+msgid "mods.brief.MU"
+msgstr "Fade music with combo"
+
+msgid "mods.brief.EZ"
+msgstr "Easier timing, two extra lives"
+
+msgid "mods.brief.HR"
+msgstr "Tighter timing, more drain"
+
+msgid "mods.brief.DA"
+msgstr "Set HP and OD individually"
+
+msgid "mods.brief.CL"
+msgstr "Use classic timing windows"
+
+msgid "mods.brief.NF"
+msgstr "Keep playing at zero HP"
+
+msgid "mods.brief.IG"
+msgstr "Halve miss damage at low HP"
+
+msgid "mods.brief.LG"
+msgstr "Lose 6% per miss at low HP"
+
+msgid "mods.brief.BG"
+msgstr "Softer misses below half HP"
+
+msgid "mods.brief.RD"
+msgstr "Shuffle the lanes"
+
+msgid "mods.brief.MR"
+msgstr "Flip lanes left to right"
+
+msgid "mods.brief.HO"
+msgstr "Turn holds into taps"
+
+msgid "mods.brief.IN"
+msgstr "Turn gaps into holds"
+
+msgid "mods.brief.NR"
+msgstr "Relax hold releases"
+
+msgid "mods.brief.CS"
+msgstr "Keep scroll speed constant"
+
+msgid "mods.brief.AD"
+msgstr "Let the game play for you"
+
+msgid "mods.brief.CN"
+msgstr "Hide the stage during autoplay"
+
+msgid "mods.brief.FI"
+msgstr "Notes fade into view"
+
+msgid "mods.brief.HD"
+msgstr "Notes vanish before the line"
+
+msgid "mods.brief.CO"
+msgstr "Cover part of the lanes"
+
+msgid "mods.brief.FL"
+msgstr "Play through a narrow window"
+
+msgid "mods.brief.SD"
+msgstr "One miss ends the run"
+
+msgid "mods.brief.PF"
+msgstr "Meet the required judgement"
+
+msgid "mods.brief.AC"
+msgstr "Stay above a target accuracy"
+
+msgid "mods.brief.NP"
+msgstr "Limit manual pauses"
+
+msgid "mods.show_all"
+msgstr "All"
+
+msgid "mods.show_common"
+msgstr "Common"
+
+msgid "mods.find"
+msgstr "Search mods"
+
+msgid "mods.no_matches"
+msgstr "No matching mods"
 
 msgid "mods.hint"
 msgstr "Choose a Mod to enable it. Conflicting Mods switch off automatically."
@@ -983,12 +1946,6 @@ msgstr "Initial rate"
 msgid "mods.end"
 msgstr "Final rate"
 
-msgid "mods.pauses_left"
-msgstr "Pause  ·  %d left"
-
-msgid "mods.quit"
-msgstr "Quit round"
-
 msgid "mods.fail.Health"
 msgstr "Out of health"
 
@@ -1017,7 +1974,7 @@ msgid "settings.device_hint"
 msgstr "Output device, sample rate and buffer"
 
 msgid "settings.skin_hint"
-msgstr "Import skins, adjust covers and preview the layout"
+msgstr "Import gameplay skins, adjust covers and preview lanes"
 
 msgid "mods.score"
 msgstr "Score"
@@ -1042,6 +1999,12 @@ msgstr "Recent"
 
 msgid "select.scores"
 msgstr "Local scores"
+
+msgid "select.personal_best"
+msgstr "Personal best"
+
+msgid "select.chart_preview"
+msgstr "Chart preview"
 
 msgid "select.now"
 msgstr "Just now"
@@ -1070,11 +2033,56 @@ msgstr "Volume   %s"
 msgid "select.fullscreen"
 msgstr "Toggle fullscreen   F11"
 
-msgid "select.options"
+msgid "select.display_options"
 msgstr "Display settings"
 
 msgid "select.find"
-msgstr "Search"
+msgstr "Search by title, artist or mapper"
+
+msgid "select.sort_by"
+msgstr "Sort"
+
+msgid "select.group_label"
+msgstr "Group"
+
+msgid "select.format_label"
+msgstr "Format"
+
+msgid "select.all_formats"
+msgstr "All"
+
+msgid "select.scratch_hint"
+msgstr "Filter BMS / BMSON by the original scratch lanes, regardless of Auto Scratch"
+
+msgid "select.scratch"
+msgstr "Scratch"
+
+msgid "select.scratch_on"
+msgstr "With"
+
+msgid "select.scratch_off"
+msgstr "Without"
+
+msgid "select.scratch_any"
+msgstr "Any scratch setting"
+
+msgid "select.with_scratch"
+msgstr "BMS with scratch"
+
+msgid "select.no_scratch"
+msgstr "BMS without scratch"
+
+msgid "select.result_count"
+msgstr "Results  %d"
+
+msgid "select.star_range"
+msgstr "Stars"
+
+msgid "select.drag_stars"
+msgstr "Drag either end to set the range, or drag the colored bar to move both ends. Drag the right end to ∞ for no upper limit."
+
+msgid "select.reset_stars"
+msgstr "Clear difficulty limits"
 
 msgid "select.sort"
 msgstr "Sort songs"
@@ -1082,11 +2090,14 @@ msgstr "Sort songs"
 msgid "select.mods"
 msgstr "Mods   %s"
 
+msgid "select.clear_mods"
+msgstr "Right-click or press Backspace to clear mods"
+
 msgid "select.shuffle"
-msgstr "Random   %s    /    Undo   Shift + %s"
+msgstr "Random   %s    /    Undo   Right-click or Shift + %s"
 
 msgid "select.speed"
-msgstr "Playback rate and scroll speed   %s / %s"
+msgstr "Adjust playback rate   %s / %s"
 
 msgid "select.listen"
 msgstr "Preview   %s"
@@ -1096,9 +2107,6 @@ msgstr "No preview"
 
 msgid "select.title"
 msgstr "Title"
-
-msgid "select.by_artist"
-msgstr "Artist"
 
 msgid "select.length"
 msgstr "Length"
@@ -1116,7 +2124,25 @@ msgid "select.motion"
 msgstr "Motion"
 
 msgid "select.storyboard"
-msgstr "Storyboard & video"
+msgstr "Storyboard"
+
+msgid "select.background_video"
+msgstr "Background video"
+
+msgid "select.filter_storyboard"
+msgstr "Storyboard"
+
+msgid "select.filter_video"
+msgstr "Video"
+
+msgid "select.media_any"
+msgstr "Any"
+
+msgid "select.media_yes"
+msgstr "With"
+
+msgid "select.media_no"
+msgstr "Without"
 
 msgid "select.view"
 msgstr "View artwork"
@@ -1197,7 +2223,7 @@ msgid "keys.bms_hint"
 msgstr "Use the wheel for taps. Hold the scratch key or keep spinning for long scratches. DP has a disc at each edge."
 
 msgid "keys.bms_help"
-msgstr "SP uses the bindings above. 5K uses the middle five of 7K. Pink keys control DP scratches. Auto scores are separate. Matches and scratch-only charts use manual input."
+msgstr "SP uses the bindings above. 5K uses the middle five of 7K. Pink keys control DP scratches. Auto scores are separate. Scratch-only charts use manual input."
 
 msgid "probe.title"
 msgstr "Rapid Trigger test"
@@ -1442,6 +2468,12 @@ msgstr "%s · %s has a duplicate binding. Choose a different control or clear th
 msgid "keys.axis_conflict"
 msgstr "%s · %s uses a BMS scratch axis. Choose a different axis or turn off the scratch axis under Keyboard → BMS."
 
+msgid "keys.center_alt"
+msgstr "7K center alternate"
+
+msgid "keys.center_capture"
+msgstr "Press another key for the 7K center lane. Delete or Backspace clears it. Esc cancels."
+
 msgid "keys.capture_any"
 msgstr "Press a key, HID button or MIDI note, or move a stick. Esc cancels."
 
@@ -1464,7 +2496,7 @@ msgid "keys.guide"
 msgstr "Click a key, then press its replacement. Reusing a lane key swaps lanes. Esc cancels capture."
 
 msgid "keys.hint"
-msgstr "Hold Shift to undo random or fine-tune speed. Sync only reads osu! files. Apply to save."
+msgstr "Hold Shift to undo random. Enable Fine in the speed panel. Sync only reads osu! files. Apply to save."
 
 msgid "keys.single"
 msgstr "Press a single key without modifiers."
@@ -1511,9 +2543,6 @@ msgstr "Song select"
 msgid "keys.editor"
 msgstr "Editor"
 
-msgid "keys.online"
-msgstr "Online"
-
 msgid "keys.download"
 msgstr "Download"
 
@@ -1556,29 +2585,11 @@ msgstr "Speed down"
 msgid "keys.faster"
 msgstr "Speed up"
 
-msgid "select.packs"
-msgstr "Packs"
+msgid "select.collections"
+msgstr "Collections"
 
-msgid "select.packs_hint"
-msgstr "Browse packs   Tab"
-
-msgid "select.all_packs"
-msgstr "All packs"
-
-msgid "select.pack_folder"
-msgstr "Folder"
-
-msgid "select.pack_archive"
-msgstr "Archive"
-
-msgid "select.pack_collection"
-msgstr "osu! collection"
-
-msgid "select.pack_set"
-msgstr "lazer set"
-
-msgid "select.pack_filter"
-msgstr "Filter packs by source"
+msgid "select.collections_hint"
+msgstr "Collections"
 
 msgid "select.pack_counts"
 msgstr "%d songs  ·  %d charts"
@@ -1589,11 +2600,11 @@ msgstr "%d more songs"
 msgid "select.pack_charts"
 msgstr "%d diffs"
 
-msgid "select.open_pack"
-msgstr "Open pack   Enter"
+msgid "select.open_collection"
+msgstr "Open collection   Enter"
 
-msgid "select.back_packs"
-msgstr "Back to packs   Esc"
+msgid "select.back_collections"
+msgstr "Back to collections   Esc"
 
 msgid "select.back_songs"
 msgstr "Back to songs   Esc"
@@ -1601,11 +2612,11 @@ msgstr "Back to songs   Esc"
 msgid "select.source_order"
 msgstr "Default order"
 
-msgid "select.find_pack"
-msgstr "Find packs or songs"
+msgid "select.find_collection"
+msgstr "Find collections or songs"
 
-msgid "select.double_play"
-msgstr "Double-click to play"
+msgid "select.click_play"
+msgstr "Click selected difficulty to play"
 
 msgid "studio.close"
 msgstr "Close"
@@ -1617,7 +2628,7 @@ msgid "library.title"
 msgstr "Music library"
 
 msgid "library.summary"
-msgstr "Current library    %d songs    ·    %d charts (4K %d, 7K %d)    ·    %d packs"
+msgstr "Current library    %d songs    ·    %d charts (4K %d, 7K %d)"
 
 msgid "library.scanning"
 msgstr "Scanning library, %d items checked…"
@@ -1686,7 +2697,7 @@ msgid "keys.judgement"
 msgstr "Judgement"
 
 msgid "judge.edit"
-msgstr "Edit hit windows and holds"
+msgstr "Rules, holds and mines"
 
 msgid "judge.windows"
 msgstr "Hit windows   /   ms"
@@ -1696,12 +2707,6 @@ msgstr "Slide along the ruler to try a hit"
 
 msgid "judge.probe_hint"
 msgstr "Arrow keys move by 1 ms. Hold Shift for 0.1 ms. Home returns to zero."
-
-msgid "judge.link"
-msgstr "Link sides"
-
-msgid "judge.link_tip"
-msgstr "Editing one side also updates the other side of this grade."
 
 msgid "judge.grade"
 msgstr "Grade"
@@ -1721,62 +2726,29 @@ msgstr "Keeps combo"
 msgid "judge.breaks"
 msgstr "Breaks combo"
 
-msgid "judge.r0"
-msgstr "RANK   /   Very hard"
-
-msgid "judge.r1"
-msgstr "RANK   /   Hard"
-
-msgid "judge.r2"
-msgstr "RANK   /   Normal"
-
-msgid "judge.r3"
-msgstr "RANK   /   Easy"
-
-msgid "judge.r4"
-msgstr "RANK   /   Very easy"
-
-msgid "judge.width"
-msgstr "Window width"
-
-msgid "judge.justice"
-msgstr "Judge   /   J4 to Justice"
-
-msgid "judge.difficulty"
-msgstr "Difficulty   /   A easiest, E hardest"
-
-msgid "judge.auto"
-msgstr "Auto-match"
-
-msgid "judge.od"
-msgstr "Difficulty  /  OD"
-
 msgid "judge.no_od"
-msgstr "No OD, use preset"
-
-msgid "judge.auto_tip"
-msgstr "Match the nearest preset to the chart OD or BMS rank. Manual edits lock this version."
-
-msgid "judge.matched"
-msgstr "Based on osu!mania 300 / 200. Edit to lock the preset."
-
-msgid "judge.matched_bms"
-msgstr "Based on GREAT and GOOD for this BMS rank."
-
-msgid "judge.reset_all"
-msgstr "Reset all"
-
-msgid "judge.reset_all_tip"
-msgstr "Click Apply to clear custom judgements, switch back to Neko and enable Auto-match for every rule."
-
-msgid "judge.reset_all_done"
-msgstr "Defaults restored. Apply to save or cancel to undo."
+msgstr "Default preset"
 
 msgid "judge.follow"
-msgstr "Use chart"
+msgstr "Uses chart OD"
 
-msgid "judge.release"
-msgstr "Release leniency"
+msgid "judge.follow_rank"
+msgstr "Uses chart RANK"
+
+msgid "judge.preset_od"
+msgstr "OD %s set in the speed panel"
+
+msgid "judge.tails"
+msgstr "LN tail judgement"
+
+msgid "judge.mines"
+msgstr "Mines"
+
+msgid "judge.mine_hint"
+msgstr "Only applies to charts with mines. Turn off to remove mines and their penalties."
+
+msgid "judge.no_mines"
+msgstr "Available only on charts with mines."
 
 msgid "judge.grace"
 msgstr "Press again within %s ms of letting go to keep the hold."
@@ -1794,10 +2766,25 @@ msgid "judge.timeout"
 msgstr "After +%s ms  ·  %s"
 
 msgid "judge.miss_band"
-msgstr "Early MISS from −%s ms"
+msgstr "From −%s ms  ·  %s"
 
-msgid "judge.reset"
-msgstr "Reset preset"
+msgid "judge.fixed_timing"
+msgstr "Fixed windows, independent of OD and RANK"
+
+msgid "judge.hold_combo"
+msgstr "Hold combo (LN)"
+
+msgid "judge.desc.Ez2Ac"
+msgstr "A COOL hold head earns KOOL. MISS and FAIL score zero. Only FAIL breaks combo."
+
+msgid "judge.score_details"
+msgstr "Base %d / %d    Hold combo +%d"
+
+msgid "judge.scoring.Ez2Ac"
+msgstr "KOOL 300    COOL 150    GOOD 41"
+
+msgid "judge.hold.Ez2Ac"
+msgstr "Each held 16th adds one combo. Releases are unjudged. Press again to resume."
 
 msgid "judge.cancel"
 msgstr "Cancel"
@@ -1806,28 +2793,16 @@ msgid "judge.apply"
 msgstr "Apply"
 
 msgid "judge.tip"
-msgstr "Type values in ms. PgUp / PgDn switches rules."
-
-msgid "judge.edited"
-msgstr "* Custom values are saved per version and difficulty."
+msgstr "Use PgUp / PgDn to switch games."
 
 msgid "judge.adjusted"
 msgstr "Mods change the timing. See the Effective column."
-
-msgid "judge.invalid"
-msgstr "Value restored. Enter increasing widths above 0 and up to 500 ms."
-
-msgid "judge.invalid_od"
-msgstr "Enter an OD from 0 to 10."
-
-msgid "judge.invalid_release"
-msgstr "Release leniency ranges from 50% to 200%."
 
 msgid "judge.save_error"
 msgstr "Could not save. Check your disk space and write permissions."
 
 msgid "judge.desc.Neko"
-msgstr "Default YOKKO Neko rules. Taps and holds each count once."
+msgstr "YOKKO Neko rules. Taps and holds each count once."
 
 msgid "judge.desc.Bms7"
 msgstr "7KEY has a wider late BAD. PGREAT earns 2, GREAT earns 1. Lane count stays the same."
@@ -1836,10 +2811,10 @@ msgid "judge.desc.Bms5"
 msgstr "5KEY has symmetric windows. PGREAT earns 2, GREAT earns 1. Lane count stays the same."
 
 msgid "judge.desc.OsuStable"
-msgstr "Only early hits can score 50. Holds combine both ends. MAX and 300 score equally."
+msgstr "Only early hits can score 50. MAX and 300 score equally. Each hold counts once."
 
 msgid "judge.desc.OsuLazer"
-msgstr "Holds score both ends. Releases get 1.5× the hit window by default. MAX earns 305."
+msgstr "MAX earns 305. With tail judgement on, both ends of a hold score separately."
 
 msgid "judge.desc.MalodyPc"
 msgstr "4 PC keeps chart-time windows at all speeds. Holds use the head grade."
@@ -1851,10 +2826,10 @@ msgid "judge.desc.MalodyPro"
 msgstr "V Pro uses tighter windows and keeps real-time widths at different speeds."
 
 msgid "judge.desc.Etterna"
-msgstr "Wife3 scores the exact offset. Judge sets the curve. Grades affect combo."
+msgstr "Wife3 scores the exact offset. The judge level sets the scoring curve."
 
 msgid "judge.desc.Quaver"
-msgstr "Holds score both ends. Releases get 1.5× the hit window by default. OKAY costs points."
+msgstr "OKAY costs points. With tail judgement on, both ends of a hold score separately."
 
 msgid "judge.scoring.Neko"
 msgstr "Accuracy   ·   100%  /  70%  /  30%"
@@ -1871,17 +2846,8 @@ msgstr "Judgement    %s"
 msgid "judge.result"
 msgstr "Accuracy   %.2f%%         Max combo   %d"
 
-msgid "studio.button"
-msgstr "Play setup"
-
-msgid "studio.title"
-msgstr "Play setup"
-
-msgid "studio.hint"
-msgstr "Practice, offsets and mix  ·  F5"
-
-msgid "studio.offset_tip"
-msgstr "Offsets use chart milliseconds. Increase judgement offset for late hits. Visual delay only moves the notes."
+msgid "select.practice"
+msgstr "Practice   F5"
 
 msgid "pattern.estimate"
 msgstr "Note estimate"
@@ -1889,74 +2855,77 @@ msgstr "Note estimate"
 msgid "pattern.details"
 msgstr "Show or hide skill ratings"
 
-msgid "pattern.heads"
-msgstr "MSD counts heads only. LN is the long note ratio."
+msgid "pattern.reform"
+msgstr "Reform Dan"
 
-msgid "pattern.centre"
-msgstr "7K MSD excludes the centre key. LN includes it."
+msgid "pattern.regular"
+msgstr "Regular Dan"
+
+msgid "pattern.below_zero"
+msgstr "Below 0th"
+
+msgid "pattern.ln_dan"
+msgstr "LN Dan"
 
 msgid "select.star_progress"
-msgstr "Calculating star ratings   %d / %d"
+msgstr "Analyzing charts   %d / %d"
 
 msgid "studio.star_system"
-msgstr "Star rating system"
+msgstr "Difficulty rating"
 
 msgid "studio.density"
 msgstr "Peak %.0f notes/s   ·   Jacks %.0f%%   Chords %.0f%%   Holds %.0f%%"
 
-msgid "studio.global"
-msgstr "Global judgement offset"
-
-msgid "studio.song"
-msgstr "Difficulty offset"
-
 msgid "studio.stable"
-msgstr "Include stable offsets (%+d ms)"
-
-msgid "studio.visual"
-msgstr "Visual delay"
+msgstr "Add stable offset (%+d ms)"
 
 msgid "studio.line"
-msgstr "Hit line shift (480 units)"
+msgstr "Hit line position"
 
 msgid "studio.width"
 msgstr "Lane width"
 
 msgid "studio.music"
-msgstr "Music volume"
+msgstr "In-game music"
 
 msgid "studio.hits"
-msgstr "Hit sound volume"
+msgstr "Hit sounds"
 
 msgid "studio.raw"
 msgstr "Windows Raw Input (foreground only)"
 
 msgid "studio.fps"
-msgstr "Gameplay frame limit"
+msgstr "Gameplay FPS"
 
 msgid "studio.fps_auto"
-msgstr "Auto · Low latency"
+msgstr "Auto · Low lag"
 
 msgid "studio.fps_sync"
 msgstr "VSync"
 
 msgid "studio.fps_vrr"
-msgstr "Variable refresh · VRR"
+msgstr "VRR"
 
 msgid "studio.fps_2x"
-msgstr "Refresh rate × 2"
+msgstr "Refresh × 2"
 
 msgid "studio.fps_4x"
-msgstr "Refresh rate × 4"
+msgstr "Refresh × 4"
 
 msgid "studio.fps_8x"
-msgstr "Refresh rate × 8"
+msgstr "Refresh × 8"
+
+msgid "studio.fps_unlimited"
+msgstr "Unlimited"
+
+msgid "studio.fps_counter"
+msgstr "Show FPS and frame time"
 
 msgid "studio.fps_custom"
 msgstr "Custom"
 
 msgid "studio.timing"
-msgstr "Show FPS, frame times and input statistics"
+msgstr "In-game FPS, frame time and input stats"
 
 msgid "studio.input_wait"
 msgstr "Input P95  queued {0:F2} · handled {1:F2} ms"
@@ -1973,9 +2942,6 @@ msgstr "Est. input to output P95  {0:F2} ms"
 msgid "studio.underruns"
 msgstr "Audio underruns  {0}"
 
-msgid "studio.apply"
-msgstr "Apply"
-
 msgid "studio.reset"
 msgstr "Reset"
 
@@ -1989,10 +2955,13 @@ msgid "studio.watch"
 msgstr "Watch replay"
 
 msgid "studio.speed"
-msgstr "Replay speed"
+msgstr "Playback controls"
 
 msgid "studio.watch_tip"
-msgstr "Choose a speed to resume. Input and judgement stay on the recorded timeline."
+msgstr "Move the slider, then press play or choose a speed. Held keys and judgements are restored at the new position."
+
+msgid "replays.resume_here"
+msgstr "Play from here"
 
 msgid "studio.practice_tip"
 msgstr "Set times in seconds. Press any hold crossing the start again. Practice scores stay out of history."
@@ -2040,7 +3009,10 @@ msgid "studio.precision"
 msgstr "Mean %+.1f ms    ·    SD %.1f ms    ·    %d heads, excluding misses and releases"
 
 msgid "studio.curve"
-msgstr "Accuracy over time   %.2f%%     /     %s stars   %.2f"
+msgstr "Accuracy over time   %.2f%%     /     %s   %s"
+
+msgid "studio.trace_limit"
+msgstr "Replay exceeded the recording limit"
 
 msgid "studio.trace_error"
 msgstr "Replay not saved · %s"
@@ -2241,7 +3213,7 @@ msgid "offset.keys"
 msgstr "Arrows or wheel adjust by 1 ms. Hold Shift for 10 ms."
 
 msgid "offset.resume"
-msgstr "Choose Apply to save. Changes take effect on resume or retry."
+msgstr "Apply to save. Takes effect on resume or retry."
 
 msgid "offset.invalid"
 msgstr "Enter a whole number between %d and %+d ms."
@@ -2251,6 +3223,42 @@ msgstr "No data yet"
 
 msgid "stats.title"
 msgstr "Personal records"
+
+msgid "avatar.profile"
+msgstr "Personal records, avatar and nickname"
+
+msgid "profile.nickname"
+msgstr "Nickname"
+
+msgid "profile.player"
+msgstr "Player"
+
+msgid "profile.name_hint"
+msgstr "Shown on all local scores. Up to 24 characters."
+
+msgid "profile.save"
+msgstr "Save"
+
+msgid "profile.saved"
+msgstr "Saved"
+
+msgid "avatar.change"
+msgstr "Change avatar"
+
+msgid "avatar.reset"
+msgstr "Restore default"
+
+msgid "avatar.images"
+msgstr "Images"
+
+msgid "avatar.hint"
+msgstr "Choose a local image. A centered crop is saved on this device."
+
+msgid "avatar.invalid"
+msgstr "Choose a valid PNG, JPEG, WebP or BMP image up to 16 MB and 16 megapixels."
+
+msgid "avatar.io_error"
+msgstr "Could not read or save the avatar. Check the image and available storage."
 
 msgid "stats.note"
 msgstr "Saved scores on this device. Unavailable duration and difficulty data in older scores are excluded."
@@ -2277,7 +3285,7 @@ msgid "stats.7k"
 msgstr "7K   ·   %d clears"
 
 msgid "stats.explain"
-msgstr "Each point averages %s stars × accuracy² over the last ten clears per key mode using that rating system."
+msgstr "Each point averages %s rating × accuracy² over the last ten clears per key mode using that rating system."
 
 msgid "edit.title"
 msgstr "Chart editor"
@@ -2368,9 +3376,6 @@ msgstr "Edit chart"
 
 msgid "net.title"
 msgstr "Online lobby"
-
-msgid "net.button"
-msgstr "Online"
 
 msgid "net.select"
 msgstr "Select a chart before joining a match."
@@ -2528,6 +3533,9 @@ msgstr "This configuration is unsupported."
 msgid "studio.score_failed"
 msgstr "Score was not saved to disk"
 
+msgid "edit.file_busy"
+msgstr "A file operation is already in progress."
+
 msgid "edit.save_failed"
 msgstr "Could not save the draft"
 
@@ -2539,6 +3547,15 @@ msgstr "Keep editing"
 
 msgid "edit.discard"
 msgstr "Discard and close"
+
+msgid "download.difficulties"
+msgstr "Difficulties"
+
+msgid "download.chart_info"
+msgstr "Beatmap info"
+
+msgid "download.duration"
+msgstr "Length"
 
 msgid "download.taps"
 msgstr "Taps"
@@ -2621,6 +3638,81 @@ msgstr "Select game"
 msgid "download.quaver_query"
 msgstr "Search by title or creator, or paste a link"
 
+msgid "download.step_query"
+msgstr "Search by pack name, ID or StepMania Online link"
+
+msgid "download.pack_type"
+msgstr "Pack type"
+
+msgid "download.keyboard"
+msgstr "Keyboard"
+
+msgid "download.pad"
+msgstr "Pad"
+
+msgid "download.mixed"
+msgstr "Mixed"
+
+msgid "download.step_filters"
+msgstr "Filter by pack type, e.g. type=itg, or hide installed packs."
+
+msgid "download.pms_query"
+msgstr "Search 9-key PMS charts or paste a link"
+
+msgid "download.pms_filters"
+msgstr "Choose .pms or .bmson for 9K. Switch to BMS for other key counts."
+
+msgid "download.no_pms"
+msgstr "No playable 9-key PMS or BMSON chart with audio was found in this pack."
+
+msgid "download.search_rules"
+msgstr "Search rules"
+
+msgid "download.rules_help"
+msgstr "Click to insert a rule. Combine with spaces or use | for alternatives."
+
+msgid "download.field_value"
+msgstr "Check the quotes and value, e.g. title=Blue."
+
+msgid "download.field_source"
+msgstr "This source lacks that field. Select ? beside Search for supported rules."
+
+msgid "download.ln_range"
+msgstr "Use 0% to 100% for long notes, e.g. ln>=30%."
+
+msgid "download.rule_title"
+msgstr "Title phrase"
+
+msgid "download.rule_artist"
+msgstr "Artist"
+
+msgid "download.rule_mapper"
+msgstr "Mapper or curator"
+
+msgid "download.rule_diff"
+msgstr "Difficulty names"
+
+msgid "download.rule_exclude"
+msgstr "Exclude a word"
+
+msgid "download.rule_genre"
+msgstr "Genre"
+
+msgid "download.rule_tag"
+msgstr "Tag"
+
+msgid "download.rule_origin"
+msgstr "Source title"
+
+msgid "download.rule_holds"
+msgstr "Long notes"
+
+msgid "download.rule_songs"
+msgstr "Song count"
+
+msgid "download.only_installed"
+msgstr "Downloaded only"
+
 msgid "download.pack_query"
 msgstr "Search packs or paste a link"
 
@@ -2641,6 +3733,12 @@ msgstr "Quaver uses DR. Try rating=12-20."
 
 msgid "download.pack_filters"
 msgstr "Filter packs by MSD or hide installed packs. Try msd=10-20."
+
+msgid "download.missing_audio"
+msgstr "The chart is present, but its audio is missing. Use a package with the referenced audio."
+
+msgid "download.brief.missing_audio"
+msgstr "Missing chart audio"
 
 msgid "download.no_keys"
 msgstr "The package has no compatible keyboard chart with audio."
@@ -2663,6 +3761,24 @@ msgstr "Search by Mino   ·   Selectable download mirrors"
 msgid "download.mirror"
 msgstr "Mirror"
 
+msgid "download.queue"
+msgstr "Download queue"
+
+msgid "download.downloading"
+msgstr "Downloading"
+
+msgid "download.queued"
+msgstr "Queued"
+
+msgid "download.enqueue"
+msgstr "Add to queue"
+
+msgid "download.cancel_all"
+msgstr "Cancel all"
+
+msgid "download.queue_full"
+msgstr "Queue full. Wait for a download to finish or remove an item."
+
 msgid "download.retry"
 msgstr "Retry"
 
@@ -2675,6 +3791,15 @@ msgstr "Auto tries another mirror if a download fails. Your choice also applies 
 msgid "download.bms_hint"
 msgstr "BMS SEARCH   ·   ZIP packages with samples"
 
+msgid "download.status"
+msgstr "Status"
+
+msgid "download.detailed_view"
+msgstr "Detailed view"
+
+msgid "download.compact_view"
+msgstr "Compact view"
+
 msgid "download.filters"
 msgstr "Filters"
 
@@ -2686,9 +3811,6 @@ msgstr "Time (s)"
 
 msgid "download.notes"
 msgstr "Notes"
-
-msgid "download.note_count"
-msgstr "%d notes"
 
 msgid "download.hide_installed"
 msgstr "Hide installed"
@@ -2703,10 +3825,16 @@ msgid "download.status_error"
 msgstr "Use all, ranked, loved, qualified, pending or graveyard for the osu!mania status."
 
 msgid "download.extension_error"
-msgstr "For BMS, use ext=bms, ext=bme, ext=bml or ext=bmson."
+msgstr "For BMS, use ext=bms, ext=bme, ext=bml, ext=bmson or ext=pms."
 
 msgid "download.installed_error"
-msgstr "Use installed=no to hide downloaded charts."
+msgstr "Use installed=yes for downloaded items or installed=no to hide them."
+
+msgid "download.reset_filters"
+msgstr "Reset filters"
+
+msgid "download.edit_search"
+msgstr "Edit search"
 
 msgid "download.reset"
 msgstr "Reset"
@@ -2765,9 +3893,6 @@ msgstr "No matches on this page. Try the next page."
 msgid "download.automatic"
 msgstr "Pick a difficulty automatically"
 
-msgid "download.choose"
-msgstr "Choose difficulty"
-
 msgid "download.resolve"
 msgstr "Look up the author’s package link when downloading"
 
@@ -2775,7 +3900,7 @@ msgid "download.osu_keys"
 msgstr "Choose 4K or 7K, e.g. key=4."
 
 msgid "download.bms_keys"
-msgstr "Choose 5K, 7K, 10K or 14K for BMS, e.g. key=14."
+msgstr "Choose 5K, 7K, 9K, 10K or 14K for BMS, e.g. key=14."
 
 msgid "download.bms_level"
 msgstr "BMS uses play levels. Try level=6-10."
@@ -2788,6 +3913,27 @@ msgstr "Check the difficulty range. The minimum cannot exceed the maximum."
 
 msgid "download.direct_filter"
 msgstr "Reset the filters to open this link."
+
+msgid "download.browser"
+msgstr "Use browser"
+
+msgid "download.browser_note"
+msgstr "Sign in or confirm in your browser. Save to Downloads within 5 minutes to import the matching package automatically."
+
+msgid "download.browser_wait"
+msgstr "Waiting for a file in Downloads…"
+
+msgid "download.browser_folder"
+msgstr "Downloads is unavailable. Drag the package into song select."
+
+msgid "download.browser_timeout"
+msgstr "No matching package arrived. Retry or drop the file into song select."
+
+msgid "download.library_full"
+msgstr "Library sources are full. Remove an unused source and retry."
+
+msgid "download.import_failed"
+msgstr "Could not import this chart. Check library settings and folder permissions."
 
 msgid "download.no_link"
 msgstr "No direct link available. Open the source page."
@@ -2806,6 +3952,9 @@ msgstr "Next page"
 
 msgid "download.page"
 msgstr "Page %d"
+
+msgid "download.web_only"
+msgstr "Web only"
 
 msgid "download.visit"
 msgstr "Source page"
@@ -2838,7 +3987,7 @@ msgid "download.connecting"
 msgstr "Connecting…"
 
 msgid "download.checking"
-msgstr "Checking charts and audio files…"
+msgstr "Checking and importing…"
 
 msgid "download.bytes"
 msgstr "%.1f MiB downloaded"
@@ -2929,3 +4078,2553 @@ msgstr "Update failed. Check your connection and free disk space."
 
 msgid "update.retry"
 msgstr "Try again"
+
+msgid "select.group_by"
+msgstr "Group by"
+
+msgid "select.none"
+msgstr "No grouping"
+
+msgid "select.by_artist"
+msgstr "Artist"
+
+msgid "select.by_mapper"
+msgstr "Mapper"
+
+msgid "select.by_added"
+msgstr "Date added"
+
+msgid "select.by_status"
+msgstr "Ranked status"
+
+msgid "select.by_source"
+msgstr "Source"
+
+msgid "select.by_played"
+msgstr "Last played"
+
+msgid "select.find_group"
+msgstr "Search groups or songs"
+
+msgid "select.open_group"
+msgstr "Open group   Enter"
+
+msgid "select.back_groups"
+msgstr "Back to groups   Esc"
+
+msgid "select.options"
+msgstr "Beatmap options"
+
+msgid "select.sv_label"
+msgstr "SV label"
+
+msgid "select.sv_auto"
+msgstr "Auto"
+
+msgid "select.sv_yes"
+msgstr "Mark as SV"
+
+msgid "select.sv_no"
+msgstr "No SV"
+
+msgid "select.autoplay"
+msgstr "Autoplay   Ctrl+Enter"
+
+msgid "select.favourite"
+msgstr "Add to favourites"
+
+msgid "select.unfavourite"
+msgstr "Remove from favourites"
+
+msgid "select.manage_collections"
+msgstr "Manage collections"
+
+msgid "select.local_hint"
+msgstr "Local collections are editable. Imported osu! collections are read-only."
+
+msgid "select.create_add"
+msgstr "Create and add"
+
+msgid "select.list_name"
+msgstr "Collection name"
+
+msgid "select.invalid_list"
+msgstr "Choose a new, unique name"
+
+msgid "select.add_map"
+msgstr "Add"
+
+msgid "select.remove_map"
+msgstr "Remove"
+
+msgid "select.rename_list"
+msgstr "Rename"
+
+msgid "select.delete_list"
+msgstr "Delete collection"
+
+msgid "select.cancel_list"
+msgstr "Cancel"
+
+msgid "select.score_details"
+msgstr "Score details"
+
+msgid "select.round_offset"
+msgstr "Beatmap offset  %+d ms"
+
+msgid "select.by_grade"
+msgstr "Best grade"
+
+msgid "select.by_keys"
+msgstr "Key count"
+
+msgid "select.by_submitted"
+msgstr "Date submitted"
+
+msgid "select.by_ranked"
+msgstr "Date ranked"
+
+msgid "select.by_length"
+msgstr "Length"
+
+msgid "Today"
+msgstr "Today"
+
+msgid "Yesterday"
+msgstr "Yesterday"
+
+msgid "Last 7 days"
+msgstr "Last 7 days"
+
+msgid "Last 30 days"
+msgstr "Last 30 days"
+
+msgid "1 month ago"
+msgstr "1 month ago"
+
+msgid "2 months ago"
+msgstr "2 months ago"
+
+msgid "3 months ago"
+msgstr "3 months ago"
+
+msgid "4 months ago"
+msgstr "4 months ago"
+
+msgid "Older"
+msgstr "Older"
+
+msgid "Other symbols"
+msgstr "Other symbols"
+
+msgid "Unplayed"
+msgstr "Unplayed"
+
+msgid "Unknown"
+msgstr "Unknown"
+
+msgid "Unranked"
+msgstr "Unranked"
+
+msgid "Favourites"
+msgstr "Favourites"
+
+msgid "Other songs"
+msgstr "Other songs"
+
+msgid "Locally modified"
+msgstr "Locally modified"
+
+msgid "select.options_hint"
+msgstr "Beatmap options   F3"
+
+msgid "trial.title"
+msgstr "Simulate result"
+
+msgid "trial.hint"
+msgstr "A positive offset delays judgement. Your score, replay and settings stay unchanged."
+
+msgid "trial.return"
+msgstr "Back to analysis"
+
+msgid "trial.original"
+msgstr "Recorded"
+
+msgid "trial.simulated"
+msgstr "Simulated"
+
+msgid "trial.adjust"
+msgstr "Offset change"
+
+msgid "trial.tails"
+msgstr "Judge LN tails"
+
+msgid "trial.suggest"
+msgstr "Try %+d ms"
+
+msgid "trial.delta"
+msgstr "Score  %+d     Accuracy  %+.2f%%     Median  %s"
+
+msgid "trial.combo"
+msgstr "%d combo"
+
+msgid "trial.failed"
+msgstr "Failed"
+
+msgid "trial.busy"
+msgstr "Recalculating…"
+
+msgid "trial.error"
+msgstr "Unable to simulate this play"
+
+msgid "progress.density"
+msgstr "Press %.1f/s    Release %.1f/s"
+
+msgid "select.preview_density"
+msgstr "Height shows notes per second. Pink marks notes in chords. Click or drag to seek. Shift-drag to practise a section."
+
+msgid "progress.hint"
+msgstr "Click to seek · Shift-drag to practise a section"
+
+msgid "progress.legend"
+msgstr "Pink shows presses, mint shows releases and gold shows SV. Drag to select a section."
+
+msgid "studio.race"
+msgstr "Show ranks and gaps against your best, last play and selected rival"
+
+msgid "skills.open"
+msgstr "Skill trends"
+
+msgid "skills.method"
+msgstr "Ranked by the mean of %s rating × accuracy² across the latest 10 plays of each pattern."
+
+msgid "skills.empty"
+msgstr "No rated patterns yet. Clear a chart using the current star system."
+
+msgid "skills.pattern"
+msgstr "Pattern"
+
+msgid "skills.samples"
+msgstr "Sample"
+
+msgid "skills.accuracy"
+msgstr "Mean accuracy"
+
+msgid "skills.rating"
+msgstr "Rating"
+
+msgid "skills.growth"
+msgstr "Recent change"
+
+msgid "skills.latest"
+msgstr "Last played   %s"
+
+msgid "skills.strong"
+msgstr "Best"
+
+msgid "skills.weak"
+msgstr "Focus"
+
+msgid "skills.count"
+msgstr "%d plays / %d maps"
+
+msgid "skills.explain"
+msgstr "Highlights require two patterns with at least 3 plays across 2 maps each. Maps with at least 50% holds also count toward LN. Lines show up to 20 rolling means and the change from first to last. Map choice affects the ranking."
+
+msgid "tables.title"
+msgstr "BMS tables"
+
+msgid "tables.hint"
+msgstr "The first visit fetches table data. Later visits use the cache. Levels show installed / total in this library."
+
+msgid "tables.genocide"
+msgstr "★ Insane BMS"
+
+msgid "tables.second"
+msgstr "▼ NEW GENERATION"
+
+msgid "tables.load"
+msgstr "Import file"
+
+msgid "tables.last"
+msgstr "Last import"
+
+msgid "tables.choose"
+msgstr "Choose a table or import a .bmt or JSON file."
+
+msgid "tables.only_missing"
+msgstr "Missing only"
+
+msgid "tables.back"
+msgstr "Previous"
+
+msgid "tables.next"
+msgstr "Next"
+
+msgid "tables.loading"
+msgstr "Matching the table to your library…"
+
+msgid "tables.refresh"
+msgstr "Refresh online"
+
+msgid "tables.summary"
+msgstr "%s    ·    %d charts    ·    %d missing"
+
+msgid "tables.level"
+msgstr "This level    ·    %d installed    ·    %d missing"
+
+msgid "tables.all"
+msgstr "Show all"
+
+msgid "tables.go"
+msgstr "Select"
+
+msgid "tables.missing"
+msgstr "Missing"
+
+msgid "tables.complete"
+msgstr "Every chart in this level is installed"
+
+msgid "tables.none"
+msgstr "No local table imported yet."
+
+msgid "tables.invalid"
+msgstr "Open a valid .bmt, data JSON or a header pointing to a JSON file in the same folder."
+
+msgid "tables.unavailable"
+msgstr "Could not load the table. Any previous cache was kept. Retry online."
+
+msgid "skins.compare"
+msgstr "Compare"
+
+msgid "skins.compare_tip"
+msgstr "Pin this skin and its covers for a synchronized comparison. Changing key counts ends it."
+
+msgid "skins.reference"
+msgstr "Before · pinned"
+
+msgid "skins.replace_reference"
+msgstr "Use current look as reference"
+
+msgid "trial.timing"
+msgstr "Hit error distribution"
+
+msgid "trial.accuracy"
+msgstr "Accuracy over time"
+
+msgid "trial.empty"
+msgstr "No key presses landed in this simulation"
+
+msgid "hud.ceiling"
+msgstr "Max accuracy"
+
+msgid "hud.ceiling_hint"
+msgstr "Assumes perfect hits from here. Changes color below 98%."
+
+msgid "rotation.start"
+msgstr "Start a song rotation"
+
+msgid "rotation.empty"
+msgstr "No other songs to suggest"
+
+msgid "rotation.next"
+msgstr "Choose the next song"
+
+msgid "rotation.near"
+msgstr "Similar difficulty"
+
+msgid "rotation.weak"
+msgstr "Skill practice"
+
+msgid "rotation.fresh"
+msgstr "Fresh pick"
+
+msgid "rotation.random"
+msgstr "Random"
+
+msgid "skills.find"
+msgstr "Find"
+
+msgid "ln.ratio"
+msgstr "LN ratio"
+
+msgid "ln.held"
+msgstr "Held keys"
+
+msgid "ln.overlap"
+msgstr "Overlap"
+
+msgid "ln.length"
+msgstr "Length P90"
+
+msgid "ln.density"
+msgstr "Releases/s"
+
+msgid "ln.release"
+msgstr "Keys released"
+
+msgid "ln.title"
+msgstr "Long notes"
+
+msgid "ln.peak"
+msgstr "Most held keys    %s"
+
+msgid "ln.releases"
+msgstr "Peak releases    %s"
+
+msgid "overview.title"
+msgstr "Chart overview"
+
+msgid "overview.short"
+msgstr "Overview"
+
+msgid "overview.hint"
+msgstr "Read left to right, bottom to top in each column. Tap to listen or drag to practice."
+
+msgid "overview.unavailable"
+msgstr "Chart overview unavailable"
+
+msgid "patterns.filter"
+msgstr "Filter by pattern"
+
+msgid "patterns.hint"
+msgstr "Matches either of the top two patterns. LN requires at least 50% holds. Try pattern=Jack in search."
+
+msgid "patterns.clear"
+msgstr "Clear pattern filter"
+
+msgid "bpm.target"
+msgstr "Target BPM"
+
+msgid "bpm.set"
+msgstr "Set"
+
+msgid "bpm.hint"
+msgstr "Enter the target BPM and press Enter to set the playback rate."
+
+msgid "bpm.dynamic"
+msgstr "Turn off variable speed to set a target BPM."
+
+msgid "review.ink"
+msgstr "White marks a press, pink a release, and mint the time held."
+
+msgid "ln.alternate"
+msgstr "Peak alternation    %s    %d/s"
+
+msgid "ln.alternate_hint"
+msgstr "Alternating LN starts on opposite sides within one second. Centre keys are ignored."
+
+msgid "trial.miss"
+msgstr "%d Miss"
+
+msgid "offset.summary"
+msgstr "Median deviation %d ms · %d taps in grey excluded"
+
+msgid "patterns.stream"
+msgstr "Stream"
+
+msgid "patterns.jumpstream"
+msgstr "Jumpstream"
+
+msgid "patterns.handstream"
+msgstr "Handstream"
+
+msgid "patterns.chordstream"
+msgstr "Chordstream"
+
+msgid "patterns.bracketing"
+msgstr "Bracketing"
+
+msgid "patterns.stamina"
+msgstr "Stamina"
+
+msgid "patterns.jack"
+msgstr "Jack"
+
+msgid "patterns.chordjack"
+msgstr "Chordjack"
+
+msgid "patterns.technical"
+msgstr "Technical"
+
+msgid "patterns.ln"
+msgstr "LN"
+
+msgid "select.launch"
+msgstr "PLAY"
+
+msgid "select.enter_group"
+msgstr "OPEN"
+
+msgid "select.tap"
+msgstr "TAP"
+
+msgid "select.hold"
+msgstr "HOLD"
+
+msgid "select.combo"
+msgstr "COMBO"
+
+msgid "select.accuracy"
+msgstr "ACC"
+
+msgid "patterns.jackspeed"
+msgstr "JackSpeed"
+
+msgid "bpm.common"
+msgstr "Main"
+
+msgid "bpm.start"
+msgstr "Start"
+
+msgid "studio.save_warnings"
+msgstr "Score not saved · %s\nReplay not saved · %s"
+
+msgid "Ranked"
+msgstr "Ranked"
+
+msgid "Approved"
+msgstr "Approved"
+
+msgid "Qualified"
+msgstr "Qualified"
+
+msgid "Loved"
+msgstr "Loved"
+
+msgid "Pending"
+msgstr "Pending"
+
+msgid "WIP"
+msgstr "WIP"
+
+msgid "Graveyard"
+msgstr "Graveyard"
+
+msgid "download.brief.browser_timeout"
+msgstr "No matching package"
+
+msgid "download.brief.browser_folder"
+msgstr "Downloads unavailable"
+
+msgid "download.brief.library_full"
+msgstr "Source limit reached"
+
+msgid "download.brief.import_failed"
+msgstr "Import failed"
+
+msgid "download.brief.no_link"
+msgstr "No direct link"
+
+msgid "download.brief.link"
+msgstr "Invalid link"
+
+msgid "download.brief.query"
+msgstr "Check your search"
+
+msgid "download.brief.busy"
+msgstr "Too many requests"
+
+msgid "download.brief.service"
+msgstr "Catalog unavailable"
+
+msgid "download.brief.unavailable"
+msgstr "File unavailable"
+
+msgid "download.brief.webpage"
+msgstr "Link opens a web page"
+
+msgid "download.brief.size"
+msgstr "Over 512 MiB"
+
+msgid "download.brief.archive"
+msgstr "Invalid package"
+
+msgid "download.brief.no_mania"
+msgstr "No playable 4K / 7K chart"
+
+msgid "download.brief.no_bms"
+msgstr "No playable BMS chart"
+
+msgid "download.brief.no_pms"
+msgstr "No playable 9K chart"
+
+msgid "download.brief.no_keys"
+msgstr "No compatible key chart"
+
+msgid "download.brief.pack_incomplete"
+msgstr "Songs missing"
+
+msgid "download.brief.timeout"
+msgstr "Connection timed out"
+
+msgid "download.brief.network"
+msgstr "Cannot reach server"
+
+msgid "download.brief.storage"
+msgstr "Cannot save package"
+
+msgid "skins.decode_error"
+msgstr "Could not decode the skin image."
+
+msgid "issue.chart.beat"
+msgstr "Invalid beat position."
+
+msgid "issue.chart.timing_count"
+msgstr "Too many timing points."
+
+msgid "issue.chart.tempo"
+msgstr "Invalid BPM or stop duration."
+
+msgid "issue.chart.measure"
+msgstr "Invalid measure length."
+
+msgid "issue.chart.time"
+msgstr "Chart timing is out of range."
+
+msgid "issue.chart.barlines"
+msgstr "Too many bar lines."
+
+msgid "issue.bms.channel"
+msgstr "BMS channel data must have an even number of characters."
+
+msgid "issue.bms.object"
+msgstr "Invalid BMS object ID."
+
+msgid "issue.bms.events"
+msgstr "Too many BMS events."
+
+msgid "issue.bmson.array"
+msgstr "Invalid BMSON array “%s”."
+
+msgid "issue.bmson.value"
+msgstr "Invalid BMSON number in “%s”."
+
+msgid "issue.bmson.position"
+msgstr "Invalid BMSON position in “%s”."
+
+msgid "issue.bmson.objects"
+msgstr "Too many BMSON objects."
+
+msgid "issue.bmson.empty"
+msgstr "No playable notes in this BMSON chart."
+
+msgid "issue.bmson.documents"
+msgstr "The BMSON file contains multiple documents."
+
+msgid "issue.bmson.json"
+msgstr "Invalid BMSON JSON."
+
+msgid "issue.bmson.info"
+msgstr "The BMSON file is missing “info”."
+
+msgid "issue.bmson.mode"
+msgstr "Unsupported BMSON key layout."
+
+msgid "issue.bmson.resolution"
+msgstr "Invalid BMSON timing resolution."
+
+msgid "issue.bmson.stop"
+msgstr "Invalid BMSON stop."
+
+msgid "issue.bmson.time"
+msgstr "BMSON timing is out of range."
+
+msgid "issue.bmson.barlines"
+msgstr "Too many BMSON bar lines."
+
+msgid "issue.bms.bpm"
+msgstr "Invalid BMS BPM."
+
+msgid "issue.bms.empty"
+msgstr "The BMS chart is empty."
+
+msgid "issue.chart.samples"
+msgstr "Too many audio samples in this chart."
+
+msgid "issue.bmson.audio"
+msgstr "Too many audio files in this BMSON chart."
+
+msgid "issue.chart.sample_time"
+msgstr "Invalid sample timing."
+
+msgid "issue.chart.notes"
+msgstr "Invalid lane, hold note, or note count."
+
+msgid "issue.chart.note_time"
+msgstr "Note timing is out of range."
+
+msgid "issue.chart.djmax"
+msgstr "Unsupported or damaged DJMAX chart."
+
+msgid "issue.chart.format"
+msgstr "Unsupported chart format."
+
+msgid "issue.chart.keys"
+msgstr "Select a 4K or 7K keyboard chart."
+
+msgid "issue.chart.difficulty"
+msgstr "This difficulty no longer exists."
+
+msgid "issue.chart.extension"
+msgstr "Unsupported chart file extension."
+
+msgid "issue.chart.number"
+msgstr "Invalid number in the chart."
+
+msgid "issue.malody.documents"
+msgstr "The Malody file contains multiple documents."
+
+msgid "issue.malody.json"
+msgstr "Invalid Malody JSON."
+
+msgid "issue.malody.fields"
+msgstr "The Malody chart is missing “meta” or “note”."
+
+msgid "issue.malody.integer"
+msgstr "Malody field “%s” must be an integer."
+
+msgid "issue.malody.value"
+msgstr "Invalid Malody number."
+
+msgid "issue.malody.beat"
+msgstr "Invalid Malody beat position."
+
+msgid "issue.malody.range"
+msgstr "Malody beat position is out of range."
+
+msgid "issue.osu.hit_object"
+msgstr "Invalid osu! hit object."
+
+msgid "issue.osu.slider_repeats"
+msgstr "Invalid osu!mania slider repeat count."
+
+msgid "issue.osu.slider_duration"
+msgstr "Invalid osu!mania slider duration."
+
+msgid "issue.osu.note"
+msgstr "Unsupported osu!mania note type."
+
+msgid "issue.osu.sections"
+msgstr "Missing osu! header or hit objects, or invalid timing."
+
+msgid "issue.osu.mode"
+msgstr "Invalid osu! mode."
+
+msgid "issue.osu.key_count"
+msgstr "Invalid osu!mania key count."
+
+msgid "issue.osu.keys"
+msgstr "Select a 4K or 7K osu!mania chart."
+
+msgid "issue.osu.timing"
+msgstr "Invalid or excessive osu! timing points."
+
+msgid "issue.osu.barlines"
+msgstr "Too many osu! bar lines."
+
+msgid "issue.pms.single"
+msgstr "Only single-player 9K PMS charts are supported."
+
+msgid "issue.pms.lane"
+msgstr "Invalid PMS lane."
+
+msgid "issue.quaver.yaml"
+msgstr "Invalid Quaver YAML at line %s."
+
+msgid "issue.quaver.list"
+msgstr "Quaver section “%s” must be a list."
+
+msgid "issue.quaver.events"
+msgstr "Too many Quaver events."
+
+msgid "issue.quaver.samples"
+msgstr "Too many samples on one note."
+
+msgid "issue.quaver.timing"
+msgstr "Invalid Quaver timing point."
+
+msgid "issue.quaver.integer"
+msgstr "Invalid integer in the Quaver chart."
+
+msgid "issue.quaver.mode"
+msgstr "The Quaver chart is missing “Mode”."
+
+msgid "issue.quaver.version"
+msgstr "Unsupported Quaver chart version."
+
+msgid "issue.quaver.lane"
+msgstr "Invalid Quaver lane or hold note."
+
+msgid "issue.quaver.scroll"
+msgstr "Invalid Quaver scroll velocity reference."
+
+msgid "issue.quaver.groups"
+msgstr "Too many or duplicate Quaver scroll groups."
+
+msgid "issue.quaver.group_events"
+msgstr "Too many events in a Quaver scroll group."
+
+msgid "issue.quaver.barlines"
+msgstr "Too many Quaver bar lines."
+
+msgid "issue.image.format"
+msgstr "Damaged or unsupported image. Use PNG, JPEG, BMP or WebP."
+
+msgid "issue.sim.difficulties"
+msgstr "Too many difficulties in one file."
+
+msgid "issue.sim.chart"
+msgstr "SM / SSC file has no chart section."
+
+msgid "issue.sim.rows"
+msgstr "Missing note rows or difficulty data."
+
+msgid "issue.sim.lanes"
+msgstr "The lane count changes within one SM / SSC difficulty."
+
+msgid "issue.sim.measures"
+msgstr "Too many measures in this SM / SSC chart."
+
+msgid "issue.sim.note"
+msgstr "Unterminated SM / SSC note data."
+
+msgid "issue.sim.timing"
+msgstr "Invalid SM / SSC timing point."
+
+msgid "issue.sim.scroll"
+msgstr "SM speed change has no end point."
+
+msgid "issue.archive.nested_missing"
+msgstr "Nested chart package not found."
+
+msgid "issue.archive.nested_size"
+msgstr "Invalid nested package size. The limit is 64 MiB."
+
+msgid "issue.archive.nested_length"
+msgstr "The nested package length does not match its header."
+
+msgid "issue.archive.entries"
+msgstr "Too many files in the archive."
+
+msgid "issue.archive.pack_size"
+msgstr "The chart pack exceeds 2 GiB."
+
+msgid "issue.archive.chart_size"
+msgstr "Charts in the package exceed the size limit."
+
+msgid "issue.archive.no_chart"
+msgstr "Chart not found in the archive."
+
+msgid "issue.library.chart_size"
+msgstr "Invalid chart size."
+
+msgid "issue.library.refresh"
+msgstr "The chart changed. Refresh the library to view its details."
+
+msgid "issue.library.scanning"
+msgstr "The chart size changed during the scan."
+
+msgid "issue.lazer.keys"
+msgstr "Invalid lazer key count."
+
+msgid "issue.lazer.skin_folder"
+msgstr "Select the lazer database next to the files folder."
+
+msgid "issue.lazer.skin_open"
+msgstr "Cannot open the lazer skin library read-only. Check its version or export an .osk file."
+
+msgid "issue.lazer.skin_removed"
+msgstr "This skin is gone. Reopen the skin library."
+
+msgid "issue.lazer.skin_empty"
+msgstr "No custom skins in this lazer library."
+
+msgid "issue.lazer.storage"
+msgstr "Cannot find the lazer library specified in storage.ini."
+
+msgid "issue.lazer.missing"
+msgstr "Cannot find the lazer database."
+
+msgid "issue.lazer.multiple"
+msgstr "Several lazer databases found. Select the .realm file to open."
+
+msgid "issue.stable.collections"
+msgstr "Invalid collection count."
+
+msgid "issue.stable.collection_size"
+msgstr "Invalid collection size."
+
+msgid "issue.stable.changed"
+msgstr "collection.db changed while it was being read."
+
+msgid "issue.stable.string"
+msgstr "Invalid osu! string."
+
+msgid "issue.stable.length"
+msgstr "Invalid osu! string length."
+
+msgid "issue.library.archive_changed"
+msgstr "A file is missing from the archive. Scan again."
+
+msgid "issue.library.file_size"
+msgstr "Invalid chart file size."
+
+msgid "issue.library.changed"
+msgstr "The chart changed. Scan again."
+
+msgid "issue.library.audio_chart"
+msgstr "Choose a playable chart with audio or samples."
+
+msgid "issue.library.bms_samples"
+msgstr "Cannot find the WAV, OGG or MP3 samples used by the chart."
+
+msgid "issue.replay.chart"
+msgstr "No matching difficulty. Open the original chart or its library, then import the replay again."
+
+msgid "issue.replay.keys"
+msgstr "Replay and chart key counts do not match."
+
+msgid "issue.stable.version"
+msgstr "Invalid osu!.db version."
+
+msgid "issue.stable.db_changed"
+msgstr "osu!.db changed while it was being read."
+
+msgid "issue.stable.mods"
+msgstr "Invalid osu! Mod pair."
+
+msgid "issue.stable.stars"
+msgstr "Invalid osu! star rating."
+
+msgid "issue.stable.rules"
+msgstr "Invalid osu! ruleset."
+
+msgid "issue.stable.count"
+msgstr "Invalid record count in osu!.db."
+
+msgid "issue.stable.db_string"
+msgstr "Invalid string in osu!.db."
+
+msgid "issue.stable.field"
+msgstr "Invalid field size in osu!.db."
+
+msgid "issue.audio.silence"
+msgstr "Silent track exceeds 256 MiB."
+
+msgid "issue.audio.missing"
+msgstr "Audio file not found."
+
+msgid "issue.audio.track"
+msgstr "Audio track not found."
+
+msgid "issue.audio.format"
+msgstr "Invalid, empty or oversized audio file. The limit is 256 MiB."
+
+msgid "issue.audio.inactive"
+msgstr "Start playback before switching the active output."
+
+msgid "issue.audio.rollback"
+msgstr "Could not switch outputs or restore the previous one."
+
+msgid "issue.mods.unsupported"
+msgstr "Unsupported Mod."
+
+msgid "issue.round.practice"
+msgstr "Practice is unavailable with a replay or autoplay."
+
+msgid "issue.round.rate"
+msgstr "This output does not support live speed changes."
+
+msgid "issue.round.mixing"
+msgstr "This output does not support mixing."
+
+msgid "issue.round.section"
+msgstr "This section is unavailable."
+
+msgid "issue.round.incomplete"
+msgstr "Incomplete replay."
+
+msgid "issue.round.offset"
+msgstr "Pause a normal play session to adjust the offset."
+
+msgid "issue.round.seek"
+msgstr "Pause playback before seeking."
+
+msgid "issue.round.audio"
+msgstr "Audio device disconnected. Check your output and retry."
+
+msgid "issue.round.replay"
+msgstr "This action is available during replay playback or autoplay."
+
+msgid "issue.practice.range"
+msgstr "Practice range is outside the chart."
+
+msgid "issue.practice.empty"
+msgstr "No notes in the practice range."
+
+msgid "issue.video.budget"
+msgstr "Video dimensions exceed the frame size limit."
+
+msgid "issue.skin.scripts"
+msgstr "Too many skin scripts."
+
+msgid "issue.skin.layout"
+msgstr "The skin does not match the current lane layout."
+
+msgid "issue.skin.builtin"
+msgstr "Built-in skins cannot be removed."
+
+msgid "issue.edit.read"
+msgstr "Cannot read this draft. The original file has been kept."
+
+msgid "issue.edit.audio"
+msgstr "Choose a WAV, MP3 or OGG file up to 256 MiB."
+
+msgid "issue.edit.empty"
+msgstr "Add at least one note before exporting."
+
+msgid "issue.edit.export"
+msgstr "Cannot export this audio format."
+
+msgid "issue.edit.verify"
+msgstr "The exported chart could not be read back."
+
+msgid "issue.edit.size"
+msgstr "The audio file is empty or exceeds 256 MiB."
+
+msgid "issue.lazer.replays"
+msgstr "Cannot open the osu!lazer replay library in read-only mode."
+
+msgid "issue.replay.size"
+msgstr "Replay file is missing or too large."
+
+msgid "issue.replay.changed"
+msgstr "The archived replay has changed."
+
+msgid "issue.replay.full"
+msgstr "The local replay library is full."
+
+msgid "issue.library.started"
+msgstr "Song selection is already open."
+
+msgid "issue.library.limit"
+msgstr "The library already has %s sources. Remove an unused source first."
+
+msgid "issue.replay.capacity"
+msgstr "Replay exceeds the storage limit."
+
+msgid "issue.replay.settings_size"
+msgstr "Replay settings are too large."
+
+msgid "issue.replay.input"
+msgstr "Invalid replay input."
+
+msgid "issue.replay.id"
+msgstr "Invalid replay ID."
+
+msgid "issue.replay.mismatch"
+msgstr "Replay does not match the chart or settings."
+
+msgid "issue.image.missing"
+msgstr "Cover image not found."
+
+msgid "issue.image.size"
+msgstr "Invalid cover file size."
+
+msgid "issue.image.dimensions"
+msgstr "Invalid cover dimensions."
+
+msgid "issue.skin.atlas_missing"
+msgstr "Missing BMS skin asset “%s”."
+
+msgid "issue.skin.atlas"
+msgstr "Invalid BMS texture atlas dimensions."
+
+msgid "issue.skin.image_size"
+msgstr "A skin image exceeds the size limit."
+
+msgid "issue.skin.index"
+msgstr "The skin index is damaged."
+
+msgid "issue.skin.empty_index"
+msgstr "The skin index is empty."
+
+msgid "issue.skin.databases"
+msgstr "Several lazer databases found. Select the .realm file to read."
+
+msgid "issue.skin.platform"
+msgstr "This platform cannot read lazer databases."
+
+msgid "issue.skin.decoded_size"
+msgstr "Decoded skin data exceeds 128 MiB for one key layout."
+
+msgid "issue.skin.model_size"
+msgstr "Skin model or animation data exceeds 4 MiB."
+
+msgid "issue.skin.images_size"
+msgstr "Skin images exceed 128 MiB in total."
+
+msgid "issue.skin.bms"
+msgstr "Unrecognized BMS skin."
+
+msgid "issue.skin.mode"
+msgstr "This skin has no %sK configuration."
+
+msgid "issue.skin.image_missing"
+msgstr "A skin image is missing."
+
+msgid "issue.skin.textures"
+msgstr "The skin exceeds the texture memory limit."
+
+msgid "issue.beatoraja.lanes"
+msgstr "The beatoraja random replay has no lane mapping."
+
+msgid "issue.beatoraja.sides"
+msgstr "The beatoraja random replay lacks a lane mapping for each side."
+
+msgid "issue.beatoraja.width"
+msgstr "Invalid beatoraja lane mapping size."
+
+msgid "issue.beatoraja.widths"
+msgstr "The two sides have different lane counts in beatoraja."
+
+msgid "issue.beatoraja.scratch"
+msgstr "The beatoraja mapping repeats lanes or remaps the turntable."
+
+msgid "issue.beatoraja.chart"
+msgstr "The beatoraja mapping does not match the original chart."
+
+msgid "issue.beatoraja.single"
+msgstr "Only single-song beatoraja replays are supported."
+
+msgid "issue.beatoraja.digest"
+msgstr "Chart SHA-256 is missing from the beatoraja replay."
+
+msgid "issue.beatoraja.random"
+msgstr "Unsupported beatoraja random branch or chart conversion."
+
+msgid "issue.beatoraja.order"
+msgstr "Invalid beatoraja replay inputs or input order."
+
+msgid "issue.beatoraja.empty"
+msgstr "No inputs in the beatoraja replay."
+
+msgid "issue.beatoraja.keys"
+msgstr "The beatoraja replay and chart key counts differ."
+
+msgid "issue.beatoraja.events"
+msgstr "Too many events in the beatoraja replay."
+
+msgid "issue.etterna.input"
+msgstr "Use a raw Etterna InputData v3 replay."
+
+msgid "issue.etterna.convert"
+msgstr "Unsupported Etterna chart conversion."
+
+msgid "issue.etterna.input_invalid"
+msgstr "Invalid Etterna replay input."
+
+msgid "issue.malody.replay"
+msgstr "Only Malody 4.x Key replays are supported."
+
+msgid "issue.malody.random"
+msgstr "Randomized Malody replays are not supported yet."
+
+msgid "issue.malody.speed"
+msgstr "Conflicting speed settings in the Malody replay."
+
+msgid "issue.malody.count"
+msgstr "Invalid Malody replay event count."
+
+msgid "issue.malody.input"
+msgstr "Invalid Malody replay input."
+
+msgid "issue.neko.length"
+msgstr "Invalid replay length."
+
+msgid "issue.neko.verify"
+msgstr "Replay integrity check failed."
+
+msgid "issue.neko.version"
+msgstr "Unsupported replay version."
+
+msgid "issue.neko.settings"
+msgstr "Invalid replay settings."
+
+msgid "issue.neko.count"
+msgstr "Invalid replay input count."
+
+msgid "issue.osu.replay"
+msgstr "Only osu!mania replays are supported."
+
+msgid "issue.osu.seed"
+msgstr "The osu!mania random replay has no seed."
+
+msgid "issue.osu.mod"
+msgstr "Unsupported osu! replay Mod (%s)."
+
+msgid "issue.osu.convert"
+msgstr "Random, Co-op and key-converted replays are not supported yet."
+
+msgid "issue.quaver.replay"
+msgstr "Unsupported Quaver replay version."
+
+msgid "issue.quaver.keys"
+msgstr "Only 4K and 7K Quaver replays are supported."
+
+msgid "issue.quaver.convert"
+msgstr "Unsupported chart conversion in this Quaver replay."
+
+msgid "issue.quaver.seed"
+msgstr "The Quaver random replay has no seed."
+
+msgid "issue.quaver.speed"
+msgstr "Conflicting speed settings in the Quaver replay."
+
+msgid "issue.replay.oversized"
+msgstr "Replay file exceeds the size limit."
+
+msgid "issue.replay.busy"
+msgstr "The replay file is still being written."
+
+msgid "issue.replay.format"
+msgstr "Unsupported replay format or file size."
+
+msgid "issue.replay.corrupt"
+msgstr "The replay is damaged or incomplete."
+
+msgid "issue.replay.match"
+msgstr "Match the original chart to restore this replay’s inputs."
+
+msgid "issue.replay.string"
+msgstr "A replay string is too long."
+
+msgid "issue.replay.identity"
+msgstr "The replay lacks a valid chart ID."
+
+msgid "issue.replay.number"
+msgstr "Invalid number in the replay."
+
+msgid "issue.replay.compressed"
+msgstr "Invalid compressed replay length."
+
+msgid "issue.replay.parameters"
+msgstr "Replay decompression settings exceed the limit."
+
+msgid "issue.replay.expanded"
+msgstr "Decompressed replay is too large."
+
+msgid "issue.replay.frame"
+msgstr "Invalid replay input frame."
+
+msgid "issue.replay.samples"
+msgstr "Too many replay sample frames."
+
+msgid "issue.replay.events"
+msgstr "Too many replay events."
+
+msgid "issue.replay.frame_format"
+msgstr "Invalid replay frame format."
+
+msgid "issue.replay.unsupported"
+msgstr "Unsupported replay input."
+
+msgid "issue.legacy.keys"
+msgstr "Only legacy YOKKO 4K and 7K replays are supported."
+
+msgid "issue.legacy.chart"
+msgstr "The legacy YOKKO replay lacks the original chart file ID."
+
+msgid "issue.legacy.judgement"
+msgstr "Unsupported YOKKO judgement preset."
+
+msgid "issue.legacy.convert"
+msgstr "YOKKO autoplay and key-converted replays are not supported."
+
+msgid "issue.legacy.frames"
+msgstr "Invalid YOKKO replay frame count."
+
+msgid "issue.legacy.time"
+msgstr "Invalid YOKKO replay timestamp."
+
+msgid "issue.legacy.mask"
+msgstr "Invalid YOKKO replay key mask."
+
+msgid "issue.legacy.lane"
+msgstr "Invalid YOKKO replay key assignment."
+
+msgid "issue.legacy.events"
+msgstr "Too many YOKKO replay events."
+
+msgid "issue.legacy.empty"
+msgstr "No inputs in the YOKKO replay."
+
+msgid "issue.legacy.verify"
+msgstr "YOKKO replay integrity check failed."
+
+msgid "issue.skin.mania"
+msgstr "This preset has no usable Mania lanes."
+
+msgid "issue.skin.preset"
+msgstr "This preset is gone. Reopen the skin package."
+
+msgid "issue.skin.files"
+msgstr "Too many skin files. Choose one skin folder."
+
+msgid "issue.skin.path"
+msgstr "The skin package contains an invalid path."
+
+msgid "issue.skin.format"
+msgstr "Choose an .osk, .qs, .zip or .smzip file, or a skin folder."
+
+msgid "issue.skin.size"
+msgstr "The skin package exceeds %s MiB."
+
+msgid "issue.skin.missing"
+msgstr "No osu!mania, Quaver or Etterna skin found."
+
+msgid "issue.skin.choice"
+msgstr "Multiple skins found. Select the one to import."
+
+msgid "issue.skin.notes"
+msgstr "No usable 4K / 7K note textures. Check the mode and resource paths."
+
+msgid "issue.skin.asset"
+msgstr "Invalid theme asset."
+
+msgid "issue.skin.count"
+msgstr "The skin references more than 2048 images."
+
+msgid "issue.skin.resource_size"
+msgstr "Skin asset exceeds the size limit."
+
+msgid "issue.edit.invalid"
+msgstr "Invalid chart draft."
+
+msgid "issue.edit.notes"
+msgstr "The draft contains invalid notes."
+
+msgid "issue.edit.overlap"
+msgstr "Notes overlap in one lane. This chart cannot be edited as a single layer."
+
+msgid "issue.edit.grid"
+msgstr "Grid settings are out of range."
+
+msgid "issue.mods.convert"
+msgstr "Key conversion requires an osu!standard chart."
+
+msgid "issue.mods.layout"
+msgstr "Replay layout does not match the chart key count."
+
+msgid "issue.mods.missing"
+msgstr "The Mod list is missing."
+
+msgid "issue.judge.profile"
+msgstr "Invalid judgement profile."
+
+msgid "issue.chart.duration"
+msgstr "Chart duration is out of range."
+
+msgid "issue.chart.limits"
+msgstr "Note position, timing or count is out of range."
+
+msgid "issue.chart.empty"
+msgstr "The chart has no notes."
+
+msgid "issue.chart.overlap"
+msgstr "Overlapping notes in lane %s are not supported."
+
+msgid "issue.chart.special"
+msgstr "Special notes cannot overlap another note in the same lane."
+
+msgid "issue.chart.layout"
+msgstr "The chart layout has changed."
+
+msgid "issue.replay.settings"
+msgstr "No usable replay inputs or judgement settings."
+
+msgid "issue.replay.coop"
+msgstr "Key-converted and two-player replays are not supported yet."
+
+msgid "issue.replay.layout"
+msgstr "Replay layout does not match the key count."
+
+msgid "issue.replay.order"
+msgstr "Invalid replay lane order."
+
+msgid "issue.replay.lane"
+msgstr "Invalid replay lane or timestamp."
+
+msgid "issue.chart.distance"
+msgstr "Scroll distance is out of range."
+
+msgid "issue.chart.scroll"
+msgstr "Invalid chart scroll speed."
+
+msgid "issue.chart.scroll_time"
+msgstr "Scroll change time is out of range."
+
+msgid "issue.replay.time"
+msgstr "Invalid replay sample time."
+
+msgid "issue.story.empty"
+msgstr "Empty storyboard command group."
+
+msgid "issue.audio.asio_probe"
+msgstr "ASIO check failed at stage %s (error %s)."
+
+msgid "issue.audio.asio_callback"
+msgstr "The ASIO driver did not start sending audio callbacks."
+
+msgid "issue.audio.file"
+msgstr "Audio file not found."
+
+msgid "issue.audio.stream"
+msgstr "No audio stream is ready."
+
+msgid "issue.audio.bank_size"
+msgstr "Output keysounds exceed %s MiB."
+
+msgid "issue.audio.default"
+msgstr "No default WASAPI output device."
+
+msgid "issue.device.missing"
+msgstr "M705 is unavailable."
+
+msgid "issue.device.disconnected"
+msgstr "The M705 input stream closed."
+
+msgid "issue.device.response"
+msgstr "Unexpected response from M705."
+
+msgid "issue.device.flag"
+msgstr "Unknown M705 status flag."
+
+msgid "issue.device.travel"
+msgstr "The key does not match the travel measurement."
+
+msgid "issue.device.layout"
+msgstr "Unrecognized M705 rapid trigger layout."
+
+msgid "issue.update.installer"
+msgstr "Installer verification failed."
+
+msgid "issue.update.launch"
+msgstr "Could not start the installer."
+
+msgid "issue.update.path"
+msgstr "Unsafe installation path."
+
+msgid "issue.update.links"
+msgstr "Links are not allowed in the installation folder."
+
+msgid "issue.update.stale"
+msgstr "This update is out of date."
+
+msgid "issue.update.overwrite"
+msgstr "A file outside the installation would be overwritten."
+
+msgid "issue.update.staging"
+msgstr "The staged update file is invalid."
+
+msgid "issue.update.version"
+msgstr "Use a version number such as 1.2.3."
+
+msgid "issue.update.release"
+msgstr "Unsupported release."
+
+msgid "issue.update.hash"
+msgstr "Invalid release file path or hash."
+
+msgid "issue.update.block"
+msgstr "Invalid release data block."
+
+msgid "issue.update.size"
+msgstr "Release is incomplete or too large."
+
+msgid "issue.update.range"
+msgstr "Invalid update download range."
+
+msgid "issue.update.verify"
+msgstr "An update block failed verification."
+
+msgid "issue.update.manifest"
+msgstr "The update manifest is too large."
+
+msgid "issue.update.envelope"
+msgstr "The update manifest is missing its signature data."
+
+msgid "issue.update.signature"
+msgstr "Invalid release signature."
+
+msgid "issue.update.missing"
+msgstr "Release information is missing."
+
+msgid "issue.update.recover"
+msgstr "Recover the interrupted update first."
+
+msgid "issue.update.mismatch"
+msgstr "The staged file does not match the release."
+
+msgid "issue.video.unavailable"
+msgstr "Video source unavailable."
+
+msgid "issue.video.size"
+msgstr "Unsupported video dimensions."
+
+msgid "issue.video.format"
+msgstr "Unexpected video output format."
+
+msgid "issue.video.stride"
+msgstr "Invalid video row stride."
+
+msgid "issue.video.frame_size"
+msgstr "Incorrect video frame size."
+
+msgid "issue.video.decode"
+msgstr "Video decoding failed."
+
+msgid "issue.video.buffer"
+msgstr "Invalid video frame buffer."
+
+msgid "issue.video.incomplete"
+msgstr "Incomplete video frame."
+
+msgid "issue.video.empty"
+msgstr "Too many empty video frames."
+
+msgid "issue.bms.overlap"
+msgstr "Too many BMS samples playing at once."
+
+msgid "issue.bms.decode"
+msgstr "Cannot decode BMS audio."
+
+msgid "issue.audio.keysound_empty"
+msgstr "Keysound “%s” contains no audio."
+
+msgid "issue.audio.id3"
+msgstr "Invalid ID3v2 header."
+
+msgid "issue.audio.id3_size"
+msgstr "Invalid ID3v2 size."
+
+msgid "issue.audio.id3_short"
+msgstr "Incomplete ID3v2 tag."
+
+msgid "issue.bms.duration"
+msgstr "BMS audio exceeds 10 minutes."
+
+msgid "issue.bmson.slices"
+msgstr "BMSON keysound slices exceed the sample limit."
+
+msgid "issue.audio.abi"
+msgstr "Incompatible native audio library version."
+
+msgid "issue.audio.output"
+msgstr "Audio output failed (%s, code %s, stage %s)."
+
+msgid "issue.audio.wasapi_checks"
+msgstr "WASAPI startup checks are unavailable."
+
+msgid "issue.network.interrupted"
+msgstr "The response was interrupted."
+
+msgid "issue.library.storyboard"
+msgstr "A storyboard needs an .osu chart in the same folder."
+
+msgid "issue.replay.source"
+msgstr "Replay source not found or unsupported."
+
+msgid "issue.skin.tiff"
+msgstr "Unsupported TIFF. Convert to PNG or a single-strip RGBA TIFF."
+
+msgid "issue.bms.premix"
+msgstr "BMS premix exceeds 10 minutes."
+
+msgid "issue.archive.member"
+msgstr "Invalid or duplicate archive entry."
+
+msgid "issue.archive.limit"
+msgstr "Chart exceeds the size limit."
+
+msgid "issue.library.story_missing"
+msgstr "Storyboard file not found."
+
+msgid "issue.library.unsupported"
+msgstr "Unsupported chart file."
+
+msgid "issue.lazer.files"
+msgstr "The lazer files folder is missing."
+
+msgid "issue.lazer.hash"
+msgstr "Invalid lazer chart hash."
+
+msgid "issue.lazer.empty"
+msgstr "The lazer chart is missing or empty."
+
+msgid "issue.chart.digest"
+msgstr "The chart has no file identifier."
+
+msgid "issue.osu.string"
+msgstr "Invalid string in the osu! replay."
+
+msgid "issue.mods.schema"
+msgstr "Unsupported Mania Mod configuration version %s."
+
+msgid "issue.mods.unknown"
+msgstr "Unknown Mania Mod “%s”."
+
+msgid "issue.mods.duplicate"
+msgstr "Duplicate Mania Mod “%s”."
+
+msgid "issue.mods.invalid"
+msgstr "The saved Mania Mod settings are invalid."
+
+msgid "issue.mods.cover"
+msgstr "Unknown Cover direction “%s”."
+
+msgid "issue.mods.mode"
+msgstr "Unknown Accuracy Challenge mode “%s”."
+
+msgid "issue.mods.wind"
+msgstr "Wind Up must speed up and Wind Down must slow down."
+
+msgid "issue.audio.library"
+msgstr "The native audio library is unavailable or incompatible."
+
+msgid "issue.audio.request_rate"
+msgstr "This playback session does not allow live speed changes."
+
+msgid "issue.audio.keysound_duration"
+msgstr "Keysound “%s” exceeds the %s-second limit."
+
+msgid "issue.audio.decoder_rate"
+msgstr "Live speed changes are disabled for this decoder."
+
+msgid "issue.audio.extension"
+msgstr "Unsupported audio type “%s”. Use WAV, MP3 or OGG."
+
+msgid "issue.audio.asio_list"
+msgstr "Cannot list ASIO devices (%s)."
+
+msgid "issue.audio.wasapi_list"
+msgstr "Cannot list WASAPI devices (%s)."
+
+msgid "issue.audio.pcm"
+msgstr "Incomplete interleaved PCM frames."
+
+msgid "issue.audio.pcm_sample"
+msgstr "Incomplete PCM frames in the sample."
+
+msgid "issue.audio.pcm_tick"
+msgstr "Incomplete metronome PCM frames."
+
+msgid "issue.audio.open"
+msgstr "Cannot open %s (%s, code %s, stage %s)."
+
+msgid "issue.audio.operation"
+msgstr "Audio operation failed (%s, %s)."
+
+msgid "issue.audio.install"
+msgstr "Native audio library missing. Repair the installation."
+
+msgid "issue.audio.busy"
+msgstr "An audio command is already running."
+
+msgid "issue.skin.preview"
+msgstr "No skin preview is available."
+
+msgid "issue.skin.pause"
+msgstr "No chart is paused."
+
+msgid "issue.skin.changed"
+msgstr "The chart changed. Reopen the skin picker."
+
+msgid "issue.round.retune"
+msgstr "Round settings cannot be changed right now."
+
+msgid "issue.round.paused"
+msgstr "Pause and wait for the current operation to finish."
+
+msgid "issue.round.busy"
+msgstr "A playback command is pending."
+
+msgid "issue.sim.difficulty"
+msgstr "SM / SSC difficulty %s · %s"
+
+msgid "issue.file"
+msgstr "%s · %s"
+
+msgid "issue.system.unknown"
+msgstr "Operation failed (code %s)."
+
+msgid "issue.system.fallback"
+msgstr "Operation failed. Please try again."
+
+msgid "issue.system.file"
+msgstr "File not found. It may have been moved or deleted."
+
+msgid "issue.system.folder"
+msgstr "Folder not found. Check the path and device connection."
+
+msgid "issue.system.path"
+msgstr "Path too long. Choose a shorter path."
+
+msgid "issue.system.permission"
+msgstr "Access denied. Check file or folder permissions."
+
+msgid "issue.system.locked"
+msgstr "File in use. Close the other program and retry."
+
+msgid "issue.system.full"
+msgstr "Not enough storage. Free up space and try again."
+
+msgid "issue.system.io"
+msgstr "Cannot read or write the file (code %s)."
+
+msgid "issue.system.short"
+msgstr "Incomplete file. Get a fresh copy of the original."
+
+msgid "issue.system.data"
+msgstr "The file is damaged or its format is unsupported."
+
+msgid "issue.system.json"
+msgstr "Invalid JSON at line %s, byte %s."
+
+msgid "issue.system.format"
+msgstr "Invalid format. Check the input."
+
+msgid "issue.system.range"
+msgstr "A value is outside the supported range."
+
+msgid "issue.system.argument"
+msgstr "Invalid input. Check your settings."
+
+msgid "issue.system.unavailable"
+msgstr "This operation is unavailable on this system."
+
+msgid "issue.system.state"
+msgstr "This action is unavailable right now. Try again shortly."
+
+msgid "issue.system.memory"
+msgstr "Not enough memory. Close other apps and retry."
+
+msgid "issue.system.library"
+msgstr "A required component is missing or incompatible. Repair the installation."
+
+msgid "issue.system.timeout"
+msgstr "The operation timed out. Try again."
+
+msgid "issue.system.cancelled"
+msgstr "Operation cancelled."
+
+msgid "issue.system.network"
+msgstr "Connection failed. Check your network and retry."
+
+msgid "issue.system.http"
+msgstr "Server error (HTTP %s)."
+
+msgid "issue.system.verify"
+msgstr "Verification failed. Download the file again."
+
+msgid "issue.system.device"
+msgstr "Device error (code %s)."
+
+msgid "issue.join"
+msgstr "%s  ·  %s"
+
+msgid "issue.details"
+msgstr "Error details"
+
+msgid "update.reason"
+msgstr "Update failed. %s"
+
+msgid "issue.mods.rate_choice"
+msgstr "Choose only one fixed-rate mod."
+
+msgid "issue.mods.holds"
+msgstr "No Release and Hold Off cannot be combined."
+
+msgid "issue.mods.visibility"
+msgstr "Choose one of Fade In, Hidden, Cover or Flashlight."
+
+msgid "issue.mods.failure"
+msgstr "Choose one of No Fail, Sudden Death or Perfect."
+
+msgid "issue.mods.gauge"
+msgstr "Choose only one health gauge."
+
+msgid "issue.mods.gauge_fail"
+msgstr "No Fail cannot be used with a hard gauge."
+
+msgid "issue.mods.pause_fail"
+msgstr "No Pause and No Fail cannot be combined."
+
+msgid "issue.mods.difficulty"
+msgstr "Easy and Hard Rock cannot be combined."
+
+msgid "issue.mods.adjust"
+msgstr "Difficulty Adjust cannot be combined with Easy or Hard Rock."
+
+msgid "issue.mods.auto"
+msgstr "Autoplay and Cinema cannot be combined."
+
+msgid "issue.mods.key_choice"
+msgstr "Choose only one key conversion mod."
+
+msgid "issue.mods.vary_choice"
+msgstr "Choose one of Wind Up, Wind Down or Adaptive Speed."
+
+msgid "issue.mods.rates"
+msgstr "Fixed and variable speed mods cannot be combined."
+
+msgid "issue.mods.adaptive_auto"
+msgstr "Adaptive Speed cannot be used with Autoplay or Cinema."
+
+msgid "issue.mods.invert"
+msgstr "Invert cannot be combined with Hold Off or No Release."
+
+msgid "issue.mods.cinema"
+msgstr "Cinema cannot be used with mods that change fail conditions."
+
+msgid "issue.mods.accuracy"
+msgstr "Accuracy Challenge cannot be used with Easy, No Fail or Perfect."
+
+msgid "issue.mods.cover_range"
+msgstr "Cover must hide 20% to 80% of the playfield."
+
+msgid "issue.mods.light_range"
+msgstr "Flashlight size must be between 0.5× and 3×."
+
+msgid "issue.mods.accuracy_range"
+msgstr "Set the accuracy target between 60.0% and 99.9%."
+
+msgid "issue.mods.mute_range"
+msgstr "Set the mute combo to 0–500, or 1–500 if starting muted."
+
+msgid "issue.mods.initial_range"
+msgstr "Set the initial speed between %s× and %s×."
+
+msgid "issue.mods.final_range"
+msgstr "Set the final speed between %s× and %s×."
+
+msgid "issue.mods.pauses"
+msgstr "Allow between 0 and 10 pauses."
+
+msgid "issue.mods.rate_range"
+msgstr "This mod requires a speed between %s× and %s×."
+
+msgid "issue.mods.adjust_range"
+msgstr "Set the difficulty value between %s and %s."
+
+msgid "issue.audio.rate"
+msgstr "Set playback speed between %s× and %s×."
+
+msgid "issue.audio.frequency"
+msgstr "Set the fixed frequency multiplier between 0.25× and 4×."
+
+msgid "issue.audio.mobile"
+msgstr "mobile audio output"
+
+msgid "issue.audio.result.argument"
+msgstr "invalid parameter"
+
+msgid "issue.audio.result.state"
+msgstr "invalid state"
+
+msgid "issue.audio.result.not_ready"
+msgstr "not ready"
+
+msgid "issue.audio.result.memory"
+msgstr "out of memory"
+
+msgid "issue.audio.result.internal"
+msgstr "internal engine error"
+
+msgid "issue.audio.result.backend"
+msgstr "output unavailable"
+
+msgid "issue.audio.result.queue"
+msgstr "audio queue full"
+
+msgid "issue.audio.op.create"
+msgstr "initialize engine"
+
+msgid "issue.audio.op.finish"
+msgstr "finish PCM input"
+
+msgid "issue.audio.op.start"
+msgstr "start playback"
+
+msgid "issue.audio.op.pause"
+msgstr "pause playback"
+
+msgid "issue.audio.op.stop"
+msgstr "stop playback"
+
+msgid "issue.audio.op.submit"
+msgstr "submit PCM data"
+
+msgid "issue.audio.op.register"
+msgstr "load sample"
+
+msgid "issue.audio.op.register_tick"
+msgstr "load metronome sample"
+
+msgid "issue.audio.op.mix"
+msgstr "set mix levels"
+
+msgid "issue.audio.op.sample_rate"
+msgstr "set sample speed"
+
+msgid "issue.audio.op.music_rate"
+msgstr "set music sample speed"
+
+msgid "issue.audio.op.sample"
+msgstr "play sample"
+
+msgid "issue.audio.op.music"
+msgstr "play music sample"
+
+msgid "issue.audio.op.traced"
+msgstr "play latency test sample"
+
+msgid "issue.audio.op.read"
+msgstr "read sample measurements"
+
+msgid "issue.audio.op.status"
+msgstr "read sample measurement status"
+
+msgid "issue.audio.op.loop"
+msgstr "loop sample"
+
+msgid "issue.audio.op.end_loop"
+msgstr "stop sample loop"
+
+msgid "issue.audio.op.position"
+msgstr "report playback position"
+
+msgid "issue.audio.op.state"
+msgstr "read playback status"
+
+msgid "issue.library.cached"
+msgstr "An earlier scan could not read this file. Rescan for details."
+
+msgid "issue.library.sources"
+msgstr "The library source list is invalid. Changes could not be saved."
+
+msgid "issue.library.index"
+msgstr "The library index is invalid or incomplete."
+
+msgid "issue.library.index_size"
+msgstr "The library index exceeds the storage limit."
+
+msgid "issue.table.entries"
+msgstr "A difficulty table can contain up to %s entries."
+
+msgid "issue.table.levels"
+msgstr "A difficulty table can contain up to %s levels."
+
+msgid "issue.table.empty"
+msgstr "The table has no entries with a valid chart ID."
+
+msgid "issue.table.rows"
+msgstr "The difficulty table is missing its song list."
+
+msgid "issue.table.size"
+msgstr "The table file is empty or exceeds 16 MiB."
+
+msgid "issue.table.text"
+msgstr "A table field exceeds 1,024 characters."
+
+msgid "issue.table.sibling"
+msgstr "Place the table and its JSON data file in the same folder without links."
+
+msgid "issue.update.none"
+msgstr "No update is selected. Check for updates again."
+
+msgid "issue.update.pending"
+msgstr "Finish downloading the update before installing it."
+
+msgid "issue.update.short"
+msgstr "The update download is incomplete. Please retry."
+
+msgid "issue.keys.size"
+msgstr "The osu! key configuration exceeds 4 MiB."
+
+msgid "issue.keys.source"
+msgstr "Select an osu! .cfg file or client.realm."
+
+msgid "issue.skin.model"
+msgstr "The skin model is invalid or incomplete."
+
+msgid "issue.skin.local"
+msgstr "Automatic local skin import is unavailable on this platform."
+
+msgid "issue.bundle.missing"
+msgstr "The bundled song list is missing."
+
+msgid "issue.bundle.invalid"
+msgstr "The bundled song list is invalid."
+
+msgid "issue.bundle.folder"
+msgstr "Cannot open the bundled music folder."
+
+msgid "issue.bundle.name"
+msgstr "A bundled song has an invalid filename."
+
+msgid "issue.bundle.unpack"
+msgstr "Cannot unpack the bundled song “%s”."
+
+msgid "issue.bundle.verify"
+msgstr "The bundled song “%s” failed verification."
+
+msgid "issue.bundle.empty"
+msgstr "Bundled media is missing or empty (%s)."
+
+msgid "issue.settings.judgement"
+msgstr "The saved judgement settings are invalid."
+
+msgid "issue.settings.mods"
+msgstr "The saved mod settings are invalid."
+
+msgid "issue.settings.save_mods"
+msgstr "Could not save mod settings."
+
+msgid "issue.settings.mirror"
+msgstr "Could not save the download mirror preference."
+
+msgid "issue.skin.required"
+msgstr "A required skin asset is missing."
+
+msgid "download.denied"
+msgstr "Cannot write to the library. Check write permissions for your download and library folders."
+
+msgid "download.brief.denied"
+msgstr "Write access denied"
+
+msgid "download.disk_full"
+msgstr "Not enough disk space. Free up space and try again."
+
+msgid "download.brief.disk_full"
+msgstr "Disk full"
+
+msgid "download.locked"
+msgstr "The file is in use. Close the app using it and try again."
+
+msgid "download.brief.locked"
+msgstr "File in use"
+
+msgid "issue.judge.lane"
+msgstr "The input lane is outside the current chart."
+
+msgid "issue.judge.time"
+msgstr "The judgement time is invalid or precedes the previous judgement."
+
+msgid "issue.judge.window"
+msgstr "Invalid judgement window."
+
+msgid "issue.chart.lanes"
+msgstr "The key count does not match the chart layout."
+
+msgid "issue.table.source"
+msgstr "Unknown difficulty table source."
+
+msgid "issue.keys.timing"
+msgstr "Invalid key test interval or clock frequency."
+
+msgid "issue.keys.count"
+msgstr "Unsupported key count for the input test."
+
+msgid "issue.skin.cut"
+msgstr "Invalid note trim value."
+
+msgid "issue.skin.mode_count"
+msgstr "Skin preview supports only 4K and 7K."
+
+msgid "issue.audio.backend"
+msgstr "This device does not support the selected audio output mode."
+
+msgid "issue.audio.hz"
+msgstr "Use the device default or a sample rate from 8000 to 384000 Hz."
+
+msgid "issue.audio.lead"
+msgstr "The playback lead-in is outside the supported range."
+
+msgid "issue.audio.time"
+msgstr "Invalid audio playback position."
+
+msgid "issue.audio.speed"
+msgstr "Audio playback speed must be positive."
+
+msgid "issue.device.position"
+msgstr "Cannot identify the key to measure."
+
+msgid "judge.desc.O2Jam"
+msgstr "Windows follow BPM. Holds lock it on press. 15 COOLs in a row earn a pill (max 5). Each turns BAD into COOL."
+
+msgid "judge.by_bpm"
+msgstr "%s BPM preview   ·   Life gauge below"
+
+msgid "race.choose"
+msgstr "Race"
+
+msgid "race.selected"
+msgstr "Remove rival"
+
+msgid "race.hint"
+msgstr "Pick a rival per chart. Matching lanes and speed are required. Scores use your rules."
+
+msgid "race.you"
+msgstr "You"
+
+msgid "race.last"
+msgstr "Last"
+
+msgid "race.guest"
+msgstr "Guest"
+
+msgid "race.skipped"
+msgstr "Rival unavailable or incompatible"
+
+msgid "drill.off"
+msgstr "Pattern practice   ·   Off"
+
+msgid "drill.JK"
+msgstr "JK    Jacks"
+
+msgid "drill.CH"
+msgstr "CH    Chords"
+
+msgid "drill.SW"
+msgstr "SW    Hand switches"
+
+msgid "drill.LN"
+msgstr "LN    Long notes"
+
+msgid "drill.unranked"
+msgstr "Practice · Unranked"
+
+msgid "drill.explain"
+msgstr "Temporarily convert a standard 4K or 7K chart. The original and your records are unchanged."
+
+msgid "drill.desc.JK"
+msgstr "Repeat the same column on the original rhythm. Switch every six rows or after a pause."
+
+msgid "drill.desc.CH"
+msgstr "Turn single notes into pairs and rotate each chord while preserving larger chord sizes."
+
+msgid "drill.desc.SW"
+msgstr "Alternate hands and change the lead fingers every four rows."
+
+msgid "drill.desc.LN"
+msgstr "Build holds from the local BPM and leave room to lift before the next note."
+
+msgid "issue.mods.drill_chart"
+msgstr "Pattern practice needs standard 4K or 7K notes. Disable it or select another chart."
+
+msgid "issue.mods.drill_size"
+msgstr "The converted chart exceeds 250,000 notes."
+
+msgid "issue.mods.drill_conflict"
+msgstr "Choose one drill at a time. Invert and Hold Off are incompatible."
+
+msgid "board.open"
+msgstr "Details"
+
+msgid "board.classic"
+msgstr "Summary"
+
+msgid "board.edit"
+msgstr "Edit layout"
+
+msgid "board.score"
+msgstr "Score"
+
+msgid "board.accuracy"
+msgstr "Accuracy"
+
+msgid "board.combo"
+msgstr "Max combo"
+
+msgid "board.grades"
+msgstr "Judgements"
+
+msgid "board.timing"
+msgstr "Hit timing"
+
+msgid "board.lanes"
+msgstr "Lane accuracy"
+
+msgid "board.ur_hint"
+msgstr "− Early   /   + Late     ·     Lower UR is steadier"
+
+msgid "board.lane_hint"
+msgstr "Offset and UR use actual hit inputs. UR is 10 × the timing standard deviation and needs two hits. Errors include separately judged tails."
+
+msgid "board.key"
+msgstr "Lane"
+
+msgid "board.samples"
+msgstr "Samples"
+
+msgid "board.offset"
+msgstr "Mean offset"
+
+msgid "board.best"
+msgstr "Top grade"
+
+msgid "board.mistakes"
+msgstr "Errors / all"
+
+msgid "board.error_rate"
+msgstr "Error rate"
+
+msgid "board.holds"
+msgstr "Long notes"
+
+msgid "board.in_hold"
+msgstr "Tap errors during holds   %d / %d"
+
+msgid "board.no_holds"
+msgstr "No long notes in this chart"
+
+msgid "board.press"
+msgstr "Press"
+
+msgid "board.release"
+msgstr "Release"
+
+msgid "board.head_miss"
+msgstr "Head errors"
+
+msgid "board.tail_miss"
+msgstr "Tail errors"
+
+msgid "board.drops"
+msgstr "Early breaks"
+
+msgid "board.grip"
+msgstr "Regrips"
+
+msgid "board.hold_hint"
+msgstr "Only real inputs contribute timing. Early breaks are counted separately. Resume masks are excluded. Taps must fall strictly between a hold's endpoints."
+
+msgid "board.history"
+msgstr "Performance"
+
+msgid "board.life"
+msgstr "Life"
+
+msgid "board.no_drop"
+msgstr "No life lost"
+
+msgid "board.worst"
+msgstr "Largest loss   −%.1f%%"
+
+msgid "board.history_hint"
+msgstr "Pick a time and adjust with ← / →. Jump to the largest loss or double-click for replay."
+
+msgid "board.watch"
+msgstr "Watch here"
+
+msgid "board.practice"
+msgstr "Loop practice"
+
+msgid "board.hide"
+msgstr "Hide"
+
+msgid "board.show"
+msgstr "Show"
+
+msgid "board.save"
+msgstr "Save layout"
+
+msgid "board.drag_hint"
+msgstr "Drag to move or resize from the lower right. Use arrow keys to nudge, Shift for larger steps, Page Up / Down to select and Esc to cancel."
+
+msgid "judge.desc.O2Override"
+msgstr "Holds keep the press BPM. The active gauge Mod replaces the O2Jam gauge and disables pills."
+
+msgid "judge.bpm_timing"
+msgstr "BPM controls hit windows. OD has no effect."
+
+msgid "issue.mods.drill_spacing"
+msgstr "No space for a playable hold and release. Select a different chart or practice pattern."
+
+msgid "rating.title"
+msgstr "Skill ratings"
+
+msgid "rating.round"
+msgstr "Score rating"
+
+msgid "rating.score_hint"
+msgstr "SSR uses this play’s accuracy and chart speed. All seven values count toward your profile."
+
+msgid "rating.summary"
+msgstr "%d plays across %d charts. Each chart contributes its best SSR in each skill."
+
+msgid "rating.best"
+msgstr "Top SSR"
+
+msgid "rating.song"
+msgstr "Best performance"
+
+msgid "rating.method"
+msgstr "Overall rating averages the seven skills under local judgement rules. Changing the star system does not affect it. Only a limited set of older scores can be recovered."
+
+msgid "rating.seven"
+msgstr "7K is a local estimate. Each middle note counts once, assigned by hand workload. A run of middle jacks stays on one hand."
+
+msgid "ranges.title"
+msgstr "Advanced filters"
+
+msgid "ranges.rate"
+msgstr "Music rate ×"
+
+msgid "ranges.acc"
+msgstr "Best accuracy %"
+
+msgid "ranges.min"
+msgstr "Min"
+
+msgid "ranges.max"
+msgstr "Max"
+
+msgid "ranges.apply"
+msgstr "Apply ranges"
+
+msgid "ranges.clear"
+msgstr "Clear ranges"
+
+msgid "ranges.hint"
+msgstr "Leave fields blank for no limit. Rate defaults to your current speed. All limits must match at the same rate. Best accuracy uses local passes only."
+
+msgid "ranges.invalid"
+msgstr "Check the bounds for %s. Use 0.1–3 for rate and 0–100 for other fields."
+
+msgid "ranges.match"
+msgstr "Match  %s×"
+
+msgid "ranges.use"
+msgstr "Apply the matching music rate"
+
+msgid "scatter.title"
+msgstr "Offset plot"
+
+msgid "scatter.hint"
+msgstr "Drag to measure a section or tap for one second. Move with the arrow keys, extend with Shift, reset with Home."
+
+msgid "scatter.edges"
+msgstr "All inputs"
+
+msgid "scatter.head"
+msgstr "Heads and lifts"
+
+msgid "scatter.tail"
+msgstr "Hold releases"
+
+msgid "scatter.lanes"
+msgstr "All lanes"
+
+msgid "scatter.lane"
+msgstr "Lane %d"
+
+msgid "scatter.all_time"
+msgstr "Full range"
+
+msgid "scatter.hits"
+msgstr "Samples"
+
+msgid "scatter.early"
+msgstr "Early"
+
+msgid "scatter.late"
+msgstr "Late"
+
+msgid "scatter.mean"
+msgstr "Mean"
+
+msgid "scatter.spread"
+msgstr "Std. dev."
+
+msgid "scatter.legend"
+msgstr "Time follows note targets. Offsets are in chart milliseconds. Blue is early, pink late, yellow exact, red a timed miss. Unplayed notes and automatic releases are excluded."
+
+msgid "review.offsets"
+msgstr "Note offsets"
+
+msgid "review.offset_marks"
+msgstr "White marks the target. Blue is early, pink is late. Hollow dots mark releases. Pause for offsets in ms."
+
+msgid "goals.title"
+msgstr "Personal goals"
+
+msgid "goals.hint"
+msgstr "Local clears on this chart, lane count and rate count across judgement presets and other mods. P1 comes first."
+
+msgid "goals.rate"
+msgstr "Rate"
+
+msgid "goals.accuracy"
+msgstr "Accuracy"
+
+msgid "goals.priority"
+msgstr "Priority"
+
+msgid "goals.priority_hint"
+msgstr "P1 is highest and P5 is lowest"
+
+msgid "goals.add"
+msgstr "Add goal"
+
+msgid "goals.save"
+msgstr "Save changes"
+
+msgid "goals.edit"
+msgstr "Edit"
+
+msgid "goals.select"
+msgstr "Select"
+
+msgid "goals.confirm"
+msgstr "Remove goal?"
+
+msgid "goals.reached"
+msgstr "Goal reached    %.2f%%"
+
+msgid "goals.date"
+msgstr "Reached %s"
+
+msgid "goals.unplayed"
+msgstr "No clear at this rate"
+
+msgid "goals.gap"
+msgstr "%.2f%% to go"
+
+msgid "goals.all"
+msgstr "All goals"
+
+msgid "goals.open"
+msgstr "In progress"
+
+msgid "goals.done"
+msgstr "Completed"
+
+msgid "goals.here"
+msgstr "Current chart"
+
+msgid "goals.by_priority"
+msgstr "By priority"
+
+msgid "goals.by_gap"
+msgstr "Closest first"
+
+msgid "goals.by_age"
+msgstr "Oldest first"
+
+msgid "goals.count"
+msgstr "%d of %d completed"
+
+msgid "goals.empty"
+msgstr "Set a rate and accuracy for the current chart. Your first clear at the target will be highlighted on the results screen."
+
+msgid "goals.no_match"
+msgstr "No matching goals"
+
+msgid "goals.duplicate"
+msgstr "This goal already exists or its values are invalid."
+
+msgid "goals.missing"
+msgstr "Chart or lane layout unavailable. Check your library and scratch setting."
+
+msgid "goals.dynamic"
+msgstr "Turn off variable rate mods before selecting a fixed-rate goal."
+
+msgid "sections.title"
+msgstr "Section difficulty"
+
+msgid "sections.hands"
+msgstr "Hand load"
+
+msgid "sections.lanes"
+msgstr "Lane activity"
+
+msgid "sections.pressure"
+msgstr "Peak skill load"
+
+msgid "sections.endurance"
+msgstr "Sustained load"
+
+msgid "sections.relative"
+msgstr "Relative load · per interval"
+
+msgid "sections.stamina"
+msgstr "Stamina base · last 8 s"
+
+msgid "sections.frequency"
+msgstr "Events / s"
+
+msgid "sections.keys"
+msgstr "Mean keys held"
+
+msgid "sections.heads"
+msgstr "Note heads"
+
+msgid "sections.chords"
+msgstr "Chord notes"
+
+msgid "sections.repeats"
+msgstr "Repeated notes"
+
+msgid "sections.held"
+msgstr "Held keys"
+
+msgid "sections.tails"
+msgstr "Releases"
+
+msgid "sections.lhand"
+msgstr "Left hand"
+
+msgid "sections.rhand"
+msgstr "Right hand"
+
+msgid "sections.left"
+msgstr "Left"
+
+msgid "sections.middle"
+msgstr "Middle"
+
+msgid "sections.right"
+msgstr "Right"
+
+msgid "sections.peak"
+msgstr "Jump to peak"
+
+msgid "sections.peak_tip"
+msgstr "Jump to peak   %s  ·  %.2f"
+
+msgid "sections.practice"
+msgstr "Practise range"
+
+msgid "sections.hint"
+msgstr "%.2f s per bin   ·   %.3f×     Tap to preview, drag to select. Tap a hand or lane value for its peak. Use arrows to move and Shift to extend."
+
+msgid "sections.no_series"
+msgstr "No data for this skill"
+
+msgid "sections.error"
+msgstr "No 4K or 7K notes available for this chart."
+
+msgid "sections.physical"
+msgstr "Hand load unavailable. Showing physical lanes."
+
+msgid "sections.variable"
+msgstr "Variable rate is on. Lane activity uses the original speed."
+
+msgid "sections.history"
+msgstr "Last mistakes  %d"
+
+msgid "sections.history_tip"
+msgstr "Red marks show mistakes in the latest local replay with the same chart and mods. Click to cycle through these sections."

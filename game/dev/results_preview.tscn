@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://dev/results_preview.gd" id="sample"]
+[ext_resource type="PackedScene" path="res://pages/play/results/overlay.tscn" id="results"]
+[ext_resource type="Script" path="res://pages/play/studio.gd" id="studio"]
+[ext_resource type="PackedScene" path="res://components/studio_sheet.tscn" id="sheet"]
+
+[node name="ResultsPreview" type="Node"]
+script = ExtResource("sample")
+
+[node name="Overlay" parent="." instance=ExtResource("results")]
+
+[node name="Studio" type="Node" parent="."]
+script = ExtResource("studio")
+
+[node name="Sheet" parent="." instance=ExtResource("sheet")]

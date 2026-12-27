@@ -5,6 +5,7 @@ signal state_changed
 
 const PREFS := "user://audio.cfg"
 const Originals := preload("res://app/bundled_music.gd")
+const PageTurn := preload("res://components/transitions/page_turn.gd")
 var _visuals := preload("res://app/play_visuals.gd").new(true)
 var _tuning := preload("res://app/play_tuning.gd").new()
 var _originals := ""
@@ -24,12 +25,15 @@ var volume_db := -80.0:
 			$Audio.SetGain(_gain())
 
 var _working := false
+var _opening_library_track := false
 var _queued_start := -1.0
 var _output := {"mode": 0, "id": "", "hz": 0 if OS.has_feature("windows") else 48000,
 	"frames": 0, "play_exclusive": false}
 var _candidate: Dictionary = {}
 var _live_status := false
 var _background := false
+var _play: Control
+var _standby: Control
 
 func _notification(what: int) -> void:
 	if not is_node_ready():
@@ -51,12 +55,8 @@ func _notification(what: int) -> void:
 			and OS.has_feature("windows") and (_output.mode == 1 or _candidate.get("mode", -1) == 1)):
 		_background = true
 		_queued_start = -1.0
-		if $Home.visible and not _working and not $Audio.Measuring:
-			if playing:
-				stream_paused = true
-			elif $Audio.MenuActive():
-				$Audio.StopOutput()
-				_wait()
+		if $Home.visible and playing and not _working and not $Audio.Measuring:
+			stream_paused = true
 	elif what == NOTIFICATION_APPLICATION_RESUMED or (what == NOTIFICATION_APPLICATION_FOCUS_IN
 			and OS.has_feature("windows")):
 		_background = false
@@ -70,10 +70,16 @@ func _ready() -> void:
 			var value: Variant = prefs.get_value("output", key, _output[key])
 			if typeof(value) == typeof(_output[key]):
 				_output[key] = value
+	# The same drawer must remain visible and interactive while Home is hidden.
+	$Home.settings.reparent(self, false)
+	move_child($Home.settings, $Skins.get_index())
+	$Home.settings.display.restore()
 	$Home.settings.visuals = _visuals
 	$Home.settings.tuning = _tuning
+	$FrameControls.bind(_tuning, $Pacing, $Home.settings)
+	$Home.settings.skin_library = $Skins.library
 	$Home.settings.offset_opened.connect(func(panel: Control) -> void:
-		panel.configure_audio($Audio, _output, $Home.settings.shortcuts)
+		panel.configure_audio($Audio, _output, $Home.settings.shortcuts, _play.preview if _play else null)
 	)
 	$Audio.CalibrationEnded.connect(func() -> void:
 		if $Home.visible and is_inside_tree():
@@ -89,10 +95,6 @@ func _ready() -> void:
 			_output.hz = 48000
 	_update_summary()
 	$Home.bind_skins($Skins.open)
-	$Skins.library.MenuLoaded.connect($Home.apply_menu_skin)
-	$Skins.library.MenuLoaded.connect(func(_art: Dictionary) -> void: $Audio.SetMenuSkin($Skins.library))
-	$Home.menu_cue.connect(_home_cue)
-	$Skins.library.RefreshMenu()
 	$Skins.visibility_changed.connect(_skin_visibility)
 	$Drop.Identified.connect(_identified)
 	$DropNotice/Timeout.timeout.connect($DropNotice.hide)
@@ -100,7 +102,6 @@ func _ready() -> void:
 	$Home.play_requested.connect(_enter_play)
 	$Home.library_requested.connect(_enter_play.bind("", true))
 	$Home.editor_requested.connect(_editor)
-	$Home.online_requested.connect(_enter_play.bind("", false, true))
 	$Home.downloads_opened.connect(_bind_home_downloads)
 	$Audio.DevicesReady.connect($Output.show_devices)
 	$Output.apply_requested.connect(_apply)
@@ -109,6 +110,14 @@ func _ready() -> void:
 		var updates := preload("res://app/WindowsUpdates.cs").new()
 		add_child(updates)
 		$Home.bind_updates(updates)
+	$Home.player.shuffle_requested.connect($Music.Move)
+	$Music.Picked.connect($Home.player.library_track.bind(true))
+	$Music.CoverReady.connect($Home.player.set_cover)
+	if OS.has_feature("windows"):
+		# Build the controls before the first menu frame. Only the active page owns input and audio.
+		_standby = _create_play()
+		_standby.prepare_library($Music)
+	$Music.Move(1)
 
 func _bind_home_downloads(page: Control) -> void:
 	var model := preload("res://app/ChartDownloader.cs").new()
@@ -120,16 +129,13 @@ func _bind_home_downloads(page: Control) -> void:
 			_enter_play("@downloads:" + identity)
 	)
 
-func _home_cue(kind: int) -> void:
-	if not _background and not _working and $Home.visible and $Home.can_process():
-		$Audio.HomeClick(kind, _output.mode, _output.id, _output.hz, _output.frames)
-
 func _skin_visibility() -> void:
+	if $Skins.visible:
+		$Skins.reveal($Home.menu_preferences().motion)
+	$Home.settings.process_mode = Node.PROCESS_MODE_DISABLED if $Skins.visible else Node.PROCESS_MODE_INHERIT
 	if $Home.visible:
 		$Home.process_mode = Node.PROCESS_MODE_DISABLED if $Skins.visible else Node.PROCESS_MODE_INHERIT
 	$Drop.Cancel()
-	if not $Skins.visible:
-		$Skins.library.RefreshMenu()
 
 func _drop_file(paths: PackedStringArray) -> void:
 	if paths.is_empty() or $Output.visible:
@@ -137,19 +143,20 @@ func _drop_file(paths: PackedStringArray) -> void:
 	if $Skins.visible:
 		$Skins.import_files(paths)
 		return
+	if $Home.settings.visible:
+		$Home.drop_shortcuts(paths[0])
+		return
 	if not $Home.visible or not $Home.can_process():
 		return
 	$DropNotice.hide()
 	$Drop.Cancel()
-	if $Home.drop_shortcuts(paths[0]):
-		return
 	$Drop.Inspect(paths)
 
 func _identified(files: Dictionary) -> void:
-	if not $Home.visible or not $Home.can_process() or $Output.visible or $Skins.visible:
+	if not $Home.visible or not $Home.can_process() or $Output.visible or $Skins.visible or $Home.settings.visible:
 		return
 	if files.songs or files.replay:
-		_enter_play("", false, false, files)
+		_enter_play("", false, files)
 	elif files.skins:
 		$Skins.import_files(files.skins)
 	else:
@@ -167,7 +174,8 @@ func _play_skins(paths: PackedStringArray, page: Control) -> void:
 func _gain() -> float:
 	return 0.0 if volume_db <= -80 else db_to_linear(volume_db)
 
-func _leave_menu() -> bool:
+func _leave_menu(to_picker := false) -> bool:
+	$Music.CancelPick()
 	$Drop.Cancel()
 	$DropNotice.hide()
 	$Home.process_mode = Node.PROCESS_MODE_DISABLED
@@ -179,10 +187,16 @@ func _leave_menu() -> bool:
 	if $Output.visible:
 		$Home.process_mode = Node.PROCESS_MODE_INHERIT
 		return false
-	if playing or _paused or $Audio.MenuActive():
+	if to_picker:
+		# The picker takes the same preview session and can stop it while the first list loads.
+		playing = false
+		_paused = false
+		state_changed.emit()
+	elif playing or _paused:
 		$Audio.StopOutput()
 		_wait()
 		await state_changed
+	PageTurn.forward(self, $Home.menu_preferences().motion)
 	$Home.hide()
 	return true
 
@@ -200,28 +214,38 @@ func _editor(song: Dictionary) -> void:
 			editor.queue_free()
 			_enter_play(exported)
 	)
-	editor.music(_originals.path_join(song.stream.resource_path.get_file()),song.title,song.bpm)
+	if song.has("stream"):
+		editor.music(_originals.path_join(song.stream.resource_path.get_file()), song.title, song.bpm)
+	else:
+		editor.home_chart($Music)
 
-func _enter_play(source := "", manage := false, online := false, files := {}) -> void:
-	if not await _leave_menu():
+func _enter_play(source := "", manage := false, files := {}) -> void:
+	if _play or not await _leave_menu(true):
 		return
+	$Music.Reset()
+	_play = _standby if _standby else _create_play()
+	_standby = null
+	_play.open($Audio, _output, $Home.menu_preferences(), source, files)
+	if manage:
+		_play.manage_library()
+
+func _create_play() -> Control:
 	var page := preload("res://pages/play/play.tscn").instantiate()
+	page.hide()
+	page.process_mode = Node.PROCESS_MODE_DISABLED
+	page.keep_preview = $Music.TakePreview
 	page.visuals = _visuals
 	page.tuning = _tuning
 	add_child(page)
-	page.round_activity.connect($Pacing.round_activity)
+	move_child(page, $Home.settings.get_index())
+	page.bind_settings($Home.settings, $Home.open_settings, $Home.menu_preferences)
+	page.round_activity.connect($FrameControls.round_activity)
 	_keep_in_safe_area(page)
 	page.closed.connect(_leave_play.bind(page))
 	page.skins_dropped.connect(_play_skins.bind(page))
 	page.bind_skins($Skins.library)
 	page.set_originals(_originals)
-	page.apply_menu_skin($Home.menu_skin)
-	$Skins.library.MenuLoaded.connect(page.apply_menu_skin)
-	page.open($Audio, _output, $Home.menu_preferences(), source, files)
-	if manage:
-		page.manage_library()
-	elif online:
-		page.open_online()
+	return page
 
 func _keep_in_safe_area(page: Control) -> void:
 	if not OS.has_feature("mobile"):
@@ -243,22 +267,40 @@ func _fit_page(page: Control) -> void:
 	page.fit_safe_area(first, last)
 
 func _leave_play(page: Control) -> void:
-	page.queue_free()
+	var from_play := page == _play
+	_play = null
+	if from_play and OS.has_feature("windows"):
+		_standby = page
+		page.park()
+	else:
+		page.queue_free()
 	$Home.process_mode = Node.PROCESS_MODE_INHERIT
+	if from_play:
+		if page.home_track:
+			_opening_library_track = true
+			_wait()
+			$Home.player.library_track(page.home_track)
+		else:
+			$Music.Move(1)
 	$Home.show()
+	PageTurn.back(self, $Home.menu_preferences().motion)
 
 func _open(message := "") -> void:
 	_live_status = message.is_empty()
-	$Output.open(_output, message if message else ("" if _working else $Audio.OutputStatus()))
+	$Output.open(_output, message if message else ("" if _working else $Audio.OutputStatus()),
+			$Home.menu_preferences().motion, $Home.settings.visible)
 	$Audio.RefreshDevices()
 
 func _apply(settings: Dictionary) -> void:
-	if _working:
+	if _working or (_play and _play.preview.Busy()):
 		_live_status = false
 		$Output.report("audio.wait")
 		return
 	_candidate = settings
-	if playing or stream_paused:
+	if playing or stream_paused or (_play and _play.preview.Duration() > 0):
+		# Keep selection suspended if the output window closes mid-switch.
+		if _play:
+			$Home.settings.process_mode = Node.PROCESS_MODE_DISABLED
 		$Audio.SwitchOutput(settings.mode, settings.id, settings.hz, settings.frames)
 		_wait()
 	else:
@@ -271,7 +313,9 @@ func _update_summary() -> void:
 	$Home.set_output_summary(endpoint, _output.hz)
 
 func _save_output() -> void:
-	_output = _candidate
+	_output.merge(_candidate, true)
+	if _play:
+		_play.preview.ConfigureOutput(_output.mode, _output.id, _output.hz, _output.frames)
 	_update_summary()
 	_candidate = {}
 	var prefs := ConfigFile.new()
@@ -284,17 +328,37 @@ func _save_output() -> void:
 		$Output.report($Audio.OutputStatus() if playing else "audio.saved")
 
 func play(seconds := 0.0) -> void:
+	if stream:
+		$Music.Reset()
 	if _background:
 		return
 	if _working:
 		_queued_start = seconds
 		return
-	var path := _originals.path_join(stream.resource_path.get_file())
-	$Audio.PlayTrack(path, _output.mode, _output.id, _output.hz, _output.frames, seconds, _gain())
+	var path := _originals.path_join(stream.resource_path.get_file()) if stream else ""
+	_opening_library_track = not stream
+	$Audio.PlayTrack(path, _output.mode, _output.id, _output.hz, _output.frames, seconds, _gain(), $Music)
 	_wait()
+
+func seek_track(seconds: float) -> void:
+	if _background or _working or $Audio.Measuring:
+		return
+	if playing or _paused:
+		$Audio.SeekTrack(seconds)
+		_wait()
+	else:
+		play(seconds)
+
+func duration_seconds() -> float:
+	return 0.0 if _working else $Audio.DurationSeconds()
 
 func get_playback_position() -> float:
 	return 0.0 if _working else $Audio.PositionSeconds()
+
+func read_spectrum() -> PackedByteArray:
+	if _working or not playing or _play or $Audio.Measuring:
+		return PackedByteArray()
+	return $Audio.ReadSpectrum()
 
 func _wait() -> void:
 	_working = true
@@ -307,14 +371,23 @@ func _process(_delta: float) -> void:
 	set_process(false)
 	_working = false
 	$Audio.SetGain(_gain())
-	playing = $Audio.Running()
-	_paused = $Audio.Paused()
+	# Song previews own their transport and end-of-track handling.
+	playing = not _play and $Audio.Running()
+	_paused = not _play and $Audio.Paused()
 	var error: String = $Audio.ErrorMessage()
+	if _opening_library_track:
+		_opening_library_track = false
+		if not playing and not _paused and _queued_start < 0 and not _background and $Home.can_process():
+			# A cached library path may no longer exist. Keep the menu usable offline.
+			$Home.player.shuffle()
+			return
 	if error:
 		_candidate = {}
 		_open(error)
 	elif not _candidate.is_empty():
 		_save_output()
+	if _play and not $Skins.visible:
+		$Home.settings.process_mode = Node.PROCESS_MODE_INHERIT
 	if _background and playing:
 		stream_paused = true
 		return

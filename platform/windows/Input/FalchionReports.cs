@@ -26,20 +26,20 @@ internal sealed class FalchionReports(Stream control)
         await control.WriteAsync(request, timeout.Token).ConfigureAwait(false);
         int size = await control.ReadAsync(response, timeout.Token).ConfigureAwait(false);
         if (size != response.Length || response[0] != 0 || response[1] != request[1] || response[2] != request[2])
-            throw new InvalidDataException("Unexpected M705 response");
+            throw new InvalidDataException("issue.device.response");
     }
 
     private int Word(int offset) => BinaryPrimitives.ReadUInt16LittleEndian(response.AsSpan(offset));
     private bool Flag(int offset) => response[offset] switch
     {
-        0 => false, 1 => true, _ => throw new InvalidDataException("Unknown M705 flag")
+        0 => false, 1 => true, _ => throw new InvalidDataException("issue.device.flag")
     };
 
     public async Task SubscribeAsync(int position, CancellationToken stop)
     {
-        if (position <= 0) throw new ArgumentOutOfRangeException(nameof(position));
+        if (position <= 0) throw new ArgumentOutOfRangeException(nameof(position), "issue.device.position");
         await QueryAsync(Query.Travel, stop, position).ConfigureAwait(false);
-        if (Word(5) != position) throw new InvalidDataException("Travel key mismatch");
+        if (Word(5) != position) throw new InvalidDataException("issue.device.travel");
     }
 
     public async Task<KeyTravelSettings> ReadAsync(int[] positions, CancellationToken stop)
@@ -51,7 +51,7 @@ internal sealed class FalchionReports(Stream control)
         bool continuous = Flag(12), groupEnabled = Flag(13);
         int press = Word(8), release = Word(3) == 1 ? Word(10) : press;
         if (count > 128 || pages != (count + 7) / 8 || press > 250 || release > 250)
-            throw new InvalidDataException("Unknown M705 RT layout");
+            throw new InvalidDataException("issue.device.layout");
         var grouped = new bool[256];
         for (int i = 0; i < pages; i++)
         {

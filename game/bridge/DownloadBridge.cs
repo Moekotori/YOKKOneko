@@ -1,12 +1,8 @@
 using System;
-using System.Diagnostics;
-using System.IO;
 using System.Linq;
-using System.Net.Http;
 using System.Threading;
 using Godot;
 using Godot.Collections;
-using YokkoNeko.Core;
 using YokkoNeko.Runtime.Downloads;
 
 namespace YokkoNeko.Bridge;
@@ -15,11 +11,13 @@ public partial class DownloadBridge : Node
 {
     [Signal] public delegate void ResultsEventHandler(Array<Dictionary> rows, int next, string problem);
     [Signal] public delegate void ThumbnailReadyEventHandler(int index, Texture2D texture);
-    [Signal] public delegate void ContentsReadyEventHandler(int index, Array<Dictionary> songs, string problem, Array<Dictionary> maps);
+    [Signal] public delegate void ContentsReadyEventHandler(int index, Array<Dictionary> songs, string problem,
+        Array<Dictionary> maps, bool viaBrowser);
     [Signal] public delegate void PackArtReadyEventHandler(int index, int part, Texture2D texture);
     [Signal] public delegate void TrackReadyEventHandler(int index, Dictionary row, string problem);
     [Signal] public delegate void ProgressedEventHandler(long received, long total, bool checking, string source);
-    [Signal] public delegate void SavedEventHandler(string identity, string title, bool existing, string problem);
+    [Signal] public delegate void TransfersChangedEventHandler(Array<Dictionary> jobs);
+    [Signal] public delegate void SavedEventHandler(string key, string identity, string title, bool open);
 
     protected ChartDownloads Downloads { get; set; } = null!;
     protected string PreferredMirror { get; set; } = "";
@@ -27,33 +25,37 @@ public partial class DownloadBridge : Node
     // One extra action target for a song opened from the pack, independent of the parent grid.
     private ChartOffer? packSong;
     private readonly DownloadCovers covers = new();
-    private CancellationTokenSource? search, transfer, contents;
+    private CancellationTokenSource? search, contents;
+    private DownloadQueue? queue;
+    private readonly System.Collections.Generic.HashSet<string> savedDuringLookup = [];
 
     public async void Search(string source, string keyword, int offset)
     {
-        if (transfer != null) return;
         ClearSearch();
         using var request = new CancellationTokenSource();
         search = request;
         Array<Dictionary> rows = [];
         int next = -1;
+        Uri? coverIndex = null;
         string problem = "";
         try
         {
-            var page = await Downloads.SearchAsync(DownloadQuery.Format(source), keyword, offset, request.Token, source == "OsuPacks");
+            var page = await Downloads.SearchAsync(DownloadQuery.Format(source), keyword, offset, request.Token, DownloadQuery.Listing(source));
             if (search != request) return;
-            offers = page.Items;
+            offers = savedDuringLookup.Count == 0 ? page.Items : page.Items.Select(WithSaves)
+                .Where(item => !page.HideInstalled || !item.Installed).ToArray();
             next = page.Next;
+            coverIndex = page.CoverIndex;
             foreach (var item in offers) rows.Add(Row(item));
         }
-        catch (Exception ex) { problem = Problem(ex); }
+        catch (Exception ex) { problem = DownloadException.Code(ex); }
         if (search != request) return;
         search = null;
         var current = offers;
         EmitSignal(SignalName.Results, rows, next, problem);
         if (current == offers && current.Length != 0)
             await covers.LoadAsync(Downloads, current,
-                (index, texture) => EmitSignal(SignalName.ThumbnailReady, index, texture));
+                (index, texture) => EmitSignal(SignalName.ThumbnailReady, index, texture), coverIndex);
     }
 
     public void ClearSearch(bool discardCovers = false)
@@ -65,6 +67,7 @@ public partial class DownloadBridge : Node
         previous?.Cancel();
         offers = [];
         packSong = null;
+        savedDuringLookup.Clear();
     }
 
     public async void LoadContents(int index)
@@ -80,13 +83,13 @@ public partial class DownloadBridge : Node
         {
             var detailed = await Downloads.ContentsAsync(item, request.Token);
             if (contents != request) return;
-            offers[index] = detailed;
+            offers[index] = WithSaves(detailed);
             foreach (var track in detailed.Tracks)
                 songs.Add(new() { ["title"] = Line(track.Title), ["artist"] = Line(track.Artist), ["available"] = track.SetId > 0 });
         }
-        catch (Exception ex) { problem = Problem(ex); }
+        catch (Exception ex) { problem = DownloadException.Code(ex); }
         if (contents != request) return;
-        EmitSignal(SignalName.ContentsReady, index, songs, problem, Maps(offers[index]));
+        EmitSignal(SignalName.ContentsReady, index, songs, problem, Maps(offers[index]), offers[index].ViaBrowser);
         if (contents != request) return;
         if (songs.Count != 0)
         {
@@ -100,7 +103,7 @@ public partial class DownloadBridge : Node
 
     public async void OpenTrack(int index, int position)
     {
-        if (transfer != null || (uint)index >= offers.Length) return;
+        if ((uint)index >= offers.Length) return;
         ClearContents();
         using var request = new CancellationTokenSource();
         contents = request;
@@ -110,9 +113,9 @@ public partial class DownloadBridge : Node
         {
             var track = await Downloads.TrackAsync(offers[index], position, request.Token);
             if (contents != request) return;
-            packSong = track;
+            packSong = WithSaves(track);
         }
-        catch (Exception ex) { problem = Problem(ex); }
+        catch (Exception ex) { problem = DownloadException.Code(ex); }
         if (contents != request) return;
         var slot = offers.Length;
         EmitSignal(SignalName.TrackReady, slot, packSong != null ? Row(packSong) : new Dictionary(), problem);
@@ -142,10 +145,12 @@ public partial class DownloadBridge : Node
     {
         ["title"] = Line(item.Title), ["artist"] = Line(item.Artist), ["credit"] = Line(item.Credit),
         ["summary"] = Line(item.Detail), ["page"] = item.Page != null,
-        ["game"] = item.IsOsuPack ? "OsuPacks" : item.Format.ToString(), ["tag"] = item.PackTag ?? "",
+        ["key"] = item.PackageKey, ["status"] = item.Status,
+        ["game"] = item.Game, ["tag"] = item.PackTag ?? "",
         ["file"] = item.File?.IdnHost ?? "", ["installed"] = item.Installed, ["mirrored"] = item.HasOsuMirrors,
-        ["songs"] = item.SongCount, ["oversized"] = item.Oversized,
+        ["songs"] = item.SongCount, ["pack_type"] = item.PackType, ["oversized"] = item.Oversized,
         ["pending"] = item.PendingBmsId != null, ["keys"] = item.KeyLabel, ["rating"] = item.RatingLabel,
+        ["browser"] = item.ViaBrowser,
         ["maps"] = Maps(item)
     };
 
@@ -163,54 +168,75 @@ public partial class DownloadBridge : Node
         return maps;
     }
 
-    public async void Install(int index, int difficulty = -1)
+    public bool Install(int index, int difficulty = -1)
     {
-        if (transfer != null || search != null || Target(index) is not { } item) return;
-        using var request = new CancellationTokenSource();
-        transfer = request;
-        SavedChart? result = null;
-        string problem = "";
-        IProgress<TransferProgress> progress = new Progress<TransferProgress>(value =>
+        if (Target(index) is not { } item || difficulty < -1 || difficulty >= item.Difficulties.Length) return false;
+        if (queue == null)
         {
-            if (transfer == request && !request.IsCancellationRequested)
-                EmitSignal(SignalName.Progressed, value.Received, value.Total, value.Checking, value.Source);
-        });
-        long last = 0;
-        try
-        {
-            result = await Downloads.InstallAsync(item.SelectDifficulty(difficulty), value =>
-            {
-                if (value.Received > 0 && value.Received != value.Total && last != 0 &&
-                    Stopwatch.GetElapsedTime(last).TotalMilliseconds < 100) return;
-                last = Stopwatch.GetTimestamp();
-                progress.Report(value);
-            }, request.Token, PreferredMirror);
+            queue = new(Downloads);
+            queue.Changed += PublishJobs;
+            queue.Saved += OnSaved;
+            queue.Progressed += OnProgress;
         }
-        catch (Exception ex) { problem = request.IsCancellationRequested ? "canceled" : Problem(ex); }
-        if (transfer != request) return;
-        transfer = null;
-        EmitSignal(SignalName.Saved, result?.Identity ?? "", Line(result?.Title ?? ""), result?.Existing ?? false, problem);
+        return queue.Enqueue(item.SelectDifficulty(difficulty), PreferredMirror);
     }
 
-    public void CancelTransfer() => transfer?.Cancel();
+    public void RetryTransfer(string key) => queue?.Retry(key, PreferredMirror);
+    public void RemoveTransfer(string key) => queue?.Remove(key);
+    public void ClearTransfers() => queue?.Clear();
+
+    // Resolve only when the queue opens or changes. Transfers never fetch or pin artwork.
+    public Dictionary QueueArt()
+    {
+        Dictionary artwork = [];
+        if (queue != null)
+            foreach (var job in queue.Jobs)
+                if (covers.Cached(job.Item.ThumbnailKey) is { } texture)
+                    artwork[job.Key] = texture;
+        return artwork;
+    }
+
+    private void PublishJobs()
+    {
+        Array<Dictionary> jobs = [];
+        foreach (var job in queue!.Jobs)
+            jobs.Add(new()
+            {
+                ["key"] = job.Key, ["title"] = Line(job.Item.Title), ["problem"] = job.Problem,
+                ["canceling"] = jobs.Count == 0 && queue.Canceling,
+                ["browser"] = job.Item.ViaBrowser, ["browser_retry"] = queue.BrowserRetry(job),
+                ["context"] = job.Item.Difficulties.Length > 0 ? job.Item.Summary : job.Item.PackTag ?? ""
+            });
+        EmitSignal(SignalName.TransfersChanged, jobs);
+    }
+
+    private void OnProgress(TransferProgress value) =>
+        EmitSignal(SignalName.Progressed, value.Received, value.Total, value.Checking, value.Source);
+
+    // A search, detail or pack song can have checked the disk just before an install finished.
+    private ChartOffer WithSaves(ChartOffer item) =>
+        savedDuringLookup.Contains(item.PackageKey) ? item with { Installed = true } : item;
+
+    private void OnSaved(DownloadJob job, SavedChart result)
+    {
+        if (search != null || contents != null) savedDuringLookup.Add(job.Key);
+        for (int i = 0; i < offers.Length; i++)
+            if (offers[i].PackageKey == job.Key) offers[i] = offers[i] with { Installed = true };
+        if (packSong?.PackageKey == job.Key) packSong = packSong with { Installed = true };
+        EmitSignal(SignalName.Saved, job.Key, result.Identity, Line(result.Title), result.Existing && job.Item.Installed);
+    }
 
     private static string Line(string value) =>
         new(value.Take(256).Select(c => char.IsControl(c) ? ' ' : c).ToArray());
 
-    private static string Problem(Exception exception) => exception switch
-    {
-        DownloadException ex => ex.Message,
-        OperationCanceledException => "timeout",
-        HttpRequestException => "network",
-        UnauthorizedAccessException or IOException => "storage",
-        _ => "service"
-    };
-
     public override void _ExitTree()
     {
         ClearSearch(true);
-        var previous = transfer;
-        transfer = null;
-        previous?.Cancel();
+        if (queue == null) return;
+        queue.Changed -= PublishJobs;
+        queue.Saved -= OnSaved;
+        queue.Progressed -= OnProgress;
+        queue.Clear();
+        queue = null;
     }
 }

@@ -12,11 +12,11 @@ public static class InstallerLaunch
         InstallPaths.EnsureParent(copy);
         File.Copy(paths.Live(Installer), copy, true);
         if (!Matches(copy, local.Files.Single(f => f.Path == Installer).Sha256))
-            throw new InvalidDataException("Installer verification failed.");
+            throw new InvalidDataException("issue.update.installer");
         using var process = Process.Start(new ProcessStartInfo(copy)
         {
             WorkingDirectory = paths.Root, UseShellExecute = false,
             ArgumentList = { recover ? "recover" : "apply", Environment.ProcessId.ToString() }
-        }) ?? throw new IOException("Could not start installer.");
+        }) ?? throw new IOException("issue.update.launch");
     }
 }

@@ -15,13 +15,13 @@ const ARTISTS := ["Kaze", "Luma", "Sol", "Lotus"]
 const UNRANKED := {2: "qualified", 3: "pending", 4: "graveyard", 6: "loved"}
 
 static func rows(game: String, keyword: String) -> Array[Dictionary]:
-	var bms := game == "Bms"
-	var pack := game == "Etterna"
+	var bms := game in ["Bms", "Pms"]
+	var pack := game in ["Etterna", "StepMania"]
 	var parser := Parser.new()
 	var query: Dictionary = parser.Read(game, keyword)
 	var result: Array[Dictionary] = []
 	if game == "OsuPacks":
-		return _packs(query)
+		return _packs(query, parser, keyword)
 	for i in TITLES.size():
 		if result.size() == 32:
 			break
@@ -37,22 +37,29 @@ static func rows(game: String, keyword: String) -> Array[Dictionary]:
 		var seconds := 0 if bms else 174 + i
 		var notes := 480 + 66 * i
 		var category: String = ["bms", "bme", "bml", "bmson"][(i + (i >> 2)) % 4] if bms else UNRANKED.get(i, "ranked")
+		if game == "Pms" or (game == "Bms" and i % 5 == 4):
+			category = "pms" if i % 3 else "bmson"
+			keys = 9
+			rating = 15 + i % 36
+		if game == "StepMania":
+			category = ["keyboard", "itg", "ddr", "pad", "mixed"][i % 5]
 		if game == "Quaver" and category != "ranked":
 			category = "unranked"
-		if not parser.Matches(game, keyword, keys, rating, bpm, seconds, notes, category, i == 0):
-			continue
 		var art: Texture2D
 		if i == 0:
 			art = load("res://assets/home/blue-signal.png")
 		elif i == 1:
 			art = load("res://assets/home/waterfall-cute.png")
 		var detail := "MSD %.2f   ·   124 MB" % rating if pack else ""
+		var large := game == "StepMania" and i == 2
+		if game == "StepMania":
+			detail = "#%d   ·   %d MiB" % [7500 - i, 620 if large else 72 + 3 * i]
 		var chart := {"index": 0, "keys": keys, "rating": rating, "name": "Original", "bpm": bpm, "seconds": seconds, "notes": notes}
 		if game in ["OsuMania", "Quaver"]:
 			chart.holds = (i * 43 + 52) % notes
 		var maps := [] if pack else [chart]
 		var description := Style.rating_text(game, rating)
-		if game == "OsuMania" and i <= 1 and keyword.is_empty():
+		if game in ["OsuMania", "Quaver"] and i <= 1:
 			chart.name = "Easy"
 			for level: String in ["Normal", "Hard", "Insane", "Another"]:
 				var extra: Dictionary = chart.duplicate()
@@ -60,20 +67,40 @@ static func rows(game: String, keyword: String) -> Array[Dictionary]:
 				extra.merge({"name": level, "index": maps.size(), "rating": rating + maps.size() * 1.04,
 					"notes": notes + maps.size() * 310}, true)
 				maps.append(extra)
-			description += "–%.2f" % maps.back().rating
-		result.append({"title": title, "artist": artist, "credit": detail if pack else "Neko", "art": art, "game": game,
+		var row := {"title": title, "key": game + str(i), "artist": artist, "credit": detail if pack else "Neko", "art": art, "game": game,
 			"keys": "" if pack else "%dK" % keys, "rating": description,
-			"maps": maps, "songs": i + 6 if pack else 0, "oversized": false,
-			"summary": detail, "file": "local", "page": true, "installed": i == 0, "mirrored": game == "OsuMania"})
+			"status": category if game in ["OsuMania", "Quaver"] else "",
+			"maps": maps, "songs": i + 6 if pack else 0, "oversized": large,
+			"pack_type": category if game == "StepMania" else "", "browser": game == "Quaver",
+			"summary": detail, "file": "" if large else "local", "page": true, "installed": i == 0, "mirrored": game == "OsuMania"}
+		if pack:
+			if parser.Matches(game, keyword, row, chart, category):
+				result.append(row)
+			continue
+		if bms:
+			row.credit = "Techno" if i % 2 == 0 else "House"
+		else:
+			row.tags = "streams" if i % 2 == 0 else "chords"
+			row.origin = "Anime" if i < 2 else "Original"
+		row.maps = maps.filter(func(d: Dictionary) -> bool:
+			return parser.Matches(game, keyword, row, d, category)
+		)
+		if row.maps.is_empty():
+			continue
+		row.rating = Style.rating_text(game, row.maps.front().rating)
+		if row.maps.size() > 1:
+			row.rating += "–%.2f" % row.maps.back().rating
+		result.append(row)
 	return result
 
 static func song(position: int) -> Dictionary:
 	var row := rows("OsuMania", "")[1]
 	row.title = TITLES[position]
+	row.key = "OsuMania" + str(position)
 	row.artist = ARTISTS[position % ARTISTS.size()]
 	return row
 
-static func _packs(query: Dictionary) -> Array[Dictionary]:
+static func _packs(query: Dictionary, parser: RefCounted, keyword: String) -> Array[Dictionary]:
 	var rows: Array[Dictionary] = []
 	for i in 32:
 		var tag := "SM%d" % (375 - i)
@@ -83,7 +110,9 @@ static func _packs(query: Dictionary) -> Array[Dictionary]:
 		var tracks: Array[Dictionary] = []
 		for song in 20:
 			tracks.append({"title": TITLES[song], "artist": ARTISTS[song % ARTISTS.size()], "available": true})
-		rows.append({"title": title, "artist": "osu!mania", "credit": "Neko", "tag": tag, "game": "OsuPacks",
+		var row := {"title": title, "key": tag, "artist": "osu!mania", "credit": "Neko", "tag": tag, "game": "OsuPacks",
 			"keys": "", "rating": "", "maps": [], "songs": tracks.size(), "tracks": tracks,
-			"summary": "2026-04-%02d" % (28 - i % 28), "file": "local", "page": true, "installed": false})
+			"summary": "2026-04-%02d" % (28 - i % 28), "file": "local", "page": true, "installed": false}
+		if parser.Matches("OsuPacks", keyword, row, {}, ""):
+			rows.append(row)
 	return rows

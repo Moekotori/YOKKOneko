@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://components/issue_label.gd" id="formatted"]
 [ext_resource type="Script" path="res://pages/editor/editor.gd" id="code"]
 [ext_resource type="Script" path="res://bridge/DraftBridge.cs" id="model"]
 [ext_resource type="Script" path="res://pages/editor/grid.gd" id="grid"]
@@ -83,6 +84,8 @@ layout_mode = 2
 theme_override_constants/separation = 12
 
 [node name="Status" type="Label" parent="Workspace/Footer"]
+script = ExtResource("formatted")
+mirror_tooltip = true
 layout_mode = 2
 size_flags_horizontal = 3
 text_overrun_behavior = 3

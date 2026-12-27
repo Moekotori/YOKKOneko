@@ -2,27 +2,34 @@ extends Control
 
 signal chosen(index: int, details: Dictionary)
 signal back
-signal mod_requested
+signal clear_mods_requested
+signal mod_requested(motion: bool)
 signal judgement_requested(chart: Dictionary, motion: bool)
 signal chart_changed(chart: Dictionary)
 signal offset_requested(chart: Dictionary, motion: bool)
-signal studio_requested(chart: Dictionary, motion: bool)
+signal star_system_requested(system: int)
+signal edit_requested(index: int)
 signal profile_requested(motion: bool)
-signal online_requested(chart: Dictionary)
 signal downloads_requested(motion: bool)
+signal dan_requested(index: int, motion: bool)
 signal skins_dropped(paths: PackedStringArray)
+signal skins_requested(chart: Dictionary, motion: bool)
 signal rate_requested(value: float)
+signal exact_rate_requested(value: float)
+signal bpm_requested(source: float, target: float)
 signal od_requested(value: float, automatic: bool)
 signal level_changed(gain: float, muted: bool)
 signal motion_changed(enabled: bool)
 signal fullscreen_requested
-signal menu_cue(kind: int)
+signal settings_requested
 
 const Profile := preload("res://app/shortcuts.gd")
+const PageTurn := preload("res://components/transitions/page_turn.gd")
 var shortcuts := Profile.new()
 const CatalogBrowser := preload("res://pages/song_select/catalog_browser.gd")
 const ACTION := preload("res://pages/song_select/action.gd")
 const Navigation := preload("res://pages/song_select/navigation.gd")
+const UI := preload("res://pages/song_select/palette.gd")
 const Shuffle := preload("res://pages/song_select/shuffle.gd")
 const LIBRARY_ACTIVE_POLL := 0.10
 @onready var _library_idle_poll: float = $LibraryPoll.wait_time
@@ -31,13 +38,11 @@ const LIBRARY_ACTIVE_POLL := 0.10
 @onready var carousel := $Surface/Carousel
 @onready var info := $Surface/Details
 @onready var summary := $Surface/PackSummary
-@onready var _page_layout := preload("res://pages/song_select/quaver_layout.gd").new($Surface, info, summary, carousel, bars)
 @onready var popups := $Popovers
 @onready var speed := $Popovers/Scroll/Speed
 @onready var status := $Surface/Status
 var _catalog: Node
 var _preview: Node
-var _skin: Dictionary = {}
 var _motion := true
 var _rate := 1.0
 var _mod_signature := ""
@@ -51,6 +56,9 @@ var _chart: Dictionary = {}
 var _shuffle := Shuffle.new()
 var _suspended := false
 var _sample_notice: Callable
+var _tools := preload("res://pages/song_select/selection_tools.gd").new()
+var _practice := preload("res://pages/song_select/practice.gd").new()
+var _pending_start := -1
 
 func bind_keys(profile: Profile) -> void:
 	shortcuts = profile
@@ -67,54 +75,100 @@ func _ready() -> void:
 	$Listen.timeout.connect(_listen)
 	_browser.scan_started.connect(_clear_selection)
 	_browser.source_ready.connect(_source_ready)
-	_browser.status_changed.connect(_status)
-	_browser.replay_requested.connect(_replay)
+	_browser.status_changed.connect(show_status)
+	_browser.replay_requested.connect(func(path: String) -> void: _import_replays(PackedStringArray([path])))
+	_browser.replay_batch_requested.connect(_import_replays)
+	$Replays.watch_requested.connect(_replay)
+	$Replays.browse_requested.connect($Browse.choose_replays)
+	$Replays.visibility_changed.connect(_update_drag)
+	$Replays.count_changed.connect(info.show_replay_count)
+	chart_changed.connect($Replays.selection)
+	info.replays_requested.connect(_open_replays.bind(true))
 	_browser.listed.connect(_listed)
 	$Browse.file_selected.connect(_browser.open_file)
+	$Browse.replays_selected.connect(_import_replays)
 	$Browse.folder_selected.connect(_browser.scan)
 	$Library.scan_requested.connect(_browser.scan)
 	$Library.osu_requested.connect(_browser.mount_osu)
-	$Library.add_requested.connect(_browse.bind(6))
+	$Library.add_requested.connect($Browse.choose.bind(6))
+	$Tables.selected.connect(_table_chart)
 	$Library.download_requested.connect(_downloads)
 	$LibraryPoll.timeout.connect(_poll_library)
 	$LibraryPanel.visibility_changed.connect(_update_drag)
+	$Tools.visibility_changed.connect(_update_drag)
+	_tools.bind($Tools)
+	_tools.like_requested.connect(_like)
+	_tools.score_order_requested.connect(info.sort_scores)
+	_tools.autoplay_requested.connect(_confirm.bind(true))
+	_tools.practice_requested.connect(_open_practice)
+	_tools.pattern_requested.connect(filter_pattern)
+	_tools.ranges_requested.connect(_apply_ranges)
+	_tools.overview_requested.connect(_open_overview)
+	_tools.goals_requested.connect(_open_goals)
+	_tools.sections_requested.connect(_open_sections)
+	_tools.rotation_requested.connect(_rotate)
+	info.overview_requested.connect(_open_overview)
+	_tools.edit_requested.connect(edit_requested.emit)
+	_practice.launch.connect(chosen.emit)
+	_tools.watch_requested.connect(_watch)
+	popups.group_changed.connect(_group_by)
+	_tools.collection_changed.connect(_collections_changed)
+	_tools.sv_changed.connect(_sv_changed)
+	bars.group_requested.connect(_groups)
+	bars.options_requested.connect(_options)
 	$Drop.Identified.connect(_identified)
 	get_window().files_dropped.connect(_drop_chart)
-	bars.query.text_changed.connect(_browser.queue_filter)
+	bars.query.text_changed.connect(_search_changed)
+	bars.search.stars.changed.connect(_star_range_changed)
 	bars.shelf_changed.connect(_tab)
 	bars.close_pack.connect(navigation.close_pack)
-	bars.keys_changed.connect(navigation.set_keys)
 	bars.player.move_requested.connect(_song)
-	bars.player.pattern_loaded.connect(info.load_pattern)
+	info.bind_preview(bars.player)
+	bars.player.progress_loaded.connect(_practice.load_progress)
+	bars.player.practice_region.connect(_open_practice)
 	bars.player.skills_loaded.connect(info.show_skills)
 	bars.player.playhead_changed.connect(_preview_tick)
 	bars.popup_requested.connect(popups.toggle)
+	popups.anchor_sources(bars.source_button)
+	popups.anchor_filters(bars.search)
 	speed.visibility_changed.connect(func() -> void: bars.set_speed_open(speed.is_visible_in_tree()))
 	bars.downloads_requested.connect(_downloads)
+	bars.dan_requested.connect(_open_dan)
 	bars.art_requested.connect(_view)
+	artwork.viewing_changed.connect(_update_drag)
+	hidden.connect(artwork.cancel_hold)
 	bars.fullscreen_requested.connect(_fullscreen)
-	bars.studio_requested.connect(_studio)
+	bars.settings_requested.connect(_settings)
 	bars.offset_requested.connect(_offset)
-	bars.community_requested.connect(community)
 	bars.profile_requested.connect(_profile)
 	bars.back_requested.connect(_back)
 	bars.mods_requested.connect(_mods)
-	bars.shuffle_requested.connect(_random.bind(false))
+	bars.clear_mods_requested.connect(clear_mods_requested.emit)
+	bars.shuffle_requested.connect(_random)
 	bars.judgement_requested.connect(_judgement)
-	bars.start_requested.connect(_confirm)
-	info.watch.connect(_watch)
+	bars.skins_requested.connect(_skins)
+	bars.start_requested.connect(_play_selection)
+	info.score_requested.connect(_score)
 	info.like_requested.connect(_like)
 	summary.song_requested.connect(_open_pack)
 	summary.window_changed.connect(_scroll_pack)
 	carousel.song_chosen.connect(_pick_card)
-	carousel.play_requested.connect(_confirm)
-	carousel.level_chosen.connect(_difficulty)
+	carousel.options_requested.connect(_options)
+	carousel.level_chosen.connect(_pick_level)
 	carousel.step_requested.connect(_move)
-	carousel.drag_requested.connect(_song)
+	carousel.drag_requested.connect(_drag_list)
+	carousel.seek_requested.connect(_seek_list)
+	carousel.window_changed.connect(_scroll_window)
 	carousel.reset_requested.connect(_reset)
 	popups.open_requested.connect(_browse)
 	popups.sort_changed.connect(navigation.set_sort)
+	popups.keys_changed.connect(navigation.set_keys)
+	popups.scratch_changed.connect(navigation.set_scratch)
+	popups.format_changed.connect(navigation.set_format)
+	popups.star_system_requested.connect(star_system_requested.emit)
 	popups.rate_requested.connect(rate_requested.emit)
+	popups.bpm_requested.connect(bpm_requested.emit)
+	chart_changed.connect(popups.select_chart)
 	popups.od_requested.connect(od_requested.emit)
 	popups.view_requested.connect(_view)
 	popups.menu_dim_changed.connect(artwork.set_dim)
@@ -126,6 +180,8 @@ func _ready() -> void:
 
 func configure(preferences: Dictionary) -> void:
 	popups.settings(preferences)
+	bars.update_clock()
+	bars.player.pause_on_focus_loss = preferences.get("pause_on_focus_loss", false)
 	_set_motion(preferences.motion, false)
 	_volume(preferences.gain, preferences.muted, false)
 
@@ -135,11 +191,14 @@ func preview_only(notice: Callable) -> void:
 
 func _set_motion(value: bool, save := true) -> void:
 	_motion = value
+	if not value:
+		PageTurn.finish(self)
 	bars.motion = value
+	bars.player.motion = value
 	artwork.set_motion(value)
 	info.enable_motion(value)
 	for button in find_children("*", "BaseButton", true, false):
-		if button.get_script() == ACTION:
+		if button is ACTION:
 			button.motion = value
 	if _catalog and _count and not _busy():
 		_layout()
@@ -152,41 +211,76 @@ func _volume(gain: float, muted: bool, save := true) -> void:
 		level_changed.emit(gain, muted)
 
 func _fullscreen() -> void:
-	if fullscreen_requested.has_connections():
-		fullscreen_requested.emit()
-	else:
-		get_window().mode = Window.MODE_WINDOWED if get_window().mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
+	if not fullscreen_requested.has_connections():
+		# The bare scene can also run without the shared settings drawer.
+		var display := preload("res://app/display_settings.gd").new()
+		add_child(display)
+		fullscreen_requested.connect(display.toggle_fullscreen)
+	fullscreen_requested.emit()
 	bars.update_clock()
+
+func _settings() -> void:
+	if not settings_requested.has_connections():
+		return
+	$Drop.Cancel()
+	popups.close()
+	process_mode = Node.PROCESS_MODE_DISABLED
+	settings_requested.emit()
 
 func bind(catalog: Node, preview: Node = null, source := "", files := {}) -> void:
 	_catalog = catalog
 	_preview = preview
 	bars.player.bind(preview)
-	bars.set_actions(studio_requested.has_connections(), online_requested.has_connections(),
-		profile_requested.has_connections(), offset_requested.has_connections())
+	bars.set_actions(star_system_requested.has_connections(), profile_requested.has_connections(),
+		offset_requested.has_connections())
+	bars.set_dan(dan_requested.has_connections())
 	if catalog.has_signal("StarsLoaded"):
 		catalog.StarsLoaded.connect(_stars_loaded)
 	info.enable_preview(preview != null)
-	bars.enter()
 	_browser.bind(catalog, navigation, $Debounce)
 	artwork.bind(catalog)
 	_catalog.CoverLoaded.connect(_cover_ready)
 	_catalog.DetailsLoaded.connect(_details_ready)
 	if _browser.managed:
 		$Library.bind(_catalog, $LibraryPanel)
+		$Replays.bind(_catalog)
 		if _catalog.has_signal("LibraryUpdateAvailable"):
 			_catalog.LibraryUpdateAvailable.connect(_poll_library)
 		$LibraryPoll.timeout.connect(_browser.poll_progress)
+	enter(source, files)
+
+func enter(source: String, files: Dictionary) -> void:
+	_suspended = false
+	mouse_filter = MOUSE_FILTER_STOP
+	process_mode = Node.PROCESS_MODE_INHERIT
+	bars.enter()
+	if _browser.managed:
 		$LibraryPoll.start()
 	_browser.start(source, files)
+
+func park() -> void:
+	$LibraryPoll.stop()
+	$Debounce.stop()
+	bars.query.release_focus()
+	navigation.order = 0
+	_clear_selection(true)
+	artwork.clear()
 
 func manage_library() -> void:
 	if _browser.managed:
 		bars.query.release_focus()
 		$Library.open(_motion)
 
+func _open_dan() -> void:
+	if not _busy() and _catalog and dan_requested.has_connections():
+		popups.close()
+		bars.query.release_focus()
+		dan_requested.emit(_chart.get("index", -1) if not navigation.browsing() else -1, _motion)
+
 func _downloads() -> void:
 	if not _busy() and downloads_requested.has_connections():
+		if _browser.managed:
+			_catalog.StoreFocus()
 		suspend_for_mods()
 		downloads_requested.emit(_motion)
 
@@ -196,7 +290,7 @@ func downloads_closed(browse: bool, identity: String) -> void:
 		_browser.scan("@downloads", false, identity)
 
 func fit_safe_area(first: Vector2, last: Vector2) -> void:
-	for layer: Control in [$Surface, $Popovers]:
+	for layer: Control in [$Surface, $Popovers, $Replays]:
 		layer.offset_left = first.x
 		layer.offset_top = first.y
 		layer.offset_right = -last.x
@@ -219,10 +313,27 @@ func _browse(source: int) -> void:
 	if source == 2:
 		_browser.scan(CatalogBrowser.DEMOS)
 		return
+	if source == 3:
+		_open_replays()
+		return
 	if source == 4:
 		manage_library()
 		return
+	if source == 6:
+		if not _busy() and _catalog:
+			bars.query.release_focus()
+			$Tables.open($Tools, _catalog, _motion)
+		return
 	$Browse.choose(source)
+
+func _table_chart(index: int) -> void:
+	var group: int = _catalog.GroupFor(index)
+	if group < 0:
+		return
+	navigation.begin_scan("")
+	navigation.finish_scan()
+	$Debounce.stop()
+	_filter(group, index)
 
 func _drop_chart(paths: PackedStringArray) -> void:
 	if paths and _can_drop():
@@ -230,11 +341,16 @@ func _drop_chart(paths: PackedStringArray) -> void:
 
 func _can_drop() -> bool:
 	return _browser.managed and not _sample_notice.is_valid() and not _suspended \
-		and is_visible_in_tree() and can_process() and not $Browse.visible
+		and is_visible_in_tree() and can_process() and not $Browse.visible and not $Tools.visible
 
 func _identified(files: Dictionary) -> void:
 	if not _can_drop():
 		return
+	if $Replays.visible:
+		if files.replay and not files.songs:
+			_import_replays(files.replays)
+			return
+		$Replays.close()
 	var add: bool = $LibraryPanel.visible
 	$LibraryPanel.close()
 	popups.close()
@@ -246,7 +362,17 @@ func _identified(files: Dictionary) -> void:
 	elif files.skins and skins_dropped.has_connections():
 		skins_dropped.emit(files.skins)
 	else:
-		_status("library.unsupported")
+		show_status("library.unsupported")
+
+func _open_replays(current := false) -> void:
+	if _browser.managed and not _busy():
+		bars.query.release_focus()
+		$Replays.present(_motion, current)
+
+func _import_replays(paths: PackedStringArray) -> void:
+	if not _suspended and _browser.managed:
+		bars.query.release_focus()
+		$Replays.import_files(paths, _motion, true)
 
 func _replay(path: String) -> void:
 	if not _suspended:
@@ -254,6 +380,8 @@ func _replay(path: String) -> void:
 		chosen.emit(_chart.get("index", -1), {"replay_path": path})
 
 func _clear_selection(updating: bool) -> void:
+	$Replays.release()
+	_pending_start = -1
 	$Drop.Cancel()
 	$Listen.stop()
 	_shuffle.clear()
@@ -271,38 +399,150 @@ func _clear_selection(updating: bool) -> void:
 		else:
 			_preview.StopPreview()
 	bars.loading()
-	_status("select.loading")
+	show_status("select.loading")
 
 func _source_ready(builtin: bool, group: int, chart: int) -> void:
 	artwork.builtin = builtin
 	if _browser.managed:
 		$LibraryPoll.start(LIBRARY_ACTIVE_POLL)
+		if not _suspended:
+			$Replays.schedule()
 	_filter(group, chart)
 
-func _status(message: String) -> void:
-	status.text = message
+func show_status(message: String, fields: Array = []) -> void:
+	status.display(message, fields)
 	status.visible = message != ""
-	status.tooltip_text = message
 
 func _reset() -> void:
-	if navigation.unfiltered_packs():
-		popups.toggle("Sources")
+	if navigation.unfiltered_collections():
+		_tab(navigation.return_shelf)
 		return
 	navigation.reset()
 
+func _groups() -> void:
+	if not _busy():
+		popups.toggle("Group")
+
+func _group_by(kind: int) -> void:
+	var focus := _browser.selection_or_target(_group, _chart)
+	navigation.group_by(kind, focus.x, focus.y)
+
+func _sv_changed() -> void:
+	if bars.query.text.is_empty():
+		_stars_loaded()
+	else:
+		_filter()
+
+func _collections_changed() -> void:
+	if navigation.shelf == Navigation.COLLECTIONS and navigation.grouping == Navigation.COLLECTIONS:
+		if navigation.pack >= 0:
+			navigation.close_pack()
+		else:
+			_filter()
+
+func _options(row := -1, level := -1) -> void:
+	if _busy() or navigation.browsing():
+		return
+	if not _count:
+		if _catalog and _catalog.has_method("ReadSkillRanges"):
+			bars.query.release_focus()
+			_tools.patterns_menu(_catalog, bars.query.text, navigation.mode, _motion, true)
+		return
+	if row >= 0:
+		_select(row)
+	if level >= 0:
+		_difficulty(level)
+	bars.query.release_focus()
+	_tools.options(_catalog, _chart, _group.liked, _motion, edit_requested.has_connections(), info.score_order(), bars.query.text)
+
+func _rotate() -> void:
+	if not _busy() and not navigation.browsing() and _chart.has("index"):
+		chosen.emit(_chart.index, _chart.merged({"rotation": true}))
+
+func _open_sections() -> void:
+	if _busy() or navigation.browsing() or not _catalog or not _catalog.has_method("ReadSkillRanges"):
+		return
+	if _chart.get("keys", 0) not in [4, 7]:
+		return
+	bars.query.release_focus()
+	if not $Listen.is_stopped():
+		$Listen.stop()
+		_listen()
+	var view := preload("res://pages/song_select/sections/sections.tscn").instantiate()
+	view.seek.connect(bars.player.seek_seconds)
+	view.practice.connect(_open_practice.bind(true))
+	view.open($Tools, _catalog, _chart, _motion)
+
+func _open_goals() -> void:
+	if _busy() or not _catalog or not _catalog.has_method("ReadSkillRanges"):
+		return
+	bars.query.release_focus()
+	var view := preload("res://pages/song_select/goals/goals.tscn").instantiate()
+	view.selected.connect(_select_goal)
+	var index: int = _chart.get("index", -1) if _count and not navigation.browsing() else -1
+	view.open($Tools, _catalog, index, _motion)
+
+func _select_goal(index: int, rate: float) -> void:
+	exact_rate_requested.emit(rate)
+	_table_chart(index)
+
+func _open_overview() -> void:
+	if _busy() or navigation.browsing() or not _chart.has("index") or not _catalog.has_method("WithPattern"):
+		return
+	bars.query.release_focus()
+	if not $Listen.is_stopped():
+		$Listen.stop()
+		_listen()
+	var view := preload("res://pages/song_select/overview/overview.tscn").instantiate()
+	view.seek.connect(bars.player.seek_seconds)
+	view.practice.connect(_open_practice)
+	view.open($Tools, _catalog, _chart, _motion)
+
+func _open_practice(first := -1.0, last := -1.0, end_ms := -1, loop := false) -> void:
+	if _busy() or navigation.browsing() or not _chart.has("index"):
+		return
+	bars.query.release_focus()
+	var level := _chart if end_ms < 0 else _chart.merged({"end_ms": end_ms}, true)
+	_practice.open($Tools, level, _motion, bars.player.progress_for(_chart.index), first, last, loop)
+
+func _score(score: Dictionary) -> void:
+	if not _busy() and _count:
+		_tools.score(score, _chart.title, _motion)
+
 func _tab(index: int) -> void:
-	navigation.switch_shelf(index, _group.get("id", -1), _chart.get("index", -1))
+	if index == Navigation.COLLECTIONS:
+		if navigation.shelf == index and navigation.grouping != index:
+			_groups()
+			return
+		_group_by(index)
+		return
+	var focus := _browser.selection_or_target(_group, _chart)
+	navigation.switch_shelf(index, focus.x, focus.y)
 
 func _pick_card(row: int) -> void:
 	if _busy():
 		return
 	if navigation.browsing():
 		_open_pack(-1, -1, row)
-	elif row == _position and _group.count > 1:
+	elif row == _position and _group.get("standalone", false):
+		_play_selection()
+	elif row == _position:
 		carousel.toggle_levels()
 		_layout()
 	else:
 		_select(row)
+
+func _adjacent_group(step: int) -> void:
+	if _busy() or navigation.shelf != Navigation.COLLECTIONS:
+		return
+	if navigation.browsing():
+		if _count:
+			_open_pack(-1, -1, posmod(_position + step, _count))
+	elif _catalog.has_method("AdjacentPack"):
+		var group: Dictionary = _catalog.AdjacentPack(navigation.pack, step)
+		if group:
+			navigation.open_pack(group)
+			_filter(-1, -1)
 
 func _open_pack(song := -1, chart := -1, row := -1) -> void:
 	if not navigation.browsing() or _busy() or not _count:
@@ -315,64 +555,119 @@ func _open_pack(song := -1, chart := -1, row := -1) -> void:
 		chart = first.index
 	_filter(song, chart)
 
-func _filter(target := Navigation.KEEP_FOCUS, chart := -1) -> void:
+func _filter(target := Navigation.KEEP_FOCUS, chart := -1, start := -1) -> void:
 	if not _catalog or _browser.loading:
 		return
+	# Enter belongs only to the query it confirmed, even if a new filter replaces it.
+	_pending_start = start
 	var browsing := navigation.browsing()
-	var option := navigation.pack_kind if browsing else navigation.order
-	bars.pack_mode(browsing, navigation.pack_name)
+	bars.pack_mode(browsing, navigation.pack_name, navigation.grouping if navigation.shelf == Navigation.COLLECTIONS else 0)
 	bars.set_downloads(navigation.pack_name.is_empty() and downloads_requested.has_connections())
-	bars.filters(navigation.shelf, navigation.mode, option)
-	popups.choices(browsing, option, navigation.pack >= 0 or navigation.shelf == 2)
-	if target == Navigation.KEEP_FOCUS:
+	bars.filters(navigation.shelf, navigation.mode, navigation.order,
+			navigation.pack >= 0 or navigation.shelf == 2, navigation.chart_format)
+	bars.search.stars.present(navigation.star_limits, navigation.star_step)
+	bars.search.select_scratch(navigation.scratch, navigation.supports_scratch())
+	if target == Navigation.KEEP_FOCUS and _count:
 		target = _group.get("id", -1)
 		chart = _chart.get("index", -1)
-	_browser.filter(bars.query.text, target, chart)
+	_browser.filter(navigation.search_text(), target, chart)
 
 func _listed(count: int, selected: int, level: int) -> void:
 	_count = count
-	_shuffle.clear()
-	bars.listed(_count, navigation.shelf == Navigation.PACKS)
+	carousel.reset_browse()
+	_shuffle.listed([navigation.shelf, navigation.grouping, navigation.pack, navigation.mode,
+			navigation.order, navigation.star_limits, navigation.chart_format, navigation.scratch, bars.query.text, count])
+	bars.listed(_count)
 	if not count:
-		carousel.empty_state(navigation.browsing(), navigation.unfiltered_packs())
+		carousel.empty_state(navigation.browsing() and navigation.grouping == Navigation.COLLECTIONS,
+				navigation.unfiltered_collections())
 	_position = selected
 	_level = level
 	_refresh()
+	if _pending_start >= 0 and not _browser.filtering:
+		var autoplay := _pending_start == 1
+		_pending_start = -1
+		_confirm(autoplay)
 
-func _select(position_index: int, difficulty := 0) -> void:
+func _select(position_index: int, difficulty := -1) -> void:
 	if _busy() or not _count:
 		return
 	bars.query.release_focus()
+	carousel.reset_browse()
 	if position_index == _position:
+		if difficulty >= 0 and difficulty != _level:
+			_difficulty(difficulty)
+		else:
+			_layout()
 		return
-	menu_cue.emit(0)
+	if difficulty < 0 and _catalog.has_method("Recommend") and not navigation.browsing():
+		difficulty = _catalog.Recommend(position_index, _chart.get("keys", 0), _chart.get("level", 0.0))
 	_position = position_index
-	_level = difficulty
+	_level = maxi(0, difficulty)
 	_refresh()
 
-func _difficulty(value: int) -> void:
-	if _busy() or not _count or _level == value:
+func _pick_level(value: int) -> void:
+	if _busy() or not _count:
 		return
-	menu_cue.emit(3)
-	_level = value
-	_refresh()
+	if value == _level:
+		_play_selection()
+	else:
+		_difficulty(value, true)
 
-func _song(step: int) -> void:
-	if _count > 1:
+func _difficulty(value: int, keep_scroll := false) -> void:
+	if _busy() or not _count:
+		return
+	bars.query.release_focus()
+	if not keep_scroll:
+		carousel.reset_browse()
+	if value == _level:
+		_layout()
+		return
+	_level = value
+	_refresh(true)
+
+func _seek_list(fraction: float) -> void:
+	if not _busy() and _count:
+		carousel.seek(roundi(fraction * (_count - 1)), _position, _count)
+
+func _drag_list(pixels: float) -> void:
+	if not _busy() and _count:
+		carousel.drag(pixels, _position, _count)
+
+func _scroll_window() -> void:
+	if not _browser.loading and not _browser.filtering and _count:
+		_layout_list()
+
+func _song(step: int, scrolling := false, factor := 1.0) -> void:
+	if _busy() or not _count:
+		return
+	if scrolling:
+		carousel.browse(step * factor, _position, _count)
+	else:
 		_select(posmod(_position + step, _count))
-	elif _count:
-		_move(step)
+
+func _edge(last: bool) -> void:
+	if not _busy() and _count:
+		var row := _count - 1 if last else 0
+		_select(row, _catalog.Row(row).count - 1 if last and not navigation.browsing() else 0)
 
 func _move(step: int) -> void:
-	if _busy() or not _count or navigation.browsing():
+	if _busy() or not _count:
 		return
-	carousel.expand_levels()
-	_difficulty(posmod(_level + step, _group.count))
+	if navigation.browsing():
+		_song(step)
+	elif _level + step >= 0 and _level + step < _group.count:
+		_difficulty(_level + step)
+	else:
+		var next := posmod(_position + step, _count)
+		_select(next, 0 if step > 0 else _catalog.Row(next).count - 1)
 
 func _random(undo: bool) -> void:
 	if _busy() or _count < 2:
 		return
-	var target := _shuffle.previous() if undo else _shuffle.next(Vector2i(_position, _level), _count)
+	var browsing := navigation.browsing()
+	var target := _shuffle.previous(_catalog, browsing) if undo else _shuffle.next(
+			_position, _position if browsing else _chart.index, _count)
 	if target.x >= 0:
 		_select(target.x, target.y)
 
@@ -384,28 +679,31 @@ func _like() -> void:
 	if navigation.shelf == 1:
 		_filter()
 
-func _refresh() -> void:
-	_group = _catalog.Row(_position) if _count else {}
+func _refresh(difficulty_only := false) -> void:
+	# A press begun on the old selection cannot confirm the new one on release.
+	carousel.cancel_drag()
+	if not difficulty_only:
+		_group = _catalog.Row(_position) if _count else {}
 	_chart = _catalog.Level(_position, _level) if _count else {}
 	chart_changed.emit(_chart)
 	if _browser.managed and _count and not navigation.browsing():
 		_catalog.Remember(_chart.index)
-	_layout()
+	_layout(difficulty_only)
 	$Listen.stop()
 	var restart: bool = bars.player.prepare(_chart.get("index", -1), _count)
 	if restart or not _count:
-		bars.hide_rating()
+		bars.clear_rating()
 	if _count:
 		_show_rating()
 		_catalog.RequestDetails(_chart.index)
-		artwork.present(_chart, _skin)
+		artwork.present(_chart)
 		if restart:
 			$Listen.start()
 	else:
 		if _preview:
 			_preview.StopPreview()
 		bars.player.select(-1, -1, 0.0)
-		artwork.clear(_skin)
+		artwork.clear()
 
 func _scroll_pack() -> void:
 	if _busy() or not navigation.browsing() or not _count:
@@ -414,7 +712,7 @@ func _scroll_pack() -> void:
 	carousel.retain_covers(_catalog, _group.index, tracks)
 	summary.present(_group, tracks, artwork.thumbnail, _motion)
 
-func _layout() -> void:
+func _layout_list(difficulty_only := false) -> Array:
 	var active := _group.duplicate()
 	var tracks: Array = []
 	if _count and navigation.browsing():
@@ -422,8 +720,17 @@ func _layout() -> void:
 	elif not _chart.is_empty():
 		active.index = _chart.index
 		active.title = _chart.title
-		active.artist = _chart.artist
-	carousel.present(_catalog, _count, _position, _level, active, _skin, _motion, artwork.thumbnail, tracks)
+		if not active.get("standalone", false):
+			active.artist = _chart.artist
+	if not difficulty_only or not carousel.select_difficulty(_catalog, _level, active, _chart, artwork.thumbnail):
+		carousel.present(_catalog, _count, _position, _level, active, _motion, artwork.thumbnail, tracks)
+	return tracks
+
+func _layout(difficulty_only := false) -> void:
+	var tracks := _layout_list(difficulty_only)
+	if not difficulty_only and _count and is_visible_in_tree() and not _suspended \
+			and ((tracks and info.visible) or (not tracks and summary.visible)):
+		PageTurn.dissolve(self, _motion)
 	if tracks:
 		info.hide()
 		summary.present(_group, tracks, artwork.thumbnail, _motion)
@@ -433,8 +740,6 @@ func _layout() -> void:
 		info.present(_catalog, _group, _chart, _rate, _motion)
 
 func _resize() -> void:
-	if is_node_ready():
-		_page_layout.apply(size, _skin)
 	if is_node_ready() and _catalog and _count and not _busy():
 		_layout.call_deferred()
 
@@ -452,8 +757,12 @@ func _preview_tick(seconds: float) -> void:
 func current_cover() -> Texture2D:
 	return $Cover.current()
 
+func current_bpm() -> float:
+	return 0.0 if navigation.browsing() else _chart.get("bpm", 0.0)
+
 func chart_cover(index: int, title: String) -> Texture2D:
-	return artwork.texture_for({"index": index, "title": title}, true)
+	var ready_cover: Texture2D = $Cover.resolved_for(index)
+	return ready_cover if ready_cover else artwork.texture_for({"index": index, "title": title}, true)
 
 func _cover_ready(index: int, full: bool, texture: Texture2D) -> void:
 	if _suspended or _browser.loading:
@@ -473,31 +782,22 @@ func _details_ready(index: int) -> void:
 		if not navigation.browsing():
 			info.present(_catalog, _group, _chart, _rate, _motion)
 
-func apply_menu_skin(art: Dictionary) -> void:
-	_skin = art
-	_page_layout.apply(size, art)
-	bars.set_back_picture(art.get("back"))
-	if not _count:
-		artwork.clear(_skin)
-	if _count and not _suspended:
-		_layout()
-		artwork.present(_chart, _skin)
-
 func _busy() -> bool:
-	return _browser.loading or _browser.filtering or _suspended or $LibraryPanel.visible
+	return _browser.loading or _browser.filtering or _suspended or $LibraryPanel.visible or $Tools.visible or $Replays.visible
 
 func _back() -> void:
-	menu_cue.emit(1)
+	_pending_start = -1
 	if artwork.viewing:
 		_view()
 	elif popups.visible:
 		popups.close()
-	elif info.visible and info.collapse_skills():
+	elif not bars.query.has_focus() and info.visible and info.collapse_panel():
 		return
 	elif bars.query.has_focus() or bars.query.text:
 		bars.query.release_focus()
-		bars.query.clear()
-		_filter()
+		if bars.query.text:
+			bars.query.clear()
+			_filter()
 	elif navigation.pack >= 0:
 		navigation.close_pack()
 	elif navigation.browsing():
@@ -505,28 +805,64 @@ func _back() -> void:
 	elif not _suspended:
 		back.emit()
 
-func _confirm() -> void:
-	menu_cue.emit(2)
+func filter_pattern(label: String, keys := 0) -> void:
+	if not _catalog or not _catalog.has_method("WithPattern"):
+		return
+	_apply_ranges(_catalog.WithPattern(bars.query.text, label), keys)
+
+func _apply_ranges(query: String, keys := 0) -> void:
+	bars.query.text = query
+	bars.query.release_focus()
+	_pending_start = -1
+	if keys in [4, 7]:
+		navigation.set_keys(keys)
+	else:
+		_filter()
+
+func _search_changed(value: String) -> void:
+	_pending_start = -1
+	_browser.queue_filter(value)
+
+func _star_range_changed(limits: Vector2i) -> void:
+	_pending_start = -1
+	navigation.star_limits = limits
+	_browser.queue_filter(bars.query.text, true)
+
+func _play_selection() -> void:
+	# Snapshot the modifier before a pending search can outlive the click.
+	_confirm(Input.is_key_pressed(KEY_META if OS.has_feature("macos") else KEY_CTRL))
+
+func _confirm(autoplay := false) -> void:
+	if _browser.filtering and not _browser.loading:
+		if not $Debounce.is_stopped():
+			_filter(Navigation.KEEP_FOCUS, -1, int(autoplay))
+		else:
+			_pending_start = int(autoplay)
+		return
 	if navigation.browsing():
 		_open_pack()
 		return
 	if _count and not _busy():
 		bars.query.release_focus()
-		chosen.emit(_chart.index, _chart)
+		chosen.emit(_chart.index, _chart.merged({"autoplay": true}) if autoplay else _chart)
 
 func _watch(id: String) -> void:
 	if not _busy() and _chart.has("index"):
 		chosen.emit(_chart.index, {"replay_path": "@local:" + id})
 
-func ratings_changed() -> void:
-	bars.hide_rating()
+func ratings_changed(msd: bool) -> void:
+	navigation.set_rating_scale(msd)
+	bars.clear_rating()
 	if _catalog and not _suspended:
 		_filter()
 
 func _stars_loaded() -> void:
 	if not _count or _suspended or _browser.loading or _browser.filtering:
 		return
+	var had_mines: bool = _chart.get("has_mines", false)
 	_chart = _catalog.Level(_position, _level)
+	if had_mines != _chart.get("has_mines", false):
+		chart_changed.emit(_chart)
 	_show_rating()
 	if not navigation.browsing():
 		_group = _catalog.Row(_position)
@@ -535,29 +871,25 @@ func _stars_loaded() -> void:
 
 func _show_rating() -> void:
 	if not _chart.get("star_system", ""):
-		bars.hide_rating()
+		bars.clear_rating()
 		return
-	var title := "%s  %.2f" % [_chart.star_system, _chart.level]
+	var title := "%s  %s" % [_chart.star_system, UI.rating_text(_chart)]
 	if _chart.source_level > 0:
 		title += "    ·    %s  %.2f" % [_chart.source_unit, _chart.source_level]
 	var summary_text := tr("studio.density") % [_chart.nps, _chart.jacks * 100, _chart.chords * 100, _chart.ln_ratio * 100]
-	_chart.rating = title + "    ·    " + summary_text
-	bars.show_rating(_chart.star_system, _chart.level, title + "\n" + summary_text)
+	bars.show_rating(_chart, title + "\n" + summary_text)
+
+func set_avatar(texture: Texture2D) -> void:
+	bars.set_avatar(texture)
+	info.set_avatar(texture)
+
+func set_player_name(value: String) -> void:
+	info.set_player_name(value)
 
 func _profile() -> void:
 	if not _busy():
 		suspend_for_mods()
 		profile_requested.emit(_motion)
-
-func community() -> void:
-	if not _busy() and online_requested.has_connections():
-		suspend_for_mods()
-		online_requested.emit(_chart)
-
-func _studio() -> void:
-	if not _busy() and studio_requested.has_connections():
-		suspend_for_mods()
-		studio_requested.emit(_chart, _motion)
 
 func offset_chart() -> Dictionary:
 	return {} if navigation.browsing() else _chart
@@ -569,13 +901,17 @@ func _offset() -> void:
 
 func _mods() -> void:
 	if not _suspended:
-		menu_cue.emit(0)
-		mod_requested.emit()
+		mod_requested.emit(_motion)
 
 func _judgement() -> void:
 	if not _suspended and judgement_requested.has_connections():
 		suspend_for_mods()
 		judgement_requested.emit(_chart, _motion)
+
+func _skins() -> void:
+	if not _suspended and skins_requested.has_connections():
+		suspend_for_mods()
+		skins_requested.emit(offset_chart(), _motion)
 
 func flash_speed() -> void:
 	if not popups.visible and not artwork.viewing:
@@ -583,6 +919,7 @@ func flash_speed() -> void:
 
 func set_judgement(data: Dictionary) -> void:
 	bars.set_judgement_caption(data.label)
+	info.set_judgement(data)
 	popups.show_od(data)
 
 func suspend_for_mods() -> String:
@@ -604,8 +941,12 @@ func show_mods(data: Dictionary) -> void:
 	if _count and not _busy():
 		_refresh()
 
-func suspend() -> void:
+func suspend(keep_music := false) -> void:
+	$Replays.release()
 	$Drop.Cancel()
+	# A quick return can precede the first preview debounce. Prefer an already audible track.
+	if keep_music and _preview and not $Listen.is_stopped() and not _preview.Busy() and _preview.Duration() <= 0:
+		_listen()
 	_suspended = true
 	if _browser.managed:
 		_catalog.CancelFilter()
@@ -618,6 +959,7 @@ func suspend() -> void:
 
 func resume(exported := "") -> void:
 	_suspended = false
+	$Replays.schedule()
 	mouse_filter = MOUSE_FILTER_STOP
 	process_mode = Node.PROCESS_MODE_INHERIT
 	if exported.is_empty():
@@ -629,20 +971,58 @@ func _view() -> void:
 	popups.close()
 	bars.query.release_focus()
 	artwork.toggle()
-	_update_drag()
 
 func _update_drag() -> void:
-	carousel.allow_drag(not popups.visible and not artwork.viewing and not $LibraryPanel.visible)
+	var overlay: bool = popups.visible or $LibraryPanel.visible or $Tools.visible or $Replays.visible
+	if overlay:
+		artwork.cancel_hold()
+	var covered: bool = overlay or artwork.viewing
+	if covered:
+		_pending_start = -1
+	carousel.allow_drag(not covered)
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		bind_keys(shortcuts)
+		_show_rating()
+		if navigation.pack >= 0:
+			bars.pack_mode(false, navigation.pack_name, navigation.grouping)
+		elif navigation.browsing() and _count and not _busy():
+			_group = _catalog.Row(_position)
+			_layout()
+	if what in [NOTIFICATION_DISABLED, NOTIFICATION_APPLICATION_FOCUS_OUT,
+			NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED]:
+		_pending_start = -1
+		if is_node_ready():
+			artwork.cancel_hold()
+			carousel.cancel_drag()
 
 func _gui_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-		if artwork.viewing or (event.position.x > size.x * 0.30 and event.position.x < size.x * 0.54):
-			_view()
-		else:
-			bars.query.release_focus()
+	if not (event is InputEventMouseButton and event.pressed and not event.canceled):
+		return
+	var point: Vector2 = get_global_transform() * event.position
+	if event.button_index == MOUSE_BUTTON_LEFT:
+		bars.query.release_focus()
+		if event.device != InputEvent.DEVICE_ID_EMULATION and not _busy() and not popups.visible \
+				and not carousel.get_global_rect().has_point(point):
+			artwork.hold(point)
+	elif event.button_index == MOUSE_BUTTON_RIGHT and not _busy():
+		carousel.begin_seek(point)
 
 func _input(event: InputEvent) -> void:
-	if not is_visible_in_tree() or $Browse.visible or _suspended or $LibraryPanel.visible:
+	if not is_visible_in_tree() or $Browse.visible or _suspended or $LibraryPanel.visible or $Replays.visible:
+		return
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_XBUTTON1:
+		if $Tools.visible:
+			$Tools.close()
+		else:
+			_back()
+		get_viewport().set_input_as_handled()
+		return
+	if $Tools.visible:
+		if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F3:
+			$Tools.close()
+			get_viewport().set_input_as_handled()
 		return
 	if artwork.viewing and event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_LEFT:
@@ -651,62 +1031,105 @@ func _input(event: InputEvent) -> void:
 		return
 	if event is InputEventMouseButton and event.pressed and not popups.visible and not artwork.viewing:
 		if event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			carousel.cancel_drag()
 			var step := 1 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1
 			if summary.can_scroll(event.position):
 				summary.scroll(step)
 			elif not info.scroll_scores(event.position, step):
-				_song(step)
+				_song(step, true, event.factor if event.factor > 0 else 1.0)
 			get_viewport().set_input_as_handled()
 		return
 	if not (event is InputEventKey and event.pressed):
 		return
-	if artwork.viewing:
+	if event.keycode == KEY_ESCAPE and event.echo:
+		get_viewport().set_input_as_handled()
+		return
+	if Profile.settings_shortcut(event):
+		if not event.echo:
+			_settings()
+	elif artwork.viewing:
 		if not event.echo and (event.keycode in [KEY_ESCAPE, KEY_ENTER, KEY_SPACE] or shortcuts.action(event, ["art"]) == "art"):
 			_view()
 	elif popups.visible:
 		if event.keycode != KEY_ESCAPE:
 			return
 		popups.close()
+	elif event.keycode == KEY_HOME and event.alt_pressed:
+		if not event.echo:
+			back.emit()
+	elif event.keycode == KEY_D and event.get_modifiers_mask() == KEY_MASK_ALT and dan_requested.has_connections():
+		if not event.echo:
+			_open_dan()
+	elif Profile.menu_shortcut(event):
+		if not event.echo:
+			match Profile.menu_shortcut(event):
+				"download": _downloads()
+				"profile":
+					if profile_requested.has_connections():
+						_profile()
+				"mute": popups.mute()
+	elif event.keycode == KEY_J and event.is_command_or_control_pressed():
+		if not event.echo:
+			_open_sections()
+	elif event.keycode == KEY_G and event.is_command_or_control_pressed():
+		if not event.echo:
+			_open_goals()
 	elif event.keycode == KEY_F and event.is_command_or_control_pressed():
 		bars.query.grab_focus()
 		bars.query.select_all()
-	elif event.keycode == KEY_F5 and not event.echo and shortcuts.action(event, Profile.SELECT).is_empty():
-		_studio()
-	elif event.keycode == KEY_TAB:
+	elif event.keycode == KEY_V and event.is_command_or_control_pressed() and not bars.query.has_focus():
+		_insert_search(DisplayServer.clipboard_get().strip_edges())
+	elif bars.query.has_focus() and bars.query.has_ime_text():
+		return
+	elif event.keycode in [KEY_UP, KEY_DOWN] and event.alt_pressed:
+		popups.adjust_gain(1 if event.keycode == KEY_UP else -1)
+	elif event.keycode in [KEY_UP, KEY_DOWN] and event.is_command_or_control_pressed():
+		rate_requested.emit(snappedf(_rate + (0.05 if event.keycode == KEY_UP else -0.05), 0.05))
+	elif event.keycode in [KEY_LEFT, KEY_RIGHT] and event.shift_pressed and not bars.query.has_focus() and navigation.shelf == Navigation.COLLECTIONS:
+		_adjacent_group(1 if event.keycode == KEY_RIGHT else -1)
+	elif event.keycode in [KEY_ENTER, KEY_KP_ENTER] and event.shift_pressed and navigation.shelf == Navigation.COLLECTIONS:
 		if not event.echo:
-			_tab(navigation.return_shelf if navigation.shelf == Navigation.PACKS else Navigation.PACKS)
-	elif bars.query.has_focus():
-		if event.keycode == KEY_ESCAPE:
-			_back()
-		elif event.keycode in [KEY_ENTER, KEY_KP_ENTER]:
-			bars.query.release_focus()
-		elif event.keycode in [KEY_DOWN, KEY_UP]:
-			_song(1 if event.keycode == KEY_DOWN else -1)
-		else:
-			return
+			if navigation.browsing():
+				_confirm()
+			else:
+				navigation.close_pack()
+	elif event.keycode in [KEY_ENTER, KEY_KP_ENTER]:
+		if not event.echo:
+			_confirm(event.is_command_or_control_pressed())
+	elif event.keycode == KEY_ESCAPE:
+		_back()
+	elif event.keycode in [KEY_UP, KEY_DOWN]:
+		_move(1 if event.keycode == KEY_DOWN else -1)
+	elif event.keycode in [KEY_PAGEUP, KEY_PAGEDOWN]:
+		var step: int = carousel.page_step() * (1 if event.keycode == KEY_PAGEDOWN else -1)
+		if _count:
+			_select(clampi(_position + step, 0, _count - 1))
+	elif event.keycode in [KEY_HOME, KEY_END] and not bars.query.has_focus():
+		_edge(event.keycode == KEY_END)
+	elif event.keycode == KEY_F3 and shortcuts.selection_action(event).is_empty():
+		if not event.echo:
+			_options()
+	elif event.keycode == KEY_F5 and not event.echo and shortcuts.selection_action(event).is_empty():
+		_open_practice()
+	elif bars.query.has_focus() and event.keycode not in [KEY_F1, KEY_F2, KEY_F11]:
+		return
 	else:
-		if event.echo and event.keycode not in [KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT]:
+		if event.echo and event.keycode not in [KEY_LEFT, KEY_RIGHT]:
 			return
 		match event.keycode:
-			KEY_ESCAPE: _back()
-			KEY_ENTER, KEY_KP_ENTER: _confirm()
-			KEY_UP, KEY_PAGEUP: _song(-1)
-			KEY_DOWN, KEY_PAGEDOWN: _song(1)
-			KEY_LEFT:
-				if navigation.browsing():
-					_tab(navigation.return_shelf)
-				else:
-					_move(-1)
-			KEY_RIGHT:
-				if navigation.browsing():
-					_open_pack()
-				else:
-					_move(1)
-			KEY_SLASH: bars.query.grab_focus()
+			KEY_LEFT: _song(-1)
+			KEY_RIGHT: _song(1)
 			KEY_F11: _fullscreen()
 			KEY_SPACE: bars.player.toggle()
+			KEY_BACKSPACE:
+				if bars.query.text:
+					bars.query.grab_focus()
+					bars.query.caret_column = bars.query.text.length()
+					bars.query.delete_char_at_caret()
+				else:
+					clear_mods_requested.emit()
 			_:
-				match shortcuts.action(event, Profile.SELECT):
+				match shortcuts.selection_action(event):
 					"mods": _mods()
 					"judgement": _judgement()
 					"offset": _offset()
@@ -715,13 +1138,18 @@ func _input(event: InputEvent) -> void:
 					"art": _view()
 					"mute": popups.mute()
 					"playback": bars.player.toggle()
+					"previous": _song(-1)
+					"next": _song(1)
 					"sources": popups.toggle("Sources")
 					"":
 						if event.unicode < 33 or event.is_command_or_control_pressed() or event.alt_pressed:
 							return
-						bars.query.grab_focus()
-						bars.query.caret_column = bars.query.text.length()
-						bars.query.insert_text_at_caret(String.chr(event.unicode))
-						_browser.queue_filter(bars.query.text)
+						_insert_search(String.chr(event.unicode))
 					_: return
 	get_viewport().set_input_as_handled()
+
+func _insert_search(value: String) -> void:
+	bars.query.grab_focus()
+	bars.query.caret_column = bars.query.text.length()
+	bars.query.insert_text_at_caret(value)
+	_search_changed(bars.query.text)

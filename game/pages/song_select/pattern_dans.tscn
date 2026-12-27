@@ -1,0 +1,36 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/song_select/pattern_dans.gd" id="dans"]
+
+[node name="Dans" type="HBoxContainer"]
+mouse_filter = 2
+theme_override_constants/separation = 9
+script = ExtResource("dans")
+
+[node name="CourseLabel" type="Label" parent="."]
+layout_mode = 2
+theme_type_variation = &"Heading"
+theme_override_colors/font_color = Color(0.74, 0.77, 0.89, 1)
+theme_override_font_sizes/font_size = 15
+
+[node name="Course" type="Label" parent="."]
+layout_mode = 2
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 17
+
+[node name="Separator" type="Control" parent="."]
+custom_minimum_size = Vector2(6, 0)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="LongNoteLabel" type="Label" parent="."]
+layout_mode = 2
+theme_type_variation = &"Heading"
+theme_override_colors/font_color = Color(0.74, 0.77, 0.89, 1)
+theme_override_font_sizes/font_size = 15
+text = "pattern.ln_dan"
+
+[node name="LongNote" type="Label" parent="."]
+layout_mode = 2
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 17

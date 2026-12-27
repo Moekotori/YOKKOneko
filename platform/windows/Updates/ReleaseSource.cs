@@ -33,14 +33,14 @@ public sealed class ReleaseSource(HttpClient http, byte[]? publicKey = null)
         {
             using var response = await http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct);
             response.EnsureSuccessStatusCode();
-            if (response.Content.Headers.ContentLength > MaxBytes) throw new InvalidDataException();
+            if (response.Content.Headers.ContentLength > MaxBytes) throw new InvalidDataException("issue.update.manifest");
             using var memory = new MemoryStream();
             using var input = await response.Content.ReadAsStreamAsync(ct);
             byte[] buffer = new byte[32768];
             int n;
             while ((n = await input.ReadAsync(buffer, ct)) != 0)
             {
-                if (memory.Length + n > MaxBytes) throw new InvalidDataException();
+                if (memory.Length + n > MaxBytes) throw new InvalidDataException("issue.update.manifest");
                 memory.Write(buffer, 0, n);
             }
             var signed = memory.ToArray();
@@ -67,7 +67,7 @@ public sealed class ReleaseSource(HttpClient http, byte[]? publicKey = null)
                 var range = response.Content.Headers.ContentRange;
                 if (response.StatusCode != HttpStatusCode.PartialContent || range?.From != start ||
                     range.To != end || range.Unit != "bytes")
-                    throw new InvalidDataException("Invalid update range.");
+                    throw new InvalidDataException("issue.update.range");
                 using var body = await response.Content.ReadAsStreamAsync(ct);
                 partial.Position = partial.Length;
                 byte[] buffer = new byte[32768];
@@ -75,7 +75,7 @@ public sealed class ReleaseSource(HttpClient http, byte[]? publicKey = null)
                 {
                     int count = (int)Math.Min(buffer.Length, block.Packed - partial.Length);
                     int got = await body.ReadAsync(buffer.AsMemory(0, count), ct);
-                    if (got == 0) throw new EndOfStreamException();
+                    if (got == 0) throw new EndOfStreamException("issue.update.short");
                     partial.Write(buffer, 0, got);
                 }
             }
@@ -86,7 +86,7 @@ public sealed class ReleaseSource(HttpClient http, byte[]? publicKey = null)
                 written != raw.Length || Hash(raw) != block.Sha256)
             {
                 partial.SetLength(0);
-                throw new InvalidDataException("Invalid update block.");
+                throw new InvalidDataException("issue.update.verify");
             }
             return raw;
         }, token, 30);

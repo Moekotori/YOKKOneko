@@ -45,12 +45,7 @@ static byte[] PercyBody()
 string root = Directory.CreateTempSubdirectory("neko-skins-").FullName;
 try
 {
-    var decoded = new List<bool>();
-    var store = new SkinStore(Path.Combine(root, "library"), (_, singleTexture) =>
-    {
-        decoded.Add(singleTexture);
-        return new SkinPixels(1, 1, [new byte[4]]);
-    });
+    var store = new SkinStore(Path.Combine(root, "library"), _ => new SkinPixels(1, 1, [new byte[4]]));
     var session = new SkinSession(store);
     SkinView Import(string path, string? configuration = null) =>
         session.Import(path, configuration, default).View ?? throw new Exception("expected a single skin");
@@ -94,6 +89,7 @@ try
     }
     BmsSkinChecks.Run(root);
     byte[] png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
+    ImportedDeckChecks.Run(root, png);
     string directory = Path.Combine(root, "osu");
     Directory.CreateDirectory(Path.Combine(directory, "Notes"));
     File.WriteAllText(Path.Combine(directory, "SKIN.INI"), """
@@ -150,11 +146,23 @@ try
     Check(lane.Color == 0x02030400 && view.Skin.Mode.Lanes[1].BodyStyle == 0, "per-column settings");
     var id = view.Selection.Selected;
     Check(view.Skin.Mode is { ColumnStart: 120, Bottom: not null, Covers.Length: 1,
-        Hud: { ComboPosition: 245, Combo.Overlap: -3, Score.Overlap: 2, ScoreBar: not null },
-        Menus: { Pause: not null, Results: not null } }, "stage masks and interface assets");
-    Check(decoded.Count(b => b) == 2 && decoded.Any(b => !b), "only round interface art needs a single texture");
-    decoded.Clear();
-    Check(session.PrepareMenu(default)?.Images.Count == 1 && decoded.SequenceEqual([true]), "load only the menu assets");
+        Hud: { ComboPosition: 245, Combo.Overlap: -3, Score.Overlap: 2, ScoreBar: not null } }, "stage masks and HUD");
+    Check(!view.Skin.ImageNames!.Any(n => n is "pause-overlay.png" or "menu-background.png" or "ranking-panel.png"),
+        "menu, pause and result images excluded from the package");
+    using (var package = ZipFile.Open(Path.Combine(root, "library", $"{id:N}.skin"), ZipArchiveMode.Update))
+    {
+        Check(package.GetEntry("sounds/menuclick.ogg") == null && package.GetEntry("sounds/menuback.wav") == null,
+            "menu sounds excluded from the package");
+        // Old installations include a Menus object. A missing pause image must not prevent gameplay.
+        var metadata = package.GetEntry("skin.json")!;
+        using var stream = metadata.Open();
+        var json = System.Text.Json.Nodes.JsonNode.Parse(stream)!;
+        json["Modes"]![0]!["Menus"] = System.Text.Json.Nodes.JsonNode.Parse("""{"Pause":{"Frames":[99999]}}""");
+        stream.SetLength(0);
+        stream.Position = 0;
+        System.Text.Json.JsonSerializer.Serialize(stream, json);
+    }
+    Check(store.Prepare(id, 4, default).Images.Count == view.Skin.Images.Count, "ignore legacy menu references");
     Check(view.Skin.Mode is { BarHeight: 3, BarColor: 0x7f4020c8 }, "barline settings");
     var output = new SampleOutput();
     var sounds = await session.BindSoundsAsync(view.Skin, output, default);
@@ -180,12 +188,6 @@ try
     Check(output.Loops.Count == 0, "no lingering sound at the tail");
     await sounds.ReleaseAsync();
     Check(output.Prepared.Length == 0, "release after round");
-    var menu = session.MenuSounds()!;
-    await menu.BindAsync(output, default);
-    Check(output.Prepared.Length == 2 && !output.Prepared.Any(File.Exists) && menu.Trigger(1) &&
-        menu.Trigger(3) && !menu.Trigger(7), "only menu sounds, click fallback and bounds");
-    session.SetDisplay(0, new(Plain: true));
-    Check(session.MenuSounds() == null, "plain menus skip skin sounds");
     Check(SkinGeometry.Stage(1920, 2.25f, 180, 120, 0) == (270f, 405f), "legacy stage placement");
     var layout = new SkinLayout(25, 10, true, false, 1);
     session.SetDisplay(.7f, layout);
@@ -201,11 +203,21 @@ try
     var choices = session.RoundChoices(chart4);
     Check(choices.Selected == id && choices.Items.Any(i => i.Id == id) && choices.Items.All(i => i.Keys.Contains(4)),
         "pause picker follows chart mode");
+    var beforePreview = store.Restore();
+    var preview = session.PreviewRound(chart4, Guid.Empty, default);
+    Check(preview.Layout == layout with { Variant = 0 } && store.Restore() == beforePreview &&
+        session.RoundChoices(chart4).Selected == id, "preview leaves both the session and saved choice unchanged");
     Check(session.SelectRound(chart4, Guid.Empty, default).Skin == null &&
         store.Restore() == new SkinSelection(Guid.Empty, id, 7, .7f, layout with { Variant = 0 }),
         "switch to built-in without changing 7K or the menu mode");
     Check(session.SelectRound(chart4, id, default).Skin?.Mode.Keys == 4 && new SkinSession(store).RoundChoices(chart4).Selected == id,
         "apply and remember the paused chart's skin");
+    var activeSkin = session.PreviewRound(chart4, null, default);
+    var adjusted = activeSkin.Layout with { Top = 12, Bottom = 6 };
+    session.ApplyRound(activeSkin, .3f, adjusted, default);
+    Check(store.Restore() == new SkinSelection(id, id, 7, .3f, adjusted) &&
+        new SkinSession(store).PrepareRound(chart7, default).Cut == .3f,
+        "adjust covers without switching, keep menu mode and share only the cut");
     var automatic = new PlayChart(7, [hold], bms: new(7, true, true));
     Check(session.SelectRound(automatic, id, default).Skin?.PackageId == id &&
         session.RoundChoices(automatic).Selected == id, "compatible BMS package");
@@ -246,10 +258,13 @@ try
     File.WriteAllBytes(Path.Combine(ui, "menu-button-background.png"), png);
     File.WriteAllBytes(Path.Combine(ui, "pause-overlay.png"), png);
     File.WriteAllBytes(Path.Combine(ui, "normal-hitnormal.wav"), [1, 2, 3]);
+    try { Import(ui); throw new Exception("menu-only skin accepted"); }
+    catch (InvalidDataException) { }
+    File.WriteAllBytes(Path.Combine(ui, "scorebar-bg.png"), png);
     var common = Import(ui);
     Check(common.Notice == SkinNotice.InterfaceOnly && common.Skin.Mode is
-        { Keys: 4, LayeredSounds: false, Menus.Pause: not null } && session.PrepareMenu(default)?.Images.Count == 1,
-        "standard osu! interface with built-in lanes");
+        { Keys: 4, LayeredSounds: false, Hud.ScoreBar: not null } && common.Skin.Images.Count == 1,
+        "osu! gameplay HUD with built-in lanes");
     session.SwitchMode(7, default);
     Check(session.Select(common.Selection.Selected, default).Skin.Mode is { InterfaceOnly: true, Keys: 7 },
         "interface skin available for both key counts");
@@ -295,7 +310,7 @@ try
         "select second skin from the same archive");
     session.RemoveCurrent(default);
 
-    var catalog = new SkinStore(Path.Combine(root, "lazer"), (_, _) => new SkinPixels(1, 1, [new byte[4]]),
+    var catalog = new SkinStore(Path.Combine(root, "lazer"), _ => new SkinPixels(1, 1, [new byte[4]]),
         (_, key, token) =>
         {
             if (key == null) return (null, [("selected", "Name / with punctuation")]);
@@ -385,7 +400,7 @@ try
     string graphics = Directory.CreateDirectory(Path.Combine(root, "bundle", "Themes", "Test", "Graphics")).FullName;
     File.WriteAllText(Path.Combine(graphics, "..", "metrics.ini"), "[Global]");
     File.WriteAllBytes(Path.Combine(graphics, "ScreenGameplay lane cover.png"), png);
-    File.WriteAllBytes(Path.Combine(graphics, "ScreenEvaluation background.jpg"), png);
+    File.WriteAllBytes(Path.Combine(graphics, "ScreenEvaluation background.jpg"), [0]);
     File.WriteAllText(Path.Combine(dance, "metrics.ini"), "[NoteDisplay]\nStopDrawingHoldBodyOffsetFromTail=-32");
     File.WriteAllText(Path.Combine(dance, "NoteSkin.lua"), """
         local t = {}
@@ -409,7 +424,7 @@ try
     string smzip = Path.Combine(root, "dance.smzip");
     ZipFile.CreateFromDirectory(Path.Combine(root, "bundle"), smzip, CompressionLevel.Fastest, true);
     var field = Import(smzip).Skin.Mode;
-    Check(field.Top != null && field.Menus?.Results != null, "bundled Etterna static theme and cover");
+    Check(field.Top != null, "Etterna gameplay cover works despite broken results artwork");
     Check(field.Lanes[0].Key?.Animation is { } keyAnim && keyAnim.Cell(.249, true) == 2 &&
         keyAnim.Cell(.25, true) == 0 && keyAnim.Cell(.75, true) == 2 &&
         field.Lanes[0].Flash?.Animation is { } flash && flash.Cell(.05, false) == 1 && flash.Cell(.8, true) == 3 &&

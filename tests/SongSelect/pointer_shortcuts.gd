@@ -1,0 +1,152 @@
+extends SceneTree
+## Exercise actual button hit testing and drag ownership in the offline selection scene.
+
+var _errors := 0
+var _page: Control
+var _launches := []
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+func _check(ok: bool, message: String) -> void:
+	if not ok:
+		push_error(message)
+		_errors += 1
+
+func _button(at: Vector2, button: MouseButton, down: bool, shift := false, device := 0) -> void:
+	var event := InputEventMouseButton.new()
+	event.position = at
+	event.button_index = button
+	event.pressed = down
+	event.shift_pressed = shift
+	event.device = device
+	if down:
+		event.button_mask = MOUSE_BUTTON_MASK_RIGHT if button == MOUSE_BUTTON_RIGHT else MOUSE_BUTTON_MASK_LEFT
+	root.push_input(event, true)
+
+func _move(at: Vector2, held: MouseButtonMask) -> void:
+	var event := InputEventMouseMotion.new()
+	event.position = at
+	event.button_mask = held
+	root.push_input(event, true)
+
+func _click(control: Control, button := MOUSE_BUTTON_LEFT, shift := false) -> void:
+	var point := control.get_global_rect().get_center()
+	_button(point, button, true, shift)
+	_button(point, button, false, shift)
+
+func _ctrl(down: bool) -> void:
+	var event := InputEventKey.new()
+	event.keycode = KEY_CTRL
+	event.physical_keycode = KEY_CTRL
+	event.pressed = down
+	event.ctrl_pressed = down
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
+
+func _run() -> void:
+	root.size = Vector2i(2560, 1440)
+	var demo := preload("res://dev/song_select_preview.tscn").instantiate()
+	root.add_child(demo)
+	await process_frame
+	_page = demo.get_node("Select")
+	_page.configure({"gain": 0.0, "muted": true, "motion": false})
+	_page.chosen.connect(func(index: int, data: Dictionary) -> void:
+		_launches.append([index, data.get("autoplay", false)]))
+	_footer(demo.get_node("Mods"))
+	_browse()
+	await _artwork()
+	_launch()
+	print("Song selection pointer shortcuts: %d errors" % _errors)
+	quit(_errors)
+
+func _footer(mods: Control) -> void:
+	var shuffle: BaseButton = _page.bars.get_node("Footer/Shuffle")
+	var mod_button: BaseButton = _page.bars.get_node("Footer/Mods")
+	var chart: int = _page._chart.index
+	_click(shuffle)
+	_check(_page._chart.index != chart, "Left click selects a different song")
+	_click(shuffle, MOUSE_BUTTON_RIGHT)
+	_check(_page._chart.index == chart, "Right click restores the previous difficulty")
+	_click(shuffle)
+	_click(shuffle, MOUSE_BUTTON_LEFT, true)
+	_check(_page._chart.index == chart, "Shift-click rewinds the same random history")
+	_click(shuffle, MOUSE_BUTTON_RIGHT)
+	_check(_page._chart.index == chart, "No new selection when history is empty")
+	_page.rate_requested.emit(1.25)
+	_check(mod_button.active, "The rate modifier is visible")
+	_click(mod_button, MOUSE_BUTTON_RIGHT)
+	_check(not mods.visible and mods.summary().keys.is_empty() and _page._rate == 1.0,
+		"Right-click clears mods without opening the picker")
+	_check(_page._chart.index == chart and _page.carousel.viewport_row == -1,
+		"Footer clicks leave the list at the selected difficulty")
+
+func _browse() -> void:
+	var list: Control = _page.carousel
+	var bounds := list.get_global_rect()
+	var top := bounds.position + Vector2(12, 1)
+	var bottom := top + Vector2(0, bounds.size.y - 2)
+	var point: Vector2 = list._marked.get_global_rect().get_center()
+	var chart: int = _page._chart.index
+	_button(point, MOUSE_BUTTON_RIGHT, true)
+	_move(bottom, MOUSE_BUTTON_MASK_RIGHT)
+	_check(list.viewport_row == _page._count - 1, "Right drag reaches the last song")
+	_move(top, MOUSE_BUTTON_MASK_RIGHT)
+	_button(top, MOUSE_BUTTON_RIGHT, false)
+	_check(list.viewport_row == 0 and _page._chart.index == chart and not _page.get_node("Tools").visible,
+		"Scrubbing back to the first song keeps the original chart and suppresses the menu")
+	_button(bottom, MOUSE_BUTTON_RIGHT, true)
+	_check(list.viewport_row == _page._count - 1, "Right press in blank space immediately positions the list")
+	list.notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_OUT)
+	_move(top, MOUSE_BUTTON_MASK_RIGHT)
+	_button(top, MOUSE_BUTTON_RIGHT, false)
+	_check(list.viewport_row == _page._count - 1, "A canceled drag cannot keep moving")
+	_page._select(_page._position)
+	point = list._marked.get_global_rect().get_center()
+	_button(point, MOUSE_BUTTON_RIGHT, true)
+	_button(point + Vector2(2, 2), MOUSE_BUTTON_RIGHT, false)
+	_check(_page.get_node("Tools").visible and _page._chart.index == chart, "A small jitter still opens options")
+	_page.get_node("Tools").close()
+	_button(point, MOUSE_BUTTON_RIGHT, true)
+	_page.popups.toggle("Display")
+	_button(point, MOUSE_BUTTON_RIGHT, false)
+	_check(not _page.get_node("Tools").visible and _page.popups.visible, "Opening a panel cancels a pending context click")
+	_page.popups.close()
+	_check(_launches.is_empty(), "Browsing cannot start a chart")
+
+func _artwork() -> void:
+	var blank := _page.get_global_rect().get_center()
+	var art: Node = _page.artwork
+	_button(blank, MOUSE_BUTTON_LEFT, true)
+	await create_timer(0.24).timeout
+	_check(art.viewing and not _page.carousel.is_processing_input(), "Holding the background reveals the art")
+	_button(blank, MOUSE_BUTTON_LEFT, false)
+	_check(not art.viewing and _page.carousel.is_processing_input(), "Release returns to the list")
+	_button(blank, MOUSE_BUTTON_LEFT, true)
+	_move(blank + Vector2(0, 25), MOUSE_BUTTON_MASK_LEFT)
+	await create_timer(0.24).timeout
+	_check(not art.viewing, "A drag is not a background hold")
+	_button(blank, MOUSE_BUTTON_LEFT, false)
+	_button(blank, MOUSE_BUTTON_LEFT, true, false, InputEvent.DEVICE_ID_EMULATION)
+	_check(not art.is_processing_input(), "Emulated touch stays out of the desktop gesture")
+	_button(blank, MOUSE_BUTTON_LEFT, false, false, InputEvent.DEVICE_ID_EMULATION)
+	_button(blank, MOUSE_BUTTON_LEFT, true)
+	await create_timer(0.24).timeout
+	_page.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	_check(not art.viewing and _page.carousel.is_processing_input(), "Switching windows releases the preview")
+	_button(blank, MOUSE_BUTTON_LEFT, false)
+	_page.notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
+	_page.bars.art_requested.emit()
+	_button(blank, MOUSE_BUTTON_LEFT, false)
+	_check(art.viewing, "An explicit artwork toggle survives mouse release")
+	_page.bars.art_requested.emit()
+
+func _launch() -> void:
+	var chart: int = _page._chart.index
+	_ctrl(true)
+	_click(_page.bars.get_node("Footer/Start"))
+	_click(_page.carousel._marked)
+	_ctrl(false)
+	_click(_page.carousel._marked)
+	_check(_launches == [[chart, true], [chart, true], [chart, false]],
+		"Ctrl-click starts one autoplay round from PLAY or the selected difficulty")

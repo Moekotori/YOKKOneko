@@ -2,6 +2,7 @@ extends Control
 
 signal closed(exported: String)
 const UI := preload("res://pages/song_select/palette.gd")
+const FormattedLabel := preload("res://components/formatted_label.gd")
 const SNAPS := [1, 2, 3, 4, 6, 8]
 @onready var draft := $Draft
 @onready var tools := $Workspace/Body/Paper/Scroll/Tools
@@ -29,7 +30,7 @@ var _offset: SpinBox
 var _snap: OptionButton
 var _hold: SpinBox
 var _bar: SpinBox
-var _summary: Label
+var _summary: FormattedLabel
 var _undo: Button
 var _redo: Button
 var _preview: Button
@@ -37,6 +38,8 @@ var _switch: Button
 var _play: Button
 
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		_bar.prefix = tr("edit.bar")
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and _exclusive_preview and _listening:
 		_stop()
 	if what in [NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_WM_CLOSE_REQUEST] and is_node_ready():
@@ -121,6 +124,10 @@ func chart(catalog: Node, index: int) -> void:
 	_switch.hide()
 	draft.LoadChart(catalog,index)
 
+func home_chart(music_source: Node) -> void:
+	_switch.hide()
+	draft.LoadHomeChart(music_source)
+
 func _choose(path: String) -> void:
 	_after_save(music.bind(path, "", 120.0, _keys))
 
@@ -144,8 +151,8 @@ func _line(title: String) -> HBoxContainer:
 	_text(line, title, 21)
 	return line
 
-func _text(parent: Control, title: String, pixels: int, color := UI.LIGHT) -> Label:
-	var text := Label.new()
+func _text(parent: Control, title: String, pixels: int, color := UI.LIGHT) -> FormattedLabel:
+	var text := FormattedLabel.new()
 	parent.add_child(text)
 	text.text = title
 	text.add_theme_color_override("font_color",color)
@@ -172,8 +179,7 @@ func _text_input(title: String) -> LineEdit:
 	return edit
 
 func _status(message: String) -> void:
-	status.text = message
-	status.tooltip_text = message
+	status.display(message)
 
 func _refresh(init := false) -> void:
 	var page: Dictionary = draft.Page()
@@ -189,7 +195,7 @@ func _refresh(init := false) -> void:
 		_switch.text = "7K" if _keys == 4 else "4K"
 	_bar.max_value = page.limit + 1
 	_bar.value = page.bar + 1
-	_summary.text = tr("edit.summary") % [page.keys, page.count, page.from / 1000.0]
+	_summary.display("edit.summary", [page.keys, page.count, page.from / 1000.0])
 	_undo.disabled = not page.undo
 	_redo.disabled = not page.redo
 	grid.present(page)
@@ -333,7 +339,7 @@ func _complete(action: String, value: String, error: String) -> void:
 				_status("edit.saved")
 		"export":
 			_files = value
-			_status(tr("edit.saved_to") % value)
+			status.display("edit.saved_to", [value])
 			_play.visible = not _dirty
 		"close":
 			closed.emit(_files)

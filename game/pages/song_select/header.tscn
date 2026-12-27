@@ -1,0 +1,304 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/song_select/header.gd" id="header"]
+[ext_resource type="Script" path="res://pages/song_select/header_button.gd" id="button"]
+[ext_resource type="Script" path="res://pages/song_select/action.gd" id="action"]
+[ext_resource type="PackedScene" path="res://components/avatar.tscn" id="profile"]
+
+[node name="Header" type="Control"]
+anchor_right = 1
+offset_left = 0
+offset_top = 0
+offset_right = 0
+offset_bottom = 71
+script = ExtResource("header")
+
+[node name="Brand" type="BaseButton" parent="."]
+offset_left = 0
+offset_top = 0
+offset_right = 130
+offset_bottom = 71
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+glyph = ""
+pixels = 0
+kind = "brand"
+caption = ""
+font_size = 21
+tooltip_text = "select.art"
+
+[node name="All" type="BaseButton" parent="."]
+offset_left = 117
+offset_top = 0
+offset_right = 185
+offset_bottom = 71
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("button")
+glyph = "library"
+pixels = 29
+kind = "tab"
+tooltip_text = "select.library"
+accessibility_name = "select.library"
+
+[node name="Favourites" type="BaseButton" parent="."]
+offset_left = 185
+offset_top = 0
+offset_right = 253
+offset_bottom = 71
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("button")
+glyph = "favourites"
+pixels = 29
+kind = "tab"
+tooltip_text = "select.favourites"
+accessibility_name = "select.favourites"
+
+[node name="Recent" type="BaseButton" parent="."]
+offset_left = 253
+offset_top = 0
+offset_right = 321
+offset_bottom = 71
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("button")
+glyph = "recent"
+pixels = 29
+kind = "tab"
+tooltip_text = "select.recent"
+accessibility_name = "select.recent"
+
+[node name="Collections" type="BaseButton" parent="."]
+offset_left = 321
+offset_right = 389
+offset_bottom = 71
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("button")
+kind = "tab"
+tooltip_text = "select.collections_hint"
+glyph = "collections"
+pixels = 29
+accessibility_name = "select.collections"
+
+[node name="Open" type="BaseButton" parent="."]
+offset_left = 412
+offset_top = 0
+offset_right = 474
+offset_bottom = 71
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+glyph = "folder"
+pixels = 26
+kind = ""
+caption = ""
+font_size = 21
+tooltip_text = "select.sources"
+accessibility_name = "library.manage"
+
+[node name="Downloads" type="BaseButton" parent="."]
+visible = false
+offset_left = 474
+offset_right = 536
+offset_bottom = 71
+focus_mode = 0
+mouse_default_cursor_shape = 2
+accessibility_name = "download.title"
+script = ExtResource("action")
+glyph = "download"
+pixels = 24
+tooltip_text = "download.title"
+
+[node name="Dan" type="BaseButton" parent="."]
+visible = false
+offset_left = 536
+offset_right = 648
+offset_bottom = 71
+focus_mode = 0
+mouse_default_cursor_shape = 2
+accessibility_name = "dan.mode"
+script = ExtResource("action")
+glyph = "trophy"
+caption = "dan.short"
+pixels = 25
+tooltip_text = "dan.mode"
+
+[node name="PackBack" type="BaseButton" parent="."]
+visible = false
+offset_left = 544
+offset_top = 9
+offset_right = 811
+offset_bottom = 61
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("button")
+kind = "breadcrumb"
+tooltip_text = "select.back_collections"
+
+[node name="Name" type="Label" parent="PackBack"]
+auto_translate_mode = 2
+anchor_right = 1
+anchor_bottom = 1
+offset_left = 43
+offset_right = -14
+mouse_filter = 2
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 18
+
+[node name="Offset" type="BaseButton" parent="."]
+visible = false
+anchor_left = 1
+anchor_right = 1
+offset_left = -893
+offset_right = -697
+offset_bottom = 71
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("button")
+glyph = "clock"
+pixels = 22
+caption = "keys.offset"
+font_size = 18
+kind = "metric"
+
+[node name="Rating" type="BaseButton" parent="."]
+visible = false
+anchor_left = 1
+anchor_right = 1
+offset_left = -693
+offset_right = -481
+offset_bottom = 71
+focus_mode = 0
+mouse_default_cursor_shape = 2
+accessibility_name = "studio.star_system"
+script = ExtResource("button")
+glyph = "star"
+pixels = 23
+caption = "studio.star_system"
+font_size = 18
+kind = "metric"
+
+[node name="Volume" type="BaseButton" parent="."]
+anchor_left = 1
+anchor_right = 1
+offset_left = -461
+offset_top = 4
+offset_right = -408
+offset_bottom = 67
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+glyph = "volume"
+pixels = 25
+kind = ""
+caption = ""
+font_size = 21
+tooltip_text = "select.volume"
+
+[node name="Fullscreen" type="BaseButton" parent="."]
+anchor_left = 1
+anchor_right = 1
+offset_left = -408
+offset_top = 4
+offset_right = -355
+offset_bottom = 67
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+glyph = "expand"
+pixels = 25
+kind = ""
+caption = ""
+font_size = 21
+tooltip_text = "select.fullscreen"
+
+[node name="Skins" type="BaseButton" parent="."]
+anchor_left = 1
+anchor_right = 1
+offset_left = -355
+offset_top = 4
+offset_right = -302
+offset_bottom = 67
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+glyph = "skin"
+pixels = 27
+tooltip_text = "play.skin"
+accessibility_name = "play.skin"
+
+[node name="Display" type="BaseButton" parent="."]
+anchor_left = 1
+anchor_right = 1
+offset_left = -302
+offset_top = 4
+offset_right = -249
+offset_bottom = 67
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+glyph = "sliders"
+pixels = 25
+tooltip_text = "select.display_options"
+accessibility_name = "select.display_options"
+
+[node name="Settings" type="BaseButton" parent="."]
+anchor_left = 1
+anchor_right = 1
+offset_left = -249
+offset_top = 4
+offset_right = -196
+offset_bottom = 67
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+glyph = "gear"
+pixels = 26
+kind = ""
+caption = ""
+font_size = 21
+tooltip_text = "settings.title"
+accessibility_name = "settings.title"
+
+[node name="Avatar" parent="." instance=ExtResource("profile")]
+anchor_left = 1
+anchor_right = 1
+offset_left = -156
+offset_top = 15
+offset_right = -115
+offset_bottom = 56
+
+[node name="Profile" type="Button" parent="."]
+visible = false
+anchor_left = 1
+anchor_right = 1
+offset_left = -168
+offset_top = 4
+offset_right = -103
+offset_bottom = 67
+flat = true
+focus_mode = 0
+mouse_default_cursor_shape = 2
+tooltip_text = "avatar.profile"
+accessibility_name = "avatar.profile"
+
+[node name="Time" type="Label" parent="."]
+anchor_left = 1
+anchor_right = 1
+offset_left = -102
+offset_top = 0
+offset_right = -28
+offset_bottom = 71
+mouse_filter = 2
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 21
+theme_type_variation = &"Heading"

@@ -1,3 +1,4 @@
+using YokkoNeko.Core;
 using System.Text.Json;
 
 namespace YokkoNeko.Library.Selection;
@@ -11,19 +12,39 @@ public sealed record LibrarySources(string[] Roots, string Active, string? Focus
     internal static readonly StringComparer Paths = OperatingSystem.IsWindows()
         ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
     private static readonly LibrarySources Empty = new([], BuiltIn);
+    private static readonly object WriteGate = new();
 
     public static LibrarySources Read(string directory)
     {
-        string file = Path.Combine(directory, "sources.json");
-        try
-        {
-            if (new FileInfo(file) is not { Exists: true, Length: > 0 and < 1048576 }) return Empty;
-            var data = JsonSerializer.Deserialize<LibrarySources>(File.ReadAllBytes(file));
-            if (data?.Roots is not { Length: <= Limit } || data.Roots.Any(p => string.IsNullOrWhiteSpace(p)
-                    || !Path.IsPathFullyQualified(p))) return Empty;
-            return data.Active is All or BuiltIn || data.Roots.Contains(data.Active, Paths) ? data : Empty;
-        }
+        try { return ReadForUpdate(directory); }
         catch (Exception e) when (ScanBuilder.FileError(e) || e is JsonException) { return Empty; }
+    }
+
+    // Registration must never replace an unreadable profile with an empty list of sources.
+    internal static LibrarySources ReadForUpdate(string directory)
+    {
+        string file = Path.Combine(directory, "sources.json");
+        if (!File.Exists(file)) return Empty;
+        if (new FileInfo(file).Length is <= 0 or >= 1048576) throw new InvalidDataException("issue.library.sources");
+        var data = JsonSerializer.Deserialize<LibrarySources>(File.ReadAllBytes(file));
+        if (data?.Roots is not { Length: <= Limit } || data.Roots.Any(p => string.IsNullOrWhiteSpace(p)
+                || !Path.IsPathFullyQualified(p)) ||
+            data.Active is not (All or BuiltIn) && !data.Roots.Contains(data.Active, Paths))
+            throw new InvalidDataException("issue.library.sources");
+        return data;
+    }
+
+    internal static bool Register(string directory, string path, string identity)
+    {
+        lock (WriteGate)
+        {
+            var state = ReadForUpdate(directory);
+            var selected = state.TrySelectPath(path, false, out _);
+            if (selected == null) return false;
+            if (state.Active != selected.Active || state.Focus != identity)
+                (selected with { Focus = identity }).Write(directory);
+            return true;
+        }
     }
 
     public LibrarySources Select(string path, bool combine = false)
@@ -31,7 +52,7 @@ public sealed record LibrarySources(string[] Roots, string Active, string? Focus
         if (path == BuiltIn || path == All)
             return this with { Active = path == All && Roots.Length == 0 ? BuiltIn : path };
         return TrySelectPath(path, combine, out _) ??
-            throw new InvalidOperationException($"曲库已添加 {Limit} 个来源，请先移除不用的来源");
+            throw new InvalidOperationException(Issue.With("issue.library.limit", $"{Limit}"));
     }
 
     internal LibrarySources? TrySelectPath(string path, bool combine, out string root)
@@ -56,7 +77,7 @@ public sealed record LibrarySources(string[] Roots, string Active, string? Focus
             state = state.Select(item.Path, combine: true);
             found = true;
         }
-        return found ? state : throw new DirectoryNotFoundException();
+        return found ? state : throw new DirectoryNotFoundException("issue.system.folder");
     }
 
     public LibrarySources Remove(int index)
@@ -67,6 +88,11 @@ public sealed record LibrarySources(string[] Roots, string Active, string? Focus
     }
 
     public void Save(string directory)
+    {
+        lock (WriteGate) Write(directory);
+    }
+
+    private void Write(string directory)
     {
         Directory.CreateDirectory(directory);
         var path = Path.Combine(directory, "sources.json");

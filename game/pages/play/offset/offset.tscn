@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://components/formatted_label.gd" id="formatted"]
 [ext_resource type="Script" path="res://pages/play/offset/offset.gd" id="panel"]
 [ext_resource type="PackedScene" path="res://pages/play/offset/editor.tscn" id="editor"]
 [ext_resource type="PackedScene" path="res://pages/play/offset/measurement.tscn" id="meter"]
@@ -107,6 +108,7 @@ text = "offset.measure"
 theme_override_font_sizes/font_size = 34
 
 [node name="How" type="Label" parent="Body/Manual"]
+script = ExtResource("formatted")
 unique_name_in_owner = true
 offset_left = 22
 offset_top = 510
@@ -243,24 +245,23 @@ theme_override_font_sizes/font_size = 17
 theme_override_colors/font_color = Color(0.09,0.35,0.84,1)
 tooltip_text = "offset.suggest_hint"
 
-[node name="Effective" type="Label" parent="Body/Manual"]
-unique_name_in_owner = true
+[node name="Combined" type="HBoxContainer" parent="Body/Manual"]
 offset_left = 497
-offset_top = 667
-offset_right = 687
-offset_bottom = 709
+offset_top = 660
+offset_right = 970
+offset_bottom = 714
+theme_override_constants/separation = 18
+
+[node name="Effective" type="Label" parent="Body/Manual/Combined"]
+unique_name_in_owner = true
 vertical_alignment = 1
 horizontal_alignment = 0
 theme_type_variation = &"Caption"
 text = "offset.total"
 theme_override_fonts/font = ExtResource("strong")
 
-[node name="Total" type="Label" parent="Body/Manual"]
+[node name="Total" type="Label" parent="Body/Manual/Combined"]
 unique_name_in_owner = true
-offset_left = 682
-offset_top = 660
-offset_right = 906
-offset_bottom = 714
 vertical_alignment = 1
 horizontal_alignment = 0
 theme_type_variation = &"Metric"
@@ -278,6 +279,7 @@ text = "offset.keys"
 theme_override_font_sizes/font_size = 17
 
 [node name="Status" type="Label" parent="Body/Manual"]
+script = ExtResource("formatted")
 unique_name_in_owner = true
 offset_left = 497
 offset_top = 709

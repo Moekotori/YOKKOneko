@@ -14,10 +14,10 @@ internal static class MalodyReader
             var reader = new Utf8JsonReader(bytes, new JsonReaderOptions
                 { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip, MaxDepth = 32 });
             using var document = JsonDocument.ParseValue(ref reader);
-            if (reader.Read()) throw new InvalidDataException("Malody 文件包含多份文档");
+            if (reader.Read()) throw new InvalidDataException("issue.malody.documents");
             return Parse(document.RootElement, body, token);
         }
-        catch (JsonException ex) { throw new InvalidDataException("无效的 Malody JSON", ex); }
+        catch (JsonException ex) { throw new InvalidDataException("issue.malody.json", ex); }
     }
 
     private static ChartMetadata? Parse(JsonElement root, ChartBody? body, CancellationToken token)
@@ -26,7 +26,7 @@ internal static class MalodyReader
         var song = Field(meta, "song");
         var notes = Field(root, "note");
         if (meta.ValueKind != JsonValueKind.Object || notes.ValueKind != JsonValueKind.Array)
-            throw new InvalidDataException("Malody 谱面缺少 meta 或 note");
+            throw new InvalidDataException("issue.malody.fields");
         if (Int(meta, "mode", 0) != 0) return null;
 
         var changes = new BeatEvents();
@@ -121,7 +121,7 @@ internal static class MalodyReader
     private static int Int(JsonElement item, string name, int fallback)
     {
         double value = Optional(item, name, fallback);
-        if (value != (int)value) throw new InvalidDataException($"Malody {name} 不是整数");
+        if (value != (int)value) throw new InvalidDataException(Issue.With("issue.malody.integer", name));
         return (int)value;
     }
 
@@ -129,16 +129,16 @@ internal static class MalodyReader
     {
         JsonValueKind.Number when value.TryGetDouble(out double n) && double.IsFinite(n) => n,
         JsonValueKind.String => ChartReader.Number(value.GetString()),
-        _ => throw new InvalidDataException("无效的 Malody 数值")
+        _ => throw new InvalidDataException("issue.malody.value")
     };
 
     private static double Beat(JsonElement beat)
     {
         if (beat.ValueKind != JsonValueKind.Array || beat.GetArrayLength() != 3 || Number(beat[2]) is not (> 0 and var d))
-            throw new InvalidDataException("无效的 Malody 拍点");
+            throw new InvalidDataException("issue.malody.beat");
         double result = Number(beat[0]) + Number(beat[1]) / d;
         if (!double.IsFinite(result) || Math.Abs(result) > 10_000_000)
-            throw new InvalidDataException("Malody 拍点超出支持范围");
+            throw new InvalidDataException("issue.malody.range");
         return result;
     }
 }

@@ -11,14 +11,22 @@ public partial class DownloadQuery : RefCounted
     internal static ChartFormat Format(string source) => source switch
     {
         nameof(ChartFormat.OsuMania) or "OsuPacks" => ChartFormat.OsuMania,
-        nameof(ChartFormat.Bms) => ChartFormat.Bms,
+        nameof(ChartFormat.Bms) or "Pms" => ChartFormat.Bms,
         nameof(ChartFormat.Quaver) => ChartFormat.Quaver,
-        nameof(ChartFormat.Etterna) => ChartFormat.Etterna,
+        nameof(ChartFormat.Etterna) or "StepMania" => ChartFormat.Etterna,
         nameof(ChartFormat.Malody) => ChartFormat.Malody,
         _ => throw new DownloadException("query")
     };
+    internal static ChartListing Listing(string source) => source switch
+    {
+        "OsuPacks" => ChartListing.OsuPacks,
+        "Pms" => ChartListing.Pms,
+        "StepMania" => ChartListing.StepMania,
+        _ => ChartListing.Default
+    };
+
     private static ChartQuery Parse(string source, string text) =>
-        ChartQuery.Parse(Format(source), text, source == "OsuPacks");
+        ChartQuery.Parse(Format(source), text, Listing(source));
 
     private static Vector2 Bounds(ChartRange range) => new((float)(range.Min ?? -1), (float)(range.Max ?? -1));
 
@@ -30,29 +38,34 @@ public partial class DownloadQuery : RefCounted
             ["word"] = query.Text, ["keys"] = query.Keys, ["minimum"] = query.Minimum ?? -1,
             ["maximum"] = query.Maximum ?? -1, ["problem"] = query.Problem, ["filtered"] = query.Filtered,
             ["bpm"] = Bounds(query.Tempo), ["length"] = Bounds(query.Length), ["notes"] = Bounds(query.Notes),
-            ["ratingField"] = query.RatingField,
-            ["category"] = query.Format == ChartFormat.Bms ? query.Extension : query.ListingStatus, ["hideInstalled"] = query.HideInstalled,
-            ["extraCount"] = (query.Status != "" || query.Extension != "" ? 1 : 0) +
-                (query.Tempo.Active ? 1 : 0) + (query.Length.Active ? 1 : 0) +
-                (query.Notes.Active ? 1 : 0) + (query.HideInstalled ? 1 : 0)
+            ["ratingField"] = query.RatingField, ["nineKeys"] = query.NineKeys,
+            ["category"] = query.Listing == ChartListing.StepMania ? query.PackType :
+                query.Format == ChartFormat.Bms ? query.Extension : query.ListingStatus,
+            ["hideInstalled"] = query.HideInstalled, ["onlyInstalled"] = query.OnlyInstalled,
+            ["extraCount"] = (query.Tempo.Active ? 1 : 0) + (query.Length.Active ? 1 : 0) +
+                (query.Notes.Active ? 1 : 0)
         };
     }
 
     public string Compose(string source, string text, int keys, double minimum, double maximum) =>
-        (Parse(source, text) with
+        (Parse(source, text).SelectKeys(keys) with
         {
-            Keys = keys, Minimum = minimum < 0 ? null : minimum, Maximum = maximum < 0 ? null : maximum
+            Minimum = minimum < 0 ? null : minimum, Maximum = maximum < 0 ? null : maximum
         }).Compose();
 
     public string SetCategory(string source, string text, string category)
     {
         var query = Parse(source, text);
-        var updated = query.Format == ChartFormat.Bms ? query with { Extension = category } : query with { Status = category };
+        var updated = query.Listing == ChartListing.StepMania ? query with { PackType = category } :
+            query.Format == ChartFormat.Bms ? query.SelectExtension(category) : query with { Status = category };
         return updated.Compose();
     }
 
     public string SetHideInstalled(string source, string text, bool hide) =>
-        (Parse(source, text) with { HideInstalled = hide }).Compose();
+        (Parse(source, text) with { HideInstalled = hide, OnlyInstalled = false }).Compose();
+
+    public string SetOnlyInstalled(string source, string text, bool only) =>
+        (Parse(source, text) with { HideInstalled = false, OnlyInstalled = only }).Compose();
 
     public string SetBounds(string source, string text, string field, string low, string high)
     {
@@ -70,11 +83,23 @@ public partial class DownloadQuery : RefCounted
         return next.Trim();
     }
 
-    public bool Matches(string source, string text, int keys, double rating, double bpm, int seconds, int notes,
-        string category, bool installed)
+    public bool Matches(string source, string text, Dictionary row, Dictionary chart, string category)
     {
         var query = Parse(source, text);
-        return (!query.HideInstalled || !installed) && (query.Format is ChartFormat.Bms or ChartFormat.Etterna || query.ListingStatus == "all" || query.ListingStatus == category)
-            && query.Matches(keys, rating, bpm, seconds, notes, category);
+        var item = new ChartOffer(query.Format, row["title"].AsString(), row["artist"].AsString(),
+            row["credit"].AsString(), "", [], null)
+        {
+            SongCount = row["songs"].AsInt32(),
+            Tags = row.TryGetValue("tags", out var tags) ? tags.AsString() : "",
+            Origin = row.TryGetValue("origin", out var origin) ? origin.AsString() : "",
+            PackTag = row.TryGetValue("tag", out var tag) ? tag.AsString() : null
+        };
+        if (!query.MatchesListing(item) || !query.MatchesInstall(row["installed"].AsBool())) return false;
+        if (query.OsuPacks) return true;
+        return (query.PackType == "" || query.PackType == category)
+            && (query.Format is ChartFormat.Bms or ChartFormat.Etterna || query.ListingStatus == "all" || query.ListingStatus == category)
+            && query.Matches(chart["keys"].AsInt32(), chart["rating"].AsDouble(), chart["bpm"].AsDouble(),
+                chart["seconds"].AsInt32(), chart["notes"].AsInt32(), category, chart["name"].AsString(),
+                chart.TryGetValue("holds", out var holds) ? holds.AsInt32() : null);
     }
 }

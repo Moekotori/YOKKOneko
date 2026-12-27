@@ -11,15 +11,21 @@ internal sealed class ArchiveSeed
     {
         charts = previous.Charts;
         if (!previous.IsComplete || previous.ResolvedPath == null) return;
-        for (int i = 0; i < charts.Count; i++)
+        for (int i = 0; i < charts.Count;)
         {
             token.ThrowIfCancellationRequested();
-            if (charts[i].File.Entry == null) continue;
+            int start = i++;
+            if (charts[start].File.Entry == null) continue;
             // ScanBuilder orders all difficulties by their physical file first.
-            string path = charts[i].File.Path;
-            int start = i;
-            while (i + 1 < charts.Count && charts[i + 1].File.Path == path) i++;
-            if (changes?.Contains(path) != true) ranges[path] = (start, i - start + 1);
+            string path = charts[start].File.Path;
+            bool current = !ChartIndexer.NeedsBmsScan(charts[start]);
+            while (i < charts.Count && charts[i].File.Path == path)
+            {
+                if (ChartIndexer.NeedsBmsScan(charts[i])) current = false;
+                i++;
+            }
+            if (previous.RefreshZipMembers && path.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) continue;
+            if (current && changes?.Contains(path) != true) ranges[path] = (start, i - start);
         }
         foreach (var issue in previous.Issues) ranges.Remove(issue.File.Path);
         foreach (var file in previous.SkippedFiles) ranges.Remove(file.Path);

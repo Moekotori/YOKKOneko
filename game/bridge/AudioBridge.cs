@@ -2,6 +2,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Godot;
+using YokkoNeko.Library;
 using YokkoNeko.Runtime.Audio;
 
 namespace YokkoNeko.Bridge;
@@ -12,6 +13,7 @@ public abstract partial class AudioBridge : Node
     private IAudioEngine engine = null!;
     private AudioSession session = null!;
     internal AudioSession Session => session;
+    internal PreviewSession Menu { get; private set; } = null!;
     [Signal] public delegate void CalibrationEndedEventHandler();
     public bool Measuring { get; private set; }
     internal double Gain => ((IAudioMixControl)engine).MusicVolume;
@@ -23,75 +25,48 @@ public abstract partial class AudioBridge : Node
     }
     internal Library.MixTrack MixTrack { get; set; } = null!;
     private Task operation = Task.CompletedTask;
-    private Task idle = Task.CompletedTask;
-    private CancellationTokenSource? idleStop;
 
     protected void Bind(IAudioEngine output)
     {
         engine = output;
         session = new AudioSession(output);
+        Menu = new(session);
     }
 
     public bool Busy() => !operation.IsCompleted;
 
-    public void SetMenuSkin(SkinBridge skin) => session.Menu = skin.MenuSounds;
-    public bool MenuActive() => !idle.IsCompleted;
-    public void Click(int kind) => session.Click(kind);
-
-    public void HomeClick(int kind, int mode, string id, int hz, int frames)
-    {
-        if (Measuring || Busy() || session.Menu == null || ((IAudioMixControl)engine).HitSoundVolume <= 0) return;
-        if (MenuActive() || session.IsPaused || session.Snapshot.Status.IsRunning)
-        {
-            session.Click(kind);
-            return;
-        }
-        // Only a user gesture may open the endpoint on a silent home screen.
-        idleStop?.Dispose();
-        idleStop = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
-        var token = idleStop.Token;
-        idle = Task.Run(async () =>
-        {
-            try
-            {
-                await session.PlayMenuAsync(new("", (AudioBackendKind)mode, id, hz, frames), token);
-                if (!token.IsCancellationRequested && session.Click(kind))
-                    await Task.Delay(950, token);
-            }
-            catch (OperationCanceledException) { }
-            catch (Exception ex) { GD.PushWarning(ex.Message); }
-            finally { await session.StopAsync(); }
-        });
-    }
-
-    public string ErrorMessage() => AudioOutputMessage.Error(this, operation.Exception?.GetBaseException());
+    public string ErrorMessage() => AudioOutputMessage.Error(operation.Exception);
 
     private void Submit(Func<CancellationToken, ValueTask> action)
     {
-        if (Busy()) throw new InvalidOperationException("Audio command already in progress.");
+        if (Busy()) throw new InvalidOperationException("issue.audio.busy");
         var token = lifetime.Token;
-        idleStop?.Cancel();
-        var pending = idle;
-        operation = Task.Run(async () =>
-        {
-            await pending.ConfigureAwait(false);
-            await action(token).ConfigureAwait(false);
-        }, token);
+        operation = Task.Run(async () => await action(token).ConfigureAwait(false), token);
     }
 
-    public void PlayTrack(string path, int mode, string id, int hz, int frames, double seconds, double volume)
+    // The same preview and its file lease outlive the selection scene.
+    internal void FollowPreview() => operation = Menu.Pending;
+
+    public void PlayTrack(string path, int mode, string id, int hz, int frames, double seconds, double volume,
+        HomeMusic music)
     {
-        Submit(token =>
+        var chart = music.Current;
+        var render = MixTrack;
+        SetGain(volume);
+        Menu.Start(token =>
         {
-            SetGain(volume);
-            return session.PlayMenuAsync(new(path, (AudioBackendKind)mode, id, hz, frames, seconds * 1000), token);
+            var (file, lease, virtualMs) = chart == null ? (path, new TrackFiles(), 0) : TrackFiles.OpenPreview(chart, render, token);
+            return (new(file, (AudioBackendKind)mode, id, hz, frames, seconds * 1000) { VirtualDurationMs = virtualMs }, lease);
         });
+        FollowPreview();
     }
+
+    public void SeekTrack(double seconds) => Submit(token => session.SeekAsync(seconds * 1000, token));
 
     public void SwitchOutput(int mode, string id, int hz, int frames) =>
         Submit(token => session.SwitchOutputAsync((AudioBackendKind)mode, id, hz, frames, token));
 
-    public void StopOutput() => Submit(_ => session.StopAsync());
+    public void StopOutput() => operation = Menu.StopAsync();
 
     public void SetPaused(bool paused) =>
         Submit(token => paused ? session.PauseAsync() : session.ResumeAsync(token));
@@ -100,6 +75,9 @@ public abstract partial class AudioBridge : Node
         ((IAudioMixControl)engine).SetMixVolumes(Math.Clamp(volume, 0, 1), Math.Clamp(volume, 0, 1), 0);
 
     public double PositionSeconds() => session.Snapshot.PlaybackTimeMilliseconds / 1000;
+    private readonly byte[] spectrum = new byte[IPreviewSpectrum.Bands];
+    public byte[] ReadSpectrum() =>
+        !Busy() && engine is IPreviewSpectrum source && source.ReadSpectrum(spectrum) ? spectrum : [];
     public double DurationSeconds() => session.DurationMilliseconds / 1000;
     public bool Running() => session.Snapshot.Status.IsRunning;
     public bool Paused() => session.IsPaused;
@@ -107,7 +85,7 @@ public abstract partial class AudioBridge : Node
     public string OutputStatus()
     {
         var s = session.Snapshot.Status;
-        if (s.IsFaulted) return string.Format(Tr("audio.stopped"), s.BackendError, s.BackendErrorStage);
+        if (s.IsFaulted) return Core.Issue.With("audio.stopped", $"{s.BackendError:X8}", $"{s.BackendErrorStage}");
         if (!s.IsRunning) return "";
         var queue = s.AutomaticAsioBuffer ? string.Format(Tr("audio.auto_buffer"), s.BufferSize)
             : s.SharedTargetFrames == 0 ? string.Format(Tr("audio.buffer"), s.BufferSize)
@@ -122,7 +100,15 @@ public abstract partial class AudioBridge : Node
             detail = Tr("audio.jitter");
         else
             detail = string.Format(Tr("audio.latency"), s.EstimatedOutputLatencyMilliseconds);
-        return string.Format(Tr("audio.status"), s.ActiveBackend, s.SampleRate, queue, period, detail);
+        var backend = s.ActiveBackend switch
+        {
+            AudioBackendKind.SharedWasapi => Tr("audio.shared"),
+            AudioBackendKind.WasapiExclusive => Tr("audio.exclusive"),
+            AudioBackendKind.Asio => "ASIO",
+            AudioBackendKind.Mobile => OS.HasFeature("android") ? "AAudio" : "RemoteIO",
+            _ => s.ActiveBackend.ToString()
+        };
+        return string.Format(Tr("audio.status"), backend, s.SampleRate, queue, period, detail);
     }
 
     [Signal]
@@ -140,7 +126,7 @@ public abstract partial class AudioBridge : Node
                 list.Add(new() { ["id"] = device.Id, ["name"] = device.Name,
                     ["mode"] = (int)device.Backend, ["is_default"] = device.IsDefault });
         }
-        catch (Exception ex) { error = ex.Message; }
+        catch (Exception ex) { error = Runtime.FailureReason.Describe(ex); }
         if (id == refreshId && !lifetime.IsCancellationRequested)
             EmitSignal(SignalName.DevicesReady, list, error);
     }
@@ -149,12 +135,16 @@ public abstract partial class AudioBridge : Node
     {
         lifetime.Cancel();
         // Worker operations never await the scene thread. Release the driver before unloading the assembly.
-        try { Task.WhenAll(operation, idle).GetAwaiter().GetResult(); }
+        try
+        {
+            if (operation != Menu?.Pending) operation.GetAwaiter().GetResult();
+        }
         catch (OperationCanceledException) { }
-        catch (Exception ex) { GD.PushWarning(ex.Message); }
+        catch (Exception ex) { IssueLog.Warn(ex); }
+        try { Menu?.StopAsync().GetAwaiter().GetResult(); }
+        catch (Exception ex) { IssueLog.Warn(ex); }
         try { session?.DisposeAsync().AsTask().GetAwaiter().GetResult(); }
-        catch (Exception ex) { GD.PushWarning(ex.Message); }
-        idleStop?.Dispose();
+        catch (Exception ex) { IssueLog.Warn(ex); }
         lifetime.Dispose();
     }
 }

@@ -54,9 +54,12 @@ public partial class DraftBridge : Node
         });
     }
 
-    public void LoadChart(SongCatalog catalog, int index)
+    public void LoadChart(SongCatalog catalog, int index) => Edit(catalog.Selected(index));
+
+    public void LoadHomeChart(HomeMusic music) => Edit(music.Current!);
+
+    private void Edit(IndexedChart chart)
     {
-        var chart = catalog.Selected(index);
         Submit("open", token =>
         {
             var next = DraftProject.Edit(directory, chart, token, mix);
@@ -121,20 +124,21 @@ public partial class DraftBridge : Node
     {
         if ((pending != null && command is ("open" or "close")) || project == null) return;
         try { Persist(project, project.Draft.Capture(), ++nextRevision); }
-        catch (Exception error) { GD.PushWarning(error.Message); }
+        catch (Exception error) { IssueLog.Warn(error); }
     }
 
     public void Listen()
     {
         if (preview == null || project == null || Busy()) return;
-        var request = output with { AudioPath = project.AudioPath, StartMilliseconds = Math.Max(0, project.Draft.Start) };
+        var request = output with { AudioPath = project.AudioPath, VirtualDurationMs = project.VirtualDurationMs,
+            StartMilliseconds = Math.Max(0, project.Draft.Start) };
         ownsOutput = true;
         preview.Start(_ => (request, new TrackFiles()));
     }
 
-    public double Playhead() => !ownsOutput || preview == null || preview.Busy || preview.Error != null
+    public double Playhead() => !ownsOutput || preview == null || preview.Busy || preview.Failure != null
         || preview.Position >= preview.Duration ? -1 : preview.Position;
-    public string PlaybackError() => AudioOutputMessage.Error(this, preview?.Failure);
+    public string PlaybackError() => AudioOutputMessage.Error(preview?.Failure);
     public bool Starting() => preview?.Busy == true;
     public void StopListening()
     {
@@ -154,7 +158,7 @@ public partial class DraftBridge : Node
 
     private void Submit(string action, Func<CancellationToken, string> run)
     {
-        if (pending != null) throw new InvalidOperationException("正在处理文件");
+        if (pending != null) throw new InvalidOperationException("edit.file_busy");
         command = action;
         if (action is "open" or "close") ownsOutput = false;
         var wait = action is "open" or "close" ? preview?.StopAsync() : null;
@@ -174,7 +178,7 @@ public partial class DraftBridge : Node
         SetProcess(false);
         pending = null;
         EmitSignal(SignalName.Completed, command, done.IsCompletedSuccessfully ? done.Result : "",
-            done.Exception?.GetBaseException().Message ?? "");
+            done.Exception is { } error ? Runtime.FailureReason.Describe(error) : "");
     }
 
     public override void _ExitTree()
@@ -182,7 +186,7 @@ public partial class DraftBridge : Node
         if (command != "save") lifetime.Cancel();
         try { pending?.GetAwaiter().GetResult(); }
         catch (OperationCanceledException) { }
-        catch (Exception e) { GD.PushWarning(e.Message); }
+        catch (Exception e) { IssueLog.Warn(e); }
         try { preview?.StopAsync().GetAwaiter().GetResult(); }
         finally { project?.Dispose(); lifetime.Dispose(); }
     }

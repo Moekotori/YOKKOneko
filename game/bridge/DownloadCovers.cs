@@ -18,6 +18,8 @@ internal sealed class DownloadCovers
     private readonly LinkedList<Uri> order = [];
     private CancellationTokenSource? page;
 
+    public Texture2D? Cached(Uri? key) => key != null && cache.TryGetValue(key, out var image) ? image : null;
+
     public void Cancel(bool discard = false)
     {
         var previous = page;
@@ -28,21 +30,42 @@ internal sealed class DownloadCovers
         cache.Clear();
     }
 
-    public Task LoadAsync(ChartDownloads downloads, ChartOffer[] items, Action<int, Texture2D> ready) =>
-        LoadAsync(downloads, Array.ConvertAll(items, item => (item.ThumbnailKey, item.Thumbnail)), ready);
+    public Task LoadAsync(ChartDownloads downloads, ChartOffer[] items, Action<int, Texture2D> ready, Uri? index = null) =>
+        LoadAsync(downloads, Array.ConvertAll(items, item => (item.ThumbnailKey, item.Thumbnail)), ready, index);
 
-    public async Task LoadAsync(ChartDownloads downloads, (Uri? Key, Uri? Image)[] items, Action<int, Texture2D> ready)
+    public async Task LoadAsync(ChartDownloads downloads, (Uri? Key, Uri? Image)[] items, Action<int, Texture2D> ready,
+        Uri? index = null)
     {
         Cancel();
         using var batch = new CancellationTokenSource();
         page = batch;
         var tasks = new List<Task>();
+        var missing = new List<int>();
         for (int i = 0; i < items.Length && page == batch; i++)
         {
-            if (items[i].Key is { } key) tasks.Add(LoadOne(i, key, items[i].Image, batch.Token));
+            if (items[i].Key is not { } key) continue;
+            if (index != null && items[i].Image == null && !cache.ContainsKey(key)) missing.Add(i);
+            else tasks.Add(LoadOne(i, key, items[i].Image, batch.Token));
         }
+        if (missing.Count > 0) tasks.Add(LoadMissing(index!));
         try { await Task.WhenAll(tasks); }
         finally { if (page == batch) page = null; }
+
+        async Task LoadMissing(Uri directory)
+        {
+            Dictionary<Uri, Uri> images;
+            try { images = await downloads.CoversAsync(directory, batch.Token); }
+            catch (Exception ex) when (ex is OperationCanceledException or DownloadException or HttpRequestException
+                or IOException or ObjectDisposedException) { return; }
+            var pending = new List<Task>();
+            foreach (int slot in missing)
+            {
+                if (page != batch) break;
+                if (items[slot].Key is { } key && images.TryGetValue(key, out var address))
+                    pending.Add(LoadOne(slot, key, address, batch.Token));
+            }
+            await Task.WhenAll(pending);
+        }
 
         async Task LoadOne(int index, Uri key, Uri? address, CancellationToken token)
         {

@@ -13,7 +13,7 @@ func _run() -> void:
 	root.add_child(drawer)
 	await process_frame
 	# Opening with animations off also covers immediate scroll/selection updates.
-	drawer.open(0.55, false, false, true, false, 0.68, 0.68, 0.55)
+	drawer.open(0.55, false, false, true, 0.68, 0.68, 0.55)
 	await process_frame
 	var list := drawer.get_node("%Scroll") as ScrollContainer
 	var tabs := drawer.get_node("%Tabs") as HBoxContainer
@@ -153,11 +153,30 @@ func _run() -> void:
 	drawer.get_node("%ScaleSlider").grab_focus()
 	_key(KEY_UP)
 	_key(KEY_UP)
+	_expect(drawer.get_node("%LaneWidth/Slider").has_focus(), "Keyboard reaches lane width")
+	_key(KEY_UP)
+	_expect(drawer.get_node("%HitLine/Slider").has_focus(), "Keyboard reaches hit line")
+	_key(KEY_UP)
 	_expect(drawer.get_node("%DimSlider").has_focus(), "Keyboard navigation skips unavailable skins")
+	_key(KEY_UP)
+	_expect(drawer.get_node("%BackgroundVideo").has_focus(), "Keyboard navigation reaches background video")
 	_key(KEY_UP)
 	_expect(drawer.get_node("%Storyboard").has_focus(), "Keyboard navigation reaches storyboard")
 	_key(KEY_UP)
 	_expect(drawer.get_node("%Motion").has_focus(), "Keyboard navigation reaches motion")
+	_key(KEY_UP)
+	var focus_pause := drawer.get_node("%FocusPause") as CheckButton
+	_expect(focus_pause.has_focus() and not focus_pause.button_pressed, "Continue in the background by default")
+	await process_frame
+	_mouse("%FocusPause")
+	_expect(drawer.tuning.pause_on_focus_loss and count.text.to_int() == previous_count + 1, "Enable focus pause")
+	search.grab_focus()
+	search.text = "失焦 pause"
+	search.text_changed.emit(search.text)
+	await process_frame
+	_expect(focus_pause.is_visible_in_tree() and search.find_next_valid_focus() == focus_pause, "Find focus pause")
+	_mouse("%FocusPause/Restore")
+	_expect(not drawer.tuning.pause_on_focus_loss and count.text.to_int() == previous_count, "Restore focus pause")
 	search.grab_focus()
 	search.text = "audio asio"
 	search.text_changed.emit(search.text)

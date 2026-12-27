@@ -13,6 +13,7 @@ public partial class StoryboardMovie : TextureRect
     private Image? image;
     private ImageTexture? surface;
     private Vector2 pixels;
+    private bool bottomUp;
     private double durationMs;
     private bool additive;
 
@@ -51,11 +52,21 @@ public partial class StoryboardMovie : TextureRect
         }
     }
 
+    internal ImageTexture? Sample(VideoSequence source, double ms, double? triggeredAt,
+        out Vector2 original, out bool flipped)
+    {
+        bool present = source.Present(ms, out var update, triggeredAt);
+        if (present && update is { } next) Upload(next);
+        original = pixels;
+        flipped = bottomUp;
+        return present ? surface : null;
+    }
+
     private void Upload(in VideoFrame frame)
     {
         pixels = new(frame.SourceWidth, frame.SourceHeight);
         durationMs = frame.ClipDurationMs;
-        FlipV = frame.BottomUp;
+        FlipV = bottomUp = frame.BottomUp;
         image ??= new Image();
         image.SetData(frame.Width, frame.Height, false, Image.Format.Rgba8, frame.Pixels);
         if (surface == null) Texture = surface = ImageTexture.CreateFromImage(image);
@@ -71,7 +82,8 @@ public partial class StoryboardMovie : TextureRect
         Scale = Vector2.One;
         Rotation = 0;
         SelfModulate = Colors.White;
-        if (additive) Material = normalMaterial;
+        Material = normalMaterial;
+        FlipV = bottomUp = false;
         additive = false;
         Texture = null;
         surface?.Dispose();

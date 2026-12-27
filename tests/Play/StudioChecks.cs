@@ -14,7 +14,9 @@ internal static class StudioChecks
 
     public static async Task Run()
     {
+        await ReplayTransportChecks.Run();
         await OffsetChecks.Run();
+        await IntroChecks.Run();
         await CalibrationChecks.Run();
         var queue = new LaneInputQueue();
         queue.Capture(10, 3, true);
@@ -29,17 +31,32 @@ internal static class StudioChecks
         var driver = new Clock();
         await using var audio = new AudioSession(driver);
         var track = new AudioEngineStartRequest("demo", 0, "", 48000, 0);
+        var scheduled = new PlaySession(chart, audio, track);
+        await scheduled.StartAsync(false, default, countInMs: 4500);
+        Check(scheduled.CountdownMs == 4500, "scheduled room start keeps its countdown");
+        await scheduled.StopAsync();
+        await scheduled.RetryAsync(default);
+        Check(scheduled.CountdownMs == 0 && scheduled.Retries == 1, "only a manual retry counts and clears the scheduled countdown");
+        await scheduled.StopAsync();
+        var roll = new Judgement(new PlayChart(4, [new(0, 100, 800) { Kind = NoteKind.Roll }]));
+        roll.Apply(new(100, 0, true));
+        Check(roll.Holding(0) && !roll.NeedsRegrip(0), "rolls need repeated taps, not a held key");
         var plan = new RoundPlan(24, -7, 3, 45, 50, 30);
         var profile = new JudgementProfile(Custom: new HitWindows(new(21, 20), new(55, 50), new(139, 128)));
         var live = new PlaySession(chart, audio, track, profile: profile, plan: plan);
         await live.StartAsync(false, default);
-        live.Tick(1620, 1000, 0, true);
+        live.Tick(2000, 1000, 0, true);
         Check(live.Judge.Holding(0) && live.Judge.TimeMs == 100 && live.DisplayTimeMs == 55, "offsets once");
         Check(driver.MusicVolume == .3 && driver.HitSoundVolume == .3, "independent volume");
-        live.Tick(1820, 1000);
+        live.Tick(2200, 1000);
         await live.StopAsync();
+        Check(live.RegripMask == 1 && live.NoteDensity.Span[^1] > 0, "show held lane and last tap at the chart boundary");
         Check(driver.MusicVolume == .6 && driver.HitSoundVolume == 1, "menu mix restored");
+        driver.SetMixVolumes(.5, .5, 0);
+        live.SetPausedMix(80, 0);
         await live.StartAsync(true, default);
+        Check(driver.MusicVolume == .4 && driver.HitSoundVolume == 0, "resume uses edited master, music and hits");
+        Check(live.Retries == 0 && live.RegripMask == 1, "resume retains the hold without counting as a retry");
         Check(driver.Request!.StartMilliseconds == 320 && live.CountdownMs == 1500, "resume inverse mapping");
         live.Tick(1000, 1000, 0, true);
         live.Tick(2010, 1000, 0, false);
@@ -52,13 +69,24 @@ internal static class StudioChecks
         Check(analysis.Hits == 3 && analysis.Early == 1 && analysis.Late == 1 && analysis.MedianMs == 0 &&
             analysis.Histogram().Sum() == 3 && analysis.Curve()[^1] == 1 && analysis.SpreadMs > 8, "timing");
         await live.StopAsync();
+        Check(driver.MusicVolume == .5 && driver.HitSoundVolume == .5, "keep the new master on exit");
+        scheduled.SetPausedMix(0, 50);
+        await scheduled.RetryAsync(default);
+        await scheduled.RetryAsync(default);
+        Check(driver.MusicVolume == 0 && driver.HitSoundVolume == .25, "live retry does not compound a new mix");
+        await scheduled.StopAsync();
+        scheduled.SetPausedMix(100, 100);
+        await scheduled.RetryAsync(default);
+        Check(driver.MusicVolume == .5 && driver.HitSoundVolume == .5, "reset mix on retry");
+        await scheduled.StopAsync();
+        driver.SetMixVolumes(.6, 1, 0);
         foreach (int delay in new[] { 500, 2500, 5000 })
         {
             var test = new PlaySession(chart, audio, track, plan: plan);
             await test.StartAsync(false, default, resumeLeadMs: delay);
-            Check(driver.Request!.LeadInMilliseconds == 1500, "resume setting must not affect retry");
-            test.Tick(1620, 1000, 0, true);
-            test.Tick(1820, 1000);
+            Check(driver.Request!.LeadInMilliseconds == 1880 && test.CountdownMs == 0, "resume setting must not affect retry");
+            test.Tick(2000, 1000, 0, true);
+            test.Tick(2200, 1000);
             await test.StopAsync();
             await test.StartAsync(true, default, resumeLeadMs: delay);
             Check(test.CountdownMs == delay && driver.Request.StartMilliseconds == 320, "selected resume delay");
@@ -87,7 +115,8 @@ internal static class StudioChecks
                     plan: new RoundPlan { RecordedOffset = saved.Offset });
                 watch.SetReplaySpeed(speed);
                 await watch.StartAsync(false, default);
-                watch.Tick(1800, 1000);
+                Check(watch.CountdownMs == 0, "replay starts without a countdown");
+                watch.Tick(2100, 1000);
                 await watch.StopAsync();
                 await watch.StartAsync(true, default, resumeLeadMs: 2500);
                 Check(watch.CountdownMs == 2500, "replay preparation follows real time");
@@ -95,13 +124,34 @@ internal static class StudioChecks
                 Check(watch.Judge.Result == live.Judge.Result && watch.Finished && !watch.CanRecord &&
                     driver.PlaybackRate == speed, "exact watch at " + speed);
                 await watch.StopAsync();
+                await watch.SeekReplayAsync(550, default);
+                Check(watch.RegripMask == 0, "recorded holds never request live input");
+                Check(driver.Request.StartMilliseconds == 570 && watch.Judge.Holding(0) && watch.IsDown(0) &&
+                    watch.Judge.TimeMs == 550 && driver.PlaybackRate == speed, "seek through a recorded re-grip");
+                await watch.StopAsync();
+                await watch.SeekReplayAsync(1090, default);
+                Check(!watch.IsDown(0) && watch.Judge.Result.Perfect == 2, "forward seek");
+                await watch.StopAsync();
+                await watch.SeekReplayAsync(50, default);
+                Check(watch.Judge.Result.Count == 0 && !watch.IsDown(0), "backward seek clears old history");
+                watch.Tick(12000, 1000);
+                Check(watch.Judge.Result == live.Judge.Result && watch.Judge.Analysis!.Hits == analysis.Hits,
+                    "seek and straight playback must agree");
+                await watch.StopAsync();
             }
             var foreign = new PlayReplay(ChartFormat.OsuMania, "key", "other", 4, profile,
                 ManiaModSet.Empty, [new(-45, 0, true), new(655, 0, false), new(855, 2, true), new(1055, 3, true)]);
             var imported = new PlaySession(chart, audio, track, replay: foreign);
+            Check(imported.ReplayDensity.Length == 120 && imported.ReplayDensity.Span[10] == 255 &&
+                imported.ReplayDensity.Span[80] == 0, "input density includes origin and excludes releases");
             await imported.StartAsync(false, default);
             imported.Tick(12000, 1000);
             Check(imported.Judge.Result.Perfect == 3, "only external inputs are translated from source time");
+            await imported.StopAsync();
+            await imported.SeekReplayAsync(100, default);
+            Check(imported.IsDown(0) && imported.Judge.Holding(0), "source origin at seek boundary");
+            imported.Tick(12000, 1000);
+            Check(imported.Judge.Result.Perfect == 3, "no duplicate event on seek");
             await imported.StopAsync();
             var mods = new ManiaModSet([ManiaModId.DoubleTime, ManiaModId.Random],
                 randomSeed: 143, fixedRateSpeedChange: 1.25);
@@ -134,7 +184,7 @@ internal static class StudioChecks
         live.Tick(2300, 1000);
         Check(live.Finished && live.Judge.Result.Perfect == 2, "practice finish");
         await live.StartAsync(false, default);
-        Check(live.Judge.Result.Count == 0 && live.PlayedMs == 0, "practice loop");
+        Check(live.Judge.Result.Count == 0 && live.PlayedMs == 0 && live.Retries == 0, "automatic practice loop is not a retry");
         await live.StopAsync();
         var dense = new PlayChart(7, Enumerable.Range(0, 80).Select(i => new Note(i % 3, i * 135, i * 135)));
         var regular = ChartDifficulty.Calculate(dense, ManiaModSet.Empty);

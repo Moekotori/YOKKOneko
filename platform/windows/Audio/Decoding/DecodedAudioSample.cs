@@ -1,3 +1,4 @@
+using YokkoNeko.Core;
 using NAudio.Wave;
 using NAudio.Wave.SampleProviders;
 
@@ -41,7 +42,7 @@ internal sealed class DecodedAudioSample
             if (decoded.Count > maximumSamples - read)
             {
                 throw new InvalidDataException(
-                    $"Keysound '{path}' exceeds the {maximumDurationSeconds} second safety limit.");
+                    Issue.With("issue.audio.keysound_duration", path, $"{maximumDurationSeconds}"));
             }
 
             for (int index = 0; index < read; index++)
@@ -49,7 +50,7 @@ internal sealed class DecodedAudioSample
         }
 
         if (decoded.Count == 0)
-            throw new InvalidDataException($"Keysound '{path}' contains no audio.");
+            throw new InvalidDataException(Issue.With("issue.audio.keysound_empty", path));
 
         return new DecodedAudioSample(source.SampleRate, decoded.ToArray());
     }
@@ -61,7 +62,7 @@ internal sealed class DecodedAudioSample
         if (!double.IsFinite(playbackRate)
             || playbackRate is < 0.25 or > 4)
         {
-            throw new ArgumentOutOfRangeException(nameof(playbackRate));
+            throw new ArgumentOutOfRangeException(nameof(playbackRate), Issue.With("issue.audio.rate", "0.25", "4"));
         }
 
         if (targetSampleRate == SampleRate && playbackRate == 1)

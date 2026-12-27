@@ -1,9 +1,11 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://pages/song_select/details.gd" id="details"]
+[ext_resource type="Script" path="res://pages/song_select/chart_stats.gd" id="stats"]
+[ext_resource type="PackedScene" path="res://pages/song_select/sv_badge.tscn" id="sv"]
 [ext_resource type="Script" path="res://pages/song_select/action.gd" id="action"]
 [ext_resource type="Script" path="res://pages/song_select/scores.gd" id="scores"]
-[ext_resource type="Script" path="res://pages/song_select/keys.gd" id="keys"]
+[ext_resource type="PackedScene" path="res://pages/song_select/chart_preview.tscn" id="keys"]
 [ext_resource type="PackedScene" path="res://pages/song_select/pattern.tscn" id="pattern"]
 
 [node name="Details" type="Control"]
@@ -20,6 +22,7 @@ offset_bottom = 210
 mouse_filter = 2
 
 [node name="Title" type="Label" parent="Info"]
+auto_translate_mode = 2
 offset_left = 0
 offset_top = -2
 offset_right = 810
@@ -47,6 +50,52 @@ caption = ""
 font_size = 21
 tooltip_text = "select.like"
 
+[node name="MatchRate" type="Button" parent="Info"]
+visible = false
+offset_left = 678.0
+offset_top = 85.0
+offset_right = 911.0
+offset_bottom = 132.0
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(0.5, 0.91, 0.84, 1)
+mouse_default_cursor_shape = 2
+clip_text = true
+tooltip_text = "ranges.use"
+
+[node name="Stats" type="Control" parent="Info"]
+anchor_right = 1.0
+offset_top = 141.0
+offset_bottom = 187.0
+mouse_filter = 2
+script = ExtResource("stats")
+
+[node name="SV" parent="Info/Stats" instance=ExtResource("sv")]
+offset_left = 117.0
+offset_top = 9.0
+offset_right = 161.0
+offset_bottom = 37.0
+
+[node name="Version" type="Label" parent="Info/Stats"]
+auto_translate_mode = 2
+offset_left = 117.0
+offset_right = 372.0
+anchor_bottom = 1.0
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 21
+
+[node name="Parameters" type="Label" parent="Info/Stats"]
+auto_translate_mode = 2
+anchor_bottom = 1.0
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+theme_type_variation = &"Heading"
+theme_override_colors/font_color = Color(1, 0.72, 0.82, 1)
+theme_override_font_sizes/font_size = 20
+
 [node name="Pattern" parent="Info" instance=ExtResource("pattern")]
 offset_top = 192
 offset_bottom = 238
@@ -54,59 +103,21 @@ offset_bottom = 238
 [node name="Scores" type="Control" parent="."]
 offset_left = 0
 offset_top = 250
-offset_right = 562
+offset_right = 640
 offset_bottom = 826
 script = ExtResource("scores")
 
-[node name="Keys" type="Control" parent="Scores"]
-offset_left = 5.0
-offset_top = 107.0
-offset_right = 458.0
-offset_bottom = 302.0
-mouse_filter = 2
-script = ExtResource("keys")
+[node name="Keys" parent="Scores" instance=ExtResource("keys")]
 
-[node name="Order" type="BaseButton" parent="Scores"]
-offset_left = 439
+[node name="Replays" type="BaseButton" parent="Scores"]
+visible = false
+offset_left = 225
 offset_top = -4
-offset_right = 558
+offset_right = 382
 offset_bottom = 48
-focus_mode = 0
 mouse_default_cursor_shape = 2
 script = ExtResource("action")
-glyph = "sort"
-pixels = 23
-kind = ""
-caption = "select.by_score"
+glyph = "play"
+pixels = 19
 font_size = 19
-tooltip_text = "select.score_sort"
-
-[node name="Less" type="BaseButton" parent="Scores"]
-offset_left = 554
-offset_top = 51
-offset_right = 606
-offset_bottom = 102
-focus_mode = 0
-mouse_default_cursor_shape = 2
-script = ExtResource("action")
-glyph = "up"
-pixels = 24
-kind = ""
-caption = ""
-font_size = 21
-tooltip_text = "select.prev"
-
-[node name="More" type="BaseButton" parent="Scores"]
-offset_left = 554
-offset_top = 460
-offset_right = 606
-offset_bottom = 511
-focus_mode = 0
-mouse_default_cursor_shape = 2
-script = ExtResource("action")
-glyph = "down"
-pixels = 24
-kind = ""
-caption = ""
-font_size = 21
-tooltip_text = "select.next"
+tooltip_text = "replays.library"

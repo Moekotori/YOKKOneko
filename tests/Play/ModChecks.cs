@@ -27,7 +27,7 @@ static class ModChecks
             await play.StartAsync(false, default);
             string label = $"{chart.Keys}K {item.Acronym}";
             Check(play.Chart.Keys == chart.Keys && play.Mods.Contains(item.Id) &&
-                clock.Request!.PlaybackRate == mods.PlaybackRate && clock.Request.DynamicPlaybackRate == mods.HasDynamicRate &&
+                clock.Request!.PlaybackRate == mods.PlaybackRate && clock.Request.DynamicPlaybackRate == (mods.HasDynamicRate || mods.IsAutomation) &&
                 clock.Request.PitchMode == (mods.ChangesAudioPitch ? AudioPitchMode.ScaleWithRate : AudioPitchMode.Preserve) &&
                 clock.Request.FixedFrequencyScale == mods.FixedAudioFrequencyScale, label + " start");
             long Stamp(double ms) => (long)Math.Round((ms - clock.PlaybackTimeMilliseconds) * 1000 / clock.PlaybackRate);
@@ -78,12 +78,12 @@ static class ModChecks
         selection.SetPlaybackRate(selection.PlaybackRate.Max);
         Check(selection.Active.PlaybackRateMod == DoubleTime && selection.PlaybackRate.Value == 3, "fast slider");
         selection.SetPlaybackRate(1.05);
-        Check(selection.PlaybackRate.Value == 1.1, "typed fixed rate at half step");
+        Check(selection.PlaybackRate.Value == 1.05, "keep 0.05 rate steps");
         for (int i = 1; i <= 30; i++)
         {
             selection.SetPlaybackRate(i / 10d);
             var saved = new ModSelection();
-            Check(selection.PlaybackRate.Step == .1 && selection.PlaybackRate.Value == i / 10d &&
+            Check(selection.PlaybackRate.Step == .05 && selection.PlaybackRate.Value == i / 10d &&
                 saved.Load(selection.Save()) && saved.Active.Equals(selection.Active), $"rate tick {i}");
         }
         selection.Toggle("flashlight");
@@ -203,30 +203,35 @@ static class ModChecks
             var atSpeed = new PlaySession(chart, audio, track, selection.Active.With(Autoplay, true));
             await atSpeed.StartAsync(false, default);
             Check(clock.Request?.PlaybackRate == speed && atSpeed.Rate == speed &&
-                Math.Abs(atSpeed.CountdownMs - 1500) < .01, $"transport at {speed}x");
-            atSpeed.Tick(1500 + (long)Math.Ceiling(2000 / speed), 1000);
+                clock.Request.LeadInMilliseconds == 2000 && atSpeed.CountdownMs == 0, $"transport at {speed}x");
+            atSpeed.Tick(2000 + (long)Math.Ceiling(2000 / speed), 1000);
             Check(atSpeed.Finished && atSpeed.Judge.Result.Perfect == chart.Count, $"autoplay at {speed}x");
             await atSpeed.StopAsync();
         }
         var session = new PlaySession(chart, audio, track, new([Autoplay, Nightcore, NoPause, ConstantSpeed],
             fixedRateSpeedChange: 1.25, noPauseAllowedPauses: 1));
         await session.StartAsync(false, default);
-        Check(clock.Request is { PlaybackRate: 1.25, FixedFrequencyScale: 1.5 } && session.CountdownMs == 1500 &&
+        Check(clock.Request is { PlaybackRate: 1.25, FixedFrequencyScale: 1.5 } && session.CountdownMs == 0 &&
             session.ScrollPosition(900) == 900, "NC and CS");
-        session.Tick(1600, 1000);
-        Check(session.Judge.Holding(1) && session.TryPause(false) && !session.TryPause(false), "pause allowance");
+        session.Tick(2100, 1000);
+        Check(session.Judge.Holding(1) && session.TryPause(false) && session.TryPause(false), "unlimited autoplay pause");
         await session.StopAsync();
         await session.StartAsync(true, default);
         session.Tick(2500, 1000);
         Check(session.Judge.Result.Perfect == chart.Count, "auto hold resume and adjacent press");
         await session.StartAsync(false, default);
-        Check(session.PausesLeft == 1 && session.Judge.Result.Count == 0, "retry reset");
+        Check(session.PausesLeft == int.MaxValue && session.Judge.Result.Count == 0, "autoplay retry reset");
         session.Tick(4000, 1000);
         Check(session.Finished && session.Judge.Result.Perfect == chart.Count, "auto large frame");
+        await session.StopAsync();
+        var manual = new PlaySession(chart, audio, track, new([NoPause], noPauseAllowedPauses: 1));
+        await manual.StartAsync(false, default);
+        Check(manual.TryPause(false) && !manual.TryPause(false), "manual pause allowance");
+        await manual.StopAsync();
         var ramp = new PlaySession(chart, audio, track, new([WindUp, Muted], mutedComboCount: 0));
         await ramp.StartAsync(false, default);
         Check(clock.MusicVolume == 0 && clock.MetronomeVolume == .6, "relative mute");
-        ramp.Tick(2000, 1000);
+        ramp.Tick(2500, 1000);
         Check(clock.PlaybackRate == 1.33 && clock.Clicks == 1, "ramp and click");
         await ramp.StopAsync();
         Check(clock.MusicVolume == .6 && clock.MetronomeVolume == 0, "restore menu gain");

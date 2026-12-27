@@ -4,6 +4,7 @@ extends Control
 signal dismissed
 
 const Ruler := preload("res://pages/play/offset/ruler.gd")
+const PageTurn := preload("res://components/transitions/page_turn.gd")
 const Tuning := preload("res://app/play_tuning.gd")
 const TABS := ["song", "global", "visual"]
 @onready var _tabs := {"song": %Song, "global": %Global, "visual": %Visual}
@@ -15,7 +16,7 @@ var _chart: Dictionary
 var _suggestion: Variant
 var _paused := false
 var _motion := false
-var _entrance: Tween
+@onready var _entrance := preload("res://components/panel_entrance.gd").new(self, $Body)
 
 func _ready() -> void:
 	for key: String in TABS:
@@ -36,7 +37,7 @@ func _ready() -> void:
 	%Measurement.back.connect(_return_to_editor)
 	%Measurement.unavailable.connect(func(reason: String) -> void:
 		_return_to_editor()
-		%How.text = reason
+		%How.display(reason)
 		%How.add_theme_color_override("font_color", Color("b32656"))
 	)
 	%Measurement.adopt.connect(_adopt)
@@ -65,7 +66,6 @@ func open(settings: Tuning, chart: Dictionary, motion: bool,
 	%Song.visible = scoped
 	%Stable.visible = scoped and chart.get("stable_ms", 0) != 0
 	if %Stable.visible:
-		%Stable.text = tr("studio.stable") % chart.stable_ms
 		%Stable.set_pressed_no_signal(bool(_base.stable))
 	%Status.hide()
 	%Keys.show()
@@ -75,27 +75,28 @@ func open(settings: Tuning, chart: Dictionary, motion: bool,
 	show()
 	set_process_input(true)
 	%Editor.ruler.grab_focus()
-	if _entrance:
-		_entrance.kill()
-	$Body.scale = Vector2.ONE
-	modulate.a = 1.0
-	if motion:
-		_entrance = create_tween().set_parallel().set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
-		_entrance.tween_property($Body, "scale", Vector2.ONE, 0.18).from(Vector2.ONE * 0.965)
-		_entrance.tween_property(self, "modulate:a", 1.0, 0.13).from(0.0)
+	_entrance.play(motion)
 
 func _measure_hint() -> void:
 	%How.remove_theme_color_override("font_color")
-	%How.text = tr("offset.intro") % [%Measurement.count_in(), %Measurement.beats()]
+	%How.display("offset.intro", [%Measurement.count_in(), %Measurement.beats()])
+
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_TRANSLATION_CHANGED or not is_node_ready() or not _settings or _draft.is_empty():
+		return
+	_show_chart()
+	_refresh()
 
 func _measure() -> void:
 	if not _can_leave_field():
 		return
+	PageTurn.dissolve(self, _motion)
 	_measure_hint()
 	%Manual.hide()
 	%Measurement.begin(_draft.global, bool(_settings.value("raw")), _motion)
 
 func _return_to_editor() -> void:
+	PageTurn.dissolve(self, _motion)
 	%Measurement.hide()
 	%Manual.show()
 	%Editor.ruler.grab_focus()
@@ -134,15 +135,20 @@ func _edit(key: String) -> void:
 		_tabs[id].set_pressed_no_signal(key == id)
 	%Editor.edit(_draft[key], Tuning.LIMITS[key], key == "visual")
 	$Body.select(TABS.find(key) - int(not %Song.visible), 3 if %Song.visible else 2, animate)
-	if key == "song":
+	_show_chart()
+	%Keys.text = "offset.resume" if _paused else "offset.keys"
+	_refresh()
+
+func _show_chart() -> void:
+	if %Stable.visible:
+		%Stable.text = tr("studio.stable") % _chart.stable_ms
+	if _key == "song":
 		var layout: String = _chart.get("layout", "%dK" % _chart.keys if _chart.has("keys") else "")
 		var version: String = (layout + " · " if layout else "") + _chart.get("version", "")
 		%Chart.text = "%s   /   %s" % [_chart.get("title", ""), version]
 	else:
-		%Chart.text = tr("offset.scope." + key)
+		%Chart.text = tr("offset.scope." + _key)
 	%Chart.tooltip_text = %Chart.text
-	%Keys.text = "offset.resume" if _paused else "offset.keys"
-	_refresh()
 
 func _replace(ms: int) -> void:
 	_draft[_key] = ms
@@ -179,7 +185,7 @@ func _validity(valid: bool) -> void:
 		%Reset.disabled = false
 		%Undo.disabled = false
 		var limits: Array = Tuning.LIMITS[_key]
-		%Status.text = tr("offset.invalid") % [limits[0], limits[1]]
+		%Status.display("offset.invalid", [limits[0], limits[1]])
 
 func _apply() -> void:
 	%Editor.commit()
@@ -192,7 +198,7 @@ func _apply() -> void:
 			changes[key] = _draft[key]
 	if not changes.is_empty() and _settings.write(changes, _chart.get("identity", "")) != OK:
 		%Keys.hide()
-		%Status.text = "studio.save_error"
+		%Status.display("studio.save_error")
 		%Status.show()
 		return
 	close()
@@ -208,6 +214,10 @@ func close() -> void:
 
 func _input(event: InputEvent) -> void:
 	if not is_visible_in_tree() or not event.is_pressed():
+		return
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_XBUTTON1:
+		get_viewport().set_input_as_handled()
+		_back()
 		return
 	if %Measurement.visible:
 		if event is InputEventKey and %Measurement.handle(event):

@@ -1,7 +1,10 @@
 shader_type canvas_item;
 render_mode unshaded;
-uniform sampler2D screen_texture : hint_screen_texture, repeat_disable, filter_linear_mipmap;
+
+uniform sampler2D selection : hint_screen_texture, repeat_disable, filter_linear_mipmap;
+
 void fragment() {
-    vec3 scene = textureLod(screen_texture, SCREEN_UV, 1.35).rgb;
-    COLOR = vec4(mix(scene, vec3(0.028, 0.027, 0.085), 0.42), COLOR.a);
+	vec3 scene = textureLod(selection, SCREEN_UV, 4.65).rgb;
+	float edge = smoothstep(0.15, 0.72, length(SCREEN_UV - 0.5));
+	COLOR = vec4(mix(vec3(0.036, 0.035, 0.084), scene, 0.37 - edge * 0.17), COLOR.a);
 }

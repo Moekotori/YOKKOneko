@@ -1,0 +1,42 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/play/review/misses.gd" id="miss"]
+
+[node name="Misses" type="VBoxContainer"]
+theme_override_constants/separation = 3
+script = ExtResource("miss")
+
+[node name="Row" type="HBoxContainer" parent="."]
+theme_override_constants/separation = 10
+
+[node name="Title" type="Label" parent="Row"]
+theme_override_colors/font_color = Color(1,0.47,0.59,1)
+text = "review.misses"
+
+[node name="Previous" type="Button" parent="Row"]
+custom_minimum_size = Vector2(54,48)
+text = "‹"
+
+[node name="Info" type="Label" parent="Row"]
+size_flags_horizontal = 3
+auto_translate_mode = 2
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 19
+clip_text = true
+
+[node name="Next" type="Button" parent="Row"]
+custom_minimum_size = Vector2(54,48)
+text = "›"
+
+[node name="Watch" type="Button" parent="Row"]
+custom_minimum_size = Vector2(130,48)
+text = "review.watch"
+
+[node name="Practice" type="Button" parent="Row"]
+custom_minimum_size = Vector2(142,48)
+theme_override_colors/font_color = Color(0.43,0.95,0.85,1)
+text = "review.practice"
+
+[node name="Rail" type="Control" parent="."]
+custom_minimum_size = Vector2(0,48)
+mouse_filter = 0

@@ -1,0 +1,39 @@
+[gd_resource type="Theme" format=3]
+
+[ext_resource type="FontVariation" path="res://themes/fonts/semibold.tres" id="body"]
+[ext_resource type="FontVariation" path="res://themes/fonts/display.tres" id="display"]
+[ext_resource type="FontVariation" path="res://themes/fonts/italic.tres" id="italic"]
+[ext_resource type="FontFile" path="res://assets/fonts/outfit.ttf" id="outfit"]
+
+[sub_resource type="FontVariation" id="tabular"]
+base_font = ExtResource("outfit")
+variation_opentype = {2003265652: 600.0}
+opentype_features = {1953396077: 1}
+spacing_top = -4
+spacing_bottom = -4
+
+[resource]
+default_font = ExtResource("body")
+default_font_size = 28
+HudCounter/base_type = &"Label"
+HudCounter/fonts/font = ExtResource("display")
+HudDigits/base_type = &"Label"
+HudDigits/fonts/font = SubResource("tabular")
+HudDigits/colors/font_outline_color = Color(0.018, 0.026, 0.06, 0.58)
+HudDigits/constants/outline_size = 3
+HudDigits/colors/font_shadow_color = Color(0.008, 0.01, 0.025, 0.48)
+HudDigits/constants/shadow_offset_x = 0
+HudDigits/constants/shadow_offset_y = 2
+HudGlass/base_type = &"Label"
+HudGlass/fonts/font = ExtResource("body")
+HudGlass/colors/font_shadow_color = Color(0.01, 0.06, 0.12, 0.53)
+HudGlass/constants/shadow_offset_x = 0
+HudGlass/constants/shadow_offset_y = 2
+HudNeon/base_type = &"Label"
+HudNeon/fonts/font = ExtResource("display")
+HudNeon/colors/font_shadow_color = Color(0.69, 0.54, 1, 0.31)
+HudNeon/constants/shadow_outline_size = 6
+HudNeon/constants/shadow_offset_x = 0
+HudNeon/constants/shadow_offset_y = 0
+HudStripe/base_type = &"Label"
+HudStripe/fonts/font = ExtResource("italic")

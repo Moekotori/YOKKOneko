@@ -9,39 +9,13 @@ public sealed class AudioSession(IAudioEngine engine) : IAsyncDisposable
     internal IAudioMixControl? Mix => engine as IAudioMixControl;
     internal IPreparedAudioSamplePlayback? Samples => engine as IPreparedAudioSamplePlayback;
     internal IAudioRateControl? Rate => engine as IAudioRateControl;
+    internal ITimestampedAudioClock? Timeline => engine as ITimestampedAudioClock;
     private AudioEngineStartRequest? current;
     internal bool HasTrack => current != null;
-    private volatile Skins.MenuSoundBank? activeMenu;
-    public Skins.MenuSoundBank? Menu { get; set; }
-    public bool Click(int kind) => activeMenu is { } menu && menu == Menu && menu.Trigger(kind);
-
-    // Menu and chart playback share one native prepared set. Swap only while stopped.
-    public async ValueTask ClearMenuAsync(CancellationToken token)
-    {
-        if (activeMenu == null || Samples == null) return;
-        activeMenu = null;
-        await Samples.PrepareSamplesAsync([], token).ConfigureAwait(false);
-    }
-
-    public async ValueTask PlayMenuAsync(AudioEngineStartRequest request, CancellationToken token)
-    {
-        var menu = Menu;
-        if (activeMenu != menu && Samples is { } output)
-        {
-            await ClearMenuAsync(token).ConfigureAwait(false);
-            if (menu != null)
-            {
-                await menu.BindAsync(output, token).ConfigureAwait(false);
-                activeMenu = menu;
-            }
-        }
-        if (request.AudioPath.Length != 0 || menu?.HasSounds == true)
-            await PlayAsync(request, token).ConfigureAwait(false);
-    }
     public bool IsPaused { get; private set; }
     public double DurationMilliseconds { get; private set; }
     public double TimeAt(AudioEngineSnapshot snapshot, long timestamp, long frequency) =>
-        engine is ITimestampedAudioClock clock &&
+        Timeline is { } clock &&
         clock.TryGetPlaybackTimeAtTimestamp(snapshot, timestamp, frequency, out var time)
             ? time : snapshot.PlaybackTimeMilliseconds;
     public AudioEngineSnapshot Snapshot => IsPaused
@@ -80,7 +54,7 @@ public sealed class AudioSession(IAudioEngine engine) : IAsyncDisposable
     public ValueTask SeekAsync(double milliseconds, CancellationToken token = default)
     {
         if (!double.IsFinite(milliseconds) || milliseconds < 0)
-            throw new ArgumentOutOfRangeException(nameof(milliseconds));
+            throw new ArgumentOutOfRangeException(nameof(milliseconds), "issue.audio.time");
         token.ThrowIfCancellationRequested();
         if (current == null)
             return ValueTask.CompletedTask;
@@ -97,7 +71,7 @@ public sealed class AudioSession(IAudioEngine engine) : IAsyncDisposable
     {
         token.ThrowIfCancellationRequested();
         if (current == null)
-            throw new InvalidOperationException("Start playback before changing the active output.");
+            throw new InvalidOperationException("issue.audio.inactive");
 
         var previous = AtPlayhead();
         var next = previous with
@@ -126,7 +100,7 @@ public sealed class AudioSession(IAudioEngine engine) : IAsyncDisposable
             }
             catch (Exception rollback)
             {
-                throw new AggregateException("Output change and recovery both failed.", error, rollback);
+                throw new AggregateException("issue.audio.rollback", error, rollback);
             }
             throw;
         }

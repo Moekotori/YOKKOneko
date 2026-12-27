@@ -1,3 +1,4 @@
+using YokkoNeko.Core;
 using System.Runtime.InteropServices;
 
 namespace YokkoNeko.Windows.Audio.Native;
@@ -15,7 +16,7 @@ internal sealed class NativeAudioCore : IDisposable
     {
         NativeAudioLibrary.EnsureLoaded();
         if (NativeAudioInterop.GetAbiVersion() != NativeAudioInterop.AbiVersion)
-            throw new NativeAudioException("The native audio ABI version is incompatible.");
+            throw new NativeAudioException("issue.audio.abi");
 
         var config = new NativeAudioConfig(
             sampleRate,
@@ -24,23 +25,23 @@ internal sealed class NativeAudioCore : IDisposable
             startupThresholdFrames);
         throwForResult(
             NativeAudioInterop.Create(config, out nint nativeHandle),
-            "create");
+            "issue.audio.op.create");
 
         this.channels = channels;
         handle = new NativeAudioSafeHandle(nativeHandle);
     }
 
     internal void FinishPcm()
-        => throwForResult(NativeAudioInterop.FinishPcm(getHandle()), "finish PCM");
+        => throwForResult(NativeAudioInterop.FinishPcm(getHandle()), "issue.audio.op.finish");
 
     internal void Start()
-        => throwForResult(NativeAudioInterop.Start(getHandle()), "start");
+        => throwForResult(NativeAudioInterop.Start(getHandle()), "issue.audio.op.start");
 
     internal void Pause()
-        => throwForResult(NativeAudioInterop.Pause(getHandle()), "pause");
+        => throwForResult(NativeAudioInterop.Pause(getHandle()), "issue.audio.op.pause");
 
     internal void Stop()
-        => throwForResult(NativeAudioInterop.Stop(getHandle()), "stop");
+        => throwForResult(NativeAudioInterop.Stop(getHandle()), "issue.audio.op.stop");
 
     internal unsafe uint Submit(ReadOnlySpan<float> interleavedSamples)
     {
@@ -49,7 +50,7 @@ internal sealed class NativeAudioCore : IDisposable
 
         if (channels == 0 || interleavedSamples.Length % channels != 0)
             throw new ArgumentException(
-                "PCM samples must contain complete interleaved frames.",
+                "issue.audio.pcm",
                 nameof(interleavedSamples));
 
         fixed (float* samples = interleavedSamples)
@@ -60,7 +61,7 @@ internal sealed class NativeAudioCore : IDisposable
                     samples,
                     (uint)(interleavedSamples.Length / channels),
                     out uint acceptedFrames),
-                "submit PCM");
+                "issue.audio.op.submit");
             return acceptedFrames;
         }
     }
@@ -72,7 +73,7 @@ internal sealed class NativeAudioCore : IDisposable
             || interleavedSamples.Length % channels != 0)
         {
             throw new ArgumentException(
-                "Sample PCM must contain complete interleaved frames.",
+                "issue.audio.pcm_sample",
                 nameof(interleavedSamples));
         }
 
@@ -84,7 +85,7 @@ internal sealed class NativeAudioCore : IDisposable
                     samples,
                     (uint)(interleavedSamples.Length / channels),
                     out uint sampleId),
-                "register sample");
+                "issue.audio.op.register");
             return sampleId;
         }
     }
@@ -96,7 +97,7 @@ internal sealed class NativeAudioCore : IDisposable
             || interleavedSamples.Length % channels != 0)
         {
             throw new ArgumentException(
-                "Metronome PCM must contain complete interleaved frames.",
+                "issue.audio.pcm_tick",
                 nameof(interleavedSamples));
         }
 
@@ -108,7 +109,7 @@ internal sealed class NativeAudioCore : IDisposable
                     samples,
                     (uint)(interleavedSamples.Length / channels),
                     out uint sampleId),
-                "register metronome sample");
+                "issue.audio.op.register_tick");
             return sampleId;
         }
     }
@@ -120,21 +121,21 @@ internal sealed class NativeAudioCore : IDisposable
                 music,
                 hitSounds,
                 metronome),
-            "set mix volumes");
+            "issue.audio.op.mix");
 
     internal void SetSamplePlaybackRate(float playbackRate)
         => throwForResult(
             NativeAudioInterop.SetSamplePlaybackRate(
                 getHandle(),
                 playbackRate),
-            "set sample playback rate");
+            "issue.audio.op.sample_rate");
 
     internal void SetMusicSamplePlaybackRate(float playbackRate)
         => throwForResult(
             NativeAudioInterop.SetMusicSamplePlaybackRate(
                 getHandle(),
                 playbackRate),
-            "set music sample playback rate");
+            "issue.audio.op.music_rate");
 
     internal bool TriggerSample(uint sampleId, float gain = 1)
     {
@@ -147,7 +148,7 @@ internal sealed class NativeAudioCore : IDisposable
             or NativeAudioResult.QueueFull)
             return false;
 
-        throwForResult(result, "trigger sample");
+        throwForResult(result, "issue.audio.op.sample");
         return true;
     }
 
@@ -162,7 +163,7 @@ internal sealed class NativeAudioCore : IDisposable
             or NativeAudioResult.QueueFull)
             return false;
 
-        throwForResult(result, "trigger music sample");
+        throwForResult(result, "issue.audio.op.music");
         return true;
     }
 
@@ -196,7 +197,7 @@ internal sealed class NativeAudioCore : IDisposable
             return false;
         }
 
-        throwForResult(result, "trigger traced sample");
+        throwForResult(result, "issue.audio.op.traced");
         return true;
     }
 
@@ -214,7 +215,7 @@ internal sealed class NativeAudioCore : IDisposable
         if (result == NativeAudioResult.NotReady)
             return false;
 
-        throwForResult(result, "dequeue sample telemetry");
+        throwForResult(result, "issue.audio.op.read");
         return true;
     }
 
@@ -229,7 +230,7 @@ internal sealed class NativeAudioCore : IDisposable
             NativeAudioInterop.GetSampleTelemetryStatus(
                 getHandle(),
                 ref status),
-            "get sample telemetry status");
+            "issue.audio.op.status");
         return status;
     }
 
@@ -245,7 +246,7 @@ internal sealed class NativeAudioCore : IDisposable
             or NativeAudioResult.QueueFull)
             return 0;
 
-        throwForResult(result, "start looping sample");
+        throwForResult(result, "issue.audio.op.loop");
         return loopId;
     }
 
@@ -259,7 +260,7 @@ internal sealed class NativeAudioCore : IDisposable
             or NativeAudioResult.QueueFull)
             return false;
 
-        throwForResult(result, "stop looping sample");
+        throwForResult(result, "issue.audio.op.end_loop");
         return true;
     }
 
@@ -273,14 +274,14 @@ internal sealed class NativeAudioCore : IDisposable
                 presentedFramePosition,
                 outputLatencyFrames,
                 observationTime100ns),
-            "report presented position");
+            "issue.audio.op.position");
 
     internal NativeAudioStatus GetStatus()
     {
         NativeAudioStatus status = NativeAudioStatus.Create();
         throwForResult(
             NativeAudioInterop.GetStatus(getHandle(), ref status),
-            "get status");
+            "issue.audio.op.state");
         return status;
     }
 
@@ -290,7 +291,8 @@ internal sealed class NativeAudioCore : IDisposable
         var info = NativeAudioOutputStatus.Create();
         var result = NativeAudioInterop.OpenMobile(getHandle(), config, ref info);
         if (result != NativeAudioResult.Ok)
-            throw new NativeAudioException($"Device output failed ({result}, {info.BackendError}, stage {info.BackendErrorStage}).");
+            throw new NativeAudioException(Issue.With("issue.audio.output", result.Reason(),
+                $"{info.BackendError}", $"{info.BackendErrorStage}"));
         return info;
     }
 
@@ -325,13 +327,13 @@ internal sealed class NativeAudioCore : IDisposable
             catch (EntryPointNotFoundException) when (maxPeriodUs != 0)
             {
                 // An older compatible DLL can still play shared audio.
-                throw new WasapiOpenException("WASAPI startup checks unavailable.", ExclusiveOutputIssue.Unavailable);
+                throw new WasapiOpenException("issue.audio.wasapi_checks", ExclusiveOutputIssue.Unavailable);
             }
             token.ThrowIfCancellationRequested();
             if (result != NativeAudioResult.Ok)
             {
-                string message = $"Native audio operation 'open {backend}' failed with {result} "
-                    + $"(HRESULT 0x{status.BackendError:X8}, stage {status.BackendErrorStage}).";
+                string message = Issue.With("issue.audio.open", backend.Description(), result.Reason(),
+                    $"0x{status.BackendError:X8}", $"{status.BackendErrorStage}");
                 if (result != NativeAudioResult.BackendUnavailable) throw new NativeAudioException(message);
                 throw new WasapiOpenException(message, backend == NativeAudioBackendMode.WasapiExclusive
                     ? WasapiFailure.Classify(status.BackendError, status.BackendErrorStage)
@@ -369,9 +371,8 @@ internal sealed class NativeAudioCore : IDisposable
             if (result != NativeAudioResult.Ok)
             {
                 throw new NativeAudioException(
-                    $"Native audio operation 'open ASIO' failed with {result} "
-                    + $"(driver error 0x{status.BackendError:X8}, "
-                    + $"stage {status.BackendErrorStage}).");
+                    Issue.With("issue.audio.open", "ASIO", result.Reason(),
+                        $"0x{status.BackendError:X8}", status.BackendErrorStage.ToString()));
             }
             return status;
         }
@@ -402,7 +403,7 @@ internal sealed class NativeAudioCore : IDisposable
     {
         if (result != NativeAudioResult.Ok)
             throw new NativeAudioException(
-                $"Native audio operation '{operation}' failed with {result}.");
+                Issue.With("issue.audio.operation", operation, result.Reason()));
     }
 }
 

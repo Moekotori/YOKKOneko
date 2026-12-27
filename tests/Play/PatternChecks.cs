@@ -30,7 +30,7 @@ internal static class PatternChecks
         Check(Read(stream).Primary == PatternSkill.Stream && Read(jumps).Primary == PatternSkill.Jumpstream &&
             Read(jacks).Primary == PatternSkill.Jack && Read(chords).Primary == PatternSkill.Chordjack &&
             Read(Repeat(7, 7, 112)).Primary == PatternSkill.Handstream, "Structural patterns");
-        Check(Read(centre, calc: MinaCalc.TryRate) is { Primary: PatternSkill.Jack, Msd: null }, "7K centre");
+        Check(Read(centre) is { Primary: PatternSkill.Jack, Msd: null }, "7K centre without native calculator");
         var shortChart = new PlayChart(4, [new(0, 0, 0), new(1, 0, 0)]);
         Check(Read(shortChart).Primary == PatternSkill.None, "Single chord has no pattern");
         var mixed = new PlayChart(4, [
@@ -38,7 +38,7 @@ internal static class PatternChecks
             new(0, 0, 0), .. Enumerable.Range(0, 96).Select(i =>
                 new Note(i % 4, i * 125, i * 125 + (i % 12 == 0 ? 500 : 0)))
         ], allowStacks: true);
-        var (rating, rows) = ChartDifficulty.Analyze(mixed, ManiaModSet.Empty, algorithm: StarAlgorithm.Neko);
+        var (rating, rows, _) = ChartDifficulty.Analyze(mixed, ManiaModSet.Empty, algorithm: StarAlgorithm.Neko);
         Check(rows.Rows.Length == 96 && rows.Rows[0] == new PatternRow(1, 0) && rows.HoldRatio == 8d / 96,
             "Deduplicate heads and ignore mines, lifts and tails");
         Check(rating == ChartDifficulty.Calculate(mixed, ManiaModSet.Empty, algorithm: StarAlgorithm.Neko),
@@ -50,6 +50,7 @@ internal static class PatternChecks
         Check(fake.Primary == PatternSkill.Jumpstream && fake.Secondary == PatternSkill.Handstream,
             "Overall excluded, close secondary shown");
         Check(ChartPattern.Estimate(rows, new float[8]).Msd == null, "Rejected native chart");
+        DanChecks.Run();
         Console.WriteLine("4K/7K pattern rows, rates, classification and fallback passed");
         if (!native) return;
 

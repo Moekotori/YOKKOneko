@@ -2,7 +2,7 @@ using YokkoNeko.Core.Skins;
 
 namespace YokkoNeko.Import.Skins;
 
-internal sealed class ManiaSkin(SkinSource source, IniSection general, IniSection fonts, IniSection colors,
+internal sealed class ManiaSkin(SkinSource source, IniSection general, IniSection fonts,
     bool preferStandard, string presetFolder)
 {
     private static readonly string[] standard = [".png", "@2x.png", ".jpg", "@2x.jpg", ".jpeg", ".webp"];
@@ -18,16 +18,16 @@ internal sealed class ManiaSkin(SkinSource source, IniSection general, IniSectio
             if (file is not ("4k.ini" or "7k.ini") ||
                 !sections[0].Keys.Any(k => k.StartsWith("NoteImage", StringComparison.OrdinalIgnoreCase)
                     || k.Equals("ColumnWidth", StringComparison.OrdinalIgnoreCase)))
-                throw new InvalidDataException("所选配置没有可用的 Mania 轨道。");
+                throw new InvalidDataException("issue.skin.mania");
             // Standalone key-count snippets replace only the lane layout. Preserve
-            // the parent skin's fonts, colours and general settings, never its key binds.
+            // the parent skin's fonts and general settings, never its key binds.
             sections = IniSection.Parse(source.Text("skin.ini"));
             sections.RemoveAll(s => s.Name == "mania");
             sections.Add(IniSection.Parse($"[Mania]\nKeys: {file[0]}\n{text}")[1]);
         }
         var general = sections.FirstOrDefault(s => s.Name == "general") ?? new IniSection("");
         IniSection Section(string name) => sections.FirstOrDefault(s => s.Name == name) ?? new(name);
-        var skin = new ManiaSkin(source, general, Section("fonts"), Section("colours"), preferStandard,
+        var skin = new ManiaSkin(source, general, Section("fonts"), preferStandard,
             ini[..(ini.LastIndexOf('/') + 1)]);
         var mania = sections.Where(s => s.Name == "mania").ToArray();
         // Replacement INIs may still reference deleted variants. Only borrow missing
@@ -46,15 +46,15 @@ internal sealed class ManiaSkin(SkinSource source, IniSection general, IniSectio
                 || section != null && (mode.Bottom != null || mode.Hint != null || mode.Left != null ||
                     mode.Right != null || section.ContainsKey("ColumnWidth"))) modes.Add(mode);
         }
-        // An osu! skin without a Mania section can still provide an entire interface.
+        // An osu! skin without a Mania section can still provide a gameplay HUD.
         // Never invent a second key count for a skin with a dedicated layout.
-        if (mania.Length == 0 && modes.Count == 0 && common is { Menus: { } menus, Hud: { } hud }
-            && source.Has("skin.ini") && menus.Selection().Concat(menus.Round()).Concat(hud.Sprites()).Any(s => s != null))
+        if (mania.Length == 0 && modes.Count == 0 && common?.Hud is { } hud
+            && source.Has("skin.ini") && hud.Sprites().Any(s => s != null))
         {
             foreach (int keys in new[] { 4, 7 })
                 modes.Add(SkinMode.Default(keys) with
                 {
-                    Hud = hud, Menus = menus, InterfaceOnly = true, LayeredSounds = common.LayeredSounds
+                    Hud = hud, InterfaceOnly = true, LayeredSounds = common.LayeredSounds
                 });
         }
         return new(general.Value("Name", label), general.Value("Author"), "osu!mania", modes.ToArray());
@@ -146,16 +146,6 @@ internal sealed class ManiaSkin(SkinSource source, IniSection general, IniSectio
         }
         if (glyphs.Take(10).Any(g => g == null)) return null;
         return new(glyphs, fonts.Number(type + "Overlap", 0, -128, 128));
-    }
-
-    private SkinMenus Menus()
-    {
-        Sprite? Art(string name) => SpriteFor(name, single: true);
-        uint? Color(string key) => colors.ContainsKey(key) ? colors.Color(key, 0xffffffff) : null;
-        return new(Art("menu-background"), Art("menu-button-background"), Art("menu-back"),
-            Art("pause-overlay"), Art("pause-continue"), Art("pause-retry"), Art("pause-back"),
-            Art("ranking-panel"), Art("ranking-title"), Art("ranking-retry"),
-            Color("SongSelectActiveText"), Color("SongSelectInactiveText"), Art("fail-background"));
     }
 
     private LaneCover[] Covers(int keys, bool reverse)
@@ -274,7 +264,7 @@ internal sealed class ManiaSkin(SkinSource source, IniSection general, IniSectio
                 SpriteFor("scorebar-kidanger"), SpriteFor("scorebar-kidanger2"),
                 SpriteFor("comboburst-mania", single: true) ?? SpriteFor("comboburst", single: true),
                 s.Value("ComboBurstStyle").ToLowerInvariant() switch { "1" or "right" => 1, "2" or "both" => 2, _ => 0 }),
-            Covers: Covers(keys, reverse), Menus: Menus(),
+            Covers: Covers(keys, reverse),
             BarHeight: s.Number("BarlineHeight", 1.2f, 0, 32), BarColor: s.Color("ColourBarline", 0xffffff60),
             LayeredSounds: general.Flag("LayeredHitSounds", true));
     }

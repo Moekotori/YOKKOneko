@@ -1,4 +1,4 @@
-extends AnimatedSprite2D
+extends Node2D
 ## Pose components are tilt (radians), lift (art pixels) and vertical stretch.
 ## Gestures and choreographed movements share one continuous pose and velocity.
 const REST := Vector2(250, 465)
@@ -8,7 +8,7 @@ var _pose := NEUTRAL
 var _velocity := Vector3.ZERO
 var _target := NEUTRAL
 var _track: Tween
-var _breath: Tween
+@onready var cat := $BoxCat
 
 func _ready() -> void:
 	set_process(false)
@@ -20,26 +20,12 @@ func reset(active: bool) -> void:
 	_target = NEUTRAL
 	_velocity = Vector3.ZERO
 	_apply()
-	if active:
-		play()
-		_idle()
-	else:
-		pause()
-
-func _idle() -> void:
-	# Only the native tween runs at rest. The box stays anchored to the desk.
-	_breath = create_tween().set_loops().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	_breath.tween_property(self, "scale", _stretch(1.008), 1.55)
-	_breath.tween_property(self, "scale", Vector2.ONE, 1.85)
+	cat.reset(active)
 
 func _interrupt() -> void:
 	if _track:
 		_track.kill()
 		_track = null
-	if _breath:
-		_breath.kill()
-		_breath = null
-		_pose.z = scale.y
 
 func follow(tilt: float, lift: float, stretch: float) -> void:
 	_interrupt()
@@ -91,8 +77,6 @@ func _process(delta: float) -> void:
 		_pose = _target
 		_velocity = Vector3.ZERO
 		set_process(false)
-		if _target == NEUTRAL:
-			_idle()
 	_apply()
 
 func _apply() -> void:

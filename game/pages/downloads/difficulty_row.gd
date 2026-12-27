@@ -1,101 +1,74 @@
 extends BaseButton
-## Keep the hit rectangle still while the selected difficulty moves out of the stack.
+## Stable columns let the player scan difficulty names and compare ratings.
 const Style := preload("res://pages/downloads/style.gd")
 const UI := preload("res://pages/song_select/palette.gd")
 var _motion := false
-var _tone := Color.WHITE
-var _mode := ""
-var _badge: Dictionary
-var _gauge := 0.0
+var _tone: Color
+var _mode: String
+var _rating: String
+var _stars := 0.0
 var _label := Label.new()
-var _plate := UI.panel(Color("242742dc"), 14, Color("ebefff1a"))
-var _pointer: Tween
+var _plate := UI.panel(Color.TRANSPARENT, 10)
+var _tween: Tween
 var _weight := 0.0:
 	set(value):
 		_weight = value
-		_plate.bg_color = Color("20233ae5").lerp(Color(_tone * 0.33 + Color("151733"), 0.98), value)
-		_plate.border_color = Color("e6eaff1c").lerp(_tone, value)
-		_plate.shadow_color = Color(_tone, value * 0.26)
-		_plate.shadow_size = roundi(9 * value)
-		_layout()
+		_plate.bg_color = Color(_tone, 0.115 * value)
 		queue_redraw()
 
-func configure(map: Dictionary, game: String, motion: bool, scale_end: float) -> void:
-	custom_minimum_size = Vector2(0, 85)
+func configure(map: Dictionary, game: String, motion: bool) -> void:
+	custom_minimum_size = Vector2(0, 64)
 	toggle_mode = true
 	focus_mode = FOCUS_ALL
 	mouse_default_cursor_shape = CURSOR_POINTING_HAND
 	_motion = motion
-	_tone = Style.rating_color(game, map.rating)
+	_tone = Style.rating_color(game, map.rating, map.keys)
 	_mode = "%dK" % map.keys
-	var unit := "Lv" if game == "Bms" else ("DR" if game == "Quaver" else "star")
-	_badge = {"unit": unit if map.rating > 0 else "unrated", "level": map.rating, "keys": map.keys}
-	_gauge = clampf(map.rating / scale_end, 0, 1)
-	var title: String = map.name
-	for prefix: String in ["[" + _mode + "]", "(" + _mode + ")", _mode + " "]:
-		if title.to_upper().begins_with(prefix):
-			title = title.substr(prefix.length()).strip_edges()
-			break
-	_label.text = title if title else tr("download.detail")
+	_rating = Style.rating_text(game, map.rating)
+	_stars = map.rating if _rating.begins_with("★ ") else 0.0
+	_label.text = Style.difficulty_name(map)
 	_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	_label.theme_type_variation = &"Heading"
 	_label.clip_text = true
 	_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_label.mouse_filter = MOUSE_FILTER_IGNORE
-	_label.add_theme_font_size_override("font_size", 23)
-	_label.add_theme_color_override("font_color", Style.TEXT)
+	_label.add_theme_font_size_override("font_size", 22)
 	add_child(_label)
-	tooltip_text = "    ".join([_mode, map.name, Style.rating_text(game, map.rating)])
+	_label.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	_label.offset_left = 130
+	_label.offset_right = -143
+	tooltip_text = "    ".join([_mode, map.name, _rating])
 	accessibility_name = tooltip_text
-	resized.connect(_layout)
 	for event in [mouse_entered, mouse_exited, focus_entered, focus_exited, button_down, button_up]:
 		event.connect(_refresh)
 	toggled.connect(func(_pressed: bool) -> void: _refresh())
-	_layout()
-
-func _layout() -> void:
-	var start := 261.0 - 32.0 * _weight
-	_label.position = Vector2(start, 0)
-	_label.size = Vector2(maxf(size.x - start - 149.0, 1), size.y)
 
 func _refresh() -> void:
-	var target := 1.0 if button_pressed else (0.32 if is_hovered() or has_focus(true) else 0.0)
-	if _pointer:
-		_pointer.kill()
+	var target := 1.0 if button_pressed else (0.48 if is_hovered() or has_focus(true) else 0.0)
+	if _tween:
+		_tween.kill()
 	if _motion and not is_equal_approx(_weight, target):
-		_pointer = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-		_pointer.tween_property(self, "_weight", target, 0.18)
+		_tween = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		_tween.tween_property(self, "_weight", target, 0.14)
 	else:
 		_weight = target
+	queue_redraw()
 
 func _draw() -> void:
-	if _badge.is_empty():
-		return
 	var y := size.y * 0.5
-	var x := 54.0 - 32.0 * _weight
-	_plate.set_border_width_all(2 if button_pressed else 1)
-	draw_style_box(_plate, Rect2(x, 5, size.x - x - 12, size.y - 10))
+	var font := get_theme_font("body", "Song")
+	draw_style_box(_plate, Rect2(Vector2.ZERO, size))
 	if button_pressed:
-		var point := Vector2(x - 11, y)
-		draw_colored_polygon(PackedVector2Array([point, point + Vector2(-11, -11),
-			point + Vector2(-8, 0), point + Vector2(-11, 11)]), _tone)
-	var badge := Rect2(x + 17, y - 19, 104, 38)
-	if _badge.unit == "star":
-		UI.badge(self, badge, _badge)
+		draw_line(Vector2(3, 14), Vector2(3, size.y - 14), _tone, 4.0, true)
+		for edge: float in [14.0, size.y - 14.0]:
+			draw_circle(Vector2(3, edge), 2.0, _tone, true, -1, true)
 	else:
-		draw_style_box(UI.panel(_tone, 19), badge)
-		var caption: String = "—" if _badge.unit == "unrated" else _badge.unit + " " + String.num(_badge.level, 2).trim_suffix(".0")
-		draw_string(get_theme_font("strong", "Song"), Vector2(badge.position.x, y + 7), caption,
-			HORIZONTAL_ALIGNMENT_CENTER, badge.size.x, 19, UI.INK)
-	UI.icon(self, "piano", Vector2(x + 148, y), 24, UI.LIGHT)
-	draw_string(get_theme_font("strong", "Song"), Vector2(x + 167, y + 7), _mode,
-		HORIZONTAL_ALIGNMENT_LEFT, 41, 20, UI.LIGHT)
-	if _gauge > 0:
-		for i in 10:
-			var p := Vector2(size.x - 140 + i * 10.4, y + 9)
-			var segment := PackedVector2Array([p, p + Vector2(7, 0), p + Vector2(13, -18), p + Vector2(6, -18)])
-			draw_colored_polygon(segment, Color("edeaff22"))
-			var amount := clampf(_gauge * 10 - i, 0, 1)
-			if amount > 0:
-				draw_colored_polygon(segment, Color(_tone, amount))
+		draw_line(Vector2(16, size.y - 1), Vector2(size.x - 16, size.y - 1), Color("ffffff0b"), 1)
+	var mode_color := _tone if button_pressed else Style.DIM
+	UI.icon(self, "piano", Vector2(33, y), 23, mode_color)
+	draw_string(font, Vector2(55, y + 7), _mode, HORIZONTAL_ALIGNMENT_LEFT, 65, 20, mode_color)
+	var right := size.x - 24.0
+	if _stars > 0:
+		UI.Badge.paint(self, Rect2(right - 94, y - 17, 94, 34), _stars, _rating.trim_prefix("★ "), button_pressed)
+	else:
+		draw_string(font, Vector2(right - 110, y + 7), _rating, HORIZONTAL_ALIGNMENT_RIGHT, 110, 21, _tone)

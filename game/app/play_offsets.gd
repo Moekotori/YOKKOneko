@@ -1,6 +1,6 @@
 extends Node
 ## Connect the picker and pause menu to one tuning profile. Change the session
-## only at the stopped transport boundary, after its input driver has left.
+## through the round writer during play. Persist once the transport has stopped.
 
 const Tuning := preload("res://app/play_tuning.gd")
 var _settings: Tuning
@@ -14,6 +14,24 @@ var _pending := false
 var _changed := false
 var _motion := true
 var _suggestion: Variant
+var _adjusted: Variant
+
+func adjust(step: int) -> Variant:
+	if _active.is_empty() or not _active.get("identity", "") or not _round.ManualInput():
+		return null
+	var value: int = _round.AdjustSong(step)
+	if value < -1000:
+		return null
+	_adjusted = value
+	return value
+
+func store_adjustment() -> void:
+	if _adjusted == null:
+		return
+	if _settings.write({"song": _adjusted}, _active.identity) != OK:
+		push_warning(tr("settings.save_error"))
+	_adjusted = null
+	_changed = false
 
 func bind(settings: Tuning, selection: Control, panel: Control, pause: Control = null, bridge: Node = null) -> void:
 	_settings = settings

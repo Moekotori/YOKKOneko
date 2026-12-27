@@ -26,7 +26,7 @@ internal sealed class BmsonNotes(int keys, bool popn, BmsonTiming clock, ChartBo
     private int Column(JsonElement note)
     {
         token.ThrowIfCancellationRequested();
-        if (++events > 250_000) throw new InvalidDataException("BMSON 物件过多");
+        if (++events > 250_000) throw new InvalidDataException("issue.bmson.objects");
         int x = Pulse(note, "x");
         if (popn) return x <= keys ? x : 0;
         int width = keys >= 10 ? keys / 2 : keys;
@@ -68,7 +68,7 @@ internal sealed class BmsonNotes(int keys, bool popn, BmsonTiming clock, ChartBo
                 if (body != null) hidden.Add((x, Pulse(item), layer));
             }
         }
-        if (heads.Count == 0) throw new InvalidDataException("BMSON 没有可玩音符");
+        if (heads.Count == 0) throw new InvalidDataException("issue.bmson.empty");
         foreach (var ((x, y), head) in heads)
         {
             Last = Math.Max(Last, (long)y + head.Length);

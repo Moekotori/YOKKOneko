@@ -1,5 +1,6 @@
 extends ColorRect
 ## Show the complete cover using the existing texture, with a single return target.
+const PageTurn := preload("res://components/transitions/page_turn.gd")
 var _previous: Control
 var _fade: Tween
 
@@ -25,6 +26,8 @@ func close() -> void:
 		return
 	if _fade:
 		_fade.kill()
+	if is_visible_in_tree():
+		PageTurn.dissolve(self, $ExitView.motion)
 	modulate.a = 1.0
 	hide()
 	$Cover.texture = null

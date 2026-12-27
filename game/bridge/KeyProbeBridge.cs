@@ -22,16 +22,20 @@ public partial class KeyProbeBridge : Node
     public int HoldSeconds => KeyExercises.HoldSeconds;
     public int GapLimitMs { get; set; } = 100;
     private int[] bindings = [];
+    private AlternateKey alternate;
+    private KeyboardHolds held;
     private long nextReport;
     private int live;
 
     public override void _Ready() => Stop();
 
-    public int Begin(int[] keys, bool raw)
+    public int Begin(int[] keys, bool raw, int centerAlternate)
     {
         Stop();
         bindings = keys;
-        Session = new(raw ? Keyboard : null, keys, GapLimitMs);
+        alternate = new(keys.Length / 2, centerAlternate);
+        held = default;
+        Session = new(raw ? Keyboard : null, keys, GapLimitMs, alternate);
         live = 0;
         nextReport = 0;
         SetProcessInput(true);
@@ -53,10 +57,10 @@ public partial class KeyProbeBridge : Node
         if (Session == null || input is not InputEventKey key) return;
         long at = Stopwatch.GetTimestamp();
         var code = key.PhysicalKeycode == Key.None ? key.Keycode : key.PhysicalKeycode;
-        int lane = Array.IndexOf(bindings, (int)code);
-        if (lane < 0) return;
+        int slot = alternate.Resolve((int)code, Array.IndexOf(bindings, (int)code));
+        if (slot < 0) return;
         GetViewport().SetInputAsHandled();
-        if (!key.Echo) Session.Engine(new(at, lane, key.Pressed));
+        if (!key.Echo && held.Change(slot, key.Pressed, out int lane)) Session.Engine(new(at, lane, key.Pressed));
     }
 
     private static double Milliseconds(long ticks) => ticks < 0 ? -1 : ticks * 1000d / Stopwatch.Frequency;

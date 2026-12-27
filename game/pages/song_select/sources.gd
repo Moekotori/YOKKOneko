@@ -38,12 +38,14 @@ func _found(locations: Array) -> void:
 func _rows(locations: Array, searching: bool) -> void:
 	_panel.clear_rows()
 	var summary: Dictionary = _catalog.LibrarySummary()
-	var text := tr("library.summary") % [summary.songs, summary.charts, summary.four, summary.seven, summary.packs]
-	if summary.get("nine", 0):
-		text += "   ·   9K × %d" % summary.nine
+	var extra := PackedStringArray()
+	var widths := {"five": 5, "six": 6, "eight": 8, "nine": 9, "ten": 10}
+	for key in widths:
+		if summary.get(key, 0):
+			extra.append("%dK × %d" % [widths[key], summary[key]])
 	if summary.get("dp", 0):
-		text += "   ·   DP × %d" % summary.dp
-	_panel.status(text)
+		extra.append("DP × %d" % summary.dp)
+	_panel.status("library.summary", [summary.songs, summary.charts, summary.four, summary.seven], "   ·   ".join(extra))
 	var sources: PackedStringArray = _catalog.Folders()
 	var current: String = _catalog.ActiveSource()
 	var linked := {}

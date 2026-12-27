@@ -2,7 +2,9 @@
 
 [ext_resource type="Script" path="res://app/windows.gd" id="app"]
 [ext_resource type="Script" path="res://app/frame_pacing.gd" id="pacing"]
+[ext_resource type="PackedScene" path="res://app/frame_controls.tscn" id="frames"]
 [ext_resource type="Script" path="res://app/WindowsAudio.cs" id="bridge"]
+[ext_resource type="Script" path="res://bridge/HomeMusic.cs" id="music"]
 [ext_resource type="PackedScene" path="res://pages/home/home.tscn" id="home"]
 [ext_resource type="PackedScene" path="res://components/audio_output/output.tscn" id="settings"]
 [ext_resource type="PackedScene" path="res://pages/skins/skins.tscn" id="skins"]
@@ -18,6 +20,9 @@ script = ExtResource("pacing")
 
 [node name="Audio" type="Node" parent="."]
 script = ExtResource("bridge")
+
+[node name="Music" type="Node" parent="."]
+script = ExtResource("music")
 
 [node name="Home" parent="." instance=ExtResource("home")]
 
@@ -45,6 +50,9 @@ one_shot = true
 
 [node name="Skins" parent="." instance=ExtResource("skins")]
 visible = false
+z_index = 9
 
 [node name="Watch" type="Timer" parent="."]
 wait_time = 0.1
+
+[node name="FrameControls" parent="." instance=ExtResource("frames")]

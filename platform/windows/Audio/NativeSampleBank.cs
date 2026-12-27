@@ -1,3 +1,4 @@
+using YokkoNeko.Core;
 using System.Runtime.CompilerServices;
 using YokkoNeko.Windows.Audio.Decoding;
 using YokkoNeko.Windows.Audio.Native;
@@ -89,7 +90,7 @@ internal sealed class NativeSampleBank
             float[] pcm = sample.GetSamplesAt(sampleRate);
             outputBytes += (long)pcm.Length * sizeof(float);
             if (outputBytes > maximumPreparedSampleBytes)
-                throw new InvalidDataException($"Output keysounds exceed {maximumPreparedSampleBytes / (1024 * 1024)} MiB.");
+                throw new InvalidDataException(Issue.With("issue.audio.bank_size", $"{maximumPreparedSampleBytes / (1024 * 1024)}"));
             sampleIds[slot] = core.RegisterSample(pcm);
         }
         Volatile.Write(

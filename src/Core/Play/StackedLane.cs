@@ -10,6 +10,7 @@ internal sealed class StackedLane(int capacity)
     public int Reached { get; private set; }
     public int NewFrom { get; private set; }
     public bool Active => tails.Count > 0;
+    public int LastEnd => end;
     public int NextEnd => tails.TryPeek(out _, out int time) ? time : int.MaxValue;
     public bool AtLastHold => end > start && NextEnd == end;
 

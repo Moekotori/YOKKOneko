@@ -1,67 +1,165 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://pages/downloads/filters.gd" id="filter"]
+[ext_resource type="Script" path="res://pages/downloads/quick_filters.gd" id="quick"]
 [ext_resource type="Script" path="res://pages/downloads/rating_range.gd" id="slider"]
 [ext_resource type="Script" path="res://pages/song_select/action.gd" id="icon"]
 [ext_resource type="Script" path="res://pages/downloads/filter_choices.gd" id="choices"]
 [ext_resource type="PackedScene" path="res://pages/downloads/bounds.tscn" id="bounds"]
+[ext_resource type="PackedScene" path="res://pages/downloads/query_rules.tscn" id="rules"]
 
 [node name="Filters" type="VBoxContainer"]
 theme_override_constants/separation = 0
 script = ExtResource("filter")
 
-[node name="Quick" type="HBoxContainer" parent="."]
+[node name="Top" type="Control" parent="."]
 layout_mode = 2
-custom_minimum_size = Vector2(0, 91)
-theme_override_constants/separation = 30
+custom_minimum_size = Vector2(0, 17)
+mouse_filter = 2
 
-[node name="Packs" type="Label" parent="Quick"]
-visible = false
+[node name="SearchRow" type="HBoxContainer" parent="."]
 layout_mode = 2
-theme_type_variation = &"Heading"
-theme_override_font_sizes/font_size = 22
-theme_override_colors/font_color = Color(0.79, 0.77, 0.87, 1)
-text = "download.recent"
+theme_override_constants/separation = 20
+
+[node name="Query" type="LineEdit" parent="SearchRow"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(350, 56)
+size_flags_horizontal = 3
+size_flags_vertical = 4
+max_length = 2048
+clear_button_enabled = true
+placeholder_text = "download.osu_query"
+tooltip_text = "download.shortcut"
+accessibility_name = "download.search"
+theme_override_font_sizes/font_size = 21
+
+[node name="Search" type="BaseButton" parent="SearchRow/Query"]
+unique_name_in_owner = true
+anchor_bottom = 1.0
+offset_right = 57.0
+mouse_default_cursor_shape = 2
+tooltip_text = "download.search"
+accessibility_name = "download.search"
+script = ExtResource("icon")
+glyph = "search"
+pixels = 23
+
+[node name="Shortcut" type="Label" parent="SearchRow/Query"]
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_top = 0.5
+offset_left = -95.0
+offset_top = -15.0
+offset_right = -15.0
+offset_bottom = 15.0
+anchor_bottom = 0.5
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.75, 0.73, 0.82, 1)
+text = "Ctrl + F"
+mouse_filter = 2
+
+[node name="Rules" parent="SearchRow" instance=ExtResource("rules")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Reset" type="Button" parent="SearchRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(80, 46)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_font_sizes/font_size = 19
+mouse_default_cursor_shape = 2
+text = "download.reset"
+
+[node name="HideInstalled" type="Button" parent="SearchRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(166, 46)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_font_sizes/font_size = 19
+mouse_default_cursor_shape = 2
+toggle_mode = true
+text = "download.hide_installed"
+
+[node name="Rating" type="Button" parent="SearchRow"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(193, 46)
+size_flags_vertical = 4
+theme_override_font_sizes/font_size = 19
+mouse_default_cursor_shape = 2
+toggle_mode = true
+text = "download.filters"
+
+[node name="Quick" type="HBoxContainer" parent="."]
+script = ExtResource("quick")
+layout_mode = 2
+custom_minimum_size = Vector2(0, 67)
+theme_override_constants/separation = 52
 
 [node name="Keys" type="HBoxContainer" parent="Quick"]
-custom_minimum_size = Vector2(405, 0)
+auto_translate_mode = 2
 layout_mode = 2
-theme_override_constants/separation = 22
+theme_override_constants/separation = 8
 
 [node name="KeyLabel" type="Label" parent="Quick/Keys"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 19
-theme_override_colors/font_color = Color(0.72, 0.7, 0.79, 1)
-text = "download.keys"
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.73, 0.68, 0.8, 1)
+text = "Keys"
 
 [node name="Modes" type="HBoxContainer" parent="Quick/Keys"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = 7
+theme_override_constants/separation = 2
+script = ExtResource("choices")
+
+[node name="Status" type="HBoxContainer" parent="Quick"]
+auto_translate_mode = 2
+layout_mode = 2
+theme_override_constants/separation = 9
+
+[node name="StatusLabel" type="Label" parent="Quick/Status"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.73, 0.68, 0.8, 1)
+text = "Status"
+
+[node name="Category" type="HBoxContainer" parent="Quick/Status"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 3
 script = ExtResource("choices")
 
 [node name="RatingBounds" type="HBoxContainer" parent="Quick"]
+custom_minimum_size = Vector2(668, 0)
 layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/separation = 12
+size_flags_horizontal = 10
+theme_override_constants/separation = 7
 
 [node name="Caption" type="Label" parent="Quick/RatingBounds"]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(56, 0)
 layout_mode = 2
-theme_override_font_sizes/font_size = 19
-theme_override_colors/font_color = Color(0.72, 0.7, 0.79, 1)
-text = "download.stars"
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.73, 0.68, 0.8, 1)
+text = "Stars"
+auto_translate_mode = 2
 
 [node name="Minimum" type="LineEdit" parent="Quick/RatingBounds"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(80, 44)
+custom_minimum_size = Vector2(64, 38)
 layout_mode = 2
 size_flags_vertical = 4
 alignment = 1
 virtual_keyboard_type = 3
 max_length = 6
 select_all_on_focus = true
-theme_override_font_sizes/font_size = 21
+theme_override_font_sizes/font_size = 18
 placeholder_text = "0"
 tooltip_text = "download.min"
 accessibility_name = "download.min"
@@ -69,25 +167,25 @@ accessibility_name = "download.min"
 [node name="Range" type="Control" parent="Quick/RatingBounds"]
 unique_name_in_owner = true
 layout_mode = 2
-custom_minimum_size = Vector2(380, 60)
+custom_minimum_size = Vector2(218, 48)
 size_flags_horizontal = 3
 size_flags_vertical = 4
 focus_mode = 2
-mouse_default_cursor_shape = 2
+mouse_default_cursor_shape = 10
 tooltip_text = "download.range_keys"
 accessibility_name = "download.range_keys"
 script = ExtResource("slider")
 
 [node name="Maximum" type="LineEdit" parent="Quick/RatingBounds"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(80, 44)
+custom_minimum_size = Vector2(64, 38)
 layout_mode = 2
 size_flags_vertical = 4
 alignment = 1
 virtual_keyboard_type = 3
 max_length = 6
 select_all_on_focus = true
-theme_override_font_sizes/font_size = 21
+theme_override_font_sizes/font_size = 18
 placeholder_text = "10+"
 tooltip_text = "download.max"
 accessibility_name = "download.max"
@@ -105,63 +203,23 @@ script = ExtResource("icon")
 glyph = "x"
 pixels = 17
 
-[node name="Space" type="Control" parent="Quick"]
-layout_mode = 2
-custom_minimum_size = Vector2(102, 0)
-size_flags_horizontal = 3
-size_flags_stretch_ratio = 0.26
-mouse_filter = 2
-
-[node name="Reset" type="Button" parent="Quick"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(80, 46)
-layout_mode = 2
-size_flags_vertical = 4
-theme_override_font_sizes/font_size = 19
-mouse_default_cursor_shape = 2
-text = "download.reset"
-
-[node name="Rating" type="Button" parent="Quick"]
-unique_name_in_owner = true
-layout_mode = 2
-custom_minimum_size = Vector2(182, 46)
-size_flags_vertical = 4
-theme_override_font_sizes/font_size = 20
-mouse_default_cursor_shape = 2
-toggle_mode = true
-text = "download.filters"
-
-[node name="PackInstalled" type="Button" parent="Quick"]
-unique_name_in_owner = true
+[node name="PackHint" type="Label" parent="Quick"]
 visible = false
-custom_minimum_size = Vector2(190, 46)
 layout_mode = 2
-size_flags_vertical = 4
-theme_override_font_sizes/font_size = 19
-mouse_default_cursor_shape = 2
-toggle_mode = true
-text = "download.hide_installed"
+size_flags_horizontal = 3
+horizontal_alignment = 2
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.73, 0.68, 0.8, 1)
+text = "StepMania Online    ·    SM / SSC    ·    4K / 7K"
+clip_text = true
+text_overrun_behavior = 3
 
 [node name="Tray" type="HBoxContainer" parent="."]
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
-custom_minimum_size = Vector2(0, 68)
-theme_override_constants/separation = 19
-
-[node name="Category" type="HBoxContainer" parent="Tray"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_constants/separation = 5
-script = ExtResource("choices")
-
-[node name="Separator" type="ColorRect" parent="Tray"]
-custom_minimum_size = Vector2(1, 24)
-layout_mode = 2
-size_flags_vertical = 4
-color = Color(1, 1, 1, 0.13)
-mouse_filter = 2
+custom_minimum_size = Vector2(0, 56)
+theme_override_constants/separation = 54
 
 [node name="Tempo" parent="Tray" instance=ExtResource("bounds")]
 unique_name_in_owner = true
@@ -179,17 +237,7 @@ unique_name_in_owner = true
 layout_mode = 2
 caption = "download.notes"
 
-[node name="HideInstalled" type="Button" parent="Tray"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(184, 44)
-layout_mode = 2
-size_flags_vertical = 4
-theme_override_font_sizes/font_size = 18
-mouse_default_cursor_shape = 2
-toggle_mode = true
-text = "download.hide_installed"
-
 [node name="Gap" type="Control" parent="."]
 layout_mode = 2
-custom_minimum_size = Vector2(0, 24)
+custom_minimum_size = Vector2(0, 8)
 mouse_filter = 2

@@ -17,13 +17,17 @@ public sealed class ScrollView
     private readonly PlayChart chart;
     private readonly bool constant;
     private readonly ScrollIndex[][]? indices;
+    // Only monotonic, continuous tracks use these coordinates. Quaver's integer
+    // ticks, separate groups and folded holds stay on the interval-tree path.
+    private readonly record struct Endpoints(double Head, double Tail);
+    private readonly Endpoints[][]? linearNotes;
     private readonly Axis[] axes;
     private readonly int[] visible;
     private readonly ScrollPoint[]? barPositions;
     private readonly float[] barDistances;
     private double now, upper;
 
-    public ScrollView(PlayChart chart, bool constant)
+    public ScrollView(PlayChart chart, bool constant, bool includeBars = true)
     {
         this.chart = chart;
         this.constant = constant;
@@ -34,7 +38,22 @@ public sealed class ScrollView
             for (int lane = 0; lane < chart.Keys; lane++)
                 indices[lane] = ScrollIndex.Build(chart.Lane(lane), chart.Timing);
         }
-        if (chart.Timing.HasExplicitBars)
+        else if (!constant)
+        {
+            linearNotes = new Endpoints[chart.Keys][];
+            for (int lane = 0; lane < chart.Keys; lane++)
+            {
+                var notes = chart.Lane(lane);
+                var row = linearNotes[lane] = new Endpoints[notes.Length];
+                for (int i = 0; i < notes.Length; i++)
+                {
+                    ref readonly var note = ref notes[i];
+                    double head = Point(note.StartMs).Linear;
+                    row[i] = new(head, note.IsHold ? Point(note.EndMs).Linear : head);
+                }
+            }
+        }
+        if (includeBars && chart.Timing.HasExplicitBars)
         {
             // A previously passed bar can return to the field after a reversal.
             // Index dense positive-speed maps and CS too, without the fallback's
@@ -49,7 +68,7 @@ public sealed class ScrollView
             if (unique < positions.Length) Array.Resize(ref positions, unique);
             barPositions = positions;
         }
-        barDistances = new float[barPositions?.Length ?? 128];
+        barDistances = includeBars ? new float[barPositions?.Length ?? 128] : [];
         int capacity = 0;
         for (int i = 0; i < chart.Keys; i++) capacity = Math.Max(capacity, chart.Lane(i).Length);
         visible = new int[capacity];
@@ -88,9 +107,12 @@ public sealed class ScrollView
             if (notes[first].IsHold && notes[first].EndMs > now) visible[count++] = first;
         if (indices == null)
         {
+            var row = linearNotes?[lane];
+            ref readonly var axis = ref axes[0];
             for (int i = first; i < notes.Length; i++)
             {
-                if (axes[0].Distance(Point(notes[i].StartMs)) > upper) break;
+                double head = row == null ? notes[i].StartMs : row[i].Head;
+                if (axis.Distance(new(head)) > upper) break;
                 visible[count++] = i;
             }
         }
@@ -108,18 +130,35 @@ public sealed class ScrollView
         return visible.AsSpan(0, count);
     }
 
+    public NotePlacement Project(int lane, int index, bool holding)
+    {
+        if (linearNotes == null) return Project(chart.Lane(lane)[index], holding);
+        ref readonly var endpoints = ref linearNotes[lane][index];
+        ref readonly var axis = ref axes[0];
+        float head = holding ? 0 : axis.Distance(new(endpoints.Head));
+        float tail = chart.Lane(lane)[index].IsHold ? axis.Distance(new(endpoints.Tail)) : head;
+        return new(head, tail, Math.Min(head, tail), Math.Max(head, tail), false);
+    }
+
     public NotePlacement Project(in Note note, bool holding)
     {
-        int group = constant ? 0 : note.ScrollGroup;
+        return ProjectSpan(note.StartMs, note.EndMs, note.ScrollGroup, holding, note.IsHold);
+    }
+
+    // Replay edges share the chart's SV, reverse sections and zoom without
+    // quantising fractional input times to whole milliseconds.
+    public NotePlacement ProjectSpan(double start, double end, int scrollGroup, bool holding = false, bool hold = true)
+    {
+        int group = constant ? 0 : scrollGroup;
         ref readonly var axis = ref axes[group];
-        bool pinned = holding && (indices == null || now >= note.StartMs);
-        float head = pinned ? 0 : axis.Distance(Point(note.StartMs, group));
-        if (!note.IsHold) return new(head, head, head, head, false);
-        float tail = axis.Distance(Point(note.EndMs, group));
+        bool pinned = holding && (indices == null || now >= start);
+        float head = pinned ? 0 : axis.Distance(Point(start, group));
+        if (!hold) return new(head, head, head, head, false);
+        float tail = axis.Distance(Point(end, group));
         if (indices == null) return new(head, tail, Math.Min(head, tail), Math.Max(head, tail), false);
-        var range = chart.Timing.Extent(pinned ? now : note.StartMs, note.EndMs, group);
+        var range = chart.Timing.Extent(pinned ? now : start, end, group);
         float a = axis.Distance(range.Min), b = axis.Distance(range.Max);
-        bool flip = chart.Timing.ScrollReversed(note.EndMs, group) ^ (axis.Pixels < 0);
+        bool flip = chart.Timing.ScrollReversed(end, group) ^ (axis.Pixels < 0);
         return new(head, tail, Math.Min(a, b), Math.Max(a, b), flip);
     }
 

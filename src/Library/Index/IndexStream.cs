@@ -16,7 +16,7 @@ internal sealed class IndexOutput(Stream stream) : BinaryWriter(stream, Utf8, le
     {
         if (value == null) { Write((byte)0); return; }
         if (strings.TryGetValue(value, out int id)) { Write7BitEncodedInt(id); return; }
-        if (Utf8.GetByteCount(value) > MaxField) throw new InvalidDataException();
+        if (Utf8.GetByteCount(value) > MaxField) throw new InvalidDataException("issue.library.index");
         if (strings.Count < MaxStrings) strings.Add(value, strings.Count + 2);
         Write((byte)1);
         Write(value);
@@ -50,7 +50,7 @@ internal sealed class IndexInput(Stream stream) : BinaryReader(stream, IndexOutp
     public int Count(int maximum)
     {
         int count = ReadInt32();
-        if (count < 0 || count > maximum) throw new InvalidDataException();
+        if (count < 0 || count > maximum) throw new InvalidDataException("issue.library.index");
         return count;
     }
 
@@ -59,9 +59,9 @@ internal sealed class IndexInput(Stream stream) : BinaryReader(stream, IndexOutp
         int code = Read7BitEncodedInt();
         if (code == 0) return null;
         if (code != 1)
-            return (uint)(code - 2) < strings.Count ? strings[code - 2] : throw new InvalidDataException();
+            return (uint)(code - 2) < strings.Count ? strings[code - 2] : throw new InvalidDataException("issue.library.index");
         int size = Read7BitEncodedInt();
-        if ((uint)size > IndexOutput.MaxField) throw new InvalidDataException();
+        if ((uint)size > IndexOutput.MaxField) throw new InvalidDataException("issue.library.index");
         byte[]? rented = null;
         Span<byte> data = size <= 256 ? stackalloc byte[size] : (rented = ArrayPool<byte>.Shared.Rent(size)).AsSpan(0, size);
         try
@@ -74,14 +74,14 @@ internal sealed class IndexInput(Stream stream) : BinaryReader(stream, IndexOutp
         finally { if (rented != null) ArrayPool<byte>.Shared.Return(rented); }
     }
 
-    public string Required() => Text() ?? throw new InvalidDataException();
+    public string Required() => Text() ?? throw new InvalidDataException("issue.library.index");
     public int? Integer() => ReadBoolean() ? ReadInt32() : null;
     public double? Number() => ReadBoolean() ? ReadDouble() : null;
 
     public LibraryFile? FileRef()
     {
         if (Text() is not { } path) return null;
-        if (!Path.IsPathFullyQualified(path) || path.Contains('\0')) throw new InvalidDataException();
+        if (!Path.IsPathFullyQualified(path) || path.Contains('\0')) throw new InvalidDataException("issue.library.index");
         return new(path, Text()) { Container = Text() };
     }
 }

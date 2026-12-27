@@ -1,0 +1,81 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://components/formatted_label.gd" id="formatted"]
+[ext_resource type="Script" path="res://components/formatted_button.gd" id="button"]
+[ext_resource type="Script" path="res://pages/song_select/overview/overview.gd" id="view"]
+[ext_resource type="Script" path="res://pages/song_select/overview/strips.gd" id="strips"]
+[ext_resource type="Script" path="res://pages/song_select/overview/hold_radar.gd" id="radar"]
+[ext_resource type="Script" path="res://bridge/OverviewBridge.cs" id="source"]
+
+[node name="Overview" type="VBoxContainer"]
+theme_override_constants/separation = 16
+script = ExtResource("view")
+
+[node name="Source" type="Node" parent="."]
+script = ExtResource("source")
+
+[node name="Wait" type="Label" parent="."]
+custom_minimum_size = Vector2(0, 360)
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "…"
+
+[node name="Body" type="BoxContainer" parent="."]
+visible = false
+theme_override_constants/separation = 28
+
+[node name="Strips" type="Control" parent="Body"]
+texture_filter = 1
+custom_minimum_size = Vector2(0, 590)
+size_flags_horizontal = 3
+focus_mode = 2
+mouse_default_cursor_shape = 3
+script = ExtResource("strips")
+
+[node name="LongNotes" type="VBoxContainer" parent="Body"]
+custom_minimum_size = Vector2(412, 0)
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="Title" type="Label" parent="Body/LongNotes"]
+script = ExtResource("formatted")
+horizontal_alignment = 1
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 26
+
+[node name="Radar" type="Control" parent="Body/LongNotes"]
+custom_minimum_size = Vector2(0, 362)
+script = ExtResource("radar")
+
+[node name="Busy" type="Button" parent="Body/LongNotes"]
+script = ExtResource("button")
+custom_minimum_size = Vector2(0, 54)
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 20
+
+[node name="Release" type="Button" parent="Body/LongNotes"]
+script = ExtResource("button")
+custom_minimum_size = Vector2(0, 54)
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 20
+
+[node name="Alternate" type="Button" parent="Body/LongNotes"]
+script = ExtResource("button")
+custom_minimum_size = Vector2(0, 54)
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 20
+tooltip_text = "ln.alternate_hint"
+
+[node name="Foot" type="HBoxContainer" parent="."]
+visible = false
+theme_override_constants/separation = 24
+
+[node name="Hint" type="Label" parent="Foot"]
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.78, 0.79, 0.88, 1)
+theme_override_font_sizes/font_size = 19
+autowrap_mode = 2
+text = "overview.hint"
+
+[node name="Time" type="Label" parent="Foot"]
+theme_override_font_sizes/font_size = 21

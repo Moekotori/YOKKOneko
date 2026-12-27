@@ -1,0 +1,21 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://assets/home/avatar.png" id="default"]
+
+[sub_resource type="Shader" id="circle"]
+code = "shader_type canvas_item;
+void fragment() {
+	float r = length(UV - vec2(0.5));
+	COLOR.a *= 1.0 - smoothstep(0.5 - fwidth(r), 0.5, r);
+}"
+
+[sub_resource type="ShaderMaterial" id="mask"]
+shader = SubResource("circle")
+
+[node name="Avatar" type="TextureRect"]
+material = SubResource("mask")
+texture_filter = 4
+mouse_filter = 2
+texture = ExtResource("default")
+expand_mode = 1
+stretch_mode = 6

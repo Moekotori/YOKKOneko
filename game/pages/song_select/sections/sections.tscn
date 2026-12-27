@@ -1,0 +1,72 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/song_select/sections/sections.gd" id="sections"]
+[ext_resource type="PackedScene" path="res://pages/song_select/sections/band.tscn" id="band"]
+[ext_resource type="Script" path="res://bridge/SectionBridge.cs" id="source"]
+
+[node name="Sections" type="VBoxContainer"]
+theme_override_constants/separation = 17
+script = ExtResource("sections")
+
+[node name="Source" type="Node" parent="."]
+script = ExtResource("source")
+
+[node name="Wait" type="Label" parent="."]
+custom_minimum_size = Vector2(0, 320)
+text = "…"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 2
+
+[node name="Hands" parent="." instance=ExtResource("band")]
+visible = false
+
+[node name="Lanes" parent="." instance=ExtResource("band")]
+visible = false
+
+[node name="Footer" type="HFlowContainer" parent="."]
+visible = false
+theme_override_constants/h_separation = 18
+theme_override_constants/v_separation = 8
+
+[node name="Cursor" type="Label" parent="Footer"]
+custom_minimum_size = Vector2(165, 52)
+auto_translate_mode = 2
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 26
+vertical_alignment = 1
+
+[node name="Span" type="Label" parent="Footer"]
+size_flags_horizontal = 3
+auto_translate_mode = 2
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.75, 0.78, 0.92, 1)
+theme_override_font_sizes/font_size = 19
+
+[node name="Misses" type="Button" parent="Footer"]
+visible = false
+custom_minimum_size = Vector2(164, 52)
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(1, 0.48, 0.51, 1)
+tooltip_text = "sections.history_tip"
+mouse_default_cursor_shape = 2
+
+[node name="Peak" type="Button" parent="Footer"]
+custom_minimum_size = Vector2(144, 52)
+theme_override_font_sizes/font_size = 20
+text = "sections.peak"
+mouse_default_cursor_shape = 2
+
+[node name="Practice" type="Button" parent="Footer"]
+custom_minimum_size = Vector2(185, 52)
+theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(1, 0.61, 0.75, 1)
+text = "sections.practice"
+mouse_default_cursor_shape = 2
+
+[node name="Guide" type="Label" parent="."]
+visible = false
+autowrap_mode = 2
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.7, 0.73, 0.84, 1)
+text = "sections.hint"

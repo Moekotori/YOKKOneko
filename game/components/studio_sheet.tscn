@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://components/studio_sheet.gd" id="code"]
+[ext_resource type="Script" path="res://components/formatted_label.gd" id="formatted"]
 [ext_resource type="Theme" path="res://pages/song_select/theme.tres" id="theme"]
 
 [node name="StudioSheet" type="ColorRect"]
@@ -40,6 +41,7 @@ layout_mode = 2
 theme_override_constants/separation = 20
 
 [node name="Title" type="Label" parent="Panel/Column/Top"]
+script = ExtResource("formatted")
 layout_mode = 2
 size_flags_horizontal = 3
 theme_type_variation = &"Hero"
@@ -53,7 +55,13 @@ text = "×"
 tooltip_text = "studio.close"
 theme_override_font_sizes/font_size = 33
 
+[node name="HeaderActions" type="HBoxContainer" parent="Panel/Column"]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 24
+
 [node name="Note" type="Label" parent="Panel/Column"]
+script = ExtResource("formatted")
 layout_mode = 2
 theme_override_colors/font_color = Color(0.77,0.8,0.91,1)
 theme_override_font_sizes/font_size = 20
@@ -71,11 +79,12 @@ size_flags_horizontal = 3
 theme_override_constants/separation = 10
 
 [node name="Status" type="Label" parent="Panel/Column"]
+script = ExtResource("formatted")
 layout_mode = 2
 visible = false
 theme_override_colors/font_color = Color(1,0.72,0.78,1)
 theme_override_font_sizes/font_size = 19
-autowrap_mode = 2
+autowrap_mode = 3
 
 [node name="Actions" type="HFlowContainer" parent="Panel/Column"]
 layout_mode = 2

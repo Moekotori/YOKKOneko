@@ -1,0 +1,36 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://components/formatted_label.gd" id="formatted"]
+[node name="Choice" type="Button"]
+custom_minimum_size = Vector2(0, 140)
+size_flags_horizontal = 3
+mouse_default_cursor_shape = 2
+clip_text = true
+
+[node name="Content" type="VBoxContainer" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 18.0
+offset_top = 12.0
+offset_right = -18.0
+offset_bottom = -12.0
+theme_override_constants/separation = 4
+mouse_filter = 2
+alignment = 1
+
+[node name="Reason" type="Label" parent="Content"]
+script = ExtResource("formatted")
+theme_override_font_sizes/font_size = 19
+text_overrun_behavior = 3
+
+[node name="Title" type="Label" parent="Content"]
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 24
+text_overrun_behavior = 3
+auto_translate_mode = 2
+
+[node name="Info" type="Label" parent="Content"]
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.76, 0.79, 0.9, 1)
+text_overrun_behavior = 3
+auto_translate_mode = 2

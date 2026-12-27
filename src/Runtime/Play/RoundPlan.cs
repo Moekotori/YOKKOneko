@@ -8,6 +8,7 @@ public sealed record RoundPlan(int GlobalMs = 0, int SongMs = 0, int StableMs = 
     int MusicPercent = 100, int HitPercent = 100, PracticeRange? Practice = null)
 {
     public StarAlgorithm Stars { get; init; } = StarAlgorithm.Sunny;
+    public YokkoNeko.Core.Dans.DanChallenge? Dan { get; init; }
     public int? RecordedOffset { get; init; }
     public static int ClampSong(int ms) => Math.Clamp(ms, -1000, 1000);
     public static int ClampStable(int ms) => Math.Clamp(ms, -1500, 1500);
@@ -23,7 +24,7 @@ public sealed record PracticeRange(int StartMs, int EndMs, bool Loop)
     public PlayChart Slice(PlayChart chart)
     {
         if (StartMs < 0 || StartMs >= EndMs || StartMs > chart.EndMs || EndMs > 86_400_001)
-            throw new InvalidDataException("练习区间超出谱面范围");
+            throw new InvalidDataException("issue.practice.range");
         var notes = new List<Note>();
         for (int i = 0; i < chart.Keys; i++)
             foreach (var note in chart.Lane(i))
@@ -32,7 +33,7 @@ public sealed record PracticeRange(int StartMs, int EndMs, bool Loop)
                 if (note.StartMs < StartMs && note.EndMs <= StartMs) continue;
                 notes.Add(note with { StartMs = Math.Max(StartMs, note.StartMs), EndMs = Math.Min(EndMs, note.EndMs) });
             }
-        if (notes.Count == 0) throw new InvalidDataException("练习区间没有音符");
+        if (notes.Count == 0) throw new InvalidDataException("issue.practice.empty");
         // Keep absolute coordinates for tempo, SV, storyboard and the device. Never replay skipped effects.
         var samples = chart.Samples with { Cues = chart.Samples.Cues.Where(c => c.At >= StartMs && c.At < EndMs).ToArray() };
         return new(chart.Keys, notes, chart.Timing, chart.DrainRate, chart.OverallDifficulty, samples, chart.HasStacks, chart.Bms)
@@ -42,7 +43,8 @@ public sealed record PracticeRange(int StartMs, int EndMs, bool Loop)
 
 public sealed class RoundRecording
 {
-    private readonly PlayInput[] buffer;
+    private PlayInput[] buffer;
+    private bool shared;
     private int count;
     public bool Overflowed { get; private set; }
     public ReadOnlySpan<PlayInput> Inputs => buffer.AsSpan(0, count);
@@ -56,7 +58,20 @@ public sealed class RoundRecording
         buffer = new PlayInput[Math.Min(2_000_000, edges)];
     }
 
-    public void Reset() { count = 0; Overflowed = false; }
+    // A stopped round may be reviewed while a retry is being prepared.
+    internal ReadOnlyMemory<PlayInput> Snapshot()
+    {
+        shared = true;
+        return buffer.AsMemory(0, count);
+    }
+
+    public void Reset()
+    {
+        if (shared) buffer = new PlayInput[buffer.Length];
+        shared = false;
+        count = 0;
+        Overflowed = false;
+    }
 
     public void Add(PlayInput input)
     {

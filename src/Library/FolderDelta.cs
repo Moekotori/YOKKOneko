@@ -27,6 +27,23 @@ internal static class FolderDelta
             if (folder == path && !Directory.Exists(path) && Path.HasExtension(path)) return false;
             folders.Add(folder);
         }
+        // A database-only notification can invalidate a summary or change its audio
+        // reference. Revisit just those folders. Rating/offset edits need no file I/O.
+        if (previous.Stable != scan.Stable)
+        {
+            foreach (var chart in previous.Charts)
+            {
+                token.ThrowIfCancellationRequested();
+                if (chart.Sha256 != null) continue;
+                var row = scan.Stable?.Find(chart.File.Path, chart.LastWriteUtcTicks);
+                if (row != null && row.Md5.Equals(chart.OsuMd5, StringComparison.OrdinalIgnoreCase) &&
+                    row.Metadata.AudioName == chart.Metadata.AudioName &&
+                    row.Metadata.BeatmapSetId == chart.Metadata.BeatmapSetId) continue;
+                string? folder = Folder(chart.File.Path);
+                if (folder == null || folder == chart.File.Path) return false;
+                folders.Add(folder);
+            }
+        }
         bool Changed(string path)
         {
             // Most events touch one set. Avoid allocating a substring for every

@@ -1,6 +1,7 @@
 using System;
 using Godot;
 using YokkoNeko.Core.Play;
+using YokkoNeko.Runtime.Play;
 
 namespace YokkoNeko.Gameplay;
 
@@ -9,21 +10,17 @@ namespace YokkoNeko.Gameplay;
 internal sealed class LaneContacts
 {
     private readonly int[] fingers = new int[32], held = new int[PlayChart.MaxLanes];
-    private readonly bool[] keyboard = new bool[PlayChart.MaxLanes];
+    private KeyboardHolds keyboard;
 
     public void Reset()
     {
         Array.Fill(fingers, -1);
         Array.Clear(held);
-        Array.Clear(keyboard);
+        keyboard = default;
     }
 
-    public bool KeyChanged(int lane, bool down)
-    {
-        if (keyboard[lane] == down) return false;
-        keyboard[lane] = down;
-        return Changed(lane, down);
-    }
+    public bool KeyChanged(int slot, bool down, int rawMask, out int lane) =>
+        keyboard.Change(slot, down, out lane) && (rawMask & (1 << lane)) == 0 && Changed(lane, down);
 
     public bool Touch(InputEventScreenTouch touch, int target, out int lane, out bool down)
     {

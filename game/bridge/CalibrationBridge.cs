@@ -90,7 +90,7 @@ public abstract partial class CalibrationBridge : Node
             case Phase.Waiting:
                 if (cancelled) { Complete(error); return; }
                 if (owner == null || output == null) { Complete("offset.preview"); return; }
-                if (owner.Busy() || owner.MenuActive() || owner.Measuring || preview?.Busy() == true)
+                if (owner.Busy() || owner.Measuring || preview?.Busy() == true)
                 {
                     if (Stopwatch.GetElapsedTime(since, now).TotalSeconds > 4) Complete("offset.busy");
                     return;
@@ -100,8 +100,8 @@ public abstract partial class CalibrationBridge : Node
                 try { session = new(CreateOutput(), owner.Session); }
                 catch (Exception ex)
                 {
-                    GD.PushWarning(ex.Message);
-                    Complete("offset.unavailable");
+                    IssueLog.Warn(ex);
+                    Complete(AudioOutputMessage.Error(ex));
                     return;
                 }
                 owner.BeginCalibration();
@@ -161,8 +161,9 @@ public abstract partial class CalibrationBridge : Node
     private bool OutputFailed(Task task)
     {
         if (task.IsCompletedSuccessfully) return false;
-        if (task.Exception is { } fault) GD.PushWarning(fault.GetBaseException().Message);
-        if (!cancelled) error = "offset.unavailable";
+        if (task.Exception is { } fault) IssueLog.Warn(fault);
+        if (!cancelled && error.Length == 0)
+            error = task.Exception != null ? AudioOutputMessage.Error(task.Exception) : "offset.unavailable";
         return true;
     }
 
@@ -208,11 +209,11 @@ public abstract partial class CalibrationBridge : Node
         {
             try { operation!.GetAwaiter().GetResult(); }
             catch (OperationCanceledException) { }
-            catch (Exception ex) { GD.PushWarning(ex.Message); }
+            catch (Exception ex) { IssueLog.Warn(ex); }
             if (phase == Phase.Opening)
             {
                 try { session.FinishAsync(restore!.Token).GetAwaiter().GetResult(); }
-                catch (Exception ex) { GD.PushWarning(ex.Message); }
+                catch (Exception ex) { IssueLog.Warn(ex); }
             }
             if (IsInstanceValid(owner) && owner!.IsInsideTree()) owner.EndCalibration();
             opening!.Dispose();

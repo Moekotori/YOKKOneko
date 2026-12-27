@@ -6,7 +6,7 @@ namespace YokkoNeko.Windows.Input;
 // currently hold a bound key and never let another handle release that key.
 internal sealed class RawKeySources(LaneInputQueue inputs)
 {
-    private readonly (nint Device, int Held)[] sources = new (nint, int)[16];
+    private readonly (nint Device, KeyboardHolds Held)[] sources = new (nint, KeyboardHolds)[16];
     private int count;
 
     private int Find(nint device)
@@ -16,24 +16,22 @@ internal sealed class RawKeySources(LaneInputQueue inputs)
         return i;
     }
 
-    public void Capture(nint device, long timestamp, int lane, bool down)
+    public void Capture(nint device, long timestamp, int slot, bool down)
     {
         int index = Find(device);
         if (index == count)
         {
             if (!down) return;
             if (count == sources.Length) { inputs.Invalidate(); return; }
-            sources[count++] = (device, 0);
+            sources[count++] = (device, default);
         }
 
-        int bit = 1 << lane;
-        if (((sources[index].Held & bit) != 0) == down) return;
-        sources[index].Held ^= bit;
+        if (!sources[index].Held.Change(slot, down, out int lane)) return;
         if (!down)
         {
-            if (sources[index].Held == 0) sources[index] = sources[--count];
+            if (sources[index].Held.Empty) sources[index] = sources[--count];
             for (int i = 0; i < count; i++)
-                if ((sources[i].Held & bit) != 0) return;
+                if (sources[i].Held.Down(lane)) return;
         }
         // The queue deduplicates overlapping downs. No time gate on a re-press.
         inputs.Capture(timestamp, lane, down);

@@ -1,3 +1,4 @@
+using YokkoNeko.Core;
 using YokkoNeko.Windows.Audio.Native;
 
 namespace YokkoNeko.Windows.Audio;
@@ -43,14 +44,15 @@ internal sealed class AsioBufferPolicy
             await Task.Delay(70, token).ConfigureAwait(false);
             var status = probe.GetStatus();
             if (status.State == NativeAudioState.Faulted)
-                throw new NativeAudioException($"ASIO probe failed (stage {status.BackendErrorStage}, error {status.BackendError}).");
+                throw new NativeAudioException(Issue.With("issue.audio.asio_probe",
+                    $"{status.BackendErrorStage}", $"{status.BackendError}"));
             if (status.CallbackCount == 0)
             {
                 // Some drivers need additional start-up time.
                 await Task.Delay(120, token).ConfigureAwait(false);
                 status = probe.GetStatus();
                 if (status.State != NativeAudioState.Running || status.CallbackCount == 0)
-                    throw new NativeAudioException("ASIO did not deliver any audio callbacks.");
+                    throw new NativeAudioException("issue.audio.asio_callback");
             }
             if (!NeedsMargin(status) && (status.CallbackCount >= 20 || output.BufferFrames >= first * 4))
             {

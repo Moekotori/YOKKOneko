@@ -4,8 +4,152 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
+msgid "dan.verdict.Halo"
+msgstr "后光"
+
+msgid "dan.halo_hint"
+msgstr "改用更严格的判定，合格线不变。后光成绩也计入普通过段。"
+
+msgid "dan.short"
+msgstr "段位"
+
+msgid "dan.mode"
+msgstr "段位模式"
+
+msgid "dan.count"
+msgstr "共 %d 个段位"
+
+msgid "dan.series"
+msgstr "全部系列"
+
+msgid "dan.search"
+msgstr "搜索段位、版本或曲名"
+
+msgid "dan.previous"
+msgstr "上一页"
+
+msgid "dan.next"
+msgstr "下一页"
+
+msgid "dan.scanning"
+msgstr "正在识别曲库中的段位…"
+
+msgid "dan.empty"
+msgstr "当前曲库没有段位曲。返回选曲页，导入 4K 或 7K 段位谱后再试。"
+
+msgid "dan.no_matches"
+msgstr "没有符合条件的段位。试试其他键数或系列。"
+
+msgid "dan.local"
+msgstr "本地目标"
+
+msgid "dan.each"
+msgstr "每曲目标"
+
+msgid "dan.target"
+msgstr "合格线"
+
+msgid "dan.pause.Never"
+msgstr "禁止暂停"
+
+msgid "dan.pause.BetweenSongs"
+msgstr "仅曲间可暂停"
+
+msgid "dan.pause.Anytime"
+msgstr "允许暂停"
+
+msgid "dan.setlist"
+msgstr "曲目顺序    /    %d 曲"
+
+msgid "dan.progress"
+msgstr "已通过 %d / %d 曲"
+
+msgid "dan.best"
+msgstr "最佳过段成绩    %.2f%%"
+
+msgid "dan.continuous"
+msgstr "全程累计准确率"
+
+msgid "dan.prerequisite"
+msgstr "先通过上一段，或本段达到 98%。"
+
+msgid "dan.missing"
+msgstr "本地还缺 %d 曲，已有曲目可以单独挑战。"
+
+msgid "dan.independent"
+msgstr "逐曲挑战，分别记录每首的合格成绩。"
+
+msgid "dan.partial"
+msgstr "部分分界不明确，挑战按整张谱面结算。"
+
+msgid "dan.practice"
+msgstr "单曲练习"
+
+msgid "dan.practice_hint"
+msgstr "选中曲目可单独练习，练习成绩不计入段位。"
+
+msgid "dan.start"
+msgstr "开始挑战"
+
+msgid "dan.start_song"
+msgstr "挑战这首"
+
+msgid "dan.mods"
+msgstr "可用 Mod"
+
+msgid "dan.excluded"
+msgstr "本次已禁用 %s，退出段位后恢复原设置。"
+
+msgid "dan.locked"
+msgstr "判定和变速按本段规则锁定，Mod 仅在本段生效。"
+
+msgid "dan.untitled"
+msgstr "第 %d 曲"
+
+msgid "dan.notes"
+msgstr "%d 个物件"
+
+msgid "dan.invalid"
+msgstr "本次暂停违反段位规则。可以继续练习，重试后可重新挑战。"
+
+msgid "dan.up_next"
+msgstr "下一曲"
+
+msgid "dan.verdict.Incomplete"
+msgstr "未完成"
+
+msgid "dan.verdict.Failed"
+msgstr "挑战失败"
+
+msgid "dan.verdict.Paused"
+msgstr "违规暂停 · 不计段位"
+
+msgid "dan.verdict.Below"
+msgstr "未达合格线"
+
+msgid "dan.verdict.Hp"
+msgstr "HP 通关"
+
+msgid "dan.verdict.Prerequisite"
+msgstr "未通过前置段位"
+
+msgid "dan.verdict.Clear"
+msgstr "合格"
+
+msgid "dan.verdict.Overclear"
+msgstr "Overclear"
+
+msgid "dan.verdict.Master"
+msgstr "Master"
+
+msgid "dan.verdict.Easy"
+msgstr "Easy"
+
+msgid "dan.verdict.Hard"
+msgstr "Hard"
+
 msgid "settings.skin_detail"
-msgstr "4K  /  7K    挡板与界面"
+msgstr "4K  /  7K    挡板与投皮"
 
 msgid "speed.save_error"
 msgstr "无法保存流速设置"
@@ -61,9 +205,6 @@ msgstr "开始游戏"
 msgid "home.editor"
 msgstr "编辑器"
 
-msgid "home.online"
-msgstr "在线游戏"
-
 msgid "home.collapse"
 msgstr "收起菜单"
 
@@ -117,12 +258,6 @@ msgstr "退出"
 
 msgid "home.confirm_exit"
 msgstr "确定要离开海边吗？"
-
-msgid "home.soon"
-msgstr "即将开放"
-
-msgid "home.lobby"
-msgstr "联机大厅仍在准备中"
 
 msgid "home.local"
 msgstr "Neko   /   本地玩家"
@@ -235,6 +370,42 @@ msgstr "嘿咻！"
 msgid "mascot.orbit"
 msgstr "喵！要上天啦！"
 
+msgid "mascot.hint_yarn"
+msgstr "点爪印，玩毛线球！"
+
+msgid "mascot.hint_paw"
+msgstr "碰下小爪子吧！"
+
+msgid "mascot.hint_clip"
+msgstr "点发卡，换个款！"
+
+msgid "mascot.hint_tail"
+msgstr "试试拨动尾巴？"
+
+msgid "mascot.clip"
+msgstr "这款好看喵？"
+
+msgid "mascot.paw"
+msgstr "来，碰一下肉垫！"
+
+msgid "mascot.highfive"
+msgstr "击掌成功！"
+
+msgid "mascot.tail_pull"
+msgstr "松手，看尾巴！"
+
+msgid "mascot.tail"
+msgstr "痒痒痒！"
+
+msgid "mascot.yarn"
+msgstr "点毛线球，接 5 次！"
+
+msgid "mascot.yarn_win"
+msgstr "金爪印送给你！"
+
+msgid "mascot.yarn_end"
+msgstr "下次再玩喵～"
+
 msgid "settings.all"
 msgstr "全部"
 
@@ -248,7 +419,7 @@ msgid "settings.appearance"
 msgstr "外观"
 
 msgid "settings.fonts"
-msgstr "界面字体    MiSans  /  Outfit  /  Yokko Round"
+msgstr "界面字体    MiSans · Outfit · Yokko Round · Noto Sans JP / KR"
 
 msgid "settings.look"
 msgstr "外观"
@@ -258,6 +429,9 @@ msgstr "设置"
 
 msgid "settings.search"
 msgstr "搜索设置"
+
+msgid "play.master"
+msgstr "总音量"
 
 msgid "settings.volume"
 msgstr "音乐音量"
@@ -277,8 +451,29 @@ msgstr "跟随系统"
 msgid "settings.save_error"
 msgstr "无法保存语言设置"
 
+msgid "settings.window_mode"
+msgstr "显示模式"
+
+msgid "settings.windowed"
+msgstr "窗口化"
+
+msgid "settings.maximized"
+msgstr "最大化"
+
 msgid "settings.fullscreen"
-msgstr "全屏模式"
+msgstr "全屏   F11"
+
+msgid "settings.resolution"
+msgstr "窗口分辨率"
+
+msgid "settings.render_resolution"
+msgstr "渲染分辨率"
+
+msgid "settings.auto_resolution"
+msgstr "自动 · %d × %d"
+
+msgid "settings.pause_on_focus_loss"
+msgstr "失焦时自动暂停"
 
 msgid "settings.motion"
 msgstr "界面动效"
@@ -298,6 +493,30 @@ msgstr "仅正式入口可用"
 msgid "audio.output"
 msgstr "音频输出"
 
+msgid "audio.mode"
+msgstr "输出模式"
+
+msgid "audio.device"
+msgstr "输出设备"
+
+msgid "audio.rate"
+msgstr "采样率"
+
+msgid "audio.buffer_size"
+msgstr "缓冲大小"
+
+msgid "audio.current"
+msgstr "当前输出"
+
+msgid "audio.idle"
+msgstr "未在播放，应用后的设置将在下次播放时生效。"
+
+msgid "audio.loading"
+msgstr "正在查找音频设备…"
+
+msgid "audio.choose"
+msgstr "请选择输出设备"
+
 msgid "audio.apply"
 msgstr "应用输出设置"
 
@@ -314,7 +533,7 @@ msgid "audio.exclusive_hint"
 msgstr "独占可能中断其他应用的声音。设备不支持或回调不稳定时使用共享模式。"
 
 msgid "audio.shared_hint"
-msgstr "建议选择「跟随设备」和「自动低延迟」。可在 F5 游玩设置中开启延迟统计。"
+msgstr "建议选择「跟随设备」和「自动低延迟」。在「设置 → 显示」开启局内统计。"
 
 msgid "audio.exclusive_output_hint"
 msgstr "独占会用于菜单、试听和打歌，可能中断其他应用的声音。此模式不会自动回退。"
@@ -383,7 +602,7 @@ msgid "audio.saved"
 msgstr "已保存，下次播放时启用"
 
 msgid "audio.stopped"
-msgstr "输出已停止 · 0x{0:X8} / {1}"
+msgstr "输出已停止 · 0x{0} / {1}"
 
 msgid "audio.buffer"
 msgstr "{0} 帧"
@@ -415,17 +634,164 @@ msgstr "内置曲目"
 msgid "select.file"
 msgstr "打开谱面或图包"
 
+msgid "replays.library"
+msgstr "回放库"
+
+msgid "replays.files"
+msgstr "导入文件"
+
+msgid "replays.folder"
+msgstr "导入文件夹"
+
+msgid "replays.folders"
+msgstr "扫描目录"
+
+msgid "replays.folders_hint"
+msgstr "游戏装在其他位置时，可以在这里添加它的回放文件夹。扫描时会一并检查子目录。移除目录会保留已导入的回放。"
+
+msgid "replays.default_folders"
+msgstr "当前只检查已添加的曲库附近和常见游戏目录。"
+
+msgid "replays.add"
+msgstr "添加回放目录"
+
+msgid "replays.remove"
+msgstr "移除"
+
+msgid "replays.manual_only"
+msgstr "自动导入已关闭。点击「扫描本机游戏」可手动检查这些目录。"
+
+msgid "replays.scan"
+msgstr "扫描本机游戏"
+
+msgid "replays.stop"
+msgstr "停止扫描"
+
+msgid "replays.stopped"
+msgstr "扫描已停止"
+
+msgid "replays.all"
+msgstr "全部"
+
+msgid "replays.current"
+msgstr "当前难度"
+
+msgid "replays.ready"
+msgstr "可播放"
+
+msgid "replays.pending"
+msgstr "待匹配"
+
+msgid "replays.local"
+msgstr "本机录制"
+
+msgid "replays.search"
+msgstr "搜索曲名、玩家、游戏或 Mod"
+
+msgid "replays.missing"
+msgstr "缺少原谱"
+
+msgid "replays.incompatible"
+msgstr "键数不符"
+
+msgid "replays.events"
+msgstr "%d 次按放"
+
+msgid "replays.empty"
+msgstr "没有找到回放"
+
+msgid "replays.hint"
+msgstr "拖入回放或文件夹，或扫描本机的音游目录。"
+
+msgid "replays.no_matches"
+msgstr "试试其他筛选条件，或打开包含原谱的曲库。"
+
+msgid "replays.auto_on"
+msgstr "自动导入已开"
+
+msgid "replays.auto_off"
+msgstr "自动导入已关"
+
+msgid "replays.auto_hint"
+msgstr "进入选曲及切回游戏时查找新回放。只读取原游戏文件，副本保存在本机。"
+
+msgid "replays.issues"
+msgstr "查看原因"
+
+msgid "replays.tip"
+msgstr "列表显示回放文件中的原始分，观看时按输入重新判定。结算不会写入个人成绩。"
+
+msgid "replays.combo"
+msgstr "最高 %d 连击"
+
+msgid "replays.recomputed"
+msgstr "复算"
+
+msgid "replays.max_combo"
+msgstr "最高连击"
+
+msgid "replays.legacy_scale"
+msgstr "同一组判定按两种规则计算准确率。MAX 在 stable 中计 300 分，在 lazer 中计 305 分。"
+
+msgid "replays.millisecond"
+msgstr "回放只保存整数毫秒，接近判定边界的松键可能与原记录相差一档。"
+
+msgid "replays.results"
+msgstr "回放复算结果"
+
+msgid "replays.match_hint"
+msgstr "请打开原谱所在的曲库，确认谱面版本、键数和音频文件一致。回放会自动重新匹配。"
+
+msgid "replays.scanning"
+msgstr "正在查找回放…"
+
+msgid "replays.progress"
+msgstr "正在读取  %d / %d"
+
+msgid "replays.summary"
+msgstr "%d / %d 份可播放"
+
+msgid "replays.result"
+msgstr "新增 %d    重复 %d    跳过 %d"
+
+msgid "replays.limit"
+msgstr "已达扫描上限"
+
+msgid "replays.count"
+msgstr "回放 %d"
+
 msgid "select.replay"
 msgstr "导入回放"
 
 msgid "play.replay"
-msgstr "回放 · %s"
+msgstr "回放"
 
 msgid "play.rewatch"
 msgstr "再看一次    %s"
 
 msgid "play.replay_hint"
-msgstr "倒数结束后自动续播，观看回放不计入个人成绩。"
+msgstr "从当前位置直接续播，不计入个人成绩。"
+
+msgid "review.misses"
+msgstr "失误片段"
+
+msgid "review.watch"
+msgstr "看回放"
+
+msgid "review.practice"
+msgstr "练习片段"
+
+msgid "review.trace"
+msgstr "显示按键轨迹"
+
+msgid "replays.shortcuts"
+msgstr "空格 暂停或继续　← / → 跳转　按住 Shift 快进\n逗号 / 句号 逐帧　↑ / ↓ 调速　Ctrl+H 显示或隐藏控制条\nEsc 返回选曲"
+
+msgid "replays.previous_frame"
+msgstr "上一帧"
+
+msgid "replays.next_frame"
+msgstr "下一帧"
 
 msgid "select.folder"
 msgstr "打开曲库"
@@ -434,10 +800,10 @@ msgid "select.home"
 msgstr "返回首页   Esc"
 
 msgid "select.start"
-msgstr "开始游玩      ENTER"
+msgstr "Enter 开始 · Ctrl+点击演示"
 
 msgid "select.search"
-msgstr "搜索曲名、歌手、谱师、难度或格式"
+msgstr "可输入 artist=、mapper=、diff=、stars>、played=、status=、sv=yes、storyboard=yes 或 video=no"
 
 msgid "select.all"
 msgstr "全部键数"
@@ -463,20 +829,413 @@ msgstr "%d BPM      %d 音符"
 msgid "select.empty"
 msgstr "没有匹配的谱面"
 
-msgid "select.empty_pack"
-msgstr "没有匹配的图包"
+msgid "select.empty_collection"
+msgstr "没有匹配的收藏夹"
+
+msgid "select.no_collections"
+msgstr "还没有收藏夹。选中谱面后按 F3 创建"
+
+msgid "select.return_songs"
+msgstr "返回选曲"
 
 msgid "select.no_supported"
-msgstr "未找到带采样的 BMS 或带音轨的 4K / 7K 谱面"
+msgstr "未找到带音频或键音采样的可玩谱面"
 
 msgid "select.incomplete"
 msgstr "部分文件无法读取"
 
-msgid "play.pause"
-msgstr "暂停    %s"
+msgid "hud.title"
+msgstr "游玩界面"
 
-msgid "play.shortcuts"
-msgstr "%s / %s   流速    Shift   微调    %s   重试"
+msgid "hud.edit"
+msgstr "编辑布局"
+
+msgid "hud.apply"
+msgstr "应用"
+
+msgid "hud.area"
+msgstr "游玩区域"
+
+msgid "hud.stats"
+msgstr "分数与判定"
+
+msgid "hud.info"
+msgstr "游玩信息"
+
+msgid "hud.extras"
+msgstr "实时与素材"
+
+msgid "hud.pp"
+msgstr "实时 PP"
+
+msgid "hud.ur"
+msgstr "不稳定率 UR"
+
+msgid "hud.cps"
+msgstr "每秒按键 CPS"
+
+msgid "hud.flow"
+msgstr "按键轨迹"
+
+msgid "hud.image"
+msgstr "自定义图片"
+
+msgid "hud.text"
+msgstr "动态文字"
+
+msgid "hud.pp_hint"
+msgstr "按已游玩谱段和判定估算 mania PP，仅供参考。"
+
+msgid "hud.ur_hint"
+msgstr "统计本局有效击打的时间偏差，数值越低越稳定。"
+
+msgid "hud.cps_hint"
+msgstr "统计过去一秒的按下次数，同时按下的键分别计数。"
+
+msgid "hud.flow_hint"
+msgstr "按轨道显示最近的按键记录，线条长度代表按住的时间。"
+
+msgid "hud.text_hint"
+msgstr "输入文字或插入变量。复制后可单独编辑每一行。"
+
+msgid "hud.image_hint"
+msgstr "支持 PNG、JPG、WebP。导入后会在游戏里保留一份。"
+
+msgid "hud.image_error"
+msgstr "图片读取失败。请选择 16 MB、1600 万像素以内的图片。"
+
+msgid "hud.choose_image"
+msgstr "选择图片"
+
+msgid "hud.change_image"
+msgstr "更换图片"
+
+msgid "hud.live_preset"
+msgstr "实时数据"
+
+msgid "hud.duplicate"
+msgstr "复制"
+
+msgid "hud.duplicate_hint"
+msgstr "再放一份，可独立调整    Ctrl+D"
+
+msgid "hud.copy_limit"
+msgstr "此布局已达副本上限"
+
+msgid "hud.remove"
+msgstr "删除这份副本    Delete"
+
+msgid "hud.look_original"
+msgstr "原样"
+
+msgid "hud.look_glass"
+msgstr "玻璃"
+
+msgid "hud.look_neon"
+msgstr "霓虹"
+
+msgid "hud.look_stripe"
+msgstr "条纹"
+
+msgid "hud.style_hint"
+msgstr "只改变当前组件的外观"
+
+msgid "hud.type_here"
+msgstr "在这里输入文字"
+
+msgid "hud.token"
+msgstr "＋ 变量"
+
+msgid "hud.token_hint"
+msgstr "在光标位置插入实时数据"
+
+msgid "hud.token_title"
+msgstr "曲名"
+
+msgid "hud.token_artist"
+msgstr "歌手"
+
+msgid "hud.token_diff"
+msgstr "难度名"
+
+msgid "hud.token_creator"
+msgstr "谱师"
+
+msgid "hud.token_player"
+msgstr "玩家"
+
+msgid "hud.token_keys"
+msgstr "键数"
+
+msgid "hud.token_stars"
+msgstr "星数"
+
+msgid "hud.token_duration"
+msgstr "总时长"
+
+msgid "hud.tokens_live"
+msgstr "实时数据"
+
+msgid "hud.tokens_map"
+msgstr "谱面"
+
+msgid "hud.tokens_grades"
+msgstr "分数与判定"
+
+msgid "hud.token_max_pp"
+msgstr "理论 PP"
+
+msgid "hud.token_source"
+msgstr "来源"
+
+msgid "hud.token_status"
+msgstr "谱面状态"
+
+msgid "hud.collapse"
+msgstr "收起"
+
+msgid "hud.image_missing"
+msgstr "找不到这张图片，请重新选择。游玩时将跳过它。"
+
+msgid "hud.zoom"
+msgstr "整体缩放"
+
+msgid "hud.width"
+msgstr "宽度"
+
+msgid "hud.height"
+msgstr "高度"
+
+msgid "hud.bpm"
+msgstr "实时 BPM"
+
+msgid "hud.rate"
+msgstr "播放倍率"
+
+msgid "hud.max_combo"
+msgstr "最高连击"
+
+msgid "hud.misses"
+msgstr "失误数"
+
+msgid "hud.remaining"
+msgstr "剩余时间"
+
+msgid "hud.percent"
+msgstr "进度百分比"
+
+msgid "hud.keys"
+msgstr "按键状态"
+
+msgid "hud.full_height"
+msgstr "左右拖动轨道，缩小高度后可上下移动。滚轮或右下角缩放。"
+
+msgid "hud.area_hint"
+msgstr "拖动轨道移动，右下角等比缩放，拖右边或下边单独调宽高。"
+
+msgid "hud.other"
+msgstr "其他"
+
+msgid "hud.score"
+msgstr "分数"
+
+msgid "hud.accuracy"
+msgstr "准确率"
+
+msgid "hud.combo"
+msgstr "连击"
+
+msgid "hud.rating"
+msgstr "判定"
+
+msgid "hud.difference"
+msgstr "回放竞速"
+
+msgid "hud.progress"
+msgstr "进度条"
+
+msgid "hud.health"
+msgstr "血条"
+
+msgid "hud.clock"
+msgstr "游玩时间"
+
+msgid "hud.track"
+msgstr "曲目信息"
+
+msgid "hud.grades"
+msgstr "判定统计"
+
+msgid "hud.hit_error"
+msgstr "判定条"
+
+msgid "hud.show_hit_ms"
+msgstr "显示偏差毫秒数"
+
+msgid "hud.hit_error_hint"
+msgstr "左早右晚，上方是按下，下方是松键。小箭头指示近期按下的平均偏差。"
+
+msgid "hud.items"
+msgstr "组件"
+
+msgid "hud.preset"
+msgstr "套用布局"
+
+msgid "hud.minimal"
+msgstr "精简"
+
+msgid "hud.detailed"
+msgstr "详细"
+
+msgid "hud.copy"
+msgstr "复制%s布局"
+
+msgid "hud.reset"
+msgstr "还原当前布局"
+
+msgid "hud.reset_item"
+msgstr "还原"
+
+msgid "hud.reset_hint"
+msgstr "还原所选组件的外观和位置"
+
+msgid "hud.reset_all_hint"
+msgstr "将还原所有皮肤和键数的布局。应用前可撤销。"
+
+msgid "hud.undo"
+msgstr "撤销  Ctrl+Z"
+
+msgid "hud.redo"
+msgstr "重做  Ctrl+Y"
+
+msgid "hud.animate"
+msgstr "播放示例"
+
+msgid "hud.freeze"
+msgstr "暂停示例"
+
+msgid "hud.snap"
+msgstr "自动对齐"
+
+msgid "hud.snap_hint"
+msgstr "拖动时对齐中心或边缘，按住 Alt 可临时关闭"
+
+msgid "hud.preview"
+msgstr "全屏预览"
+
+msgid "hud.edit_again"
+msgstr "点击任意处返回编辑"
+
+msgid "hud.hint"
+msgstr "拖动组件移动，滚轮或右下角缩放。方向键微调，Shift 加快。"
+
+msgid "hud.copy_skin"
+msgstr "从其他皮肤复制布局"
+
+msgid "hud.copy_layout"
+msgstr "复制布局"
+
+msgid "hud.copy_source"
+msgstr "来源皮肤"
+
+msgid "hud.copy_target"
+msgstr "目标皮肤"
+
+msgid "hud.copy_edited"
+msgstr "●  已自定义"
+
+msgid "hud.copy_confirm"
+msgstr "复制"
+
+msgid "hud.copy_hint"
+msgstr "在目标皮肤上预览游玩区域和组件。复制后仍可调整，点「应用」保存。"
+
+msgid "hud.copy_empty"
+msgstr "此键数下没有其他皮肤，可以切换来源键数。"
+
+msgid "hud.copy_same"
+msgstr "与当前布局相同"
+
+msgid "hud.copy_default"
+msgstr "使用皮肤默认布局"
+
+msgid "hud.copy_stats"
+msgstr "自定义 %d 项    ·    游玩区域 %d%%"
+
+msgid "hud.compare"
+msgstr "按住对比"
+
+msgid "hud.copy_original"
+msgstr "原布局"
+
+msgid "hud.copied"
+msgstr "已复制到当前皮肤。可以撤销，点「应用」保存。"
+
+msgid "hud.skin"
+msgstr "每套皮肤按键数单独保存布局。预览不会更换游戏皮肤。"
+
+msgid "hud.skin_preview"
+msgstr "正在编辑"
+
+msgid "hud.active_skin"
+msgstr "回到当前使用的皮肤"
+
+msgid "hud.source_skin"
+msgstr "皮肤"
+
+msgid "hud.source_builtin"
+msgstr "内置"
+
+msgid "hud.source_hint"
+msgstr "只切换这个组件的样式，保留位置、缩放和颜色。"
+
+msgid "hud.skin_hidden"
+msgstr "皮肤隐藏了这个组件，可切到「内置」显示。"
+
+msgid "hud.skin_error"
+msgstr "无法载入，已显示内置皮肤"
+
+msgid "hud.hide"
+msgstr "隐藏%s"
+
+msgid "hud.show"
+msgstr "显示%s"
+
+msgid "hud.hidden"
+msgstr "已隐藏，点击眼睛重新显示"
+
+msgid "hud.color"
+msgstr "颜色"
+
+msgid "hud.custom_color"
+msgstr "自选颜色"
+
+msgid "hud.default_color"
+msgstr "还原颜色"
+
+msgid "hud.scale"
+msgstr "大小"
+
+msgid "hud.opacity"
+msgstr "不透明度"
+
+msgid "hud.x"
+msgstr "水平位置"
+
+msgid "hud.y"
+msgstr "垂直位置"
+
+msgid "hud.health_hint"
+msgstr "仅在启用血量时显示"
+
+msgid "hud.difference_hint"
+msgstr "实时排名和分差，正数表示领先"
+
+msgid "hud.score_hint"
+msgstr "点击轨道外的分数可暂停"
+
+msgid "hud.hidden_score"
+msgstr "分数已隐藏，轻触轨道外的右上角可暂停"
 
 msgid "play.return"
 msgstr "返回选曲"
@@ -484,8 +1243,20 @@ msgstr "返回选曲"
 msgid "play.retry"
 msgstr "重试"
 
+msgid "play.backtick"
+msgstr "反引号"
+
+msgid "play.hold_key"
+msgstr "按住 %s"
+
+msgid "play.skip_intro"
+msgstr "跳过前奏"
+
 msgid "play.resume"
 msgstr "继续游戏"
+
+msgid "play.adjustments"
+msgstr "游玩调节"
 
 msgid "play.preparation"
 msgstr "准备时间"
@@ -500,13 +1271,10 @@ msgid "play.skin_apply"
 msgstr "应用皮肤"
 
 msgid "play.skin_empty"
-msgstr "当前键数只有内置皮肤。可在首页「设置 → 外观 → 轨道皮肤」中导入。"
+msgstr "当前键数只有内置皮肤。可在「设置 → 外观 → 皮肤」中导入。"
 
 msgid "play.again"
 msgstr "再玩一次    %s"
-
-msgid "play.loading"
-msgstr "准备中…"
 
 msgid "play.error"
 msgstr "无法继续游玩"
@@ -514,8 +1282,98 @@ msgstr "无法继续游玩"
 msgid "play.paused"
 msgstr "已暂停"
 
+msgid "results.score"
+msgstr "Total Score"
+
+msgid "results.accuracy"
+msgstr "Accuracy"
+
+msgid "results.max_combo"
+msgstr "Max Combo"
+
+msgid "results.misses"
+msgstr "Misses"
+
+msgid "results.grades"
+msgstr "Judgements"
+
+msgid "results.early"
+msgstr "Early  %d"
+
+msgid "results.median"
+msgstr "Median  %+d ms"
+
+msgid "results.late"
+msgstr "Late  %d"
+
+msgid "results.personal_best"
+msgstr "Personal Best"
+
+msgid "results.drill"
+msgstr "键型练习"
+
+msgid "results.split_hold"
+msgstr "长条头尾分开计数"
+
+msgid "results.no_release"
+msgstr "免尾判"
+
+msgid "results.no_mines"
+msgstr "炸弹关闭"
+
+msgid "results.window"
+msgstr "按键判定窗 (ms)"
+
+msgid "results.count"
+msgstr "次数"
+
+msgid "results.share"
+msgstr "占比"
+
+msgid "results.by_bpm"
+msgstr "随 BPM 变化"
+
+msgid "results.resolved"
+msgstr "已判定  %d / %d"
+
+msgid "results.ticks"
+msgstr "长条连击  +%d"
+
+msgid "results.rescues"
+msgstr "药丸救回  %d"
+
+msgid "results.empty_press"
+msgstr "空按 MISS  %d"
+
+msgid "results.mines"
+msgstr "MINE  %d    躲开  %d"
+
+msgid "results.first"
+msgstr "First Clear"
+
+msgid "results.new_best"
+msgstr "New Personal Best"
+
+msgid "results.variable"
+msgstr "动态"
+
+msgid "results.multiplier"
+msgstr "分数  ×%s"
+
 msgid "play.results"
-msgstr "游玩结果"
+msgstr "Results"
+
+msgid "play.misses"
+msgstr "失误"
+
+msgid "play.retries"
+msgstr "重试次数"
+
+msgid "play.regrip"
+msgstr "倒数时按住亮起的键"
+
+msgid "play.pauses_left"
+msgstr "剩余暂停次数  %d"
 
 msgid "play.resume_hint"
 msgstr "若有未结束的长条，请在倒数时重新按住对应键。"
@@ -527,16 +1385,16 @@ msgid "speed.label"
 msgstr "流速"
 
 msgid "speed.unit"
-msgstr "流速单位 · Mania / Etterna CMod"
+msgstr "切换游戏的流速单位，保持当前下落速度"
 
 msgid "speed.input"
-msgstr "输入流速，按 Enter 确认"
+msgstr "输入数字或其他游戏的流速，如 C600、Quaver 32.5、450 ms、GN270，按 Enter 自动换算"
 
 msgid "speed.less"
 msgstr "降低流速  %s"
 
 msgid "speed.drag"
-msgstr "拖动微调流速"
+msgstr "向右拖动加速"
 
 msgid "speed.more"
 msgstr "提高流速  %s"
@@ -545,13 +1403,19 @@ msgid "speed.fine"
 msgstr "微调"
 
 msgid "speed.step"
-msgstr "微调步长 %s   ·   Shift + %s / %s"
+msgstr "常规步长 %s   ·   微调步长 %s"
 
 msgid "speed.value"
 msgstr "流速  %s"
 
 msgid "skins.title"
-msgstr "轨道皮肤"
+msgstr "皮肤"
+
+msgid "skins.search"
+msgstr "搜索皮肤、作者或来源"
+
+msgid "skins.no_match"
+msgstr "没有匹配的皮肤"
 
 msgid "skins.local"
 msgstr "导入本机皮肤"
@@ -593,10 +1457,7 @@ msgid "skins.resume"
 msgstr "继续预览"
 
 msgid "skins.options"
-msgstr "界面与挡板"
-
-msgid "skins.fallback"
-msgstr "未提供这张贴图，将使用内置界面"
+msgstr "挡板与投皮"
 
 msgid "skins.directory"
 msgstr "选择皮肤文件夹或合集"
@@ -619,15 +1480,6 @@ msgstr "轨道"
 msgid "skins.full"
 msgstr "全景"
 
-msgid "skins.pause_art"
-msgstr "暂停背景"
-
-msgid "skins.fail_art"
-msgstr "失败背景"
-
-msgid "skins.results_art"
-msgstr "结算面板"
-
 msgid "skins.reading"
 msgstr "正在读取皮肤…"
 
@@ -641,7 +1493,7 @@ msgid "skins.missing_notes"
 msgstr "部分轨道缺少音符，已用内置图形补齐。"
 
 msgid "skins.interface_only"
-msgstr "此皮肤只提供通用界面，轨道和音符使用内置样式。"
+msgstr "此皮肤仅提供局内界面，轨道和音符使用内置样式。"
 
 msgid "skins.missing_bodies"
 msgstr "部分轨道缺少长条主体贴图，已用内置图形补齐。"
@@ -654,9 +1506,6 @@ msgstr "内置皮肤"
 
 msgid "skins.drop"
 msgstr "拖入 Quaver .qs、Etterna .smzip 或皮肤文件夹\n也支持 .osk、.realm 和 .zip 合集"
-
-msgid "skins.back"
-msgstr "返回皮肤库"
 
 msgid "skins.amount"
 msgstr "%.1f × 键宽"
@@ -677,10 +1526,10 @@ msgid "skins.mute_hits"
 msgstr "关闭皮肤打击音"
 
 msgid "skins.plain"
-msgstr "使用内置界面"
+msgstr "使用内置 HUD"
 
 msgid "skins.layout_hint"
-msgstr "按键数保存。挡板只遮轨道，保留判定和连击。"
+msgstr "挡板按键数保存，4K 和 7K 共用投皮设置。"
 
 msgid "skins.cover_default"
 msgstr "挡板贴图   /   皮肤默认"
@@ -887,10 +1736,124 @@ msgid "mods.NP"
 msgstr "限制暂停"
 
 msgid "mods.desc.NP"
-msgstr "用尽次数后不能手动暂停。失焦保护仍然生效。"
+msgstr "用尽次数后不能手动暂停。失焦时的自动暂停不消耗次数。"
+
+msgid "mods.replaces"
+msgstr "将替换"
+
+msgid "mods.customize"
+msgstr "自定义"
+
+msgid "mods.brief.HT"
+msgstr "放慢节奏，保持原音高"
+
+msgid "mods.brief.DC"
+msgstr "放慢节奏并降低音调"
+
+msgid "mods.brief.DT"
+msgstr "加快节奏，保持原音高"
+
+msgid "mods.brief.NC"
+msgstr "加快节奏并升高音调"
+
+msgid "mods.brief.WU"
+msgstr "逐步加速至目标倍速"
+
+msgid "mods.brief.WD"
+msgstr "逐步减速至目标倍速"
+
+msgid "mods.brief.AS"
+msgstr "节奏跟随你的按键时机"
+
+msgid "mods.brief.MU"
+msgstr "连击越高，音乐越轻"
+
+msgid "mods.brief.EZ"
+msgstr "放宽判定，多两次恢复机会"
+
+msgid "mods.brief.HR"
+msgstr "收紧判定，增加扣血量"
+
+msgid "mods.brief.DA"
+msgstr "单独调整 HP 和 OD"
+
+msgid "mods.brief.CL"
+msgstr "使用经典判定窗口"
+
+msgid "mods.brief.NF"
+msgstr "血量归零也能继续"
+
+msgid "mods.brief.IG"
+msgstr "低血量时漏击伤害减半"
+
+msgid "mods.brief.LG"
+msgstr "低血量时漏击扣 6%"
+
+msgid "mods.brief.BG"
+msgstr "半血以下漏击伤害递减"
+
+msgid "mods.brief.RD"
+msgstr "随机打乱轨道顺序"
+
+msgid "mods.brief.MR"
+msgstr "左右翻转轨道"
+
+msgid "mods.brief.HO"
+msgstr "将长条换成单点"
+
+msgid "mods.brief.IN"
+msgstr "将同轨间隙变成长条"
+
+msgid "mods.brief.NR"
+msgstr "放宽长条松键判定"
+
+msgid "mods.brief.CS"
+msgstr "忽略谱面的滚动变速"
+
+msgid "mods.brief.AD"
+msgstr "自动按下和松开所有音符"
+
+msgid "mods.brief.CN"
+msgstr "只看演出，隐藏轨道和 HUD"
+
+msgid "mods.brief.FI"
+msgstr "音符在下落途中逐渐出现"
+
+msgid "mods.brief.HD"
+msgstr "音符在判定线前消失"
+
+msgid "mods.brief.CO"
+msgstr "从上方或下方遮挡轨道"
+
+msgid "mods.brief.FL"
+msgstr "只看得到一小段轨道"
+
+msgid "mods.brief.SD"
+msgstr "漏击一次即失败"
+
+msgid "mods.brief.PF"
+msgstr "低于指定判定即失败"
+
+msgid "mods.brief.AC"
+msgstr "低于目标准确率即失败"
+
+msgid "mods.brief.NP"
+msgstr "限制手动暂停次数"
+
+msgid "mods.show_all"
+msgstr "全部"
+
+msgid "mods.show_common"
+msgstr "常用"
+
+msgid "mods.find"
+msgstr "搜索 Mod"
+
+msgid "mods.no_matches"
+msgstr "没有匹配的 Mod"
 
 msgid "mods.hint"
-msgstr "点选图标启用 Mod，冲突的选项会自动替换。"
+msgstr "点击任意一行启用 Mod，互斥的 Mod 会自动替换。"
 
 msgid "mods.active"
 msgstr "已启用"
@@ -983,12 +1946,6 @@ msgstr "初始速度"
 msgid "mods.end"
 msgstr "最终速度"
 
-msgid "mods.pauses_left"
-msgstr "暂停  ·  余 %d 次"
-
-msgid "mods.quit"
-msgstr "退出本局"
-
 msgid "mods.fail.Health"
 msgstr "血量耗尽"
 
@@ -1017,7 +1974,7 @@ msgid "settings.device_hint"
 msgstr "设置音频设备、采样率和缓冲"
 
 msgid "settings.skin_hint"
-msgstr "导入皮肤、调整挡板和预览界面"
+msgstr "导入打歌皮肤，调整挡板并预览轨道"
 
 msgid "mods.score"
 msgstr "分数倍率"
@@ -1042,6 +1999,12 @@ msgstr "最近"
 
 msgid "select.scores"
 msgstr "本地成绩"
+
+msgid "select.personal_best"
+msgstr "个人最佳"
+
+msgid "select.chart_preview"
+msgstr "Chart preview"
 
 msgid "select.now"
 msgstr "刚刚"
@@ -1070,11 +2033,56 @@ msgstr "音量   %s"
 msgid "select.fullscreen"
 msgstr "切换全屏   F11"
 
-msgid "select.options"
+msgid "select.display_options"
 msgstr "显示设置"
 
 msgid "select.find"
-msgstr "搜索"
+msgstr "搜索曲名、艺术家或谱师"
+
+msgid "select.sort_by"
+msgstr "排序"
+
+msgid "select.group_label"
+msgstr "分组"
+
+msgid "select.format_label"
+msgstr "格式"
+
+msgid "select.all_formats"
+msgstr "全部"
+
+msgid "select.scratch_hint"
+msgstr "筛选 BMS / BMSON 原谱的转盘，不受自动盘设置影响"
+
+msgid "select.scratch"
+msgstr "转盘"
+
+msgid "select.scratch_on"
+msgstr "带盘"
+
+msgid "select.scratch_off"
+msgstr "无盘"
+
+msgid "select.scratch_any"
+msgstr "不限转盘"
+
+msgid "select.with_scratch"
+msgstr "BMS 系列 · 带盘"
+
+msgid "select.no_scratch"
+msgstr "BMS 系列 · 无盘"
+
+msgid "select.result_count"
+msgstr "%d 个结果"
+
+msgid "select.star_range"
+msgstr "星级"
+
+msgid "select.drag_stars"
+msgstr "拖动两端调整难度，拖动中间彩条平移区间。右端拖到 ∞ 不限最高难度。"
+
+msgid "select.reset_stars"
+msgstr "清除难度限制"
 
 msgid "select.sort"
 msgstr "曲目排序"
@@ -1082,11 +2090,14 @@ msgstr "曲目排序"
 msgid "select.mods"
 msgstr "Mods   %s"
 
+msgid "select.clear_mods"
+msgstr "右键或 Backspace 清空模组"
+
 msgid "select.shuffle"
-msgstr "随机   %s    /    撤销   Shift + %s"
+msgstr "随机   %s    /    撤销   右键或 Shift + %s"
 
 msgid "select.speed"
-msgstr "歌曲倍速与下落速度   %s / %s"
+msgstr "调整歌曲倍速   %s / %s"
 
 msgid "select.listen"
 msgstr "试听   %s"
@@ -1096,9 +2107,6 @@ msgstr "暂无试听"
 
 msgid "select.title"
 msgstr "曲名"
-
-msgid "select.by_artist"
-msgstr "曲师"
 
 msgid "select.length"
 msgstr "时长"
@@ -1116,7 +2124,25 @@ msgid "select.motion"
 msgstr "界面动效"
 
 msgid "select.storyboard"
-msgstr "故事板与背景视频"
+msgstr "故事板"
+
+msgid "select.background_video"
+msgstr "背景视频"
+
+msgid "select.filter_storyboard"
+msgstr "故事板筛选"
+
+msgid "select.filter_video"
+msgstr "背景视频筛选"
+
+msgid "select.media_any"
+msgstr "不限"
+
+msgid "select.media_yes"
+msgstr "有"
+
+msgid "select.media_no"
+msgstr "无"
 
 msgid "select.view"
 msgstr "欣赏曲绘"
@@ -1197,7 +2223,7 @@ msgid "keys.bms_hint"
 msgstr "滚轮也能打盘。长盘可按住转盘键或持续转动。双侧谱的左右盘分别在最外侧。"
 
 msgid "keys.bms_help"
-msgstr "单侧谱沿用上方键位，5K 使用 7K 中间五键。双侧谱的粉色键控制转盘。自动盘单独记录成绩，联机对局和纯盘谱仍需手动打盘。"
+msgstr "单侧谱沿用上方键位，5K 使用 7K 中间五键。双侧谱的粉色键控制转盘。自动盘单独记录成绩，纯盘谱仍需手动打盘。"
 
 msgid "probe.title"
 msgstr "磁轴与快速触发测试"
@@ -1442,6 +2468,12 @@ msgstr "%s · %s 与其他绑定重复，请换一个键或清除冲突的绑定
 msgid "keys.axis_conflict"
 msgstr "%s · %s 用到了 BMS 转盘轴，请换一个轴，或在键盘页的 BMS 转盘设置中关闭转盘轴。"
 
+msgid "keys.center_alt"
+msgstr "7K 中轨双键"
+
+msgid "keys.center_capture"
+msgstr "按新键绑定 7K 中轨，原键保留。按 Delete 或退格清除，按 Esc 取消。"
+
 msgid "keys.capture_any"
 msgstr "请按键盘键、HID 按钮或 MIDI 琴键，也可推动摇杆。按 Esc 取消。"
 
@@ -1464,7 +2496,7 @@ msgid "keys.guide"
 msgstr "点击键帽后按新键。同一排的轨道键可直接互换，按 Esc 取消录入。"
 
 msgid "keys.hint"
-msgstr "Shift + 随机可撤回，Shift + 流速可微调。同步只读取 osu!，应用后才会保存。"
+msgstr "Shift + 随机可撤回。流速微调请在速度面板开启。同步只读取 osu!，应用后才会保存。"
 
 msgid "keys.single"
 msgstr "请单独按一个键，不要同时按修饰键。"
@@ -1511,9 +2543,6 @@ msgstr "开始选曲"
 msgid "keys.editor"
 msgstr "编辑器"
 
-msgid "keys.online"
-msgstr "在线"
-
 msgid "keys.download"
 msgstr "下载"
 
@@ -1556,32 +2585,14 @@ msgstr "降低流速"
 msgid "keys.faster"
 msgstr "提高流速"
 
-msgid "select.packs"
-msgstr "图包"
+msgid "select.collections"
+msgstr "收藏夹"
 
-msgid "select.packs_hint"
-msgstr "浏览图包   Tab"
-
-msgid "select.all_packs"
-msgstr "全部图包"
-
-msgid "select.pack_folder"
-msgstr "谱面目录"
-
-msgid "select.pack_archive"
-msgstr "压缩包"
-
-msgid "select.pack_collection"
-msgstr "osu! 收藏夹"
-
-msgid "select.pack_set"
-msgstr "lazer 谱集"
-
-msgid "select.pack_filter"
-msgstr "按图包来源筛选"
+msgid "select.collections_hint"
+msgstr "收藏夹"
 
 msgid "select.pack_counts"
-msgstr "%d 首歌  ·  %d 张谱"
+msgstr "%d 首歌  ·  %d 张谱面"
 
 msgid "select.pack_more"
 msgstr "另有 %d 首歌"
@@ -1589,11 +2600,11 @@ msgstr "另有 %d 首歌"
 msgid "select.pack_charts"
 msgstr "%d 张"
 
-msgid "select.open_pack"
-msgstr "展开图包   Enter"
+msgid "select.open_collection"
+msgstr "打开收藏夹   Enter"
 
-msgid "select.back_packs"
-msgstr "返回图包   Esc"
+msgid "select.back_collections"
+msgstr "返回收藏夹   Esc"
 
 msgid "select.back_songs"
 msgstr "返回歌曲列表   Esc"
@@ -1601,11 +2612,11 @@ msgstr "返回歌曲列表   Esc"
 msgid "select.source_order"
 msgstr "默认顺序"
 
-msgid "select.find_pack"
-msgstr "搜索图包或曲目"
+msgid "select.find_collection"
+msgstr "搜索收藏夹或曲目"
 
-msgid "select.double_play"
-msgstr "双击开局"
+msgid "select.click_play"
+msgstr "点击已选难度开局"
 
 msgid "studio.close"
 msgstr "关闭"
@@ -1617,7 +2628,7 @@ msgid "library.title"
 msgstr "我的曲库"
 
 msgid "library.summary"
-msgstr "当前曲库    %d 首歌曲    ·    %d 张谱面（4K %d 张，7K %d 张）    ·    %d 个图包"
+msgstr "当前曲库    %d 首歌曲    ·    %d 张谱面（4K %d 张，7K %d 张）"
 
 msgid "library.scanning"
 msgstr "正在扫描曲库，已检查 %d 项…"
@@ -1674,7 +2685,7 @@ msgid "library.refresh"
 msgstr "重新扫描"
 
 msgid "library.empty"
-msgstr "还没有外部曲库，添加一个谱面目录开始吧。"
+msgstr "还没有外部曲库，请添加存放谱面的文件夹。"
 
 msgid "library.remove"
 msgstr "移除"
@@ -1686,7 +2697,7 @@ msgid "keys.judgement"
 msgstr "判定规则"
 
 msgid "judge.edit"
-msgstr "调整判定窗口和长条松键"
+msgstr "选择游戏判定、长条与炸弹"
 
 msgid "judge.windows"
 msgstr "判定窗口   /   ms"
@@ -1696,12 +2707,6 @@ msgstr "在时间尺上滑动，预览判定"
 
 msgid "judge.probe_hint"
 msgstr "左右键移动 1 ms，按住 Shift 微调 0.1 ms，Home 回到正中。"
-
-msgid "judge.link"
-msgstr "早晚联动"
-
-msgid "judge.link_tip"
-msgstr "修改数值时，同步更新这一档的另一侧。"
 
 msgid "judge.grade"
 msgstr "判定"
@@ -1721,62 +2726,29 @@ msgstr "保持连击"
 msgid "judge.breaks"
 msgstr "中断连击"
 
-msgid "judge.r0"
-msgstr "RANK   /   极难"
-
-msgid "judge.r1"
-msgstr "RANK   /   困难"
-
-msgid "judge.r2"
-msgstr "RANK   /   普通"
-
-msgid "judge.r3"
-msgstr "RANK   /   简单"
-
-msgid "judge.r4"
-msgstr "RANK   /   极易"
-
-msgid "judge.width"
-msgstr "判定窗宽度"
-
-msgid "judge.justice"
-msgstr "判定等级   /   J4 至 Justice"
-
-msgid "judge.difficulty"
-msgstr "难度   /   A 最宽松，E 最严格"
-
-msgid "judge.auto"
-msgstr "智能转换"
-
-msgid "judge.od"
-msgstr "判定难度 OD"
-
 msgid "judge.no_od"
-msgstr "无 OD，用默认档"
-
-msgid "judge.auto_tip"
-msgstr "根据谱面 OD 或 BMS 的 RANK 匹配最接近的判定窗口。手动调整后锁定当前版本。"
-
-msgid "judge.matched"
-msgstr "参考 osu!mania 的 300、200 窗口，手动调整后锁定。"
-
-msgid "judge.matched_bms"
-msgstr "参考谱面 RANK 的 GREAT 和 GOOD 窗口换算。"
-
-msgid "judge.reset_all"
-msgstr "全部重置"
-
-msgid "judge.reset_all_tip"
-msgstr "清除自定义判定，切回 Neko 并为所有规则开启智能转换。点击应用后保存。"
-
-msgid "judge.reset_all_done"
-msgstr "已恢复全部默认值。点击「应用」保存，或点「取消」撤销。"
+msgstr "使用游戏默认档位"
 
 msgid "judge.follow"
-msgstr "跟随谱面"
+msgstr "跟随谱面 OD"
 
-msgid "judge.release"
-msgstr "松键宽容度"
+msgid "judge.follow_rank"
+msgstr "跟随谱面 RANK"
+
+msgid "judge.preset_od"
+msgstr "倍速面板已指定 OD %s"
+
+msgid "judge.tails"
+msgstr "长条尾判定（LN）"
+
+msgid "judge.mines"
+msgstr "炸弹"
+
+msgid "judge.mine_hint"
+msgstr "仅对含炸弹的谱面生效。关闭后，炸弹不再出现，也不会扣分。"
+
+msgid "judge.no_mines"
+msgstr "仅在含炸弹的谱面中可用。"
 
 msgid "judge.grace"
 msgstr "中途松开后，%s ms 内重新按住可保住长条。"
@@ -1794,10 +2766,25 @@ msgid "judge.timeout"
 msgstr "超过 +%s ms 判为 %s"
 
 msgid "judge.miss_band"
-msgstr "最早 −%s ms 触发 MISS"
+msgstr "最早 −%s ms 触发 %s"
 
-msgid "judge.reset"
-msgstr "重置本档"
+msgid "judge.fixed_timing"
+msgstr "固定判定窗，不随 OD 或 RANK 改变"
+
+msgid "judge.hold_combo"
+msgstr "长条连击（LN）"
+
+msgid "judge.desc.Ez2Ac"
+msgstr "长条起手的 COOL 计为 KOOL。MISS 和 FAIL 都是零分，只有 FAIL 断连。"
+
+msgid "judge.score_details"
+msgstr "基础分 %d / %d    长条连击 +%d"
+
+msgid "judge.scoring.Ez2Ac"
+msgstr "KOOL 300　COOL 150　GOOD 41"
+
+msgid "judge.hold.Ez2Ac"
+msgstr "按住时每个十六分音符加 1 连击。松手不判尾，重新按住可以继续加连击。"
 
 msgid "judge.cancel"
 msgstr "取消"
@@ -1806,28 +2793,16 @@ msgid "judge.apply"
 msgstr "应用"
 
 msgid "judge.tip"
-msgstr "可直接输入毫秒数。用 PgUp / PgDn 切换规则。"
-
-msgid "judge.edited"
-msgstr "* 已自定义。各版本和难度的修改会分别保留。"
+msgstr "用 PgUp / PgDn 切换游戏判定。"
 
 msgid "judge.adjusted"
 msgstr "模组已影响判定，请以「实际生效」一列为准。"
-
-msgid "judge.invalid"
-msgstr "数值已还原。各档需依次增大，范围为 0 至 500 ms，不含 0。"
-
-msgid "judge.invalid_od"
-msgstr "请输入 0 到 10 之间的 OD。"
-
-msgid "judge.invalid_release"
-msgstr "松键宽容度范围为 50% 至 200%。"
 
 msgid "judge.save_error"
 msgstr "无法保存判定设置，请检查磁盘空间和写入权限。"
 
 msgid "judge.desc.Neko"
-msgstr "YOKKO Neko 默认规则。单键和长条各计一次，按得越准得分越高。"
+msgstr "YOKKO Neko 规则。单键和长条各计一次，按得越准得分越高。"
 
 msgid "judge.desc.Bms7"
 msgstr "7KEY 的 BAD 窗口偏晚更宽。PGREAT 得 2 分，GREAT 得 1 分。谱面键数不变。"
@@ -1836,10 +2811,10 @@ msgid "judge.desc.Bms5"
 msgstr "5KEY 的早晚窗口对称。PGREAT 得 2 分，GREAT 得 1 分。谱面键数不变。"
 
 msgid "judge.desc.OsuStable"
-msgstr "50 仅在偏早时出现。长条结合头尾偏差计一次，MAX 和 300 同分。"
+msgstr "50 仅在偏早时出现。MAX 和 300 同分，长条最多计一次。"
 
 msgid "judge.desc.OsuLazer"
-msgstr "长条头尾分别计分。默认松键窗口为按下的 1.5 倍，MAX 按 305 分计算。"
+msgstr "MAX 按 305 分计算。开启尾判定时，长条头尾分别计分。"
 
 msgid "judge.desc.MalodyPc"
 msgstr "4 PC 采用较窄的三档窗口。变速时沿用谱面毫秒，长条按头部计分。"
@@ -1851,10 +2826,10 @@ msgid "judge.desc.MalodyPro"
 msgstr "V Pro 采用较窄的三档窗口。变速时保持实际按键时间宽度。"
 
 msgid "judge.desc.Etterna"
-msgstr "Wife3 按实际偏差连续计分。修改分档只影响显示和连击，计分曲线由 J 等级决定。"
+msgstr "Wife3 按实际偏差连续计分，J 等级决定计分曲线。"
 
 msgid "judge.desc.Quaver"
-msgstr "长条头尾分别计分。默认松键窗口为按下的 1.5 倍，OKAY 会扣分。"
+msgstr "OKAY 会扣分。开启尾判定时，长条头尾分别计分。"
 
 msgid "judge.scoring.Neko"
 msgstr "准确率   ·   100%  /  70%  /  30%"
@@ -1871,62 +2846,50 @@ msgstr "判定规则    %s"
 msgid "judge.result"
 msgstr "准确率   %.2f%%         最大连击   %d"
 
-msgid "studio.button"
-msgstr "练习与调校"
-
-msgid "studio.title"
-msgstr "演奏调校"
-
-msgid "studio.hint"
-msgstr "练习区间、偏移与音量  ·  F5"
-
-msgid "studio.offset_tip"
-msgstr "偏移使用谱面毫秒。按键总是偏晚时，增加判定偏移。画面偏移只移动显示。"
+msgid "select.practice"
+msgstr "区间练习   F5"
 
 msgid "pattern.estimate"
-msgstr "按音符估算"
+msgstr "Note estimate"
 
 msgid "pattern.details"
 msgstr "查看或收起键型分析"
 
-msgid "pattern.heads"
-msgstr "MSD 只计起键，LN 为长条占比"
+msgid "pattern.reform"
+msgstr "Reform"
 
-msgid "pattern.centre"
-msgstr "7K 的 MSD 不计中键，LN 占比包含中键"
+msgid "pattern.regular"
+msgstr "Regular"
+
+msgid "pattern.below_zero"
+msgstr "Below 0th"
+
+msgid "pattern.ln_dan"
+msgstr "LN"
 
 msgid "select.star_progress"
-msgstr "正在计算星数   %d / %d"
+msgstr "正在分析谱面   %d / %d"
 
 msgid "studio.star_system"
-msgstr "星数算法"
+msgstr "难度算法"
 
 msgid "studio.density"
 msgstr "峰值 %.0f 音/秒   ·   连打 %.0f%%   和弦 %.0f%%   长条 %.0f%%"
 
-msgid "studio.global"
-msgstr "全局判定偏移"
-
-msgid "studio.song"
-msgstr "本难度判定偏移"
-
 msgid "studio.stable"
 msgstr "叠加 stable 偏移（%+d ms）"
 
-msgid "studio.visual"
-msgstr "画面延迟"
-
 msgid "studio.line"
-msgstr "判定线微调（480 高度）"
+msgstr "判定线位置"
 
 msgid "studio.width"
 msgstr "轨道宽度"
 
 msgid "studio.music"
-msgstr "演奏音乐"
+msgstr "局内音乐"
 
 msgid "studio.hits"
-msgstr "按键音效"
+msgstr "局内键音"
 
 msgid "studio.raw"
 msgstr "Windows 原始键盘输入（仅游戏前台）"
@@ -1941,7 +2904,7 @@ msgid "studio.fps_sync"
 msgstr "垂直同步"
 
 msgid "studio.fps_vrr"
-msgstr "可变刷新率 · VRR"
+msgstr "可变刷新率 VRR"
 
 msgid "studio.fps_2x"
 msgstr "刷新率 × 2"
@@ -1952,11 +2915,17 @@ msgstr "刷新率 × 4"
 msgid "studio.fps_8x"
 msgstr "刷新率 × 8"
 
+msgid "studio.fps_unlimited"
+msgstr "不限帧"
+
+msgid "studio.fps_counter"
+msgstr "显示帧率与帧时间"
+
 msgid "studio.fps_custom"
 msgstr "自定义"
 
 msgid "studio.timing"
-msgstr "显示帧率、帧时间与输入统计"
+msgstr "局内统计（帧率、帧时间与输入）"
 
 msgid "studio.input_wait"
 msgstr "输入 P95  排队 {0:F2} · 判定 {1:F2} ms"
@@ -1973,9 +2942,6 @@ msgstr "输入至输出估计 P95  {0:F2} ms"
 msgid "studio.underruns"
 msgstr "音频欠载  {0}"
 
-msgid "studio.apply"
-msgstr "应用设置"
-
 msgid "studio.reset"
 msgstr "恢复默认"
 
@@ -1989,10 +2955,13 @@ msgid "studio.watch"
 msgstr "观看回放"
 
 msgid "studio.speed"
-msgstr "回放速度"
+msgstr "播放控制"
 
 msgid "studio.watch_tip"
-msgstr "选择速度并继续。输入与判定保留原始时间。"
+msgstr "拖动进度条选择位置，再点播放或选择倍速。跳转后会恢复该时刻的按键和判定。"
+
+msgid "replays.resume_here"
+msgstr "从这里播放"
 
 msgid "studio.practice_tip"
 msgstr "按秒指定起止点。跨越起点的长条需要重新按下，练习成绩不会保存。"
@@ -2040,7 +3009,10 @@ msgid "studio.precision"
 msgstr "均值 %+.1f ms    ·    标准差 %.1f ms    ·    %d 次命中，未计漏键与长条尾判"
 
 msgid "studio.curve"
-msgstr "累计准确率   %.2f%%     /     %s 星数   %.2f"
+msgstr "累计准确率   %.2f%%     /     %s   %s"
+
+msgid "studio.trace_limit"
+msgstr "回放超出容量"
 
 msgid "studio.trace_error"
 msgstr "回放未保存 · %s"
@@ -2252,6 +3224,42 @@ msgstr "暂无数据"
 msgid "stats.title"
 msgstr "个人记录"
 
+msgid "avatar.profile"
+msgstr "个人记录、头像与昵称"
+
+msgid "profile.nickname"
+msgstr "昵称"
+
+msgid "profile.player"
+msgstr "玩家"
+
+msgid "profile.name_hint"
+msgstr "昵称会显示在所有本地成绩上，最多 24 个字符。"
+
+msgid "profile.save"
+msgstr "保存"
+
+msgid "profile.saved"
+msgstr "已保存"
+
+msgid "avatar.change"
+msgstr "更换头像"
+
+msgid "avatar.reset"
+msgstr "恢复默认"
+
+msgid "avatar.images"
+msgstr "图片"
+
+msgid "avatar.hint"
+msgstr "选择本机图片，自动居中裁剪。头像仅保存在本机。"
+
+msgid "avatar.invalid"
+msgstr "无法使用这张图片。请选择 16 MB、1600 万像素以内的 PNG、JPEG、WebP 或 BMP 图片。"
+
+msgid "avatar.io_error"
+msgstr "无法读取或保存头像，请检查图片和本机存储空间。"
+
 msgid "stats.note"
 msgstr "统计本机保存的正式成绩。旧成绩缺少的时长和难度不会补算。"
 
@@ -2277,7 +3285,7 @@ msgid "stats.7k"
 msgstr "7K   ·   %d 局"
 
 msgid "stats.explain"
-msgstr "能力趋势按键数分开。每个点取最近十局「%s 星数 × 准确率²」的平均值，只计入使用该算法的成绩。"
+msgstr "能力趋势按键数分开。每个点取最近十局「%s 难度 × 准确率²」的平均值，只计入使用该算法的成绩。"
 
 msgid "edit.title"
 msgstr "制谱工作台"
@@ -2368,9 +3376,6 @@ msgstr "编辑本谱"
 
 msgid "net.title"
 msgstr "在线大厅"
-
-msgid "net.button"
-msgstr "联机"
 
 msgid "net.select"
 msgstr "先选一张谱面再对战。"
@@ -2528,6 +3533,9 @@ msgstr "服务器不接受该配置。"
 msgid "studio.score_failed"
 msgstr "成绩未写入磁盘"
 
+msgid "edit.file_busy"
+msgstr "正在处理文件，请稍后再试。"
+
 msgid "edit.save_failed"
 msgstr "草稿保存失败"
 
@@ -2539,6 +3547,15 @@ msgstr "继续编辑"
 
 msgid "edit.discard"
 msgstr "放弃更改并退出"
+
+msgid "download.difficulties"
+msgstr "难度"
+
+msgid "download.chart_info"
+msgstr "谱面数据"
+
+msgid "download.duration"
+msgstr "时长"
 
 msgid "download.taps"
 msgstr "单键"
@@ -2621,6 +3638,81 @@ msgstr "选择游戏"
 msgid "download.quaver_query"
 msgstr "搜索曲名、谱师或粘贴链接"
 
+msgid "download.step_query"
+msgstr "搜索曲包名称、编号或粘贴 StepMania Online 链接"
+
+msgid "download.pack_type"
+msgstr "曲包类型"
+
+msgid "download.keyboard"
+msgstr "键盘"
+
+msgid "download.pad"
+msgstr "踏板"
+
+msgid "download.mixed"
+msgstr "混合"
+
+msgid "download.step_filters"
+msgstr "按曲包类型筛选，例如 type=itg。也可以隐藏已下载。"
+
+msgid "download.pms_query"
+msgstr "搜索 PMS 九键谱面或粘贴作品链接"
+
+msgid "download.pms_filters"
+msgstr "九键谱面可选 .pms 或 .bmson。其他键数请切到 BMS。"
+
+msgid "download.no_pms"
+msgstr "曲包中没有找到带采样的九键 PMS 或 BMSON 谱面。"
+
+msgid "download.search_rules"
+msgstr "搜索规则"
+
+msgid "download.rules_help"
+msgstr "点击插入条件，空格组合，竖线任选。"
+
+msgid "download.field_value"
+msgstr "请检查搜索条件的引号和内容，例如 title=Blue。"
+
+msgid "download.field_source"
+msgstr "此来源没有这个搜索字段。点搜索框旁的问号查看可用规则。"
+
+msgid "download.ln_range"
+msgstr "长条占比范围为 0% 到 100%，例如 ln>=30%。"
+
+msgid "download.rule_title"
+msgstr "标题短语"
+
+msgid "download.rule_artist"
+msgstr "艺人"
+
+msgid "download.rule_mapper"
+msgstr "谱师 / 整理人"
+
+msgid "download.rule_diff"
+msgstr "难度名任选"
+
+msgid "download.rule_exclude"
+msgstr "排除关键词"
+
+msgid "download.rule_genre"
+msgstr "曲风"
+
+msgid "download.rule_tag"
+msgstr "标签"
+
+msgid "download.rule_origin"
+msgstr "作品出处"
+
+msgid "download.rule_holds"
+msgstr "长条占比"
+
+msgid "download.rule_songs"
+msgstr "曲目数"
+
+msgid "download.only_installed"
+msgstr "只看已下载"
+
 msgid "download.pack_query"
 msgstr "搜索曲包或粘贴链接"
 
@@ -2641,6 +3733,12 @@ msgstr "Quaver 使用 DR 难度，试试 rating=12-20。"
 
 msgid "download.pack_filters"
 msgstr "曲包支持按 MSD 筛选和隐藏已下载，试试 msd=10-20。"
+
+msgid "download.missing_audio"
+msgstr "找到谱面，但包中缺少它引用的音频。请下载含音频的完整包。"
+
+msgid "download.brief.missing_audio"
+msgstr "曲包缺少音频"
 
 msgid "download.no_keys"
 msgstr "曲包中没有可用的键盘谱面和主音轨。"
@@ -2663,6 +3761,24 @@ msgstr "Mino 搜索　·　可选下载镜像"
 msgid "download.mirror"
 msgstr "下载镜像"
 
+msgid "download.queue"
+msgstr "下载队列"
+
+msgid "download.downloading"
+msgstr "下载中"
+
+msgid "download.queued"
+msgstr "等待下载"
+
+msgid "download.enqueue"
+msgstr "加入队列"
+
+msgid "download.cancel_all"
+msgstr "全部取消"
+
+msgid "download.queue_full"
+msgstr "队列已满，请等待任务完成或移除部分条目。"
+
 msgid "download.retry"
 msgstr "重试"
 
@@ -2675,6 +3791,15 @@ msgstr "自动模式会在下载失败时换站。选定镜像后，快捷下载
 msgid "download.bms_hint"
 msgstr "BMS SEARCH　·　支持含采样的 ZIP 曲包"
 
+msgid "download.status"
+msgstr "状态"
+
+msgid "download.detailed_view"
+msgstr "详细视图"
+
+msgid "download.compact_view"
+msgstr "紧凑视图"
+
 msgid "download.filters"
 msgstr "更多筛选"
 
@@ -2686,9 +3811,6 @@ msgstr "时长 (秒)"
 
 msgid "download.notes"
 msgstr "物量"
-
-msgid "download.note_count"
-msgstr "%d 个音符"
 
 msgid "download.hide_installed"
 msgstr "隐藏已下载"
@@ -2703,10 +3825,16 @@ msgid "download.status_error"
 msgstr "osu!mania 状态可选 all、ranked、loved、qualified、pending 或 graveyard。"
 
 msgid "download.extension_error"
-msgstr "BMS 文件类型可选 ext=bms、ext=bme、ext=bml 或 ext=bmson。"
+msgstr "BMS 文件类型可选 ext=bms、ext=bme、ext=bml、ext=bmson 或 ext=pms。"
 
 msgid "download.installed_error"
-msgstr "用 installed=no 隐藏已下载的谱面。"
+msgstr "用 installed=yes 只看已下载，或用 installed=no 隐藏已下载。"
+
+msgid "download.reset_filters"
+msgstr "重置筛选"
+
+msgid "download.edit_search"
+msgstr "修改搜索"
 
 msgid "download.reset"
 msgstr "重置"
@@ -2765,9 +3893,6 @@ msgstr "这一页没有符合条件的谱面，可以继续翻页。"
 msgid "download.automatic"
 msgstr "自动选择难度"
 
-msgid "download.choose"
-msgstr "选择难度"
-
 msgid "download.resolve"
 msgstr "下载时查找作者提供的曲包链接"
 
@@ -2775,7 +3900,7 @@ msgid "download.osu_keys"
 msgstr "请选择 4K 或 7K，例如 key=4。"
 
 msgid "download.bms_keys"
-msgstr "BMS 可选 5K、7K、10K 或 14K，例如 key=14。"
+msgstr "BMS 可选 5K、7K、9K、10K 或 14K，例如 key=14。"
 
 msgid "download.bms_level"
 msgstr "BMS 使用作者标注的等级，试试 level=6-10。"
@@ -2788,6 +3913,27 @@ msgstr "请检查难度范围，最低值不能超过最高值。"
 
 msgid "download.direct_filter"
 msgstr "当前链接无法使用这些条件，请先重置筛选。"
+
+msgid "download.browser"
+msgstr "浏览器下载"
+
+msgid "download.browser_note"
+msgstr "在浏览器完成登录或确认，保存到系统「下载」文件夹。5 分钟内会自动导入匹配的曲包。"
+
+msgid "download.browser_wait"
+msgstr "等待浏览器保存到系统「下载」文件夹…"
+
+msgid "download.browser_folder"
+msgstr "无法监听系统下载目录，可将曲包拖入选曲页。"
+
+msgid "download.browser_timeout"
+msgstr "未收到匹配的曲包。可重试或将文件拖入选曲页。"
+
+msgid "download.library_full"
+msgstr "曲库来源已满，移除一个不用的来源后再试。"
+
+msgid "download.import_failed"
+msgstr "无法导入谱面，请检查曲库配置和目录权限。"
 
 msgid "download.no_link"
 msgstr "没有可用的直链，请打开作品页。"
@@ -2806,6 +3952,9 @@ msgstr "下一页"
 
 msgid "download.page"
 msgstr "第 %d 页"
+
+msgid "download.web_only"
+msgstr "仅限网页"
 
 msgid "download.visit"
 msgstr "作品页"
@@ -2838,7 +3987,7 @@ msgid "download.connecting"
 msgstr "正在连接下载站…"
 
 msgid "download.checking"
-msgstr "正在检查谱面和音频文件…"
+msgstr "正在校验并导入…"
 
 msgid "download.bytes"
 msgstr "已下载 %.1f MiB"
@@ -2929,3 +4078,2553 @@ msgstr "更新失败，请检查网络、可用空间和目录权限。"
 
 msgid "update.retry"
 msgstr "重试"
+
+msgid "select.group_by"
+msgstr "分组"
+
+msgid "select.none"
+msgstr "不分组"
+
+msgid "select.by_artist"
+msgstr "艺术家"
+
+msgid "select.by_mapper"
+msgstr "谱师"
+
+msgid "select.by_added"
+msgstr "添加日期"
+
+msgid "select.by_status"
+msgstr "排名状态"
+
+msgid "select.by_source"
+msgstr "来源"
+
+msgid "select.by_played"
+msgstr "上次游玩"
+
+msgid "select.find_group"
+msgstr "搜索分组或曲目"
+
+msgid "select.open_group"
+msgstr "打开分组   Enter"
+
+msgid "select.back_groups"
+msgstr "返回分组   Esc"
+
+msgid "select.options"
+msgstr "谱面选项"
+
+msgid "select.sv_label"
+msgstr "变速标记"
+
+msgid "select.sv_auto"
+msgstr "自动识别"
+
+msgid "select.sv_yes"
+msgstr "标为 SV"
+
+msgid "select.sv_no"
+msgstr "非 SV"
+
+msgid "select.autoplay"
+msgstr "自动演示   Ctrl+Enter"
+
+msgid "select.favourite"
+msgstr "加入我的收藏"
+
+msgid "select.unfavourite"
+msgstr "取消收藏"
+
+msgid "select.manage_collections"
+msgstr "管理收藏夹"
+
+msgid "select.local_hint"
+msgstr "只编辑本地收藏夹，导入的 osu! 收藏夹为只读。"
+
+msgid "select.create_add"
+msgstr "新建并加入"
+
+msgid "select.list_name"
+msgstr "收藏夹名称"
+
+msgid "select.invalid_list"
+msgstr "请使用未占用的收藏夹名称"
+
+msgid "select.add_map"
+msgstr "加入"
+
+msgid "select.remove_map"
+msgstr "移出"
+
+msgid "select.rename_list"
+msgstr "重命名"
+
+msgid "select.delete_list"
+msgstr "删除收藏夹"
+
+msgid "select.cancel_list"
+msgstr "取消"
+
+msgid "select.score_details"
+msgstr "成绩详情"
+
+msgid "select.round_offset"
+msgstr "谱面偏移  %+d ms"
+
+msgid "select.by_grade"
+msgstr "最高评级"
+
+msgid "select.by_keys"
+msgstr "键数"
+
+msgid "select.by_submitted"
+msgstr "提交日期"
+
+msgid "select.by_ranked"
+msgstr "上榜日期"
+
+msgid "select.by_length"
+msgstr "时长"
+
+msgid "Today"
+msgstr "今天"
+
+msgid "Yesterday"
+msgstr "昨天"
+
+msgid "Last 7 days"
+msgstr "最近一周"
+
+msgid "Last 30 days"
+msgstr "最近一个月"
+
+msgid "1 month ago"
+msgstr "一个月前"
+
+msgid "2 months ago"
+msgstr "两个月前"
+
+msgid "3 months ago"
+msgstr "三个月前"
+
+msgid "4 months ago"
+msgstr "四个月前"
+
+msgid "Older"
+msgstr "更早"
+
+msgid "Other symbols"
+msgstr "其他符号"
+
+msgid "Unplayed"
+msgstr "未玩过"
+
+msgid "Unknown"
+msgstr "未知"
+
+msgid "Unranked"
+msgstr "未上榜"
+
+msgid "Favourites"
+msgstr "我的收藏"
+
+msgid "Other songs"
+msgstr "其他曲目"
+
+msgid "Locally modified"
+msgstr "本地已修改"
+
+msgid "select.options_hint"
+msgstr "谱面选项   F3"
+
+msgid "trial.title"
+msgstr "模拟结算"
+
+msgid "trial.hint"
+msgstr "正偏移让判定时间推后。试算只使用本局输入，原成绩、回放与判定设置保持不变。"
+
+msgid "trial.return"
+msgstr "返回分析"
+
+msgid "trial.original"
+msgstr "原成绩"
+
+msgid "trial.simulated"
+msgstr "模拟成绩"
+
+msgid "trial.adjust"
+msgstr "偏移增量"
+
+msgid "trial.tails"
+msgstr "长条尾判定"
+
+msgid "trial.suggest"
+msgstr "试用建议 %+d ms"
+
+msgid "trial.delta"
+msgstr "分差  %+d     准确率  %+.2f%%     按下中位误差  %s"
+
+msgid "trial.combo"
+msgstr "%d 连击"
+
+msgid "trial.failed"
+msgstr "未通过"
+
+msgid "trial.busy"
+msgstr "正在试算…"
+
+msgid "trial.error"
+msgstr "本局无法试算"
+
+msgid "progress.density"
+msgstr "按下 %.1f/s    松键 %.1f/s"
+
+msgid "select.preview_density"
+msgstr "柱高表示每秒按键数，粉色表示同时按下的音符。点击或拖动定位，Shift 拖选练习段。"
+
+msgid "progress.hint"
+msgstr "点击试听 · Shift 拖选练习段"
+
+msgid "progress.legend"
+msgstr "粉色为按下，薄荷色为松键，金色为变速。拖动选择练习段。"
+
+msgid "studio.race"
+msgstr "显示个人最佳、上次成绩和回放对手的排名与分差"
+
+msgid "skills.open"
+msgstr "键型表现"
+
+msgid "skills.method"
+msgstr "同一键数下，按各键型最近 10 局的「%s 难度 × 准确率²」均值排序。"
+
+msgid "skills.empty"
+msgstr "暂无可分析的成绩。请在当前星数算法下完成可识别键型的谱面。"
+
+msgid "skills.pattern"
+msgstr "键型"
+
+msgid "skills.samples"
+msgstr "样本"
+
+msgid "skills.accuracy"
+msgstr "平均准确率"
+
+msgid "skills.rating"
+msgstr "表现值"
+
+msgid "skills.growth"
+msgstr "近期变化"
+
+msgid "skills.latest"
+msgstr "最近游玩　%s"
+
+msgid "skills.strong"
+msgstr "强项"
+
+msgid "skills.weak"
+msgstr "待练"
+
+msgid "skills.count"
+msgstr "%d 局 / %d 谱"
+
+msgid "skills.explain"
+msgstr "至少有两项各打过 3 局、覆盖 2 张谱才标出相对强弱。长条占比达到 50% 的成绩同时计入 LN。曲线为最近 20 个移动平均值，右侧显示首尾差。选谱难度也会影响排名。"
+
+msgid "tables.title"
+msgstr "BMS 难度表"
+
+msgid "tables.hint"
+msgstr "首次打开联网读取表单，之后使用本地缓存。等级旁显示当前曲库已安装数 / 总数。"
+
+msgid "tables.genocide"
+msgstr "★ 发狂 BMS"
+
+msgid "tables.second"
+msgstr "▼ 第二发狂"
+
+msgid "tables.load"
+msgstr "导入本地表"
+
+msgid "tables.last"
+msgstr "上次导入"
+
+msgid "tables.choose"
+msgstr "选择难度表，或导入 .bmt、JSON 数据。"
+
+msgid "tables.only_missing"
+msgstr "只看缺谱"
+
+msgid "tables.back"
+msgstr "上一页"
+
+msgid "tables.next"
+msgstr "下一页"
+
+msgid "tables.loading"
+msgstr "正在读取难度表并匹配曲库…"
+
+msgid "tables.refresh"
+msgstr "联网更新"
+
+msgid "tables.summary"
+msgstr "%s    ·    共 %d 张    ·    缺 %d 张"
+
+msgid "tables.level"
+msgstr "本级已装 %d 张    ·    缺 %d 张"
+
+msgid "tables.all"
+msgstr "显示全部"
+
+msgid "tables.go"
+msgstr "定位"
+
+msgid "tables.missing"
+msgstr "缺谱"
+
+msgid "tables.complete"
+msgstr "这一等级已收齐"
+
+msgid "tables.none"
+msgstr "还没有导入过本地难度表。"
+
+msgid "tables.invalid"
+msgstr "无法读取本地表。请选择有效的 .bmt、数据 JSON 或引用同目录数据的表头。"
+
+msgid "tables.unavailable"
+msgstr "读取失败，已保留原缓存。可联网重试。"
+
+msgid "skins.compare"
+msgstr "对比"
+
+msgid "skins.compare_tip"
+msgstr "固定当前皮肤与挡板设置，左右同步预览。切换键数会结束对比。"
+
+msgid "skins.reference"
+msgstr "修改前 · 已固定"
+
+msgid "skins.replace_reference"
+msgstr "用当前样式替换左侧"
+
+msgid "trial.timing"
+msgstr "按下误差分布"
+
+msgid "trial.accuracy"
+msgstr "准确率变化"
+
+msgid "trial.empty"
+msgstr "本次模拟没有命中的按键"
+
+msgid "hud.ceiling"
+msgstr "最高可达准确率"
+
+msgid "hud.ceiling_hint"
+msgstr "剩余全部打准时的准确率，低于 98% 时变色。"
+
+msgid "rotation.start"
+msgstr "开始连续选曲"
+
+msgid "rotation.empty"
+msgstr "没有可推荐的下一首"
+
+msgid "rotation.next"
+msgstr "选择下一首"
+
+msgid "rotation.near"
+msgstr "相近难度"
+
+msgid "rotation.weak"
+msgstr "弱项练习"
+
+msgid "rotation.fresh"
+msgstr "新曲目"
+
+msgid "rotation.random"
+msgstr "随机"
+
+msgid "skills.find"
+msgstr "找谱"
+
+msgid "ln.ratio"
+msgstr "长条占比"
+
+msgid "ln.held"
+msgstr "同时按住"
+
+msgid "ln.overlap"
+msgstr "重叠率"
+
+msgid "ln.length"
+msgstr "条长 P90"
+
+msgid "ln.density"
+msgstr "松键密度"
+
+msgid "ln.release"
+msgstr "同时松键"
+
+msgid "ln.title"
+msgstr "长条分析"
+
+msgid "ln.peak"
+msgstr "按住最密集处    %s"
+
+msgid "ln.releases"
+msgstr "松键最密集处    %s"
+
+msgid "overview.title"
+msgstr "全谱概览"
+
+msgid "overview.short"
+msgstr "Overview"
+
+msgid "overview.hint"
+msgstr "从左到右，每栏从下往上读。点击定位试听，拖选区间练习。"
+
+msgid "overview.unavailable"
+msgstr "无法读取谱面概览"
+
+msgid "patterns.filter"
+msgstr "按键型筛选"
+
+msgid "patterns.hint"
+msgstr "匹配主要和次要键型。LN 代表长条占比至少 50%。也可直接搜索 pattern=Jack。"
+
+msgid "patterns.clear"
+msgstr "清除键型筛选"
+
+msgid "bpm.target"
+msgstr "目标 BPM"
+
+msgid "bpm.set"
+msgstr "应用"
+
+msgid "bpm.hint"
+msgstr "输入目标 BPM，按 Enter 自动换算歌曲倍速。"
+
+msgid "bpm.dynamic"
+msgstr "启用动态变速时无法设置固定 BPM。"
+
+msgid "review.ink"
+msgstr "白色表示按下，粉色表示松开，青色表示按住。"
+
+msgid "ln.alternate"
+msgstr "左右交替峰值    %s    %d 次/秒"
+
+msgid "ln.alternate_hint"
+msgstr "一秒内左右两侧长条起按交替次数，忽略中央键。"
+
+msgid "trial.miss"
+msgstr "失误 %d"
+
+msgid "offset.summary"
+msgstr "跟拍波动 %d ms，已排除灰色的 %d 次敲击"
+
+msgid "patterns.stream"
+msgstr "Stream"
+
+msgid "patterns.jumpstream"
+msgstr "Jumpstream"
+
+msgid "patterns.handstream"
+msgstr "Handstream"
+
+msgid "patterns.chordstream"
+msgstr "Chordstream"
+
+msgid "patterns.bracketing"
+msgstr "Bracketing"
+
+msgid "patterns.stamina"
+msgstr "Stamina"
+
+msgid "patterns.jack"
+msgstr "Jack"
+
+msgid "patterns.chordjack"
+msgstr "Chordjack"
+
+msgid "patterns.technical"
+msgstr "Technical"
+
+msgid "patterns.ln"
+msgstr "LN"
+
+msgid "select.launch"
+msgstr "开始游戏"
+
+msgid "select.enter_group"
+msgstr "打开"
+
+msgid "select.tap"
+msgstr "TAP"
+
+msgid "select.hold"
+msgstr "HOLD"
+
+msgid "select.combo"
+msgstr "连击"
+
+msgid "select.accuracy"
+msgstr "准确率"
+
+msgid "patterns.jackspeed"
+msgstr "JackSpeed"
+
+msgid "bpm.common"
+msgstr "主速"
+
+msgid "bpm.start"
+msgstr "起始"
+
+msgid "studio.save_warnings"
+msgstr "成绩未写入磁盘 · %s\n回放未保存 · %s"
+
+msgid "Ranked"
+msgstr "已上榜"
+
+msgid "Approved"
+msgstr "已认可"
+
+msgid "Qualified"
+msgstr "待上榜"
+
+msgid "Loved"
+msgstr "社区喜爱"
+
+msgid "Pending"
+msgstr "待审核"
+
+msgid "WIP"
+msgstr "制作中"
+
+msgid "Graveyard"
+msgstr "已搁置"
+
+msgid "download.brief.browser_timeout"
+msgstr "未找到匹配的曲包"
+
+msgid "download.brief.browser_folder"
+msgstr "下载文件夹不可用"
+
+msgid "download.brief.library_full"
+msgstr "曲库来源已满"
+
+msgid "download.brief.import_failed"
+msgstr "曲包导入失败"
+
+msgid "download.brief.no_link"
+msgstr "没有直链"
+
+msgid "download.brief.link"
+msgstr "链接无效"
+
+msgid "download.brief.query"
+msgstr "请检查搜索内容"
+
+msgid "download.brief.busy"
+msgstr "请求过于频繁"
+
+msgid "download.brief.service"
+msgstr "无法读取目录"
+
+msgid "download.brief.unavailable"
+msgstr "无法访问文件"
+
+msgid "download.brief.webpage"
+msgstr "下载链接指向网页"
+
+msgid "download.brief.size"
+msgstr "曲包超过 512 MiB"
+
+msgid "download.brief.archive"
+msgstr "曲包无效或不完整"
+
+msgid "download.brief.no_mania"
+msgstr "未找到可玩的 4K / 7K 谱面"
+
+msgid "download.brief.no_bms"
+msgstr "未找到可播放的 BMS"
+
+msgid "download.brief.no_pms"
+msgstr "未找到可玩的 9K 谱面"
+
+msgid "download.brief.no_keys"
+msgstr "未找到兼容的键盘谱面"
+
+msgid "download.brief.pack_incomplete"
+msgstr "曲包缺少部分歌曲"
+
+msgid "download.brief.timeout"
+msgstr "连接超时"
+
+msgid "download.brief.network"
+msgstr "无法连接下载站"
+
+msgid "download.brief.storage"
+msgstr "无法保存曲包"
+
+msgid "skins.decode_error"
+msgstr "无法解码皮肤图片。"
+
+msgid "issue.chart.beat"
+msgstr "无效的节拍位置"
+
+msgid "issue.chart.timing_count"
+msgstr "谱面时间点过多"
+
+msgid "issue.chart.tempo"
+msgstr "无效的 BPM 或停顿"
+
+msgid "issue.chart.measure"
+msgstr "无效的小节长度"
+
+msgid "issue.chart.time"
+msgstr "谱面时间超出支持范围"
+
+msgid "issue.chart.barlines"
+msgstr "小节线过多"
+
+msgid "issue.bms.channel"
+msgstr "BMS 通道数据长度必须为偶数"
+
+msgid "issue.bms.object"
+msgstr "BMS 物件编号无效"
+
+msgid "issue.bms.events"
+msgstr "BMS 事件过多。"
+
+msgid "issue.bmson.array"
+msgstr "无效的 BMSON 数组 %s"
+
+msgid "issue.bmson.value"
+msgstr "无效的 BMSON 数值 %s"
+
+msgid "issue.bmson.position"
+msgstr "无效的 BMSON 位置 %s"
+
+msgid "issue.bmson.objects"
+msgstr "BMSON 物件过多"
+
+msgid "issue.bmson.empty"
+msgstr "BMSON 没有可玩音符"
+
+msgid "issue.bmson.documents"
+msgstr "BMSON 文件包含多份文档"
+
+msgid "issue.bmson.json"
+msgstr "无效的 BMSON JSON"
+
+msgid "issue.bmson.info"
+msgstr "BMSON 缺少 info"
+
+msgid "issue.bmson.mode"
+msgstr "不支持的 BMSON 键型"
+
+msgid "issue.bmson.resolution"
+msgstr "无效的 BMSON 分辨率"
+
+msgid "issue.bmson.stop"
+msgstr "无效的 BMSON 停顿"
+
+msgid "issue.bmson.time"
+msgstr "BMSON 时间超出范围"
+
+msgid "issue.bmson.barlines"
+msgstr "BMSON 小节线过多"
+
+msgid "issue.bms.bpm"
+msgstr "BMS 的 BPM 无效。"
+
+msgid "issue.bms.empty"
+msgstr "BMS 谱面为空。"
+
+msgid "issue.chart.samples"
+msgstr "谱面采样过多"
+
+msgid "issue.bmson.audio"
+msgstr "BMSON 音频文件过多"
+
+msgid "issue.chart.sample_time"
+msgstr "采样时间无效"
+
+msgid "issue.chart.notes"
+msgstr "音符轨道、长条或数量无效"
+
+msgid "issue.chart.note_time"
+msgstr "音符时间超出支持范围"
+
+msgid "issue.chart.djmax"
+msgstr "DJMAX 谱面格式不支持，或文件已损坏。"
+
+msgid "issue.chart.format"
+msgstr "不支持此谱面格式"
+
+msgid "issue.chart.keys"
+msgstr "请选择 4K 或 7K 键盘谱面"
+
+msgid "issue.chart.difficulty"
+msgstr "谱面难度不存在"
+
+msgid "issue.chart.extension"
+msgstr "不支持此谱面扩展名。"
+
+msgid "issue.chart.number"
+msgstr "谱面中有无效数值。"
+
+msgid "issue.malody.documents"
+msgstr "Malody 文件包含多份文档"
+
+msgid "issue.malody.json"
+msgstr "无效的 Malody JSON"
+
+msgid "issue.malody.fields"
+msgstr "Malody 谱面缺少 meta 或 note"
+
+msgid "issue.malody.integer"
+msgstr "Malody %s 不是整数"
+
+msgid "issue.malody.value"
+msgstr "无效的 Malody 数值"
+
+msgid "issue.malody.beat"
+msgstr "无效的 Malody 拍点"
+
+msgid "issue.malody.range"
+msgstr "Malody 拍点超出支持范围"
+
+msgid "issue.osu.hit_object"
+msgstr "无效的 osu! 打击物件。"
+
+msgid "issue.osu.slider_repeats"
+msgstr "无效的 osu!mania 滑条重复次数"
+
+msgid "issue.osu.slider_duration"
+msgstr "无效的 osu!mania 滑条时长"
+
+msgid "issue.osu.note"
+msgstr "不支持的 osu!mania 音符"
+
+msgid "issue.osu.sections"
+msgstr "缺少 osu! 文件头或 HitObjects 段，或时间信息无效。"
+
+msgid "issue.osu.mode"
+msgstr "无效的 osu! 模式。"
+
+msgid "issue.osu.key_count"
+msgstr "无效的 osu!mania 键数。"
+
+msgid "issue.osu.keys"
+msgstr "请选择 4K 或 7K 的 osu!mania 谱面"
+
+msgid "issue.osu.timing"
+msgstr "无效的 osu! 时间点或数量过多"
+
+msgid "issue.osu.barlines"
+msgstr "osu! 小节线过多"
+
+msgid "issue.pms.single"
+msgstr "仅支持单人九键 PMS 谱面"
+
+msgid "issue.pms.lane"
+msgstr "PMS 轨道无效"
+
+msgid "issue.quaver.yaml"
+msgstr "无效的 Quaver YAML（第 %s 行）"
+
+msgid "issue.quaver.list"
+msgstr "Quaver %s 不是列表"
+
+msgid "issue.quaver.events"
+msgstr "Quaver 事件过多"
+
+msgid "issue.quaver.samples"
+msgstr "单个音符采样过多"
+
+msgid "issue.quaver.timing"
+msgstr "无效的 Quaver 时间点"
+
+msgid "issue.quaver.integer"
+msgstr "无效的 Quaver 整数"
+
+msgid "issue.quaver.mode"
+msgstr "Quaver 谱面缺少 Mode"
+
+msgid "issue.quaver.version"
+msgstr "不支持此 Quaver 谱面版本"
+
+msgid "issue.quaver.lane"
+msgstr "无效的 Quaver 轨道或长条"
+
+msgid "issue.quaver.scroll"
+msgstr "无效的 Quaver 变速引用"
+
+msgid "issue.quaver.groups"
+msgstr "Quaver 流速组过多或重复"
+
+msgid "issue.quaver.group_events"
+msgstr "Quaver 流速组事件过多"
+
+msgid "issue.quaver.barlines"
+msgstr "Quaver 小节线过多"
+
+msgid "issue.image.format"
+msgstr "图片损坏或格式不支持，请使用 PNG、JPEG、BMP 或 WebP。"
+
+msgid "issue.sim.difficulties"
+msgstr "单文件难度过多"
+
+msgid "issue.sim.chart"
+msgstr "SM / SSC 缺少谱面段"
+
+msgid "issue.sim.rows"
+msgstr "缺少音符行或难度信息"
+
+msgid "issue.sim.lanes"
+msgstr "SM / SSC 同一难度的轨道数不一致"
+
+msgid "issue.sim.measures"
+msgstr "SM / SSC 小节数量超出支持范围"
+
+msgid "issue.sim.note"
+msgstr "SM / SSC 音符附加信息未结束"
+
+msgid "issue.sim.timing"
+msgstr "SM / SSC 时间点无效"
+
+msgid "issue.sim.scroll"
+msgstr "SM 无结束的变速段"
+
+msgid "issue.archive.nested_missing"
+msgstr "找不到内嵌谱面包。"
+
+msgid "issue.archive.nested_size"
+msgstr "内嵌谱面包大小无效，最大为 64 MiB。"
+
+msgid "issue.archive.nested_length"
+msgstr "内嵌谱面包的实际长度与记录不符。"
+
+msgid "issue.archive.entries"
+msgstr "压缩包文件过多"
+
+msgid "issue.archive.pack_size"
+msgstr "曲包超过 2 GiB。"
+
+msgid "issue.archive.chart_size"
+msgstr "压缩包内的谱面超过大小限制。"
+
+msgid "issue.archive.no_chart"
+msgstr "压缩包中缺少谱面。"
+
+msgid "issue.library.chart_size"
+msgstr "谱面大小无效。"
+
+msgid "issue.library.refresh"
+msgstr "谱面已变更，请刷新曲库后再查看详情。"
+
+msgid "issue.library.scanning"
+msgstr "扫描期间谱面大小发生变化。"
+
+msgid "issue.lazer.keys"
+msgstr "lazer 谱面键数无效。"
+
+msgid "issue.lazer.skin_folder"
+msgstr "请选择与 files 文件夹同级的 lazer 数据库。"
+
+msgid "issue.lazer.skin_open"
+msgstr "无法只读打开该 lazer 皮肤库，请检查数据库版本或先导出 .osk。"
+
+msgid "issue.lazer.skin_removed"
+msgstr "所选皮肤已不存在，请重新打开皮肤库。"
+
+msgid "issue.lazer.skin_empty"
+msgstr "该 lazer 库中没有自定义皮肤。"
+
+msgid "issue.lazer.storage"
+msgstr "找不到 storage.ini 指定的 lazer 曲库"
+
+msgid "issue.lazer.missing"
+msgstr "找不到 lazer 数据库"
+
+msgid "issue.lazer.multiple"
+msgstr "发现多个 lazer 数据库，请直接选择所需的 .realm 文件"
+
+msgid "issue.stable.collections"
+msgstr "收藏夹数量无效。"
+
+msgid "issue.stable.collection_size"
+msgstr "收藏夹大小无效。"
+
+msgid "issue.stable.changed"
+msgstr "读取期间 collection.db 发生变化。"
+
+msgid "issue.stable.string"
+msgstr "osu! 字符串无效。"
+
+msgid "issue.stable.length"
+msgstr "osu! 字符串长度无效。"
+
+msgid "issue.library.archive_changed"
+msgstr "压缩包内缺少文件，请重新扫描"
+
+msgid "issue.library.file_size"
+msgstr "谱面大小无效"
+
+msgid "issue.library.changed"
+msgstr "谱面内容已变动，请重新扫描"
+
+msgid "issue.library.audio_chart"
+msgstr "请选择带音频或键音采样的可玩谱面。"
+
+msgid "issue.library.bms_samples"
+msgstr "找不到谱面引用的 WAV、OGG 或 MP3 采样。"
+
+msgid "issue.replay.chart"
+msgstr "当前曲库中没有匹配的难度，请先打开原谱面或所在曲库再导入回放"
+
+msgid "issue.replay.keys"
+msgstr "回放与谱面键数不符"
+
+msgid "issue.stable.version"
+msgstr "osu!.db 版本无效。"
+
+msgid "issue.stable.db_changed"
+msgstr "读取期间 osu!.db 发生变化。"
+
+msgid "issue.stable.mods"
+msgstr "osu! 模组组合无效。"
+
+msgid "issue.stable.stars"
+msgstr "osu! 星级无效。"
+
+msgid "issue.stable.rules"
+msgstr "osu! 规则集无效。"
+
+msgid "issue.stable.count"
+msgstr "osu!.db 记录数量无效。"
+
+msgid "issue.stable.db_string"
+msgstr "osu!.db 字符串无效。"
+
+msgid "issue.stable.field"
+msgstr "osu!.db 字段大小无效。"
+
+msgid "issue.audio.silence"
+msgstr "静音轨道超过 256 MiB"
+
+msgid "issue.audio.missing"
+msgstr "找不到音频文件。"
+
+msgid "issue.audio.track"
+msgstr "找不到音轨。"
+
+msgid "issue.audio.format"
+msgstr "音频格式无效、为空或超过 256 MiB"
+
+msgid "issue.audio.inactive"
+msgstr "请先开始播放，再切换正在使用的输出设备。"
+
+msgid "issue.audio.rollback"
+msgstr "切换输出失败，也无法恢复原来的输出设备。"
+
+msgid "issue.mods.unsupported"
+msgstr "不支持此模组。"
+
+msgid "issue.round.practice"
+msgstr "回放与自动演奏不能同时练习"
+
+msgid "issue.round.rate"
+msgstr "当前输出不支持动态变速"
+
+msgid "issue.round.mixing"
+msgstr "当前输出不支持混音"
+
+msgid "issue.round.section"
+msgstr "片段不可用"
+
+msgid "issue.round.incomplete"
+msgstr "回放不完整"
+
+msgid "issue.round.offset"
+msgstr "请暂停正常游玩后再调整偏移。"
+
+msgid "issue.round.seek"
+msgstr "请先暂停播放，再调整进度。"
+
+msgid "issue.round.audio"
+msgstr "音频设备已中断，请检查输出后重试"
+
+msgid "issue.round.replay"
+msgstr "此操作仅限回放和自动演奏。"
+
+msgid "issue.practice.range"
+msgstr "练习区间超出谱面范围"
+
+msgid "issue.practice.empty"
+msgstr "练习区间没有音符"
+
+msgid "issue.video.budget"
+msgstr "视频分辨率超过帧大小限制。"
+
+msgid "issue.skin.scripts"
+msgstr "皮肤脚本数量超限。"
+
+msgid "issue.skin.layout"
+msgstr "皮肤与当前轨道布局不匹配。"
+
+msgid "issue.skin.builtin"
+msgstr "无法移除内置皮肤。"
+
+msgid "issue.edit.read"
+msgstr "这个草稿无法读取，已保留原文件"
+
+msgid "issue.edit.audio"
+msgstr "请选择不超过 256 MiB 的 WAV、MP3 或 OGG 音频"
+
+msgid "issue.edit.empty"
+msgstr "至少放置一个音符后再导出"
+
+msgid "issue.edit.export"
+msgstr "无法导出此音频格式"
+
+msgid "issue.edit.verify"
+msgstr "导出谱面未通过回读检查"
+
+msgid "issue.edit.size"
+msgstr "音频超过 256 MiB 或文件为空"
+
+msgid "issue.lazer.replays"
+msgstr "无法只读打开 osu!lazer 回放库"
+
+msgid "issue.replay.size"
+msgstr "回放文件不存在或大小超限"
+
+msgid "issue.replay.changed"
+msgstr "存档回放内容已改变"
+
+msgid "issue.replay.full"
+msgstr "本机回放库已达容量上限"
+
+msgid "issue.library.started"
+msgstr "选曲界面已打开。"
+
+msgid "issue.library.limit"
+msgstr "曲库已添加 %s 个来源，请先移除不用的来源"
+
+msgid "issue.replay.capacity"
+msgstr "回放超出容量"
+
+msgid "issue.replay.settings_size"
+msgstr "回放配置过大"
+
+msgid "issue.replay.input"
+msgstr "回放按键无效"
+
+msgid "issue.replay.id"
+msgstr "回放编号无效"
+
+msgid "issue.replay.mismatch"
+msgstr "回放与谱面或配置不匹配"
+
+msgid "issue.image.missing"
+msgstr "找不到封面图片。"
+
+msgid "issue.image.size"
+msgstr "封面文件大小无效。"
+
+msgid "issue.image.dimensions"
+msgstr "封面图片尺寸无效。"
+
+msgid "issue.skin.atlas_missing"
+msgstr "找不到 BMS 皮肤资源“%s”。"
+
+msgid "issue.skin.atlas"
+msgstr "BMS 图集尺寸错误。"
+
+msgid "issue.skin.image_size"
+msgstr "单张皮肤图片尺寸超出限制。"
+
+msgid "issue.skin.index"
+msgstr "皮肤索引损坏。"
+
+msgid "issue.skin.empty_index"
+msgstr "皮肤索引为空。"
+
+msgid "issue.skin.databases"
+msgstr "发现多个 lazer 数据库，请直接选择要读取的 .realm 文件。"
+
+msgid "issue.skin.platform"
+msgstr "当前平台不支持读取 lazer 数据库。"
+
+msgid "issue.skin.decoded_size"
+msgstr "单个键数的皮肤解码后超过 128 MiB。"
+
+msgid "issue.skin.model_size"
+msgstr "皮肤模型或动画数据超过 4 MiB。"
+
+msgid "issue.skin.images_size"
+msgstr "皮肤图片总计超过 128 MiB。"
+
+msgid "issue.skin.bms"
+msgstr "未知的 BMS 皮肤。"
+
+msgid "issue.skin.mode"
+msgstr "此皮肤没有 %sK 配置。"
+
+msgid "issue.skin.image_missing"
+msgstr "缺少皮肤图片。"
+
+msgid "issue.skin.textures"
+msgstr "皮肤超过纹理预算。"
+
+msgid "issue.beatoraja.lanes"
+msgstr "beatoraja 随机回放缺少轨道表"
+
+msgid "issue.beatoraja.sides"
+msgstr "beatoraja 随机回放缺少分侧轨道表"
+
+msgid "issue.beatoraja.width"
+msgstr "beatoraja 轨道表宽度无效"
+
+msgid "issue.beatoraja.widths"
+msgstr "beatoraja 双侧轨道宽度不一致"
+
+msgid "issue.beatoraja.scratch"
+msgstr "beatoraja 轨道表重复或包含转盘转换"
+
+msgid "issue.beatoraja.chart"
+msgstr "beatoraja 轨道表与原谱不符"
+
+msgid "issue.beatoraja.single"
+msgstr "仅支持 beatoraja 单曲回放"
+
+msgid "issue.beatoraja.digest"
+msgstr "beatoraja 回放缺少谱面 SHA-256"
+
+msgid "issue.beatoraja.random"
+msgstr "不支持此 beatoraja 随机分支或谱面转换"
+
+msgid "issue.beatoraja.order"
+msgstr "beatoraja 回放按键或顺序无效"
+
+msgid "issue.beatoraja.empty"
+msgstr "beatoraja 回放没有按键"
+
+msgid "issue.beatoraja.keys"
+msgstr "beatoraja 回放与谱面键数不符"
+
+msgid "issue.beatoraja.events"
+msgstr "beatoraja 回放事件过多"
+
+msgid "issue.etterna.input"
+msgstr "需要 Etterna InputData v3 原始按键回放"
+
+msgid "issue.etterna.convert"
+msgstr "暂不支持此 Etterna 谱面转换"
+
+msgid "issue.etterna.input_invalid"
+msgstr "Etterna 回放按键无效"
+
+msgid "issue.malody.replay"
+msgstr "仅支持 Malody 4.x Key 回放"
+
+msgid "issue.malody.random"
+msgstr "暂不支持 Malody 随机回放"
+
+msgid "issue.malody.speed"
+msgstr "Malody 回放变速冲突"
+
+msgid "issue.malody.count"
+msgstr "Malody 回放事件数量无效"
+
+msgid "issue.malody.input"
+msgstr "Malody 回放按键无效"
+
+msgid "issue.neko.length"
+msgstr "回放长度错误"
+
+msgid "issue.neko.verify"
+msgstr "回放校验失败"
+
+msgid "issue.neko.version"
+msgstr "不支持的回放版本"
+
+msgid "issue.neko.settings"
+msgstr "回放配置无效"
+
+msgid "issue.neko.count"
+msgstr "回放输入数量无效"
+
+msgid "issue.osu.replay"
+msgstr "仅支持 osu!mania 回放"
+
+msgid "issue.osu.seed"
+msgstr "osu!mania 随机回放缺少种子"
+
+msgid "issue.osu.mod"
+msgstr "不支持此 osu! 回放 Mod (%s)"
+
+msgid "issue.osu.convert"
+msgstr "暂不支持随机、双打或转键回放"
+
+msgid "issue.quaver.replay"
+msgstr "不支持此 Quaver 回放版本"
+
+msgid "issue.quaver.keys"
+msgstr "只支持 Quaver 4K / 7K 回放"
+
+msgid "issue.quaver.convert"
+msgstr "此 Quaver 回放的谱面转换暂不支持"
+
+msgid "issue.quaver.seed"
+msgstr "Quaver 随机回放缺少种子"
+
+msgid "issue.quaver.speed"
+msgstr "Quaver 回放变速冲突"
+
+msgid "issue.replay.oversized"
+msgstr "回放文件大小超限"
+
+msgid "issue.replay.busy"
+msgstr "回放文件正在写入"
+
+msgid "issue.replay.format"
+msgstr "回放格式或大小不支持"
+
+msgid "issue.replay.corrupt"
+msgstr "回放文件损坏或不完整"
+
+msgid "issue.replay.match"
+msgstr "此回放需匹配原谱后才能还原按键"
+
+msgid "issue.replay.string"
+msgstr "回放字符串过长"
+
+msgid "issue.replay.identity"
+msgstr "回放缺少有效谱面标识"
+
+msgid "issue.replay.number"
+msgstr "回放数字无效"
+
+msgid "issue.replay.compressed"
+msgstr "回放压缩数据长度无效"
+
+msgid "issue.replay.parameters"
+msgstr "回放解压参数超限"
+
+msgid "issue.replay.expanded"
+msgstr "回放解压后过大"
+
+msgid "issue.replay.frame"
+msgstr "回放按键帧无效"
+
+msgid "issue.replay.samples"
+msgstr "回放采样帧过多"
+
+msgid "issue.replay.events"
+msgstr "回放事件过多"
+
+msgid "issue.replay.frame_format"
+msgstr "回放帧格式不正确"
+
+msgid "issue.replay.unsupported"
+msgstr "不支持的回放按键"
+
+msgid "issue.legacy.keys"
+msgstr "仅支持旧版 YOKKO 4K / 7K 回放"
+
+msgid "issue.legacy.chart"
+msgstr "旧版 YOKKO 回放缺少原谱文件标识"
+
+msgid "issue.legacy.judgement"
+msgstr "不支持此 YOKKO 判定档"
+
+msgid "issue.legacy.convert"
+msgstr "不支持自动演奏或转键的 YOKKO 回放"
+
+msgid "issue.legacy.frames"
+msgstr "YOKKO 回放帧数无效"
+
+msgid "issue.legacy.time"
+msgstr "YOKKO 回放时间无效"
+
+msgid "issue.legacy.mask"
+msgstr "YOKKO 回放掩码无效"
+
+msgid "issue.legacy.lane"
+msgstr "YOKKO 回放键位无效"
+
+msgid "issue.legacy.events"
+msgstr "YOKKO 回放事件过多"
+
+msgid "issue.legacy.empty"
+msgstr "YOKKO 回放没有按键"
+
+msgid "issue.legacy.verify"
+msgstr "YOKKO 回放校验失败"
+
+msgid "issue.skin.mania"
+msgstr "所选配置没有可用的 Mania 轨道。"
+
+msgid "issue.skin.preset"
+msgstr "所选配置已不存在，请重新打开皮肤包。"
+
+msgid "issue.skin.files"
+msgstr "皮肤文件过多，请选择单个皮肤目录。"
+
+msgid "issue.skin.path"
+msgstr "皮肤包包含无效路径。"
+
+msgid "issue.skin.format"
+msgstr "请选择 .osk、.qs、.zip、.smzip 或皮肤文件夹。"
+
+msgid "issue.skin.size"
+msgstr "皮肤包超过 %s MiB。"
+
+msgid "issue.skin.missing"
+msgstr "未找到 osu!mania、Quaver 或 Etterna 皮肤。"
+
+msgid "issue.skin.choice"
+msgstr "包含多套皮肤，请选择要导入的皮肤。"
+
+msgid "issue.skin.notes"
+msgstr "没有可用的 4K / 7K 音符贴图，请检查模式和资源路径。"
+
+msgid "issue.skin.asset"
+msgstr "无效的主题资源。"
+
+msgid "issue.skin.count"
+msgstr "皮肤引用的图片超过 2048 张。"
+
+msgid "issue.skin.resource_size"
+msgstr "皮肤资源超出大小限制。"
+
+msgid "issue.edit.invalid"
+msgstr "无效的谱面草稿"
+
+msgid "issue.edit.notes"
+msgstr "草稿含有无效的音符"
+
+msgid "issue.edit.overlap"
+msgstr "同轨音符重叠，无法导入为可编辑的单层谱面"
+
+msgid "issue.edit.grid"
+msgstr "网格参数超出范围"
+
+msgid "issue.mods.convert"
+msgstr "键数转换需要 osu!standard 源谱面"
+
+msgid "issue.mods.layout"
+msgstr "回放排列与谱面键数不符"
+
+msgid "issue.mods.missing"
+msgstr "缺少模组列表。"
+
+msgid "issue.judge.profile"
+msgstr "判定配置无效。"
+
+msgid "issue.chart.duration"
+msgstr "谱面时长超出支持范围"
+
+msgid "issue.chart.limits"
+msgstr "音符位置、时间或数量超出支持范围"
+
+msgid "issue.chart.empty"
+msgstr "谱面没有音符"
+
+msgid "issue.chart.overlap"
+msgstr "第 %s 轨存在不支持的重叠音符"
+
+msgid "issue.chart.special"
+msgstr "特殊音符不能与同轨音符重叠"
+
+msgid "issue.chart.layout"
+msgstr "谱面轨道布局已变更。"
+
+msgid "issue.replay.settings"
+msgstr "回放没有可用的按键或判定配置"
+
+msgid "issue.replay.coop"
+msgstr "暂不支持转键或双人模式回放"
+
+msgid "issue.replay.layout"
+msgstr "回放排列与键数不符"
+
+msgid "issue.replay.order"
+msgstr "回放轨道排列无效"
+
+msgid "issue.replay.lane"
+msgstr "回放轨道或时间无效"
+
+msgid "issue.chart.distance"
+msgstr "变速位移超出支持范围"
+
+msgid "issue.chart.scroll"
+msgstr "谱面流速无效"
+
+msgid "issue.chart.scroll_time"
+msgstr "流速时间点超出支持范围"
+
+msgid "issue.replay.time"
+msgstr "回放采样时间无效"
+
+msgid "issue.story.empty"
+msgstr "故事板命令组为空。"
+
+msgid "issue.audio.asio_probe"
+msgstr "ASIO 检测失败（阶段 %s，错误 %s）。"
+
+msgid "issue.audio.asio_callback"
+msgstr "ASIO 驱动没有发送音频回调。"
+
+msgid "issue.audio.file"
+msgstr "找不到音频文件。"
+
+msgid "issue.audio.stream"
+msgstr "还没有准备好的音频流。"
+
+msgid "issue.audio.bank_size"
+msgstr "输出键音超过 %s MiB。"
+
+msgid "issue.audio.default"
+msgstr "找不到默认 WASAPI 输出设备。"
+
+msgid "issue.device.missing"
+msgstr "M705 不可用。"
+
+msgid "issue.device.disconnected"
+msgstr "M705 输入流已关闭。"
+
+msgid "issue.device.response"
+msgstr "M705 返回了异常响应。"
+
+msgid "issue.device.flag"
+msgstr "未知的 M705 状态标记。"
+
+msgid "issue.device.travel"
+msgstr "键位与行程测量不匹配。"
+
+msgid "issue.device.layout"
+msgstr "无法识别 M705 快速触发布局。"
+
+msgid "issue.update.installer"
+msgstr "安装程序校验失败。"
+
+msgid "issue.update.launch"
+msgstr "无法启动安装程序。"
+
+msgid "issue.update.path"
+msgstr "安装路径不安全。"
+
+msgid "issue.update.links"
+msgstr "安装目录中不能使用链接。"
+
+msgid "issue.update.stale"
+msgstr "此更新已过期。"
+
+msgid "issue.update.overwrite"
+msgstr "更新会覆盖非安装文件，已停止。"
+
+msgid "issue.update.staging"
+msgstr "暂存的更新文件无效。"
+
+msgid "issue.update.version"
+msgstr "请使用 1.2.3 这样的版本号。"
+
+msgid "issue.update.release"
+msgstr "不支持此发行版本。"
+
+msgid "issue.update.hash"
+msgstr "发行文件的路径或哈希值无效。"
+
+msgid "issue.update.block"
+msgstr "发行数据块无效。"
+
+msgid "issue.update.size"
+msgstr "发行文件不完整或过大。"
+
+msgid "issue.update.range"
+msgstr "更新下载范围无效。"
+
+msgid "issue.update.verify"
+msgstr "更新数据块校验失败。"
+
+msgid "issue.update.manifest"
+msgstr "更新清单过大。"
+
+msgid "issue.update.envelope"
+msgstr "更新清单缺少签名数据。"
+
+msgid "issue.update.signature"
+msgstr "发行版本的签名无效。"
+
+msgid "issue.update.missing"
+msgstr "缺少发行版本信息。"
+
+msgid "issue.update.recover"
+msgstr "请先恢复上次中断的更新。"
+
+msgid "issue.update.mismatch"
+msgstr "暂存文件与发行版本不符。"
+
+msgid "issue.video.unavailable"
+msgstr "视频来源不可用。"
+
+msgid "issue.video.size"
+msgstr "不支持此视频分辨率。"
+
+msgid "issue.video.format"
+msgstr "视频输出格式异常。"
+
+msgid "issue.video.stride"
+msgstr "视频行跨度无效。"
+
+msgid "issue.video.frame_size"
+msgstr "视频帧大小不正确。"
+
+msgid "issue.video.decode"
+msgstr "视频解码失败。"
+
+msgid "issue.video.buffer"
+msgstr "视频帧缓冲无效。"
+
+msgid "issue.video.incomplete"
+msgstr "视频帧不完整。"
+
+msgid "issue.video.empty"
+msgstr "空视频帧过多。"
+
+msgid "issue.bms.overlap"
+msgstr "BMS 混音重叠采样过多"
+
+msgid "issue.bms.decode"
+msgstr "BMS 音频无法解码"
+
+msgid "issue.audio.keysound_empty"
+msgstr "键音“%s”没有音频内容。"
+
+msgid "issue.audio.id3"
+msgstr "ID3v2 文件头无效。"
+
+msgid "issue.audio.id3_size"
+msgstr "ID3v2 大小无效。"
+
+msgid "issue.audio.id3_short"
+msgstr "ID3v2 标签不完整。"
+
+msgid "issue.bms.duration"
+msgstr "BMS 音频超过 10 分钟"
+
+msgid "issue.bmson.slices"
+msgstr "BMSON 键音切片超过采样容量"
+
+msgid "issue.audio.abi"
+msgstr "原生音频库版本不兼容。"
+
+msgid "issue.audio.output"
+msgstr "音频输出失败（%s，代码 %s，阶段 %s）。"
+
+msgid "issue.audio.wasapi_checks"
+msgstr "无法使用 WASAPI 启动检查。"
+
+msgid "issue.network.interrupted"
+msgstr "网络响应中断。"
+
+msgid "issue.library.storyboard"
+msgstr "故事板需要同目录的 .osu 谱面"
+
+msgid "issue.replay.source"
+msgstr "回放来源不存在或格式不支持"
+
+msgid "issue.skin.tiff"
+msgstr "不支持此 TIFF，请转换为 PNG 或单条带的 RGBA TIFF。"
+
+msgid "issue.bms.premix"
+msgstr "BMS 预混音超过 10 分钟"
+
+msgid "issue.archive.member"
+msgstr "压缩包内有无效或重复的文件。"
+
+msgid "issue.archive.limit"
+msgstr "谱面超过大小限制。"
+
+msgid "issue.library.story_missing"
+msgstr "找不到故事板文件。"
+
+msgid "issue.library.unsupported"
+msgstr "不支持此谱面文件。"
+
+msgid "issue.lazer.files"
+msgstr "找不到 lazer 的 files 目录。"
+
+msgid "issue.lazer.hash"
+msgstr "lazer 谱面哈希值无效。"
+
+msgid "issue.lazer.empty"
+msgstr "lazer 谱面不存在或为空。"
+
+msgid "issue.chart.digest"
+msgstr "谱面缺少文件标识。"
+
+msgid "issue.osu.string"
+msgstr "osu! 回放字符串无效。"
+
+msgid "issue.mods.schema"
+msgstr "不支持 Mania 模组配置版本 %s。"
+
+msgid "issue.mods.unknown"
+msgstr "无法识别 Mania 模组“%s”。"
+
+msgid "issue.mods.duplicate"
+msgstr "Mania 模组“%s”重复。"
+
+msgid "issue.mods.invalid"
+msgstr "保存的 Mania 模组配置无效。"
+
+msgid "issue.mods.cover"
+msgstr "未知的遮挡方向“%s”。"
+
+msgid "issue.mods.mode"
+msgstr "未知的准确率挑战模式“%s”。"
+
+msgid "issue.mods.wind"
+msgstr "渐快必须加速，渐慢必须减速。"
+
+msgid "issue.audio.library"
+msgstr "原生音频库不可用或与设备不兼容。"
+
+msgid "issue.audio.request_rate"
+msgstr "本次播放不允许动态变速。"
+
+msgid "issue.audio.keysound_duration"
+msgstr "键音“%s”超过 %s 秒的时长限制。"
+
+msgid "issue.audio.decoder_rate"
+msgstr "当前解码器未启用动态变速。"
+
+msgid "issue.audio.extension"
+msgstr "不支持“%s”音频，请使用 WAV、MP3 或 OGG。"
+
+msgid "issue.audio.asio_list"
+msgstr "无法获取 ASIO 设备列表（%s）。"
+
+msgid "issue.audio.wasapi_list"
+msgstr "无法获取 WASAPI 设备列表（%s）。"
+
+msgid "issue.audio.pcm"
+msgstr "音频 PCM 帧不完整。"
+
+msgid "issue.audio.pcm_sample"
+msgstr "采样 PCM 帧不完整。"
+
+msgid "issue.audio.pcm_tick"
+msgstr "节拍器 PCM 帧不完整。"
+
+msgid "issue.audio.open"
+msgstr "无法打开 %s（%s，错误 %s，阶段 %s）。"
+
+msgid "issue.audio.operation"
+msgstr "音频操作失败（%s，%s）。"
+
+msgid "issue.audio.install"
+msgstr "未找到原生音频库，请修复安装。"
+
+msgid "issue.audio.busy"
+msgstr "正在执行音频操作，请稍候。"
+
+msgid "issue.skin.preview"
+msgstr "没有可用的皮肤预览。"
+
+msgid "issue.skin.pause"
+msgstr "当前没有暂停的谱面。"
+
+msgid "issue.skin.changed"
+msgstr "谱面已变更，请重新打开皮肤选择。"
+
+msgid "issue.round.retune"
+msgstr "当前无法调整本局设置。"
+
+msgid "issue.round.paused"
+msgstr "请先暂停并等待当前操作完成。"
+
+msgid "issue.round.busy"
+msgstr "正在执行播放操作，请稍候。"
+
+msgid "issue.sim.difficulty"
+msgstr "SM / SSC 第 %s 个难度 · %s"
+
+msgid "issue.file"
+msgstr "%s · %s"
+
+msgid "issue.system.unknown"
+msgstr "操作失败（错误码 %s）。"
+
+msgid "issue.system.fallback"
+msgstr "操作失败，请重试。"
+
+msgid "issue.system.file"
+msgstr "找不到文件，可能已被移动或删除。"
+
+msgid "issue.system.folder"
+msgstr "找不到文件夹，请检查路径和设备连接。"
+
+msgid "issue.system.path"
+msgstr "路径过长，请选择更短的路径。"
+
+msgid "issue.system.permission"
+msgstr "没有访问权限，请检查文件或文件夹权限。"
+
+msgid "issue.system.locked"
+msgstr "文件被占用，请关闭使用它的程序后重试。"
+
+msgid "issue.system.full"
+msgstr "存储空间不足，请释放空间后重试。"
+
+msgid "issue.system.io"
+msgstr "文件读写失败（错误码 %s）。"
+
+msgid "issue.system.short"
+msgstr "文件不完整，请重新获取原文件。"
+
+msgid "issue.system.data"
+msgstr "文件损坏或格式不受支持。"
+
+msgid "issue.system.json"
+msgstr "JSON 格式错误（第 %s 行，第 %s 字节）。"
+
+msgid "issue.system.format"
+msgstr "数据格式不正确，请检查输入。"
+
+msgid "issue.system.range"
+msgstr "数值超出支持范围。"
+
+msgid "issue.system.argument"
+msgstr "输入参数无效，请检查设置。"
+
+msgid "issue.system.unavailable"
+msgstr "当前环境不支持此操作。"
+
+msgid "issue.system.state"
+msgstr "当前状态下无法执行此操作，请稍后重试。"
+
+msgid "issue.system.memory"
+msgstr "可用内存不足，请关闭其他程序后重试。"
+
+msgid "issue.system.library"
+msgstr "缺少运行组件或版本不兼容，请修复安装。"
+
+msgid "issue.system.timeout"
+msgstr "操作超时，请重试。"
+
+msgid "issue.system.cancelled"
+msgstr "操作已取消。"
+
+msgid "issue.system.network"
+msgstr "连接失败，请检查网络后重试。"
+
+msgid "issue.system.http"
+msgstr "服务器返回错误（HTTP %s）。"
+
+msgid "issue.system.verify"
+msgstr "数据校验失败，请重新获取文件。"
+
+msgid "issue.system.device"
+msgstr "设备发生错误（错误码 %s）。"
+
+msgid "issue.join"
+msgstr "%s  ·  %s"
+
+msgid "issue.details"
+msgstr "查看错误详情"
+
+msgid "update.reason"
+msgstr "更新失败。%s"
+
+msgid "issue.mods.rate_choice"
+msgstr "只能选择一种固定变速模组。"
+
+msgid "issue.mods.holds"
+msgstr "宽松松键和去长条不能同时使用。"
+
+msgid "issue.mods.visibility"
+msgstr "渐入、隐藏、遮挡和手电筒只能选一个。"
+
+msgid "issue.mods.failure"
+msgstr "不死、突然死亡和完美只能选一个。"
+
+msgid "issue.mods.gauge"
+msgstr "只能选择一种血条。"
+
+msgid "issue.mods.gauge_fail"
+msgstr "不死不能与困难血条同时使用。"
+
+msgid "issue.mods.pause_fail"
+msgstr "限制暂停和不死不能同时使用。"
+
+msgid "issue.mods.difficulty"
+msgstr "简单和困难不能同时使用。"
+
+msgid "issue.mods.adjust"
+msgstr "自定难度不能与简单或困难同时使用。"
+
+msgid "issue.mods.auto"
+msgstr "自动演奏和影院不能同时使用。"
+
+msgid "issue.mods.key_choice"
+msgstr "只能选择一种键数转换模组。"
+
+msgid "issue.mods.vary_choice"
+msgstr "渐快、渐慢和自适应只能选一个。"
+
+msgid "issue.mods.rates"
+msgstr "固定变速和动态变速不能同时使用。"
+
+msgid "issue.mods.adaptive_auto"
+msgstr "自适应不能与自动演奏或影院同时使用。"
+
+msgid "issue.mods.invert"
+msgstr "反转不能与去长条或宽松松键同时使用。"
+
+msgid "issue.mods.cinema"
+msgstr "影院不能与更改失败条件的模组同时使用。"
+
+msgid "issue.mods.accuracy"
+msgstr "准确率挑战不能与简单、不死或完美同时使用。"
+
+msgid "issue.mods.cover_range"
+msgstr "遮挡比例应在 20% 到 80% 之间。"
+
+msgid "issue.mods.light_range"
+msgstr "手电筒大小应在 0.5× 到 3× 之间。"
+
+msgid "issue.mods.accuracy_range"
+msgstr "准确率目标应在 60.0% 到 99.9% 之间。"
+
+msgid "issue.mods.mute_range"
+msgstr "静音连击数应为 0 到 500，开局静音时至少为 1。"
+
+msgid "issue.mods.initial_range"
+msgstr "起始速度应在 %s× 到 %s× 之间。"
+
+msgid "issue.mods.final_range"
+msgstr "结束速度应在 %s× 到 %s× 之间。"
+
+msgid "issue.mods.pauses"
+msgstr "允许暂停的次数应为 0 到 10。"
+
+msgid "issue.mods.rate_range"
+msgstr "此模组的速度应在 %s× 到 %s× 之间。"
+
+msgid "issue.mods.adjust_range"
+msgstr "自定难度的数值应在 %s 到 %s 之间。"
+
+msgid "issue.audio.rate"
+msgstr "播放速度应在 %s× 到 %s× 之间。"
+
+msgid "issue.audio.frequency"
+msgstr "固定频率倍率应在 0.25× 到 4× 之间。"
+
+msgid "issue.audio.mobile"
+msgstr "移动设备音频输出"
+
+msgid "issue.audio.result.argument"
+msgstr "参数无效"
+
+msgid "issue.audio.result.state"
+msgstr "当前状态不允许此操作"
+
+msgid "issue.audio.result.not_ready"
+msgstr "设备尚未就绪"
+
+msgid "issue.audio.result.memory"
+msgstr "内存不足"
+
+msgid "issue.audio.result.internal"
+msgstr "引擎内部错误"
+
+msgid "issue.audio.result.backend"
+msgstr "输出设备不可用"
+
+msgid "issue.audio.result.queue"
+msgstr "音频队列已满"
+
+msgid "issue.audio.op.create"
+msgstr "初始化引擎"
+
+msgid "issue.audio.op.finish"
+msgstr "结束 PCM 输入"
+
+msgid "issue.audio.op.start"
+msgstr "开始播放"
+
+msgid "issue.audio.op.pause"
+msgstr "暂停播放"
+
+msgid "issue.audio.op.stop"
+msgstr "停止播放"
+
+msgid "issue.audio.op.submit"
+msgstr "提交 PCM 数据"
+
+msgid "issue.audio.op.register"
+msgstr "加载采样"
+
+msgid "issue.audio.op.register_tick"
+msgstr "加载节拍器采样"
+
+msgid "issue.audio.op.mix"
+msgstr "设置混音音量"
+
+msgid "issue.audio.op.sample_rate"
+msgstr "设置采样播放速度"
+
+msgid "issue.audio.op.music_rate"
+msgstr "设置音乐采样播放速度"
+
+msgid "issue.audio.op.sample"
+msgstr "播放采样"
+
+msgid "issue.audio.op.music"
+msgstr "播放音乐采样"
+
+msgid "issue.audio.op.traced"
+msgstr "播放延迟测试采样"
+
+msgid "issue.audio.op.read"
+msgstr "读取采样测量数据"
+
+msgid "issue.audio.op.status"
+msgstr "读取采样测量状态"
+
+msgid "issue.audio.op.loop"
+msgstr "循环播放采样"
+
+msgid "issue.audio.op.end_loop"
+msgstr "停止采样循环"
+
+msgid "issue.audio.op.position"
+msgstr "上报播放位置"
+
+msgid "issue.audio.op.state"
+msgstr "读取播放状态"
+
+msgid "issue.library.cached"
+msgstr "旧索引记录了读取错误。重新扫描可查看详细原因。"
+
+msgid "issue.library.sources"
+msgstr "曲库来源列表无效，无法保存更改。"
+
+msgid "issue.library.index"
+msgstr "曲库索引无效或不完整。"
+
+msgid "issue.library.index_size"
+msgstr "曲库索引超过存储上限。"
+
+msgid "issue.table.entries"
+msgstr "难度表最多支持 %s 个条目。"
+
+msgid "issue.table.levels"
+msgstr "难度表最多支持 %s 个等级。"
+
+msgid "issue.table.empty"
+msgstr "难度表中没有带有效谱面标识的条目。"
+
+msgid "issue.table.rows"
+msgstr "难度表缺少曲目列表。"
+
+msgid "issue.table.size"
+msgstr "难度表文件为空或超过 16 MiB。"
+
+msgid "issue.table.text"
+msgstr "难度表中的文字字段超过 1024 个字符。"
+
+msgid "issue.table.sibling"
+msgstr "请将难度表和引用的 JSON 数据文件放在同一目录，不要使用链接。"
+
+msgid "issue.update.none"
+msgstr "没有可下载的更新，请重新检查。"
+
+msgid "issue.update.pending"
+msgstr "更新文件尚未就绪，请先完成下载。"
+
+msgid "issue.update.short"
+msgstr "更新文件下载不完整，请重试。"
+
+msgid "issue.keys.size"
+msgstr "osu! 键位配置文件超过 4 MiB。"
+
+msgid "issue.keys.source"
+msgstr "请选择 osu! 的 .cfg 或 client.realm 文件。"
+
+msgid "issue.skin.model"
+msgstr "皮肤模型数据无效或不完整。"
+
+msgid "issue.skin.local"
+msgstr "当前平台不支持自动导入本机皮肤。"
+
+msgid "issue.bundle.missing"
+msgstr "找不到内置曲目清单。"
+
+msgid "issue.bundle.invalid"
+msgstr "内置曲目清单无效。"
+
+msgid "issue.bundle.folder"
+msgstr "无法打开内置曲目目录。"
+
+msgid "issue.bundle.name"
+msgstr "内置曲目的文件名无效。"
+
+msgid "issue.bundle.unpack"
+msgstr "无法解压内置曲目“%s”。"
+
+msgid "issue.bundle.verify"
+msgstr "内置曲目“%s”未通过校验。"
+
+msgid "issue.bundle.empty"
+msgstr "内置媒体文件不存在或为空（%s）。"
+
+msgid "issue.settings.judgement"
+msgstr "保存的判定设置无效。"
+
+msgid "issue.settings.mods"
+msgstr "保存的模组配置无效。"
+
+msgid "issue.settings.save_mods"
+msgstr "无法保存模组设置。"
+
+msgid "issue.settings.mirror"
+msgstr "无法保存下载站点设置。"
+
+msgid "issue.skin.required"
+msgstr "找不到皮肤所需的资源。"
+
+msgid "download.denied"
+msgstr "无法写入曲库。请检查下载目录和曲库目录的写入权限。"
+
+msgid "download.brief.denied"
+msgstr "没有写入权限"
+
+msgid "download.disk_full"
+msgstr "磁盘空间不足。请释放空间后重试。"
+
+msgid "download.brief.disk_full"
+msgstr "磁盘空间不足"
+
+msgid "download.locked"
+msgstr "文件正在使用中。请关闭占用该文件的程序后重试。"
+
+msgid "download.brief.locked"
+msgstr "文件被占用"
+
+msgid "issue.judge.lane"
+msgstr "输入轨道超出了当前谱面的范围。"
+
+msgid "issue.judge.time"
+msgstr "判定时间无效或早于上一次判定。"
+
+msgid "issue.judge.window"
+msgstr "判定区间无效。"
+
+msgid "issue.chart.lanes"
+msgstr "谱面键数与轨道布局不匹配。"
+
+msgid "issue.table.source"
+msgstr "无法识别难度表来源。"
+
+msgid "issue.keys.timing"
+msgstr "按键测试的间隔或时钟频率无效。"
+
+msgid "issue.keys.count"
+msgstr "按键测试的键数超出支持范围。"
+
+msgid "issue.skin.cut"
+msgstr "投皮数值无效。"
+
+msgid "issue.skin.mode_count"
+msgstr "皮肤预览仅支持 4K 或 7K。"
+
+msgid "issue.audio.backend"
+msgstr "当前设备不支持所选音频输出模式。"
+
+msgid "issue.audio.hz"
+msgstr "采样率无效。请使用设备默认值或 8000–384000 Hz。"
+
+msgid "issue.audio.lead"
+msgstr "播放前的等待时间超出支持范围。"
+
+msgid "issue.audio.time"
+msgstr "音频播放位置无效。"
+
+msgid "issue.audio.speed"
+msgstr "音频播放速度必须大于零。"
+
+msgid "issue.device.position"
+msgstr "无法识别要测量的键位。"
+
+msgid "judge.desc.O2Jam"
+msgstr "判定随 BPM 变化，长条沿用按下时的窗口。连打 15 个 COOL 得一颗药丸，最多 5 颗，自动将 BAD 救为 COOL。"
+
+msgid "judge.by_bpm"
+msgstr "按 %s BPM 预览   ·   下方选择血条"
+
+msgid "race.choose"
+msgstr "设为对手"
+
+msgid "race.selected"
+msgstr "已选 · 取消"
+
+msgid "race.hint"
+msgstr "每张谱可选一名回放对手。同键位排列、同倍率时按本局判定重算。"
+
+msgid "race.you"
+msgstr "自己"
+
+msgid "race.last"
+msgstr "上次"
+
+msgid "race.guest"
+msgstr "对手"
+
+msgid "race.skipped"
+msgstr "对手回放不可用或设置不匹配"
+
+msgid "drill.off"
+msgstr "键型练习   ·   关闭"
+
+msgid "drill.JK"
+msgstr "JK    纵连练习"
+
+msgid "drill.CH"
+msgstr "CH    和弦练习"
+
+msgid "drill.SW"
+msgstr "SW    切换练习"
+
+msgid "drill.LN"
+msgstr "LN    长条练习"
+
+msgid "drill.unranked"
+msgstr "练习局 · 不记成绩"
+
+msgid "drill.explain"
+msgstr "在本局临时转换普通 4K / 7K 谱面，保留原谱，不记录成绩。"
+
+msgid "drill.desc.JK"
+msgstr "保留原节奏，连续敲击同一列，每六组或遇到长间隔换列。"
+
+msgid "drill.desc.CH"
+msgstr "单点补成双押，保留多押的键数，跟随节奏轮换位置。"
+
+msgid "drill.desc.SW"
+msgstr "左右手交替起拍，每四组切换主指。"
+
+msgid "drill.desc.LN"
+msgstr "根据当前 BPM 填入长条，给下一次同键按下保留松键间隔。"
+
+msgid "issue.mods.drill_chart"
+msgstr "键型练习支持普通 4K / 7K 谱面。请关闭练习或更换谱面。"
+
+msgid "issue.mods.drill_size"
+msgstr "转换后超过 25 万个音符，请更换谱面。"
+
+msgid "issue.mods.drill_conflict"
+msgstr "每次限选一种键型练习，与反转和移除长条互斥。"
+
+msgid "board.open"
+msgstr "详细面板"
+
+msgid "board.classic"
+msgstr "标准结算"
+
+msgid "board.edit"
+msgstr "编辑布局"
+
+msgid "board.score"
+msgstr "得分"
+
+msgid "board.accuracy"
+msgstr "准确率"
+
+msgid "board.combo"
+msgstr "最大连击"
+
+msgid "board.grades"
+msgstr "判定分布"
+
+msgid "board.timing"
+msgstr "按键偏移"
+
+msgid "board.lanes"
+msgstr "逐键判定"
+
+msgid "board.ur_hint"
+msgstr "负值偏早，正值偏晚   ·   UR 越低越稳定"
+
+msgid "board.lane_hint"
+msgstr "偏移和 UR 只统计命中的实际按键。UR = 偏移标准差 × 10，至少需要两次命中。失误按当前规则统计，包含独立尾判。"
+
+msgid "board.key"
+msgstr "键位"
+
+msgid "board.samples"
+msgstr "命中采样"
+
+msgid "board.offset"
+msgstr "平均偏移"
+
+msgid "board.best"
+msgstr "最高判定"
+
+msgid "board.mistakes"
+msgstr "失误 / 总数"
+
+msgid "board.error_rate"
+msgstr "失误率"
+
+msgid "board.holds"
+msgstr "长条分析"
+
+msgid "board.in_hold"
+msgstr "长条中的单点失误   %d / %d"
+
+msgid "board.no_holds"
+msgstr "本谱没有长条"
+
+msgid "board.press"
+msgstr "按下"
+
+msgid "board.release"
+msgstr "松键"
+
+msgid "board.head_miss"
+msgstr "头部失误"
+
+msgid "board.tail_miss"
+msgstr "尾部失误"
+
+msgid "board.drops"
+msgstr "提前断条"
+
+msgid "board.grip"
+msgstr "重新抓取"
+
+msgid "board.hold_hint"
+msgstr "只统计真实按下和松键。提前断条单独统计，暂停恢复不计回抓。单点须落在谱面长条头尾之间。"
+
+msgid "board.history"
+msgstr "演奏曲线"
+
+msgid "board.life"
+msgstr "血量"
+
+msgid "board.no_drop"
+msgstr "未出现掉血"
+
+msgid "board.worst"
+msgstr "最大连续掉血   −%.1f%%"
+
+msgid "board.history_hint"
+msgstr "点击曲线选择时刻，按左右键微调。点击最大掉血定位，双击曲线看回放。"
+
+msgid "board.watch"
+msgstr "从这里回看"
+
+msgid "board.practice"
+msgstr "循环练习"
+
+msgid "board.hide"
+msgstr "隐藏"
+
+msgid "board.show"
+msgstr "显示"
+
+msgid "board.save"
+msgstr "保存布局"
+
+msgid "board.drag_hint"
+msgstr "拖动组件移动，拖右下角缩放。方向键微调，Shift 加速，Page Up / Down 切换组件，Esc 取消。"
+
+msgid "judge.desc.O2Override"
+msgstr "长条沿用按下时的判定窗。已启用其他血条 Mod，暂时停用 O2Jam 血条和药丸。"
+
+msgid "judge.bpm_timing"
+msgstr "判定窗跟随 BPM，OD 不生效"
+
+msgid "issue.mods.drill_spacing"
+msgstr "这张谱的同键间隔太短，无法留出松键时间。请换一张谱或切换练习类型。"
+
+msgid "rating.title"
+msgstr "七维能力"
+
+msgid "rating.round"
+msgstr "本局能力"
+
+msgid "rating.score_hint"
+msgstr "SSR 按本局实际准确率和谱面速度计算。七项分数均会参与个人能力统计。"
+
+msgid "rating.summary"
+msgstr "%d 局 · %d 张谱面。每项取同一张谱的最高 SSR，再汇总为个人 Rating。"
+
+msgid "rating.best"
+msgstr "最高 SSR"
+
+msgid "rating.song"
+msgstr "最佳表现曲目"
+
+msgid "rating.method"
+msgstr "总 Rating 是七项能力的平均值。使用本机判定规则，切换星数算法不影响排名。旧记录仅补算部分可还原的成绩。"
+
+msgid "rating.seven"
+msgstr "7K 为本机估算。中键按两手负担分配，每个音符只计一次，连续纵连按同一只手计算。"
+
+msgid "ranges.title"
+msgstr "精确筛选"
+
+msgid "ranges.rate"
+msgstr "歌曲倍率 ×"
+
+msgid "ranges.acc"
+msgstr "最佳准确率 %"
+
+msgid "ranges.min"
+msgstr "最低"
+
+msgid "ranges.max"
+msgstr "最高"
+
+msgid "ranges.apply"
+msgstr "应用范围"
+
+msgid "ranges.clear"
+msgstr "清除数值范围"
+
+msgid "ranges.hint"
+msgstr "留空不限。倍率留空时按当前速度筛选。指定范围时，所有条件须在同一倍率下满足。最佳准确率只认本机通关成绩。"
+
+msgid "ranges.invalid"
+msgstr "请检查「%s」的上下限。倍率为 0.1–3，其他数值为 0–100。"
+
+msgid "ranges.match"
+msgstr "匹配速度  %s×"
+
+msgid "ranges.use"
+msgstr "点击应用匹配的歌曲倍率"
+
+msgid "scatter.title"
+msgstr "偏差散点图"
+
+msgid "scatter.hint"
+msgstr "拖选时间段查看统计，点按查看前后半秒。方向键移动，按住 Shift 调整范围，Home 恢复整段。"
+
+msgid "scatter.edges"
+msgstr "全部判定"
+
+msgid "scatter.head"
+msgstr "起按与抬键音符"
+
+msgid "scatter.tail"
+msgstr "长条松键"
+
+msgid "scatter.lanes"
+msgstr "全部轨道"
+
+msgid "scatter.lane"
+msgstr "第 %d 轨"
+
+msgid "scatter.all_time"
+msgstr "完整区间"
+
+msgid "scatter.hits"
+msgstr "样本数"
+
+msgid "scatter.early"
+msgstr "偏早"
+
+msgid "scatter.late"
+msgstr "偏晚"
+
+msgid "scatter.mean"
+msgstr "平均偏差"
+
+msgid "scatter.spread"
+msgstr "标准差"
+
+msgid "scatter.legend"
+msgstr "横轴为音符时刻，纵轴为谱面毫秒。蓝色偏早，粉色偏晚，黄色正好，红色为有输入的 Miss。未按到的音符和自动收尾不计入。"
+
+msgid "review.offsets"
+msgstr "音符偏差"
+
+msgid "review.offset_marks"
+msgstr "白线为目标，蓝色偏早，粉色偏晚，空心点为松键。暂停查看偏差毫秒数。"
+
+msgid "goals.title"
+msgstr "个人目标"
+
+msgid "goals.hint"
+msgstr "同谱、同键数和同倍率的本机通关成绩均计入，包含不同判定和其他 Mod。P1 优先。"
+
+msgid "goals.rate"
+msgstr "倍率"
+
+msgid "goals.accuracy"
+msgstr "准确率"
+
+msgid "goals.priority"
+msgstr "优先级"
+
+msgid "goals.priority_hint"
+msgstr "P1 最高，P5 最低"
+
+msgid "goals.add"
+msgstr "添加目标"
+
+msgid "goals.save"
+msgstr "保存修改"
+
+msgid "goals.edit"
+msgstr "编辑"
+
+msgid "goals.select"
+msgstr "去选曲"
+
+msgid "goals.confirm"
+msgstr "确认移除"
+
+msgid "goals.reached"
+msgstr "目标达成    %.2f%%"
+
+msgid "goals.date"
+msgstr "达成于 %s"
+
+msgid "goals.unplayed"
+msgstr "该倍率暂无通关记录"
+
+msgid "goals.gap"
+msgstr "还差 %.2f%%"
+
+msgid "goals.all"
+msgstr "全部目标"
+
+msgid "goals.open"
+msgstr "未完成"
+
+msgid "goals.done"
+msgstr "已达成"
+
+msgid "goals.here"
+msgstr "当前谱面"
+
+msgid "goals.by_priority"
+msgstr "优先级顺序"
+
+msgid "goals.by_gap"
+msgstr "最接近达标"
+
+msgid "goals.by_age"
+msgstr "最早创建"
+
+msgid "goals.count"
+msgstr "已达成 %d / %d"
+
+msgid "goals.empty"
+msgstr "还没有目标。为当前难度设定倍率和准确率，首次达标时会在结算页提示。"
+
+msgid "goals.no_match"
+msgstr "没有符合条件的目标"
+
+msgid "goals.duplicate"
+msgstr "这个目标已存在，或目标参数无效。"
+
+msgid "goals.missing"
+msgstr "当前曲库中未找到该难度或键位布局，请检查曲库和转盘设置。"
+
+msgid "goals.dynamic"
+msgstr "请先关闭动态变速，再按目标倍率选曲。"
+
+msgid "sections.title"
+msgstr "分段难度"
+
+msgid "sections.hands"
+msgstr "双手负荷"
+
+msgid "sections.lanes"
+msgstr "轨道统计"
+
+msgid "sections.pressure"
+msgstr "综合压力"
+
+msgid "sections.endurance"
+msgstr "耐力负荷"
+
+msgid "sections.relative"
+msgstr "局部压力 · 仅供比较"
+
+msgid "sections.stamina"
+msgstr "耐力基础值 · 近 8 秒平均"
+
+msgid "sections.frequency"
+msgstr "次 / 秒"
+
+msgid "sections.keys"
+msgstr "平均占用键数"
+
+msgid "sections.heads"
+msgstr "起键密度"
+
+msgid "sections.chords"
+msgstr "同押密度"
+
+msgid "sections.repeats"
+msgstr "纵连密度"
+
+msgid "sections.held"
+msgstr "长条占用"
+
+msgid "sections.tails"
+msgstr "松键密度"
+
+msgid "sections.lhand"
+msgstr "左手"
+
+msgid "sections.rhand"
+msgstr "右手"
+
+msgid "sections.left"
+msgstr "左区"
+
+msgid "sections.middle"
+msgstr "中键"
+
+msgid "sections.right"
+msgstr "右区"
+
+msgid "sections.peak"
+msgstr "跳至峰值"
+
+msgid "sections.peak_tip"
+msgstr "跳至峰值   %s  ·  %.2f"
+
+msgid "sections.practice"
+msgstr "练习选段"
+
+msgid "sections.hint"
+msgstr "每格 %.2f 秒   ·   %.3f×     点按试听，拖动选段，点击左右手或轨道数值跳至峰值。方向键移动，按住 Shift 扩选。"
+
+msgid "sections.no_series"
+msgstr "该键型没有可用的分段数据"
+
+msgid "sections.error"
+msgstr "当前谱面没有可分析的 4K / 7K 起键。"
+
+msgid "sections.physical"
+msgstr "暂无双手负荷数据，显示实际轨道统计。"
+
+msgid "sections.variable"
+msgstr "动态变速下按原速显示轨道统计。"
+
+msgid "sections.history"
+msgstr "上次失误  %d"
+
+msgid "sections.history_tip"
+msgstr "红线标出同谱、同 Mod 的最近一次本机回放失误。点按依次选中失误段。"

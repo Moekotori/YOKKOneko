@@ -18,10 +18,43 @@ public sealed record LocalScore(string Chart, int Score, double Accuracy, int Co
     public double Difficulty { get; init; }
     // Pre-Rebirth rows were always scored with the original Neko estimate.
     public StarAlgorithm StarSystem { get; init; } = StarAlgorithm.Neko;
+    public PatternSkill? Pattern { get; init; }
+    // Overall followed by all seven axes. Never substitute a chart's MSD for an SSR.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public float[]? Ssr515 { get; init; }
+    // Legacy 7K scores used a six-column projection. Keep their raw results,
+    // but only aggregate a contribution calculated with the current fingering.
+    public const int SharedThumbRevision = 1;
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int ThumbRevision { get; init; }
+    internal bool LegacySeven => Keys == 7 && ThumbRevision != SharedThumbRevision;
+    public double? FixedRate { get; init; }
+
+    // Do not infer rate from the abbreviations in a legacy result.
+    public double? PlaybackRate()
+    {
+        if (FixedRate is double rate) return rate;
+        if (Configuration == null || Fingerprint == null) return null;
+        try
+        {
+            var mods = ManiaModConfigurationCodec.Restore(Configuration);
+            return !mods.HasDynamicRate && !mods.IsAutomation && mods.Fingerprint == Fingerprint
+                ? mods.PlaybackRate : null;
+        }
+        catch (Exception e) when (e is InvalidDataException or InvalidOperationException or ArgumentException
+            or FormatException or OverflowException or NotSupportedException) { return null; }
+    }
+
+    public double HoldRatio { get; init; }
     public string? Title { get; init; }
     public string? ReplayId { get; init; }
+    // Only awarded for a complete, eligible manual challenge. Older scores
+    // cannot prove whether a pause occurred and never unlock a course.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? DanClear { get; init; }
     [JsonIgnore]
-    public string Grade => Accuracy switch
+    public string Grade => GradeFor(Accuracy);
+    public static string GradeFor(double accuracy) => accuracy switch
     {
         >= 1 => "SS", >= .95 => "S", >= .90 => "A", >= .80 => "B", >= .70 => "C", _ => "D"
     };
@@ -54,12 +87,18 @@ public sealed class SongHistory
             {
                 var saved = JsonSerializer.Deserialize<SongShelves>(File.ReadAllText(shelfFile));
                 if (saved is { Favourites: not null, Recent: not null })
-                    shelves = saved with { Osu = saved.Osu?.WithComparers(StringComparer.OrdinalIgnoreCase) ?? shelves.Osu };
+                    shelves = saved with
+                    {
+                        Osu = saved.Osu?.WithComparers(StringComparer.OrdinalIgnoreCase) ?? shelves.Osu,
+                        RaceReplays = saved.RaceReplays ?? shelves.RaceReplays,
+                        SvOverrides = saved.SvOverrides ?? shelves.SvOverrides,
+                        Goals = saved.Goals?.RemoveAll(g => g is not { Valid: true }) ?? []
+                    };
             }
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or ArgumentException)
         {
-            error = e.Message;
+            error = Runtime.FailureReason.Describe(e);
         }
         try
         {
@@ -76,11 +115,14 @@ public sealed class SongHistory
                 catch (JsonException) { /* Ignore a torn record without losing previous plays. */ }
             }
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { error = e.Message; }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { error = Runtime.FailureReason.Describe(e); }
     }
 
-    public static string Identity(IndexedChart chart) =>
-        $"{(chart.OsuMd5 ?? chart.Sha256 ?? throw new InvalidDataException("Missing chart digest")).ToUpperInvariant()}-{chart.Metadata.DifficultyIndex}";
+    public static string Identity(IndexedChart chart)
+    {
+        var digest = chart.OsuMd5 ?? chart.Sha256 ?? throw new InvalidDataException("issue.chart.digest");
+        return $"{digest.ToUpperInvariant()}-{chart.Metadata.DifficultyIndex}";
+    }
 
     // Restoration needs one lookup per snapshot. Parse once instead of constructing
     // and uppercasing an identity string for every difficulty along the way.
@@ -97,6 +139,61 @@ public sealed class SongHistory
                 digest.Equals(chart.OsuMd5 ?? chart.Sha256, StringComparison.OrdinalIgnoreCase)) return i;
         }
         return -1;
+    }
+
+    public IEnumerable<string> CollectionNames => shelves.Collections.Keys.Order(StringComparer.OrdinalIgnoreCase);
+
+    internal void SaveGoals(System.Collections.Immutable.ImmutableList<TrainingGoal> goals) =>
+        Save(shelves with { Goals = goals });
+    public string? RaceReplay(IndexedChart chart) => shelves.RaceReplays.GetValueOrDefault(Identity(chart));
+
+    public void ToggleRaceReplay(IndexedChart chart, string path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return;
+        var key = Identity(chart);
+        var saved = shelves.RaceReplays;
+        Save(shelves with { RaceReplays = saved.GetValueOrDefault(key) == path ? saved.Remove(key) : saved.SetItem(key, path) });
+    }
+
+    public bool? SvOverride(IndexedChart chart)
+    {
+        var labels = shelves.SvOverrides;
+        return !labels.IsEmpty && labels.TryGetValue(Identity(chart), out bool value) ? value : null;
+    }
+
+    public void SetSvOverride(IndexedChart chart, bool? value)
+    {
+        var labels = shelves.SvOverrides;
+        var key = Identity(chart);
+        var next = value is bool mark ? labels.SetItem(key, mark) : labels.Remove(key);
+        if (next != labels) Save(shelves with { SvOverrides = next });
+    }
+
+    public bool Contains(string name, IndexedChart chart) =>
+        shelves.Collections.TryGetValue(name, out var members) && members.Contains(Identity(chart));
+
+    // Empty source creates a collection with the current difficulty. Empty destination deletes one.
+    public bool EditCollection(string name, string next, IndexedChart chart)
+    {
+        var groups = shelves.Collections;
+        next = next.Trim();
+        if (next.Length > 128 || next.Any(char.IsControl) || name.Length + next.Length == 0 ||
+            name != next && groups.Keys.Any(k => k != name && k.Equals(next, StringComparison.OrdinalIgnoreCase))) return false;
+        if (name == "")
+            groups = groups.Add(next, System.Collections.Immutable.ImmutableHashSet.Create(Identity(chart)));
+        else if (!groups.TryGetValue(name, out var members)) return false;
+        else if (name == next)
+        {
+            var id = Identity(chart);
+            groups = groups.SetItem(name, members.Contains(id) ? members.Remove(id) : members.Add(id));
+        }
+        else
+        {
+            groups = groups.Remove(name);
+            if (next != "") groups = groups.Add(next, members);
+        }
+        Save(shelves with { Collections = groups });
+        return true;
     }
 
     public void Toggle(string key) => Save(shelves.Toggle(key));
@@ -119,11 +216,16 @@ public sealed class SongHistory
     public IReadOnlyList<LocalScore> For(string chart) =>
         scores.TryGetValue(chart, out var rows) ? rows : Array.Empty<LocalScore>();
 
+    internal LocalScore[] Snapshot(string chart)
+    {
+        lock (scores) return scores.TryGetValue(chart, out var rows) ? rows.ToArray() : [];
+    }
+
     public IEnumerable<LocalScore> All => scores.Values.SelectMany(list => list);
 
     public void Record(LocalScore score)
     {
-        Insert(score);
+        lock (scores) Insert(score);
         Write(() => Append(score), isScore: true);
     }
 
@@ -170,8 +272,8 @@ public sealed class SongHistory
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)
             {
-                if (isScore) scoreError = e.Message;
-                else error = e.Message;
+                if (isScore) scoreError = Runtime.FailureReason.Describe(e);
+                else error = Runtime.FailureReason.Describe(e);
             }
         }, TaskScheduler.Default);
     }

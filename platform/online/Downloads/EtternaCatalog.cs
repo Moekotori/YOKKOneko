@@ -13,7 +13,7 @@ internal static class EtternaCatalog
     public static async Task<ChartPage> Search(ChartHttp http, ChartQuery query, int offset, CancellationToken token)
     {
         string url = $"{Api}?limit={ChartFeed.PageSize}&page={offset + 1}";
-        if (query.Text.Length > 0) url += "&filter%5Bsearch%5D=" + Uri.EscapeDataString(query.Text);
+        if (query.SearchKeyword.Length > 0) url += "&filter%5Bsearch%5D=" + Uri.EscapeDataString(query.SearchKeyword);
         using var response = await http.JsonAsync(url, token);
         var root = response.RootElement;
         var items = root.Field("data").Rows().Take(ChartFeed.PageSize).Select(row => Offer(row, query))

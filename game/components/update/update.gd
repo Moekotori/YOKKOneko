@@ -1,5 +1,7 @@
 extends VBoxContainer
 
+const IssueText := preload("res://components/issue_text.gd")
+
 @onready var card: PanelContainer = $Card
 @onready var badge: Button = $Version
 @onready var heading: Label = %Heading
@@ -10,6 +12,7 @@ extends VBoxContainer
 
 var _model: Node
 var _installed := ""
+var _available := ""
 var _size := 0
 var _phase := "idle"
 var _dismissed := false
@@ -46,30 +49,41 @@ func _collapse() -> void:
 
 func _check() -> void:
 	_phase = "checking"
+	_available = ""
+	badge.text = "v" + _installed
 	heading.text = "v" + _installed
-	status.text = "update.checking"
+	status.display("update.checking")
 	%Scroll.hide()
 	meter.hide()
 	action.hide()
 	_model.CheckNow()
 
 func _checked(version: String, changes: String, bytes: int) -> void:
+	_available = version
 	_size = bytes
 	if version.is_empty():
 		_phase = "idle"
 		badge.text = "v" + _installed
-		status.text = "update.current"
+		status.display("update.current")
 		return
 	_phase = "available"
-	badge.text = tr("update.badge") % version
 	heading.text = "v%s  →  v%s" % [_installed, version]
 	notes.text = changes
 	%Scroll.visible = not changes.is_empty()
 	notes.show()
-	status.text = tr("update.size") % String.humanize_size(bytes)
 	action.text = "update.get"
+	_translate()
 	action.show()
 	card.visible = not _dismissed
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready() and _available:
+		_translate()
+
+func _translate() -> void:
+	badge.text = tr("update.badge") % _available
+	if _phase == "available" and action.text == "update.get":
+		status.display("update.size", [String.humanize_size(_size)])
 
 func _run() -> void:
 	match _phase:
@@ -88,21 +102,24 @@ func _run() -> void:
 
 func _progress(done: int, total: int) -> void:
 	meter.value = float(done) / maxf(1.0, total)
-	status.text = "%s / %s" % [String.humanize_size(done), String.humanize_size(total)]
+	status.display("%s / %s" % [String.humanize_size(done), String.humanize_size(total)])
 
 func _prepared() -> void:
 	_phase = "ready"
 	meter.value = 1
-	status.text = "update.ready"
+	status.display("update.ready")
 	action.text = "update.restart"
 
-func _failed(paused: bool) -> void:
+func _failed(paused: bool, reason: String) -> void:
 	if paused:
 		_phase = "available"
-		status.text = "update.paused"
+		status.display("update.paused")
 		action.text = "update.resume"
 	else:
 		_phase = "error"
-		status.text = "update.failed"
+		if reason:
+			status.display("update.reason", [IssueText.new(reason)])
+		else:
+			status.display("update.failed")
 		action.text = "update.retry"
 	action.show()

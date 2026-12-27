@@ -9,7 +9,7 @@ using YokkoNeko.Library.Selection;
 namespace YokkoNeko.Bridge;
 
 // CPU-only decode on two workers. Only the latest visible requests can upload a GPU texture.
-internal sealed class SongCovers
+internal sealed class SongCovers(RecentChartDetails? details = null)
 {
     private readonly record struct Slot(int Index, bool Full);
     private readonly record struct Asset(LibraryFile File, bool Full);
@@ -79,9 +79,14 @@ internal sealed class SongCovers
             await decoders.WaitAsync(token);
             try
             {
-                if (chart.Background == null || slot.Full && chart.Sha256 == null)
-                    chart = await chart.ReadDetailsAsync(token);
-                if (chart.Background is not { } file || token.IsCancellationRequested) return;
+                // Selection often finished reading the same file during the wallpaper delay.
+                var file = chart.Background;
+                if (file == null || slot.Full && chart.Sha256 == null)
+                {
+                    var result = details?.Get(slot.Index) ?? await chart.ReadDetailsAsync(token);
+                    file = result.Background ?? file;
+                }
+                if (file == null || token.IsCancellationRequested) return;
                 var asset = new Asset(file, slot.Full);
                 if (!cache.TryGetValue(asset, out var texture))
                 {
@@ -99,7 +104,7 @@ internal sealed class SongCovers
         catch (OperationCanceledException) { }
         catch (Exception ex) when (ex is System.IO.IOException or System.IO.InvalidDataException
             or UnauthorizedAccessException or ArgumentException) { /* Optional art. Retain the fallback. */ }
-        catch (Exception ex) { if (!token.IsCancellationRequested) GD.PushWarning(ex.Message); }
+        catch (Exception ex) { if (!token.IsCancellationRequested) IssueLog.Warn(ex); }
         finally
         {
             if (!token.IsCancellationRequested)
@@ -112,11 +117,9 @@ internal sealed class SongCovers
 
     private static Image? Decode(LibraryFile file, bool full, CancellationToken token)
     {
-        byte[] bytes = SongArtwork.Read(file, token);
-        token.ThrowIfCancellationRequested();
-        var image = new Image();
-        var status = Gameplay.RasterImage.Decode(image, bytes);
-        if (status != Error.Ok || token.IsCancellationRequested)
+        var image = SongArtwork.Read(file, token, DecodeImage);
+        if (image == null) return null;
+        if (token.IsCancellationRequested)
         {
             image.Dispose();
             return null;
@@ -125,5 +128,14 @@ internal sealed class SongCovers
         double scale = Math.Min((full ? 2560.0 : 768.0) / size.X, (full ? 1440.0 : 384.0) / size.Y);
         if (scale < 1) image.Resize(Math.Max(1, (int)(size.X * scale)), Math.Max(1, (int)(size.Y * scale)));
         return image;
+    }
+
+    private static Image? DecodeImage(ReadOnlySpan<byte> bytes)
+    {
+        var image = new Image();
+        var status = Gameplay.RasterImage.Decode(image, bytes);
+        if (status == Error.Ok) return image;
+        image.Dispose();
+        return null;
     }
 }

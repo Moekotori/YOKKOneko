@@ -41,10 +41,10 @@ internal static class SimfileReader
                 }
             }
             else (local?.Fields ?? song)[key] = Unescape(value);
-            if (blocks.Count > 1024) throw new InvalidDataException("单文件难度过多");
+            if (blocks.Count > 1024) throw new InvalidDataException("issue.sim.difficulties");
         }
 
-        if (blocks.Count == 0) throw new InvalidDataException("SM / SSC 缺少谱面段");
+        if (blocks.Count == 0) throw new InvalidDataException("issue.sim.chart");
         var result = new List<ChartMetadata>();
         InvalidDataException? firstError = null;
         SimfileTiming? shared = null;
@@ -63,7 +63,7 @@ internal static class SimfileReader
                     return string.IsNullOrWhiteSpace(value) ? null : value;
                 }
 
-                if (block.Rows == null) throw new InvalidDataException("缺少音符行或难度信息");
+                if (block.Rows == null) throw new InvalidDataException("issue.sim.rows");
                 int keys = SimfileRows.Width(block.Rows);
                 if (keys is not (4 or 7)) continue;
                 var timing = SimfileTiming.HasLocal(fields)
@@ -91,7 +91,8 @@ internal static class SimfileReader
             {
                 // A broken edit in a pack must not hide the other charts or shift their IDs.
                 firstError ??= ex;
-                warning?.Invoke($"SM / SSC #{index + 1} · {ex.Message}");
+                warning?.Invoke(Issue.With("issue.sim.difficulty", $"{index + 1}",
+                    Issue.FromMessage(ex.Message) ?? "issue.system.data"));
             }
         }
         if (result.Count == 0 && firstError != null && warning == null) throw firstError;

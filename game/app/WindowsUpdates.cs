@@ -13,7 +13,7 @@ public partial class WindowsUpdates : Node
     [Signal] public delegate void CheckedEventHandler(string version, string notes, long bytes);
     [Signal] public delegate void TransferredEventHandler(long done, long total);
     [Signal] public delegate void PreparedEventHandler();
-    [Signal] public delegate void FailedEventHandler(bool paused);
+    [Signal] public delegate void FailedEventHandler(bool paused, string reason);
 #if GODOT_WINDOWS
     private WindowsUpdate? session;
     private CancellationTokenSource? pending;
@@ -27,7 +27,7 @@ public partial class WindowsUpdates : Node
             if (session.Initialize(DisplayServer.GetName() == "headless")) GetTree().Quit();
             return session.Installed;
         }
-        catch (Exception e) { GD.PushWarning(e.Message); return ""; }
+        catch (Exception e) { Bridge.IssueLog.Warn(e); return ""; }
     }
 
     public void CheckNow() => Run(false);
@@ -62,8 +62,9 @@ public partial class WindowsUpdates : Node
         {
             if (pending != request) return;
             pending = null;
-            if (!request.IsCancellationRequested) GD.PushWarning(e.Message);
-            EmitSignal(SignalName.Failed, request.IsCancellationRequested);
+            if (!request.IsCancellationRequested) Bridge.IssueLog.Warn(e);
+            EmitSignal(SignalName.Failed, request.IsCancellationRequested,
+                request.IsCancellationRequested ? "" : Runtime.FailureReason.Describe(e));
         }
     }
 
@@ -71,7 +72,11 @@ public partial class WindowsUpdates : Node
     {
         if (session == null || pending != null) return;
         try { session.Install(); GetTree().Quit(); }
-        catch (Exception e) { GD.PushWarning(e.Message); EmitSignal(SignalName.Failed, false); }
+        catch (Exception e)
+        {
+            Bridge.IssueLog.Warn(e);
+            EmitSignal(SignalName.Failed, false, Runtime.FailureReason.Describe(e));
+        }
     }
 
     public override void _ExitTree()

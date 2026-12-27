@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/song_select/tables/browser.gd" id="page"]
+[ext_resource type="Script" path="res://app/BmsTables.cs" id="bridge"]
+
+[node name="Tables" type="Node"]
+script = ExtResource("page")
+
+[node name="Source" type="Node" parent="."]
+script = ExtResource("bridge")
+
+[node name="Browse" type="FileDialog" parent="."]
+mode_overrides_title = false
+title = "tables.load"
+access = 2
+use_native_dialog = true
+file_mode = 0
+filters = PackedStringArray("*.bmt,*.json ; BMS")
+size = Vector2i(1050, 650)

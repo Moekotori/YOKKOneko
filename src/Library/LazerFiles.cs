@@ -23,8 +23,8 @@ internal sealed class LazerFiles(string root)
             var usage = item.DynamicApi;
             if (LibraryPaths.RelativeName(usage.Get<string>("Filename")) is not { } name ||
                 !assets.TryGetValue(name, out var existing) || existing != null) continue;
-            string hash = usage.Get<IRealmObject>("File").DynamicApi.Get<string>("Hash");
-            if (Blob(hash) is not { } path) continue;
+            if (usage.Get<IRealmObject>("File") is not { } file ||
+                Blob(file.DynamicApi.Get<string>("Hash")) is not { } path) continue;
             var asset = delta?.Asset(path);
             if (asset == null && !File.Exists(path)) continue;
             assets[name] = asset ?? new LibraryFile(path);
@@ -53,8 +53,8 @@ internal sealed class LazerFiles(string root)
                 if (result.assets.Count >= 100_000) break;
                 var usage = entry.DynamicApi;
                 if (LibraryPaths.RelativeName(usage.Get<string>("Filename")) is not { } name) continue;
-                string hash = usage.Get<IRealmObject>("File").DynamicApi.Get<string>("Hash");
-                if (result.Blob(hash) is { } path) result.assets.TryAdd(name, new(path));
+                if (usage.Get<IRealmObject>("File") is { } file &&
+                    result.Blob(file.DynamicApi.Get<string>("Hash")) is { } path) result.assets.TryAdd(name, new(path));
             }
             return result;
         }

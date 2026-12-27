@@ -69,6 +69,7 @@ static class QuaverScrollChecks
         Legacy();
         Stacked();
         ExtremeChanges();
+        await SharedGroups();
         var chart = Read(Grouped);
         var t = chart.Timing;
         int reverse = chart.Lane(3)[0].ScrollGroup, global = chart.Lane(4)[0].ScrollGroup;
@@ -113,6 +114,61 @@ static class QuaverScrollChecks
         await Replay(chart);
         await Package();
         Console.WriteLine("Quaver SV checks passed");
+    }
+
+    private static async Task SharedGroups()
+    {
+        const string text = """
+            Mode: Keys4
+            BPMDoesNotAffectScrollVelocity: true
+            InitialScrollVelocity: &unit 1
+            TimingPoints: [{Bpm: 120}]
+            TimingGroups:
+              &name Back: &back !ScrollGroup
+                InitialScrollVelocity: -1
+                ScrollVelocities: &moves
+                  - StartTime: &stop 100
+                    Multiplier: .NaN
+                  - StartTime: 200
+                    Multiplier: *unit
+                ScrollSpeedFactors: &zoom
+                  - StartTime: *stop
+                    Multiplier: *unit
+                  - StartTime: 300
+                    Multiplier: -1
+              Other: *back
+            SliderVelocities: *moves
+            ScrollSpeedFactors: *zoom
+            HitObjects:
+            - {Lane: 1, StartTime: 50, EndTime: 600, TimingGroup: *name}
+            - {Lane: 1, StartTime: 300, TimingGroup: Other}
+            - {Lane: 2, StartTime: 400}
+            """;
+        var chart = Read(text);
+        var t = chart.Timing;
+        int back = chart.Lane(0)[0].ScrollGroup, other = chart.Lane(0)[1].ScrollGroup;
+        Check(ChartReader.Read(Encoding.UTF8.GetBytes(text), ".qua")?.NoteCount == 3 &&
+            chart.HasStacks && chart.ScrollProfile.HasSv && back != 0 && other != back,
+            "shared groups, aliased group names and stacked notes");
+        Check(t.ScrollPosition(150, back) == -100 && t.ScrollPosition(250, other) == -50 &&
+            t.ScrollPosition(250) == 150 && t.ScrollScale(150, other) == .5 && t.ScrollScale(200) == 0,
+            "scalar, list and group aliases preserve separate initial velocities");
+        var preview = new PreviewScroll(chart, false);
+        preview.BeginFrame(350, 1, -500, 500);
+        Check(preview.VisibleNotes(0, out var elapsed).SequenceEqual([0]) && elapsed == -250 &&
+            preview.Project(0, 0, out var hold) is { Head: 0, Tail: -250 } && hold,
+            "held tail remains after a nested tap and negative SSF");
+        preview.BeginFrame(150, 1, -500, 500);
+        Check(preview.VisibleNotes(0, out _).SequenceEqual([1, 0]) &&
+            preview.Project(0, 1, out _).Head == 50, "seek backwards through stopped stack");
+        foreach (string invalid in new[] { text.Replace("*back", "*moves"), text.Replace("*moves", "*unknown"),
+                     text.Replace("*stop", "*back") })
+        {
+            try { Read(invalid); }
+            catch (InvalidDataException) { continue; }
+            throw new Exception("Quaver: invalid typed alias accepted");
+        }
+        await Replay(chart);
     }
 
     private static void ExtremeChanges()

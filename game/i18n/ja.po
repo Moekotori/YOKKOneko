@@ -1,0 +1,6629 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "dan.verdict.Halo"
+msgstr "後光"
+
+msgid "dan.halo_hint"
+msgstr "目標精度は変えずに判定を厳しくします。後光合格は通常合格にもカウントされます。"
+
+msgid "dan.short"
+msgstr "段位"
+
+msgid "dan.mode"
+msgstr "段位認定"
+
+msgid "dan.count"
+msgstr "全 %d コース"
+
+msgid "dan.series"
+msgstr "全シリーズ"
+
+msgid "dan.search"
+msgstr "段位・バージョン・曲名で検索"
+
+msgid "dan.previous"
+msgstr "前のページ"
+
+msgid "dan.next"
+msgstr "次のページ"
+
+msgid "dan.scanning"
+msgstr "ライブラリの段位を確認中…"
+
+msgid "dan.empty"
+msgstr "段位がありません。選曲画面で 4K または 7K の段位譜面を追加してください。"
+
+msgid "dan.no_matches"
+msgstr "該当する段位がありません。キー数やシリーズを変更してください。"
+
+msgid "dan.local"
+msgstr "ローカル目標"
+
+msgid "dan.each"
+msgstr "各曲の目標"
+
+msgid "dan.target"
+msgstr "合格ライン"
+
+msgid "dan.pause.Never"
+msgstr "一時停止禁止"
+
+msgid "dan.pause.BetweenSongs"
+msgstr "曲間のみ一時停止可"
+
+msgid "dan.pause.Anytime"
+msgstr "一時停止可"
+
+msgid "dan.setlist"
+msgstr "曲順    /    全 %d 曲"
+
+msgid "dan.progress"
+msgstr "合格 %d / %d 曲"
+
+msgid "dan.best"
+msgstr "自己ベスト    %.2f%%"
+
+msgid "dan.continuous"
+msgstr "全曲通算の精度"
+
+msgid "dan.prerequisite"
+msgstr "前の段位に合格するか、ここで 98% に到達。"
+
+msgid "dan.missing"
+msgstr "未収録の曲が %d 曲あります。手元の曲から挑戦できます。"
+
+msgid "dan.independent"
+msgstr "各曲に挑戦し、合格した曲を個別に記録します。"
+
+msgid "dan.partial"
+msgstr "一部の曲間が不明です。挑戦は譜面全体で採点します。"
+
+msgid "dan.practice"
+msgstr "単曲練習"
+
+msgid "dan.practice_hint"
+msgstr "選択した曲だけを練習できます。練習は認定対象外です。"
+
+msgid "dan.start"
+msgstr "挑戦する"
+
+msgid "dan.start_song"
+msgstr "この曲に挑戦"
+
+msgid "dan.mods"
+msgstr "使用可能 Mod"
+
+msgid "dan.excluded"
+msgstr "今回無効な Mod    %s。通常の設定は保持されます。"
+
+msgid "dan.locked"
+msgstr "判定と倍率は段位規定に従います。Mod の変更はこの段位にのみ適用されます。"
+
+msgid "dan.untitled"
+msgstr "第 %d 曲"
+
+msgid "dan.notes"
+msgstr "%d ノーツ"
+
+msgid "dan.invalid"
+msgstr "規定外の一時停止です。練習を続けるか、リトライして再挑戦してください。"
+
+msgid "dan.up_next"
+msgstr "次の曲"
+
+msgid "dan.verdict.Incomplete"
+msgstr "未完走"
+
+msgid "dan.verdict.Failed"
+msgstr "失敗"
+
+msgid "dan.verdict.Paused"
+msgstr "一時停止で失格"
+
+msgid "dan.verdict.Below"
+msgstr "合格ライン未達"
+
+msgid "dan.verdict.Hp"
+msgstr "HP クリア"
+
+msgid "dan.verdict.Prerequisite"
+msgstr "前の段位が未合格"
+
+msgid "dan.verdict.Clear"
+msgstr "合格"
+
+msgid "dan.verdict.Overclear"
+msgstr "Overclear"
+
+msgid "dan.verdict.Master"
+msgstr "Master"
+
+msgid "dan.verdict.Easy"
+msgstr "Easy"
+
+msgid "dan.verdict.Hard"
+msgstr "Hard"
+
+msgid "settings.skin_detail"
+msgstr "4K  /  7K    カバーと末尾カット"
+
+msgid "speed.save_error"
+msgstr "スクロール速度を保存できませんでした。"
+
+msgid "lab.home"
+msgstr "UI LAB    /    ホームプレビュー"
+
+msgid "lab.mascot"
+msgstr "マスコットの大きさ"
+
+msgid "lab.menu"
+msgstr "メニューの大きさ"
+
+msgid "lab.duration"
+msgstr "登場アニメの長さ"
+
+msgid "lab.replay"
+msgstr "登場アニメを再生    F4"
+
+msgid "lab.reset"
+msgstr "初期設定に戻す"
+
+msgid "lab.close"
+msgstr "パネルを閉じる    F1"
+
+msgid "lab.audiowide"
+msgstr "フォント    Audiowide     F8"
+
+msgid "lab.serif"
+msgstr "フォント    明朝体     F8"
+
+msgid "lab.outfit"
+msgstr "フォント    Outfit     F8"
+
+msgid "common.back"
+msgstr "戻る"
+
+msgid "common.cancel"
+msgstr "キャンセル"
+
+msgid "common.close"
+msgstr "閉じる"
+
+msgid "common.remove"
+msgstr "削除"
+
+msgid "common.done"
+msgstr "完了"
+
+msgid "home.play"
+msgstr "プレイ"
+
+msgid "home.editor"
+msgstr "エディター"
+
+msgid "home.collapse"
+msgstr "メニューを隠す"
+
+msgid "home.expand"
+msgstr "メニューを表示"
+
+msgid "home.profile"
+msgstr "プロフィール"
+
+msgid "home.exiting"
+msgstr "終了します · 離すとキャンセル"
+
+msgid "home.library_hint"
+msgstr "ライブラリ · %s"
+
+msgid "home.settings_hint"
+msgstr "設定 · %s"
+
+msgid "home.mute_hint"
+msgstr "ミュート · %s"
+
+msgid "home.unmute_hint"
+msgstr "ミュート解除 · %s"
+
+msgid "home.fullscreen_hint"
+msgstr "フルスクリーン · F11"
+
+msgid "home.window_hint"
+msgstr "ウィンドウ表示 · F11"
+
+msgid "home.quit_hint"
+msgstr "終了 · Esc"
+
+msgid "home.jukebox"
+msgstr "ジュークボックス"
+
+msgid "home.previous"
+msgstr "前の曲"
+
+msgid "home.play_pause"
+msgstr "再生 / 一時停止 · %s"
+
+msgid "home.next"
+msgstr "次の曲"
+
+msgid "home.quit_title"
+msgstr "ゲームを終了"
+
+msgid "home.quit"
+msgstr "終了"
+
+msgid "home.confirm_exit"
+msgstr "もう海辺を離れる？"
+
+msgid "home.local"
+msgstr "Neko   /   ローカルプレイヤー"
+
+msgid "home.records"
+msgstr "レベル  01      ·      最大コンボ  0      ·      プレイ曲数  0"
+
+msgid "home.no_scores"
+msgstr "ローカルプレビュー · まだ記録がありません"
+
+msgid "home.draft_hint"
+msgstr "マスをタップしてノーツを追加・削除します。下書きは終了時に消えます。"
+
+msgid "home.listen"
+msgstr "タップして再生"
+
+msgid "home.select"
+msgstr "曲を選択"
+
+msgid "home.library"
+msgstr "ライブラリ"
+
+msgid "home.draft"
+msgstr "エディター · 4K 下書き"
+
+msgid "home.preview_hint"
+msgstr "ここでは試聴のみ可能です。「启动游戏.bat」からプレイできます。"
+
+msgid "home.edit_hint"
+msgstr "曲を選んで一時的な下書きを編集します。"
+
+msgid "mascot.combo"
+msgstr "今日もフルコンにゃ！"
+
+msgid "mascot.headphones"
+msgstr "ヘッドホンは OK？"
+
+msgid "mascot.listen"
+msgstr "一緒に聴こう！"
+
+msgid "mascot.breeze"
+msgstr "潮風が気持ちいい！"
+
+msgid "mascot.halo"
+msgstr "輪を引くとお魚が！"
+
+msgid "mascot.music"
+msgstr "もう一度押して遊ぼ！"
+
+msgid "mascot.cheek"
+msgstr "にゃ？ もう一回？"
+
+msgid "mascot.box"
+msgstr "下に引くか連打して！"
+
+msgid "mascot.again"
+msgstr "もう一回！"
+
+msgid "mascot.hint"
+msgstr "なでてみて？"
+
+msgid "mascot.encore"
+msgstr "3 コンボ！ もう一回！"
+
+msgid "mascot.pet"
+msgstr "もっとなでて…"
+
+msgid "mascot.hold"
+msgstr "まだ離さないでにゃ…"
+
+msgid "mascot.watch"
+msgstr "光る順番を覚えてね"
+
+msgid "mascot.copy"
+msgstr "今度は君の番だよ！"
+
+msgid "mascot.copy_keys"
+msgstr "タップか F / J で！"
+
+msgid "mascot.retry"
+msgstr "もう一度見てにゃ！"
+
+msgid "mascot.perfect"
+msgstr "全問正解！"
+
+msgid "mascot.win"
+msgstr "息ぴったり！"
+
+msgid "mascot.feed"
+msgstr "お魚をお口まで！"
+
+msgid "mascot.bite"
+msgstr "ぱくっ！ 離して！"
+
+msgid "mascot.yum"
+msgstr "おいしい！ まだある？"
+
+msgid "mascot.miss"
+msgstr "逃げちゃった…"
+
+msgid "mascot.pull"
+msgstr "もう少し下に…"
+
+msgid "mascot.release"
+msgstr "離してジャンプ！"
+
+msgid "mascot.launch"
+msgstr "ぴょーん！"
+
+msgid "mascot.orbit"
+msgstr "お月さままで！"
+
+msgid "mascot.hint_yarn"
+msgstr "肉球を押すと毛糸玉！"
+
+msgid "mascot.hint_paw"
+msgstr "おててにタッチ！"
+
+msgid "mascot.hint_clip"
+msgstr "髪留めを押してみて！"
+
+msgid "mascot.hint_tail"
+msgstr "しっぽを揺らす？"
+
+msgid "mascot.clip"
+msgstr "似合うかにゃ？"
+
+msgid "mascot.paw"
+msgstr "肉球にタッチ！"
+
+msgid "mascot.highfive"
+msgstr "ハイタッチ！"
+
+msgid "mascot.tail_pull"
+msgstr "離してしっぽを見て！"
+
+msgid "mascot.tail"
+msgstr "くすぐったい！"
+
+msgid "mascot.yarn"
+msgstr "毛糸玉を 5 回タップ！"
+
+msgid "mascot.yarn_win"
+msgstr "金の肉球をどうぞ！"
+
+msgid "mascot.yarn_end"
+msgstr "また遊ぼうにゃ～"
+
+msgid "settings.all"
+msgstr "すべて"
+
+msgid "settings.audio"
+msgstr "音声"
+
+msgid "settings.display"
+msgstr "画面"
+
+msgid "settings.appearance"
+msgstr "外観"
+
+msgid "settings.fonts"
+msgstr "フォント    MiSans · Outfit · Yokko Round · Noto Sans JP / KR"
+
+msgid "settings.look"
+msgstr "外観"
+
+msgid "settings.title"
+msgstr "設定"
+
+msgid "settings.search"
+msgstr "設定を検索"
+
+msgid "play.master"
+msgstr "マスター音量"
+
+msgid "settings.volume"
+msgstr "音楽の音量"
+
+msgid "settings.percent_hint"
+msgstr "%d から %d までの整数を入力して Enter で確定"
+
+msgid "settings.mute"
+msgstr "ミュート"
+
+msgid "settings.language"
+msgstr "言語"
+
+msgid "settings.system"
+msgstr "システムに合わせる"
+
+msgid "settings.save_error"
+msgstr "言語設定を保存できませんでした"
+
+msgid "settings.window_mode"
+msgstr "表示モード"
+
+msgid "settings.windowed"
+msgstr "ウィンドウ"
+
+msgid "settings.maximized"
+msgstr "最大化"
+
+msgid "settings.fullscreen"
+msgstr "フルスクリーン   F11"
+
+msgid "settings.resolution"
+msgstr "ウィンドウ解像度"
+
+msgid "settings.render_resolution"
+msgstr "描画解像度"
+
+msgid "settings.auto_resolution"
+msgstr "自動 · %d × %d"
+
+msgid "settings.pause_on_focus_loss"
+msgstr "非アクティブ時に自動で一時停止"
+
+msgid "settings.motion"
+msgstr "UI アニメーション"
+
+msgid "settings.mascot"
+msgstr "マスコットを表示"
+
+msgid "settings.empty"
+msgstr "該当する設定がありません。別の言葉で検索してください。"
+
+msgid "settings.show_all"
+msgstr "すべての設定を表示"
+
+msgid "settings.unavailable"
+msgstr "ゲーム本編でのみ使用可能"
+
+msgid "audio.output"
+msgstr "オーディオ出力"
+
+msgid "audio.mode"
+msgstr "出力モード"
+
+msgid "audio.device"
+msgstr "出力デバイス"
+
+msgid "audio.rate"
+msgstr "サンプルレート"
+
+msgid "audio.buffer_size"
+msgstr "バッファサイズ"
+
+msgid "audio.current"
+msgstr "現在の出力"
+
+msgid "audio.idle"
+msgstr "再生は停止中です。設定は次回の再生時に反映されます。"
+
+msgid "audio.loading"
+msgstr "オーディオデバイスを検索中…"
+
+msgid "audio.choose"
+msgstr "出力デバイスを選択してください"
+
+msgid "audio.apply"
+msgstr "出力設定を適用"
+
+msgid "audio.shared"
+msgstr "WASAPI  ·  共有"
+
+msgid "audio.exclusive"
+msgstr "WASAPI  ·  排他"
+
+msgid "audio.play_exclusive"
+msgstr "手動プレイ時は排他モードを優先"
+
+msgid "audio.exclusive_hint"
+msgstr "排他モードでは他のアプリの音が途切れる場合があります。非対応のデバイスやコールバックが不安定な場合は共有モードを使います。"
+
+msgid "audio.shared_hint"
+msgstr "「デバイスに合わせる」と「自動低遅延」を推奨します。プレイ中の統計は「設定 → 画面」で有効にできます。"
+
+msgid "audio.exclusive_output_hint"
+msgstr "メニュー、試聴、プレイのすべてで排他モードを使います。他のアプリの音が途切れる場合があります。共有モードには自動で戻りません。"
+
+msgid "audio.shared_fallback"
+msgstr "WASAPI  ·  共有に切り替え済み"
+
+msgid "audio.exclusive_busy"
+msgstr "デバイスは使用中です"
+
+msgid "audio.exclusive_disabled"
+msgstr "システムで排他モードが無効です"
+
+msgid "audio.exclusive_format"
+msgstr "この形式には非対応です"
+
+msgid "audio.exclusive_period"
+msgstr "デバイスのバッファが長すぎます"
+
+msgid "audio.exclusive_unstable"
+msgstr "コールバックが不安定です"
+
+msgid "audio.exclusive_clock"
+msgstr "デバイスのクロック異常"
+
+msgid "audio.exclusive_unavailable"
+msgstr "デバイスを使用できません"
+
+msgid "audio.exclusive_failed"
+msgstr "排他モードを使えません · {0}。デバイスとサンプルレートを確認するか、WASAPI 共有に切り替えてください。"
+
+msgid "audio.interrupted"
+msgstr "音声出力が途切れたため一時停止しました。デバイスを接続し直して再開してください。"
+
+msgid "audio.period"
+msgstr "周期 {0:F2} ms"
+
+msgid "audio.auto"
+msgstr "自動低遅延"
+
+msgid "audio.match_device"
+msgstr "デバイスに合わせる"
+
+msgid "audio.frames"
+msgstr "%d フレーム"
+
+msgid "audio.asio_hint"
+msgstr "ASIO の自動モードでは初回再生時に短い無音テストを行い、コールバックが安定する小さなバッファを選びます。"
+
+msgid "audio.default"
+msgstr "システムの既定デバイス"
+
+msgid "audio.missing"
+msgstr "使用できるドライバーがありません"
+
+msgid "audio.disconnected"
+msgstr "前回のデバイスが切断されました。選び直してください"
+
+msgid "audio.wait"
+msgstr "現在の処理が終わるまでお待ちください"
+
+msgid "audio.save_error"
+msgstr "オーディオ設定を保存できませんでした"
+
+msgid "audio.saved"
+msgstr "保存しました。次回の再生時に反映されます"
+
+msgid "audio.stopped"
+msgstr "出力停止 · 0x{0} / {1}"
+
+msgid "audio.buffer"
+msgstr "{0} フレーム"
+
+msgid "audio.queue"
+msgstr "キュー目標 {0} / {1} フレーム"
+
+msgid "audio.auto_buffer"
+msgstr "自動選択 {0} フレーム"
+
+msgid "audio.underrun"
+msgstr "タイムアウトまたはアンダーランが発生。バッファを増やしてください"
+
+msgid "audio.margin"
+msgstr "バッファに余裕を持たせました"
+
+msgid "audio.jitter"
+msgstr "コールバック間隔が不安定です。音割れがあればバッファを増やしてください"
+
+msgid "audio.latency"
+msgstr "推定バッファ遅延 {0:F1} ms"
+
+msgid "audio.status"
+msgstr "{0}  ·  {1} Hz  ·  {2}\nコールバック周期 {3:F2} ms  ·  {4}"
+
+msgid "select.demos"
+msgstr "内蔵曲"
+
+msgid "select.file"
+msgstr "譜面・曲パックを開く"
+
+msgid "replays.library"
+msgstr "リプレイ一覧"
+
+msgid "replays.files"
+msgstr "ファイル追加"
+
+msgid "replays.folder"
+msgstr "フォルダー追加"
+
+msgid "replays.folders"
+msgstr "スキャン先"
+
+msgid "replays.folders_hint"
+msgstr "ゲームを別の場所にインストールした場合は、ここにリプレイフォルダーを追加できます。サブフォルダーも検索します。フォルダーを外しても読み込み済みのリプレイは残ります。"
+
+msgid "replays.default_folders"
+msgstr "現在は登録済みライブラリの周辺と標準のゲームフォルダーのみを検索します。"
+
+msgid "replays.add"
+msgstr "リプレイフォルダーを追加"
+
+msgid "replays.remove"
+msgstr "外す"
+
+msgid "replays.manual_only"
+msgstr "自動読み込みはオフです。「PC 内のゲームを検索」で手動検索できます。"
+
+msgid "replays.scan"
+msgstr "ゲームを検索"
+
+msgid "replays.stop"
+msgstr "スキャン停止"
+
+msgid "replays.stopped"
+msgstr "スキャンを停止しました"
+
+msgid "replays.all"
+msgstr "すべて"
+
+msgid "replays.current"
+msgstr "現在の難易度"
+
+msgid "replays.ready"
+msgstr "再生可能"
+
+msgid "replays.pending"
+msgstr "照合待ち"
+
+msgid "replays.local"
+msgstr "端末で記録"
+
+msgid "replays.search"
+msgstr "曲名、プレイヤー、ゲーム、Mod を検索"
+
+msgid "replays.missing"
+msgstr "譜面なし"
+
+msgid "replays.incompatible"
+msgstr "キー数違い"
+
+msgid "replays.events"
+msgstr "入力 %d 回"
+
+msgid "replays.empty"
+msgstr "リプレイが見つかりません"
+
+msgid "replays.hint"
+msgstr "リプレイやフォルダーをドロップするか、音楽ゲームのフォルダーを検索してください。"
+
+msgid "replays.no_matches"
+msgstr "別の条件で絞り込むか、元の譜面があるライブラリを開いてください。"
+
+msgid "replays.auto_on"
+msgstr "自動読み込み ON"
+
+msgid "replays.auto_off"
+msgstr "自動読み込み OFF"
+
+msgid "replays.auto_hint"
+msgstr "選曲画面を開いたときとゲームに戻ったときに新しいリプレイを探します。元のファイルは読み取り専用で、コピーをこの端末に保存します。"
+
+msgid "replays.issues"
+msgstr "理由を確認"
+
+msgid "replays.tip"
+msgstr "一覧は元のスコアを表示します。再生時は入力から再判定し、結果は個人記録に残りません。"
+
+msgid "replays.combo"
+msgstr "最大 %d コンボ"
+
+msgid "replays.recomputed"
+msgstr "再計算"
+
+msgid "replays.max_combo"
+msgstr "最大コンボ"
+
+msgid "replays.legacy_scale"
+msgstr "MAX は stable では 300 点、lazer では 305 点です。どちらの精度も同じ判定数から計算します。"
+
+msgid "replays.millisecond"
+msgstr "リプレイの時刻はミリ秒単位で丸められます。境界付近ではキーを離したときの判定が 1 段階変わる場合があります。"
+
+msgid "replays.results"
+msgstr "リプレイ再判定結果"
+
+msgid "replays.match_hint"
+msgstr "元の譜面があるライブラリを開き、譜面のバージョン、キー数、音声ファイルが一致するか確認してください。自動で再照合します。"
+
+msgid "replays.scanning"
+msgstr "リプレイを検索中…"
+
+msgid "replays.progress"
+msgstr "読み込み中  %d / %d"
+
+msgid "replays.summary"
+msgstr "再生可 %d / %d"
+
+msgid "replays.result"
+msgstr "追加 %d    重複 %d    スキップ %d"
+
+msgid "replays.limit"
+msgstr "スキャン上限に達しました"
+
+msgid "replays.count"
+msgstr "リプレイ %d"
+
+msgid "select.replay"
+msgstr "リプレイを読み込む"
+
+msgid "play.replay"
+msgstr "リプレイ"
+
+msgid "play.rewatch"
+msgstr "もう一度見る    %s"
+
+msgid "play.replay_hint"
+msgstr "この位置からすぐに再開します。個人記録には残りません。"
+
+msgid "review.misses"
+msgstr "ミスした区間"
+
+msgid "review.watch"
+msgstr "リプレイ"
+
+msgid "review.practice"
+msgstr "区間練習"
+
+msgid "review.trace"
+msgstr "キー入力の軌跡を表示"
+
+msgid "replays.shortcuts"
+msgstr "スペース  一時停止・再開　← / →  移動　Shift 長押し  早送り\nコンマ / ピリオド  コマ送り　↑ / ↓  速度　Ctrl+H  操作パネルを切り替え\nEsc  選曲に戻る"
+
+msgid "replays.previous_frame"
+msgstr "前のフレーム"
+
+msgid "replays.next_frame"
+msgstr "次のフレーム"
+
+msgid "select.folder"
+msgstr "ライブラリを開く"
+
+msgid "select.home"
+msgstr "ホームに戻る   Esc"
+
+msgid "select.start"
+msgstr "Enter で開始 · Ctrl+クリックでオート"
+
+msgid "select.search"
+msgstr "artist=、mapper=、diff=、stars>、played=、status=、sv=yes、storyboard=yes、video=no で検索"
+
+msgid "select.all"
+msgstr "全キー数"
+
+msgid "select.prev"
+msgstr "前のページ"
+
+msgid "select.next"
+msgstr "次のページ"
+
+msgid "select.browse"
+msgstr "ライブラリフォルダーを選択"
+
+msgid "select.loading"
+msgstr "ライブラリを読み込み中…"
+
+msgid "select.artist"
+msgstr "%s    /    譜面  %s"
+
+msgid "select.stats"
+msgstr "%d BPM      %d ノーツ"
+
+msgid "select.empty"
+msgstr "該当する譜面がありません"
+
+msgid "select.empty_collection"
+msgstr "該当するコレクションがありません"
+
+msgid "select.no_collections"
+msgstr "まだコレクションがありません。譜面を選んで F3 で作成"
+
+msgid "select.return_songs"
+msgstr "選曲に戻る"
+
+msgid "select.no_supported"
+msgstr "音源またはキー音のあるプレイ可能な譜面が見つかりません"
+
+msgid "select.incomplete"
+msgstr "一部のファイルを読み込めませんでした"
+
+msgid "hud.title"
+msgstr "プレイ画面"
+
+msgid "hud.edit"
+msgstr "レイアウト編集"
+
+msgid "hud.apply"
+msgstr "適用"
+
+msgid "hud.area"
+msgstr "プレイエリア"
+
+msgid "hud.stats"
+msgstr "スコア・判定"
+
+msgid "hud.info"
+msgstr "プレイ情報"
+
+msgid "hud.extras"
+msgstr "ライブ・素材"
+
+msgid "hud.pp"
+msgstr "リアルタイム PP"
+
+msgid "hud.ur"
+msgstr "不安定度 UR"
+
+msgid "hud.cps"
+msgstr "秒間打鍵数 CPS"
+
+msgid "hud.flow"
+msgstr "キー入力の軌跡"
+
+msgid "hud.image"
+msgstr "カスタム画像"
+
+msgid "hud.text"
+msgstr "動的テキスト"
+
+msgid "hud.pp_hint"
+msgstr "プレイ済みの区間と判定から mania PP を推定します。"
+
+msgid "hud.ur_hint"
+msgstr "UR が小さいほど打鍵のタイミングが安定しています。"
+
+msgid "hud.cps_hint"
+msgstr "直近 1 秒間の打鍵数です。同時押しはキーごとに数えます。"
+
+msgid "hud.flow_hint"
+msgstr "キーごとに入力を表示します。線の長さは押し続けた時間です。"
+
+msgid "hud.text_hint"
+msgstr "文字を入力するか変数を挿入します。複製した行も個別に編集できます。"
+
+msgid "hud.image_hint"
+msgstr "PNG・JPG・WebP に対応。ゲーム内にコピーを保存します。"
+
+msgid "hud.image_error"
+msgstr "読み込めません。16 MB、1600 万画素以内の画像を選んでください。"
+
+msgid "hud.choose_image"
+msgstr "画像を選ぶ"
+
+msgid "hud.change_image"
+msgstr "画像を変更"
+
+msgid "hud.live_preset"
+msgstr "リアルタイム統計"
+
+msgid "hud.duplicate"
+msgstr "複製"
+
+msgid "hud.duplicate_hint"
+msgstr "複製して個別に編集    Ctrl+D"
+
+msgid "hud.copy_limit"
+msgstr "このレイアウトの複製数は上限です"
+
+msgid "hud.remove"
+msgstr "この複製を削除    Delete"
+
+msgid "hud.look_original"
+msgstr "標準"
+
+msgid "hud.look_glass"
+msgstr "ガラス"
+
+msgid "hud.look_neon"
+msgstr "ネオン"
+
+msgid "hud.look_stripe"
+msgstr "ライン"
+
+msgid "hud.style_hint"
+msgstr "このパーツの外観のみ変更"
+
+msgid "hud.type_here"
+msgstr "テキストを入力"
+
+msgid "hud.token"
+msgstr "＋ 変数"
+
+msgid "hud.token_hint"
+msgstr "カーソル位置に挿入"
+
+msgid "hud.token_title"
+msgstr "曲名"
+
+msgid "hud.token_artist"
+msgstr "アーティスト"
+
+msgid "hud.token_diff"
+msgstr "難易度名"
+
+msgid "hud.token_creator"
+msgstr "譜面作者"
+
+msgid "hud.token_player"
+msgstr "プレイヤー"
+
+msgid "hud.token_keys"
+msgstr "キー数"
+
+msgid "hud.token_stars"
+msgstr "星の数"
+
+msgid "hud.token_duration"
+msgstr "総時間"
+
+msgid "hud.tokens_live"
+msgstr "ライブ"
+
+msgid "hud.tokens_map"
+msgstr "譜面"
+
+msgid "hud.tokens_grades"
+msgstr "スコア"
+
+msgid "hud.token_max_pp"
+msgstr "最大 PP"
+
+msgid "hud.token_source"
+msgstr "出典"
+
+msgid "hud.token_status"
+msgstr "ステータス"
+
+msgid "hud.collapse"
+msgstr "閉じる"
+
+msgid "hud.image_missing"
+msgstr "画像が見つかりません。プレイ中に表示するには再選択してください。"
+
+msgid "hud.zoom"
+msgstr "全体の拡大率"
+
+msgid "hud.width"
+msgstr "幅"
+
+msgid "hud.height"
+msgstr "高さ"
+
+msgid "hud.bpm"
+msgstr "現在の BPM"
+
+msgid "hud.rate"
+msgstr "再生速度"
+
+msgid "hud.max_combo"
+msgstr "最大コンボ"
+
+msgid "hud.misses"
+msgstr "ミス数"
+
+msgid "hud.remaining"
+msgstr "残り時間"
+
+msgid "hud.percent"
+msgstr "進捗率"
+
+msgid "hud.keys"
+msgstr "キー表示"
+
+msgid "hud.full_height"
+msgstr "左右にドラッグ。高さを縮めると上下にも移動できます。ホイールか右下で拡大縮小。"
+
+msgid "hud.area_hint"
+msgstr "ドラッグで移動。右下で拡大縮小、右端と下端で幅と高さを調整します。"
+
+msgid "hud.other"
+msgstr "その他"
+
+msgid "hud.score"
+msgstr "スコア"
+
+msgid "hud.accuracy"
+msgstr "精度"
+
+msgid "hud.combo"
+msgstr "コンボ"
+
+msgid "hud.rating"
+msgstr "判定"
+
+msgid "hud.difference"
+msgstr "リプレイ対戦"
+
+msgid "hud.progress"
+msgstr "進行バー"
+
+msgid "hud.health"
+msgstr "HP ゲージ"
+
+msgid "hud.clock"
+msgstr "プレイ時間"
+
+msgid "hud.track"
+msgstr "曲情報"
+
+msgid "hud.grades"
+msgstr "判定数"
+
+msgid "hud.hit_error"
+msgstr "判定バー"
+
+msgid "hud.show_hit_ms"
+msgstr "ずれをミリ秒で表示"
+
+msgid "hud.hit_error_hint"
+msgstr "左が早め、右が遅めです。上は押した時、下は離した時のずれです。矢印は直近の押下の平均を示します。"
+
+msgid "hud.items"
+msgstr "表示項目"
+
+msgid "hud.preset"
+msgstr "レイアウト"
+
+msgid "hud.minimal"
+msgstr "シンプル"
+
+msgid "hud.detailed"
+msgstr "詳細"
+
+msgid "hud.copy"
+msgstr "%sを複製"
+
+msgid "hud.reset"
+msgstr "レイアウトを戻す"
+
+msgid "hud.reset_item"
+msgstr "リセット"
+
+msgid "hud.reset_hint"
+msgstr "選択した項目の見た目と位置を元に戻します"
+
+msgid "hud.reset_all_hint"
+msgstr "全スキン・全キー数のレイアウトをリセットします。適用すると保存されます。"
+
+msgid "hud.undo"
+msgstr "元に戻す  Ctrl+Z"
+
+msgid "hud.redo"
+msgstr "やり直す  Ctrl+Y"
+
+msgid "hud.animate"
+msgstr "サンプル再生"
+
+msgid "hud.freeze"
+msgstr "サンプル停止"
+
+msgid "hud.snap"
+msgstr "自動整列"
+
+msgid "hud.snap_hint"
+msgstr "ドラッグ中に中心線や端に合わせます。Alt を押すと一時的に解除します。"
+
+msgid "hud.preview"
+msgstr "全画面表示"
+
+msgid "hud.edit_again"
+msgstr "画面をタップして編集に戻る"
+
+msgid "hud.hint"
+msgstr "ドラッグで移動、ホイールか右下で拡大縮小。矢印キーで微調整、Shift で大きく移動。"
+
+msgid "hud.copy_skin"
+msgstr "別のスキンからコピー"
+
+msgid "hud.copy_layout"
+msgstr "レイアウトをコピー"
+
+msgid "hud.copy_source"
+msgstr "コピー元"
+
+msgid "hud.copy_target"
+msgstr "コピー先"
+
+msgid "hud.copy_edited"
+msgstr "●  編集済み"
+
+msgid "hud.copy_confirm"
+msgstr "コピー"
+
+msgid "hud.copy_hint"
+msgstr "コピー先のスキンでプレイ領域とパーツを確認できます。コピー後に「適用」で保存します。"
+
+msgid "hud.copy_empty"
+msgstr "ほかのスキンがありません。コピー元のキー数を変更できます。"
+
+msgid "hud.copy_same"
+msgstr "現在と同じレイアウト"
+
+msgid "hud.copy_default"
+msgstr "スキンの初期レイアウト"
+
+msgid "hud.copy_stats"
+msgstr "変更 %d 項目    ·    プレイ領域 %d%%"
+
+msgid "hud.compare"
+msgstr "長押しで比較"
+
+msgid "hud.copy_original"
+msgstr "元のレイアウト"
+
+msgid "hud.copied"
+msgstr "このスキンにコピーしました。「適用」で保存します。元に戻すこともできます。"
+
+msgid "hud.skin"
+msgstr "スキンとキー数ごとに保存します。プレビュー中も使用スキンは変わりません。"
+
+msgid "hud.skin_preview"
+msgstr "編集中"
+
+msgid "hud.active_skin"
+msgstr "使用中のスキンに戻す"
+
+msgid "hud.source_skin"
+msgstr "スキン"
+
+msgid "hud.source_builtin"
+msgstr "内蔵"
+
+msgid "hud.source_hint"
+msgstr "この項目だけスタイルを切り替えます。位置、サイズ、色は保持されます。"
+
+msgid "hud.skin_hidden"
+msgstr "スキンで非表示です。「内蔵」で表示できます。"
+
+msgid "hud.skin_error"
+msgstr "読み込めないため内蔵スキンを表示中"
+
+msgid "hud.hide"
+msgstr "%s を隠す"
+
+msgid "hud.show"
+msgstr "%s を表示"
+
+msgid "hud.hidden"
+msgstr "非表示です。目のアイコンで再表示します"
+
+msgid "hud.color"
+msgstr "色"
+
+msgid "hud.custom_color"
+msgstr "色を選択"
+
+msgid "hud.default_color"
+msgstr "色を戻す"
+
+msgid "hud.scale"
+msgstr "サイズ"
+
+msgid "hud.opacity"
+msgstr "不透明度"
+
+msgid "hud.x"
+msgstr "横位置"
+
+msgid "hud.y"
+msgstr "縦位置"
+
+msgid "hud.health_hint"
+msgstr "HP が有効なときのみ表示します"
+
+msgid "hud.difference_hint"
+msgstr "現在の順位と点差。プラスはリード。"
+
+msgid "hud.score_hint"
+msgstr "レーン外のスコアを押すと一時停止します"
+
+msgid "hud.hidden_score"
+msgstr "スコア非表示時はレーン外の右上をタップして一時停止"
+
+msgid "play.return"
+msgstr "選曲に戻る"
+
+msgid "play.retry"
+msgstr "リトライ"
+
+msgid "play.backtick"
+msgstr "バッククォート"
+
+msgid "play.hold_key"
+msgstr "%s 長押し"
+
+msgid "play.skip_intro"
+msgstr "イントロをスキップ"
+
+msgid "play.resume"
+msgstr "再開"
+
+msgid "play.adjustments"
+msgstr "プレイ調整"
+
+msgid "play.preparation"
+msgstr "準備時間"
+
+msgid "play.skin"
+msgstr "スキン変更"
+
+msgid "play.skin_active"
+msgstr "使用中"
+
+msgid "play.skin_apply"
+msgstr "スキンを適用"
+
+msgid "play.skin_empty"
+msgstr "このキー数には内蔵スキンしかありません。「設定 → 外観 → スキン」から追加できます。"
+
+msgid "play.again"
+msgstr "もう一度プレイ    %s"
+
+msgid "play.error"
+msgstr "プレイを続けられません"
+
+msgid "play.paused"
+msgstr "一時停止"
+
+msgid "results.score"
+msgstr "スコア"
+
+msgid "results.accuracy"
+msgstr "精度"
+
+msgid "results.max_combo"
+msgstr "最大コンボ"
+
+msgid "results.misses"
+msgstr "ミス数"
+
+msgid "results.grades"
+msgstr "判定数"
+
+msgid "results.early"
+msgstr "早い  %d"
+
+msgid "results.median"
+msgstr "中央値  %+d ms"
+
+msgid "results.late"
+msgstr "遅い  %d"
+
+msgid "results.personal_best"
+msgstr "自己ベスト"
+
+msgid "results.drill"
+msgstr "パターン練習"
+
+msgid "results.split_hold"
+msgstr "ロングノートの始点と終点を別集計"
+
+msgid "results.no_release"
+msgstr "終点判定なし"
+
+msgid "results.no_mines"
+msgstr "地雷オフ"
+
+msgid "results.window"
+msgstr "キー判定幅 (ms)"
+
+msgid "results.count"
+msgstr "回数"
+
+msgid "results.share"
+msgstr "割合"
+
+msgid "results.by_bpm"
+msgstr "BPM 連動"
+
+msgid "results.resolved"
+msgstr "判定済み  %d / %d"
+
+msgid "results.ticks"
+msgstr "ロングノートコンボ  +%d"
+
+msgid "results.rescues"
+msgstr "ピル救済  %d"
+
+msgid "results.empty_press"
+msgstr "空打ち MISS  %d"
+
+msgid "results.mines"
+msgstr "MINE  %d    回避  %d"
+
+msgid "results.first"
+msgstr "初クリア"
+
+msgid "results.new_best"
+msgstr "自己ベスト更新"
+
+msgid "results.variable"
+msgstr "可変"
+
+msgid "results.multiplier"
+msgstr "スコア  ×%s"
+
+msgid "play.results"
+msgstr "リザルト"
+
+msgid "play.misses"
+msgstr "ミス"
+
+msgid "play.retries"
+msgstr "リトライ回数"
+
+msgid "play.regrip"
+msgstr "カウント中に光っているキーを押し直し、そのまま押し続けよう"
+
+msgid "play.pauses_left"
+msgstr "残り一時停止回数  %d"
+
+msgid "play.resume_hint"
+msgstr "長押し中のノーツがある場合は、カウント中に対応するキーを押し直してください。"
+
+msgid "play.summary"
+msgstr "精度   %.2f%%         最大コンボ   %d\n\nPERFECT  %d      GREAT  %d      GOOD  %d      MISS  %d"
+
+msgid "speed.label"
+msgstr "速度"
+
+msgid "speed.unit"
+msgstr "落下速度を保ったまま他のゲームの速度単位に切り替えます"
+
+msgid "speed.input"
+msgstr "数値や他のゲームの速度（C600、Quaver 32.5、450 ms、GN270 など）を入力し、Enter で換算"
+
+msgid "speed.less"
+msgstr "速度を下げる  %s"
+
+msgid "speed.drag"
+msgstr "右にドラッグして加速"
+
+msgid "speed.more"
+msgstr "速度を上げる  %s"
+
+msgid "speed.fine"
+msgstr "微調整"
+
+msgid "speed.step"
+msgstr "通常 %s 刻み   ·   微調整 %s 刻み"
+
+msgid "speed.value"
+msgstr "速度  %s"
+
+msgid "skins.title"
+msgstr "スキン"
+
+msgid "skins.search"
+msgstr "スキン、作者、入手元を検索"
+
+msgid "skins.no_match"
+msgstr "該当するスキンがありません"
+
+msgid "skins.local"
+msgstr "一括取込"
+
+msgid "skins.local_hint"
+msgstr "現在の選択を変えずに、標準の場所から osu!、Quaver、Etterna のスキンを取り込みます。"
+
+msgid "skins.local_reading"
+msgstr "端末のスキンと別設定を取り込み中…"
+
+msgid "skins.local_empty"
+msgstr "標準の場所にスキンがありません。スキンフォルダーまたはパックを選択してください。"
+
+msgid "skins.local_result"
+msgstr "設定を %d 件追加、重複 %d 件をスキップ、%d 件失敗"
+
+msgid "skins.package"
+msgstr "パックを開く"
+
+msgid "skins.folder"
+msgstr "フォルダー"
+
+msgid "skins.cut"
+msgstr "LN 末尾カット"
+
+msgid "skins.original"
+msgstr "元の長さ"
+
+msgid "skins.hint"
+msgstr "表示だけを変更。離すタイミングは同じです"
+
+msgid "skins.preview"
+msgstr "動作プレビュー"
+
+msgid "skins.pause"
+msgstr "プレビュー停止"
+
+msgid "skins.resume"
+msgstr "プレビュー再開"
+
+msgid "skins.options"
+msgstr "カバーと末尾カット"
+
+msgid "skins.directory"
+msgstr "スキンフォルダーまたはコレクションを選択"
+
+msgid "skins.choose_config"
+msgstr "スキンまたは設定を選択"
+
+msgid "skins.main_config"
+msgstr "標準設定"
+
+msgid "skins.import_selected"
+msgstr "選択項目を取り込む"
+
+msgid "skins.remove"
+msgstr "削除"
+
+msgid "skins.lanes"
+msgstr "レーン"
+
+msgid "skins.full"
+msgstr "全体"
+
+msgid "skins.reading"
+msgstr "スキンを読み込み中…"
+
+msgid "skins.loading"
+msgstr "読み込み中…"
+
+msgid "skins.restored"
+msgstr "選択したスキンが使えないため、標準に戻しました。"
+
+msgid "skins.missing_notes"
+msgstr "一部のレーンにノーツ画像がないため、内蔵の画像で補いました。"
+
+msgid "skins.interface_only"
+msgstr "プレイ画面のみのスキンです。レーンとノーツは内蔵のものを使います。"
+
+msgid "skins.missing_bodies"
+msgstr "一部のレーンにロングノーツの胴体画像がないため、内蔵の画像で補いました。"
+
+msgid "skins.confirm"
+msgstr "「%s」をゲームから削除しますか？ 元のスキンファイルは残ります。"
+
+msgid "skins.default"
+msgstr "内蔵スキン"
+
+msgid "skins.drop"
+msgstr "Quaver .qs、Etterna .smzip、スキンフォルダーをドロップ\n.osk、.realm、.zip コレクションにも対応"
+
+msgid "skins.amount"
+msgstr "キー幅の %.1f 倍"
+
+msgid "skins.saving"
+msgstr "保存中…"
+
+msgid "skins.top"
+msgstr "上カバー"
+
+msgid "skins.bottom"
+msgstr "下カバー"
+
+msgid "skins.center"
+msgstr "中央に固定"
+
+msgid "skins.mute_hits"
+msgstr "スキンの打鍵音をオフ"
+
+msgid "skins.plain"
+msgstr "内蔵 HUD を使う"
+
+msgid "skins.layout_hint"
+msgstr "カバーは個別、カットは4K・7K共通"
+
+msgid "skins.cover_default"
+msgstr "カバー画像   /   スキン既定"
+
+msgid "skins.hide_stage_cover"
+msgstr "ステージカバーを隠す"
+
+msgid "skins.cover"
+msgstr "カバー画像   /   %s"
+
+msgid "skins.top_amount"
+msgstr "上カバー      %d%%"
+
+msgid "skins.bottom_amount"
+msgstr "下カバー      %d%%"
+
+msgid "mods.HT"
+msgstr "ハーフタイム"
+
+msgid "mods.desc.HT"
+msgstr "再生速度を下げます。初期設定では音程を維持します。"
+
+msgid "mods.DC"
+msgstr "デイコア"
+
+msgid "mods.desc.DC"
+msgstr "再生速度を下げ、音程を元の 0.75 倍に固定します。"
+
+msgid "mods.DT"
+msgstr "ダブルタイム"
+
+msgid "mods.desc.DT"
+msgstr "再生速度を上げます。初期設定では音程を維持します。"
+
+msgid "mods.NC"
+msgstr "ナイトコア"
+
+msgid "mods.desc.NC"
+msgstr "再生速度を上げ、音程を元の 1.5 倍に固定します。"
+
+msgid "mods.WU"
+msgstr "徐々に加速"
+
+msgid "mods.desc.WU"
+msgstr "徐々に加速し、譜面の 75% 地点からは最終速度を保ちます。"
+
+msgid "mods.WD"
+msgstr "徐々に減速"
+
+msgid "mods.desc.WD"
+msgstr "徐々に減速し、譜面の 75% 地点からは最終速度を保ちます。"
+
+msgid "mods.AS"
+msgstr "自動変速"
+
+msgid "mods.desc.AS"
+msgstr "直近 8 回の判定で変速します。早押しで加速、遅押しやミスで減速します。"
+
+msgid "mods.MU"
+msgstr "ミュート"
+
+msgid "mods.desc.MU"
+msgstr "コンボが続くほど曲の音量が下がります。反転時は無音から開始。サンプル設定は独立したキー音にのみ適用されます。"
+
+msgid "mods.EZ"
+msgstr "イージー"
+
+msgid "mods.desc.EZ"
+msgstr "判定を緩め、HP の減少を抑えます。さらに 2 回回復できます。"
+
+msgid "mods.HR"
+msgstr "ハードロック"
+
+msgid "mods.desc.HR"
+msgstr "判定幅を狭め、HP の減少を増やします。"
+
+msgid "mods.DA"
+msgstr "難易度調整"
+
+msgid "mods.desc.DA"
+msgstr "スライダーや数値入力で HP の減り方と判定の厳しさを個別に調整できます。"
+
+msgid "mods.CL"
+msgstr "クラシック判定"
+
+msgid "mods.desc.CL"
+msgstr "Neko と osu!mania のプリセットに従来の判定幅を使います。手動設定が優先されます。"
+
+msgid "mods.NF"
+msgstr "ノーフェイル"
+
+msgid "mods.desc.NF"
+msgstr "HP が 0 になってもプレイを続けられます。"
+
+msgid "mods.IG"
+msgstr "IIDX ゲージ"
+
+msgid "mods.desc.IG"
+msgstr "IIDX の HARD ゲージを使います。残り HP が少ないとミスのダメージが半減します。"
+
+msgid "mods.LG"
+msgstr "LR2 ゲージ"
+
+msgid "mods.desc.LG"
+msgstr "LR2 の HARD ゲージを使います。残り HP が少ないとミスで 6% 減ります。"
+
+msgid "mods.BG"
+msgstr "BMS ゲージ"
+
+msgid "mods.desc.BG"
+msgstr "beatoraja の HARD ゲージを使います。HP が半分を切るとミスのダメージが徐々に減ります。"
+
+msgid "mods.RD"
+msgstr "ランダム"
+
+msgid "mods.desc.RD"
+msgstr "シードに応じて譜面全体のレーンを並べ替えます。リトライ時も順序は同じです。"
+
+msgid "mods.MR"
+msgstr "ミラー"
+
+msgid "mods.desc.MR"
+msgstr "レーンを左右反転します。ランダムと併用すると、並べ替えてから反転します。"
+
+msgid "mods.HO"
+msgstr "ロングなし"
+
+msgid "mods.desc.HO"
+msgstr "ロングノーツを始点の単ノーツに変えます。"
+
+msgid "mods.IN"
+msgstr "反転"
+
+msgid "mods.desc.IN"
+msgstr "同じレーンのノーツ間をロングノーツに変え、拍に合わせて押し直す時間を残します。"
+
+msgid "mods.NR"
+msgstr "離し判定緩和"
+
+msgid "mods.desc.NR"
+msgstr "ロングノーツは末尾まで押せば完了します。判定幅内なら早めに離しても判定は下がりません。"
+
+msgid "mods.CS"
+msgstr "定速"
+
+msgid "mods.desc.CS"
+msgstr "譜面の BPM とスクロール速度の変化を無視します。表示のみに影響します。"
+
+msgid "mods.AD"
+msgstr "オートプレイ"
+
+msgid "mods.desc.AD"
+msgstr "譜面どおりに自動でキーを押して離します。プレイヤーの入力は無視します。"
+
+msgid "mods.CN"
+msgstr "シネマ"
+
+msgid "mods.desc.CN"
+msgstr "自動演奏し、レーンと判定表示を隠します。"
+
+msgid "mods.FI"
+msgstr "フェードイン"
+
+msgid "mods.desc.FI"
+msgstr "ノーツが奥から徐々に現れます。コンボが続くほど見える範囲が狭まります。"
+
+msgid "mods.HD"
+msgstr "ヒドゥン"
+
+msgid "mods.desc.HD"
+msgstr "判定ラインに近づくとノーツが消えます。コンボが続くほど早く消えます。"
+
+msgid "mods.CO"
+msgstr "カバー"
+
+msgid "mods.desc.CO"
+msgstr "レーンの一部を隠します。方向と隠す割合を調整できます。"
+
+msgid "mods.FL"
+msgstr "フラッシュライト"
+
+msgid "mods.desc.FL"
+msgstr "レーン中央の狭い範囲だけが見えます。コンボに応じて範囲を狭めることもできます。"
+
+msgid "mods.SD"
+msgstr "サドンデス"
+
+msgid "mods.desc.SD"
+msgstr "一度でも Miss が出ると終了します。"
+
+msgid "mods.PF"
+msgstr "パーフェクト"
+
+msgid "mods.desc.PF"
+msgstr "Great 未満の判定で失敗します。Perfect のみにも設定できます。"
+
+msgid "mods.AC"
+msgstr "精度チャレンジ"
+
+msgid "mods.desc.AC"
+msgstr "初期設定では到達可能な最高精度が目標を下回ると即終了します。"
+
+msgid "mods.NP"
+msgstr "一時停止制限"
+
+msgid "mods.desc.NP"
+msgstr "回数を使い切ると手動で一時停止できません。非アクティブ時の自動停止は回数に含みません。"
+
+msgid "mods.replaces"
+msgstr "解除されるMod"
+
+msgid "mods.customize"
+msgstr "カスタマイズ"
+
+msgid "mods.brief.HT"
+msgstr "音程を保って減速"
+
+msgid "mods.brief.DC"
+msgstr "減速して音程も下げる"
+
+msgid "mods.brief.DT"
+msgstr "音程を保って加速"
+
+msgid "mods.brief.NC"
+msgstr "加速して音程も上げる"
+
+msgid "mods.brief.WU"
+msgstr "徐々に加速"
+
+msgid "mods.brief.WD"
+msgstr "徐々に減速"
+
+msgid "mods.brief.AS"
+msgstr "打鍵に合わせて速度を調整"
+
+msgid "mods.brief.MU"
+msgstr "コンボで曲の音量が下がる"
+
+msgid "mods.brief.EZ"
+msgstr "判定を緩め、あと2回復活"
+
+msgid "mods.brief.HR"
+msgstr "判定を厳しく、HP減少も増加"
+
+msgid "mods.brief.DA"
+msgstr "HP・ODを個別に調整"
+
+msgid "mods.brief.CL"
+msgstr "従来の判定幅を使う"
+
+msgid "mods.brief.NF"
+msgstr "HPがゼロでも続行"
+
+msgid "mods.brief.IG"
+msgstr "低HP時のミスダメージを半減"
+
+msgid "mods.brief.LG"
+msgstr "低HP時はミスで6%減少"
+
+msgid "mods.brief.BG"
+msgstr "HP半分以下でミスダメージ軽減"
+
+msgid "mods.brief.RD"
+msgstr "レーンの順序をシャッフル"
+
+msgid "mods.brief.MR"
+msgstr "レーンを左右反転"
+
+msgid "mods.brief.HO"
+msgstr "長押しをタップに変換"
+
+msgid "mods.brief.IN"
+msgstr "ノーツの隙間を長押しに変換"
+
+msgid "mods.brief.NR"
+msgstr "長押しの離し判定を緩める"
+
+msgid "mods.brief.CS"
+msgstr "スクロール速度を固定"
+
+msgid "mods.brief.AD"
+msgstr "すべてのノーツを自動演奏"
+
+msgid "mods.brief.CN"
+msgstr "自動演奏でステージを非表示"
+
+msgid "mods.brief.FI"
+msgstr "ノーツが徐々に現れる"
+
+msgid "mods.brief.HD"
+msgstr "判定線の手前でノーツが消える"
+
+msgid "mods.brief.CO"
+msgstr "レーンの一部を隠す"
+
+msgid "mods.brief.FL"
+msgstr "狭い範囲だけを表示"
+
+msgid "mods.brief.SD"
+msgstr "一度のミスで終了"
+
+msgid "mods.brief.PF"
+msgstr "指定した判定を下回ると失敗"
+
+msgid "mods.brief.AC"
+msgstr "目標精度を下回ると失敗"
+
+msgid "mods.brief.NP"
+msgstr "手動ポーズ回数を制限"
+
+msgid "mods.show_all"
+msgstr "すべて"
+
+msgid "mods.show_common"
+msgstr "よく使う"
+
+msgid "mods.find"
+msgstr "Mod を検索"
+
+msgid "mods.no_matches"
+msgstr "該当する Mod がありません"
+
+msgid "mods.hint"
+msgstr "Mod を選ぶと有効になります。競合する Mod は自動で切り替わります。"
+
+msgid "mods.active"
+msgstr "有効"
+
+msgid "mods.reset"
+msgstr "クリア"
+
+msgid "mods.done"
+msgstr "完了"
+
+msgid "mods.tempo"
+msgstr "速度と音"
+
+msgid "mods.difficulty"
+msgstr "判定とゲージ"
+
+msgid "mods.chart"
+msgstr "譜面と演奏"
+
+msgid "mods.challenge"
+msgstr "視界と挑戦"
+
+msgid "mods.rate"
+msgstr "再生速度"
+
+msgid "mods.pitch"
+msgstr "速度に合わせて音程を変える"
+
+msgid "mods.seed"
+msgstr "ランダムシード"
+
+msgid "mods.reroll"
+msgstr "再抽選"
+
+msgid "mods.coverage"
+msgstr "カバー率 (%)"
+
+msgid "mods.reverse"
+msgstr "判定ライン側から隠す"
+
+msgid "mods.size"
+msgstr "表示範囲の倍率"
+
+msgid "mods.shrink"
+msgstr "コンボに応じて縮小"
+
+msgid "mods.strict"
+msgstr "Perfect のみ"
+
+msgid "mods.minimum"
+msgstr "目標精度 (%)"
+
+msgid "mods.current"
+msgstr "現在の精度で判定"
+
+msgid "mods.extended"
+msgstr "範囲を拡張"
+
+msgid "mods.set_hp"
+msgstr "HP を指定"
+
+msgid "mods.set_od"
+msgstr "OD を指定"
+
+msgid "mods.hp"
+msgstr "HP 減少量"
+
+msgid "mods.od"
+msgstr "判定難易度 OD"
+
+msgid "mods.pauses"
+msgstr "一時停止の上限"
+
+msgid "mods.combo"
+msgstr "音量変化のコンボ数"
+
+msgid "mods.inverse"
+msgstr "音量変化を反転"
+
+msgid "mods.click"
+msgstr "メトロノーム"
+
+msgid "mods.samples"
+msgstr "キー音も小さくする"
+
+msgid "mods.start"
+msgstr "開始速度"
+
+msgid "mods.end"
+msgstr "最終速度"
+
+msgid "mods.fail.Health"
+msgstr "HP がなくなりました"
+
+msgid "mods.fail.Accuracy"
+msgstr "目標精度を下回りました"
+
+msgid "mods.fail.SuddenDeath"
+msgstr "ミスで終了"
+
+msgid "mods.fail.Perfect"
+msgstr "判定条件を満たせませんでした"
+
+msgid "settings.edited"
+msgstr "変更済"
+
+msgid "settings.edited_hint"
+msgstr "変更した設定のみ表示"
+
+msgid "settings.restore"
+msgstr "初期値に戻す"
+
+msgid "settings.unchanged"
+msgstr "すべて初期設定です"
+
+msgid "settings.device_hint"
+msgstr "出力デバイス、サンプルレート、バッファを設定"
+
+msgid "settings.skin_hint"
+msgstr "スキンの取り込み、カバー調整、レーンのプレビュー"
+
+msgid "mods.score"
+msgstr "スコア倍率"
+
+msgid "mods.none"
+msgstr "Mod なし"
+
+msgid "mods.close"
+msgstr "閉じる    Esc"
+
+msgid "select.like"
+msgstr "お気に入り   %s"
+
+msgid "select.score_sort"
+msgstr "スコアの並べ替え"
+
+msgid "select.by_score"
+msgstr "スコア"
+
+msgid "select.by_time"
+msgstr "新着順"
+
+msgid "select.scores"
+msgstr "ローカル記録"
+
+msgid "select.personal_best"
+msgstr "自己ベスト"
+
+msgid "select.chart_preview"
+msgstr "譜面プレビュー"
+
+msgid "select.now"
+msgstr "たった今"
+
+msgid "select.unplayed"
+msgstr "まだプレイ記録がありません"
+
+msgid "select.art"
+msgstr "ジャケットを表示   %s"
+
+msgid "select.library"
+msgstr "すべての曲"
+
+msgid "select.favourites"
+msgstr "お気に入り"
+
+msgid "select.recent"
+msgstr "最近プレイした曲"
+
+msgid "select.sources"
+msgstr "譜面・ライブラリを開く   %s"
+
+msgid "select.volume"
+msgstr "音量   %s"
+
+msgid "select.fullscreen"
+msgstr "フルスクリーン切替   F11"
+
+msgid "select.display_options"
+msgstr "表示設定"
+
+msgid "select.find"
+msgstr "曲名、アーティスト、譜面作者を検索"
+
+msgid "select.sort_by"
+msgstr "並び順"
+
+msgid "select.group_label"
+msgstr "グループ"
+
+msgid "select.format_label"
+msgstr "形式"
+
+msgid "select.all_formats"
+msgstr "すべて"
+
+msgid "select.scratch_hint"
+msgstr "オートスクラッチ設定に関係なく、元の BMS / BMSON 譜面のスクラッチで絞り込みます"
+
+msgid "select.scratch"
+msgstr "スクラッチ"
+
+msgid "select.scratch_on"
+msgstr "あり"
+
+msgid "select.scratch_off"
+msgstr "なし"
+
+msgid "select.scratch_any"
+msgstr "すべて"
+
+msgid "select.with_scratch"
+msgstr "BMS 系 · スクラッチあり"
+
+msgid "select.no_scratch"
+msgstr "BMS 系 · スクラッチなし"
+
+msgid "select.result_count"
+msgstr "%d 件"
+
+msgid "select.star_range"
+msgstr "星の数"
+
+msgid "select.drag_stars"
+msgstr "両端をドラッグして難易度の範囲を調整し、中央のバーで範囲を移動します。右端を ∞ にすると上限がなくなります。"
+
+msgid "select.reset_stars"
+msgstr "難易度の制限を解除"
+
+msgid "select.sort"
+msgstr "曲の並べ替え"
+
+msgid "select.mods"
+msgstr "Mods   %s"
+
+msgid "select.clear_mods"
+msgstr "右クリックまたは Backspace で Mod を解除"
+
+msgid "select.shuffle"
+msgstr "ランダム   %s    /    元に戻す   右クリックまたは Shift + %s"
+
+msgid "select.speed"
+msgstr "曲の速度を調整   %s / %s"
+
+msgid "select.listen"
+msgstr "試聴   %s"
+
+msgid "select.silent"
+msgstr "試聴できません"
+
+msgid "select.title"
+msgstr "曲名"
+
+msgid "select.length"
+msgstr "長さ"
+
+msgid "select.difficulty"
+msgstr "難易度"
+
+msgid "select.dim"
+msgstr "プレイ背景の暗さ"
+
+msgid "select.menu_dim"
+msgstr "選曲背景の暗さ"
+
+msgid "select.motion"
+msgstr "UI アニメーション"
+
+msgid "select.storyboard"
+msgstr "ストーリーボード"
+
+msgid "select.background_video"
+msgstr "背景動画"
+
+msgid "select.filter_storyboard"
+msgstr "ストーリーボード"
+
+msgid "select.filter_video"
+msgstr "背景動画"
+
+msgid "select.media_any"
+msgstr "すべて"
+
+msgid "select.media_yes"
+msgstr "あり"
+
+msgid "select.media_no"
+msgstr "なし"
+
+msgid "select.view"
+msgstr "ジャケットを表示"
+
+msgid "select.reset"
+msgstr "絞り込みを解除"
+
+msgid "select.demo_only"
+msgstr "プレビュー   ·   プレイするにはホームから開いてください"
+
+msgid "select.demo_exit"
+msgstr "プレビューを終了"
+
+msgid "select.density"
+msgstr "ノーツ密度   ·   クリックで移動"
+
+msgid "select.wave"
+msgstr "音声波形   ·   クリックで移動"
+
+msgid "select.playback"
+msgstr "曲の速度"
+
+msgid "select.reset_rate"
+msgstr "元の速度に戻す"
+
+msgid "select.od"
+msgstr "判定 OD"
+
+msgid "select.restore_od"
+msgstr "譜面の判定に戻す"
+
+msgid "select.od_hint"
+msgstr "%s · ドラッグで OD を調整。矢印で譜面の設定に戻します。"
+
+msgid "select.dynamic"
+msgstr "変速中   ·   %s で Mod を調整"
+
+msgid "select.rate_hint"
+msgstr "試聴とプレイの速度を同時に変更"
+
+msgid "select.minutes"
+msgstr "%d 分前"
+
+msgid "select.hours"
+msgstr "%d 時間前"
+
+msgid "select.days"
+msgstr "%d 日前"
+
+msgid "select.months"
+msgstr "%d か月前"
+
+msgid "select.years"
+msgstr "%d 年前"
+
+msgid "keys.bms"
+msgstr "BMS スクラッチ"
+
+msgid "keys.scratch"
+msgstr "シングルの皿"
+
+msgid "keys.dp_left"
+msgstr "ダブル左手"
+
+msgid "keys.dp_right"
+msgstr "ダブル右手"
+
+msgid "keys.auto_scratch"
+msgstr "オートスクラッチ"
+
+msgid "keys.axis"
+msgstr "スクラッチ軸"
+
+msgid "keys.axis_off"
+msgstr "オフ"
+
+msgid "keys.bms_hint"
+msgstr "ホイールでもスクラッチできます。長い皿はキーを押し続けるか、回し続けます。ダブルでは両端が皿です。"
+
+msgid "keys.bms_help"
+msgstr "シングルは上のキー配置を使い、5K では 7K の中央 5 キーを使います。ダブルのピンクのキーは皿です。オート皿は別集計です。皿のみの譜面は手動です。"
+
+msgid "probe.title"
+msgstr "磁気キー・RT テスト"
+
+msgid "probe.free"
+msgstr "フリーテスト"
+
+msgid "probe.more"
+msgstr "他のキー数"
+
+msgid "probe.rapid"
+msgstr "RT 連打"
+
+msgid "probe.steady"
+msgstr "長押しの安定性"
+
+msgid "probe.threshold"
+msgstr "離してから再入力までの制限時間"
+
+msgid "probe.completed"
+msgstr "達成キー"
+
+msgid "probe.repeats"
+msgstr "再入力の合計"
+
+msgid "probe.chord"
+msgstr "最長同時押し"
+
+msgid "probe.best_chain"
+msgstr "連続回数 / ベスト"
+
+msgid "probe.state"
+msgstr "現在の手順"
+
+msgid "probe.longest"
+msgstr "最長押下時間"
+
+msgid "probe.early"
+msgstr "途中で離した回数"
+
+msgid "probe.zoom"
+msgstr "直近 100 ms · 1 目盛り 10 ms"
+
+msgid "probe.waiting"
+msgstr "押す"
+
+msgid "probe.lift"
+msgstr "少し戻す"
+
+msgid "probe.again"
+msgstr "再度押す"
+
+msgid "probe.expired"
+msgstr "時間切れ"
+
+msgid "probe.reached"
+msgstr "達成"
+
+msgid "probe.rt_guide"
+msgstr "押したキーを少しだけ戻して押し直します。各キーで %d 回連続すると達成です。制限時間内の再入力は緑の縦線で表示します。"
+
+msgid "probe.depth"
+msgstr "リアルタイムの押下深度"
+
+msgid "probe.travel_peak"
+msgstr "最大押下深度"
+
+msgid "probe.actuation"
+msgstr "作動点"
+
+msgid "probe.down_rt"
+msgstr "RT 押し込み距離"
+
+msgid "probe.up_rt"
+msgstr "RT 戻し距離"
+
+msgid "probe.master"
+msgstr "RT メインスイッチ  %s"
+
+msgid "probe.continuous"
+msgstr "連続 RT  %s"
+
+msgid "probe.on"
+msgstr "オン"
+
+msgid "probe.off"
+msgstr "オフ"
+
+msgid "probe.none"
+msgstr "なし"
+
+msgid "probe.assigned"
+msgstr "RT 設定済みのキー　%s"
+
+msgid "probe.reading"
+msgstr "キーボード設定を読み込み中…"
+
+msgid "probe.awaiting"
+msgstr "入力待ち"
+
+msgid "probe.unmapped"
+msgstr "この物理キーは読み取れません。他のキーを選んでください。"
+
+msgid "probe.read_failed"
+msgstr "キーボードが応答しません。接続を確認し、デバイスを使用中の設定画面を閉じて再試行してください。"
+
+msgid "probe.depth_guide"
+msgstr "キーを選び、ゆっくり押して少し戻します。キーの RT はラピッドトリガー設定済みの印です。"
+
+msgid "probe.legend"
+msgstr "ピンクは作動点、緑は最大押下深度です。RT 設定済みのキーはメインスイッチをオンにすると有効になります。"
+
+msgid "probe.hardware_info"
+msgstr "キーボードが報告する深さを読み取ります。設定やゲームの判定は変わりません。"
+
+msgid "probe.driver"
+msgstr "RT は Gear Link で設定してください。連打の制限時間はテスト専用です。"
+
+msgid "probe.enable"
+msgstr "キーボードの設定で次のキーのラピッドトリガー（RT）を有効にしてください。%s"
+
+msgid "probe.rt_info"
+msgstr "制限時間はテスト専用です。キーの変化は記録できますが、押下深度や RT の状態は取得できません。"
+
+msgid "probe.rt_fallback"
+msgstr "Godot のイベント配信時刻はフレームレートの影響を受けます。連打の制限時間はテスト専用です。"
+
+msgid "probe.hold_guide"
+msgstr "まず 1 キーを長押しし、次に全キーを %d 秒間押し続けます。途中で離すと計測が止まり、すぐ押し直しても記録されます。"
+
+msgid "probe.hold_hint"
+msgstr "指を動かさずに回数が増える場合は RT の戻し距離を増やしてください。同時押しが外れる場合は SOCD や Speed Tap を確認してください。"
+
+msgid "probe.stable"
+msgstr "全キーを %d 秒間押し続けました。もう離して大丈夫です。"
+
+msgid "probe.dropped"
+msgstr "前回は %s キーが最初に離れました。もう一度試し、意図せず離れる場合は RT 感度や同時押し制限を確認してください。"
+
+msgid "probe.guide"
+msgstr "同じキーを軽く叩き、次に複数のキーを同時に押します。押下中はキーが光り、全キーを離すとグラフが止まります。"
+
+msgid "probe.held"
+msgstr "押下中"
+
+msgid "probe.peak"
+msgstr "最多同時押し"
+
+msgid "probe.total"
+msgstr "累計入力"
+
+msgid "probe.key"
+msgstr "キー"
+
+msgid "probe.history"
+msgstr "直近 1 秒 · 1 目盛り 100 ms"
+
+msgid "probe.presses"
+msgstr "押下回数"
+
+msgid "probe.hold"
+msgstr "押下時間"
+
+msgid "probe.gap"
+msgstr "離してから再入力"
+
+msgid "probe.shortest"
+msgstr "最短の再入力間隔"
+
+msgid "probe.hint"
+msgstr "長押しで回数が増える場合は RT の戻し距離を増やしてください。同時押しが外れる場合は SOCD や Speed Tap を確認してください。"
+
+msgid "probe.raw"
+msgstr "前面での受信時刻を使用します。押下深度と作動点はキーボード側で設定してください。"
+
+msgid "probe.fallback"
+msgstr "Godot のイベント配信時刻で集計するため、フレームレートの影響を受けます。"
+
+msgid "probe.paused"
+msgstr "一時停止"
+
+msgid "probe.interrupted"
+msgstr "入力が途切れたか、ウィンドウが非アクティブになりました。全キーを離して「再テスト」を押してください。"
+
+msgid "probe.reset"
+msgstr "再テスト"
+
+msgid "probe.done"
+msgstr "完了"
+
+msgid "keys.title"
+msgstr "キー設定"
+
+msgid "keys.row"
+msgstr "キーボード、HID、MIDI"
+
+msgid "keys.keyboard"
+msgstr "キーボードに戻る"
+
+msgid "keys.hid"
+msgstr "HID パッド"
+
+msgid "keys.midi_desktop"
+msgstr "MIDI 入力はデスクトップのみ対応"
+
+msgid "keys.refresh"
+msgstr "再検出"
+
+msgid "keys.connected"
+msgstr "HID  %d    ·    MIDI  %d"
+
+msgid "keys.unavailable"
+msgstr "    ·    %d ポート使用不可"
+
+msgid "keys.chain"
+msgstr "連続割り当て"
+
+msgid "keys.unbind"
+msgstr "割り当て解除"
+
+msgid "keys.test"
+msgstr "デバイスのキーを押して確認"
+
+msgid "keys.device_guide"
+msgstr "HID または MIDI を選び、キーを押して割り当てます。各位置にキーボード、HID、MIDI を同時に設定できます。"
+
+msgid "keys.device_scratch"
+msgstr "シングルは上のキー配置を使います。ダブルのスクラッチは 2 列の両端です。"
+
+msgid "keys.hid_help"
+msgstr "ボタンを押すか、スティックやトリガーを動かします。B はボタン、A は軸で、正負の方向を別々に割り当てられます。連続割り当てで次のレーンに進みます。"
+
+msgid "keys.midi_help"
+msgstr "鍵盤、パッド、CC ペダルに対応。キーには音名または CC 番号、右側にはチャンネルを表示します。接続後に反応しない場合は「再検出」を押してください。"
+
+msgid "keys.device_capture"
+msgstr "%s · %s の %d 番目に割り当て中。Esc でキャンセル、Delete または「割り当て解除」で解除します。"
+
+msgid "keys.device_conflict"
+msgstr "%s · %s が他の割り当てと重複しています。別のキーを選ぶか、重複を解除してください。"
+
+msgid "keys.axis_conflict"
+msgstr "%s · %s は BMS のスクラッチ軸です。別の軸を選ぶか、キーボード設定の BMS スクラッチで軸をオフにしてください。"
+
+msgid "keys.center_alt"
+msgstr "7K 中央のサブキー"
+
+msgid "keys.center_capture"
+msgstr "7K 中央レーンのサブキーを押してください。Delete または Backspace で解除、Esc でキャンセルします。"
+
+msgid "keys.capture_any"
+msgstr "キーボード、HID ボタン、MIDI 鍵盤を押すか、スティックを動かします。Esc でキャンセル。"
+
+msgid "keys.signal_lost"
+msgstr "入力が途切れました。もう一度押してください。"
+
+msgid "keys.edit"
+msgstr "キー変更 · osu! 同期"
+
+msgid "keys.sync"
+msgstr "osu! から同期"
+
+msgid "keys.browse"
+msgstr "ファイル変更"
+
+msgid "keys.choose"
+msgstr "client.realm または osu!.ユーザー名.cfg を選択"
+
+msgid "keys.guide"
+msgstr "キーを選んで新しいキーを押します。同じ列のキーはそのまま交換できます。Esc でキャンセル。"
+
+msgid "keys.hint"
+msgstr "Shift + ランダムで元に戻します。微調整は速度パネルで有効にします。osu! からは読み取りのみ行い、適用時に保存します。"
+
+msgid "keys.single"
+msgstr "修飾キーと組み合わせず、1 キーだけ押してください。"
+
+msgid "keys.capture"
+msgstr "新しいキーを押してください。Esc でキャンセル。"
+
+msgid "keys.conflict"
+msgstr "%s は予約済みか、他の操作と重複しています。設定し直してください。"
+
+msgid "keys.loading"
+msgstr "osu! のキー設定を読み込み中…"
+
+msgid "keys.failed"
+msgstr "対応するキー設定がありません。ファイルを確認するか、osu! を終了して再試行してください。"
+
+msgid "keys.imported"
+msgstr "%s を読み込みました。「適用」で保存します。"
+
+msgid "keys.save_error"
+msgstr "キー設定を保存できませんでした。再試行してください。"
+
+msgid "keys.reset"
+msgstr "初期設定に戻す"
+
+msgid "keys.cancel"
+msgstr "キャンセル"
+
+msgid "keys.apply"
+msgstr "適用"
+
+msgid "keys.home"
+msgstr "ホーム"
+
+msgid "keys.selection"
+msgstr "選曲"
+
+msgid "keys.controls"
+msgstr "再生とプレイ"
+
+msgid "keys.select"
+msgstr "選曲を開く"
+
+msgid "keys.editor"
+msgstr "エディター"
+
+msgid "keys.download"
+msgstr "ダウンロード"
+
+msgid "keys.library"
+msgstr "ライブラリ"
+
+msgid "keys.options"
+msgstr "設定"
+
+msgid "keys.playback"
+msgstr "再生 / 一時停止"
+
+msgid "keys.mute"
+msgstr "ミュート"
+
+msgid "keys.mods"
+msgstr "Mod"
+
+msgid "keys.random"
+msgstr "ランダム"
+
+msgid "keys.like"
+msgstr "お気に入り"
+
+msgid "keys.art"
+msgstr "ジャケット表示"
+
+msgid "keys.sources"
+msgstr "ライブラリを開く"
+
+msgid "keys.pause"
+msgstr "プレイを一時停止"
+
+msgid "keys.retry"
+msgstr "リトライ"
+
+msgid "keys.slower"
+msgstr "速度を下げる"
+
+msgid "keys.faster"
+msgstr "速度を上げる"
+
+msgid "select.collections"
+msgstr "コレクション"
+
+msgid "select.collections_hint"
+msgstr "コレクション"
+
+msgid "select.pack_counts"
+msgstr "%d 曲  ·  %d 譜面"
+
+msgid "select.pack_more"
+msgstr "ほか %d 曲"
+
+msgid "select.pack_charts"
+msgstr "%d 譜面"
+
+msgid "select.open_collection"
+msgstr "コレクションを開く   Enter"
+
+msgid "select.back_collections"
+msgstr "コレクションに戻る   Esc"
+
+msgid "select.back_songs"
+msgstr "曲一覧に戻る   Esc"
+
+msgid "select.source_order"
+msgstr "標準の並び順"
+
+msgid "select.find_collection"
+msgstr "コレクション・曲を検索"
+
+msgid "select.click_play"
+msgstr "選択中の難易度をクリックして開始"
+
+msgid "studio.close"
+msgstr "閉じる"
+
+msgid "library.manage"
+msgstr "ライブラリ管理"
+
+msgid "library.title"
+msgstr "マイライブラリ"
+
+msgid "library.summary"
+msgstr "現在のライブラリ    %d 曲    ·    %d 譜面（4K %d、7K %d）"
+
+msgid "library.scanning"
+msgstr "ライブラリをスキャン中。%d 件確認済み…"
+
+msgid "library.checking"
+msgstr "前回のライブラリを読み込みました。バックグラウンドで更新を確認中…"
+
+msgid "library.partial"
+msgstr "読み込み済みの曲からプレイできます。バックグラウンドで %d 件確認済み…"
+
+msgid "library.hint"
+msgstr "osu! ライブラリは読み取り専用で接続し、新曲を自動同期します。譜面、曲パック、フォルダーもドロップできます。接続を外しても元のファイルは残ります。"
+
+msgid "library.osu.searching"
+msgstr "端末の osu! ライブラリを検索中…"
+
+msgid "library.osu.found"
+msgstr "osu! ライブラリを検出    ·    読み取り専用"
+
+msgid "library.osu.mount"
+msgstr "接続"
+
+msgid "library.osu.all"
+msgstr "すべて接続"
+
+msgid "library.mounted"
+msgstr "接続中のライブラリ"
+
+msgid "library.osu.live"
+msgstr "読み取り専用 · 自動同期"
+
+msgid "library.osu.readonly"
+msgstr "読み取り専用"
+
+msgid "library.osu.missing"
+msgstr "利用可能な osu! ライブラリがありません。インストール先を確認してください。"
+
+msgid "library.unsupported"
+msgstr "譜面、曲パック、フォルダー、スキン、リプレイをドロップしてください"
+
+msgid "library.dropped"
+msgstr "{0} 件を開きました  ·  {1} 件スキップ"
+
+msgid "library.full"
+msgstr "登録上限の {0} 件に達しました。使わない接続を外してください"
+
+msgid "library.add"
+msgstr "フォルダーを追加"
+
+msgid "library.all"
+msgstr "すべて見る"
+
+msgid "library.refresh"
+msgstr "再スキャン"
+
+msgid "library.empty"
+msgstr "外部ライブラリがありません。譜面のあるフォルダーを追加してください。"
+
+msgid "library.remove"
+msgstr "外す"
+
+msgid "studio.interrupted"
+msgstr "デバイスの入力が途切れたため一時停止しました。再開時はロングノーツを押し直してください。"
+
+msgid "keys.judgement"
+msgstr "判定ルール"
+
+msgid "judge.edit"
+msgstr "ゲーム別判定・ロング・地雷"
+
+msgid "judge.windows"
+msgstr "判定幅   /   ms"
+
+msgid "judge.probe"
+msgstr "目盛りをなぞって判定を確認"
+
+msgid "judge.probe_hint"
+msgstr "左右キーで 1 ms、Shift を押しながら 0.1 ms 移動。Home で中央に戻ります。"
+
+msgid "judge.grade"
+msgstr "判定"
+
+msgid "judge.early"
+msgstr "早い"
+
+msgid "judge.late"
+msgstr "遅い"
+
+msgid "judge.effective"
+msgstr "適用後"
+
+msgid "judge.combo"
+msgstr "コンボ継続"
+
+msgid "judge.breaks"
+msgstr "コンボ切断"
+
+msgid "judge.no_od"
+msgstr "ゲームの標準設定を使用"
+
+msgid "judge.follow"
+msgstr "譜面の OD に従う"
+
+msgid "judge.follow_rank"
+msgstr "譜面の RANK に従う"
+
+msgid "judge.preset_od"
+msgstr "速度パネルで OD %s を指定中"
+
+msgid "judge.tails"
+msgstr "ロングノーツの終点判定（LN）"
+
+msgid "judge.mines"
+msgstr "地雷"
+
+msgid "judge.mine_hint"
+msgstr "地雷のある譜面でのみ有効です。オフにすると地雷が消え、減点もありません。"
+
+msgid "judge.no_mines"
+msgstr "地雷のある譜面でのみ使用できます。"
+
+msgid "judge.grace"
+msgstr "途中で離しても %s ms 以内に押し直せばロングを維持できます。"
+
+msgid "judge.timed"
+msgstr "終点の −%s ～ +%s ms で離します。押し続けるとミスになります。"
+
+msgid "judge.keep"
+msgstr "終点まで押し続けます。最大 %s ms 早く離しても始点の判定を維持します。"
+
+msgid "judge.hold"
+msgstr "終点まで押し続けます。最大 %s ms 早く離せます。始点と終点の低い方を採用します。"
+
+msgid "judge.timeout"
+msgstr "+%s ms を過ぎると %s"
+
+msgid "judge.miss_band"
+msgstr "−%s ms から %s 判定"
+
+msgid "judge.fixed_timing"
+msgstr "OD・RANK によらず判定幅は固定"
+
+msgid "judge.hold_combo"
+msgstr "ロングノートのコンボ"
+
+msgid "judge.desc.Ez2Ac"
+msgstr "長押し開始時の COOL は KOOL 扱い。MISS と FAIL は 0 点で、FAIL のみコンボが切れます。"
+
+msgid "judge.score_details"
+msgstr "基礎点 %d / %d    LN コンボ +%d"
+
+msgid "judge.scoring.Ez2Ac"
+msgstr "KOOL 300　COOL 150　GOOD 41"
+
+msgid "judge.hold.Ez2Ac"
+msgstr "押している間は 16 分音符ごとにコンボが 1 増えます。離す判定はなく、押し直すと再開します。"
+
+msgid "judge.cancel"
+msgstr "キャンセル"
+
+msgid "judge.apply"
+msgstr "適用"
+
+msgid "judge.tip"
+msgstr "PgUp / PgDn でゲーム別の判定を切り替えます。"
+
+msgid "judge.adjusted"
+msgstr "Mod により判定が変化しています。「適用後」の列を確認してください。"
+
+msgid "judge.save_error"
+msgstr "判定設定を保存できません。空き容量と書き込み権限を確認してください。"
+
+msgid "judge.desc.Neko"
+msgstr "YOKKO Neko ルール。単ノーツもロングも 1 回ずつ判定し、正確なほど高得点になります。"
+
+msgid "judge.desc.Bms7"
+msgstr "7KEY は BAD の遅い側が広めです。PGREAT は 2 点、GREAT は 1 点。キー数は変わりません。"
+
+msgid "judge.desc.Bms5"
+msgstr "5KEY は早押しと遅押しの幅が同じです。PGREAT は 2 点、GREAT は 1 点。キー数は変わりません。"
+
+msgid "judge.desc.OsuStable"
+msgstr "50 は早押し時のみ。MAX と 300 は同点で、ロングは最大 1 回分です。"
+
+msgid "judge.desc.OsuLazer"
+msgstr "MAX は 305 点。終点判定がオンの場合、ロングの始点と終点を別々に採点します。"
+
+msgid "judge.desc.MalodyPc"
+msgstr "4 PC は狭めの 3 段階判定です。変速時も譜面上のミリ秒を使い、ロングは始点で採点します。"
+
+msgid "judge.desc.MalodyV"
+msgstr "V は広めの 3 段階判定です。BEST、COOL、GOOD はそれぞれ 100%、75%、25% です。"
+
+msgid "judge.desc.MalodyPro"
+msgstr "V Pro は狭めの 3 段階判定です。変速時も実時間での判定幅を保ちます。"
+
+msgid "judge.desc.Etterna"
+msgstr "Wife3 は実際のずれに応じて連続的に採点します。J レベルで得点曲線が変わります。"
+
+msgid "judge.desc.Quaver"
+msgstr "OKAY は減点です。終点判定がオンの場合、ロングの始点と終点を別々に採点します。"
+
+msgid "judge.scoring.Neko"
+msgstr "精度   ·   100%  /  70%  /  30%"
+
+msgid "judge.scoring.Etterna"
+msgstr "Wife3    /    GOOD・BAD でコンボ切断"
+
+msgid "judge.scoring.Quaver"
+msgstr "Standard    /    6 段階判定"
+
+msgid "judge.open"
+msgstr "判定ルール    %s"
+
+msgid "judge.result"
+msgstr "精度   %.2f%%         最大コンボ   %d"
+
+msgid "select.practice"
+msgstr "区間練習   F5"
+
+msgid "pattern.estimate"
+msgstr "ノーツから推定"
+
+msgid "pattern.details"
+msgstr "配置分析を表示・非表示"
+
+msgid "pattern.reform"
+msgstr "Reform"
+
+msgid "pattern.regular"
+msgstr "Regular"
+
+msgid "pattern.below_zero"
+msgstr "0 段未満"
+
+msgid "pattern.ln_dan"
+msgstr "LN"
+
+msgid "select.star_progress"
+msgstr "譜面を解析中   %d / %d"
+
+msgid "studio.star_system"
+msgstr "難易度の計算方式"
+
+msgid "studio.density"
+msgstr "ピーク %.0f 音/秒   ·   縦連 %.0f%%   同時押し %.0f%%   LN %.0f%%"
+
+msgid "studio.stable"
+msgstr "stable 補正（%+d ms）"
+
+msgid "studio.line"
+msgstr "判定ラインの位置"
+
+msgid "studio.width"
+msgstr "レーン幅"
+
+msgid "studio.music"
+msgstr "プレイ中の音楽"
+
+msgid "studio.hits"
+msgstr "プレイ中のキー音"
+
+msgid "studio.raw"
+msgstr "Windows Raw Input（前面時のみ）"
+
+msgid "studio.fps"
+msgstr "プレイ中の FPS 上限"
+
+msgid "studio.fps_auto"
+msgstr "自動 · 低遅延"
+
+msgid "studio.fps_sync"
+msgstr "垂直同期"
+
+msgid "studio.fps_vrr"
+msgstr "可変同期 VRR"
+
+msgid "studio.fps_2x"
+msgstr "モニターHz ×2"
+
+msgid "studio.fps_4x"
+msgstr "モニターHz ×4"
+
+msgid "studio.fps_8x"
+msgstr "モニターHz ×8"
+
+msgid "studio.fps_unlimited"
+msgstr "無制限"
+
+msgid "studio.fps_counter"
+msgstr "FPS とフレーム時間を表示"
+
+msgid "studio.fps_custom"
+msgstr "カスタム"
+
+msgid "studio.timing"
+msgstr "プレイ統計（FPS・フレーム時間・入力）"
+
+msgid "studio.input_wait"
+msgstr "入力 P95  待ち {0:F2} · 判定 {1:F2} ms"
+
+msgid "studio.snapshot"
+msgstr "入力から描画データまで P95  {0:F2} ms"
+
+msgid "studio.callback"
+msgstr "キー音 P95  送信 {0:F2} · コールバック {1:F2} ms"
+
+msgid "studio.presentation"
+msgstr "入力から出力までの推定 P95  {0:F2} ms"
+
+msgid "studio.underruns"
+msgstr "音声アンダーラン  {0}"
+
+msgid "studio.reset"
+msgstr "初期設定に戻す"
+
+msgid "studio.save_error"
+msgstr "保存できませんでした。端末のストレージを確認してください。"
+
+msgid "studio.practice"
+msgstr "区間練習"
+
+msgid "studio.watch"
+msgstr "リプレイ"
+
+msgid "studio.speed"
+msgstr "再生操作"
+
+msgid "studio.watch_tip"
+msgstr "シークバーをドラッグして位置を選び、再生または速度を選択します。移動先の入力状態と判定が復元されます。"
+
+msgid "replays.resume_here"
+msgstr "ここから再生"
+
+msgid "studio.practice_tip"
+msgstr "開始と終了を秒単位で指定します。開始点をまたぐロングは押し直してください。練習記録は保存されません。"
+
+msgid "studio.from"
+msgstr "開始時刻"
+
+msgid "studio.to"
+msgstr "終了時刻"
+
+msgid "studio.loop"
+msgstr "自動ループ"
+
+msgid "studio.full"
+msgstr "曲全体"
+
+msgid "studio.start"
+msgstr "練習開始"
+
+msgid "studio.range_error"
+msgstr "終了時刻は開始時刻より後にしてください。"
+
+msgid "studio.report"
+msgstr "プレイ分析"
+
+msgid "studio.comparison"
+msgstr "同じ設定のベスト %07d    ·    今回 %+d 点    /    %+.2f ポイント"
+
+msgid "studio.first"
+msgstr "この譜面と判定設定での記録はまだありません。"
+
+msgid "studio.unsigned"
+msgstr "今回のプレイは個人記録に残りません。"
+
+msgid "studio.early"
+msgstr "早い  %d"
+
+msgid "studio.median"
+msgstr "中央値  %+d ms"
+
+msgid "studio.late"
+msgstr "遅い  %d"
+
+msgid "studio.precision"
+msgstr "平均 %+.1f ms    ·    標準偏差 %.1f ms    ·    %d 回命中（ミス・LN 終点を除く）"
+
+msgid "studio.curve"
+msgstr "累積精度   %.2f%%     /     %s   %s"
+
+msgid "studio.trace_limit"
+msgstr "リプレイの記録上限を超えました"
+
+msgid "studio.trace_error"
+msgstr "リプレイ未保存 · %s"
+
+msgid "studio.trace_failed"
+msgstr "リプレイ未保存"
+
+msgid "studio.correct"
+msgstr "譜面オフセットを %+d ms に設定"
+
+msgid "studio.corrected"
+msgstr "オフセットを保存しました。リトライまたは再選曲で反映されます。"
+
+msgid "keys.offset"
+msgstr "オフセット調整"
+
+msgid "offset.settings"
+msgstr "判定 / 表示オフセット"
+
+msgid "offset.hint"
+msgstr "判定と表示のオフセットを調整  ·  %s"
+
+msgid "offset.entry"
+msgstr "補正  %s ms"
+
+msgid "offset.title"
+msgstr "オフセット調整"
+
+msgid "offset.measure"
+msgstr "タップで測定"
+
+msgid "offset.intro"
+msgstr "%d 拍聴いて %d 回タップすると\n全体のオフセットを測れます"
+
+msgid "offset.start"
+msgstr "測定開始"
+
+msgid "offset.adopted"
+msgstr "測定値を入力しました。「適用」で保存します"
+
+msgid "offset.listening"
+msgstr "最初の %d 拍を聴いてから %d 回タップ"
+
+msgid "offset.tap_hint"
+msgstr "まずは音を聴いてください\nカウント後にタップを開始します"
+
+msgid "offset.get_ready"
+msgstr "準備"
+
+msgid "offset.preparing"
+msgstr "準備中"
+
+msgid "offset.input_hint"
+msgstr "1 拍ごとにスペース、レーンキー、または円を押します"
+
+msgid "offset.stop"
+msgstr "測定を中止"
+
+msgid "offset.tap"
+msgstr "タップ"
+
+msgid "offset.follow"
+msgstr "拍に合わせて"
+
+msgid "offset.play_hint"
+msgstr "1 拍ごとにタップします\n逃したら次の拍を待ちましょう"
+
+msgid "offset.result"
+msgstr "測定結果"
+
+msgid "offset.stopped"
+msgstr "測定未完了"
+
+msgid "offset.keep"
+msgstr "準備ができたら再測定するか\n戻って手動で調整できます"
+
+msgid "offset.before"
+msgstr "推奨の全体オフセット　　現在 %+d ms"
+
+msgid "offset.no_change"
+msgstr "オフセットは変更していません"
+
+msgid "offset.too_few"
+msgstr "有効なタップが足りません"
+
+msgid "offset.unsteady"
+msgstr "タップのばらつきが大きすぎます"
+
+msgid "offset.retry_hint"
+msgstr "音に合わせて 1 拍 1 回。逃した拍は飛ばしてください"
+
+msgid "offset.deviation"
+msgstr "ばらつき %d ms"
+
+msgid "offset.excluded"
+msgstr "灰色の %d 回は結果から除外しました"
+
+msgid "offset.ahead"
+msgstr "早めです。判定を早めましょう\n有効なタップ"
+
+msgid "offset.behind"
+msgstr "遅めです。判定を遅らせましょう\n有効なタップ"
+
+msgid "offset.aligned"
+msgstr "ぴったりです\n有効なタップ"
+
+msgid "offset.kept"
+msgstr "有効なタップ\n最低 %d 拍必要"
+
+msgid "offset.steady"
+msgstr "安定しています"
+
+msgid "offset.again"
+msgstr "再測定"
+
+msgid "offset.use"
+msgstr "結果を使う"
+
+msgid "offset.back"
+msgstr "微調整に戻る"
+
+msgid "offset.early"
+msgstr "早い"
+
+msgid "offset.late"
+msgstr "遅い"
+
+msgid "offset.preview"
+msgstr "プレビューでは音が出ません\nゲーム内でオフセット調整を開いてください"
+
+msgid "offset.interrupted"
+msgstr "音声または入力が途切れました。ゲームに戻って再測定してください"
+
+msgid "offset.unavailable"
+msgstr "出力を使用できません。デバイスを確認して再試行してください"
+
+msgid "offset.busy"
+msgstr "デバイスの切替中です。しばらくしてから再試行してください"
+
+msgid "offset.muted"
+msgstr "ミュートを解除し、拍が聞こえるまで\n音量を上げてください"
+
+msgid "offset.total"
+msgstr "実効オフセット"
+
+msgid "offset.song"
+msgstr "この難易度"
+
+msgid "offset.global"
+msgstr "全体"
+
+msgid "offset.visual"
+msgstr "表示のみ"
+
+msgid "offset.scope.song"
+msgstr "この難易度の判定タイミングだけを調整します"
+
+msgid "offset.scope.global"
+msgstr "すべての譜面の判定タイミングを調整します"
+
+msgid "offset.scope.visual"
+msgstr "表示だけをずらします。すべての譜面の判定タイミングは変わりません"
+
+msgid "offset.input"
+msgstr "ミリ秒を整数で入力"
+
+msgid "offset.earlier"
+msgstr "←  早押しが多ければ左へ"
+
+msgid "offset.later"
+msgstr "遅押しが多ければ右へ  →"
+
+msgid "offset.visual_earlier"
+msgstr "←  表示を早める"
+
+msgid "offset.visual_later"
+msgstr "表示を遅らせる  →"
+
+msgid "offset.fine"
+msgstr "目盛りを拡大"
+
+msgid "offset.wide"
+msgstr "目盛り全体を表示"
+
+msgid "offset.zero"
+msgstr "ゼロに戻す"
+
+msgid "offset.undo"
+msgstr "元に戻す"
+
+msgid "offset.suggest"
+msgstr "推奨値を使う  %+d ms"
+
+msgid "offset.suggest_hint"
+msgstr "今回の有効な入力のずれの中央値に合わせて、この難易度を調整します。「適用」で保存します。"
+
+msgid "offset.keys"
+msgstr "矢印・ホイールで 1 ms、Shift 併用で 10 ms"
+
+msgid "offset.resume"
+msgstr "「適用」で保存。再開・リトライ時に反映"
+
+msgid "offset.invalid"
+msgstr "%d ～ %+d ms の整数を入力してください"
+
+msgid "studio.empty"
+msgstr "データなし"
+
+msgid "stats.title"
+msgstr "個人記録"
+
+msgid "avatar.profile"
+msgstr "個人記録・アイコン・ニックネーム"
+
+msgid "profile.nickname"
+msgstr "ニックネーム"
+
+msgid "profile.player"
+msgstr "プレイヤー"
+
+msgid "profile.name_hint"
+msgstr "すべてのローカル記録に表示します。24 文字まで。"
+
+msgid "profile.save"
+msgstr "保存"
+
+msgid "profile.saved"
+msgstr "保存しました"
+
+msgid "avatar.change"
+msgstr "アイコンを変更"
+
+msgid "avatar.reset"
+msgstr "初期設定に戻す"
+
+msgid "avatar.images"
+msgstr "画像"
+
+msgid "avatar.hint"
+msgstr "端末の画像を選ぶと中央で切り抜きます。アイコンはこの端末にのみ保存します。"
+
+msgid "avatar.invalid"
+msgstr "この画像は使えません。16 MB、1,600 万画素以内の PNG、JPEG、WebP、BMP を選んでください。"
+
+msgid "avatar.io_error"
+msgstr "画像を読み込めないか、保存できません。画像と空き容量を確認してください。"
+
+msgid "stats.note"
+msgstr "この端末に保存した正式な記録が対象です。過去の記録にない時間や難易度は補完しません。"
+
+msgid "stats.rounds"
+msgstr "完走 %d 回"
+
+msgid "stats.total"
+msgstr "合計スコア  %d"
+
+msgid "stats.time"
+msgstr "プレイ時間  %02d:%02d:%02d"
+
+msgid "stats.no_scores"
+msgstr "まだ正式な記録がありません。最初の 1 曲を完走すると、ここで上達を確認できます。"
+
+msgid "stats.recent"
+msgstr "最近の精度    /    総平均 %.2f%%    ·    最大コンボ %d"
+
+msgid "stats.4k"
+msgstr "4K   ·   %d 回"
+
+msgid "stats.7k"
+msgstr "7K   ·   %d 回"
+
+msgid "stats.explain"
+msgstr "キー数ごとに実力の推移を示します。各点は直近 10 プレイの「%s の難易度 × 精度²」の平均です。この計算方式の記録だけを使います。"
+
+msgid "edit.title"
+msgstr "譜面エディター"
+
+msgid "edit.open"
+msgstr "音源を選択"
+
+msgid "edit.export_to"
+msgstr "譜面パックの保存先を選択"
+
+msgid "edit.undo"
+msgstr "元に戻す"
+
+msgid "edit.redo"
+msgstr "やり直す"
+
+msgid "edit.save"
+msgstr "下書き保存"
+
+msgid "edit.export"
+msgstr "パック出力"
+
+msgid "edit.song"
+msgstr "曲名"
+
+msgid "edit.artist"
+msgstr "アーティスト"
+
+msgid "edit.version"
+msgstr "難易度名"
+
+msgid "edit.offset"
+msgstr "グリッド開始"
+
+msgid "edit.snap"
+msgstr "拍の分割数"
+
+msgid "edit.hold"
+msgstr "ロングのマス数"
+
+msgid "edit.erase"
+msgstr "消しゴム"
+
+msgid "edit.hint"
+msgstr "タップで配置・削除、縦ドラッグでロングを作成します。マス数を指定すると小節をまたげます。ホイールかページキーで小節を切り替えます。"
+
+msgid "edit.format"
+msgstr "元の音源、単ノーツ、ロング、単一 BPM を出力します。特殊ノーツ、個別サンプル、変速、背景演出は含みません。"
+
+msgid "edit.preview"
+msgstr "この小節から試聴"
+
+msgid "edit.stop"
+msgstr "停止"
+
+msgid "edit.bar"
+msgstr "小節"
+
+msgid "edit.play"
+msgstr "新しい譜面を開く"
+
+msgid "edit.summary"
+msgstr "%dK    /    %d ノーツ    /    %.2f 秒"
+
+msgid "edit.dirty"
+msgstr "自動保存待ち"
+
+msgid "edit.saved"
+msgstr "下書きを保存しました"
+
+msgid "edit.restored"
+msgstr "端末の下書きを復元しました"
+
+msgid "edit.imported"
+msgstr "ノーツのコピーを読み込みました。元の譜面は変わりません"
+
+msgid "edit.new"
+msgstr "新しい下書きです。グリッドを押して作り始めましょう"
+
+msgid "edit.overlap"
+msgstr "ノーツが重なるか、ロングが範囲を超えています"
+
+msgid "edit.saved_to"
+msgstr "%s に出力しました"
+
+msgid "edit.selected"
+msgstr "この譜面を編集"
+
+msgid "net.title"
+msgstr "オンラインロビー"
+
+msgid "net.select"
+msgstr "対戦する譜面を選んでください。"
+
+msgid "net.board"
+msgstr "ランキング"
+
+msgid "net.board_hint"
+msgstr "同じ難易度、判定、Mod での自己ベスト"
+
+msgid "net.room_hint"
+msgstr "2～8 人用。友達と同じ譜面と設定を選び、ルームコードで合流します。"
+
+msgid "net.invite"
+msgstr "8 桁のルームコード"
+
+msgid "net.join"
+msgstr "参加"
+
+msgid "net.create"
+msgstr "ルーム作成"
+
+msgid "net.logout"
+msgstr "ログアウト"
+
+msgid "net.pending"
+msgstr "接続中…"
+
+msgid "net.share_tip"
+msgstr "今回の入力時刻、譜面 ID、設定のみを現在のサーバーに送信し、再計算したスコアを公開します。"
+
+msgid "net.share"
+msgstr "今回の記録を送信"
+
+msgid "net.best"
+msgstr "同じ設定のベストを送信"
+
+msgid "net.description"
+msgstr "ログインすると友達と一緒にプレイしたり、サーバーで再集計したランキングを確認したりできます。自分の HTTPS サーバーも指定できます。"
+
+msgid "net.server"
+msgstr "サーバー"
+
+msgid "net.address"
+msgstr "HTTPS サーバーのアドレス"
+
+msgid "net.name"
+msgstr "プレイヤー名"
+
+msgid "net.name_hint"
+msgstr "英数字とアンダースコアで 3～20 文字"
+
+msgid "net.password"
+msgstr "パスワード"
+
+msgid "net.password_hint"
+msgstr "12～128 文字"
+
+msgid "net.session"
+msgstr "この端末にはサーバーのアドレスのみ保存します。選曲を離れると再ログインが必要です。"
+
+msgid "net.login"
+msgstr "ログイン"
+
+msgid "net.register"
+msgstr "登録してログイン"
+
+msgid "net.no_scores"
+msgstr "公開記録はまだありません。"
+
+msgid "net.back"
+msgstr "ロビーに戻る"
+
+msgid "net.refresh"
+msgstr "更新"
+
+msgid "net.ready"
+msgstr "準備完了"
+
+msgid "net.wait"
+msgstr "待機中"
+
+msgid "net.room"
+msgstr "対戦ルーム"
+
+msgid "net.owner"
+msgstr "ホスト  %s"
+
+msgid "net.copy"
+msgstr "コードをコピー"
+
+msgid "net.cancel"
+msgstr "準備解除"
+
+msgid "net.auto"
+msgstr "全員の準備が整うと自動で開始します。この画面を閉じると準備が解除されます。"
+
+msgid "net.late"
+msgstr "開始に間に合いませんでした。次のラウンドをお待ちください。"
+
+msgid "net.reset"
+msgstr "次のラウンド"
+
+msgid "net.leave"
+msgstr "退室"
+
+msgid "net.err.address"
+msgstr "HTTPS アドレスを入力してください。ローカルのデバッグにはループバックも使えます。"
+
+msgid "net.err.server"
+msgstr "現在サービスを利用できません。しばらくしてから再試行してください。"
+
+msgid "net.err.connection"
+msgstr "接続できません。アドレスとサーバーの起動状態を確認してください。"
+
+msgid "net.err.credentials"
+msgstr "プレイヤー名とパスワードの長さを確認してください。"
+
+msgid "net.err.name_taken"
+msgstr "このプレイヤー名は使用済みです。"
+
+msgid "net.err.invalid"
+msgstr "プレイヤー名またはパスワードが違います。"
+
+msgid "net.err.expired"
+msgstr "ログインの有効期限が切れました。再度ログインしてください。"
+
+msgid "net.err.busy"
+msgstr "リクエストが多すぎます。しばらくしてから再試行してください。"
+
+msgid "net.err.unknown_chart"
+msgstr "サーバーにこの譜面がありません。別の譜面を選んでください。"
+
+msgid "net.err.no_room"
+msgstr "ルームが存在しないか、すでに閉じています。"
+
+msgid "net.err.locked"
+msgstr "満室、対戦中、または利用できない操作です。"
+
+msgid "net.err.mismatch"
+msgstr "譜面、判定、Mod が一致しません。ホストに確認してください。"
+
+msgid "net.err.automation"
+msgstr "オートプレイはオンラインランキングに参加できません。"
+
+msgid "net.err.trace"
+msgstr "リプレイが無効か、サイズが大きすぎるため送信できません。"
+
+msgid "net.err.failed"
+msgstr "サーバーでクリアを再現できませんでした。"
+
+msgid "net.err.rules"
+msgstr "この設定はサーバーで受け付けていません。"
+
+msgid "studio.score_failed"
+msgstr "スコアを保存できませんでした"
+
+msgid "edit.file_busy"
+msgstr "ファイルの処理中です。しばらくお待ちください。"
+
+msgid "edit.save_failed"
+msgstr "下書きを保存できませんでした"
+
+msgid "edit.keep_changes"
+msgstr "未保存の変更があります。編集を続けて保存し直すか、変更を破棄して終了できます。"
+
+msgid "edit.keep"
+msgstr "編集を続ける"
+
+msgid "edit.discard"
+msgstr "変更を破棄して終了"
+
+msgid "download.difficulties"
+msgstr "難易度"
+
+msgid "download.chart_info"
+msgstr "譜面データ"
+
+msgid "download.duration"
+msgstr "長さ"
+
+msgid "download.taps"
+msgstr "単ノーツ"
+
+msgid "download.holds"
+msgstr "ロング"
+
+msgid "download.view_art"
+msgstr "ジャケット全体を表示"
+
+msgid "download.previous_item"
+msgstr "前の項目"
+
+msgid "download.next_item"
+msgstr "次の項目"
+
+msgid "download.sets"
+msgstr "単曲"
+
+msgid "download.packs"
+msgstr "パック"
+
+msgid "download.osu_pack_query"
+msgstr "パック・SM 番号を検索、または ZIP リンクを貼り付け"
+
+msgid "download.pack_tag"
+msgstr "有効な osu!mania パック番号（例 SM375）を入力してください。"
+
+msgid "download.osu_pack_filters"
+msgstr "パック名、番号、編集者で検索できます。キー数と星は単曲で絞り込んでください。"
+
+msgid "download.pack_incomplete"
+msgstr "曲が足りないため取り込めませんでした。再試行するか作品ページを確認してください。"
+
+msgid "download.detail"
+msgstr "譜面詳細"
+
+msgid "download.pack_detail"
+msgstr "パック詳細"
+
+msgid "download.tracklist"
+msgstr "収録曲"
+
+msgid "download.patterns_loading"
+msgstr "難易度を読み込み中…"
+
+msgid "download.patterns_missing"
+msgstr "現在、難易度一覧を取得できません"
+
+msgid "download.tracks_loading"
+msgstr "収録曲を読み込み中…"
+
+msgid "download.tracks_missing"
+msgstr "現在、曲一覧を取得できません"
+
+msgid "download.get_pack"
+msgstr "パックをダウンロード"
+
+msgid "download.get_set"
+msgstr "譜面をダウンロード"
+
+msgid "download.curated"
+msgstr "編集  %s"
+
+msgid "download.package"
+msgstr "ファイル情報"
+
+msgid "download.latest_packs"
+msgstr "最新パック"
+
+msgid "download.title"
+msgstr "譜面ダウンロード"
+
+msgid "download.hint"
+msgstr "譜面を検索、またはパックのリンクを貼り付け"
+
+msgid "download.game"
+msgstr "ゲームを選択"
+
+msgid "download.quaver_query"
+msgstr "曲名・譜面作者を検索、またはリンクを貼り付け"
+
+msgid "download.step_query"
+msgstr "パック名・番号・StepMania Online のリンクで検索"
+
+msgid "download.pack_type"
+msgstr "パックの種類"
+
+msgid "download.keyboard"
+msgstr "キーボード"
+
+msgid "download.pad"
+msgstr "パッド"
+
+msgid "download.mixed"
+msgstr "混合"
+
+msgid "download.step_filters"
+msgstr "type=itg などでパックの種類を指定できます。ダウンロード済みは非表示にできます。"
+
+msgid "download.pms_query"
+msgstr "PMS 9鍵譜面を検索、または作品リンクを貼り付け"
+
+msgid "download.pms_filters"
+msgstr "9鍵は .pms か .bmson を指定してください。他の鍵数は BMS で選べます。"
+
+msgid "download.no_pms"
+msgstr "音源付きの9鍵 PMS または BMSON 譜面がパックにありません。"
+
+msgid "download.search_rules"
+msgstr "検索ルール"
+
+msgid "download.rules_help"
+msgstr "選ぶと条件を追加します。空白で組み合わせ、| で候補を区切ります。"
+
+msgid "download.field_value"
+msgstr "引用符と値を確認してください。例 title=Blue"
+
+msgid "download.field_source"
+msgstr "この検索項目は使えません。検索欄の「?」で使える条件を確認できます。"
+
+msgid "download.ln_range"
+msgstr "ロングノート率は 0%～100% です。例 ln>=30%"
+
+msgid "download.rule_title"
+msgstr "タイトルの語句"
+
+msgid "download.rule_artist"
+msgstr "アーティスト"
+
+msgid "download.rule_mapper"
+msgstr "譜面作者・編者"
+
+msgid "download.rule_diff"
+msgstr "難易度名の候補"
+
+msgid "download.rule_exclude"
+msgstr "キーワードを除外"
+
+msgid "download.rule_genre"
+msgstr "ジャンル"
+
+msgid "download.rule_tag"
+msgstr "タグ"
+
+msgid "download.rule_origin"
+msgstr "原作"
+
+msgid "download.rule_holds"
+msgstr "ロングノート率"
+
+msgid "download.rule_songs"
+msgstr "収録曲数"
+
+msgid "download.only_installed"
+msgstr "取得済みのみ"
+
+msgid "download.pack_query"
+msgstr "パックを検索、またはリンクを貼り付け"
+
+msgid "download.malody_query"
+msgstr ".mcz パックのリンクを貼り付け"
+
+msgid "download.malody_link"
+msgstr "検索欄に Malody Key の .mcz 直リンクを貼り付けてください"
+
+msgid "download.songs"
+msgstr "%d 曲"
+
+msgid "download.quaver_status"
+msgstr "Quaver は status=ranked または status=unranked に対応しています。"
+
+msgid "download.quaver_rating"
+msgstr "Quaver の難易度は DR です。rating=12-20 をお試しください。"
+
+msgid "download.pack_filters"
+msgstr "パックは MSD で絞り込み、取得済みのものを隠せます。msd=10-20 をお試しください。"
+
+msgid "download.missing_audio"
+msgstr "譜面の参照先の音声がありません。音声を含むパッケージを使用してください。"
+
+msgid "download.brief.missing_audio"
+msgstr "音声ファイルがありません"
+
+msgid "download.no_keys"
+msgstr "パックに使用可能な鍵盤譜面と音源がありません。"
+
+msgid "download.malody_menu"
+msgstr "Malody Key  ·  直リンク"
+
+msgid "download.osu_query"
+msgstr "曲名・アーティストを検索、またはリンクを貼り付け"
+
+msgid "download.bms_query"
+msgstr "BMS を検索、またはリンクを貼り付け"
+
+msgid "download.mapper"
+msgstr "譜面  %s"
+
+msgid "download.osu_hint"
+msgstr "Mino 検索　·　ミラー選択可"
+
+msgid "download.mirror"
+msgstr "ダウンロードミラー"
+
+msgid "download.queue"
+msgstr "ダウンロード待ち"
+
+msgid "download.downloading"
+msgstr "ダウンロード中"
+
+msgid "download.queued"
+msgstr "待機中"
+
+msgid "download.enqueue"
+msgstr "キューに追加"
+
+msgid "download.cancel_all"
+msgstr "すべて中止"
+
+msgid "download.queue_full"
+msgstr "キューがいっぱいです。完了を待つか、項目を削除してください。"
+
+msgid "download.retry"
+msgstr "再試行"
+
+msgid "download.mirror_auto"
+msgstr "自動"
+
+msgid "download.mirror_hint"
+msgstr "自動ではダウンロード失敗時にミラーを切り替えます。指定したミラーはクイックダウンロードにも使います。"
+
+msgid "download.bms_hint"
+msgstr "BMS SEARCH　·　サンプル付き ZIP パックに対応"
+
+msgid "download.status"
+msgstr "ステータス"
+
+msgid "download.detailed_view"
+msgstr "詳細表示"
+
+msgid "download.compact_view"
+msgstr "コンパクト表示"
+
+msgid "download.filters"
+msgstr "詳細フィルター"
+
+msgid "download.peak_bpm"
+msgstr "最高 BPM"
+
+msgid "download.seconds"
+msgstr "長さ（秒）"
+
+msgid "download.notes"
+msgstr "ノーツ数"
+
+msgid "download.hide_installed"
+msgstr "取得済みを隠す"
+
+msgid "download.number_range"
+msgstr "BPM、長さ、ノーツ数の範囲を確認してください。最小値が最大値を超えています。"
+
+msgid "download.length_osu"
+msgstr "長さの絞り込みは osu!mania と Quaver に対応しています。"
+
+msgid "download.status_error"
+msgstr "osu!mania の状態は all、ranked、loved、qualified、pending、graveyard から選べます。"
+
+msgid "download.extension_error"
+msgstr "BMS の形式は ext=bms、ext=bme、ext=bml、ext=bmson、ext=pms から選べます。"
+
+msgid "download.installed_error"
+msgstr "取得済みだけ表示するには installed=yes、非表示には installed=no を指定します。"
+
+msgid "download.reset_filters"
+msgstr "絞り込みをリセット"
+
+msgid "download.edit_search"
+msgstr "検索条件を編集"
+
+msgid "download.reset"
+msgstr "リセット"
+
+msgid "download.keys"
+msgstr "キー数"
+
+msgid "download.all"
+msgstr "すべて"
+
+msgid "download.stars"
+msgstr "星の数"
+
+msgid "download.level"
+msgstr "譜面レベル"
+
+msgid "download.any"
+msgstr "指定なし"
+
+msgid "download.clear_range"
+msgstr "クリア"
+
+msgid "download.variable"
+msgstr "変速"
+
+msgid "download.min"
+msgstr "最低"
+
+msgid "download.max"
+msgstr "最高"
+
+msgid "download.range_keys"
+msgstr "両端をドラッグして範囲を選び、中央で移動します。左右キーで微調整、上下キーで端点を切り替えます。"
+
+msgid "download.example"
+msgstr "組み合わせ検索の例"
+
+msgid "download.apply_example"
+msgstr "検索例を現在の条件に適用"
+
+msgid "download.shortcut"
+msgstr "Ctrl + F で検索、Alt + ← / → でページ移動"
+
+msgid "download.recent"
+msgstr "新着"
+
+msgid "download.results"
+msgstr "検索結果"
+
+msgid "download.count"
+msgstr "このページに %d 件"
+
+msgid "download.more"
+msgstr "このページに該当する譜面がありません。次のページも確認できます。"
+
+msgid "download.automatic"
+msgstr "難易度を自動選択"
+
+msgid "download.resolve"
+msgstr "ダウンロード時に作者のパックリンクを検索します"
+
+msgid "download.osu_keys"
+msgstr "4K または 7K を選んでください（例 key=4）。"
+
+msgid "download.bms_keys"
+msgstr "BMS は 5K、7K、9K、10K、14K から選べます（例 key=14）。"
+
+msgid "download.bms_level"
+msgstr "BMS は作者の指定レベルを使います。level=6-10 をお試しください。"
+
+msgid "download.osu_stars"
+msgstr "osu!mania は星の数を使います。stars=3-5 をお試しください。"
+
+msgid "download.range"
+msgstr "難易度の範囲を確認してください。最小値が最大値を超えています。"
+
+msgid "download.direct_filter"
+msgstr "このリンクに指定した条件は使えません。フィルターをリセットしてください。"
+
+msgid "download.browser"
+msgstr "ブラウザーで取得"
+
+msgid "download.browser_note"
+msgstr "ブラウザーでログインまたは確認後、5 分以内に「ダウンロード」に保存すると、該当のパッケージを自動で取り込みます。"
+
+msgid "download.browser_wait"
+msgstr "「ダウンロード」への保存を待っています…"
+
+msgid "download.browser_folder"
+msgstr "ダウンロードフォルダーを開けません。選曲画面にファイルをドロップしてください。"
+
+msgid "download.browser_timeout"
+msgstr "一致するパッケージがありません。再試行するか選曲画面にファイルをドロップしてください。"
+
+msgid "download.library_full"
+msgstr "ライブラリの登録先が上限に達しました。不要な登録先を解除して再試行してください。"
+
+msgid "download.import_failed"
+msgstr "譜面を取り込めませんでした。ライブラリ設定とフォルダー権限を確認してください。"
+
+msgid "download.no_link"
+msgstr "直リンクがありません。作品ページを開いてください。"
+
+msgid "download.search"
+msgstr "検索"
+
+msgid "download.get"
+msgstr "ダウンロード"
+
+msgid "download.prev"
+msgstr "前へ"
+
+msgid "download.next"
+msgstr "次へ"
+
+msgid "download.page"
+msgstr "%d ページ"
+
+msgid "download.web_only"
+msgstr "Web 限定"
+
+msgid "download.visit"
+msgstr "作品ページ"
+
+msgid "download.source"
+msgstr "作品ページをブラウザーで開く"
+
+msgid "download.select"
+msgstr "選曲へ"
+
+msgid "download.library"
+msgstr "取得済み"
+
+msgid "download.cancel"
+msgstr "ダウンロード中止"
+
+msgid "download.canceling"
+msgstr "キャンセル中…"
+
+msgid "download.loading"
+msgstr "譜面を検索中…"
+
+msgid "download.empty"
+msgstr "該当する譜面がありません。別のキーワードやリンクをお試しください。"
+
+msgid "download.none"
+msgstr "まだダウンロードした譜面がありません"
+
+msgid "download.connecting"
+msgstr "ダウンロード先に接続中…"
+
+msgid "download.checking"
+msgstr "確認・取り込み中…"
+
+msgid "download.bytes"
+msgstr "%.1f MiB 取得済み"
+
+msgid "download.added"
+msgstr "ライブラリに追加しました　·　%s"
+
+msgid "download.canceled"
+msgstr "ダウンロードを中止しました"
+
+msgid "download.link"
+msgstr "無効なリンクです。公開されているパックの HTTPS 直リンクを使ってください。"
+
+msgid "download.query"
+msgstr "検索内容またはリンクを確認してください。"
+
+msgid "download.busy"
+msgstr "リクエストが多すぎます。しばらくしてから再試行してください。"
+
+msgid "download.service"
+msgstr "現在、譜面一覧を取得できません。再試行するかパックの直リンクを貼り付けてください。"
+
+msgid "download.unavailable"
+msgstr "リンクが無効か、認証が必要です。作品ページを確認してください。"
+
+msgid "download.webpage"
+msgstr "ダウンロード先からウェブページが返されました。作品ページを確認するか直リンクを使ってください。"
+
+msgid "download.size"
+msgstr "1 パックの上限は 512 MiB です。"
+
+msgid "download.archive"
+msgstr "パックが無効または不完全です。対応するゲームの完全なパックを使ってください。"
+
+msgid "download.no_mania"
+msgstr "パック内に該当する osu!mania 4K / 7K 譜面と音源がありません。"
+
+msgid "download.no_bms"
+msgstr "サンプル付きの BMS 譜面がありません。完全なパックをダウンロードしてください。"
+
+msgid "download.timeout"
+msgstr "接続がタイムアウトしました。再試行してください。"
+
+msgid "download.network"
+msgstr "ダウンロード先に接続できません。ネットワークを確認して再試行してください。"
+
+msgid "download.storage"
+msgstr "パックを保存できません。空き容量とフォルダーの権限を確認してください。"
+
+msgid "update.checking"
+msgstr "更新を確認中…"
+
+msgid "update.badge"
+msgstr "新バージョン v%s"
+
+msgid "update.hint"
+msgstr "ゲームの更新を確認"
+
+msgid "update.current"
+msgstr "最新バージョンです。"
+
+msgid "update.size"
+msgstr "ダウンロード予定  %s"
+
+msgid "update.get"
+msgstr "更新をダウンロード"
+
+msgid "update.later"
+msgstr "後で"
+
+msgid "update.pause"
+msgstr "一時停止"
+
+msgid "update.paused"
+msgstr "ダウンロードを一時停止しました"
+
+msgid "update.resume"
+msgstr "ダウンロード再開"
+
+msgid "update.ready"
+msgstr "検証済み。再起動でインストールします"
+
+msgid "update.restart"
+msgstr "再起動して更新"
+
+msgid "update.failed"
+msgstr "更新できませんでした。ネットワーク、空き容量、フォルダーの権限を確認してください。"
+
+msgid "update.retry"
+msgstr "再試行"
+
+msgid "select.group_by"
+msgstr "グループ"
+
+msgid "select.none"
+msgstr "グループなし"
+
+msgid "select.by_artist"
+msgstr "アーティスト"
+
+msgid "select.by_mapper"
+msgstr "譜面作者"
+
+msgid "select.by_added"
+msgstr "追加日"
+
+msgid "select.by_status"
+msgstr "ランキング状態"
+
+msgid "select.by_source"
+msgstr "入手元"
+
+msgid "select.by_played"
+msgstr "最終プレイ"
+
+msgid "select.find_group"
+msgstr "グループ・曲を検索"
+
+msgid "select.open_group"
+msgstr "グループを開く   Enter"
+
+msgid "select.back_groups"
+msgstr "グループに戻る   Esc"
+
+msgid "select.options"
+msgstr "譜面オプション"
+
+msgid "select.sv_label"
+msgstr "変速マーク"
+
+msgid "select.sv_auto"
+msgstr "自動判別"
+
+msgid "select.sv_yes"
+msgstr "SV に指定"
+
+msgid "select.sv_no"
+msgstr "SV なし"
+
+msgid "select.autoplay"
+msgstr "オートプレイ   Ctrl+Enter"
+
+msgid "select.favourite"
+msgstr "お気に入りに追加"
+
+msgid "select.unfavourite"
+msgstr "お気に入りから外す"
+
+msgid "select.manage_collections"
+msgstr "コレクション管理"
+
+msgid "select.local_hint"
+msgstr "ローカルのみ編集できます。osu! から取り込んだものは読み取り専用です。"
+
+msgid "select.create_add"
+msgstr "新規作成して追加"
+
+msgid "select.list_name"
+msgstr "コレクション名"
+
+msgid "select.invalid_list"
+msgstr "未使用のコレクション名を入力してください"
+
+msgid "select.add_map"
+msgstr "追加"
+
+msgid "select.remove_map"
+msgstr "外す"
+
+msgid "select.rename_list"
+msgstr "名前を変更"
+
+msgid "select.delete_list"
+msgstr "コレクション削除"
+
+msgid "select.cancel_list"
+msgstr "キャンセル"
+
+msgid "select.score_details"
+msgstr "スコア詳細"
+
+msgid "select.round_offset"
+msgstr "譜面オフセット  %+d ms"
+
+msgid "select.by_grade"
+msgstr "最高ランク"
+
+msgid "select.by_keys"
+msgstr "キー数"
+
+msgid "select.by_submitted"
+msgstr "投稿日"
+
+msgid "select.by_ranked"
+msgstr "ランク入り日"
+
+msgid "select.by_length"
+msgstr "長さ"
+
+msgid "Today"
+msgstr "今日"
+
+msgid "Yesterday"
+msgstr "昨日"
+
+msgid "Last 7 days"
+msgstr "過去 7 日間"
+
+msgid "Last 30 days"
+msgstr "過去 30 日間"
+
+msgid "1 month ago"
+msgstr "1 か月前"
+
+msgid "2 months ago"
+msgstr "2 か月前"
+
+msgid "3 months ago"
+msgstr "3 か月前"
+
+msgid "4 months ago"
+msgstr "4 か月前"
+
+msgid "Older"
+msgstr "それ以前"
+
+msgid "Other symbols"
+msgstr "その他の記号"
+
+msgid "Unplayed"
+msgstr "未プレイ"
+
+msgid "Unknown"
+msgstr "不明"
+
+msgid "Unranked"
+msgstr "ランク外"
+
+msgid "Favourites"
+msgstr "お気に入り"
+
+msgid "Other songs"
+msgstr "その他の曲"
+
+msgid "Locally modified"
+msgstr "ローカルで変更済み"
+
+msgid "select.options_hint"
+msgstr "譜面オプション   F3"
+
+msgid "trial.title"
+msgstr "リザルト試算"
+
+msgid "trial.hint"
+msgstr "正のオフセットで判定が遅くなります。今回の入力のみで試算し、記録・リプレイ・判定設定は変更しません。"
+
+msgid "trial.return"
+msgstr "分析に戻る"
+
+msgid "trial.original"
+msgstr "元の記録"
+
+msgid "trial.simulated"
+msgstr "試算結果"
+
+msgid "trial.adjust"
+msgstr "オフセット増減"
+
+msgid "trial.tails"
+msgstr "ロング終点判定"
+
+msgid "trial.suggest"
+msgstr "推奨値を試す %+d ms"
+
+msgid "trial.delta"
+msgstr "スコア差  %+d     精度  %+.2f%%     押下誤差の中央値  %s"
+
+msgid "trial.combo"
+msgstr "%d コンボ"
+
+msgid "trial.failed"
+msgstr "クリア失敗"
+
+msgid "trial.busy"
+msgstr "試算中…"
+
+msgid "trial.error"
+msgstr "このプレイは試算できません"
+
+msgid "progress.density"
+msgstr "押下 %.1f/s    離し %.1f/s"
+
+msgid "select.preview_density"
+msgstr "棒の高さは毎秒の打鍵数、ピンクは同時押し。クリックやドラッグで移動し、Shift＋ドラッグで練習区間を選択。"
+
+msgid "progress.hint"
+msgstr "クリックで試聴 · Shift + ドラッグで練習区間を選択"
+
+msgid "progress.legend"
+msgstr "ピンクは押下、ミントは離し、金色は変速です。ドラッグで練習区間を選びます。"
+
+msgid "studio.race"
+msgstr "自己ベスト・前回・選択した対戦相手との順位と点差を表示"
+
+msgid "skills.open"
+msgstr "配置別の成績"
+
+msgid "skills.method"
+msgstr "キー数ごとに、各配置の直近 10 プレイの「%s の難易度 × 精度²」の平均で並べます。"
+
+msgid "skills.empty"
+msgstr "分析できる記録がありません。現在の星の計算方式で配置を判別できる譜面を完走してください。"
+
+msgid "skills.pattern"
+msgstr "配置"
+
+msgid "skills.samples"
+msgstr "サンプル"
+
+msgid "skills.accuracy"
+msgstr "平均精度"
+
+msgid "skills.rating"
+msgstr "実力値"
+
+msgid "skills.growth"
+msgstr "最近の変化"
+
+msgid "skills.latest"
+msgstr "最終プレイ　%s"
+
+msgid "skills.strong"
+msgstr "得意"
+
+msgid "skills.weak"
+msgstr "要練習"
+
+msgid "skills.count"
+msgstr "%d 回 / %d 譜面"
+
+msgid "skills.explain"
+msgstr "2 譜面以上で計 3 回以上プレイした配置が 2 種類以上あると得意・要練習を表示します。ロングが 50% 以上の譜面は LN にも集計します。グラフは直近 20 点の移動平均で、右側に最初と最後の差を表示します。選曲によって順位は変わります。"
+
+msgid "tables.title"
+msgstr "BMS 難易度表"
+
+msgid "tables.hint"
+msgstr "初回はオンラインで取得し、以降はキャッシュを使います。レベルの横はライブラリ内の所持数 / 総数です。"
+
+msgid "tables.genocide"
+msgstr "★ 発狂 BMS"
+
+msgid "tables.second"
+msgstr "▼ 第二発狂"
+
+msgid "tables.load"
+msgstr "難易度表を取り込む"
+
+msgid "tables.last"
+msgstr "前回の取り込み"
+
+msgid "tables.choose"
+msgstr "難易度表を選ぶか、.bmt または JSON を取り込んでください。"
+
+msgid "tables.only_missing"
+msgstr "未所持のみ"
+
+msgid "tables.back"
+msgstr "前へ"
+
+msgid "tables.next"
+msgstr "次へ"
+
+msgid "tables.loading"
+msgstr "難易度表をライブラリと照合中…"
+
+msgid "tables.refresh"
+msgstr "オンライン更新"
+
+msgid "tables.summary"
+msgstr "%s    ·    全 %d 譜面    ·    未所持 %d"
+
+msgid "tables.level"
+msgstr "このレベルの所持数 %d    ·    未所持 %d"
+
+msgid "tables.all"
+msgstr "すべて表示"
+
+msgid "tables.go"
+msgstr "選曲"
+
+msgid "tables.missing"
+msgstr "未所持"
+
+msgid "tables.complete"
+msgstr "このレベルの譜面はすべて揃っています"
+
+msgid "tables.none"
+msgstr "取り込んだ難易度表はまだありません。"
+
+msgid "tables.invalid"
+msgstr "有効な .bmt、データ JSON、または同じフォルダー内のデータを参照するヘッダーを選んでください。"
+
+msgid "tables.unavailable"
+msgstr "取得できませんでした。以前のキャッシュは保持しています。オンラインで再試行してください。"
+
+msgid "skins.compare"
+msgstr "比較"
+
+msgid "skins.compare_tip"
+msgstr "現在のスキンとカバーを固定し、左右で同期して比較します。キー数を変えると比較を終了します。"
+
+msgid "skins.reference"
+msgstr "変更前 · 固定中"
+
+msgid "skins.replace_reference"
+msgstr "現在の表示を左側に固定"
+
+msgid "trial.timing"
+msgstr "押下タイミングの分布"
+
+msgid "trial.accuracy"
+msgstr "精度の推移"
+
+msgid "trial.empty"
+msgstr "今回の試算でヒットした入力はありません"
+
+msgid "hud.ceiling"
+msgstr "到達可能な精度"
+
+msgid "hud.ceiling_hint"
+msgstr "残りをすべて最高判定で叩いた場合の精度。98%未満で色が変わります。"
+
+msgid "rotation.start"
+msgstr "連続選曲を開始"
+
+msgid "rotation.empty"
+msgstr "次の候補がありません"
+
+msgid "rotation.next"
+msgstr "次の曲を選択"
+
+msgid "rotation.near"
+msgstr "近い難易度"
+
+msgid "rotation.weak"
+msgstr "苦手練習"
+
+msgid "rotation.fresh"
+msgstr "新しい曲"
+
+msgid "rotation.random"
+msgstr "ランダム"
+
+msgid "skills.find"
+msgstr "譜面検索"
+
+msgid "ln.ratio"
+msgstr "LN 比率"
+
+msgid "ln.held"
+msgstr "同時押し"
+
+msgid "ln.overlap"
+msgstr "重なり"
+
+msgid "ln.length"
+msgstr "長さ P90"
+
+msgid "ln.density"
+msgstr "秒間離鍵"
+
+msgid "ln.release"
+msgstr "同時離鍵"
+
+msgid "ln.title"
+msgstr "ロングノーツ"
+
+msgid "ln.peak"
+msgstr "同時押しのピーク    %s"
+
+msgid "ln.releases"
+msgstr "離鍵のピーク    %s"
+
+msgid "overview.title"
+msgstr "譜面全体"
+
+msgid "overview.short"
+msgstr "全体"
+
+msgid "overview.hint"
+msgstr "左から右へ、各列は下から上に読みます。タップで試聴、ドラッグで範囲練習。"
+
+msgid "overview.unavailable"
+msgstr "譜面全体を読み込めません"
+
+msgid "patterns.filter"
+msgstr "譜面傾向で絞り込む"
+
+msgid "patterns.hint"
+msgstr "主または副傾向で絞り込みます。LN はロングノーツが 50% 以上。検索欄に pattern=Jack も使えます。"
+
+msgid "patterns.clear"
+msgstr "絞り込みを解除"
+
+msgid "bpm.target"
+msgstr "目標 BPM"
+
+msgid "bpm.set"
+msgstr "適用"
+
+msgid "bpm.hint"
+msgstr "目標 BPM を入力して Enter を押すと、再生速度を調整します。"
+
+msgid "bpm.dynamic"
+msgstr "目標 BPM を指定するには可変速をオフにしてください。"
+
+msgid "review.ink"
+msgstr "白は押した位置、ピンクは離した位置、緑は押し続けた時間です。"
+
+msgid "ln.alternate"
+msgstr "左右交互のピーク    %s    %d回/秒"
+
+msgid "ln.alternate_hint"
+msgstr "1秒間の左右交互の LN 始点。中央キーを除きます。"
+
+msgid "trial.miss"
+msgstr "ミス %d"
+
+msgid "offset.summary"
+msgstr "ばらつき %d ms　灰色の %d 回を除外"
+
+msgid "patterns.stream"
+msgstr "単押し"
+
+msgid "patterns.jumpstream"
+msgstr "二個同時"
+
+msgid "patterns.handstream"
+msgstr "三個同時"
+
+msgid "patterns.chordstream"
+msgstr "同時押し"
+
+msgid "patterns.bracketing"
+msgstr "挟み押し"
+
+msgid "patterns.stamina"
+msgstr "体力"
+
+msgid "patterns.jack"
+msgstr "縦連"
+
+msgid "patterns.chordjack"
+msgstr "同時縦連"
+
+msgid "patterns.technical"
+msgstr "技巧"
+
+msgid "patterns.ln"
+msgstr "ロングノーツ"
+
+msgid "select.launch"
+msgstr "プレイ"
+
+msgid "select.enter_group"
+msgstr "開く"
+
+msgid "select.tap"
+msgstr "単押し"
+
+msgid "select.hold"
+msgstr "ロング"
+
+msgid "select.combo"
+msgstr "コンボ"
+
+msgid "select.accuracy"
+msgstr "精度"
+
+msgid "patterns.jackspeed"
+msgstr "縦連速度"
+
+msgid "bpm.common"
+msgstr "主"
+
+msgid "bpm.start"
+msgstr "開始"
+
+msgid "studio.save_warnings"
+msgstr "スコアの保存に失敗 · %s\nリプレイの保存に失敗 · %s"
+
+msgid "Ranked"
+msgstr "ランク入り"
+
+msgid "Approved"
+msgstr "承認済み"
+
+msgid "Qualified"
+msgstr "ランク候補"
+
+msgid "Loved"
+msgstr "ラブド"
+
+msgid "Pending"
+msgstr "審査待ち"
+
+msgid "WIP"
+msgstr "制作中"
+
+msgid "Graveyard"
+msgstr "更新停止"
+
+msgid "download.brief.browser_timeout"
+msgstr "該当パッケージなし"
+
+msgid "download.brief.browser_folder"
+msgstr "保存先が利用できません"
+
+msgid "download.brief.library_full"
+msgstr "登録先が上限です"
+
+msgid "download.brief.import_failed"
+msgstr "取り込み失敗"
+
+msgid "download.brief.no_link"
+msgstr "直接リンクなし"
+
+msgid "download.brief.link"
+msgstr "リンクが無効です"
+
+msgid "download.brief.query"
+msgstr "検索条件を確認してください"
+
+msgid "download.brief.busy"
+msgstr "リクエストが多すぎます"
+
+msgid "download.brief.service"
+msgstr "一覧を取得できません"
+
+msgid "download.brief.unavailable"
+msgstr "ファイルにアクセス不可"
+
+msgid "download.brief.webpage"
+msgstr "リンク先はウェブページです"
+
+msgid "download.brief.size"
+msgstr "512 MiB を超えています"
+
+msgid "download.brief.archive"
+msgstr "パッケージが無効です"
+
+msgid "download.brief.no_mania"
+msgstr "4K / 7K の対応譜面なし"
+
+msgid "download.brief.no_bms"
+msgstr "再生可能な BMS なし"
+
+msgid "download.brief.no_pms"
+msgstr "再生可能な 9K 譜面なし"
+
+msgid "download.brief.no_keys"
+msgstr "対応する鍵盤譜面なし"
+
+msgid "download.brief.pack_incomplete"
+msgstr "一部の楽曲がありません"
+
+msgid "download.brief.timeout"
+msgstr "接続がタイムアウトしました"
+
+msgid "download.brief.network"
+msgstr "サーバーに接続できません"
+
+msgid "download.brief.storage"
+msgstr "パッケージを保存できません"
+
+msgid "skins.decode_error"
+msgstr "スキンの画像を読み込めません。"
+
+msgid "issue.chart.beat"
+msgstr "拍の位置が正しくありません。"
+
+msgid "issue.chart.timing_count"
+msgstr "タイミングポイントが多すぎます。"
+
+msgid "issue.chart.tempo"
+msgstr "BPM または停止時間が正しくありません。"
+
+msgid "issue.chart.measure"
+msgstr "小節の長さが正しくありません。"
+
+msgid "issue.chart.time"
+msgstr "譜面の時刻が対応範囲外です。"
+
+msgid "issue.chart.barlines"
+msgstr "小節線が多すぎます。"
+
+msgid "issue.bms.channel"
+msgstr "BMS のチャンネルデータは偶数文字にしてください。"
+
+msgid "issue.bms.object"
+msgstr "BMS のオブジェクト番号が正しくありません。"
+
+msgid "issue.bms.events"
+msgstr "BMS のイベントが多すぎます。"
+
+msgid "issue.bmson.array"
+msgstr "BMSON の配列「%s」が正しくありません。"
+
+msgid "issue.bmson.value"
+msgstr "BMSON の「%s」の数値が正しくありません。"
+
+msgid "issue.bmson.position"
+msgstr "BMSON の「%s」の位置が正しくありません。"
+
+msgid "issue.bmson.objects"
+msgstr "BMSON のオブジェクトが多すぎます。"
+
+msgid "issue.bmson.empty"
+msgstr "この BMSON 譜面に演奏可能なノーツがありません。"
+
+msgid "issue.bmson.documents"
+msgstr "BMSON ファイルに複数の文書が含まれています。"
+
+msgid "issue.bmson.json"
+msgstr "BMSON の JSON 形式が正しくありません。"
+
+msgid "issue.bmson.info"
+msgstr "BMSON ファイルに「info」がありません。"
+
+msgid "issue.bmson.mode"
+msgstr "この BMSON のキー配置には対応していません。"
+
+msgid "issue.bmson.resolution"
+msgstr "BMSON の時間分解能が正しくありません。"
+
+msgid "issue.bmson.stop"
+msgstr "BMSON の停止指定が正しくありません。"
+
+msgid "issue.bmson.time"
+msgstr "BMSON の時刻が対応範囲外です。"
+
+msgid "issue.bmson.barlines"
+msgstr "BMSON の小節線が多すぎます。"
+
+msgid "issue.bms.bpm"
+msgstr "BMS の BPM が正しくありません。"
+
+msgid "issue.bms.empty"
+msgstr "BMS 譜面が空です。"
+
+msgid "issue.chart.samples"
+msgstr "譜面の音声サンプルが多すぎます。"
+
+msgid "issue.bmson.audio"
+msgstr "BMSON の音声ファイルが多すぎます。"
+
+msgid "issue.chart.sample_time"
+msgstr "サンプルの再生時刻が正しくありません。"
+
+msgid "issue.chart.notes"
+msgstr "レーン、ロングノーツ、またはノーツ数が正しくありません。"
+
+msgid "issue.chart.note_time"
+msgstr "ノーツの時刻が対応範囲外です。"
+
+msgid "issue.chart.djmax"
+msgstr "未対応の DJMAX 譜面か、ファイルが破損しています。"
+
+msgid "issue.chart.format"
+msgstr "この譜面形式には対応していません。"
+
+msgid "issue.chart.keys"
+msgstr "4K または 7K のキーボード譜面を選んでください。"
+
+msgid "issue.chart.difficulty"
+msgstr "指定された難易度がありません。"
+
+msgid "issue.chart.extension"
+msgstr "この譜面ファイルの拡張子には対応していません。"
+
+msgid "issue.chart.number"
+msgstr "譜面に不正な数値があります。"
+
+msgid "issue.malody.documents"
+msgstr "Malody ファイルに複数の文書が含まれています。"
+
+msgid "issue.malody.json"
+msgstr "Malody の JSON 形式が正しくありません。"
+
+msgid "issue.malody.fields"
+msgstr "Malody 譜面に「meta」または「note」がありません。"
+
+msgid "issue.malody.integer"
+msgstr "Malody の「%s」は整数で指定してください。"
+
+msgid "issue.malody.value"
+msgstr "Malody の数値が正しくありません。"
+
+msgid "issue.malody.beat"
+msgstr "Malody の拍の位置が正しくありません。"
+
+msgid "issue.malody.range"
+msgstr "Malody の拍の位置が対応範囲外です。"
+
+msgid "issue.osu.hit_object"
+msgstr "osu! のヒットオブジェクトが正しくありません。"
+
+msgid "issue.osu.slider_repeats"
+msgstr "osu!mania のスライダーの繰り返し回数が正しくありません。"
+
+msgid "issue.osu.slider_duration"
+msgstr "osu!mania のスライダーの長さが正しくありません。"
+
+msgid "issue.osu.note"
+msgstr "この osu!mania ノーツには対応していません。"
+
+msgid "issue.osu.sections"
+msgstr "osu! のヘッダーか HitObjects がないか、タイミングが正しくありません。"
+
+msgid "issue.osu.mode"
+msgstr "osu! のモードが正しくありません。"
+
+msgid "issue.osu.key_count"
+msgstr "osu!mania のキー数が正しくありません。"
+
+msgid "issue.osu.keys"
+msgstr "osu!mania の 4K または 7K 譜面を選んでください。"
+
+msgid "issue.osu.timing"
+msgstr "osu! のタイミングポイントが正しくないか、多すぎます。"
+
+msgid "issue.osu.barlines"
+msgstr "osu! の小節線が多すぎます。"
+
+msgid "issue.pms.single"
+msgstr "PMS は 1 人用の 9 キー譜面のみ対応しています。"
+
+msgid "issue.pms.lane"
+msgstr "PMS のレーンが正しくありません。"
+
+msgid "issue.quaver.yaml"
+msgstr "Quaver YAML の %s 行目に誤りがあります。"
+
+msgid "issue.quaver.list"
+msgstr "Quaver の「%s」はリストで指定してください。"
+
+msgid "issue.quaver.events"
+msgstr "Quaver のイベントが多すぎます。"
+
+msgid "issue.quaver.samples"
+msgstr "1 ノーツのサンプルが多すぎます。"
+
+msgid "issue.quaver.timing"
+msgstr "Quaver のタイミングポイントが正しくありません。"
+
+msgid "issue.quaver.integer"
+msgstr "Quaver 譜面の整数値が正しくありません。"
+
+msgid "issue.quaver.mode"
+msgstr "Quaver 譜面に「Mode」がありません。"
+
+msgid "issue.quaver.version"
+msgstr "このバージョンの Quaver 譜面には対応していません。"
+
+msgid "issue.quaver.lane"
+msgstr "Quaver のレーンまたはロングノーツが正しくありません。"
+
+msgid "issue.quaver.scroll"
+msgstr "Quaver のスクロール速度の参照先が正しくありません。"
+
+msgid "issue.quaver.groups"
+msgstr "Quaver のスクロールグループが多すぎるか、重複しています。"
+
+msgid "issue.quaver.group_events"
+msgstr "Quaver のスクロールグループ内のイベントが多すぎます。"
+
+msgid "issue.quaver.barlines"
+msgstr "Quaver の小節線が多すぎます。"
+
+msgid "issue.image.format"
+msgstr "画像が破損しているか非対応の形式です。PNG、JPEG、BMP、WebP を使用してください。"
+
+msgid "issue.sim.difficulties"
+msgstr "1 ファイルの難易度が多すぎます。"
+
+msgid "issue.sim.chart"
+msgstr "SM / SSC に譜面セクションがありません。"
+
+msgid "issue.sim.rows"
+msgstr "ノーツの行または難易度情報がありません。"
+
+msgid "issue.sim.lanes"
+msgstr "SM / SSC の同じ難易度内でレーン数が一致しません。"
+
+msgid "issue.sim.measures"
+msgstr "SM / SSC の小節数が上限を超えています。"
+
+msgid "issue.sim.note"
+msgstr "SM / SSC のノーツ追加情報が閉じられていません。"
+
+msgid "issue.sim.timing"
+msgstr "SM / SSC のタイミングポイントが正しくありません。"
+
+msgid "issue.sim.scroll"
+msgstr "SM の速度変化に終了位置がありません。"
+
+msgid "issue.archive.nested_missing"
+msgstr "アーカイブ内の譜面パックが見つかりません。"
+
+msgid "issue.archive.nested_size"
+msgstr "内部パックのサイズが正しくありません。上限は 64 MiB です。"
+
+msgid "issue.archive.nested_length"
+msgstr "内部パックの長さがヘッダーと一致しません。"
+
+msgid "issue.archive.entries"
+msgstr "アーカイブ内のファイルが多すぎます。"
+
+msgid "issue.archive.pack_size"
+msgstr "譜面パックが 2 GiB を超えています。"
+
+msgid "issue.archive.chart_size"
+msgstr "パック内の譜面サイズが上限を超えています。"
+
+msgid "issue.archive.no_chart"
+msgstr "アーカイブ内に譜面がありません。"
+
+msgid "issue.library.chart_size"
+msgstr "譜面のサイズが正しくありません。"
+
+msgid "issue.library.refresh"
+msgstr "譜面が変更されました。ライブラリを更新してから詳細を開いてください。"
+
+msgid "issue.library.scanning"
+msgstr "スキャン中に譜面のサイズが変わりました。"
+
+msgid "issue.lazer.keys"
+msgstr "lazer のキー数が正しくありません。"
+
+msgid "issue.lazer.skin_folder"
+msgstr "files フォルダーと同じ階層の lazer データベースを選んでください。"
+
+msgid "issue.lazer.skin_open"
+msgstr "lazer のスキンを読み取り専用で開けません。バージョンを確認するか、.osk に書き出してください。"
+
+msgid "issue.lazer.skin_removed"
+msgstr "選んだスキンは削除されました。スキン一覧を開き直してください。"
+
+msgid "issue.lazer.skin_empty"
+msgstr "この lazer ライブラリにカスタムスキンがありません。"
+
+msgid "issue.lazer.storage"
+msgstr "storage.ini で指定された lazer ライブラリが見つかりません。"
+
+msgid "issue.lazer.missing"
+msgstr "lazer データベースが見つかりません。"
+
+msgid "issue.lazer.multiple"
+msgstr "lazer データベースが複数あります。開く .realm ファイルを直接選んでください。"
+
+msgid "issue.stable.collections"
+msgstr "コレクション数が正しくありません。"
+
+msgid "issue.stable.collection_size"
+msgstr "コレクションのサイズが正しくありません。"
+
+msgid "issue.stable.changed"
+msgstr "読み込み中に collection.db が変更されました。"
+
+msgid "issue.stable.string"
+msgstr "osu! の文字列が正しくありません。"
+
+msgid "issue.stable.length"
+msgstr "osu! の文字列の長さが正しくありません。"
+
+msgid "issue.library.archive_changed"
+msgstr "アーカイブ内に必要なファイルがありません。再スキャンしてください。"
+
+msgid "issue.library.file_size"
+msgstr "譜面ファイルのサイズが正しくありません。"
+
+msgid "issue.library.changed"
+msgstr "譜面が変更されました。再スキャンしてください。"
+
+msgid "issue.library.audio_chart"
+msgstr "音源またはキー音のあるプレイ可能な譜面を選んでください。"
+
+msgid "issue.library.bms_samples"
+msgstr "譜面が参照する WAV、OGG、MP3 サンプルが見つかりません。"
+
+msgid "issue.replay.chart"
+msgstr "一致する難易度がありません。元の譜面かライブラリを開き、再度リプレイを読み込んでください。"
+
+msgid "issue.replay.keys"
+msgstr "リプレイと譜面のキー数が一致しません。"
+
+msgid "issue.stable.version"
+msgstr "osu!.db のバージョンが正しくありません。"
+
+msgid "issue.stable.db_changed"
+msgstr "読み込み中に osu!.db が変更されました。"
+
+msgid "issue.stable.mods"
+msgstr "osu! の Mod の組み合わせが正しくありません。"
+
+msgid "issue.stable.stars"
+msgstr "osu! のスター難易度が正しくありません。"
+
+msgid "issue.stable.rules"
+msgstr "osu! のルールセットが正しくありません。"
+
+msgid "issue.stable.count"
+msgstr "osu!.db の項目数が正しくありません。"
+
+msgid "issue.stable.db_string"
+msgstr "osu!.db に不正な文字列があります。"
+
+msgid "issue.stable.field"
+msgstr "osu!.db のフィールドサイズが正しくありません。"
+
+msgid "issue.audio.silence"
+msgstr "無音トラックが 256 MiB を超えています。"
+
+msgid "issue.audio.missing"
+msgstr "音声ファイルが見つかりません。"
+
+msgid "issue.audio.track"
+msgstr "音声トラックが見つかりません。"
+
+msgid "issue.audio.format"
+msgstr "音声が無効、空、または 256 MiB を超えています。"
+
+msgid "issue.audio.inactive"
+msgstr "再生を開始してから出力先を切り替えてください。"
+
+msgid "issue.audio.rollback"
+msgstr "出力先を切り替えられず、元の出力にも戻せませんでした。"
+
+msgid "issue.mods.unsupported"
+msgstr "この Mod には対応していません。"
+
+msgid "issue.round.practice"
+msgstr "リプレイ中やオートプレイ中は練習できません。"
+
+msgid "issue.round.rate"
+msgstr "現在の出力先は再生中の速度変更に対応していません。"
+
+msgid "issue.round.mixing"
+msgstr "現在の出力先はミキシングに対応していません。"
+
+msgid "issue.round.section"
+msgstr "この区間は利用できません。"
+
+msgid "issue.round.incomplete"
+msgstr "リプレイが不完全です。"
+
+msgid "issue.round.offset"
+msgstr "通常プレイを一時停止してからオフセットを調整してください。"
+
+msgid "issue.round.seek"
+msgstr "一時停止してから再生位置を変更してください。"
+
+msgid "issue.round.audio"
+msgstr "音声デバイスが切断されました。出力先を確認して再試行してください。"
+
+msgid "issue.round.replay"
+msgstr "リプレイまたはオートプレイ中のみ使用できます。"
+
+msgid "issue.practice.range"
+msgstr "練習区間が譜面の範囲外です。"
+
+msgid "issue.practice.empty"
+msgstr "練習区間にノーツがありません。"
+
+msgid "issue.video.budget"
+msgstr "動画の解像度がフレームの上限を超えています。"
+
+msgid "issue.skin.scripts"
+msgstr "スキンスクリプトが多すぎます。"
+
+msgid "issue.skin.layout"
+msgstr "スキンが現在のレーン配置と一致しません。"
+
+msgid "issue.skin.builtin"
+msgstr "内蔵スキンは削除できません。"
+
+msgid "issue.edit.read"
+msgstr "下書きを読み込めません。元のファイルはそのまま残っています。"
+
+msgid "issue.edit.audio"
+msgstr "256 MiB 以下の WAV、MP3、OGG ファイルを選んでください。"
+
+msgid "issue.edit.empty"
+msgstr "ノーツを 1 つ以上置いてから書き出してください。"
+
+msgid "issue.edit.export"
+msgstr "この音声形式は書き出せません。"
+
+msgid "issue.edit.verify"
+msgstr "書き出した譜面を読み戻して確認できませんでした。"
+
+msgid "issue.edit.size"
+msgstr "音声ファイルが空か、256 MiB を超えています。"
+
+msgid "issue.lazer.replays"
+msgstr "osu!lazer のリプレイを読み取り専用で開けません。"
+
+msgid "issue.replay.size"
+msgstr "リプレイファイルがないか、サイズが大きすぎます。"
+
+msgid "issue.replay.changed"
+msgstr "保存済みのリプレイの内容が変更されました。"
+
+msgid "issue.replay.full"
+msgstr "端末のリプレイ保存容量が上限に達しました。"
+
+msgid "issue.library.started"
+msgstr "選曲画面はすでに開いています。"
+
+msgid "issue.library.limit"
+msgstr "ライブラリにはすでに %s 件の登録先があります。不要な登録先を解除してください。"
+
+msgid "issue.replay.capacity"
+msgstr "リプレイが保存容量の上限を超えています。"
+
+msgid "issue.replay.settings_size"
+msgstr "リプレイの設定データが大きすぎます。"
+
+msgid "issue.replay.input"
+msgstr "リプレイの入力が正しくありません。"
+
+msgid "issue.replay.id"
+msgstr "リプレイ ID が正しくありません。"
+
+msgid "issue.replay.mismatch"
+msgstr "リプレイが譜面または設定と一致しません。"
+
+msgid "issue.image.missing"
+msgstr "ジャケット画像が見つかりません。"
+
+msgid "issue.image.size"
+msgstr "ジャケット画像のファイルサイズが正しくありません。"
+
+msgid "issue.image.dimensions"
+msgstr "ジャケット画像の縦横サイズが正しくありません。"
+
+msgid "issue.skin.atlas_missing"
+msgstr "BMS スキンの素材「%s」が見つかりません。"
+
+msgid "issue.skin.atlas"
+msgstr "BMS のテクスチャアトラスのサイズが正しくありません。"
+
+msgid "issue.skin.image_size"
+msgstr "スキン画像のサイズが 1 枚あたりの上限を超えています。"
+
+msgid "issue.skin.index"
+msgstr "スキンの索引が破損しています。"
+
+msgid "issue.skin.empty_index"
+msgstr "スキンの索引が空です。"
+
+msgid "issue.skin.databases"
+msgstr "lazer データベースが複数あります。読み込む .realm ファイルを選んでください。"
+
+msgid "issue.skin.platform"
+msgstr "この環境では lazer データベースを読み込めません。"
+
+msgid "issue.skin.decoded_size"
+msgstr "1 つのキー配置のスキンが展開後に 128 MiB を超えています。"
+
+msgid "issue.skin.model_size"
+msgstr "スキンのモデルまたはアニメーションデータが 4 MiB を超えています。"
+
+msgid "issue.skin.images_size"
+msgstr "スキン画像の合計が 128 MiB を超えています。"
+
+msgid "issue.skin.bms"
+msgstr "認識できない BMS スキンです。"
+
+msgid "issue.skin.mode"
+msgstr "このスキンに %sK の設定がありません。"
+
+msgid "issue.skin.image_missing"
+msgstr "スキン画像が見つかりません。"
+
+msgid "issue.skin.textures"
+msgstr "スキンがテクスチャメモリの上限を超えています。"
+
+msgid "issue.beatoraja.lanes"
+msgstr "beatoraja のランダムリプレイにレーン配置表がありません。"
+
+msgid "issue.beatoraja.sides"
+msgstr "beatoraja のランダムリプレイに左右別のレーン配置表がありません。"
+
+msgid "issue.beatoraja.width"
+msgstr "beatoraja のレーン配置表の幅が正しくありません。"
+
+msgid "issue.beatoraja.widths"
+msgstr "beatoraja の左右のレーン数が一致しません。"
+
+msgid "issue.beatoraja.scratch"
+msgstr "beatoraja のレーン配置に重複またはスクラッチの入れ替えがあります。"
+
+msgid "issue.beatoraja.chart"
+msgstr "beatoraja のレーン配置が元の譜面と一致しません。"
+
+msgid "issue.beatoraja.single"
+msgstr "beatoraja は単曲リプレイのみ対応しています。"
+
+msgid "issue.beatoraja.digest"
+msgstr "beatoraja リプレイに譜面の SHA-256 がありません。"
+
+msgid "issue.beatoraja.random"
+msgstr "この beatoraja のランダム分岐または譜面変換には対応していません。"
+
+msgid "issue.beatoraja.order"
+msgstr "beatoraja のリプレイ入力または順序が正しくありません。"
+
+msgid "issue.beatoraja.empty"
+msgstr "beatoraja リプレイに入力がありません。"
+
+msgid "issue.beatoraja.keys"
+msgstr "beatoraja のリプレイと譜面のキー数が一致しません。"
+
+msgid "issue.beatoraja.events"
+msgstr "beatoraja リプレイのイベントが多すぎます。"
+
+msgid "issue.etterna.input"
+msgstr "Etterna InputData v3 の生入力リプレイを使用してください。"
+
+msgid "issue.etterna.convert"
+msgstr "この Etterna 譜面変換には対応していません。"
+
+msgid "issue.etterna.input_invalid"
+msgstr "Etterna リプレイの入力が正しくありません。"
+
+msgid "issue.malody.replay"
+msgstr "Malody 4.x Key のリプレイのみ対応しています。"
+
+msgid "issue.malody.random"
+msgstr "Malody のランダムリプレイにはまだ対応していません。"
+
+msgid "issue.malody.speed"
+msgstr "Malody リプレイの速度設定が競合しています。"
+
+msgid "issue.malody.count"
+msgstr "Malody リプレイのイベント数が正しくありません。"
+
+msgid "issue.malody.input"
+msgstr "Malody リプレイの入力が正しくありません。"
+
+msgid "issue.neko.length"
+msgstr "リプレイの長さが正しくありません。"
+
+msgid "issue.neko.verify"
+msgstr "リプレイの整合性を確認できませんでした。"
+
+msgid "issue.neko.version"
+msgstr "このリプレイのバージョンには対応していません。"
+
+msgid "issue.neko.settings"
+msgstr "リプレイの設定が正しくありません。"
+
+msgid "issue.neko.count"
+msgstr "リプレイの入力数が正しくありません。"
+
+msgid "issue.osu.replay"
+msgstr "osu!mania のリプレイのみ対応しています。"
+
+msgid "issue.osu.seed"
+msgstr "osu!mania のランダムリプレイにシードがありません。"
+
+msgid "issue.osu.mod"
+msgstr "osu! リプレイの Mod（%s）には対応していません。"
+
+msgid "issue.osu.convert"
+msgstr "ランダム、協力プレイ、キー変換のリプレイにはまだ対応していません。"
+
+msgid "issue.quaver.replay"
+msgstr "この Quaver リプレイのバージョンには対応していません。"
+
+msgid "issue.quaver.keys"
+msgstr "Quaver は 4K と 7K のリプレイのみ対応しています。"
+
+msgid "issue.quaver.convert"
+msgstr "この Quaver リプレイの譜面変換には対応していません。"
+
+msgid "issue.quaver.seed"
+msgstr "Quaver のランダムリプレイにシードがありません。"
+
+msgid "issue.quaver.speed"
+msgstr "Quaver リプレイの速度設定が競合しています。"
+
+msgid "issue.replay.oversized"
+msgstr "リプレイファイルがサイズの上限を超えています。"
+
+msgid "issue.replay.busy"
+msgstr "リプレイファイルは書き込み中です。"
+
+msgid "issue.replay.format"
+msgstr "リプレイの形式またはサイズに対応していません。"
+
+msgid "issue.replay.corrupt"
+msgstr "リプレイが破損しているか、不完全です。"
+
+msgid "issue.replay.match"
+msgstr "入力を復元するには元の譜面と照合してください。"
+
+msgid "issue.replay.string"
+msgstr "リプレイの文字列が長すぎます。"
+
+msgid "issue.replay.identity"
+msgstr "リプレイに有効な譜面 ID がありません。"
+
+msgid "issue.replay.number"
+msgstr "リプレイに不正な数値があります。"
+
+msgid "issue.replay.compressed"
+msgstr "圧縮リプレイのデータ長が正しくありません。"
+
+msgid "issue.replay.parameters"
+msgstr "リプレイの展開設定が上限を超えています。"
+
+msgid "issue.replay.expanded"
+msgstr "展開後のリプレイが大きすぎます。"
+
+msgid "issue.replay.frame"
+msgstr "リプレイの入力フレームが正しくありません。"
+
+msgid "issue.replay.samples"
+msgstr "リプレイのサンプルフレームが多すぎます。"
+
+msgid "issue.replay.events"
+msgstr "リプレイのイベントが多すぎます。"
+
+msgid "issue.replay.frame_format"
+msgstr "リプレイのフレーム形式が正しくありません。"
+
+msgid "issue.replay.unsupported"
+msgstr "このリプレイ入力には対応していません。"
+
+msgid "issue.legacy.keys"
+msgstr "旧 YOKKO は 4K と 7K のリプレイのみ対応しています。"
+
+msgid "issue.legacy.chart"
+msgstr "旧 YOKKO リプレイに元の譜面ファイルの ID がありません。"
+
+msgid "issue.legacy.judgement"
+msgstr "この YOKKO 判定設定には対応していません。"
+
+msgid "issue.legacy.convert"
+msgstr "YOKKO のオートプレイとキー変換のリプレイには対応していません。"
+
+msgid "issue.legacy.frames"
+msgstr "YOKKO リプレイのフレーム数が正しくありません。"
+
+msgid "issue.legacy.time"
+msgstr "YOKKO リプレイの時刻が正しくありません。"
+
+msgid "issue.legacy.mask"
+msgstr "YOKKO リプレイのキーマスクが正しくありません。"
+
+msgid "issue.legacy.lane"
+msgstr "YOKKO リプレイのキー割り当てが正しくありません。"
+
+msgid "issue.legacy.events"
+msgstr "YOKKO リプレイのイベントが多すぎます。"
+
+msgid "issue.legacy.empty"
+msgstr "YOKKO リプレイに入力がありません。"
+
+msgid "issue.legacy.verify"
+msgstr "YOKKO リプレイの整合性を確認できませんでした。"
+
+msgid "issue.skin.mania"
+msgstr "この設定に利用可能な Mania レーンがありません。"
+
+msgid "issue.skin.preset"
+msgstr "選んだ設定がありません。スキンパックを開き直してください。"
+
+msgid "issue.skin.files"
+msgstr "スキンファイルが多すぎます。スキンフォルダーを 1 つ選んでください。"
+
+msgid "issue.skin.path"
+msgstr "スキンパックに無効なパスがあります。"
+
+msgid "issue.skin.format"
+msgstr ".osk、.qs、.zip、.smzip ファイルかスキンフォルダーを選んでください。"
+
+msgid "issue.skin.size"
+msgstr "スキンパックが %s MiB を超えています。"
+
+msgid "issue.skin.missing"
+msgstr "osu!mania、Quaver、Etterna のスキンが見つかりません。"
+
+msgid "issue.skin.choice"
+msgstr "複数のスキンがあります。読み込むスキンを選んでください。"
+
+msgid "issue.skin.notes"
+msgstr "使用可能な 4K / 7K ノーツ画像がありません。モードと素材のパスを確認してください。"
+
+msgid "issue.skin.asset"
+msgstr "テーマの素材が正しくありません。"
+
+msgid "issue.skin.count"
+msgstr "スキンの参照画像が 2048 枚を超えています。"
+
+msgid "issue.skin.resource_size"
+msgstr "スキン素材のサイズが上限を超えています。"
+
+msgid "issue.edit.invalid"
+msgstr "譜面の下書きが正しくありません。"
+
+msgid "issue.edit.notes"
+msgstr "下書きに不正なノーツがあります。"
+
+msgid "issue.edit.overlap"
+msgstr "同一レーンのノーツが重なるため、単一レイヤーの譜面として編集できません。"
+
+msgid "issue.edit.grid"
+msgstr "グリッドの設定が範囲外です。"
+
+msgid "issue.mods.convert"
+msgstr "キー変換には osu!standard の元譜面が必要です。"
+
+msgid "issue.mods.layout"
+msgstr "リプレイの配置が譜面のキー数と一致しません。"
+
+msgid "issue.mods.missing"
+msgstr "Mod リストがありません。"
+
+msgid "issue.judge.profile"
+msgstr "判定設定が正しくありません。"
+
+msgid "issue.chart.duration"
+msgstr "譜面の長さが対応範囲外です。"
+
+msgid "issue.chart.limits"
+msgstr "ノーツの位置、時刻、または個数が対応範囲外です。"
+
+msgid "issue.chart.empty"
+msgstr "譜面にノーツがありません。"
+
+msgid "issue.chart.overlap"
+msgstr "レーン %s に非対応のノーツの重なりがあります。"
+
+msgid "issue.chart.special"
+msgstr "特殊ノーツは同じレーンの別のノーツと重ねられません。"
+
+msgid "issue.chart.layout"
+msgstr "譜面のレーン配置が変わりました。"
+
+msgid "issue.replay.settings"
+msgstr "リプレイに使用可能な入力または判定設定がありません。"
+
+msgid "issue.replay.coop"
+msgstr "キー変換または 2 人プレイのリプレイにはまだ対応していません。"
+
+msgid "issue.replay.layout"
+msgstr "リプレイの配置がキー数と一致しません。"
+
+msgid "issue.replay.order"
+msgstr "リプレイのレーン順が正しくありません。"
+
+msgid "issue.replay.lane"
+msgstr "リプレイのレーンまたは時刻が正しくありません。"
+
+msgid "issue.chart.distance"
+msgstr "スクロール距離が対応範囲外です。"
+
+msgid "issue.chart.scroll"
+msgstr "譜面のスクロール速度が正しくありません。"
+
+msgid "issue.chart.scroll_time"
+msgstr "スクロール速度の変更時刻が対応範囲外です。"
+
+msgid "issue.replay.time"
+msgstr "リプレイのサンプル時刻が正しくありません。"
+
+msgid "issue.story.empty"
+msgstr "ストーリーボードのコマンドグループが空です。"
+
+msgid "issue.audio.asio_probe"
+msgstr "ASIO の確認に失敗しました（段階 %s、エラー %s）。"
+
+msgid "issue.audio.asio_callback"
+msgstr "ASIO ドライバーから音声コールバックが届きませんでした。"
+
+msgid "issue.audio.file"
+msgstr "音声ファイルが見つかりません。"
+
+msgid "issue.audio.stream"
+msgstr "再生できる音声ストリームがありません。"
+
+msgid "issue.audio.bank_size"
+msgstr "出力用のキー音が %s MiB を超えています。"
+
+msgid "issue.audio.default"
+msgstr "既定の WASAPI 出力デバイスがありません。"
+
+msgid "issue.device.missing"
+msgstr "M705 を使用できません。"
+
+msgid "issue.device.disconnected"
+msgstr "M705 の入力ストリームが終了しました。"
+
+msgid "issue.device.response"
+msgstr "M705 から予期しない応答がありました。"
+
+msgid "issue.device.flag"
+msgstr "M705 の状態フラグを認識できません。"
+
+msgid "issue.device.travel"
+msgstr "キーとストローク計測の対象が一致しません。"
+
+msgid "issue.device.layout"
+msgstr "M705 のラピッドトリガーの配置を認識できません。"
+
+msgid "issue.update.installer"
+msgstr "インストーラーを検証できませんでした。"
+
+msgid "issue.update.launch"
+msgstr "インストーラーを起動できません。"
+
+msgid "issue.update.path"
+msgstr "安全に使用できないインストール先です。"
+
+msgid "issue.update.links"
+msgstr "インストール先にリンクは使用できません。"
+
+msgid "issue.update.stale"
+msgstr "この更新は古いバージョンです。"
+
+msgid "issue.update.overwrite"
+msgstr "管理対象外のファイルが上書きされるため中止しました。"
+
+msgid "issue.update.staging"
+msgstr "準備された更新ファイルが無効です。"
+
+msgid "issue.update.version"
+msgstr "1.2.3 のようなバージョン番号を使用してください。"
+
+msgid "issue.update.release"
+msgstr "このリリースには対応していません。"
+
+msgid "issue.update.hash"
+msgstr "リリースファイルのパスまたはハッシュが正しくありません。"
+
+msgid "issue.update.block"
+msgstr "リリースデータのブロックが無効です。"
+
+msgid "issue.update.size"
+msgstr "リリースが不完全か、大きすぎます。"
+
+msgid "issue.update.range"
+msgstr "更新のダウンロード範囲が正しくありません。"
+
+msgid "issue.update.verify"
+msgstr "更新データのブロックを検証できませんでした。"
+
+msgid "issue.update.manifest"
+msgstr "更新マニフェストが大きすぎます。"
+
+msgid "issue.update.envelope"
+msgstr "更新マニフェストに署名データがありません。"
+
+msgid "issue.update.signature"
+msgstr "リリース署名が無効です。"
+
+msgid "issue.update.missing"
+msgstr "リリース情報がありません。"
+
+msgid "issue.update.recover"
+msgstr "中断した更新を先に復元してください。"
+
+msgid "issue.update.mismatch"
+msgstr "準備されたファイルがリリースと一致しません。"
+
+msgid "issue.video.unavailable"
+msgstr "動画のソースを利用できません。"
+
+msgid "issue.video.size"
+msgstr "この動画の解像度には対応していません。"
+
+msgid "issue.video.format"
+msgstr "動画の出力形式が想定と異なります。"
+
+msgid "issue.video.stride"
+msgstr "映像の行間隔が正しくありません。"
+
+msgid "issue.video.frame_size"
+msgstr "動画のフレームサイズが正しくありません。"
+
+msgid "issue.video.decode"
+msgstr "動画をデコードできませんでした。"
+
+msgid "issue.video.buffer"
+msgstr "映像のフレームバッファが無効です。"
+
+msgid "issue.video.incomplete"
+msgstr "動画のフレームが不完全です。"
+
+msgid "issue.video.empty"
+msgstr "空の動画フレームが多すぎます。"
+
+msgid "issue.bms.overlap"
+msgstr "同時に再生する BMS サンプルが多すぎます。"
+
+msgid "issue.bms.decode"
+msgstr "BMS の音声をデコードできません。"
+
+msgid "issue.audio.keysound_empty"
+msgstr "キー音「%s」に音声がありません。"
+
+msgid "issue.audio.id3"
+msgstr "ID3v2 ヘッダーが正しくありません。"
+
+msgid "issue.audio.id3_size"
+msgstr "ID3v2 のサイズが正しくありません。"
+
+msgid "issue.audio.id3_short"
+msgstr "ID3v2 タグが途中で切れています。"
+
+msgid "issue.bms.duration"
+msgstr "BMS の音声が 10 分を超えています。"
+
+msgid "issue.bmson.slices"
+msgstr "BMSON のキー音の分割データがサンプル上限を超えています。"
+
+msgid "issue.audio.abi"
+msgstr "ネイティブ音声ライブラリのバージョンに互換性がありません。"
+
+msgid "issue.audio.output"
+msgstr "音声出力に失敗しました（%s、コード %s、段階 %s）。"
+
+msgid "issue.audio.wasapi_checks"
+msgstr "WASAPI の起動チェックを利用できません。"
+
+msgid "issue.network.interrupted"
+msgstr "応答が途中で途切れました。"
+
+msgid "issue.library.storyboard"
+msgstr "ストーリーボードと同じフォルダーに .osu 譜面が必要です。"
+
+msgid "issue.replay.source"
+msgstr "リプレイの読み込み元がないか、対応していません。"
+
+msgid "issue.skin.tiff"
+msgstr "この TIFF は非対応です。PNG か単一ストリップの RGBA TIFF に変換してください。"
+
+msgid "issue.bms.premix"
+msgstr "BMS の事前ミックスが 10 分を超えています。"
+
+msgid "issue.archive.member"
+msgstr "アーカイブに不正または重複した項目があります。"
+
+msgid "issue.archive.limit"
+msgstr "譜面のサイズが上限を超えています。"
+
+msgid "issue.library.story_missing"
+msgstr "ストーリーボードファイルが見つかりません。"
+
+msgid "issue.library.unsupported"
+msgstr "この譜面ファイルには対応していません。"
+
+msgid "issue.lazer.files"
+msgstr "lazer の files フォルダーが見つかりません。"
+
+msgid "issue.lazer.hash"
+msgstr "lazer の譜面ハッシュが無効です。"
+
+msgid "issue.lazer.empty"
+msgstr "lazer の譜面が見つからないか空です。"
+
+msgid "issue.chart.digest"
+msgstr "譜面ファイルの識別子がありません。"
+
+msgid "issue.osu.string"
+msgstr "osu! リプレイの文字列が正しくありません。"
+
+msgid "issue.mods.schema"
+msgstr "Mania の Mod 設定バージョン %s には対応していません。"
+
+msgid "issue.mods.unknown"
+msgstr "Mania の Mod「%s」を認識できません。"
+
+msgid "issue.mods.duplicate"
+msgstr "Mania の Mod「%s」が重複しています。"
+
+msgid "issue.mods.invalid"
+msgstr "保存された Mania の Mod 設定が無効です。"
+
+msgid "issue.mods.cover"
+msgstr "カバーの方向「%s」を認識できません。"
+
+msgid "issue.mods.mode"
+msgstr "精度チャレンジのモード「%s」を認識できません。"
+
+msgid "issue.mods.wind"
+msgstr "Wind Up は加速、Wind Down は減速に設定してください。"
+
+msgid "issue.audio.library"
+msgstr "ネイティブ音声ライブラリを利用できないか、互換性がありません。"
+
+msgid "issue.audio.request_rate"
+msgstr "今回の再生では動的な速度変更を利用できません。"
+
+msgid "issue.audio.keysound_duration"
+msgstr "キー音「%s」が上限の %s 秒を超えています。"
+
+msgid "issue.audio.decoder_rate"
+msgstr "このデコーダーでは動的な速度変更が無効です。"
+
+msgid "issue.audio.extension"
+msgstr "音声形式「%s」は非対応です。WAV、MP3、OGG を使用してください。"
+
+msgid "issue.audio.asio_list"
+msgstr "ASIO デバイス一覧を取得できません（%s）。"
+
+msgid "issue.audio.wasapi_list"
+msgstr "WASAPI デバイス一覧を取得できません（%s）。"
+
+msgid "issue.audio.pcm"
+msgstr "音声の PCM フレームが不完全です。"
+
+msgid "issue.audio.pcm_sample"
+msgstr "サンプルの PCM フレームが不完全です。"
+
+msgid "issue.audio.pcm_tick"
+msgstr "メトロノームの PCM フレームが不完全です。"
+
+msgid "issue.audio.open"
+msgstr "%s を開けません（%s、コード %s、段階 %s）。"
+
+msgid "issue.audio.operation"
+msgstr "音声処理に失敗しました（%s、%s）。"
+
+msgid "issue.audio.install"
+msgstr "ネイティブ音声ライブラリがありません。インストールを修復してください。"
+
+msgid "issue.audio.busy"
+msgstr "音声処理の完了をお待ちください。"
+
+msgid "issue.skin.preview"
+msgstr "スキンのプレビューを表示できません。"
+
+msgid "issue.skin.pause"
+msgstr "一時停止中の譜面がありません。"
+
+msgid "issue.skin.changed"
+msgstr "譜面が変わりました。スキン選択を開き直してください。"
+
+msgid "issue.round.retune"
+msgstr "今はプレイ設定を変更できません。"
+
+msgid "issue.round.paused"
+msgstr "一時停止して現在の処理が終わるまでお待ちください。"
+
+msgid "issue.round.busy"
+msgstr "再生処理の完了をお待ちください。"
+
+msgid "issue.sim.difficulty"
+msgstr "SM / SSC 難易度 %s · %s"
+
+msgid "issue.file"
+msgstr "%s · %s"
+
+msgid "issue.system.unknown"
+msgstr "処理に失敗しました（コード %s）。"
+
+msgid "issue.system.fallback"
+msgstr "処理に失敗しました。もう一度お試しください。"
+
+msgid "issue.system.file"
+msgstr "ファイルが見つかりません。移動または削除された可能性があります。"
+
+msgid "issue.system.folder"
+msgstr "フォルダーが見つかりません。パスと機器の接続を確認してください。"
+
+msgid "issue.system.path"
+msgstr "パスが長すぎます。短いパスを選んでください。"
+
+msgid "issue.system.permission"
+msgstr "アクセスできません。ファイルまたはフォルダーの権限を確認してください。"
+
+msgid "issue.system.locked"
+msgstr "ファイルは使用中です。ほかのアプリを閉じて再試行してください。"
+
+msgid "issue.system.full"
+msgstr "空き容量が不足しています。空き容量を確保してから再試行してください。"
+
+msgid "issue.system.io"
+msgstr "ファイルの読み書きに失敗しました（コード %s）。"
+
+msgid "issue.system.short"
+msgstr "ファイルが不完全です。元のファイルを再取得してください。"
+
+msgid "issue.system.data"
+msgstr "ファイルが破損しているか、形式が非対応です。"
+
+msgid "issue.system.json"
+msgstr "JSON の形式が正しくありません（%s 行目、%s バイト目）。"
+
+msgid "issue.system.format"
+msgstr "データ形式が正しくありません。入力を確認してください。"
+
+msgid "issue.system.range"
+msgstr "値が対応範囲外です。"
+
+msgid "issue.system.argument"
+msgstr "入力値が無効です。設定を確認してください。"
+
+msgid "issue.system.unavailable"
+msgstr "現在の環境ではこの操作を利用できません。"
+
+msgid "issue.system.state"
+msgstr "現在この操作はできません。しばらくしてから再試行してください。"
+
+msgid "issue.system.memory"
+msgstr "メモリが不足しています。ほかのアプリを閉じて再試行してください。"
+
+msgid "issue.system.library"
+msgstr "必要なコンポーネントがないか、互換性がありません。インストールを修復してください。"
+
+msgid "issue.system.timeout"
+msgstr "タイムアウトしました。もう一度お試しください。"
+
+msgid "issue.system.cancelled"
+msgstr "操作をキャンセルしました。"
+
+msgid "issue.system.network"
+msgstr "接続に失敗しました。ネットワークを確認して再試行してください。"
+
+msgid "issue.system.http"
+msgstr "サーバーエラー（HTTP %s）。"
+
+msgid "issue.system.verify"
+msgstr "検証に失敗しました。ファイルを再取得してください。"
+
+msgid "issue.system.device"
+msgstr "デバイスエラー（コード %s）。"
+
+msgid "issue.join"
+msgstr "%s  ·  %s"
+
+msgid "issue.details"
+msgstr "エラーの詳細"
+
+msgid "update.reason"
+msgstr "更新できませんでした。%s"
+
+msgid "issue.mods.rate_choice"
+msgstr "固定倍率の MOD は1つだけ選べます。"
+
+msgid "issue.mods.holds"
+msgstr "離し判定緩和とロングなしは併用できません。"
+
+msgid "issue.mods.visibility"
+msgstr "フェードイン、ヒドゥン、カバー、フラッシュライトから1つだけ選べます。"
+
+msgid "issue.mods.failure"
+msgstr "ノーフェイル、サドンデス、パーフェクトから1つだけ選べます。"
+
+msgid "issue.mods.gauge"
+msgstr "ゲージは1つだけ選べます。"
+
+msgid "issue.mods.gauge_fail"
+msgstr "ノーフェイルとハードゲージは併用できません。"
+
+msgid "issue.mods.pause_fail"
+msgstr "一時停止制限とノーフェイルは併用できません。"
+
+msgid "issue.mods.difficulty"
+msgstr "イージーとハードロックは併用できません。"
+
+msgid "issue.mods.adjust"
+msgstr "難易度調整はイージーやハードロックと併用できません。"
+
+msgid "issue.mods.auto"
+msgstr "オートプレイとシネマは併用できません。"
+
+msgid "issue.mods.key_choice"
+msgstr "キー数変換の MOD は1つだけ選べます。"
+
+msgid "issue.mods.vary_choice"
+msgstr "徐々に加速、徐々に減速、自動変速から1つだけ選べます。"
+
+msgid "issue.mods.rates"
+msgstr "固定倍率と可変倍率は併用できません。"
+
+msgid "issue.mods.adaptive_auto"
+msgstr "自動変速はオートプレイやシネマと併用できません。"
+
+msgid "issue.mods.invert"
+msgstr "反転はロングなしや離し判定緩和と併用できません。"
+
+msgid "issue.mods.cinema"
+msgstr "シネマは失敗条件を変更する MOD と併用できません。"
+
+msgid "issue.mods.accuracy"
+msgstr "精度チャレンジはイージー、ノーフェイル、パーフェクトと併用できません。"
+
+msgid "issue.mods.cover_range"
+msgstr "カバー率は20%から80%の範囲で指定してください。"
+
+msgid "issue.mods.light_range"
+msgstr "フラッシュライトのサイズは0.5～3倍で指定してください。"
+
+msgid "issue.mods.accuracy_range"
+msgstr "目標精度は60.0%から99.9%の範囲で指定してください。"
+
+msgid "issue.mods.mute_range"
+msgstr "ミュートのコンボ数は0～500、開始時からミュートする場合は1～500で指定してください。"
+
+msgid "issue.mods.initial_range"
+msgstr "開始速度は%s～%s倍で指定してください。"
+
+msgid "issue.mods.final_range"
+msgstr "終了速度は%s～%s倍で指定してください。"
+
+msgid "issue.mods.pauses"
+msgstr "一時停止できる回数は0～10回で指定してください。"
+
+msgid "issue.mods.rate_range"
+msgstr "この MOD の速度は%s～%s倍で指定してください。"
+
+msgid "issue.mods.adjust_range"
+msgstr "難易度の値は%s～%sの範囲で指定してください。"
+
+msgid "issue.audio.rate"
+msgstr "再生速度は%s～%s倍で指定してください。"
+
+msgid "issue.audio.frequency"
+msgstr "固定周波数の倍率は0.25～4倍で指定してください。"
+
+msgid "issue.audio.mobile"
+msgstr "モバイル音声出力"
+
+msgid "issue.audio.result.argument"
+msgstr "無効な引数"
+
+msgid "issue.audio.result.state"
+msgstr "現在の状態では実行不可"
+
+msgid "issue.audio.result.not_ready"
+msgstr "準備中"
+
+msgid "issue.audio.result.memory"
+msgstr "メモリ不足"
+
+msgid "issue.audio.result.internal"
+msgstr "エンジン内部エラー"
+
+msgid "issue.audio.result.backend"
+msgstr "出力デバイスが使用不可"
+
+msgid "issue.audio.result.queue"
+msgstr "音声キューが満杯"
+
+msgid "issue.audio.op.create"
+msgstr "エンジンの初期化"
+
+msgid "issue.audio.op.finish"
+msgstr "PCM 入力の終了"
+
+msgid "issue.audio.op.start"
+msgstr "再生開始"
+
+msgid "issue.audio.op.pause"
+msgstr "一時停止"
+
+msgid "issue.audio.op.stop"
+msgstr "再生停止"
+
+msgid "issue.audio.op.submit"
+msgstr "PCM データの送信"
+
+msgid "issue.audio.op.register"
+msgstr "サンプルの読み込み"
+
+msgid "issue.audio.op.register_tick"
+msgstr "メトロノームの読み込み"
+
+msgid "issue.audio.op.mix"
+msgstr "ミキサー音量の設定"
+
+msgid "issue.audio.op.sample_rate"
+msgstr "サンプル再生速度の設定"
+
+msgid "issue.audio.op.music_rate"
+msgstr "楽曲サンプルの再生速度設定"
+
+msgid "issue.audio.op.sample"
+msgstr "サンプル再生"
+
+msgid "issue.audio.op.music"
+msgstr "楽曲サンプル再生"
+
+msgid "issue.audio.op.traced"
+msgstr "遅延測定サンプルの再生"
+
+msgid "issue.audio.op.read"
+msgstr "サンプル測定値の取得"
+
+msgid "issue.audio.op.status"
+msgstr "サンプル測定状態の取得"
+
+msgid "issue.audio.op.loop"
+msgstr "サンプルのループ再生"
+
+msgid "issue.audio.op.end_loop"
+msgstr "サンプルのループ停止"
+
+msgid "issue.audio.op.position"
+msgstr "再生位置の通知"
+
+msgid "issue.audio.op.state"
+msgstr "再生状態の取得"
+
+msgid "issue.library.cached"
+msgstr "以前のスキャンでこのファイルを読み込めませんでした。再スキャンすると詳細を確認できます。"
+
+msgid "issue.library.sources"
+msgstr "ライブラリの登録リストが無効なため、変更を保存できません。"
+
+msgid "issue.library.index"
+msgstr "ライブラリのインデックスが無効か不完全です。"
+
+msgid "issue.library.index_size"
+msgstr "ライブラリのインデックスが保存上限を超えています。"
+
+msgid "issue.table.entries"
+msgstr "難易度表の項目数は最大 %s 件です。"
+
+msgid "issue.table.levels"
+msgstr "難易度表のレベル数は最大 %s です。"
+
+msgid "issue.table.empty"
+msgstr "有効な譜面 ID を持つ項目が難易度表にありません。"
+
+msgid "issue.table.rows"
+msgstr "難易度表に曲リストがありません。"
+
+msgid "issue.table.size"
+msgstr "難易度表ファイルが空か、16 MiB を超えています。"
+
+msgid "issue.table.text"
+msgstr "難易度表の文字列が1,024文字を超えています。"
+
+msgid "issue.table.sibling"
+msgstr "難易度表と JSON データをリンクを使わず同じフォルダーに置いてください。"
+
+msgid "issue.update.none"
+msgstr "ダウンロードできる更新がありません。もう一度確認してください。"
+
+msgid "issue.update.pending"
+msgstr "更新のダウンロードが完了してからインストールしてください。"
+
+msgid "issue.update.short"
+msgstr "更新ファイルのダウンロードが不完全です。もう一度お試しください。"
+
+msgid "issue.keys.size"
+msgstr "osu! のキー設定ファイルが 4 MiB を超えています。"
+
+msgid "issue.keys.source"
+msgstr "osu! の .cfg ファイルか client.realm を選択してください。"
+
+msgid "issue.skin.model"
+msgstr "スキンのモデルデータが無効か不完全です。"
+
+msgid "issue.skin.local"
+msgstr "この環境ではローカルスキンの自動取り込みに対応していません。"
+
+msgid "issue.bundle.missing"
+msgstr "内蔵曲リストが見つかりません。"
+
+msgid "issue.bundle.invalid"
+msgstr "内蔵曲リストが無効です。"
+
+msgid "issue.bundle.folder"
+msgstr "内蔵曲のフォルダーを開けません。"
+
+msgid "issue.bundle.name"
+msgstr "内蔵曲のファイル名が無効です。"
+
+msgid "issue.bundle.unpack"
+msgstr "内蔵曲「%s」を展開できません。"
+
+msgid "issue.bundle.verify"
+msgstr "内蔵曲「%s」の検証に失敗しました。"
+
+msgid "issue.bundle.empty"
+msgstr "同梱メディアが存在しないか空です（%s）。"
+
+msgid "issue.settings.judgement"
+msgstr "保存された判定設定が無効です。"
+
+msgid "issue.settings.mods"
+msgstr "保存された MOD 設定が無効です。"
+
+msgid "issue.settings.save_mods"
+msgstr "MOD 設定を保存できません。"
+
+msgid "issue.settings.mirror"
+msgstr "ダウンロード先の設定を保存できません。"
+
+msgid "issue.skin.required"
+msgstr "スキンに必要な素材が見つかりません。"
+
+msgid "download.denied"
+msgstr "ライブラリに書き込めません。ダウンロード先とライブラリの書き込み権限を確認してください。"
+
+msgid "download.brief.denied"
+msgstr "書き込み権限なし"
+
+msgid "download.disk_full"
+msgstr "ディスクの空き容量が不足しています。空き容量を増やしてから再試行してください。"
+
+msgid "download.brief.disk_full"
+msgstr "空き容量不足"
+
+msgid "download.locked"
+msgstr "ファイルが使用中です。使用しているアプリを閉じてから再試行してください。"
+
+msgid "download.brief.locked"
+msgstr "ファイル使用中"
+
+msgid "issue.judge.lane"
+msgstr "入力レーンが現在の譜面の範囲外です。"
+
+msgid "issue.judge.time"
+msgstr "判定時刻が無効か、前の判定より前です。"
+
+msgid "issue.judge.window"
+msgstr "判定範囲が無効です。"
+
+msgid "issue.chart.lanes"
+msgstr "キー数が譜面のレーン構成と一致しません。"
+
+msgid "issue.table.source"
+msgstr "難易度表の取得元を認識できません。"
+
+msgid "issue.keys.timing"
+msgstr "キーテストの間隔またはクロック周波数が無効です。"
+
+msgid "issue.keys.count"
+msgstr "キーテストに対応していないキー数です。"
+
+msgid "issue.skin.cut"
+msgstr "ノートの末尾カットの値が無効です。"
+
+msgid "issue.skin.mode_count"
+msgstr "スキンのプレビューは 4K と 7K のみ対応しています。"
+
+msgid "issue.audio.backend"
+msgstr "このデバイスは選択した音声出力モードに対応していません。"
+
+msgid "issue.audio.hz"
+msgstr "デバイスの既定値か、8000～384000 Hz のサンプルレートを指定してください。"
+
+msgid "issue.audio.lead"
+msgstr "再生前の待ち時間が対応範囲外です。"
+
+msgid "issue.audio.time"
+msgstr "音声の再生位置が無効です。"
+
+msgid "issue.audio.speed"
+msgstr "音声の再生速度は0より大きい値を指定してください。"
+
+msgid "issue.device.position"
+msgstr "測定するキーを認識できません。"
+
+msgid "judge.desc.O2Jam"
+msgstr "判定幅は BPM で変化。LN は押した時の幅を維持。15 連続 COOL で BAD を COOL に救済するピルを獲得（最大5個）。"
+
+msgid "judge.by_bpm"
+msgstr "%s BPM で表示   ·   下でゲージを選択"
+
+msgid "race.choose"
+msgstr "対戦に選ぶ"
+
+msgid "race.selected"
+msgstr "選択を解除"
+
+msgid "race.hint"
+msgstr "譜面ごとに1人選択。配置と倍率が一致すると今回の判定で再計算します。"
+
+msgid "race.you"
+msgstr "自分"
+
+msgid "race.last"
+msgstr "前回"
+
+msgid "race.guest"
+msgstr "ゲスト"
+
+msgid "race.skipped"
+msgstr "対戦リプレイを使用できません"
+
+msgid "drill.off"
+msgstr "配置練習   ·   オフ"
+
+msgid "drill.JK"
+msgstr "JK    縦連"
+
+msgid "drill.CH"
+msgstr "CH    同時押し"
+
+msgid "drill.SW"
+msgstr "SW    交互押し"
+
+msgid "drill.LN"
+msgstr "LN    ロングノート"
+
+msgid "drill.unranked"
+msgstr "練習・記録なし"
+
+msgid "drill.explain"
+msgstr "通常の4K・7K譜面を一時変換。元の譜面と成績はそのままです。"
+
+msgid "drill.desc.JK"
+msgstr "元のリズムで同じレーンを連打。6行ごと、または休符の後に移動。"
+
+msgid "drill.desc.CH"
+msgstr "単押しを2個押しに変換。3個以上の同時押しは数を保って位置を移動。"
+
+msgid "drill.desc.SW"
+msgstr "左右交互に押し、4行ごとに指を入れ替えます。"
+
+msgid "drill.desc.LN"
+msgstr "BPMに合わせてロングノートを作成し、次の入力前に離す時間を確保。"
+
+msgid "issue.mods.drill_chart"
+msgstr "配置練習は通常の4K・7K譜面に対応しています。練習をオフにするか譜面を変更してください。"
+
+msgid "issue.mods.drill_size"
+msgstr "変換後のノート数が25万を超えます。"
+
+msgid "issue.mods.drill_conflict"
+msgstr "練習は1種類のみ。Invert・Hold Offとは併用できません。"
+
+msgid "board.open"
+msgstr "詳細パネル"
+
+msgid "board.classic"
+msgstr "標準表示"
+
+msgid "board.edit"
+msgstr "配置を編集"
+
+msgid "board.score"
+msgstr "スコア"
+
+msgid "board.accuracy"
+msgstr "精度"
+
+msgid "board.combo"
+msgstr "最大コンボ"
+
+msgid "board.grades"
+msgstr "判定内訳"
+
+msgid "board.timing"
+msgstr "入力のずれ"
+
+msgid "board.lanes"
+msgstr "レーン別判定"
+
+msgid "board.ur_hint"
+msgstr "− 早い  /  + 遅い    ·    UR は低いほど安定"
+
+msgid "board.lane_hint"
+msgstr "偏差とURは実際に成功した入力で計算。URは偏差の標準偏差の10倍で、2回以上必要です。ミスは独立した終点判定を含みます。"
+
+msgid "board.key"
+msgstr "キー"
+
+msgid "board.samples"
+msgstr "サンプル"
+
+msgid "board.offset"
+msgstr "平均偏差"
+
+msgid "board.best"
+msgstr "最高判定率"
+
+msgid "board.mistakes"
+msgstr "ミス / 総数"
+
+msgid "board.error_rate"
+msgstr "ミス率"
+
+msgid "board.holds"
+msgstr "ロングノート"
+
+msgid "board.in_hold"
+msgstr "LN中の単押しミス   %d / %d"
+
+msgid "board.no_holds"
+msgstr "この譜面にLNはありません"
+
+msgid "board.press"
+msgstr "押す"
+
+msgid "board.release"
+msgstr "離す"
+
+msgid "board.head_miss"
+msgstr "始点ミス"
+
+msgid "board.tail_miss"
+msgstr "終点ミス"
+
+msgid "board.drops"
+msgstr "途中離し"
+
+msgid "board.grip"
+msgstr "再押下"
+
+msgid "board.hold_hint"
+msgstr "実際の押下・解放を集計。途中離しは別に記録し、一時停止からの復帰は再押下に含みません。LNの両端を除いた単押しが対象です。"
+
+msgid "board.history"
+msgstr "プレイ推移"
+
+msgid "board.life"
+msgstr "ゲージ"
+
+msgid "board.no_drop"
+msgstr "ゲージ減少なし"
+
+msgid "board.worst"
+msgstr "最大連続減少   −%.1f%%"
+
+msgid "board.history_hint"
+msgstr "クリックで時刻を選択し、左右キーで調整。最大減少に移動、ダブルクリックで再生。"
+
+msgid "board.watch"
+msgstr "ここから再生"
+
+msgid "board.practice"
+msgstr "反復練習"
+
+msgid "board.hide"
+msgstr "隠す"
+
+msgid "board.show"
+msgstr "表示"
+
+msgid "board.save"
+msgstr "配置を保存"
+
+msgid "board.drag_hint"
+msgstr "ドラッグで移動、右下で拡大縮小。方向キーで微調整、Shiftで加速、Page Up / Downで選択、Escでキャンセル。"
+
+msgid "judge.desc.O2Override"
+msgstr "LN は押した時の判定幅を維持。ゲージ Mod が優先され、O2Jam ゲージとピルは無効です。"
+
+msgid "judge.bpm_timing"
+msgstr "BPM で判定幅が変化します。OD は無効です。"
+
+msgid "issue.mods.drill_spacing"
+msgstr "ロングノートと離鍵に必要な間隔が足りません。譜面か練習の種類を変えてください。"
+
+msgid "rating.title"
+msgstr "スキルレート"
+
+msgid "rating.round"
+msgstr "今回のスキル"
+
+msgid "rating.score_hint"
+msgstr "SSR は今回の精度と演奏速度から計算され、全 7 項目が個人レートの対象になります。"
+
+msgid "rating.summary"
+msgstr "%d 回のプレイ · %d 譜面。譜面ごとに各項目の最高 SSR を集計します。"
+
+msgid "rating.best"
+msgstr "最高 SSR"
+
+msgid "rating.song"
+msgstr "最高値の曲"
+
+msgid "rating.method"
+msgstr "総合レートは 7 項目の平均です。ローカルの判定を使い、星の計算方式には依存しません。旧記録は復元可能な一部のみ集計します。"
+
+msgid "rating.seven"
+msgstr "7K は独自の推定値です。中央のノーツは両手の負担に応じて片手に割り当て、1 回だけ数えます。縦連は同じ手で計算します。"
+
+msgid "ranges.title"
+msgstr "詳細フィルター"
+
+msgid "ranges.rate"
+msgstr "演奏速度 ×"
+
+msgid "ranges.acc"
+msgstr "最高精度 %"
+
+msgid "ranges.min"
+msgstr "最小"
+
+msgid "ranges.max"
+msgstr "最大"
+
+msgid "ranges.apply"
+msgstr "範囲を適用"
+
+msgid "ranges.clear"
+msgstr "数値をクリア"
+
+msgid "ranges.hint"
+msgstr "空欄は制限なし。速度を空欄にすると現在の速度を使用します。すべての条件を同じ速度で判定し、最高精度にはローカルのクリア記録を使います。"
+
+msgid "ranges.invalid"
+msgstr "%s の範囲を確認してください。速度は 0.1～3、その他は 0～100 です。"
+
+msgid "ranges.match"
+msgstr "一致  %s×"
+
+msgid "ranges.use"
+msgstr "一致した速度を適用"
+
+msgid "scatter.title"
+msgstr "判定の散布図"
+
+msgid "scatter.hint"
+msgstr "ドラッグで範囲選択、タップで前後 0.5 秒。矢印で移動、Shift で範囲調整、Home で全体表示。"
+
+msgid "scatter.edges"
+msgstr "すべての入力"
+
+msgid "scatter.head"
+msgstr "始点とリフト"
+
+msgid "scatter.tail"
+msgstr "ロング終点"
+
+msgid "scatter.lanes"
+msgstr "全レーン"
+
+msgid "scatter.lane"
+msgstr "レーン %d"
+
+msgid "scatter.all_time"
+msgstr "全区間"
+
+msgid "scatter.hits"
+msgstr "入力数"
+
+msgid "scatter.early"
+msgstr "早い"
+
+msgid "scatter.late"
+msgstr "遅い"
+
+msgid "scatter.mean"
+msgstr "平均"
+
+msgid "scatter.spread"
+msgstr "標準偏差"
+
+msgid "scatter.legend"
+msgstr "横軸はノーツの時刻、縦軸は譜面上のミリ秒。青は早押し、ピンクは遅押し、黄は一致、赤は入力のあるミス。未入力や自動処理の終点は除きます。"
+
+msgid "review.offsets"
+msgstr "ノーツのずれ"
+
+msgid "review.offset_marks"
+msgstr "白線は目標、青は早押し、ピンクは遅押し、白抜きは離した位置です。一時停止で差をミリ秒表示します。"
+
+msgid "goals.title"
+msgstr "個人目標"
+
+msgid "goals.hint"
+msgstr "同じ譜面・レーン数・倍率のローカルクリアが対象です。判定や他の Mod は問いません。P1 が最優先です。"
+
+msgid "goals.rate"
+msgstr "倍率"
+
+msgid "goals.accuracy"
+msgstr "精度"
+
+msgid "goals.priority"
+msgstr "優先度"
+
+msgid "goals.priority_hint"
+msgstr "P1 が最高、P5 が最低"
+
+msgid "goals.add"
+msgstr "目標を追加"
+
+msgid "goals.save"
+msgstr "変更を保存"
+
+msgid "goals.edit"
+msgstr "編集"
+
+msgid "goals.select"
+msgstr "選曲する"
+
+msgid "goals.confirm"
+msgstr "削除する？"
+
+msgid "goals.reached"
+msgstr "目標達成    %.2f%%"
+
+msgid "goals.date"
+msgstr "%s に達成"
+
+msgid "goals.unplayed"
+msgstr "この倍率では未クリア"
+
+msgid "goals.gap"
+msgstr "あと %.2f%%"
+
+msgid "goals.all"
+msgstr "すべての目標"
+
+msgid "goals.open"
+msgstr "未達成"
+
+msgid "goals.done"
+msgstr "達成済み"
+
+msgid "goals.here"
+msgstr "現在の譜面"
+
+msgid "goals.by_priority"
+msgstr "優先度順"
+
+msgid "goals.by_gap"
+msgstr "達成間近順"
+
+msgid "goals.by_age"
+msgstr "設定が古い順"
+
+msgid "goals.count"
+msgstr "達成 %d / %d"
+
+msgid "goals.empty"
+msgstr "この譜面の倍率と精度を設定しましょう。最初に達成したときにリザルトに表示します。"
+
+msgid "goals.no_match"
+msgstr "該当する目標はありません"
+
+msgid "goals.duplicate"
+msgstr "この目標は登録済みか、設定が無効です。"
+
+msgid "goals.missing"
+msgstr "譜面またはレーン配置が見つかりません。曲庫とスクラッチ設定を確認してください。"
+
+msgid "goals.dynamic"
+msgstr "変速 Mod を解除すると、目標倍率で選曲できます。"
+
+msgid "sections.title"
+msgstr "区間難易度"
+
+msgid "sections.hands"
+msgstr "手別の負荷"
+
+msgid "sections.lanes"
+msgstr "レーン統計"
+
+msgid "sections.pressure"
+msgstr "総合負荷"
+
+msgid "sections.endurance"
+msgstr "持久力負荷"
+
+msgid "sections.relative"
+msgstr "区間の相対負荷"
+
+msgid "sections.stamina"
+msgstr "持久力基礎値 · 直近8秒の平均"
+
+msgid "sections.frequency"
+msgstr "回 / 秒"
+
+msgid "sections.keys"
+msgstr "平均ホールドキー数"
+
+msgid "sections.heads"
+msgstr "打鍵密度"
+
+msgid "sections.chords"
+msgstr "同時押し密度"
+
+msgid "sections.repeats"
+msgstr "縦連密度"
+
+msgid "sections.held"
+msgstr "ホールド占有"
+
+msgid "sections.tails"
+msgstr "離鍵密度"
+
+msgid "sections.lhand"
+msgstr "左手"
+
+msgid "sections.rhand"
+msgstr "右手"
+
+msgid "sections.left"
+msgstr "左側"
+
+msgid "sections.middle"
+msgstr "中央"
+
+msgid "sections.right"
+msgstr "右側"
+
+msgid "sections.peak"
+msgstr "ピークへ"
+
+msgid "sections.peak_tip"
+msgstr "ピークへ   %s  ·  %.2f"
+
+msgid "sections.practice"
+msgstr "選択範囲を練習"
+
+msgid "sections.hint"
+msgstr "1区間 %.2f 秒   ·   %.3f×     タップで試聴、ドラッグで範囲選択。手・レーンの値でピークへ。矢印で移動、Shift で範囲を拡張。"
+
+msgid "sections.no_series"
+msgstr "このスキルの区間データはありません"
+
+msgid "sections.error"
+msgstr "解析可能な4K・7Kのノーツがありません。"
+
+msgid "sections.physical"
+msgstr "手別負荷を取得できないためレーン統計を表示します。"
+
+msgid "sections.variable"
+msgstr "変速中は原速でレーン統計を表示します。"
+
+msgid "sections.history"
+msgstr "前回のミス  %d"
+
+msgid "sections.history_tip"
+msgstr "同じ譜面と Mod の直近のローカルリプレイのミスを赤線で表示します。押すと各区間を順に選択します。"

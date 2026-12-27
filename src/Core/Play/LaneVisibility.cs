@@ -1,6 +1,6 @@
 namespace YokkoNeko.Core.Play;
 
-// Most lanes settle in order. Only closest-note selection needs this additional view.
+// Closest-note selection and overlapping sustains can settle notes out of order.
 public readonly struct LaneVisibility
 {
     private readonly int[]? settled;

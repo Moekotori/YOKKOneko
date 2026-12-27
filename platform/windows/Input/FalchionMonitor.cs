@@ -48,7 +48,7 @@ internal sealed class FalchionMonitor : IKeyTravelMonitor
             await Port.WaitAsync(token).ConfigureAwait(false);
             try
             {
-                var endpoints = KeyboardModels.FalchionAce75() ?? throw new IOException("M705 unavailable");
+                var endpoints = KeyboardModels.FalchionAce75() ?? throw new IOException("issue.device.missing");
                 using var control = Open(endpoints.Control, true);
                 using var events = Open(endpoints.Events, false);
                 var reports = new FalchionReports(control);
@@ -66,7 +66,7 @@ internal sealed class FalchionMonitor : IKeyTravelMonitor
                         while (!refresh.IsCancellationRequested)
                         {
                             int size = await events.ReadAsync(buffer, refresh.Token).ConfigureAwait(false);
-                            if (size != buffer.Length) throw new IOException("M705 event stream closed");
+                            if (size != buffer.Length) throw new IOException("issue.device.disconnected");
                             if (buffer[0] != 3) continue;
                             if (buffer[1] is 0x75 or 0x76 or 0x77 or 0x7c or 0x7d) break;
                             if (!FalchionReports.TryDepth(buffer, watch, out int value)) continue;
@@ -95,7 +95,7 @@ internal sealed class FalchionMonitor : IKeyTravelMonitor
         var handle = CreateFileW(path, control ? 0xc0000000u : 0x80000000u, 3, 0, 3, 0x40000000, 0);
         try
         {
-            if (handle.IsInvalid) throw new IOException("M705 unavailable");
+            if (handle.IsInvalid) throw new IOException("issue.device.missing");
             return new FileStream(handle, control ? FileAccess.ReadWrite : FileAccess.Read, 1, true);
         }
         catch { handle.Dispose(); throw; }

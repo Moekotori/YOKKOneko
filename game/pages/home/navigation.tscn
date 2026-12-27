@@ -10,7 +10,7 @@
 offset_left = 0
 offset_top = 0
 offset_right = 684
-offset_bottom = 773
+offset_bottom = 661
 mouse_filter = 2
 script = ExtResource("1")
 
@@ -146,54 +146,11 @@ theme_override_font_sizes/font_size = 30
 theme_override_colors/font_color = Color(1,1,1,1)
 theme_override_constants/outline_size = 0
 
-[node name="Online" type="Button" parent="."]
+[node name="Download" type="Button" parent="."]
 offset_left = 45
 offset_top = 555
 offset_right = 615
 offset_bottom = 661
-flat = true
-mouse_default_cursor_shape = 2
-
-[node name="Caption" type="HBoxContainer" parent="Online"]
-offset_left = 83
-offset_top = 0
-offset_right = 493
-offset_bottom = 106
-mouse_filter = 2
-theme_override_constants/separation = 24
-modulate = Color(0.06,0.18,0.43,1)
-
-[node name="English" type="Label" parent="Online/Caption"]
-offset_left = 0
-offset_top = 0
-offset_right = 200
-offset_bottom = 106
-mouse_filter = 2
-text = "ONLINE"
-vertical_alignment = 1
-horizontal_alignment = 0
-theme_override_font_sizes/font_size = 52
-theme_override_colors/font_color = Color(1,1,1,1)
-theme_override_fonts/font = ExtResource("wide")
-
-[node name="Title" type="Label" parent="Online/Caption"]
-offset_left = 200
-offset_top = 0
-offset_right = 362
-offset_bottom = 106
-mouse_filter = 2
-text = "home.online"
-vertical_alignment = 1
-horizontal_alignment = 0
-theme_override_font_sizes/font_size = 30
-theme_override_colors/font_color = Color(1,1,1,1)
-theme_override_constants/outline_size = 0
-
-[node name="Download" type="Button" parent="."]
-offset_left = 45
-offset_top = 667
-offset_right = 615
-offset_bottom = 773
 flat = true
 mouse_default_cursor_shape = 2
 

@@ -286,14 +286,6 @@ horizontal_alignment = 1
 theme_override_font_sizes/font_size = 36
 
 
-[node name="online" type="Control" parent="Sheet"]
-offset_left = 52
-offset_top = 127
-offset_right = 756
-offset_bottom = 447
-mouse_filter = 2
-visible = false
-
 [node name="profile" type="Control" parent="Sheet"]
 offset_left = 52
 offset_top = 127
@@ -309,52 +301,6 @@ offset_right = 756
 offset_bottom = 447
 mouse_filter = 2
 visible = false
-
-[node name="Title" type="Label" parent="Sheet/online"]
-offset_left = 0
-offset_top = 49
-offset_right = 704
-offset_bottom = 137
-mouse_filter = 2
-text = "home.soon"
-vertical_alignment = 1
-horizontal_alignment = 1
-theme_override_font_sizes/font_size = 52
-
-
-[node name="Tip" type="Label" parent="Sheet/online"]
-offset_left = 0
-offset_top = 145
-offset_right = 704
-offset_bottom = 213
-mouse_filter = 2
-text = "home.lobby"
-vertical_alignment = 1
-horizontal_alignment = 1
-theme_override_font_sizes/font_size = 27
-
-
-[node name="Profile" type="Button" parent="Sheet/online"]
-offset_left = 236
-offset_top = 234
-offset_right = 468
-offset_bottom = 300
-mouse_default_cursor_shape = 2
-script = ExtResource("2")
-
-[node name="Bg" type="Panel" parent="Sheet/online/Profile"]
-anchor_right = 1.0
-anchor_bottom = 1.0
-mouse_filter = 2
-theme_override_styles/panel = SubResource("line")
-
-[node name="Text" type="Label" parent="Sheet/online/Profile"]
-anchor_right = 1.0
-anchor_bottom = 1.0
-mouse_filter = 2
-text = "home.profile"
-vertical_alignment = 1
-horizontal_alignment = 1
 
 [node name="Name" type="Label" parent="Sheet/profile"]
 offset_left = 0

@@ -1,19 +1,31 @@
 extends VBoxContainer
 ## Fit song titles within the artwork, preserving space for the artist and selected metrics.
 const Style := preload("res://pages/downloads/style.gd")
+var _data: Dictionary
 
 func _ready() -> void:
 	resized.connect(_fit)
 
 func present(data: Dictionary) -> void:
+	_data = data
 	%Title.text = data.title
 	%Title.tooltip_text = data.title
-	%Artist.text = Style.artist(data)
+	_translate()
+
+func clear() -> void:
+	_data = {}
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready() and not _data.is_empty():
+		_translate()
+
+func _translate() -> void:
+	%Artist.text = Style.artist(_data)
 	%Artist.tooltip_text = %Artist.text
-	%Credit.text = _credit(data)
+	%Artist.visible = not %Artist.text.is_empty()
+	%Credit.text = _credit(_data)
 	%Credit.visible = not %Credit.text.is_empty()
 	%Credit.tooltip_text = %Credit.text
-	%Artist.visible = not %Artist.text.is_empty()
 	$Byline/Dot.visible = %Artist.visible and %Credit.visible
 	_fit()
 
@@ -34,6 +46,6 @@ func _credit(data: Dictionary) -> String:
 	if data.game == "OsuPacks" and data.get("tag", ""):
 		var by := tr("download.curated") % data.credit if data.credit else ""
 		return by + ("    ·    " if by and data.summary else "") + data.summary
-	if data.credit.is_empty() or data.game == "Etterna":
+	if data.credit.is_empty() or data.game in ["Etterna", "StepMania"]:
 		return ""
 	return tr("download.mapper") % data.credit if data.game in ["OsuMania", "Quaver"] else data.credit

@@ -1,36 +1,63 @@
 extends BaseButton
-## The compact summary is the default, including on chart and rate changes.
+## The button stores the user's choice even while analysis is unavailable.
+
+signal expansion_changed(progress: float)
 
 const UI := preload("res://pages/song_select/palette.gd")
 const Radar := preload("res://pages/song_select/pattern_radar.gd")
-var motion := true
+const PatternNames := preload("res://components/difficulty/pattern_names.gd")
+var motion := true:
+	set(enabled):
+		motion = enabled
+		if not enabled and _slide:
+			_toggle(button_pressed)
 var _profile: Dictionary
 var _shape := PackedVector2Array()
+var _slide: Tween
+var _progress := 0.0
+var _hover := UI.panel(Color("ffffff10"), 10)
 
 func _ready() -> void:
 	toggled.connect(_toggle)
 	mouse_entered.connect(queue_redraw)
 	mouse_exited.connect(queue_redraw)
 	$Summary.minimum_size_changed.connect(_fit)
-	visibility_changed.connect(_fold_if_hidden)
-	$Summary/Primary.add_theme_font_override("font", get_theme_font("grade", "Song"))
-	$Panel.resized.connect(_panel_size)
-	_panel_size()
+
+func invalidate(keys: int) -> void:
+	# Keep the open panel in place during the preview debounce. Never show
+	# another chart's scores or briefly expose the preview underneath.
+	if not button_pressed or disabled:
+		present({})
+		return
+	_profile = {}
+	_shape = PackedVector2Array()
+	$Summary.hide()
+	$Pending.show()
+	$Breakdown/Radar.present(_profile, _shape, keys)
+	queue_redraw()
 
 func present(profile: Dictionary) -> void:
-	button_pressed = false
 	_profile = profile
+	$Pending.hide()
+	$Summary.show()
 	visible = not profile.is_empty()
+	disabled = not visible or profile.skills.is_empty()
+	_shape = PackedVector2Array() if disabled else Radar.normalized_shape(profile)
+	if disabled:
+		_hide_breakdown()
+	elif button_pressed or $Breakdown.visible:
+		$Breakdown/Radar.present(profile, _shape)
+		if not $Breakdown.visible:
+			$Breakdown.show()
+			_advance(1.0)
 	if not visible:
 		return
-	disabled = profile.skills.is_empty()
 	mouse_filter = MOUSE_FILTER_IGNORE if disabled else MOUSE_FILTER_STOP
 	tooltip_text = "" if disabled else "pattern.details"
-	_shape = Radar.normalized_shape(profile) if not disabled else PackedVector2Array()
-	$Summary/Primary.text = profile.primary
+	$Summary/Primary.text = PatternNames.key(profile.primary)
 	$Summary/Secondary.visible = not profile.secondary.is_empty()
 	$Summary/Separator.visible = $Summary/Secondary.visible
-	$Summary/Secondary.text = profile.secondary
+	$Summary/Secondary.text = PatternNames.key(profile.secondary)
 	$Summary/LN.visible = profile.ln > 0
 	$Summary/Ratio.visible = profile.ln > 0
 	$Summary/Ratio.text = "%.0f%%" % (profile.ln * 100)
@@ -38,55 +65,77 @@ func present(profile: Dictionary) -> void:
 	$Summary/MSD.visible = not disabled
 	$Summary/Rating.visible = not disabled
 	$Summary/Rating.text = "%.2f" % profile.msd
-	$Summary/Estimate.visible = disabled
+	if disabled:
+		$Summary/Dans.present(profile)
+	else:
+		$Summary/Dans.hide()
+	$Summary/Estimate.visible = disabled and not $Summary/Dans.visible
+	$Arrow.visible = not disabled
 	queue_redraw()
 
 func _fit() -> void:
 	var row := $Summary
 	size.x = maxf(custom_minimum_size.x, row.get_combined_minimum_size().x + row.offset_left - row.offset_right)
 
-func _panel_size() -> void:
-	$Panel.material.set_shader_parameter("rect_size", $Panel.size)
-	$Panel.material.set_shader_parameter("header_height", size.y)
+func _hide_breakdown() -> void:
+	if not $Breakdown.visible:
+		return
+	_stop_slide()
+	$Breakdown.hide()
+	_advance(0.0)
 
-func _fold_if_hidden() -> void:
-	if not is_visible_in_tree():
-		button_pressed = false
+func _stop_slide() -> void:
+	if _slide:
+		_slide.kill()
+		_slide = null
 
 func _toggle(expanded: bool) -> void:
-	$Panel.offset_bottom = $Breakdown.size.y if expanded else 0.0
-	if expanded:
-		$Breakdown.reveal(_profile, _shape, motion)
-	else:
-		$Breakdown.dismiss()
+	_stop_slide()
+	if expanded and not $Breakdown.visible:
+		$Breakdown/Radar.present(_profile, _shape)
+		$Breakdown.show()
+		_advance(_progress)
 	queue_redraw()
+	var target := 1.0 if expanded else 0.0
+	var duration := (0.33 if expanded else 0.23) * absf(target - _progress)
+	if not motion or duration == 0.0:
+		_advance(target)
+		return
+	# Reverse on the same timeline, including the clip, shape and chevron.
+	_slide = create_tween()
+	_slide.tween_method(_advance, _progress, target, duration)
+	_slide.finished.connect(func() -> void: _slide = null)
+
+func _advance(progress: float) -> void:
+	_progress = progress
+	var open := smoothstep(0.0, 0.88, progress)
+	var height: float = $Breakdown/Radar.size.y * open
+	$Panel.offset_bottom = height
+	$Breakdown.offset_bottom = height
+	$Arrow.rotation = PI * open
+	$Breakdown/Radar.set_reveal(progress)
+	if progress == 0.0 and not button_pressed:
+		$Breakdown.hide()
+		if _profile.is_empty():
+			hide()
+	expansion_changed.emit(progress)
 
 func _draw() -> void:
-	if _profile.is_empty():
-		return
 	var lit := is_hovered() and not disabled
-	$Panel.material.set_shader_parameter("hovered", lit)
-	var centre := Vector2(25, size.y * 0.5)
+	if lit:
+		draw_style_box(_hover, Rect2(Vector2.ZERO, size))
+	var centre := Vector2(23, size.y * 0.5)
 	if disabled:
-		UI.icon(self, "piano", centre, 24, UI.INK)
+		UI.icon(self, "piano", centre, 23, UI.MUTED)
 		return
 	_draw_miniature(centre)
-	var arrow := Vector2(size.x - 26, centre.y)
-	var active := button_pressed or lit
-	draw_circle(arrow, 14, UI.PINK if active else Color("f1ecff20"), true, -1, true)
-	UI.icon(self, "up" if button_pressed else "down", arrow, 21, UI.INK if active else UI.LIGHT)
+	$Arrow.modulate = Color.WHITE if lit else UI.MUTED
 
 func _draw_miniature(centre: Vector2) -> void:
 	var rim := PackedVector2Array()
-	var outline := PackedVector2Array()
-	for i in _shape.size():
-		rim.append(centre + Radar.axis(i) * 14.5)
-		outline.append(centre + _shape[i] * 10.5)
-		var next := _shape[(i + 1) % _shape.size()]
-		if not _shape[i].is_zero_approx() and not next.is_zero_approx():
-			draw_colored_polygon(PackedVector2Array([centre, outline[i], centre + next * 10.5]), UI.INK)
+	for i in 7:
+		rim.append(centre + Radar.axis(i) * 12.5)
 	rim.append(rim[0])
-	outline.append(outline[0])
-	draw_polyline(rim, Color(UI.INK, 0.8), 1.2, true)
-	draw_polyline(outline, UI.INK, 0.8, true)
-	draw_circle(centre, 1.6, Color("ffe4ef"), true, -1, true)
+	draw_polyline(rim, UI.MUTED, 1.3, true)
+	if not _shape.is_empty():
+		Radar.draw_profile(self, centre, _shape, 9.0, 1.0, UI.PINK)

@@ -1,0 +1,31 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/play/rotation/rotation.gd" id="rotation"]
+[ext_resource type="Script" path="res://bridge/RotationBridge.cs" id="source"]
+
+[node name="Rotation" type="VBoxContainer"]
+visible = false
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -485
+offset_top = 269
+offset_right = 485
+offset_bottom = 453
+theme_override_constants/separation = 9
+script = ExtResource("rotation")
+
+[node name="Source" type="Node" parent="."]
+script = ExtResource("source")
+
+[node name="Title" type="Label" parent="."]
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 20
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.75)
+theme_override_constants/shadow_offset_y = 2
+text_overrun_behavior = 3
+
+[node name="Choices" type="HBoxContainer" parent="."]
+theme_override_constants/separation = 14
+size_flags_vertical = 3

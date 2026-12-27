@@ -17,6 +17,8 @@ var _empty := UI.panel(Color("3a3d5b"), 3)
 var _dragging := false
 
 func _ready() -> void:
+	$Row.minimum_size_changed.connect(_fit_controls)
+	_fit_controls()
 	max_value = LIMITS[1]
 	min_value = LIMITS[0]
 	step = Tuning.PREP_STEP_MS
@@ -39,6 +41,9 @@ func _ready() -> void:
 	for event in [mouse_entered, mouse_exited, focus_entered, focus_exited]:
 		event.connect(queue_redraw)
 	display(LIMITS[2])
+
+func _fit_controls() -> void:
+	custom_minimum_size.x = $Row.get_combined_minimum_size().x
 
 func display(ms: int) -> void:
 	set_value_no_signal(ms)

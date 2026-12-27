@@ -16,15 +16,22 @@ public sealed class JudgementRules
     public HitWindows ScratchRelease { get; }
     public double ScratchTimeout { get; }
     public double EarlyMiss { get; }
+    public double EarlyReleaseMiss { get; }
     public double LateTimeout { get; }
     public HitWindow Mine { get; }
     public double HoldGraceMs { get; }
     public double RollMs { get; }
     public double OverallDifficulty { get; }
+    public double PreviewBpm { get; }
+    public bool O2Pills { get; }
+    public HitWindows WindowsAtBpm(double bpm) => Family == JudgeFamily.O2Jam
+        ? O2JamState.Ranges(O2JamState.Bpm(bpm), scale) : Windows;
+    public double MaxTimeout => Family == JudgeFamily.O2Jam ? WindowsAtBpm(75).Late : LateTimeout;
     public bool NoRelease { get; }
     public bool ChargeNotes { get; }
-    public bool TimedRelease => (ChargeNotes || Family is JudgeFamily.Osu or JudgeFamily.Quaver) && !NoRelease;
-    public bool SplitHold => ChargeNotes || Style is JudgeStyle.OsuLazer or JudgeStyle.Quaver;
+    internal bool StableHolds { get; }
+    public bool TimedRelease => (ChargeNotes || Family is JudgeFamily.Osu or JudgeFamily.Quaver or JudgeFamily.O2Jam) && !NoRelease;
+    public bool SplitHold => Profile.JudgeTails && (ChargeNotes || Family == JudgeFamily.O2Jam || Style is JudgeStyle.OsuLazer or JudgeStyle.Quaver);
     public string Label => Profile.Label(OverallDifficulty);
     public string GradeName(Grade grade) => names[(int)grade];
     private readonly string[] names;
@@ -35,24 +42,30 @@ public sealed class JudgementRules
     private static readonly string[] osu = ["MAX", "300", "200", "100", "50", "MISS"];
     private static readonly string[] malody = ["BEST", "COOL", "GOOD", "", "", "MISS"];
     private static readonly string[] etterna = ["MARVELOUS", "PERFECT", "GREAT", "GOOD", "BAD", "MISS"];
+    private static readonly string[] o2 = ["COOL", "GOOD", "BAD", "", "", "MISS"];
+    private static readonly string[] ez2Ac = ["KOOL", "COOL", "GOOD", "MISS", "", "FAIL"];
     private static readonly string[] quaver = ["MARVELOUS", "PERFECT", "GREAT", "GOOD", "OKAY", "MISS"];
 
-    public JudgementRules(JudgementProfile profile, double chartOd = 5, ManiaModSet? mods = null, bool chargeNotes = false)
+    public JudgementRules(JudgementProfile profile, double chartOd = 5, ManiaModSet? mods = null, bool chargeNotes = false,
+        double previewBpm = 120)
     {
-        if (!profile.IsValid()) throw new ArgumentException("Invalid judgement profile", nameof(profile));
+        if (!profile.IsValid()) throw new ArgumentException("issue.judge.profile", nameof(profile));
         Profile = profile;
+        PreviewBpm = O2JamState.Bpm(previewBpm);
         ChargeNotes = Family == JudgeFamily.Bms && chargeNotes;
         mods ??= ManiaModSet.Empty;
+        O2Pills = Family == JudgeFamily.O2Jam && mods.GaugeMode == ManiaGaugeMode.Yokko;
         names = Family switch
         {
             JudgeFamily.Bms => bms, JudgeFamily.Osu => osu,
-            JudgeFamily.Quaver => quaver,
+            JudgeFamily.Quaver => quaver, JudgeFamily.Ez2Ac => ez2Ac, JudgeFamily.O2Jam => o2,
             JudgeFamily.Malody => malody, JudgeFamily.Etterna => etterna, _ => neko
         };
-        NoRelease = mods.Contains(ManiaModId.NoRelease);
+        NoRelease = !profile.SupportsTailToggle || !profile.JudgeTails || mods.Contains(ManiaModId.NoRelease);
+        StableHolds = Style == JudgeStyle.OsuStable && !NoRelease && !mods.Contains(ManiaModId.ScoreV2);
         speed = mods.HitWindowSpeedMultiplier;
-        // stable and Malody 4 keep chart milliseconds when playback speed changes.
-        scale = (Style is JudgeStyle.OsuStable or JudgeStyle.MalodyPc ? 1 : speed)
+        // Both mania clients keep real-time windows: convert to chart milliseconds once.
+        scale = (Style == JudgeStyle.MalodyPc ? 1 : speed)
             / mods.HitWindowDifficultyMultiplier;
         judgeScale = profile.Level switch { 5 => .84, 6 => .66, 7 => .50, 8 => .33, 9 => .20, _ => 1 };
         double od = double.IsFinite(chartOd) ? Math.Clamp(chartOd, 0, 10) : 5;
@@ -66,6 +79,8 @@ public sealed class JudgementRules
             ? Math.Max(Windows.Early, OsuWindow(188, scale, classic)) : Windows.Early;
         LateTimeout = Family == JudgeFamily.Malody
             ? Math.Max(Windows.Late, (Style == JudgeStyle.MalodyV ? 170 : 160) * scale) : Windows.Late;
+        // FNEX accepts an early FAIL. After the MISS window a pending head fails automatically.
+        if (Family == JudgeFamily.Ez2Ac) EarlyMiss = 116.67 * scale;
         if (Family == JudgeFamily.Quaver)
         {
             EarlyMiss = Math.Max(Windows.Early, 164 * scale);
@@ -73,8 +88,10 @@ public sealed class JudgementRules
         }
 
         releaseScale = profile.ReleasePercent / 100d;
-        Release = Family == JudgeFamily.Bms ? BmsWindows(true, scale * releaseScale) :
-            Windows.Scale((SplitHold ? 1.5 : 1) * releaseScale);
+        Release = !profile.SupportsTailToggle ? default :
+            Family == JudgeFamily.Bms ? BmsWindows(true, scale * releaseScale) :
+            Windows.Scale((Style is JudgeStyle.OsuLazer or JudgeStyle.Quaver ? 1.5 : 1) * releaseScale);
+        EarlyReleaseMiss = Style == JudgeStyle.OsuLazer ? EarlyMiss * 1.5 * releaseScale : Release.Early;
         bool isBms = Family == JudgeFamily.Bms;
         ScratchWindows = isBms && profile.Custom == null ? BmsWindows(false, scale, true) : Windows;
         ScratchRelease = isBms ? BmsWindows(true, scale * releaseScale, true) : Release;
@@ -104,6 +121,10 @@ public sealed class JudgementRules
                 // The Boo / Miss boundary stays fixed when changing judge.
                 return new HitWindows(new(22.5 * judgeScale), new(45 * judgeScale),
                     new(90 * judgeScale), new(135 * judgeScale), new(180)).Scale(factor);
+            case JudgeFamily.O2Jam:
+                return O2JamState.Ranges(PreviewBpm, factor);
+            case JudgeFamily.Ez2Ac:
+                return new HitWindows(new(16.67), new(33.33), new(83.33), new(100)).Scale(factor);
             case JudgeFamily.Quaver:
                 return new HitWindows(new(18), new(43), new(76), new(106), new(127)).Scale(factor);
             default:
@@ -139,10 +160,12 @@ public sealed class JudgementRules
         error >= -500 * speed && error <= (scratch ? 160 : 150) * speed;
 
     public bool BreaksCombo(Grade grade) => grade == Grade.Miss ||
-        (Family is JudgeFamily.Etterna or JudgeFamily.Bms && grade >= Grade.Ok);
+        (Family is JudgeFamily.Etterna or JudgeFamily.Bms && grade >= Grade.Ok) ||
+        (Family == JudgeFamily.O2Jam && grade == Grade.Good);
 
     public Grade ReleaseGrade(Grade head, double pressError, double time, int target = 0, bool scratch = false)
     {
+        if (!Profile.SupportsTailToggle) return head;
         double error = time - target;
         var tail = (scratch ? ScratchRelease : Release).RateAt(time, target);
         if (tail == Grade.Miss) return Grade.Miss;
@@ -150,7 +173,12 @@ public sealed class JudgementRules
         if (SplitHold) return tail;
         if (Style != JudgeStyle.OsuStable) return (Grade)Math.Max((int)head, (int)tail);
 
-        // ScoreV1 uses a head limit and a combined error limit for a single LN result.
+        return StableGrade(pressError, error);
+    }
+
+    // ScoreV1 uses a head limit and a combined error limit for a single LN result.
+    internal Grade StableGrade(double pressError, double error)
+    {
         double press = Math.Round(Math.Abs(pressError), MidpointRounding.AwayFromZero);
         double sum = press + Math.Round(Math.Abs(error) / releaseScale, MidpointRounding.AwayFromZero);
         for (int i = 0; i <= (int)Grade.Ok; i++)
@@ -172,7 +200,8 @@ public sealed class JudgementRules
             string Window(int i) => string.Create(CultureInfo.InvariantCulture, $"{Windows[i].Early:R}/{Windows[i].Late:R}");
             return string.Create(CultureInfo.InvariantCulture,
                 $"v1|{Style}|{Profile.Level}|{Profile.ReleasePercent}|{NoRelease}|{speed:R}|{EarlyMiss:R}|{LateTimeout:R}|") +
-                string.Join(",", Enumerable.Range(0, Windows.Count).Select(Window)) + (ChargeNotes ? "|CN" : "");
+                string.Join(",", Enumerable.Range(0, Windows.Count).Select(Window)) + (ChargeNotes ? "|CN" : "") +
+                (!Profile.SupportsTailToggle || Profile.JudgeTails ? "" : "|no-tails") + (Profile.MinesEnabled ? "" : "|no-mines");
         }
     }
 

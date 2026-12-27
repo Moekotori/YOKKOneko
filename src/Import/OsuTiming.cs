@@ -20,7 +20,7 @@ internal sealed class OsuTiming(bool detailed)
     {
         Span<Range> parts = stackalloc Range[9];
         int n = text.Split(parts, ',');
-        if (n < 2 || ++count > 250_000) throw new InvalidDataException("无效的 osu! 时间点或数量过多");
+        if (n < 2 || ++count > 250_000) throw new InvalidDataException("issue.osu.timing");
         bool red = n < 7 || text[parts[6]].Trim().StartsWith("1");
         // The legacy decoder discards a row outside its numeric parse range.
         // Clamping a sentinel like 1e53 to a 60000 ms beat creates a false stop.
@@ -139,8 +139,9 @@ internal sealed class OsuTiming(bool detailed)
         return new ChartTiming(changes, [new ScrollTrack(initial, moves)], Bars(start, end, token));
     }
 
-    private double[] Bars(double start, double end, CancellationToken token)
+    private double[]? Bars(double start, double end, CancellationToken token)
     {
+        const int maxBars = 250_000;
         var bars = new List<double>();
         double first = Math.Min(0, start);
         for (int i = 0; i < beats.Count; i++)
@@ -151,13 +152,16 @@ internal sealed class OsuTiming(bool detailed)
             double at = p.At;
             if (at < first) at += Math.Ceiling((first - at) / step) * step;
             if (p.OmitFirstBar) at += step;
-            double limit = i + 1 < beats.Count ? beats[i + 1].At : end + 1 + step;
+            double limit = Math.Min(i + 1 < beats.Count ? beats[i + 1].At : double.PositiveInfinity, end + 1 + step);
+            // Use ChartTiming.NextBar's bounded visible-window path for sparse
+            // multi-day maps instead of materialising every empty measure.
+            if (limit - at >= (maxBars - bars.Count) * step) return null;
             // A bar ending exactly on a new red line survives even if that
             // line omits its own first bar. Coalesce identical drawing times.
             for (; at <= limit + 1e-7 && at <= end + step + 1; at += step)
             {
                 if ((bars.Count & 1023) == 0) token.ThrowIfCancellationRequested();
-                if (bars.Count == 250_000) throw new InvalidDataException("osu! 小节线过多");
+                if (bars.Count == maxBars) return null;
                 double rounded = Math.Round(at, MidpointRounding.AwayFromZero);
                 if (Math.Abs(at - rounded) < 1e-7) at = rounded;
                 if (bars.Count == 0 || at > bars[^1]) bars.Add(at);

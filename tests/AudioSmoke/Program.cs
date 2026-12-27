@@ -9,6 +9,30 @@ static void Check(bool condition, string message)
     if (!condition) throw new InvalidOperationException(message);
 }
 
+if (args is [] or ["--id3"])
+{
+    Id3HeaderChecks.Run();
+    if (args.Length != 0) return;
+}
+
+if (args is ["--spectrum"])
+{
+    SpectrumChecks.Run();
+    return;
+}
+
+if (args is ["--mp4", var track])
+{
+    await Mp4TrackChecks.Run(Path.GetFullPath(track));
+    return;
+}
+
+if (args is ["--virtual"])
+{
+    VirtualTrackChecks.Run();
+    return;
+}
+
 Check(AsioBufferPolicy.FirstSize(48000) == 32 && AsioBufferPolicy.FirstSize(192000) == 128,
     "ASIO rate scaling");
 var timings = new NativeAudioStatus { CallbackCount = 50, CallbackCadenceMissCount = 1 };

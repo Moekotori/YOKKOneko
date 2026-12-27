@@ -1,6 +1,8 @@
 extends VBoxContainer
 
 signal switched(game: String)
+signal reset_requested
+signal edit_requested
 signal page_turning
 signal inspect(index: int, data: Dictionary, texture: Texture2D)
 signal art_changed(index: int, texture: Texture2D)
@@ -15,13 +17,20 @@ var _game := "OsuMania"
 var _motion := true
 var _locked := false
 var _waiting := false
+var _filtered := false
 var _page := 0
 var _offsets: Array[int] = [0]
 var _next := -1
 var _items: Array = []
+var _jobs: Dictionary = {}
 @onready var mirror_picker := %Mirrors
 
 func _ready() -> void:
+	$Empty.retry.connect(_retry)
+	$Empty.next.connect(turn.bind(1))
+	$Empty.edit.connect(edit_requested.emit)
+	$Empty.reset.connect(reset_requested.emit)
+	%Density.changed.connect(%List.set_compact)
 	%List.inspect.connect(_inspect)
 	%List.download.connect(download.emit)
 	%List.visit.connect(visit.emit)
@@ -52,13 +61,14 @@ func set_motion(enabled: bool) -> void:
 	%Prev.motion = enabled
 	%Next.motion = enabled
 
-func query(game: String, keyword: String, problem: String, delay: float) -> void:
+func query(game: String, keyword: String, problem: String, delay: float, filtered := false) -> void:
 	$Delay.stop()
 	if _model:
 		_model.ClearSearch(false)
 	if _game != game:
 		_reset_cards()
 	_game = game
+	_filtered = filtered
 	_keyword = keyword
 	_offsets = [0]
 	_page = 0
@@ -88,10 +98,15 @@ func turn(step: int) -> void:
 
 func _pending() -> void:
 	_waiting = true
-	%Message.text = "download.loading"
-	%Message.visible = not %List.visible
+	if not %List.visible:
+		$Empty.present("loading", false, false)
 	%List.modulate.a = 0.74
 	_controls()
+
+func _retry() -> void:
+	if not _waiting and not _locked:
+		_pending()
+		_request()
 
 func _request() -> void:
 	if _model:
@@ -108,11 +123,13 @@ func _results(rows: Array, next: int, problem: String) -> void:
 		switched.emit(_game)
 	_next = next
 	_items = rows
-	%Message.visible = rows.is_empty()
-	%Message.text = "download." + problem if problem else ("download.more" if next >= 0 else "download.empty")
+	$Empty.visible = rows.is_empty()
+	if rows.is_empty():
+		$Empty.present(problem, next >= 0, _filtered)
 	%List.visible = not rows.is_empty()
 	%List.modulate.a = 1.0
 	%List.present(rows, _motion)
+	show_jobs(_jobs)
 	header_changed.emit(%List.art(0) if rows else null)
 	_controls()
 
@@ -120,10 +137,10 @@ func _inspect(index: int) -> void:
 	if not _waiting and not _locked and index < _items.size():
 		inspect.emit(index, _items[index], %List.art(index))
 
-func neighbours() -> Array[Dictionary]:
+func neighbours(current := -1) -> Array[Dictionary]:
 	var entries: Array[Dictionary] = []
 	for i in _items.size():
-		if %List.available(i):
+		if i == current or %List.available(i):
 			entries.append({"slot": i, "title": _items[i].title, "tag": _items[i].get("tag", ""), "art": %List.art(i)})
 	return entries
 
@@ -148,28 +165,68 @@ func _controls() -> void:
 	%Pager.visible = %List.visible if _waiting else _page > 0 or _next >= 0
 	%Mirrors.visible = _game == "OsuMania" and (_items.is_empty() or _items[0].get("mirrored", false))
 	%Mirrors.disabled = _locked
-	$Footer.visible = %Pager.visible or %Mirrors.visible
+	%Summary.visible = %List.visible and not _waiting
+	%Density.visible = %List.visible
+	$Toolbar.visible = %Pager.visible or %Mirrors.visible or %Summary.visible
+	_summary()
 	%Prev.visible = not _waiting
 	%Next.visible = not _waiting
 	%Prev.disabled = _waiting or _locked or _page == 0
 	%Next.disabled = _waiting or _locked or _next < 0
 	%Number.text = "download.loading" if _waiting else str(_page + 1)
-	%Number.accessibility_name = "download.loading" if _waiting else tr("download.page") % (_page + 1)
 	%List.lock(_waiting or _locked)
 
 func focus_card(index: int) -> void:
 	if index >= 0 and index < _items.size():
-		%List.focus_card(index)
+		if %List.available(index):
+			%List.focus_card(index)
+			return
+		for step in _items.size():
+			var next := (index + 1 + step) % _items.size()
+			if %List.available(next):
+				%List.focus_card(next)
+				return
+		if _next >= 0:
+			%Next.grab_focus()
+		elif %Recover.is_visible_in_tree():
+			%Recover.grab_focus()
 
-func saved(index: int, hide_installed: bool) -> void:
-	if index >= _items.size():
-		# A song downloaded from inside a pack does not install the pack.
+func show_jobs(states: Dictionary) -> void:
+	_jobs = states
+	for i in _items.size():
+		%List.show_job(i, states.get(_items[i].key, ""), not states.is_empty())
+
+func saved(key: String, hide_installed: bool) -> void:
+	if _waiting or _items.is_empty():
 		return
-	_items[index].installed = true
-	%List.saved(index, hide_installed)
+	for i in _items.size():
+		if _items[i].key == key:
+			_items[i].installed = true
+			%List.saved(i, hide_installed)
 	if hide_installed and _items.all(func(row: Dictionary) -> bool: return row.installed):
 		%List.hide()
-		%Message.show()
+		$Empty.present("", _next >= 0, true)
+		_controls()
+	else:
+		_summary()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		_summary()
+
+func _summary() -> void:
+	%Number.accessibility_name = "download.loading" if _waiting else tr("download.page") % (_page + 1)
+	if not %Summary.visible:
+		return
+	var count := 0
+	for index in _items.size():
+		if %List.available(index):
+			count += 1
+	var label := "download.recent" if _keyword.is_empty() and _game == "OsuMania" else "download.results"
+	if _game == "OsuPacks" and _keyword.is_empty():
+		label = "download.latest_packs"
+	%Summary.get_node("Heading").text = label
+	%Summary.get_node("Count").text = tr("download.count") % count
 
 func _reset_cards() -> void:
 	header_changed.emit(null)

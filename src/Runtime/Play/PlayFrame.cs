@@ -5,28 +5,55 @@ using YokkoNeko.Core.Storyboards;
 namespace YokkoNeko.Runtime.Play;
 
 public readonly record struct LaneFrame(int First, int HeldEnd, bool Down, bool Holding,
-    double PressMs, double HitMs, LaneVisibility Visibility, Grade HitGrade);
+    double PressMs, double HitMs, LaneVisibility Visibility, Grade HitGrade)
+{
+    public bool Sustaining { get; init; }
+    public bool Roll { get; init; }
+    public TimingEdge HitEdge { get; init; }
+    public double HitAgeMs { get; init; }
+    public double ReleaseAgeMs { get; init; }
+}
 
 // Reused until the next explicit request from the view. Input wakeups never write
 // here. Scroll projection and published storyboard evaluation belong to the reader.
 public sealed class PlayFrame
 {
     private readonly LaneFrame[] lanes = new LaneFrame[PlayChart.MaxLanes];
+    private readonly HitTiming[] timings = new HitTiming[HitTimings.Capacity];
+    public int TimingCount { get; private set; }
+    public ReadOnlySpan<HitTiming> RecentTimings => timings.AsSpan(0, Math.Min(TimingCount, timings.Length));
     private int pressesSinceFrame, lit;
     public PlayChart Chart { get; }
     public ManiaModSet Mods { get; }
     public JudgementRules Rules { get; }
     public ScrollView Scroll { get; }
+    internal ScrollClock Motion { get; } = new();
+    public double ScrollTimeAt(long timestamp) => Motion.At(timestamp, DisplayTimeMs);
     public StoryboardPlayer? Storyboard { get; }
     public bool HasRecordedInput { get; }
     public bool Finished { get; private set; }
     public double JudgementTimeMs { get; private set; }
+    // Positive = current song, negative = upcoming song in a course break.
+    public int DanStage { get; private set; }
     public double DisplayTimeMs { get; private set; }
     public double CountdownMs { get; private set; }
+    private readonly bool introAllowed;
+    public double IntroSkipMs => introAllowed && !Finished
+        ? new PlayIntro(Chart, Rate).SkipWindowMs(JudgementTimeMs) : 0;
     public int ResumeLeadMs { get; }
+    public int RegripMask { get; }
     public double Rate { get; private set; }
     public Result Result { get; private set; }
+    public PlayKeyHistory Keys { get; } = new();
+    public int FurthestHeadMs { get; private set; } = int.MinValue;
+    public double UnstableRate { get; private set; }
+    public double Stars { get; }
     public int Score { get; private set; }
+    public double MaximumAccuracy { get; private set; } = 1;
+    public ReplayPresses? Presses { get; }
+    public ReplayOffsets? Offsets { get; }
+    public int Pills { get; private set; } = -1;
+    public int CoolStreak { get; private set; }
     public bool ShowHealth { get; }
     public double Health { get; private set; }
     public int Lives { get; private set; }
@@ -50,30 +77,50 @@ public sealed class PlayFrame
     internal PlayFrame(PlaySession play)
     {
         Chart = play.Chart;
+        Stars = play.Difficulty.Stars;
+        introAllowed = play.IntroAllowed;
         ResumeLeadMs = play.ResumeLeadMs;
+        RegripMask = ResumeLeadMs > 0 ? play.RegripMask : 0;
         Mods = play.Mods;
         Rules = play.Judge.Rules;
         Scroll = play.Scroll;
         Storyboard = play.Storyboard;
         HasRecordedInput = play.HasRecordedInput;
+        Presses = play.ReplayPresses;
+        Offsets = play.ReplayOffsets;
         ShowHealth = play.Judge.Health.Enabled;
     }
 
-    internal void Publish(PlaySession play, ReadOnlySpan<double> presses, int newPresses = 0, bool nextFrame = true)
+    internal void Publish(PlaySession play, int newPresses = 0, bool nextFrame = true)
     {
         // A touch or controller command can publish again before the same draw.
         if (nextFrame) pressesSinceFrame = 0;
         pressesSinceFrame |= newPresses;
         lit = pressesSinceFrame;
         var judge = play.Judge;
-        if (Result != judge.Result) Score = judge.Score;
+        if (judge.Timings is { } history && TimingCount != history.Total)
+        {
+            history.CopyRecent(timings);
+            TimingCount = history.Total;
+            UnstableRate = history.UnstableRate;
+        }
+        if (Result != judge.Result)
+        {
+            FurthestHeadMs = judge.FurthestHeadMs;
+            Score = judge.Score;
+            MaximumAccuracy = judge.MaximumAccuracy;
+        }
         Result = judge.Result;
         Finished = play.Finished;
         JudgementTimeMs = judge.TimeMs;
+        DanStage = play.Dan?.DisplayAt(JudgementTimeMs) ?? 0;
+        Keys.Publish(play.Keys, JudgementTimeMs);
         DisplayTimeMs = play.DisplayTimeMs;
         CountdownMs = play.CountdownMs;
         Rate = play.Rate;
         Health = judge.Health.Value;
+        Pills = judge.O2 is { Enabled: true } o2 ? o2.Pills : -1;
+        CoolStreak = judge.O2?.Streak ?? 0;
         Lives = judge.Health.Lives;
         LastName = judge.LastName;
         LastGrade = judge.LastGrade;
@@ -82,9 +129,19 @@ public sealed class PlayFrame
         {
             bool down = play.IsDown(lane);
             if (down) lit |= 1 << lane;
+            ref readonly var feedback = ref play.Feedback[lane];
+            bool holding = judge.Holding(lane);
+            bool roll = holding && !judge.NeedsRegrip(lane);
             lanes[lane] = new(Chart.Lane(lane).Length - judge.Remaining(lane).Length, judge.HeldEndIndex(lane),
-                down, judge.Holding(lane), presses[lane], play.LastPressHit(lane), judge.Visibility(lane),
-                play.LastPressGrade(lane));
+                down, holding, feedback.PressMs, feedback.HitMs, judge.Visibility(lane), feedback.Grade)
+            {
+                Roll = roll,
+                Sustaining = CountdownMs > 0 && !HasRecordedInput && holding && !roll
+                    ? down : judge.Sustaining(lane),
+                HitEdge = feedback.Edge,
+                HitAgeMs = Keys.NowMs - feedback.HitAt,
+                ReleaseAgeMs = Keys.NowMs - feedback.ReleaseAt
+            };
         }
         Storyboard?.Publish();
     }

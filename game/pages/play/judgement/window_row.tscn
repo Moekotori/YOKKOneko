@@ -1,7 +1,5 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://pages/play/judgement/window_value.tscn" id="stepper"]
-
 [node name="Window" type="Control"]
 custom_minimum_size = Vector2(840, 62)
 size_flags_vertical = 3
@@ -15,21 +13,21 @@ theme_type_variation = &"Heading"
 theme_override_font_sizes/font_size = 21
 vertical_alignment = 1
 
-[node name="Early" parent="." instance=ExtResource("stepper")]
-anchor_top = 0.5
-anchor_bottom = 0.5
+[node name="Early" type="Label" parent="."]
+anchor_bottom = 1.0
 offset_left = 165
-offset_top = -25
 offset_right = 370
-offset_bottom = 25
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 1
+vertical_alignment = 1
 
-[node name="Late" parent="." instance=ExtResource("stepper")]
-anchor_top = 0.5
-anchor_bottom = 0.5
+[node name="Late" type="Label" parent="."]
+anchor_bottom = 1.0
 offset_left = 395
-offset_top = -25
 offset_right = 600
-offset_bottom = 25
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="Effective" type="Label" parent="."]
 anchor_bottom = 1.0

@@ -39,6 +39,11 @@ internal static class RoundLatencyProbe
                 throw new InvalidOperationException("Unexpected playback mode or missing sample telemetry.");
             using var keyboard = new Keyboard();
             using var driver = new RoundDriver(play, keyboard, [68, 70, 74, 75], true);
+            // The opening silence depends on the chart. Leave one reporting
+            // interval after the last tap for the writer's cumulative sample.
+            double firstMs = (notes[0].StartMs - play.PositionMs) / play.Rate;
+            double lastMs = (notes[^1].StartMs - play.PositionMs) / play.Rate;
+            double deadlineMs = lastMs + 1000;
             long start = Stopwatch.GetTimestamp();
             driver.Update(start);
             var taps = SubmitTaps();
@@ -46,11 +51,11 @@ internal static class RoundLatencyProbe
             {
                 // Simulate the view on a separate thread from the producer.
                 // Limit precision pacing to this short diagnostic only.
-                await Task.Delay(600);
+                await Task.Delay(Math.Max(0, (int)firstMs - 100));
                 long next = Stopwatch.GetTimestamp();
                 while (!taps.IsCompleted || driver.Frame.Timing.Samples < count)
                 {
-                    if (taps.IsFaulted || Stopwatch.GetElapsedTime(start).TotalSeconds > 3) break;
+                    if (taps.IsFaulted || Stopwatch.GetElapsedTime(start).TotalMilliseconds > deadlineMs) break;
                     while (Stopwatch.GetTimestamp() < next) Thread.SpinWait(32);
                     long now = Stopwatch.GetTimestamp();
                     driver.Update(now);
@@ -89,7 +94,7 @@ internal static class RoundLatencyProbe
                 {
                     while (engine.PlaybackTimeMilliseconds < note.StartMs)
                     {
-                        if (Stopwatch.GetElapsedTime(start).TotalSeconds > 3)
+                        if (Stopwatch.GetElapsedTime(start).TotalMilliseconds > deadlineMs)
                             throw new InvalidOperationException("Playback clock stalled");
                         await Task.Delay(2);
                     }
@@ -109,7 +114,7 @@ internal static class RoundLatencyProbe
         private LaneInputQueue? queue;
         public string Status => "simulated";
         public bool Connected => queue != null;
-        public int Begin(int[] keys, LaneInputQueue destination)
+        public int Begin(int[] keys, LaneInputQueue destination, AlternateKey alternate = default)
         {
             queue = destination;
             return (1 << keys.Length) - 1;

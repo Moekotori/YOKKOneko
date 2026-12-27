@@ -76,9 +76,11 @@ internal sealed class ScanBuilder(IProgress<ScanProgress>? progress, HashSet<str
 
     private void ReportBatch()
     {
-        progress?.Report(Status);
+        ReportProgress();
         if (progress is OpeningScan opening) opening.Offer(charts, Stable != null);
     }
+
+    public void ReportProgress() => progress?.Report(Status);
 
     public ScanResult Finish(CancellationToken token)
     {
@@ -98,7 +100,7 @@ internal sealed class ScanBuilder(IProgress<ScanProgress>? progress, HashSet<str
             return order != 0 ? order : string.CompareOrdinal(a.Reason, b.Reason);
         });
         var collections = Collections.Bind(charts, token);
-        progress?.Report(Status);
+        ReportProgress();
         return new(charts.AsReadOnly(), issues.AsReadOnly(), Status, complete)
         {
             Sets = sets, Collections = collections, SkippedFiles = skipped.AsReadOnly(),

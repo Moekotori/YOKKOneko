@@ -45,7 +45,8 @@ internal static class BmsonChecks
         var samples = chart.Samples;
         Check(chart.HoldMode == BmsHoldMode.HellCharge && chart.Lane(15)[0].EndMs == 1000 &&
             chart.Lane(2)[0].MineDamage == 20 && samples.KeyChanges is [{ Lane: 15, At: 1250 }] &&
-            chart.Timing.NextBar(0) == 1250 && chart.Timing.ScrollPosition(1150) < chart.Timing.ScrollPosition(1000),
+            chart.ScrollProfile.HasSv && chart.Timing.NextBar(0) == 1250 &&
+            chart.Timing.ScrollPosition(1150) < chart.Timing.ScrollPosition(1000),
             "DP, STOP, bar lines, mine and scroll");
         int first = chart.Lane(1)[0].Sample.Layer;
         var layer = samples.Layers[first - 1];
@@ -102,9 +103,9 @@ internal static class BmsonChecks
                 for (int pass = 1; pass <= 2; pass++)
                 {
                     await session.StartAsync(false, default);
-                    session.Tick(1500, 1000, 0, true);
-                    session.Tick(2000, 1000, 1, true);
-                    session.Tick(2000, 1000, 8, true);
+                    session.Tick(engine.At(0), 1000, 0, true);
+                    session.Tick(engine.At(500), 1000, 1, true);
+                    session.Tick(engine.At(500), 1000, 8, true);
                     Check(engine.Gains.Count == pass * 3, "one chord slice, two layers and retrigger on retry");
                     await session.StopAsync();
                 }

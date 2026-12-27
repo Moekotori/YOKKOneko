@@ -1,10 +1,13 @@
 extends Control
 ## The first touch is mapped to a mouse by Godot. All gestures use the original 500 px art.
-const MESSAGES := ["mascot.combo", "mascot.hint", "mascot.headphones", "mascot.listen", "mascot.breeze"]
+const MESSAGES := ["mascot.hint_yarn", "mascot.hint_paw", "mascot.hint_clip", "mascot.hint_tail",
+	"mascot.combo", "mascot.hint", "mascot.headphones", "mascot.listen", "mascot.breeze"]
 const REST := preload("res://pages/home/mascot_motion.gd").REST
 const MOUTH := Vector2(241, 250)
+const CLIP := Vector2(316, 161)
+const TAIL := Vector2(351, 279)
 const Echo := preload("res://pages/home/mascot_echo.gd")
-enum Gesture { NONE, PRESS, FISH, SPRING }
+enum Gesture { NONE, PRESS, FISH, SPRING, TAIL_PULL }
 
 var _index := 0
 var _reaction: Tween
@@ -14,7 +17,7 @@ var _travel := 0.0
 var _knocks := 0
 var _last_knock := 0
 var _power := 0.0
-var _focused := true
+@onready var _cat = $Sprite.cat
 
 var motion := true:
 	set(value):
@@ -30,20 +33,19 @@ func _ready() -> void:
 	$Hold.timeout.connect(_hold)
 	$Echo.cue.connect(_nod)
 	$Echo.won.connect(_win)
+	$Yarn.caught.connect(_nod)
+	$Yarn.completed.connect(_reply.bind("mascot.yarn_win", 0.0, 48.0, 1.04, true))
+	$Yarn.expired.connect(_reply.bind("mascot.yarn_end", 0.0))
 	visibility_changed.connect(cancel_interaction)
-	get_window().focus_exited.connect(_focus.bind(false))
-	get_window().focus_entered.connect(_focus.bind(true))
+	get_window().focus_exited.connect(cancel_interaction)
 	$Echo.motion = motion
 	$Sprite.reset(motion and is_visible_in_tree())
-
-func _focus(active: bool) -> void:
-	_focused = active
-	cancel_interaction()
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSFORM_CHANGED and is_node_ready():
 		var headroom := _headroom()
-		$Bubble.position.y = maxf(-45, 36 - headroom)
+		# Reserve space for the halo on a hop. Move beside it at maximum zoom.
+		$Bubble.position = Vector2(-19, -88) if headroom >= 124 else Vector2(-103, maxf(-45, 36 - headroom))
 		$Echo.place_card(headroom < 120)
 
 func _headroom() -> float:
@@ -54,6 +56,8 @@ func set_music(bpm: float, beat: Callable) -> void:
 	$Echo.set_music(bpm, beat)
 
 func _has_point(point: Vector2) -> bool:
+	if $Yarn.contains(point):
+		return true
 	# Leave the empty corners around the halo and box free.
 	if $Echo.visible and $Echo.ear_at(point) != 0:
 		return true
@@ -75,6 +79,15 @@ func _gui_input(event: InputEvent) -> void:
 		_drag(event.position, event.relative.x)
 
 func _press(point: Vector2) -> void:
+	_origin = point
+	if $Yarn.catch_at(point, motion):
+		return
+	if _cat.paws.meet(get_global_transform() * point, motion):
+		_reply("mascot.highfive", signf(point.x - 230) * 0.05, 36, 1.035, true)
+		return
+	_cat.paws.cancel()
+	if $Yarn.visible:
+		_clear_feedback()
 	if $Echo.visible:
 		var ear: int = $Echo.ear_at(point)
 		if ear != 0:
@@ -82,7 +95,6 @@ func _press(point: Vector2) -> void:
 			return
 		$Echo.cancel()
 	_gesture = Gesture.PRESS
-	_origin = point
 	_travel = 0
 	$Hold.start()
 	if motion:
@@ -93,6 +105,8 @@ func _drag(point: Vector2, dx: float) -> void:
 		$Hold.stop()
 		if _origin.y < 70:
 			_begin_toy(Gesture.FISH)
+		elif _origin.distance_to(TAIL) < 33:
+			_begin_toy(Gesture.TAIL_PULL)
 		elif _origin.y >= 310 and point.y - _origin.y > 16:
 			_begin_toy(Gesture.SPRING)
 	match _gesture:
@@ -100,6 +114,9 @@ func _drag(point: Vector2, dx: float) -> void:
 			_follow_fish(point)
 		Gesture.SPRING:
 			_pull_box(point)
+		Gesture.TAIL_PULL:
+			_cat.tease(point.x - _origin.x)
+			$Bubble/Text.text = "mascot.tail_pull"
 		Gesture.PRESS:
 			if not _has_point(point):
 				_rebound()
@@ -123,6 +140,8 @@ func _release(point: Vector2) -> void:
 		Gesture.SPRING:
 			_pull_box(point)
 			_reply("mascot.launch" if _power < 0.95 else "mascot.orbit", 0, 20 + 115 * _power, 1.04, _power >= 0.95)
+		Gesture.TAIL_PULL:
+			_reply("mascot.tail", -0.045, 12, 0.98)
 		Gesture.PRESS:
 			if _has_point(point) and _origin.distance_to(point) < 35:
 				_tap(_origin)
@@ -168,23 +187,21 @@ func _nod(side: int) -> void:
 	if motion:
 		$Sprite.nod(side)
 
-func preview_visibility(showing: bool) -> void:
-	# Reuse the box's spring without triggering a gesture, bubble or music game.
-	if not motion or not _focused or not is_visible_in_tree():
-		return
-	if showing:
-		$Sprite.react(-0.044, 32, 1.02, false, false)
-	else:
-		_nod(1)
-
 func _win() -> void:
 	_reply("mascot.win", 0, 58, 1.04, true)
+
+func handle_ear_key(side: int) -> bool:
+	if not $Echo.visible:
+		return false
+	tap_ear(side)
+	return true
 
 func tap_ear(side: int) -> void:
 	if _gesture != Gesture.NONE or not is_visible_in_tree():
 		return
 	match $Echo.phase:
 		Echo.Phase.OFF:
+			_clear_feedback()
 			_origin = Echo.LEFT if side < 0 else Echo.RIGHT
 			_reply("mascot.music", side * 0.09)
 			$Echo.invite()
@@ -197,7 +214,16 @@ func tap_ear(side: int) -> void:
 
 func _tap(point: Vector2) -> void:
 	var side := -1.0 if point.x < 250 else 1.0
-	if point.y >= 310:
+	if point.distance_to($Yarn.STAMP) <= 36:
+		$Yarn.start(motion)
+		_reply("mascot.yarn", -0.04)
+	elif point.distance_to(CLIP) <= 37:
+		_reply("mascot.clip", 0.055, 14, 1.02)
+	elif point.distance_to(TAIL) < 33:
+		_reply("mascot.tail", -0.045, 12, 0.98)
+	elif _cat.paws.offer(get_global_transform() * point, motion):
+		_reply("mascot.paw", side * 0.032)
+	elif point.y >= 310:
 		var now := Time.get_ticks_msec()
 		_knocks = _knocks + 1 if now - _last_knock < 550 else 1
 		_last_knock = now
@@ -219,6 +245,8 @@ func _tap(point: Vector2) -> void:
 func react() -> void:
 	_finish_press()
 	$Echo.cancel()
+	_clear_feedback()
+	_cat.tap_forehead()
 	_reply(MESSAGES[_index], 0, 28)
 	_index = (_index + 1) % MESSAGES.size()
 
@@ -226,7 +254,7 @@ func cancel_interaction() -> void:
 	_finish_press()
 	$Echo.cancel()
 	_clear_feedback()
-	$Sprite.reset(motion and _focused and is_visible_in_tree())
+	$Sprite.reset(motion and is_visible_in_tree())
 
 func _clear_feedback() -> void:
 	_knocks = 0
@@ -236,10 +264,13 @@ func _clear_feedback() -> void:
 	$Bubble.scale = Vector2.ONE * 1.3
 	$Sprite/Crown.scale = Vector2.ONE * 0.44
 	$Fish.cancel()
+	$Yarn.cancel()
+	_cat.paws.cancel()
 	$Heart.hide()
 	$Bubble.hide()
 
 func _reply(message: String, tilt: float, lift := 0.0, stretch := 1.0, heart := false) -> void:
+	_cat.respond(message)
 	if message != "mascot.box" and message != "mascot.again":
 		_knocks = 0
 	if _reaction:
@@ -266,7 +297,7 @@ func _reply(message: String, tilt: float, lift := 0.0, stretch := 1.0, heart := 
 			_reaction.parallel().tween_property($Sprite/Crown, "scale", Vector2.ONE * 0.44, 0.35).from(Vector2.ZERO).set_trans(Tween.TRANS_BACK)
 		if heart:
 			$Heart.modulate.a = 1
-			_reaction.parallel().tween_property($Heart, "scale", Vector2.ONE, 0.2).from(Vector2.ZERO).set_trans(Tween.TRANS_BACK)
+			_reaction.parallel().tween_property($Heart, "scale", Vector2.ONE / 3, 0.2).from(Vector2.ZERO).set_trans(Tween.TRANS_BACK)
 			_reaction.parallel().tween_property($Heart, "position:y", 30.0, 0.6).from(130.0)
 			_reaction.parallel().tween_property($Heart, "modulate:a", 0.0, 0.35).set_delay(0.25)
 	_show_bubble(0.4 if airborne else 0.0)

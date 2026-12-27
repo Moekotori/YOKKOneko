@@ -36,7 +36,7 @@ internal sealed class BmsChargeGauge(int keys)
         charge.Held = down;
     }
 
-    public void Advance(double through, ManiaHealthState health)
+    public void Advance(double through, ManiaHealthState health, PerformanceTimeline? timeline, double accuracy)
     {
         while (health.Failed == Failure.None)
         {
@@ -49,6 +49,7 @@ internal sealed class BmsChargeGauge(int keys)
             }
             if (first < 0) return;
             health.ChargeTick(lanes[first].Held);
+            timeline?.Point(lanes[first].Next, accuracy, health.Value);
             lanes[first].Next += IntervalMs;
         }
     }

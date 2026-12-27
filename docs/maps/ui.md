@@ -1,10 +1,10 @@
 # UI 规划与预览
 
-[返回项目地图](../../MAP.md) · [预览首页](../../预览首页.bat) · [轨道皮肤与投皮](skins.md) · [打开编辑器](../../打开编辑器.bat)
+[返回项目地图](../../MAP.md) · [预览首页](../../预览首页.bat) · [皮肤与投皮](skins.md) · [打开编辑器](../../打开编辑器.bat)
 
 目标是随时打开真实页面，停在关心的状态上反复调整。优先在 Godot 里预览正式组件。只有需要快速比较差异很大的美术方向时，才考虑一次性静态稿或 HTML 草图。
 
-Windows 正式游戏默认最大化。[预览脚本](../../scripts/preview.ps1)启动首页、选曲和 MODS 时默认使用 2560×1440 无边框窗口。场景沿用 1920×1080 设计尺寸，按可用空间缩放。编辑器嵌入模式的可用空间取决于编辑器布局。[预览 MODS](../../预览MODS.bat) 直接打开[选曲页的 Mod 弹窗](mods.md)，可按 **F11** 切换全屏。
+Windows 正式游戏首次启动默认最大化，后续恢复[显示模式与分辨率](#显示模式与分辨率)。[预览脚本](../../scripts/preview.ps1)启动首页、选曲和 MODS 时默认使用 2560×1440 无边框窗口。场景沿用 1920×1080 设计尺寸，按可用空间缩放。编辑器嵌入模式的可用空间取决于编辑器布局。[预览 MODS](../../预览MODS.bat) 直接打开[选曲页的 MODS 面板](mods.md)，可按 **F11** 切换全屏。
 
 ## 首页实机预览
 
@@ -12,61 +12,105 @@ Windows 正式游戏默认最大化。[预览脚本](../../scripts/preview.ps1)�
 
 - **F1** 开关可拖动的调试面板，调整看板娘、菜单比例和入场时间。只影响本次预览。满意后在 [Home](../../game/pages/home/home.tscn) 根节点保存对应导出属性。
 - **F2** 触发看板娘互动，**F3** 隐藏或显示看板娘，**F4** 重播入场。正式首页不加载该面板。
-- **F8** 在预览中切换 Audiowide、中文衬线标题和 Outfit。也可用 F1 面板切换。正式首页默认横排，英文主标题使用全大写 Audiowide，右侧中文使用 MiSans VF，选中线随标题宽度伸缩。英语界面仅显示英文标题。默认样式见[导航脚本](../../game/pages/home/navigation.gd)的 `type_style`，字体搭配和字号见[菜单排版](../../game/pages/home/navigation_type.gd)。
-- **↑ / ↓** 或悬停切换主菜单选项，**Enter** 打开当前项。**P** 播放或暂停，**← / →** 切歌，**M** 静音，**F11** 切换全屏。Esc 关闭弹窗，在主页按住 2 秒退出。
-- **S** 选曲，**E** 编辑器，**B** 曲库，**O** 设置，**L** 在线，**D** [下载谱面](downloads.md)。点字标收起菜单，再点或按 Esc 恢复。播放时[字标](../../game/pages/home/rhythm_logo.gd)依据当前样曲 BPM 和播放位置轻跳，暂停或关闭界面动效时停用。
+- **F8** 在预览中切换 Audiowide、中文衬线标题和 Outfit。也可用 F1 面板切换。正式首页默认横排，英文主标题使用全大写 Audiowide，右侧简中标题使用 MiSans VF，日文和韩文标题使用[共用强调字体](../../game/themes/fonts/semibold.tres)，选中线随标题宽度伸缩。英语界面仅显示英文标题。默认样式见[导航脚本](../../game/pages/home/navigation.gd)的 `type_style`，字体搭配和字号见[菜单排版](../../game/pages/home/navigation_type.gd)。
+- **↑ / ↓** 或悬停切换主菜单选项，**Enter** 打开当前项。**空格** 或默认的 **S** 播放或暂停，**← / →** 切歌，**M** 静音，**F11** 切换全屏。Esc 关闭弹窗，在主页按住 2 秒退出。
+- **P** 选中 PLAY，再按一次进入选曲。**E** 编辑器，**B** 曲库，**O** 设置，**D** [下载谱面](downloads.md)。点字标收起菜单，再点或按 Esc 恢复。播放时[字标](../../game/pages/home/rhythm_logo.gd)依据当前曲目 BPM 和播放位置轻跳，暂停或关闭界面动效时停用。
 
 | 调整内容 | 负责位置 | 范围 |
 | --- | --- | --- |
-| 画面比例和菜单 | [首页脚本](../../game/pages/home/home.gd) | 1920×1080 基准，按宽高比重排。16:9 看板娘可见高度约占 46%，随桌面锚点缩放 |
-| 首页背景 | [青白舞台](../../game/assets/home/stage.svg) · [浅色字标](../../game/assets/home/stage-mark.svg) · [底边](../../game/pages/home/edge_light.gdshader) | 默认背景与字标独立缩放。皮肤提供背景时隐藏浅色字标，改用菜单和工具栏的渐变遮罩 |
+| 画面比例和菜单 | [首页脚本](../../game/pages/home/home.gd) | 1920×1080 基准，按宽高比重排。16:9 默认纸箱猫可见高度约占 56%，随桌面锚点缩放 |
+| 首页背景 | [青白舞台](../../game/assets/home/stage.svg) · [浅色字标](../../game/assets/home/stage-mark.svg) | 背景与字标独立缩放，始终使用内置素材 |
 | 主菜单 | [导航脚本](../../game/pages/home/navigation.gd) | 键鼠共享同一个选中项。菜单行隐藏按键提示，方向键、回车和自定义快捷键仍可使用 |
 | 右下角工具 | [工具栏场景](../../game/pages/home/tools.tscn) | 仅显示曲库、设置和退出，移动端隐藏退出。默认用深蓝图标，自定义背景用白色。每项点击区域为 68×80。音量和全屏可在设置中调整 |
-| 在线、选曲、退出 | [正式装配](../../game/app/windows.gd) · [入口弹窗](../../game/pages/home/sheet.gd) | 正式游戏进入[在线房间和榜单](online.md)、[选曲](song-select.md)。独立首页保留展示弹窗 |
+| 选曲、下载、退出 | [正式装配](../../game/app/windows.gd) · [入口弹窗](../../game/pages/home/sheet.gd) | PLAY 进入[选曲](song-select.md)，DOWNLOAD 打开[下载页](downloads.md)。独立首页用弹窗预览选曲 |
 | 谱面管理、编辑器 | [多来源](../../game/pages/song_select/sources.gd) · [编辑页面](../../game/pages/editor/editor.tscn) | 正式首页 B 管理曲库，E 编辑当前音乐并保存导出。旧[单小节草稿](../../game/pages/home/draft.gd)仅用于首页预览 |
 | 歌曲和看板娘 | [播放器](../../game/pages/home/player.gd) · [波形](../../game/pages/home/waveform.gd) · [互动](../../game/pages/home/mascot.gd) · [素材说明](../art/home.md) | 右上角显示歌名和 BPM，点封面或歌名进入音乐盒，拖动波形定位。更换样曲时更新对应的[波形数据](../../game/pages/home/envelopes.gd) |
 
+### 首页音乐
+
+正式首页按 **F1** 上一首、**F3** 播放或暂停、**F5** 下一首，也支持键盘上的媒体键。播放位置达到 5 秒后，上一首按钮、F1 和上一首媒体键会先回到曲首，再按一次切到上一首。← / → 始终直接切歌。自定义首页键位优先，独立调试预览保留 F1、F3 的调试操作。选曲页的 F1、F3、F5 仍分别打开 Mod、谱面选项和练习。
+
+Windows 用 `godot --headless --path game --audio-driver Dummy --script ../tests/Home/music_controls.gd` 运行[首页播放器操作短测](../../tests/Home/music_controls.gd)。已验证模拟键盘事件、5 秒分界和改键冲突。实体媒体键能否送达游戏取决于系统和键盘驱动，尚未实测。
+
+正式首页打开后自动播放，沿用保存的音量和静音状态。[首页音乐](../../game/bridge/HomeMusic.cs)在后台从当前来源的缓存索引[随机抽取曲目](../../src/Library/Selection/HomeSongs.cs)，每个谱集最多一首，最多抽取 32 首。首页启动时只读缓存，跳过需要现场合成的 BMS，不扫描目录或改写选曲记录。Windows 与[选曲页共用首次读取的索引](library.md#打开和更新)。没有可用缓存或选中的音频打不开时随机播放内置曲。独立预览只随机播放内置曲。
+
+从 PLAY 返回时，[播放器](../../game/pages/home/player.gd)保留正在试听的曲目、进度、变速和手动暂停状态。曲包的临时音频随[试听会话](song-select.md)保留到切歌、停止或退出。外部曲目有音符密度时显示密度条，否则显示普通进度条。音乐盒仍可手动选择内置曲。
+
+Windows 在空的临时目录中将 `APPDATA` 和 `NEKO_ISOLATED_LIBRARY` 指向该目录，用 Godot .NET 运行 `--headless --path game --audio-driver Dummy --script ../tests/SongSelect/home_music.gd`。[静音短测](../../tests/SongSelect/home_music.gd)检查共享输出时钟、内置曲和 OSZ 续播、暂停定位、快速返回、缓存到期后重新进入与重启读缓存。未验实际听感和移动设备。
+
 ### 首页底部频谱
 
-[底部频谱](../../game/pages/home/spectrum/bottom.gd)位于右下角工具栏左侧，绘制区域高 60 个设计像素，贴近安全区底边，独立于看板娘的缩放与显隐。[着色器](../../game/pages/home/spectrum/bottom.gdshader)从左到右按低频到高频排列独立圆头柱，随音乐向上下伸展，两侧渐隐。进度显示和跳转由右上角播放器负责。按 **P** 暂停时频谱收拢并淡出，恢复播放时重新出现。失焦、隐藏首页或关闭界面动效时隐藏频谱并停止逐帧更新。Godot 预览与 Windows 原生播放共用播放器的秒数，不在音频回调里分析。
+[底部频谱](../../game/pages/home/spectrum/bottom.gd)在工具栏前收低，高 154 个设计像素。[着色器](../../game/pages/home/spectrum/bottom.gdshader)绘制蓝紫粉渐变斜切柱、辉光和独立峰值标记。正式首页的内置曲、外部曲和选曲续播均读取[当前音频的 FFT](audio.md#试听频谱)，[显示包络](../../game/pages/home/spectrum/envelope.gd)根据实测电平平滑柱高和峰值。暂停时收拢淡出。无数据或静音段留空，静音、音量为零、隐藏首页或关闭界面动效时清空并停止读取。
 
-替换内置 OGG 后，在仓库根目录运行 `dotnet run --project scripts/HomeSpectrum`。[生成脚本](../../scripts/HomeSpectrum/Program.cs)将 48 个频段按每秒 30 行写入两张单通道纹理，由 [TRACKS](../../game/pages/home/player.gd) 关联。日常预览直接用仓库中的纹理。Windows 已用 Godot 独立首页检查 2560×1440 画面、播放与切歌，移动端待验证。
+独立预览通过[专用 Godot 音频总线](../../game/app/home_preview_audio.gd)实时分析播放器输出。运行 `godot --headless --path game --audio-driver Dummy --script ../tests/Home/spectrum.gd` [检查](../../tests/Home/spectrum.gd)低音、高音、跳转、静音段和总线释放。Windows 已检查独立预览的 2560×1440 画面和原生内置曲、OSZ 续播数据。移动端待验证。
 
 ### 看板娘互动
 
-- **左右耳记忆挑战**　点两次耳机，或在首页用 **F / J** 触发两次。看她按顺序点头，提示轮到你时点左耳或右耳，也可以按 **F** 左、**J** 右。三轮依次记 3、4、5 下。点错会重播，全部答对后她会戴上皇冠，保留到本次首页实例结束。点脸颊或答题时闲置 8 秒可退出。
+[纸箱猫场景](../../game/pages/home/box_cat.tscn)组合[矢量图层](../art/home.md)。待机时每隔 4.5～7.5 秒轻眨一次眼，身体、耳朵和尾巴保持静止。关闭界面动效后保持睁眼。轻点额头会播放一次原来的 15 帧动作，结束后回到首帧。Windows 已在 2560×1440 首页检查眨眼、点击和动作结束后的画面。
+
+- **击掌**　点箱沿的左爪或右爪，等她举起爪子后，在 2.5 秒内点[肉垫](../../game/pages/home/cat/paw.gd)。轻点额头会轮流提示玩法。
+- **接毛线球**　点纸箱爪印开局，点中[毛线球](../../game/pages/home/cat/yarn.gd) 5 次点亮金色爪印。球落定后仍能接，闲置 8 秒或点别处结束。关闭动效后球会直接移到下一个位置。
+- **换发卡、逗尾巴**　点发卡轮换爱心、蝴蝶结、星星和小花。点一下[尾巴](../../game/pages/home/cat/tail.gd)或左右拖动再松手。发卡和金色爪印只保留到当前首页实例结束。
+- **左右耳记忆挑战**　先点一次耳机，再点耳机或按 **F / J** 开始。看她按顺序点头，提示轮到你时点左耳或右耳，也可以按 **F** 左、**J** 右。三轮依次记 3、4、5 下。点错会重播，全部答对后她会戴上皇冠，保留到本次首页实例结束。点脸颊或答题时闲置 8 秒可退出。
 - **喂鱼**　从光环拖出小鱼，左右移动逗她，移到嘴边松手。**纸箱弹跳**　按住纸箱往下拉，松手弹起，拉得越远跳得越高。也可连续敲三下，每次间隔小于 550 毫秒。
 - **摸头**　按住头顶左右滑动，或静按 0.65 秒看她挽留。关闭界面动效后仍可看对白和箭头完成互动。
 
-[看板娘场景](../../game/pages/home/mascot.tscn)可按 F6 单独运行。[手势脚本](../../game/pages/home/mascot.gd)按输入事件的实际落点触发互动。[角色动作](../../game/pages/home/mascot_motion.gd)在换动作时保留姿势和速度，[小鱼](../../game/pages/home/mascot_fish.gd)独立跟随和转身。隐藏或失焦时停止待机动画。[记忆挑战](../../game/pages/home/mascot_echo.gd)和[短时特效](../../game/pages/home/mascot_effects.gd)只处理首页反馈。首页播放样曲时示范按当前曲速起拍，暂停时用固定间隔。只检查左右顺序，不参与打歌判定。Windows 可运行 [Godot 输入短测](../../tests/Home/mascot.gd)，参数为 `--headless --fixed-fps 60 --path game --script ../tests/Home/mascot.gd`。触屏沿用 Godot 首指模拟鼠标，移动端真机待验证。
+[看板娘场景](../../game/pages/home/mascot.tscn)可按 F6 单独运行。[手势脚本](../../game/pages/home/mascot.gd)按输入事件的实际落点触发互动。[角色动作](../../game/pages/home/mascot_motion.gd)在换动作时保留姿势和速度，[小鱼](../../game/pages/home/mascot_fish.gd)独立跟随和转身。隐藏或失焦时取消手势和挑战。[记忆挑战](../../game/pages/home/mascot_echo.gd)和[短时特效](../../game/pages/home/mascot_effects.gd)只处理首页反馈。首页播放样曲时示范按当前曲速起拍，暂停时用固定间隔。只检查左右顺序，不参与打歌判定。Windows 可运行 [Godot 输入短测](../../tests/Home/mascot.gd)，参数为 `--headless --fixed-fps 60 --path game --script ../tests/Home/mascot.gd`。触屏沿用 Godot 首指模拟鼠标，移动端真机待验证。
+
+[猫爪和玩具短测](../../tests/Home/cat_toys.gd)使用 `--headless --fixed-fps 60 --path game --script ../tests/Home/cat_toys.gd`，覆盖互动、关闭动效、失焦和重新显示。
+
+## 界面动效
+
+- [页面转场](../../game/components/transitions/page_turn.gd)负责首页、选曲、下载详情、段位和编辑器的前进与返回。前进从右侧展开，耗时 265 毫秒，返回从左侧展开，耗时 225 毫秒。[斜向边缘](../../game/components/transitions/previous_frame.gdshader)只混合交界处。[上一帧](../../game/components/transitions/previous_frame.gd)由子视口在 GPU 上采样一次，快速反向时接续当前画面。画面最多保留 2560×1440 个像素，结束后可复用 0.6 秒。桌面切窗时按[后台帧率](pacing.md#选择帧率)完成转场。调整窗口大小、应用挂起、移动端失焦或关闭动效时立即移除。
+- [对局状态切换](../../game/pages/play/round_transition.gd)在开局加载时用 75 毫秒淡出选曲页，在暂停和结算准备时最多停留 120 毫秒后淡出。进入暂停页时曲绘与菜单分层淡入。继续时若有[准备倒数](play.md#暂停与准备时间)，暂停画面在第一拍内淡出，最长 160 毫秒。没有倒数时首帧移除转场，输入、音频和判定都不等待动画。
+- [首页菜单](../../game/pages/home/menu_motion.gd)统一控制开场、返回和收起菜单。设置、选曲和 Mod 通过[分类标记](../../game/components/tab_motion.gd)从当前两端位置滑向新目标。首页对话框、通用工具面板、Mod、皮肤、判定和偏移共用[弹窗进出场](../../game/components/panel_entrance.gd)。关闭时立即归还焦点，画面淡出 135 毫秒。选曲小菜单仅在菜单附近淡出 105 毫秒。
+- [选曲曲绘](../../game/pages/song_select/artwork.gd)用同一进度控制画幅、遮罩和菜单。[背景](../../game/pages/song_select/wallpaper.gd)在切回上一张时保留两图混合比例。[难度列表](../../game/pages/song_select/carousel.gd)从当前箭头位置衔接下一行。
+- [暂停](../../game/pages/play/pause/entrance.tres)和[结算](../../game/pages/play/results_entrance.tres)可在各自的 Entrance 节点调整。关闭动效或中途隐藏时，[播放器](../../game/components/panel_sequence.gd)直接定位到末帧。暂停和结算的按钮不随入场移动。[结算预览](../../game/dev/results_preview.tscn)展示分数轻微放大、评级与统计淡入，↑ / ↓ 切换判定预设。
+- Windows 上运行 `godot --headless --path game --audio-driver Dummy --fixed-fps 60 --script ../tests/SongSelect/transitions.gd` 做[切换短测](../../tests/SongSelect/transitions.gd)，覆盖连续反向、关闭动效、空列表提示、暂停按钮和结算中断。换用 `--windowed` 和 [page_turn.gd](../../tests/SongSelect/page_turn.gd) 检查实际像素、点击、窗口变化和首个可玩帧。Windows 兼容渲染器已通过，移动端待验。
 
 ## 界面字体
 
-[首页主题](../../game/themes/home.tres)独立保留原有字体。[工程默认字体](../../game/project.godot)、[浅色主题](../../game/themes/light.tres)、选曲和游玩共用[字体资源](../../game/themes/fonts/)。英文和数字由 Outfit 显示，中文由 MiSans 显示。两套字体未覆盖的字符再交给系统。正文用 [body](../../game/themes/fonts/body.tres)，强调文字用 semibold 或 bold，大号标题和数字用 display，斜体用 italic。[选曲主题](../../game/pages/song_select/theme.tres)单独保留曲名和评级的倾斜角度。两套字体的字重轴不同，调整时分别设置。
+[首页主题](../../game/themes/home.tres)保留原有英文字体和中文字形，并接入日韩字体。[工程默认字体](../../game/project.godot)、[浅色主题](../../game/themes/light.tres)、选曲和游玩共用[字体资源](../../game/themes/fonts/)。英文和数字用 Outfit，中文用 MiSans。日文界面优先使用 Noto Sans JP 的日文字形，韩文音节使用 Noto Sans KR。随包字体都没有的字符再交给系统。正文用 [body](../../game/themes/fonts/body.tres)，强调文字用 semibold 或 bold，大号标题和数字用 display，斜体用 italic。[选曲主题](../../game/pages/song_select/theme.tres)单独保留曲名和评级的倾斜角度。
 
-设置抽屉和快捷键面板用 [Yokko Round](../../game/assets/fonts/yokko-round.ttf) 排印常用中英文与数字，缺字时沿用工程正文。Windows 已在 2560×1440 检查首页、设置和选曲，移动端待验证。预览时按 **O** 搜索 `MiSans` 或 `Yokko Round` 可查看字体署名。字体文件和许可见[素材说明](../art/home.md)。
+设置抽屉和快捷键面板用 [Yokko Round](../../game/assets/fonts/yokko-round.ttf) 排印常用中、英、日文与数字，韩文通过共用字体回退。预览时按 **O** 搜索 `Noto`、`MiSans` 或 `Yokko Round` 可查看字体署名。来源、许可和生成方式见[素材说明](../art/home.md)。
 
-修改设置、快捷键或磁轴测试文案后，用 Godot 参数 `--headless --path game --script ../tests/I18n/settings_font.gd` [检查字形覆盖](../../tests/I18n/settings_font.gd)。测试直接检查主字体中的 `settings.*`、`keys.*`、`probe.*` 中英文词条，避免同一行里混入较细的回退字形。
+修改文案后运行 `godot --headless --path game -s ../tests/I18n/fonts.gd`，用[字体检查](../../tests/I18n/fonts.gd)核对四套词条和语言名称的随包字形，以及中日韩样本的实际用字。设置、快捷键和磁轴测试另用 [settings_font.gd](../../tests/I18n/settings_font.gd) 同样运行，检查 `settings.*`、`keys.*`、`probe.*` 的圆体与韩文字形。
 
 ## 设置抽屉
 
-首页默认按 **O** 或点右下角齿轮，从左侧拉出设置抽屉。首页留在原位，遮罩拦截背景点击。点顶部分类或按 **Ctrl+1 / 2 / 3 / 4** 滚到音频、显示、外观、快捷键。分类共用一列设置项。滚动时标题、搜索框和分类栏一起上移一小段并固定，列表一直延伸到抽屉底部。分类优先对齐分组边缘，接近列表末尾时对齐行间空隙。停在分类开头时，滚轮可逐组切换，触控板小幅滚动可在组内微调。点右上角叉号、右侧拉手或抽屉外的背景均可收起。按住拉手向左拖动可收起，拖动距离较短时松手会回到原位。
+桌面端在「显示」里可以打开[失焦时自动暂停](play.md#失焦与后台运行)，也能搜索「切窗」「后台」或 `focus`。开启后，切走时首页频谱、字标和选曲谱面预览停止更新，回到窗口后恢复。
+
+首页和选曲页按 **Ctrl+O** 开关同一个设置抽屉，也可以点首页右下角或选曲页右上角的齿轮。单按 **O** 默认在首页打开设置，在选曲页会输入搜索文字，Alt+O 打开曲库来源。[正式入口](../../game/app/windows.gd)将抽屉放在当前页面上方，遮罩拦截背景点击。[选曲设置绑定](../../game/app/play_options.gd)暂停列表输入，关闭时恢复焦点和更新键位提示，保留当前歌曲、难度和搜索条件。
+
+点顶部分类或按 **Ctrl+1 / 2 / 3 / 4** 滚到音频、显示、外观、快捷键。分类共用一列设置项。滚动时标题、搜索框和分类栏一起上移一小段并固定，列表一直延伸到抽屉底部。分类优先对齐分组边缘，接近列表末尾时对齐行间空隙。停在分类开头时，滚轮可逐组切换，触控板小幅滚动可在组内微调。点右上角叉号、右侧拉手或抽屉外的背景均可收起。按住拉手向左拖动可收起，拖动距离较短时松手会回到原位。
 
 直接输入文字即可搜索，空格分隔的多个词需同时匹配，例如 `音频 ASIO`。在搜索框按 **回车**、**Tab** 或 **↓** 进入当前分类的首个可用设置。用 **↑ / ↓** 跨行移动，**← / →** 微调滑条，**/** 或 **Ctrl+F** 返回搜索框。清空搜索或退出「已修改」会回到筛选前的位置。**Esc** 先取消数字编辑，再退出筛选，最后关闭抽屉。
 
-- [抽屉场景](../../game/pages/settings/drawer.tscn)可按 F6 单独预览。[抽屉脚本](../../game/pages/settings/drawer.gd)连接控件与首页，[分类列表](../../game/pages/settings/sections.gd)处理滚动、搜索和还原按钮。[设置主题](../../game/pages/settings/panel.tres)和[开关](../../game/pages/settings/switch.gd)负责控件外观。[深色控件主题](../../game/pages/settings/drawer.tres)仍用于选曲、流速、判定和 Mod。新增选项时把搜索别名写入行节点的 `metadata/keywords`。
-- [行光标](../../game/pages/settings/row_cursor.gd)跟随鼠标、键盘和拖动目标。新增行请把主控件放在行本身或第一级子节点，让导航能跳过隐藏、禁用的选项。[蓝粉下划线](../../game/pages/settings/selection.gd)跟随最后一次分类选择，根据中英文标签宽度伸缩。[分区标题](../../game/pages/settings/section.gd)旁的箭头复用首页光标，正文亮度固定。[搜索框](../../game/pages/settings/search.gd)负责焦点描边和按键提示。
+- [抽屉场景](../../game/pages/settings/drawer.tscn)可按 F6 单独预览。[抽屉脚本](../../game/pages/settings/drawer.gd)连接控件与首页，[分类列表](../../game/pages/settings/sections.gd)处理滚动、搜索和还原按钮。抽屉全高贴左，使用独立的[抽屉主题](../../game/pages/settings/drawer_panel.tres)和[开关](../../game/pages/settings/switch.gd)。改键和按键测试沿用[浅色主题](../../game/pages/settings/panel.tres)，选曲、流速、判定和 Mod 使用[深色控件主题](../../game/pages/settings/drawer.tres)。新增选项时把搜索别名写入行节点的 `metadata/keywords`。
+- [行光标](../../game/pages/settings/row_cursor.gd)跟随鼠标、键盘和拖动目标。新增行请把主控件放在行本身或第一级子节点，让导航能跳过隐藏、禁用的选项。[蓝粉下划线](../../game/pages/settings/selection.gd)跟随最后一次分类选择，根据当前语言的标签宽度伸缩。[分区标题](../../game/pages/settings/section.gd)旁的箭头复用首页光标，正文亮度固定。[搜索框](../../game/pages/settings/search.gd)负责焦点描边和按键提示。
 - 在抽屉场景的 `Drawer/Entrance` 编辑[开合动画](../../game/pages/settings/entrance.tres)。[位移脚本](../../game/pages/settings/entrance.gd)控制抽屉和遮罩，展开用 0.34 秒，收起用 0.20 秒。展开中途按 Esc 从当前进度收回。[拉手](../../game/pages/settings/grip.gd)单独识别点击和横向拖动，松手后从当前位置继续开合。首页菜单、播放器、工具栏和背景保留当前布局。
-- 标题旁的设置齿轮随抽屉转入，停稳后不循环播放。关闭「界面动效」直接显示控件终态。切换看板娘显隐时复用角色已有的点头和落地动作。
+- 标题旁的设置齿轮随抽屉转入，停稳后不循环播放。搜索框独占一行，上沿的[耳机猫](../../game/pages/settings/headphones.svg)不拦截点击。关闭「界面动效」直接显示控件终态。切换看板娘显隐时只做淡入淡出。
 - [键位预览](../../game/pages/settings/bindings.gd)展示已保存的 4K、7K、9K 键位及播放、静音、局内暂停、重试和流速键。点键帽可直接进入对应位置录入，按一次 Esc 取消录入，再按一次退回设置。[改键转场](../../game/pages/settings/shortcut_motion.gd)支持中途返回。键位只在应用草稿后更新。
 - 「音频」中可搜索「偏移」或 `offset`，调整[全局判定与画面偏移](studio.md#偏移调节)，也可点耳机猫下方的「开始测量」进入[跟拍测量](studio.md#跟拍测量)。此处还原保留各难度自己的设置。
-- 「显示」中可搜索 `storyboard` 或 `background dim`，调整[故事板与游玩背景暗度](storyboard.md#如何使用)。
-- 音量、游玩背景暗度和看板娘大小可拖动同行的[滑条](../../game/pages/settings/slider.gd)，也可点右侧[百分比](../../game/pages/settings/percentage.gd)输入整数。回车或移开焦点确认，Esc 取消，越界值不生效。悬停或键盘聚焦时展开刻度，拖动时对照起始值和实时值，滑块移开后短线标出默认位置。拖动大小时[背景遮罩](../../game/pages/settings/scrim.gdshader)减淡，松手后恢复。
-- 「已修改」显示偏离默认值的偏好数量，点击可只看这些项。点选项左侧的粉色回转箭头可单独还原。列表空白时点「显示全部设置」可退出筛选或清空搜索。[首页](../../game/pages/home/home.gd)沿用 `user://home.cfg` 保存首页音量、静音、界面动效、看板娘显隐和大小。全屏跟随当前窗口。
+- [游玩偏好](../../game/pages/settings/play_preferences.gd)沿用 `user://play-tuning.cfg`。「音频」分别调节局内音乐和键音占当前音量的比例。「外观」调判定线位置和轨道宽度，不改变判定窗。「显示」调整[游玩帧率、右下角读数和局内统计](pacing.md#选择帧率)，Windows 在「快捷键」切换原始键盘输入。可逐项还原。桌面帧率和右下角读数也可在局内切换。[控件短测](../../tests/Home/play_preferences.gd)需隔离 APPDATA 并设置 `NEKO_ISOLATED_ROUND=1`。
+- 「外观」里的[游玩界面布局](play.md#游玩界面布局)与暂停页共用，搜索 HUD 也能找到。打开后先选中游玩区域。可拖动轨道、等比缩放或单独调节宽高，在「分数与判定」「游玩信息」「实时与素材」中编辑 25 种组件。可点「复制」或按 Ctrl+D 增加副本，独立调整[样式、文字和图片](../../game/pages/play/hud/appearance.tscn)。选择「套用布局 → 实时数据」可预览 PP、UR、CPS 和按键轨迹。画布上方可按皮肤和键数切换编辑对象。点皮肤旁的[复制按钮](../../game/pages/play/hud/copy_layout.tscn)可预览其他皮肤的布局，按住「对比」查看原布局。点「应用」才保存所有已改布局，当前游戏选皮保持不变。
+- 「显示」中可搜索 `storyboard`、`mp4` 或 `background dim`，调整[故事板、背景视频与游玩背景暗度](storyboard.md#如何使用)。
+- 音量、判定线、轨宽、游玩背景暗度和看板娘大小可拖动同行的[滑条](../../game/pages/settings/slider.gd)，也可点右侧[数值](../../game/pages/settings/percentage.gd)输入整数。回车或移开焦点确认，Esc 取消，越界值不生效。悬停或键盘聚焦时展开刻度，拖动时对照起始值和实时值，滑块移开后短线标出默认位置。拖动大小时[背景遮罩](../../game/pages/settings/scrim.gdshader)减淡，松手后恢复。
+- 「已修改」显示偏离默认值的偏好数量，点击可只看这些项。点选项左侧的粉色回转箭头可单独还原。列表空白时点「显示全部设置」可退出筛选或清空搜索。[首页](../../game/pages/home/home.gd)沿用 `user://home.cfg` 保存首页音量、静音、界面动效、看板娘显隐和大小。
 - 抽屉内可以调节音乐音量和静音。切歌、播放、暂停和波形定位集中在首页右上角的[播放器](../../game/pages/home/player.gd)。
-- [Windows 入口](../../game/app/windows.gd)接入[音频输出](audio.md)与[轨道皮肤](skins.md)，两个子面板分别管理自己的配置，不参与抽屉还原。音频行显示已配置的后端和采样率，实际输出参数见子面板。首页独立预览中这两项禁用。
-- Windows 已检查 2560×1440 中英文、1024×768 英文和 1680×720 中文预览。另有 1920×1080 中英文画面、子面板入口和 1280×720、1280×800、1024×768、2560×1080 控件位置的验证记录。抽屉预览使用静音驱动，移动端触控与安全区待真机验证。
+- [Windows 入口](../../game/app/windows.gd)接入[音频输出](audio.md)与[皮肤](skins.md)，两个子面板分别管理自己的配置，不参与抽屉还原。音频行显示已配置的后端和采样率，实际输出参数见子面板。首页独立预览中这两项禁用。
+- Windows 已检查 2560×1440 中英日韩四语、1024×768 英文和 1680×720 中文预览。另有 1920×1080 中英文画面、子面板入口和 1280×720、1280×800、1024×768、2560×1080 控件位置的验证记录。抽屉预览使用静音驱动，移动端触控与安全区待真机验证。
 - [抽屉短测](../../tests/Home/settings.gd)使用 `--headless --fixed-fps 60 --path game --script ../tests/Home/settings.gd`，覆盖键盘导航、百分比编辑、还原计数、筛选回位和连续分类跳转。将脚本改为 [settings_motion.gd](../../tests/Home/settings_motion.gd) 检查开场中断、分类下划线、列表可用高度、搜索框回位、轨道与常用键录入、改键中途返回和连续跳转时关闭动效。[首页叠加测试](../../tests/Home/settings_overlay.gd)检查打开前后的首页位置、焦点恢复、菜单快捷键、遮罩防误触与拉手的点击、短拖、长拖及模拟触控取消。
+
+## 显示模式与分辨率
+
+桌面端在首页或选曲页按 **Ctrl+O → Ctrl+2**，也可搜「窗口化」或「分辨率」。[显示模式和分辨率下拉框](../../game/pages/settings/display_options.gd)选中即生效。**F11** 在全屏和进入全屏前的模式之间切换。
+
+- **窗口化**带标题栏，可以移动、拖动边框缩放。「窗口分辨率」指游戏内容区域的像素大小。预设只列出当前工作区能容纳的尺寸，手动缩放后显示实际大小。还原时按当前屏幕重新选取合适的窗口。
+- **最大化、全屏**共用「渲染分辨率」。自动档按当前窗口像素绘制。固定档按 16:9 等比显示，宽高比不匹配时留黑边。切换只影响游戏，不改系统桌面分辨率。
+- [正式入口](../../game/app/windows.gd)启用[显示偏好](../../game/app/display_settings.gd)，将模式、退出全屏的去向、普通窗口大小和渲染分辨率保存到 `user://display.cfg`。[尺寸适配](../../game/app/display_resolution.gd)在原尺寸超出当前屏幕时回退。独立场景预览不读写这份配置。移动端隐藏这两项。
+
+Windows 已用实窗检查模式切换、F11、实际渲染尺寸、单项还原和配置恢复。将 `APPDATA` 与 `NEKO_ISOLATED_LIBRARY` 指向同一空临时目录，用 Godot .NET 执行 `--path game --audio-driver Dummy --script ../tests/Home/display.gd` 运行[显示短测](../../tests/Home/display.gd)。多显示器切换尚未实测。
 
 ## 快捷键
 
@@ -76,23 +120,29 @@ Windows 正式游戏默认最大化。[预览脚本](../../scripts/preview.ps1)�
 
 在设置中搜索「判定规则」打开[判定面板](judgement.md)。选曲页默认用 **F6** 打开判定规则，用 **F7** 调节偏移，均可在选曲快捷键组内改绑。偏移键同时用于局内，不能与轨道键冲突。
 
-首页设置按 **Ctrl+4**，打开[快捷键面板](../../game/pages/settings/shortcuts.tscn)。点键帽后按新键，同排轨道键可互换。Esc 取消录入，再按一次放弃草稿。恢复默认也要点「应用」才保存。不同页面可复用相同键，局内暂停、重试、流速不能与任一键数的轨道冲突。Esc 始终可暂停或返回，Shift 配合随机撤回上次选择，配合流速微调。文档列出的快捷键均为默认值。
+首页设置按 **Ctrl+4**，打开[快捷键面板](../../game/pages/settings/shortcuts.tscn)。点键帽后按新键，同排轨道键可互换。Esc 取消录入，再按一次放弃草稿。恢复默认也要点「应用」才保存。不同页面可复用相同键，局内暂停、重试、流速不能与任一键数的轨道冲突。Esc 始终可暂停或返回，Shift 配合随机撤回上次选择。[流速微调](play.md#流速)由速度面板的开关控制。文档列出的快捷键均为默认值。
 
 **BMS 转盘**可改绑单盘和双侧两组键位，开关自动打盘或选择控制器轴。单盘与两套普通键位分别检查冲突，双侧两组一起检查。详见 [BMS 操作说明](charts.md#bms)。
 
-- [键位配置](../../game/app/shortcuts.gd)保存单个物理键和上次同步文件路径到 `user://shortcuts.cfg`。首页将当前配置传给[游玩页](../../game/pages/play/play.gd)，选曲预览、提示和 [PlayField](../../game/gameplay/PlayField.cs) 共用同一布局。局内按下和抬起继续用原有输入时间戳。
+- **7K 中轨双键**位于快捷键面板右上方。点 `+` 后按一个键，再点「应用」。第 4 轨的主键默认是空格，改过主键也能另绑一个键。点第二个键后用 Delete 或退格清除。两键重叠时只触发一次，最后一个松开才抬键。适用于七轨布局，包括 [DJMAX 5B](charts.md#djmax)。
+- [键位配置](../../game/app/shortcuts.gd)保存主键、可选的 `center_alt` 和上次同步文件路径到 `user://shortcuts.cfg`。首页将当前配置传给[游玩页](../../game/pages/play/play.gd)，选曲快捷键提示和 [PlayField](../../game/gameplay/PlayField.cs) 使用这份配置。谱面预览不显示键位。局内按下和抬起继续用原有输入时间戳。
 - Windows 点击「从 osu! 同步」，选择 lazer 的 `client.realm` 或 stable 的 `osu!.用户名.cfg`。正式入口也可在快捷键面板拖入文件。应用后再次同步会重读该文件，可点「更换文件」切换来源。[导入桥](../../game/bridge/ShortcutImport.cs)在后台调用[只读解析](../../src/Library/OsuShortcuts.cs)，同步完整的单人 4K / 7K、暂停、重试和流速。lazer 还可读模组、随机、静音和设置。每项只取一个可识别的键盘单键，组合键、鼠标及缺失项不覆盖原值。不会监听文件变化或写回 osu!。
 - Windows .NET 增量构建后，运行 [快捷键短测](../../tests/Home/shortcuts.gd)，参数为 `--headless --path game --script ../tests/Home/shortcuts.gd`。已验证 stable 样例、换位、冲突、取消、保存恢复、选曲提示和 Mods 改键。另用本机 lazer 数据读取两套布局，4K 单音符静音输入通过。移动端未接入 osu! 同步，外接键盘待验证。
 
 ## 界面语言
 
-按 **O → 显示 → 语言**，也可搜 `language` 或「语言」。[设置抽屉](../../game/pages/settings/drawer.gd)支持按当前语言的名称和中英文关键词筛选。[语言入口](../../game/app/language.gd)在场景启动前读取 `user://language.cfg`。默认跟随系统，中文区域使用简体中文，其他区域使用英语。手动选择立即生效，当前语言由 Godot 的 TranslationServer 管理。
+首页或选曲按 **Ctrl+O → 显示 → 语言**，也能在[设置抽屉](../../game/pages/settings/drawer.gd)搜索「语言」、`language`、`언어`、`言語` 或任一语言的原名。[语言入口](../../game/app/language.gd)在场景启动前读取 `user://language.cfg`。默认跟随系统，按语言代码匹配，`zh` 各地区统一显示简体中文，`en`、`ko`、`ja` 分别使用英文、韩文、日文，其余回退英文。手动选择保存成功后立即生效，重置回到跟随系统。当前语言由 Godot 的 `TranslationServer` 管理。
 
-- 在[简中](../../game/i18n/zh_CN.po)和[英文](../../game/i18n/en.po)中同步添加 `模块.用途` 键。添加新语言时在[工程配置](../../game/project.godot)注册 PO，同步维护语言入口的选项和系统匹配规则。
-- 静态控件直接写键。动态文本先用 GDScript 的 `tr()` 或 C# 的 `Tr()` 翻译模板，再填参数。常驻组件在 `NOTIFICATION_TRANSLATION_CHANGED` 时刷新已格式化的文本。曲名、设备名和皮肤名保留原文。
-- 从仓库根目录运行 `godot --headless --path game -s ../tests/I18n/catalog.gd`，用[词条检查](../../tests/I18n/catalog.gd)核对语言包注册、键、占位符及源码中的键引用。英文为缺词时的回退语言。
-- 运行 `godot --headless --path game -s ../tests/I18n/switch.gd`，用[场景短测](../../tests/I18n/switch.gd)检查语言匹配、设置搜索、首页标题和选中线对齐、播放器 BPM 和缓冲选项。短测只切换当前进程语言，不改玩家偏好。
-- Windows 已验证设置抽屉即时切换、搜索和隔离配置下的重启恢复。底层异常可能按原文显示，独立 HTML 样稿未接入，移动端待实测。
+- 在[简中](../../game/i18n/zh_CN.po)、[英文](../../game/i18n/en.po)、[韩文](../../game/i18n/ko.po)、[日文](../../game/i18n/ja.po)中同步维护 `模块.用途` 键。新增语言时在[工程配置](../../game/project.godot)注册 PO，更新语言入口的 `OPTIONS`、[设置搜索关键词](../../game/pages/settings/drawer.tscn)和切换测试。
+- 静态控件直接写键。带参数的文案优先用[动态标签](../../game/components/formatted_label.gd)和[动态按钮](../../game/components/formatted_button.gd)的 `display(模板, 参数)`。标签参数中的 `StringName` 表示待翻译的键，普通字符串保留原文。自绘控件和拼接提示在 `NOTIFICATION_TRANSLATION_CHANGED` 时更新显示，保留焦点、输入草稿和已选项。
+- [F1 的 MODS 面板](mods.md)只将 32 个 Mod 名称固定为英文，分组、参数、说明和练习菜单跟随游戏语言。搜索同时匹配英文名、缩写和当前界面语言的名称。
+- 底层异常用 `issue.*` 键表示，带参数时使用 [Issue.With](../../src/Core/Issue.cs)，按顺序传入字符串。文件名和错误码作为数据保留。系统和第三方异常经 [FailureReason](../../src/Runtime/FailureReason.cs) 分类，保留 HTTP 状态、JSON 行列或错误码。后台任务不读取当前语言。下载和联机继续传递原有协议码。
+- [异常文案](../../game/components/issue_text.gd)在界面显示时才翻译，只有 `REASON_FIELDS` 声明的位置会递归翻译。将错误嵌入其他句子时传入 `IssueText.new(reason)`。窄状态栏使用[可点开的标签](../../game/components/issue_label.gd)，多条错误使用[可滚动的详情](../../game/components/issue_dialog.tscn)。Godot [警告日志](../../game/bridge/IssueLog.cs)复用相同的翻译。旧曲库索引仅保存了原文时，按当前语言提示重扫可获取具体原因。
+- 曲名、玩家名、设备名、皮肤名和自建收藏夹名保留原文。内置分组用 `title_key` 更新名称。[谱型名称](../../game/components/difficulty/pattern_names.gd)在展示时转换，曲库索引、筛选条件和统计仍用原始标识。 下载页的状态标记和筛选标签共用曲库的状态词条，搜索参数保留原文。顶部失败提示优先使用 `download.brief.*`，队列和悬浮提示显示完整原因。
+- 从仓库根目录运行 `godot --headless --path game -s ../tests/I18n/catalog.gd`，用[词条检查](../../tests/I18n/catalog.gd)核对语言包注册、重复键、缺词、占位符及源码中的键引用。[底层检查](../../tests/I18n/issue_sources.gd)一并扫描 C# 异常、下载及联机返回码。缺词时回退英文。
+- 运行 `godot --headless --path game -s ../tests/I18n/switch.gd`，用[场景短测](../../tests/I18n/switch.gd)检查语言匹配、设置搜索、标题对齐、帧率和音频选项。替换脚本名可检查[选曲、BPM 草稿及分组](../../tests/I18n/selection.gd)、[皮肤、偏移输入、回放和分析布局](../../tests/I18n/panels.gd)、[下载卡片与队列](../../tests/I18n/downloads.gd)。这些测试只切换当前进程语言，使用示例数据，不写入玩家偏好。
+- `dotnet run --project tests/Play --no-restore -- --issues` 检查异常分类和参数传递。`godot --headless --path game -s ../tests/I18n/issues.gd` 使用两份损坏的回放验证导入、详情、语言切换和触摸入口。先将当前进程的 `APPDATA` 与 `NEKO_ISOLATED_LIBRARY` 设为同一个空的临时目录，避免写入玩家资料。
+- Windows 已验证四语切换和隔离配置下的重启恢复。在 2560×1440 实际渲染抽查首页、设置、选曲、皮肤、暂停、回放和分析等页面，另在 1024×768 和 1680×720 检查控件尺寸与换行。已短测损坏谱面与回放、头像、键位和本地难度表的报错。更新失败、联机和音频硬件错误以示例状态或模拟异常验证。独立 HTML 样稿未接入，移动端待实测。
 
 ## Godot 选曲页
 
@@ -103,7 +153,7 @@ Windows 正式游戏默认最大化。[预览脚本](../../scripts/preview.ps1)�
 桌面默认以 **2560×1440（2K）** 预览完整画面。Windows 双击[全屏预览选曲](../../全屏预览选曲.bat)，使用 Chrome 或 Edge 独立浏览器配置，按 F11 切换全屏。也可以直接打开[选曲 HTML](../previews/song-select/index.html)，无需安装依赖或启动服务。窗口适配检查另做。
 
 - 上下键、右侧列表滚轮、滑动或底栏前后键切歌，左右键切难度，Enter 或底栏 PLAY 预览选择。按 / 搜索，F 收藏，F1 选模组，F2 随机，Shift + F2 撤回随机，P 试听。点击中间曲绘或按 V 临时隐藏界面，再点一次或按 Esc 返回。右上角设置可调背景遮罩或减少动效。
-- 预览界面使用英文，保留曲名原文。左上角常驻谱师和当前难度详情，TAP 与 HOLD 分别为单键和长条数。有成绩的难度提供十条样例记录，2K 桌面首屏显示五条，左侧独立滚动。点 Score 或 Recent 切换排序，月桂标识最高分。
+- 预览界面保留曲名原文。左上角常驻谱师和当前难度详情，单键、长条和成绩列标题跟随当前语言。有成绩的难度提供十条样例记录，左侧每页最多显示八条，独立滚动。可在选曲工具中点「分数」或「最近」切换排序，月桂标识最高分。
 - [样例数据](../previews/song-select/songs.js)提供 9 首歌和 25 张示例谱面，仅 Blue Signal 与 Waterfall 含试听片段。成绩和游玩历史是示例，收藏只在本次打开期间保留。HTML 不扫描曲库，不启动游戏。[Windows 游玩](play.md)仍使用 Godot 选曲组件。
 - [样式](../previews/song-select/style.css)控制曲绘遮罩、选中位移和难度排版。[交互](../previews/song-select/select.js)负责搜索、筛选、选曲及浏览器试听。参考本机 osu!lazer `69de74737e` 的 SongSelect、BeatmapCarousel、PanelBeatmapSet 和 PanelBeatmap，独立实现展开、难度色和连切反馈。另见[预览素材](../art/song-select.md)。
 

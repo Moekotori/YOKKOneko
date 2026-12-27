@@ -13,7 +13,7 @@ internal static class ExternalSkinChecks
 
     public static void Run(string root, byte[] png)
     {
-        var store = new SkinStore(Path.Combine(root, "external"), (_, _) => new SkinPixels(1, 1, [new byte[4]]));
+        var store = new SkinStore(Path.Combine(root, "external"), _ => new SkinPixels(1, 1, [new byte[4]]));
         var session = new SkinSession(store);
         string qs = Path.Combine(root, "bundle.QS");
         using (var zip = ZipFile.Open(qs, ZipArchiveMode.Create))
@@ -69,10 +69,10 @@ internal static class ExternalSkinChecks
             Add("SharedK/HitObjects/note-holdend-1.png");
             Add("Keys7/HitObjects/note-hitobject-4.png");
             Add("Judgements/judge-marv@2x3.png");
-            Add("Backgrounds/first.jpg");
+            Add("Backgrounds/first.jpg", "unused menu art");
             Add("Health/health-background.png");
             Add("Health/health-foreground.png");
-            Add("Pause/pause-background.png");
+            Add("Pause/pause-background.png", "unused pause art");
             for (int i = 0; i < 10; i++) Add($"Numbers/combo-{i}.png");
             Add("SFX/sound-hit.wav", "hit");
             Add("SFX/sound-back.ogg", "back");
@@ -83,9 +83,8 @@ internal static class ExternalSkinChecks
         var four = view.Skin.Mode;
         var lane = four.Lanes[0];
         Check(four is { KeysUnderNotes: true, Stage: { HitOffset: 40, ReceptorInset: 5, HideTail: true,
-            TimingLine: not null, Mask: not null, TopCover: not null }, Hud.Combo: not null, Menus.Pause: not null,
-            Hud.Gauge: { Back: not null, Fill: not null }, Menus.Background: not null } &&
-            session.PrepareMenu(default)?.Images.Count == 1 &&
+            TimingLine: not null, Mask: not null, TopCover: not null }, Hud.Combo: not null,
+            Hud.Gauge: { Back: not null, Fill: not null } } &&
             four.Ratings![0] is { Rows: 2, Columns: 3 } &&
             lane is { Width: 50, Gap: 2.5f, LightColor: 0x0c2238ff, Tail: null, Special.Mine: not null } &&
             four.Lanes.All(l => l.Tap != null && l.Body != null && l.Key != null && l.Key != l.Pressed),
@@ -94,8 +93,7 @@ internal static class ExternalSkinChecks
             lane.Head!.CellAt(.3, 4, true) == 4 && lane.Flash!.CellAt(.2, 0, false) == 4 &&
             lane.Flash.CellAt(1, 0, false) == 5, "snap atlas and timed lighting are independent");
         using (var sounds = store.OpenSounds(info.Id, default))
-        using (var menu = store.OpenSounds(info.Id, default, true))
-            Check(sounds.Paths.Keys.SequenceEqual([0]) && menu.Paths.Keys.SequenceEqual([SkinSoundBank.MenuStart + 1]),
+            Check(sounds.Paths.Keys.SequenceEqual([0]),
                 "Quaver sound slot mapping");
         File.Delete(qs);
         var chart = new PlayChart(7, [new Note(0, 0, 500)]);

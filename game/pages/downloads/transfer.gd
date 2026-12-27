@@ -1,134 +1,232 @@
-extends HBoxContainer
-
-signal busy_changed(value: bool)
-signal saved(index: int, identity: String, existing: bool)
+extends PanelContainer
+## A compact view of the queue. Job identity and ordering belong to the runtime.
+signal jobs_changed(states: Dictionary)
+signal queue_toggled(opened: bool)
+signal saved(key: String, identity: String, visit_library: bool)
 const Style := preload("res://pages/downloads/style.gd")
 const UI := preload("res://pages/song_select/palette.gd")
+var motion := true
 var _model: Node
-var _index := -1
-var _difficulty := -1
-var _failed := -1
+var _jobs: Array = []
+var _last_title := ""
 var _source := ""
-var _motion := false
+var _stamp := 0
+var _received := 0
+var _icon := "download"
+var _message := ""
+var _argument: Variant
+var _prefix := ""
 
 func _ready() -> void:
-	$Cancel.pressed.connect(cancel)
-	$Retry.pressed.connect(_retry)
-	$Meter.add_theme_stylebox_override("background", UI.panel(Color("414055"), 3))
-	$Meter.add_theme_stylebox_override("fill", UI.panel(Style.MINT, 3))
-	$Timer.timeout.connect(clear)
+	add_theme_stylebox_override("panel", UI.panel(Color("161320ee"), 10))
+	%Open.pressed.connect(show_queue)
+	%Open.draw.connect(_draw_icon)
+	%Cancel.pressed.connect(cancel)
+	%Retry.pressed.connect(func() -> void: _model.RetryTransfer(_jobs[0].key))
+	%Meter.add_theme_stylebox_override("background", UI.panel(Color("48435a"), 2))
+	%Meter.add_theme_stylebox_override("fill", UI.panel(Style.MINT, 2))
+	$Queue.retry.connect(func(key: String) -> void: _model.RetryTransfer(key))
+	$Queue.remove.connect(func(key: String) -> void: _model.RemoveTransfer(key))
+	$Queue.clear_all.connect(func() -> void: _model.ClearTransfers())
+	$Queue.visibility_changed.connect(func() -> void: queue_toggled.emit($Queue.visible))
+	$Timer.timeout.connect(clear_notice)
 
 func bind(model: Node) -> void:
 	_unbind()
 	_model = model
 	_model.Progressed.connect(_progress)
 	_model.Saved.connect(_saved)
+	_model.TransfersChanged.connect(_changed)
 
 func _unbind() -> void:
 	if is_instance_valid(_model):
 		_model.Progressed.disconnect(_progress)
 		_model.Saved.disconnect(_saved)
-		if active():
-			_model.CancelTransfer()
+		_model.TransfersChanged.disconnect(_changed)
+		_model.ClearTransfers()
 	_model = null
 
 func _exit_tree() -> void:
 	_unbind()
 
 func active() -> bool:
-	return _index >= 0
+	return not _jobs.is_empty() and _jobs[0].problem == ""
+
+func states() -> Dictionary:
+	var result := {}
+	for job: Dictionary in _jobs:
+		if not job.problem:
+			result[job.key] = "queued" if result else "downloading"
+	return result
 
 func visit(index: int) -> void:
-	clear()
 	if not _model:
-		_status("select.demo_only")
-	elif not _model.OpenSource(index):
-		_status("download.link", Style.ACCENT)
+		_notice("select.demo_only")
+	elif not _model.OpenSource(index) and _jobs.is_empty():
+		_notice("download.link", Style.WARNING)
 
-func install(index: int, difficulty: int, motion: bool) -> void:
+func install(index: int, difficulty: int) -> void:
 	if not _model:
-		_status("select.demo_only")
-		return
-	if active():
-		return
-	$Retry.hide()
-	_failed = -1
-	_source = ""
-	_index = index
-	_difficulty = difficulty
-	_motion = motion
-	$Meter.value = 0
-	$Meter.indeterminate = motion
-	$Meter.show()
-	$Cancel.disabled = false
-	$Cancel.show()
-	busy_changed.emit(true)
-	_status("download.connecting")
-	_model.Install(index, difficulty)
+		_notice("select.demo_only")
+	elif not _model.Install(index, difficulty):
+		show_queue(true)
 
-func _retry() -> void:
-	if _failed >= 0:
-		install(_failed, _difficulty, _motion)
+func queue_visible() -> bool:
+	return $Queue.visible
+
+func show_queue(full := false) -> void:
+	if _jobs:
+		$Queue.open(_jobs, full, _model.QueueArt())
+		_queue_progress(%Status.text)
+	else:
+		clear_notice()
+
+func escape() -> void:
+	if _jobs.size() > 1:
+		show_queue()
+	else:
+		cancel()
+
+func _draw_icon() -> void:
+	var tint := Style.ACCENT if _icon == "stack" else Style.MINT
+	UI.icon(%Open, _icon, Vector2(25, %Open.size.y / 2.0 - (10 if _jobs else 0)), 22, tint)
+
+func _changed(jobs: Array) -> void:
+	var previous: String = _jobs[0].key if active() else ""
+	_jobs = jobs
+	jobs_changed.emit(states())
+	if $Queue.visible:
+		$Queue.refresh(jobs, _model.QueueArt())
+	if jobs.is_empty():
+		if _last_title:
+			_notice("download.added", Style.MINT, _last_title)
+		else:
+			_notice("download.canceled")
+		_last_title = ""
+		return
+	$Timer.stop()
+	show()
+	_icon = "stack"
+	%Open.queue_redraw()
+	%Open.accessibility_name = "download.queue"
+	%Count.text = str(jobs.size())
+	%Title.text = jobs[0].title
+	%Title.show()
+	%Cancel.disabled = jobs[0].canceling
+	%Cancel.tooltip_text = "download.cancel" if active() else "common.remove"
+	%Cancel.accessibility_name = %Cancel.tooltip_text
+	%Retry.visible = not active()
+	%Retry.text = "download.browser" if jobs[0].get("browser_retry", false) else "download.retry"
+	%Retry.tooltip_text = "download.browser_note" if jobs[0].get("browser_retry", false) else ""
+	%Meter.visible = active()
+	if not active():
+		_last_title = ""
+		%Meter.indeterminate = false
+		%Speed.text = ""
+		_status(Style.problem_key(jobs[0].problem), Style.WARNING)
+	elif jobs[0].canceling:
+		%Meter.indeterminate = false
+		%Speed.text = ""
+		_status("download.canceling")
+	elif jobs[0].key != previous:
+		_last_title = ""
+		_progress(0, 0, false, "")
+	elif $Queue.visible:
+		_queue_progress(%Status.text)
 
 func _progress(received: int, total: int, checking: bool, source: String) -> void:
-	if not active() or $Cancel.disabled:
+	if not active() or _jobs[0].canceling:
 		return
+	var now := Time.get_ticks_msec()
+	if received == 0 or source != _source or received < _received or checking:
+		_stamp = now
+		_received = 0
+		%Speed.text = ""
+	elif now - _stamp >= 350:
+		var speed := (received - _received) * 1000.0 / (now - _stamp) / 1048576.0
+		%Speed.text = "%.1f MiB/s" % speed if speed >= 1 else "%.0f KiB/s" % (speed * 1024)
+		_stamp = now
+		_received = received
 	_source = source
 	var prefix := "" if source.is_empty() else source + "  ·  "
+	%Meter.indeterminate = motion and not checking and total <= 0
+	%Meter.value = 100 if checking else (100.0 * received / total if total > 0 else 0.0)
 	if checking:
-		$Meter.indeterminate = false
-		$Meter.value = 100
-		_status(prefix + tr("download.checking"), Style.MINT)
+		_status("download.checking", Style.MINT, null, prefix)
+	elif _jobs[0].get("browser", false) and received == 0:
+		_status("download.browser_wait", Style.SECONDARY)
 	elif received == 0:
-		$Meter.indeterminate = _motion
-		$Meter.value = 0
-		_status(prefix + tr("download.connecting"))
+		_status("download.connecting", Style.SECONDARY, null, prefix)
 	elif total > 0:
-		var percent := 100.0 * received / total
-		$Meter.indeterminate = false
-		$Meter.value = percent
-		_status(prefix + "%.1f / %.1f MiB    %d%%" % [received / 1048576.0, total / 1048576.0, percent])
+		_status("%.1f / %.1f MiB    %d%%", Style.SECONDARY, [received / 1048576.0, total / 1048576.0, %Meter.value], prefix)
 	else:
-		_status(prefix + tr("download.bytes") % (received / 1048576.0))
+		_status("download.bytes", Style.SECONDARY, received / 1048576.0, prefix)
 
 func cancel() -> void:
-	if active() and not $Cancel.disabled:
-		$Cancel.disabled = true
-		_status("download.canceling")
-		_model.CancelTransfer()
+	if _jobs:
+		_model.RemoveTransfer(_jobs[0].key)
+	else:
+		clear_notice()
 
-func _saved(identity: String, title: String, existing: bool, problem: String) -> void:
-	if not active():
-		return
-	var index := _index
-	_index = -1
-	$Cancel.hide()
-	$Meter.indeterminate = false
-	$Meter.hide()
-	busy_changed.emit(false)
-	if problem:
-		if problem in ["busy", "timeout", "network", "unavailable", "service", "archive", "webpage", "no_mania", "no_bms", "no_keys", "pack_incomplete"]:
-			_failed = index
-			$Retry.show()
-		var prefix := _source + "  ·  " if _failed >= 0 and _source else ""
-		_status(prefix + tr("download." + problem), Style.SECONDARY if problem == "canceled" else Style.ACCENT)
-		return
-	_status(tr("download.added") % title, Style.MINT)
-	saved.emit(index, identity, existing)
+func _saved(key: String, identity: String, title: String, visit_library: bool) -> void:
+	_last_title = title
+	saved.emit(key, identity, visit_library)
 
-func _status(message: String, color := Style.SECONDARY) -> void:
+func _status(message: String, color := Style.SECONDARY, argument: Variant = null, prefix := "") -> void:
+	_message = message
+	_argument = argument
+	_prefix = prefix
+	%Status.add_theme_color_override("font_color", color)
+	_translate()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready() and _message:
+		_translate()
+
+func _translate() -> void:
+	var message := tr(_message)
+	if _argument != null:
+		message = message % _argument
+	message = _prefix + message
+	# Keep the complete recovery steps in the queue, including on touch screens.
+	var caption := message
+	if (not _jobs.is_empty() and not active()) or _message == "download.link":
+		var key := "download.brief." + _message.trim_prefix("download.")
+		var brief := tr(key)
+		if brief != key:
+			caption = brief
+	%Status.text = caption
+	%Open.tooltip_text = (%Title.text + "\n" if %Title.visible else "") + message
+	if $Queue.visible:
+		_queue_progress(message)
+
+func _queue_progress(message: String) -> void:
+	$Queue.progress(message, %Meter.value, %Meter.indeterminate, %Speed.text)
+
+func _notice(message: String, color := Style.SECONDARY, argument: Variant = null) -> void:
 	show()
-	$Timer.stop()
-	$Status.text = message
-	$Status.tooltip_text = message
-	$Status.add_theme_color_override("font_color", color)
-	if not active() and _failed < 0:
-		$Timer.start()
+	%Retry.hide()
+	%Meter.indeterminate = false
+	%Meter.hide()
+	%Title.hide()
+	%Speed.text = ""
+	%Count.text = ""
+	%Cancel.disabled = false
+	%Open.accessibility_name = "common.close"
+	%Cancel.tooltip_text = "common.close"
+	%Cancel.accessibility_name = "common.close"
+	_icon = "check" if color == Style.MINT else "download"
+	%Open.queue_redraw()
+	_status(message, color, argument)
+	$Timer.start()
+
+func clear_notice() -> void:
+	if _jobs.is_empty():
+		hide()
+		$Timer.stop()
 
 func clear() -> void:
-	hide()
-	_failed = -1
-	$Retry.hide()
-	$Timer.stop()
-	$Status.text = ""
-	$Status.tooltip_text = ""
+	if is_instance_valid(_model) and _jobs:
+		_model.ClearTransfers()
+	$Queue.hide()
+	clear_notice()

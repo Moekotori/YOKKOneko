@@ -17,7 +17,7 @@ internal static class DynamicSkinChecks
             new(1600, 250) { Paused = true }, new(2100, 250), new(2350, 250) { BeatAtChange = 9.5 }]);
         Check(timing.EffectBeat(100) == 0 && timing.EffectBeat(1475) == 3.5 && timing.EffectBeat(2000) == 4
             && timing.EffectBeat(2225) == 4.5 && timing.EffectBeat(2475) == 10, "song beat across BPM, SV, stop and warp");
-        var store = new SkinStore(Path.Combine(root, "dynamic"), (_, _) => new SkinPixels(1, 1, [new byte[4]]));
+        var store = new SkinStore(Path.Combine(root, "dynamic"), _ => new SkinPixels(1, 1, [new byte[4]]));
         var session = new SkinSession(store);
         string pack = Directory.CreateDirectory(Path.Combine(root, "dance", "Motion")).FullName;
         void Write(string name, string data) => File.WriteAllText(Path.Combine(pack, name), data);
@@ -169,41 +169,26 @@ internal static class DynamicSkinChecks
                 Logo: {Image: icon.png, Scale: 0.8}
                 Background: {Type: Image, Image: {Path: wall.png, Fit: Cover}}
                 Actions: {TextColor: '#BECDEF80', FourColumnBreakpoint: 1260}
-              Selection:
-                Layout: {LeftPanelWidth: 520, ContentGap: 24}
-                List: {ShowBanners: false, Gap: -10}
-                Background:
-                  Type: Gradient
-                  Gradient:
-                    AngleDegrees: 120
-                    Stops:
-                      - {Position: 0, Color: '#001122'}
-                      - {Position: 1, Color: '#ABCDEF'}
-                Mapset: {TextColor: '#CCDDEE', SelectedBackgroundColor: '#D0D0D0'}
-              Options:
-                Layout: {Width: 1340, SidebarWidth: 300}
-              Results:
-                Title: {FontSize: 38}
-                Background: {Type: SolidColor, SolidColor: '#333333'}
             """);
         Image("ICON.PNG");
         Image("wall.png");
-        var menu = session.Import(Path.Combine(pack, "skin.yml"), null, default).View!;
-        Check(menu.Skin.Mode.InterfaceOnly && menu.Installed.Any(i => i is { Name: "Night", Author: "Tester", Format: "Quaver" }
-            && i.Keys.SequenceEqual([4, 7])), "V2-only skin and metadata");
-        var theme = menu.Skin.Mode.Menus!.Theme!;
-        Check(theme is { LogoScale: .8f, Home.Fit: "cover", Selection.Stops.Length: 2, Selection.Angle: 120,
-            Accent: 0xAA00FFFF, Text: 0xBECDEF80, RowText: 0xCCDDEEFF, Results.Stops.Length: 1 }, "V2 screen styles");
+        var previous = store.Restore();
+        try
+        {
+            session.Import(Path.Combine(pack, "skin.yml"), null, default);
+            throw new Exception("V2 menu without gameplay assets was installed");
+        }
+        catch (InvalidDataException) { }
+        Check(previous == store.Restore(), "unsupported menus leave the selection alone");
         Write("skin.ini", "[4K]\nColumnSize=60");
         Directory.CreateDirectory(Path.Combine(pack, "4k/HitObjects"));
         Image("4k/HitObjects/note-hitobject-1.png");
-        Check(session.Import(pack, null, default).View!.Skin.Mode is { InterfaceOnly: false, Menus.Theme: not null }, "V1+V2 combined");
+        var mixed = session.Import(pack, null, default).View!;
+        Check(mixed.Installed.Any(i => i is { Name: "Night", Author: "Tester", Format: "Quaver", Keys: [4] }),
+            "V2 metadata with V1 gameplay assets");
         Directory.Delete(pack, true);
-        var restored = session.PrepareMenu(default)!;
-        Check(restored.Images.Count == 2, "V2 menu art persists after source removal");
-        var pages = restored.Mode.Menus!.Theme!.Pages!;
-        Check(pages.Main["Actions.FourColumnBreakpoint"] == 1260 && pages.Selection["Layout.LeftPanelWidth"] == 520
-            && pages.Selection["List.ShowBanners"] == 0 && pages.Selection["List.Gap"] == 0
-            && pages.Options["Layout.SidebarWidth"] == 300 && pages.ResultTitleSize == 38, "V2 page layouts and bounds persist");
+        var restored = session.Open(default).Skin;
+        Check(restored.Mode.Lanes[0].Tap != null && restored.Images.Count == 1,
+            "only gameplay images persist after source removal");
     }
 }

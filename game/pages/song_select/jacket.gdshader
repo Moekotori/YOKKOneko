@@ -4,12 +4,12 @@ render_mode unshaded;
 uniform float focused : hint_range(0, 1) = 0.0;
 uniform float hover : hint_range(0, 1) = 0.0;
 uniform float shine : hint_range(-1, 2) = -1.0;
-uniform vec2 rect_size = vec2(850.0, 112.0);
-uniform vec4 accent : source_color = vec4(1.0, 0.51, 0.67, 1.0);
-uniform bool custom_row = false;
-uniform vec4 row_color : source_color = vec4(0.0);
-uniform float corner = 22.0;
+uniform vec2 rect_size = vec2(798.0, 112.0);
+uniform float inset = 36.0;
+uniform bool expanded = false;
 uniform bool missing = false;
+uniform vec4 sleeve : source_color = vec4(0.7, 0.75, 0.92, 1.0);
+uniform vec4 accent : source_color = vec4(1.0, 0.51, 0.67, 1.0);
 varying vec4 tint;
 
 void vertex() {
@@ -17,28 +17,40 @@ void vertex() {
 }
 
 void fragment() {
-	vec2 half_size = rect_size * 0.5;
-	float radius = min(corner, half_size.y);
-	vec2 d = abs((UV - 0.5) * rect_size) - half_size + vec2(radius);
+	vec2 p = UV * rect_size;
+	// Pull out the jacket, keeping the type and the right edge stationary.
+	vec2 local = p - vec2(inset, 0.0);
+	vec2 half_size = (rect_size - vec2(inset, 0.0)) * 0.5;
+	float radius = expanded && UV.y > 0.5 ? 0.0 : 16.0;
+	vec2 d = abs(local - half_size) - half_size + radius;
 	float dist = length(max(d, vec2(0.0))) + min(max(d.x, d.y), 0.0) - radius;
-	float alpha = 1.0 - smoothstep(-1.0, 0.0, dist);
-	float ratio = (rect_size.y * TEXTURE_PIXEL_SIZE.y) / (rect_size.x * TEXTURE_PIXEL_SIZE.x);
-	vec2 uv = (UV - vec2(0.715, 0.5)) * vec2(1.21, 1.21 * ratio) / (1.0 + hover * 0.055) + vec2(0.5, 0.495);
-	vec4 sampled = texture(TEXTURE, custom_row ? UV : clamp(uv, 0.001, 0.999));
-	vec3 picture = sampled.rgb;
-	vec3 paper = vec3(0.133, 0.145, 0.228);
-	paper = mix(paper, accent.rgb * vec3(0.36, 0.34, 0.45), focused);
-	paper = mix(paper, row_color.rgb, row_color.a);
-	paper += 0.055 * (1.0 - UV.y) + hover * 0.058;
-	paper += accent.rgb * (0.17 * focused * (1.0 - smoothstep(0.0, 0.21, UV.x)));
-	if (missing) {
-		picture = paper + vec3(0.15,0.16,0.24) * texture(TEXTURE, vec2(fract(UV.x * 1.65), UV.y * 0.64)).a;
+	float aa = max(fwidth(p.x) * 0.6, 0.35);
+	float mask = 1.0 - smoothstep(-2.0 * aa, 0.0, dist);
+
+	vec3 paper = mix(vec3(0.103, 0.108, 0.191), vec3(0.145, 0.152, 0.252), 1.0 - UV.y);
+	vec3 pearl = mix(vec3(1.0, 0.986, 0.989), vec3(1.0, 0.864, 0.91), smoothstep(0.41, 1.0, UV.x));
+	vec3 surface = mix(paper + 0.05 * hover, pearl, focused);
+	float cut = p.x - 180.0 + (p.y - half_size.y) * 0.32;
+	if (cut < 10.0) {
+		// Aspect-fill even for square album art and narrow stable thumbnails.
+		vec2 box = vec2(180.0 + half_size.y * 0.32 - inset, rect_size.y);
+		vec2 span = box * TEXTURE_PIXEL_SIZE;
+		vec2 uv = (local / box - 0.5) * span / max(span.x, span.y);
+		vec4 sample_color = texture(TEXTURE, 0.5 + uv / (1.0 + 0.045 * hover));
+		vec3 picture = sample_color.rgb;
+		if (missing) {
+			picture = mix(sleeve.rgb * 0.78, picture * sleeve.rgb, sample_color.a);
+		} else {
+			picture = mix(paper, picture, sample_color.a);
+		}
+		picture *= 0.85 + 0.15 * max(focused, hover);
+		float seam = 1.0 - smoothstep(6.0 - aa, 6.0 + aa, cut);
+		surface = mix(surface, accent.rgb, seam * focused);
+		surface = mix(picture, surface, smoothstep(-aa, aa, cut));
 	}
-	float photo = smoothstep(0.16, 0.76, UV.x + (UV.y - 0.5) * 0.045);
-	float image_weight = smoothstep(0.0, 0.22, uv.x) * (0.14 + photo * (0.62 + 0.20 * focused + 0.08 * hover));
-	vec3 surface = mix(paper, picture, custom_row ? 0.68 : image_weight);
-	surface += vec3(1.0, 0.86, 0.96) * 0.12 * (1.0 - smoothstep(0.0, 0.13, abs(UV.x + 0.04 * UV.y - shine)));
-	float border = smoothstep(-2.8, -1.6, dist);
-	surface = mix(surface, mix(vec3(0.78,0.80,0.94), accent.rgb, focused), border * max(0.065 + hover * 0.30, focused));
-	COLOR = vec4(surface, alpha * 0.98) * tint;
+	float glint = 1.0 - smoothstep(0.0, 0.09, abs(UV.x + 0.045 * UV.y - shine));
+	surface += vec3(0.14, 0.12, 0.13) * glint;
+	float rim = smoothstep(-1.2 - aa, -1.2 + aa, dist);
+	surface = mix(surface, vec3(0.88, 0.9, 1.0), rim * (0.12 + 0.19 * hover) * (1.0 - focused));
+	COLOR = vec4(surface, mask * mix(0.965, 1.0, focused)) * tint;
 }

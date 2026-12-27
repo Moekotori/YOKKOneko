@@ -55,7 +55,7 @@ internal sealed class EtternaModels(SkinSource source, EtternaLayers layers, Fun
                     {
                         int v = int.Parse(fields[1 + k], CultureInfo.InvariantCulture);
                         int n = int.Parse(fields[4 + k], CultureInfo.InvariantCulture);
-                        if ((uint)v >= vertices) throw new InvalidDataException();
+                        if ((uint)v >= vertices) throw new InvalidDataException("issue.skin.model");
                         indices[t * 6 + k * 2] = v;
                         indices[t * 6 + k * 2 + 1] = (uint)n < normals ? n : -1;
                     }
@@ -141,10 +141,10 @@ internal sealed class EtternaModels(SkinSource source, EtternaLayers layers, Fun
     private sealed class Lines(string text)
     {
         private readonly StringReader reader = new(text);
-        public string Next() => reader.ReadLine()?.Trim() ?? throw new InvalidDataException();
+        public string Next() => reader.ReadLine()?.Trim() ?? throw new InvalidDataException("issue.skin.model");
         public string[] Fields() => Next().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
         private static int Parse(string s, int maximum) =>
-            int.TryParse(s, out int count) && count >= 0 && count <= maximum ? count : throw new InvalidDataException();
+            int.TryParse(s, out int count) && count >= 0 && count <= maximum ? count : throw new InvalidDataException("issue.skin.model");
         public int Count(int maximum) => Parse(Next(), maximum);
         public int Section(string name, int maximum)
         {
@@ -162,7 +162,7 @@ internal sealed class EtternaModels(SkinSource source, EtternaLayers layers, Fun
                 for (int j = 0; j < stride; j++)
                 {
                     float v = float.Parse(fields[skip + j], CultureInfo.InvariantCulture);
-                    if (!(Math.Abs(v) <= 1e6f)) throw new InvalidDataException();
+                    if (!(Math.Abs(v) <= 1e6f)) throw new InvalidDataException("issue.skin.model");
                     result[i * stride + j] = v;
                 }
             }

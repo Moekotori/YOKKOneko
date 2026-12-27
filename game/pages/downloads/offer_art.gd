@@ -11,6 +11,10 @@ func _ready() -> void:
 func _fit() -> void:
 	material.set_shader_parameter("extent", size.max(Vector2.ONE))
 
+func fit(footer: float, banner: bool) -> void:
+	material.set_shader_parameter("footer", footer)
+	material.set_shader_parameter("fit_banner", banner)
+
 func present(art: Texture2D, motion: bool) -> void:
 	if _enter:
 		_enter.kill()

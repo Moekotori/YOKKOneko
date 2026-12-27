@@ -7,8 +7,8 @@ const UI := preload("res://pages/song_select/palette.gd")
 var _values: Array = []
 var _normal := StyleBoxEmpty.new()
 var _over := UI.panel(Color("ffffff0c"), 6)
-var _selected := UI.panel(Color("ff91b526"), 6)
-var _pressed := UI.panel(Color("ff91b535"), 6)
+var _selected := UI.panel(Color(Style.ACCENT, 0.135), 8)
+var _pressed := UI.panel(Color(Style.ACCENT, 0.21), 8)
 
 func configure(options: Dictionary, minimum: int) -> void:
 	if _values == options.keys():
@@ -31,18 +31,29 @@ func configure(options: Dictionary, minimum: int) -> void:
 		button.toggle_mode = true
 		button.mouse_default_cursor_shape = CURSOR_POINTING_HAND
 		button.size_flags_vertical = SIZE_SHRINK_CENTER
-		button.custom_minimum_size = Vector2(minimum, 42)
-		button.add_theme_font_size_override("font_size", 21 if underline else 19)
+		var pixels := 21 if underline else 18
+		var width := minimum
+		if not underline:
+			# Reserve the selected weight so changing status never moves its neighbours.
+			var font := get_theme_font("strong", "Song")
+			var label := font.get_string_size(button.text, HORIZONTAL_ALIGNMENT_LEFT, -1, pixels)
+			width = maxi(minimum, ceili(label.x + _selected.get_minimum_size().x))
+		button.custom_minimum_size = Vector2(width, 58 if underline else 38)
+		button.add_theme_font_size_override("font_size", pixels)
 		button.add_theme_stylebox_override("normal", _normal)
 		button.add_theme_stylebox_override("disabled", _normal)
 		button.add_theme_stylebox_override("hover", _over)
 		button.add_theme_stylebox_override("pressed", _selected)
 		button.add_theme_stylebox_override("hover_pressed", _pressed)
-		button.add_theme_color_override("font_pressed_color", Style.ACCENT)
+		button.add_theme_color_override("font_color", Style.SECONDARY)
+		button.add_theme_color_override("font_pressed_color", Color.WHITE if underline else Color("ffacc9"))
+		button.add_theme_color_override("font_hover_pressed_color", Style.ACCENT)
 		button.pressed.connect(chosen.emit.bind(value))
 		add_child(button)
 
 func present(value: String, busy: bool) -> void:
 	for button: Button in get_children():
-		button.set_pressed_no_signal(_values[button.get_index()] == value)
+		var selected: bool = _values[button.get_index()] == value
+		button.set_pressed_no_signal(selected)
+		button.add_theme_font_override("font", get_theme_font("strong" if selected else "body", "Song"))
 		button.disabled = busy

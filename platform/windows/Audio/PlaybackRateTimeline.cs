@@ -80,7 +80,7 @@ internal sealed class PlaybackRateTimeline
         if (!double.IsFinite(outputTimeMilliseconds))
         {
             throw new ArgumentOutOfRangeException(
-                nameof(outputTimeMilliseconds));
+                nameof(outputTimeMilliseconds), "issue.audio.time");
         }
 
         var spinner = new SpinWait();
@@ -164,9 +164,9 @@ internal sealed class PlaybackRateTimeline
         double playbackRate)
     {
         if (!double.IsFinite(timeMilliseconds))
-            throw new ArgumentOutOfRangeException(nameof(timeMilliseconds));
+            throw new ArgumentOutOfRangeException(nameof(timeMilliseconds), "issue.audio.time");
         if (!double.IsFinite(playbackRate) || playbackRate <= 0)
-            throw new ArgumentOutOfRangeException(nameof(playbackRate));
+            throw new ArgumentOutOfRangeException(nameof(playbackRate), "issue.audio.speed");
     }
 
     private readonly record struct Segment(

@@ -12,15 +12,16 @@ public sealed class RoundDriver : IDisposable
 {
     private readonly PlaySession play;
     private readonly IRoundKeyboard? keyboard;
+    private readonly int[] bindings;
+    private readonly AlternateKey alternate;
     private readonly LaneInputQueue? raw;
     private readonly AutoResetEvent? wake, completed;
     private readonly Thread? writer;
     private readonly PlayTiming? timing;
-    private readonly double[] presses = new double[Core.Play.PlayChart.MaxLanes];
     private readonly ReceptorLights lights = new();
     private int rawDown, engineDown;
-    private enum Work { Raw, Frame, Key, Pause, FocusLost }
-    private readonly record struct Request(Work Kind, LaneInput Input)
+    private enum Work { Raw, Frame, Key, Release, Pause, FocusLost, Offset }
+    private readonly record struct Request(Work Kind, LaneInput Input, int Delta = 0)
     {
         public Request(Work kind, long timestamp) : this(kind, new LaneInput(timestamp, 0, false)) { }
     }
@@ -29,18 +30,23 @@ public sealed class RoundDriver : IDisposable
     private volatile bool stopping;
     private ExceptionDispatchInfo? fault;
     private bool paused;
+    private bool inputActive = true;
     public PlayFrame Frame { get; }
-    public int RawMask { get; }
+    public int RawMask { get; private set; }
     private volatile bool outputInterrupted;
     public bool OutputInterrupted => outputInterrupted;
     public bool Interrupted => outputInterrupted || raw?.Overflowed == true;
 
-    public RoundDriver(PlaySession play, IRoundKeyboard? keyboard, int[] bindings, bool measure = false)
+    public RoundDriver(PlaySession play, IRoundKeyboard? keyboard, int[] bindings, bool measure = false,
+        AlternateKey alternate = default)
     {
         this.play = play;
-        Array.Fill(presses, double.NegativeInfinity);
+        this.bindings = bindings;
+        this.alternate = alternate;
         Frame = new(play);
-        Frame.Publish(play, presses);
+        // Seeking and resuming rebuild history, not fresh taps.
+        play.Feedback.TakePresses();
+        Frame.Publish(play);
         if (measure) timing = new(Stopwatch.Frequency, play.HasRecordedInput ? null : play.SampleTelemetry);
         if (keyboard == null || play.HasRecordedInput) return;
         wake = new(false);
@@ -49,7 +55,7 @@ public sealed class RoundDriver : IDisposable
             var destination = new LaneInputQueue(Notify);
             if (InputWarmup.First<RoundDriver>()) InputWarmup.Compile(Apply, Notify, destination.Capture, lights.Change);
             if (timing != null && InputWarmup.First<PlayTiming>()) InputWarmup.Compile(timing.Raw);
-            RawMask = keyboard.Begin(bindings, destination);
+            RawMask = keyboard.Begin(bindings, destination, alternate);
             if (RawMask == 0) return;
             raw = destination;
             this.keyboard = keyboard;
@@ -84,7 +90,28 @@ public sealed class RoundDriver : IDisposable
 
     public void Input(LaneInput edge)
     {
-        if ((uint)edge.Lane < Frame.Chart.Keys && !Frame.HasRecordedInput) Submit(new(Work.Key, edge));
+        if (inputActive && (uint)edge.Lane < Frame.Chart.Keys && !Frame.HasRecordedInput) Submit(new(Work.Key, edge));
+    }
+
+    public void SetInputActive(bool active, long timestamp)
+    {
+        ObjectDisposedException.ThrowIf(stopping, this);
+        if (Frame.HasRecordedInput || inputActive == active) return;
+        inputActive = active;
+        if (!active)
+        {
+            keyboard?.End();
+            RawMask = 0;
+            Submit(new(Work.Release, timestamp));
+        }
+        else if (keyboard != null)
+            RawMask = keyboard.Begin(bindings, raw!, alternate);
+    }
+
+    public int AdjustSong(long timestamp, int delta)
+    {
+        Submit(new(Work.Offset, new LaneInput(timestamp, 0, false), Math.Clamp(delta, -5, 5)));
+        return play.Plan.SongMs;
     }
 
     public bool TryPause(long timestamp, bool lostFocus)
@@ -102,7 +129,7 @@ public sealed class RoundDriver : IDisposable
     private void Submit(Request step)
     {
         ObjectDisposedException.ThrowIf(stopping, this);
-        if (keyboard != null && !keyboard.Connected) raw!.Invalidate();
+        if (RawMask != 0 && !keyboard!.Connected) raw!.Invalidate();
         if (writer == null)
         {
             Process(step);
@@ -173,7 +200,9 @@ public sealed class RoundDriver : IDisposable
                 }
                 else
                 {
-                    play.Tick(clock, timestamp, Stopwatch.Frequency);
+                    if (step.Kind == Work.Release) ReleaseHeld(clock, timestamp);
+                    if (!play.Finished) play.Tick(clock, timestamp, Stopwatch.Frequency);
+                    if (step.Kind == Work.Offset && !play.Finished) play.AdjustSong(step.Delta);
                     if (step.Kind is Work.Pause or Work.FocusLost)
                         paused = play.TryPause(step.Kind == Work.FocusLost);
                 }
@@ -182,10 +211,24 @@ public sealed class RoundDriver : IDisposable
         if (publish)
         {
             bool nextFrame = step.Kind == Work.Frame;
-            Frame.Publish(play, presses, lights.Read(consume: nextFrame).Presses, nextFrame);
+            int presses = Frame.HasRecordedInput ? play.Feedback.TakePresses() : lights.Read(consume: nextFrame).Presses;
+            Frame.Publish(play, presses, nextFrame);
+            Frame.Motion.Anchor(play, step.Kind is Work.Frame or Work.Key ? clock : default, timestamp);
             if (nextFrame && timing != null && clock.Status.IsRunning)
                 Frame.Timing = timing.Frame(timestamp, clock);
         }
+    }
+
+    private void ReleaseHeld(in AudioEngineSnapshot clock, long timestamp)
+    {
+        // Alt-Tab can hide every subsequent up edge. Record one release per
+        // held lane, even when several sources were holding it.
+        raw?.ResetAfterCapture();
+        engineDown |= rawDown;
+        rawDown = 0;
+        for (int lane = 0; lane < Frame.Chart.Keys && !play.Finished; lane++)
+            if ((engineDown & (1 << lane)) != 0)
+                Apply(clock, new(timestamp, lane, false), ref engineDown);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
@@ -197,7 +240,6 @@ public sealed class RoundDriver : IDisposable
         source = edge.Down ? source | bit : source & ~bit;
         if (before == (rawDown | engineDown)) return;
         play.Tick(clock, edge.Timestamp, Stopwatch.Frequency, edge.Lane, edge.Down, timing?.Capture(edge.Timestamp) ?? default);
-        if (edge.Down) presses[edge.Lane] = play.Judge.TimeMs;
         lights.Change(bit, edge.Down);
     }
 

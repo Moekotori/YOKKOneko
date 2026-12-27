@@ -5,19 +5,22 @@ using YokkoNeko.Core.Play;
 
 namespace YokkoNeko.Runtime.Play;
 
-// Captured on the UI thread. The final file's OD can differ from a cached catalogue row.
-public readonly record struct JudgementRequest(JudgementProfile Manual, bool Automatic)
+// Captured before loading the chart. Re-match against the actual file at launch.
+public readonly record struct JudgementRequest(JudgeStyle Style, int? PresetOd, bool JudgeTails, bool MinesEnabled)
 {
-    public JudgementProfile Resolve(JudgementSource source, ManiaModSet? mods) => Automatic
-        ? JudgementConversion.Match(Manual.Style, source.Effective(mods)) : Manual;
+    public JudgementProfile Resolve(JudgementSource source, ManiaModSet? mods)
+    {
+        var profile = PresetOd is int od && JudgementProfile.FamilyOf(Style) == JudgeFamily.Osu
+            ? new JudgementProfile(Style, od)
+            : JudgementConversion.Match(Style, PresetOd is int pinned ? new(pinned / 10d) : source.Effective(mods));
+        return profile with { JudgeTails = profile.SupportsTailToggle && JudgeTails, MinesEnabled = MinesEnabled };
+    }
 }
 
-// Remember the last variant of each family, and edits separately for every difficulty.
 public sealed class JudgementSelection
 {
-    private sealed record Preferences(int Version, JudgeStyle Selected, JudgeStyle[] Variants, int?[] Levels,
-        JudgementProfile[] Edits, bool[] Automatic,
-        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int?[]? MatchedOd = null);
+    private sealed record Preferences(int Version, [property: JsonRequired] JudgeStyle Selected, JudgeStyle[] Variants,
+        [property: JsonRequired] bool JudgeTails, [property: JsonRequired] bool MinesEnabled, int?[] PresetOd);
 
     private static readonly JsonSerializerOptions json = new()
     {
@@ -27,35 +30,30 @@ public sealed class JudgementSelection
 
     private static readonly JudgeStyle[] styles = Enum.GetValues<JudgeStyle>();
     private static readonly JudgeStyle[] defaults = Enum.GetValues<JudgeFamily>()
-        .Select(f => styles.First(s => JudgementProfile.FamilyOf(s) == f)).ToArray();
+        .Select(f => f == JudgeFamily.Osu ? JudgeStyle.OsuLazer : styles.First(s => JudgementProfile.FamilyOf(s) == f)).ToArray();
     private readonly JudgeStyle[] variants = [.. defaults];
-    private readonly bool[] automatic = Enumerable.Repeat(true, styles.Length).ToArray();
-    // Null distinguishes a first visit from a player explicitly pinning the native default.
-    private readonly int?[] levels = new int?[styles.Length];
-    // Non-osu styles can be pinned by a reference OD instead of a native level.
-    // Keep the reference in tenths: several distinct ODs can match the same preset.
-    private readonly int?[] matchedOd = new int?[styles.Length];
-    private readonly Dictionary<(JudgeStyle, int), JudgementProfile> edits = [];
-    private JudgeStyle selected;
+    // The separate speed panel selects a standard preset by reference OD in tenths.
+    private readonly int?[] presetOd = new int?[styles.Length];
+    private JudgeStyle selected = JudgeStyle.OsuLazer;
     private JudgementSource source;
+    private double chartBpm = 120;
     private ManiaModSet mods = ManiaModSet.Empty;
-    public JudgementRules Preview { get; private set; } = new(JudgementProfile.Default);
+    public bool JudgeTails { get; private set; } = true;
+    public bool MinesEnabled { get; private set; } = true;
+    public bool MinesAvailable { get; private set; } = true;
+    public JudgementRules Preview { get; private set; } = new(JudgementProfile.Preset(JudgeStyle.OsuLazer));
     public JudgementProfile Active => Preview.Profile;
     public JudgementSource Reference => source.Effective(mods);
-    public JudgementProfile Suggested { get; private set; } = JudgementProfile.Default;
-    public bool Automatic => automatic[(int)selected];
-    public bool MatchedByOd => !Automatic && matchedOd[(int)selected].HasValue;
-    public double? DisplayOd => MatchedByOd ? matchedOd[(int)selected] / 10d
-        : Active.Family == JudgeFamily.Osu ? Preview.OverallDifficulty
-        : Automatic ? Reference.Od : null;
-    public JudgementRequest Request => new(Active, Automatic);
-    public bool CanReset => selected != JudgeStyle.Neko || edits.Count != 0 ||
-        !variants.AsSpan().SequenceEqual(defaults) || levels.Any(level => level.HasValue) ||
-        matchedOd.Any(od => od.HasValue) || automatic.Contains(false);
+    public bool Automatic => !presetOd[(int)selected].HasValue;
+    public double? DisplayOd => !Active.UsesOd ? null : Active.Family == JudgeFamily.Osu ? Preview.OverallDifficulty
+        : presetOd[(int)selected] / 10d ?? Reference.Od;
+    public JudgementRequest Request => new(selected, presetOd[(int)selected], JudgeTails, MinesEnabled);
 
-    public void Context(JudgementSource chart, ManiaModSet? current)
+    public void Context(JudgementSource chart, ManiaModSet? current, bool minesAvailable = true, double bpm = 120)
     {
-        if (source == chart && ReferenceEquals(mods, current ?? ManiaModSet.Empty)) return;
+        MinesAvailable = minesAvailable;
+        if (source == chart && chartBpm == bpm && ReferenceEquals(mods, current ?? ManiaModSet.Empty)) return;
+        chartBpm = bpm;
         source = chart;
         mods = current ?? ManiaModSet.Empty;
         Refresh();
@@ -74,181 +72,77 @@ public sealed class JudgementSelection
         Refresh();
     }
 
-    public bool SetLevel(int level)
+    public void SetJudgeTails(bool enabled)
     {
-        if (!new JudgementProfile(selected, level).IsValid()) return false;
-        if (level == -1)
-        {
-            SetAutomatic(true);
-            return true;
-        }
-        Pin(level);
+        if (!Active.SupportsTailToggle) return;
+        JudgeTails = enabled;
+        Refresh();
+    }
+
+    public void SetMinesEnabled(bool enabled)
+    {
+        if (!MinesAvailable) return;
+        MinesEnabled = enabled;
+        Refresh();
+    }
+
+    public bool SetOd(int? tenths)
+    {
+        if (!Active.UsesOd || tenths is < 0 or > 100) return false;
+        presetOd[(int)selected] = tenths;
         Refresh();
         return true;
     }
 
-    public bool SetOd(int tenths)
-    {
-        if (tenths is < 0 or > 100) return false;
-        if (Active.Family == JudgeFamily.Osu) return SetLevel(tenths);
-        Pin(null, tenths);
-        Refresh();
-        return true;
-    }
+    private void Refresh() => Preview = new(Request.Resolve(source, mods), source.Od ?? 5, mods, previewBpm: chartBpm);
 
-    private void Pin(int? level, int? od = null)
-    {
-        int index = (int)selected;
-        automatic[index] = false;
-        levels[index] = level;
-        matchedOd[index] = od;
-    }
-
-    public void SetAutomatic(bool enabled)
-    {
-        if (enabled == Automatic) return;
-        int index = (int)selected;
-        if (!enabled && !levels[index].HasValue && !matchedOd[index].HasValue)
-        {
-            // On the first switch to manual keep the matched difficulty under the pointer.
-            Edit(Pinned());
-            return;
-        }
-        automatic[index] = enabled;
-        Refresh();
-    }
-
-    public bool SetRelease(int percent) => Edit(Pinned() with { ReleasePercent = percent });
-
-    public int WidthPercent => JudgementConversion.Width(Active);
-
-    public bool SetWidth(int percent)
-    {
-        if (Active.Family is not (JudgeFamily.Neko or JudgeFamily.Quaver) || percent is < 50 or > 200)
-            return false;
-        return Edit(JudgementConversion.WithWidth(Active, percent));
-    }
-
-    public bool SetWindow(int index, bool late, double ms, bool linked)
-    {
-        if ((uint)index >= Active.GradeCount || !double.IsFinite(ms)) return false;
-        var windows = Preview.BaseWindows;
-        var before = windows[index];
-        if (late && before.Late == 0) return false;
-        ms = Math.Round(ms, 4);
-        var after = new HitWindow(!late || linked ? ms : before.Early,
-            (late || linked) && before.Late > 0 ? ms : before.Late);
-        if (before == after) return true;
-        var pinned = Pinned();
-        var changed = windows.With(index, after);
-        var preset = new JudgementRules(pinned with { Custom = null }).BaseWindows;
-        return Edit(pinned with { Custom = changed == preset ? null : changed });
-    }
-
-    private JudgementProfile Pinned() => Active.Level < 0
-        ? Active with { Level = Math.Clamp((int)Math.Round(Preview.OverallDifficulty * 10), 0, 100) }
-        : Active;
-
-    private bool Edit(JudgementProfile profile)
-    {
-        if (!profile.IsValid()) return false;
-        Pin(profile.Level);
-        if (profile.Edited) edits[(selected, profile.Level)] = profile;
-        else edits.Remove((selected, profile.Level));
-        Refresh();
-        return true;
-    }
-
-    public void ResetCurrent()
-    {
-        if (Automatic || MatchedByOd) return;
-        edits.Remove((selected, Active.Level));
-        Refresh();
-    }
-
-    public void ResetAll()
-    {
-        edits.Clear();
-        selected = JudgeStyle.Neko;
-        defaults.CopyTo(variants, 0);
-        Array.Clear(levels);
-        Array.Clear(matchedOd);
-        Array.Fill(automatic, true);
-        Refresh();
-    }
-
-    private void Refresh()
-    {
-        Suggested = JudgementConversion.Match(selected, Reference);
-        var profile = Suggested;
-        if (MatchedByOd)
-            profile = JudgementConversion.Match(selected, new(matchedOd[(int)selected] / 10d));
-        else if (!Automatic)
-        {
-            int level = levels[(int)selected] ?? JudgementProfile.Preset(selected).Level;
-            profile = edits.TryGetValue((selected, level), out var edit) ? edit : new(selected, level);
-        }
-        Preview = new(profile, source.Od ?? 5, mods);
-    }
-
-    public string Save() => JsonSerializer.Serialize(new Preferences(1, selected, variants, levels,
-        edits.Values.OrderBy(p => p.Style).ThenBy(p => p.Level).ToArray(), automatic,
-        matchedOd.Any(od => od.HasValue) ? matchedOd : null), json);
+    public string Save() => JsonSerializer.Serialize(new Preferences(2, selected, variants,
+        JudgeTails, MinesEnabled, presetOd), json);
 
     public bool Load(string value)
     {
         if (string.IsNullOrEmpty(value) || value.Length > 131072) return false;
         try
         {
-            var p = JsonSerializer.Deserialize<Preferences>(value, json);
-            if (p is not { Version: 1, Variants: not null, Levels: not null, Edits: not null } ||
-                !Enum.IsDefined(p.Selected) || p.Levels.Length != levels.Length ||
-                p.Variants.Length != variants.Length || p.Edits.Length > 256 ||
-                p.Automatic == null || p.Automatic.Length != automatic.Length ||
-                p.MatchedOd != null && p.MatchedOd.Length != styles.Length) return false;
+            using var doc = JsonDocument.Parse(value);
+            var root = doc.RootElement;
+            if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("Version", out var version) ||
+                version.ValueKind != JsonValueKind.Number || !version.TryGetInt32(out int revision)) return false;
+            Preferences? p;
+            if (revision == 1)
+            {
+                // Keep the game and version choices. Never carry editor windows, release
+                // scaling or pinned levels from the retired editor into a new round.
+                if (!root.TryGetProperty("Selected", out var style) || !root.TryGetProperty("Variants", out var list) ||
+                    list.Deserialize<JudgeStyle[]>(json) is not { } saved) return false;
+                p = new(2, style.Deserialize<JudgeStyle>(json), saved, true, true, new int?[styles.Length]);
+            }
+            else p = root.Deserialize<Preferences>(json);
+            if (p is not { Version: 2, Variants: not null, PresetOd: not null } || !Enum.IsDefined(p.Selected)) return false;
+            // Accept the two released preference shapes without changing saved enum ordinals.
+            int priorStyles = p.Variants.Length switch
+            {
+                (int)JudgeFamily.Ez2Ac => (int)JudgeStyle.Ez2Ac,
+                (int)JudgeFamily.O2Jam => (int)JudgeStyle.O2Jam,
+                _ => styles.Length
+            };
+            if (p.Variants.Length > variants.Length || (int)p.Selected >= priorStyles ||
+                (revision != 1 && p.PresetOd.Length != priorStyles)) return false;
+            if (priorStyles < styles.Length)
+                p = p with { Variants = [.. p.Variants, .. defaults[p.Variants.Length..]],
+                    PresetOd = [.. p.PresetOd, .. new int?[styles.Length - p.PresetOd.Length]] };
+            if (p.Variants.Length != variants.Length || p.PresetOd.Length != styles.Length ||
+                p.PresetOd.Skip((int)JudgeStyle.Ez2Ac).Any(od => od.HasValue) ||
+                p.PresetOd.Any(od => od is < 0 or > 100)) return false;
             for (int i = 0; i < variants.Length; i++)
                 if (!Enum.IsDefined(p.Variants[i]) || (int)JudgementProfile.FamilyOf(p.Variants[i]) != i) return false;
             if (p.Variants[(int)JudgementProfile.FamilyOf(p.Selected)] != p.Selected) return false;
-            var unique = new HashSet<(JudgeStyle, int)>();
-            foreach (var edit in p.Edits)
-                if (edit == null || edit.Level < 0 || !edit.IsValid() || !edit.Edited ||
-                    !unique.Add((edit.Style, edit.Level))) return false;
-
-            // The earliest v1 editor prefilled every level, including -1 for chart OD.
-            bool prefilled = p.Levels.Contains(-1) && p.Levels.All(level => level.HasValue);
-            foreach (var style in styles)
-            {
-                int i = (int)style;
-                if (p.MatchedOd?[i] is int od)
-                {
-                    if (od is < 0 or > 100 || p.Levels[i].HasValue ||
-                        JudgementProfile.FamilyOf(style) == JudgeFamily.Osu) return false;
-                    continue;
-                }
-                if (p.Levels[i] is int level)
-                {
-                    if (!new JudgementProfile(style, level).IsValid() || level < 0 && !p.Automatic[i]) return false;
-                    bool unusedPreset = prefilled && (p.Automatic[i] || style == JudgeStyle.Neko) &&
-                        level == JudgementProfile.Preset(style).Level && !unique.Contains((style, level));
-                    if (level == -1 || unusedPreset) p.Levels[i] = null;
-                }
-                // Only untouched Neko used to start with conversion off. Manual pins include level 0.
-                if (style == JudgeStyle.Neko && p.Levels[i] == null)
-                {
-                    if (unique.Contains((style, 0))) p.Levels[i] = 0;
-                    else p.Automatic[i] = true;
-                }
-                if (!p.Automatic[i] && p.Levels[i] == null) return false;
-            }
 
             selected = p.Selected;
             p.Variants.CopyTo(variants, 0);
-            p.Levels.CopyTo(levels, 0);
-            if (p.MatchedOd == null) Array.Clear(matchedOd);
-            else p.MatchedOd.CopyTo(matchedOd, 0);
-            p.Automatic.CopyTo(automatic, 0);
-            edits.Clear();
-            foreach (var edit in p.Edits) edits.Add((edit.Style, edit.Level), edit);
+            p.PresetOd.CopyTo(presetOd, 0);
+            JudgeTails = p.JudgeTails;
+            MinesEnabled = p.MinesEnabled;
             Refresh();
             return true;
         }

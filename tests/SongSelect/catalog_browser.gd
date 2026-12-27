@@ -14,7 +14,7 @@ class Catalog extends Node:
 	func Scan(path: String, _name: String) -> void:
 		source = path
 
-	func Filter(_text: String, _mode: int, _shelf: int, _order: int, _target: int, _pack: int, _kind: int) -> void:
+	func Filter(_text: String, _mode: int, _shelf: int, _order: int, _target: int, _pack: int, _kind: int, _chart: int) -> void:
 		pass
 
 	func FindLevel(_row: int, chart: int) -> int:

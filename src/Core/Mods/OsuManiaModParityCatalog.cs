@@ -96,8 +96,18 @@ public static class OsuManiaModParityCatalog
         mod(ManiaModId.BeatorajaHardGauge, "beatoraja-hard-gauge", "BG", "beatoraja Hard Gauge", ManiaModCategory.DifficultyIncrease),
     ];
 
+    private static readonly ManiaModDefinition[] drills =
+    [
+        mod(ManiaModId.DrillJack, "drill-jack", "JK", "Jacks", ManiaModCategory.Conversion),
+        mod(ManiaModId.DrillChord, "drill-chord", "CH", "Chords", ManiaModCategory.Conversion),
+        mod(ManiaModId.DrillSwitch, "drill-switch", "SW", "Switch", ManiaModCategory.Conversion),
+        mod(ManiaModId.DrillHold, "drill-hold", "LN", "Long Notes", ManiaModCategory.Conversion),
+    ];
+
+    public static IReadOnlyList<ManiaModDefinition> Drills => drills;
+
     private static readonly ManiaModDefinition[] runtimeDefinitions =
-        definitions.Concat(extensions).ToArray();
+        definitions.Concat(extensions).Concat(drills).ToArray();
 
     private static readonly IReadOnlyDictionary<ManiaModId, ManiaModDefinition>
         byId = runtimeDefinitions.ToDictionary(static definition => definition.Id);
@@ -117,7 +127,7 @@ public static class OsuManiaModParityCatalog
     public static ManiaModDefinition ByKey(string key) => byKey[key];
 
     public static IReadOnlyList<ManiaModDefinition> NativeMania { get; } =
-        runtimeDefinitions.Where(d => d.Id is not (ManiaModId.ScoreV2 or ManiaModId.DualStages
+        definitions.Concat(extensions).Where(d => d.Id is not (ManiaModId.ScoreV2 or ManiaModId.DualStages
             or >= ManiaModId.Key1 and <= ManiaModId.Key10)).ToArray();
 
     public static bool TryGet(

@@ -1,3 +1,5 @@
+using YokkoNeko.Core;
+
 namespace YokkoNeko.Windows.Audio.Native;
 
 internal sealed record NativeAsioDevice(
@@ -38,7 +40,7 @@ internal static class NativeAsioDevices
         if (countResult != NativeAudioResult.Ok)
         {
             throw new NativeAudioException(
-                $"ASIO device enumeration failed with {countResult}.");
+                Issue.With("issue.audio.asio_list", countResult.Reason()));
         }
 
         var devices = new List<NativeAsioDevice>((int)deviceCount);

@@ -34,6 +34,26 @@ internal static class RawKeySourceChecks
         if (queue.HasPressedKeys || queue.Overflowed || queue.TryRead(long.MaxValue, out _))
             throw new InvalidOperationException("Unexpected multi-keyboard state");
 
+        int[] row = [83, 68, 70, 32, 74, 75, 76];
+        var slots = new int[PhysicalScanCodes.Count];
+        if (RawLaneKeyboard.Map(row, slots, new(3, 86)) != 127) throw new Exception("7K bindings");
+        int space = slots[PhysicalScanCodes.Binding(32)], alt = slots[PhysicalScanCodes.Binding(86)];
+        keys.Capture(1, 10, space, true);
+        keys.Capture(1, 11, alt, true);
+        keys.Capture(1, 12, space, false);
+        keys.Capture(1, 13, space, false);
+        keys.Capture(2, 14, space, true);
+        keys.Capture(1, 15, alt, false);
+        keys.Capture(2, 16, space, false);
+        keys.Capture(1, 16, alt, true);
+        keys.Capture(1, 17, alt, false);
+        Expect(10, 3, true);
+        Expect(16, 3, false);
+        Expect(16, 3, true);
+        Expect(17, 3, false);
+        if (RawLaneKeyboard.Map(row, slots, new(3, int.MaxValue)) != 119 ||
+            slots[PhysicalScanCodes.Binding(32)] >= 0) throw new Exception("Partial raw binding on one lane");
+
         // Synthetic 8 kHz intervals in microseconds. Also exercise slot reuse and ring wrap.
         long allocated = GC.GetAllocatedBytesForCurrentThread();
         for (int n = 0; n < 1024; n++)

@@ -7,9 +7,11 @@ public sealed class PreviewSession(AudioSession audio)
     private CancellationTokenSource? request;
     private Task pending = Task.CompletedTask;
     private IDisposable? lease;
+    public Task Pending => pending;
     public bool Busy => !pending.IsCompleted;
-    public Exception? Failure => pending.Exception?.GetBaseException();
-    public string? Error => Failure?.Message;
+    public bool HasTrack => !Busy && lease != null;
+    public Exception? Failure => pending.Exception is { } error ? FailureReason.Unwrap(error) : null;
+    public string? Error => Failure is { } error ? FailureReason.Describe(error) : null;
     public bool Paused => !Busy && audio.IsPaused;
     public double Duration => Busy ? 0 : audio.DurationMilliseconds;
     public double Position => Busy ? 0 : audio.Snapshot.PlaybackTimeMilliseconds;
@@ -22,7 +24,11 @@ public sealed class PreviewSession(AudioSession audio)
             token.ThrowIfCancellationRequested();
             var next = open(token);
             lease = next.Lease;
-            try { await audio.PlayMenuAsync(next.Track, token).ConfigureAwait(false); }
+            try
+            {
+                if (next.Track.AudioPath.Length != 0 || next.Track.VirtualDurationMs > 0)
+                    await audio.PlayAsync(next.Track with { CaptureSpectrum = true }, token).ConfigureAwait(false);
+            }
             catch
             {
                 await Release().ConfigureAwait(false);

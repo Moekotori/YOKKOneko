@@ -30,13 +30,13 @@ internal static class StableReader
                 int pairs = Count(input, 65536);
                 for (int j = 0; j < pairs; j++)
                 {
-                    if (input.ReadByte() != 8) throw new InvalidDataException("Invalid osu! mod pair.");
+                    if (input.ReadByte() != 8) throw new InvalidDataException("issue.stable.mods");
                     int mods = input.ReadInt32();
                     double rating = input.ReadByte() switch
                     {
                         12 => input.ReadSingle(),
                         13 => input.ReadDouble(),
-                        _ => throw new InvalidDataException("Invalid osu! star rating.")
+                        _ => throw new InvalidDataException("issue.stable.stars")
                     };
                     if (mods == 0 && double.IsFinite(rating)) stars[ruleset] = rating;
                 }
@@ -63,7 +63,7 @@ internal static class StableReader
         short local = input.ReadInt16();
         input.ReadSingle(); // stack leniency
         int mode = input.ReadByte();
-        if (mode > 3) throw new InvalidDataException("Invalid osu! ruleset.");
+        if (mode > 3) throw new InvalidDataException("issue.stable.rules");
         string source = Text(input), tags = Text(input);
         short online = input.ReadInt16();
         SkipString(input); // title font
@@ -93,16 +93,16 @@ internal static class StableReader
     internal static int Count(BinaryReader input, int limit)
     {
         int count = input.ReadInt32();
-        return count >= 0 && count <= limit ? count : throw new InvalidDataException("Invalid osu!.db count.");
+        return count >= 0 && count <= limit ? count : throw new InvalidDataException("issue.stable.count");
     }
 
     internal static void SkipString(BinaryReader input)
     {
         byte tag = input.ReadByte();
         if (tag == 0) return;
-        if (tag != 11) throw new InvalidDataException("Invalid osu!.db string.");
+        if (tag != 11) throw new InvalidDataException("issue.stable.db_string");
         int size = input.Read7BitEncodedInt();
-        if (size is < 0 or > 16 * 1024 * 1024) throw new InvalidDataException("Invalid osu!.db field size.");
+        if (size is < 0 or > 16 * 1024 * 1024) throw new InvalidDataException("issue.stable.field");
         Skip(input, size);
     }
 

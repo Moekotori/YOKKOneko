@@ -70,7 +70,7 @@ public sealed class LibraryMount : IDisposable
         }
         catch (Exception e) when (ScanBuilder.FileError(e))
         {
-            WatchError = e.Message;
+            WatchError = Runtime.FailureReason.Describe(e);
         }
     }
 

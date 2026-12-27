@@ -13,7 +13,7 @@ internal static class QuaverCatalog
     {
         int status = query.ListingStatus == "ranked" ? 2 : 1;
         var url = $"{Api}mapset/search?limit={ChartFeed.PageSize}&page={page}&show_explicit=false&ranked_status={status}";
-        if (query.Text.Length != 0) url += "&search=" + Uri.EscapeDataString(query.Text);
+        if (query.SearchKeyword.Length != 0) url += "&search=" + Uri.EscapeDataString(query.SearchKeyword);
         if (query.Keys != 0) url += "&mode=" + (query.Keys == 4 ? "1" : "2");
         void Bounds(string field, ChartRange range)
         {
@@ -53,6 +53,7 @@ internal static class QuaverCatalog
             set.Field("is_explicit").ValueKind == JsonValueKind.True || set.Field("maps").ValueKind != JsonValueKind.Array)
             return null;
         var maps = new List<ChartDifficulty>();
+        int? commonStatus = null;
         foreach (var row in set.Field("maps").Rows())
         {
             int keys = row.Integer("game_mode") switch { 1 => 4, 2 => 7, _ => 0 };
@@ -64,16 +65,23 @@ internal static class QuaverCatalog
             double bpm = row.Number("bpm");
             int seconds = row.Integer("length") / 1000;
             int notes = row.Integer("count_hitobject_normal") + row.Integer("count_hitobject_long");
-            if (query.Matches(keys, rating, bpm, seconds, notes))
-                maps.Add(new(keys, rating, child, row.Text("difficulty_name"), bpm, seconds, Notes: notes,
-                    Holds: row.HoldCount("count_hitobject_normal", "count_hitobject_long")));
+            string name = row.Text("difficulty_name");
+            int? holds = row.HoldCount("count_hitobject_normal", "count_hitobject_long");
+            if (query.Matches(keys, rating, bpm, seconds, notes, name: name, holds: holds))
+            {
+                int rank = row.Integer("ranked_status");
+                commonStatus = commonStatus == null || commonStatus == rank ? rank : 0;
+                maps.Add(new(keys, rating, child, name, bpm, seconds, Notes: notes, Holds: holds));
+            }
         }
         if (maps.Count == 0) return null;
         var page = $"https://quavergame.com/mapsets/{id}" + (mapId > 0 ? $"/maps/{mapId}" : "");
         return new(ChartFormat.Quaver, set.Text("title"), set.Text("artist"), set.Text("creator_username"), "",
             [new("Quaver", new Uri($"https://quavergame.com/download/mapset/{id}"))], new(page), id, mapId)
         {
-            Difficulties = maps.ToArray(), Filtered = true,
+            Difficulties = maps.ToArray(), Filtered = true, PackageMd5 = set.Text("package_md5"),
+            Tags = set.Text("tags"), Origin = set.Text("source"),
+            Status = commonStatus switch { 2 => "ranked", 1 => "unranked", _ => "" },
             Thumbnail = new Uri($"https://cdn.quavergame.com/mapsets/{id}.jpg")
         };
     }

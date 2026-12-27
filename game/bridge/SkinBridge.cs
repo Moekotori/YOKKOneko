@@ -13,7 +13,6 @@ public abstract partial class SkinBridge : Node
 {
     [Signal] public delegate void LoadedEventHandler(Godot.Collections.Array items, int keys, string selected,
         float cut, string notice, Godot.Collections.Dictionary display, string[] variants);
-    [Signal] public delegate void MenuLoadedEventHandler(Godot.Collections.Dictionary art);
     [Signal] public delegate void ConfigurationsFoundEventHandler(string path, string[] ids, string[] labels);
     [Signal] public delegate void LocalImportedEventHandler(int added, int duplicates, string[] errors);
     [Signal] public delegate void FinishedEventHandler(string error);
@@ -24,7 +23,7 @@ public abstract partial class SkinBridge : Node
     private bool busy;
     private readonly HashSet<Task> workers = new();
 
-    private async Task<T> Worker<T>(Func<CancellationToken, T> action, CancellationToken token)
+    internal async Task<T> Worker<T>(Func<CancellationToken, T> action, CancellationToken token)
     {
         var work = Task.Run(() => action(token), token);
         workers.Add(work);
@@ -54,35 +53,6 @@ public abstract partial class SkinBridge : Node
     public void SaveDisplay(float cut, int top, int bottom, bool center, bool plain, int variant, bool muteHits) =>
         Run(_ => { session.SetDisplay(cut, new(top, bottom, center, plain, variant, muteHits)); return null; });
 
-    private readonly SkinTextures menu = new();
-    internal MenuSoundBank? MenuSounds { get; private set; }
-    private int revision;
-    public async void RefreshMenu()
-    {
-        int generation = ++revision;
-        var token = lifetime.Token;
-        PreparedSkin? skin = null;
-        MenuSoundBank? sounds = null;
-        try { (skin, sounds) = await Worker(t => (session.PrepareMenu(t), session.MenuSounds()), token); }
-        catch (OperationCanceledException) { return; }
-        catch (Exception ex) { GD.PushWarning(ex.Message); }
-        if (token.IsCancellationRequested || generation != revision) return;
-        MenuSounds = sounds;
-        var art = new Godot.Collections.Dictionary();
-        menu.Dispose();
-        if (skin?.Mode.Menus is { } ui)
-        {
-            menu.Upload(skin);
-            if (menu.Single(ui.Background) is { } background) art["background"] = background;
-            if (menu.Single(ui.SongButton) is { } row) art["row"] = row;
-            if (menu.Single(ui.Back, trim: true) is { } back) art["back"] = back;
-            if (ui.ActiveText is uint active) art["active"] = new Color(active);
-            if (ui.InactiveText is uint inactive) art["inactive"] = new Color(inactive);
-            if (ui.Theme != null) MenuArtwork.Apply(art, menu, ui.Theme);
-        }
-        EmitSignal(SignalName.MenuLoaded, art);
-    }
-
     private async void Run(Func<CancellationToken, SkinView?> action, Action? withoutView = null)
     {
         if (busy) return;
@@ -98,38 +68,25 @@ public abstract partial class SkinBridge : Node
                 withoutView?.Invoke();
                 return;
             }
-            var layout = view.Selection.Layout;
+            var layout = view.OnDeckPage ? (view.Selection with { Keys = view.Skin.Mode.Keys }).Layout : view.Selection.Layout;
             Preview.Apply(view.Skin, view.Selection.Cut, layout);
-            var display = new Godot.Collections.Dictionary
-            {
-                ["top"] = layout.Top, ["bottom"] = layout.Bottom, ["center"] = layout.Center,
-                ["plain"] = layout.Plain, ["variant"] = layout.Variant, ["mute"] = layout.MuteHits,
-                ["stage_cover"] = view.Skin.Mode.Top != null || view.Skin.Mode.Bottom != null ||
-                    view.Skin.Mode.Stage?.TopCover != null || view.Skin.Mode.Stage?.BottomCover != null
-            };
-            var items = new Godot.Collections.Array();
-            foreach (var info in view.Installed)
-                items.Add(new Godot.Collections.Dictionary
-                {
-                    ["id"] = info.Id.ToString(), ["name"] = info.Name, ["author"] = info.Author,
-                    ["format"] = info.Format, ["keys"] = info.Keys
-                });
             var notice = view.Notice switch
             {
-                SkinNotice.RestoredDefault => Tr("skins.restored"),
-                SkinNotice.MissingNotes => Tr("skins.missing_notes"),
-                SkinNotice.InterfaceOnly => Tr("skins.interface_only"),
-                SkinNotice.MissingBodies => Tr("skins.missing_bodies"),
+                SkinNotice.RestoredDefault => "skins.restored",
+                SkinNotice.MissingNotes => "skins.missing_notes",
+                SkinNotice.InterfaceOnly => "skins.interface_only",
+                SkinNotice.MissingBodies => "skins.missing_bodies",
                 _ => ""
             };
-            EmitSignal(SignalName.Loaded, items, view.Selection.Keys,
-                view.Selection.Selected == Guid.Empty ? "" : view.Selection.Selected.ToString(),
-                view.Selection.Cut, notice, display,
-                view.Skin.Mode.Covers?.Select(c => c.Name).ToArray() ?? Array.Empty<string>());
+            Guid id = view.OnDeckPage ? view.Skin.Id : view.Selection.Selected;
+            EmitSignal(SignalName.Loaded, SkinPresentation.Items(view.Installed), view.OnDeckPage ? 0 : view.Selection.Keys,
+                id == Guid.Empty ? "" : id.ToString(),
+                view.Selection.Cut, notice, SkinPresentation.Display(view.Skin.Mode, layout),
+                SkinPresentation.Variants(view.Skin.Mode));
             if (view.ImportReport is { } report)
                 EmitSignal(SignalName.LocalImported, report.Added, report.Duplicates, report.Errors);
         }
-        catch (Exception ex) { error = ex.Message; }
+        catch (Exception ex) { error = Runtime.FailureReason.Describe(ex); }
         finally
         {
             busy = false;
@@ -145,9 +102,8 @@ public abstract partial class SkinBridge : Node
         {
             try { task.GetAwaiter().GetResult(); }
             catch (OperationCanceledException) { }
-            catch (Exception ex) { GD.PushWarning(ex.Message); }
+            catch (Exception ex) { IssueLog.Warn(ex); }
         }
-        menu.Dispose();
         lifetime.Dispose();
     }
 }

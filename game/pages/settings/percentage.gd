@@ -1,6 +1,7 @@
 extends LineEdit
 ## Edit a slider directly. Only the slider publishes a change to the page.
-@export var slider: HSlider
+const SliderField := preload("res://pages/settings/slider.gd")
+@export var slider: SliderField
 var _editing := false
 var _first_click := false
 
@@ -11,6 +12,7 @@ func _ready() -> void:
 	text_changed.connect(_validate)
 	mouse_entered.connect(func(): add_theme_stylebox_override("normal", get_theme_stylebox("hover")))
 	mouse_exited.connect(func(): remove_theme_stylebox_override("normal"))
+	slider.changed.connect(_update_hint)
 	_update_hint()
 	sync()
 
@@ -23,7 +25,7 @@ func _update_hint() -> void:
 
 func sync() -> void:
 	if not _editing:
-		text = "%d%%" % slider.value
+		text = str(roundi(slider.value)) + slider.suffix
 
 func _edit() -> void:
 	_editing = true
@@ -42,7 +44,7 @@ func _gui_input(event: InputEvent) -> void:
 		select_all.call_deferred()
 
 func _valid() -> bool:
-	var number := text.strip_edges().trim_suffix("%")
+	var number := text.strip_edges().trim_suffix(slider.suffix)
 	return number.is_valid_int() and number.to_int() >= slider.min_value and number.to_int() <= slider.max_value
 
 func _validate(_value: String) -> void:

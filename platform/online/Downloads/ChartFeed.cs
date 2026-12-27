@@ -8,11 +8,13 @@ public sealed class ChartFeed : IChartFeed, IDisposable
     internal const int PageSize = 32;
     private readonly ChartHttp http;
     private readonly OsuPackCatalog packs;
+    private readonly StepManiaCatalog stepMania;
 
     public ChartFeed(HttpMessageHandler? handler = null)
     {
         http = new(handler);
         packs = new(http);
+        stepMania = new(http);
     }
 
     public async Task<ChartOffer> ContentsAsync(ChartOffer item, CancellationToken token)
@@ -26,6 +28,17 @@ public sealed class ChartFeed : IChartFeed, IDisposable
             if (page.Items.Length == 1) return item with { Difficulties = page.Items[0].Difficulties };
         }
         return item;
+    }
+
+    public async Task<Dictionary<Uri, Uri>> CoversAsync(Uri index, CancellationToken token)
+    {
+        using var json = await http.JsonAsync(index.AbsoluteUri, token);
+        return index.Host switch
+        {
+            "stepmaniaonline.net" => StepManiaBanners.Read(json.RootElement),
+            "api.bmssearch.net" => BmsCatalog.Covers(json.RootElement),
+            _ => []
+        };
     }
 
     public async Task<byte[]> ThumbnailAsync(Uri address, CancellationToken token)
@@ -47,7 +60,8 @@ public sealed class ChartFeed : IChartFeed, IDisposable
     public Task<ChartPage> SearchAsync(ChartQuery query, int offset, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
-        if (ChartLinks.Parse(http, packs, query, token) is { } link) return link;
+        if (ChartLinks.Parse(http, packs, stepMania, query, token) is { } link) return link;
+        if (query.Listing == ChartListing.StepMania) return stepMania.Search(query, offset, token);
         string text = query.Text;
         if (query.OsuPacks || query.Format == ChartFormat.OsuMania &&
             (OsuPackCatalog.Tag(text) != null || text.StartsWith("pack=", StringComparison.OrdinalIgnoreCase)))

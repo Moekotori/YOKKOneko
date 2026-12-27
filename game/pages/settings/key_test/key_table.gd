@@ -28,7 +28,7 @@ func bind(probe: Node) -> void:
 	for i in _rows.size():
 		_rows[i].get_node("Trace").Bind(probe, i)
 
-func configure(mode: Mode, bindings: PackedInt32Array, raw_mask: int) -> void:
+func configure(mode: Mode, bindings: PackedStringArray, raw_mask: int) -> void:
 	_mode = mode
 	_down = 0
 	_started = 0
@@ -49,7 +49,7 @@ func configure(mode: Mode, bindings: PackedInt32Array, raw_mask: int) -> void:
 			row.get_node(label).add_theme_font_size_override("font_size", font_size)
 		var cap := row.get_node("Key") as Button
 		cap.custom_minimum_size.y = height
-		cap.text = Profile.caption(bindings[i])
+		cap.text = bindings[i]
 		cap.add_theme_font_size_override("font_size", 15 if cap.text.length() > 6 else font_size)
 		cap.mouse_filter = MOUSE_FILTER_PASS
 		cap.tooltip_text = cap.text + (" · Raw Input" if raw_mask & (1 << i) else " · Godot")

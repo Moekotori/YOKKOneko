@@ -2,6 +2,7 @@
 #include <vector>
 #include <string>
 #include <bit>
+#include "shared_thumb.h"
 
 /* PRAISE ULBU FOR IT IS ITS GLORY THAT GIVES OUR LIVES MEANING */
 
@@ -189,7 +190,9 @@ fast_walk_and_check_for_skip(const std::vector<NoteInfo>& ni,
 	auto last_itv = 0;
 	auto row_counter = 0;
 	auto scaled_time = 0.F;
-	for (auto i : ni) {
+	yokko::SharedThumb thumb;
+	for (size_t index = 0; index < ni.size(); ++index) {
+		const auto& i = ni[index];
 
 		// it's at least 25 nps per finger, throw it out
 		if (row_counter >= max_rows_for_single_interval) {
@@ -237,14 +240,15 @@ fast_walk_and_check_for_skip(const std::vector<NoteInfo>& ni,
 		nri.row_count = column_count(ri.notes);
 		nri.row_time = scaled_time;
 
-		// how many columns have a note on them per hand
-		nri.hand_counts[left_hand] = std::popcount(ri.notes & left_hand_mask);
-		nri.hand_counts[right_hand] = std::popcount(ri.notes & right_hand_mask);
-
-		// make sure row_count adds up...
-		// this validates that the mask is correct
-		assert(nri.hand_counts[left_hand] + nri.hand_counts[right_hand] ==
-			   nri.row_count);
+		nri.hand_notes = { ri.notes & left_hand_mask, ri.notes & right_hand_mask };
+		if (calc.keycount == 7 && (ri.notes & yokko::SharedThumb::middle)) {
+			// Both thumbs can reach it, but exactly one plays each note.
+			calc.hand_col_masks[left_hand] |= yokko::SharedThumb::middle;
+			calc.hand_col_masks[right_hand] |= yokko::SharedThumb::middle;
+			nri.hand_notes[thumb.hand(ni, index, rate)] |= yokko::SharedThumb::middle;
+		}
+		assert((nri.hand_notes[left_hand] | nri.hand_notes[right_hand]) == ri.notes);
+		assert((nri.hand_notes[left_hand] & nri.hand_notes[right_hand]) == 0);
 
 		++row_counter;
 	}

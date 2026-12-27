@@ -1,8 +1,8 @@
 extends Control
 ## A tap/hold split is meaningful only when the catalog reported both counts.
-const UI := preload("res://pages/song_select/palette.gd")
-const TAPS := Color("86dcff")
-const HOLDS := Color("ff9bc3")
+const Style := preload("res://pages/downloads/style.gd")
+const TAPS := Color("a3b6ff")
+const HOLDS := Color("ff94b9")
 var _taps := 0
 var _holds := 0
 var _slide: Tween
@@ -22,7 +22,7 @@ func present(map: Dictionary, motion: bool) -> void:
 		return
 	_taps = total - _holds
 	var target := float(_holds) / total
-	accessibility_name = "%s %d    %s %d    %.1f%%" % [tr("download.taps"), _taps, tr("download.holds"), _holds, target * 100.0]
+	_describe()
 	if changing and motion:
 		_slide = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		_slide.tween_property(self, "_ratio", target, 0.2)
@@ -30,27 +30,40 @@ func present(map: Dictionary, motion: bool) -> void:
 		_ratio = target
 	queue_redraw()
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready() and visible and _holds + _taps > 0:
+		_describe()
+		queue_redraw()
+
+func _describe() -> void:
+	accessibility_name = "%s %d    %s %d    %.1f%%" % [
+		tr("download.taps"), _taps, tr("download.holds"), _holds, 100.0 * _holds / (_taps + _holds)]
+
 func _draw() -> void:
 	var total := _taps + _holds
 	if total <= 0:
 		return
-	var left := 54.0
-	var right := size.x - 14
-	var font := get_theme_font("strong", "Song")
-	var tap_text := "%s   %d" % [tr("download.taps"), _taps]
-	var hold_text := "%s   %d    ·    %.1f%%" % [tr("download.holds"), _holds, 100.0 * _holds / total]
-	var hold_x := right - font.get_string_size(hold_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
-	UI.icon(self, "note", Vector2(left + 11, 29), 23, TAPS)
-	UI.icon(self, "hold", Vector2(hold_x - 21, 29), 24, HOLDS)
-	draw_string(font, Vector2(left + 33, 36), tap_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, TAPS)
-	draw_string(font, Vector2(hold_x, 36), hold_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, HOLDS)
-	var joint := lerpf(right, left, _ratio)
-	var split := minf(4.0, minf(joint - left, right - joint) * 0.5)
-	if joint > left:
-		_segment(left, joint - split, TAPS)
-	if joint < right:
-		_segment(joint + split, right, HOLDS)
+	var center := Vector2(65, 66)
+	var start := -PI * 0.5
+	var split := start + TAU * _ratio
+	# A divider only exists when both kinds of notes are present.
+	var gap := minf(0.037, minf(_ratio, 1.0 - _ratio) * PI * 0.35)
+	if _ratio > 0.0:
+		draw_arc(center, 55, start + gap, split - gap, 112, HOLDS, 9, true)
+	if _ratio < 1.0:
+		draw_arc(center, 55, split + gap, start + TAU - gap, 112, TAPS, 9, true)
+	var strong := get_theme_font("strong", "Song")
+	var body := get_theme_font("body", "Song")
+	var percent := "%.1f%%" % (100.0 * _holds / total)
+	draw_string(strong, Vector2(17, 68), percent, HORIZONTAL_ALIGNMENT_CENTER, 96, 23, Style.TEXT)
+	draw_string(body, Vector2(17, 90), "LN", HORIZONTAL_ALIGNMENT_CENTER, 96, 15, Style.DIM)
+	_legend(38, TAPS, "download.taps", _taps, "note")
+	_legend(94, HOLDS, "download.holds", _holds, "hold")
+	draw_line(Vector2(179, 66), Vector2(size.x - 8, 66), Color("ffffff15"), 1)
 
-func _segment(start: float, end: float, color: Color) -> void:
-	draw_colored_polygon(PackedVector2Array([Vector2(start, 63), Vector2(end, 63),
-		Vector2(end + 3, 55), Vector2(start + 3, 55)]), color)
+func _legend(y: int, ink: Color, caption: String, count: int, glyph: String) -> void:
+	Style.UI.icon(self, glyph, Vector2(190, y), 22, ink)
+	draw_string(get_theme_font("body", "Song"), Vector2(216, y + 7), tr(caption),
+		HORIZONTAL_ALIGNMENT_LEFT, size.x - 346, 20, Style.SECONDARY)
+	draw_string(get_theme_font("strong", "Song"), Vector2(size.x - 141, y + 8), str(count),
+		HORIZONTAL_ALIGNMENT_RIGHT, 132, 24, Style.TEXT)

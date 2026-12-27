@@ -9,7 +9,23 @@ static void Check(bool pass, string label)
     if (!pass) throw new Exception(label);
 }
 
-if (args is [] or ["--patterns"] or ["--patterns", "--native"]) PatternChecks.Run(args.Length == 2);
+if (args is [] or ["--issues"]) IssueChecks.Run();
+if (args is ["--issues"]) return;
+if (args is [] or ["--scroll"])
+{
+    ScrollScaleChecks.Run();
+    DenseScrollChecks.Run();
+    await ScrollProfileChecks.Run();
+    await QuaverScrollChecks.Run();
+    await OsuScrollChecks.Run();
+    if (args.Length != 0) return;
+}
+if (args is [] or ["--patterns"] or ["--patterns", "--native"])
+{
+    PatternChecks.Run(args.Length == 2);
+    SectionChecks.Run(args.Length == 2);
+    await EtternaRatingChecks.Run(args.Length == 2);
+}
 if (args is ["--patterns", ..]) return;
 if (args is [] or ["--stars"]) await StarChecks.Run();
 if (args is ["--stars"]) return;
@@ -18,12 +34,29 @@ if (args is ["--mods"])
     await ModChecks.Run();
     return;
 }
-if (args is [] or ["--bms"]) await BmsChecks.Run();
-if (args is [] or ["--bms"]) await BmsonChecks.Run();
+if (args is [] or ["--bms"])
+{
+    await BmsChecks.Run();
+    await BmsLegacyChecks.Run();
+    await BmsonChecks.Run();
+    await BgaChecks.Run();
+}
 if (args is ["--bms"]) return;
+if (args is [] or ["--formats"] or ["--djmax"]) await DjmaxChecks.Run();
+if (args is ["--djmax"]) return;
+if (args is ["--formats"])
+{
+    await FormatChecks.Run();
+    return;
+}
 if (args is ["--storyboard", ..])
 {
     await StoryboardChecks.Run(args[1..]);
+    return;
+}
+if (args is ["--lazer-parity", var database, ..])
+{
+    await LazerParityChecks.Run(database, args.Length > 2 ? args[2] : null);
     return;
 }
 if (args is ["--replay", ..])
@@ -33,8 +66,32 @@ if (args is ["--replay", ..])
 }
 if (args is [] or ["--editor"]) await DraftChecks.Run();
 if (args is ["--editor"]) return;
+if (args is [] or ["--training"])
+{
+    await TrainingChecks.Run();
+    await GoalChecks.Run();
+    await RotationChecks.Run();
+    if (args.Length != 0) return;
+}
+if (args is [] or ["--study"])
+{
+    await StudyChecks.Run();
+    await TableChecks.Run();
+    if (args.Length != 0) return;
+}
+if (args is [] or ["--advanced"])
+{
+    O2JamChecks.Run();
+    PerformanceChecks.Run();
+    await PracticePatternChecks.Run();
+    await RivalChecks.Run();
+    Console.WriteLine("Advanced play checks passed");
+    if (args.Length != 0) return;
+}
 if (args is [] or ["--studio"]) await StudioChecks.Run();
 if (args is ["--studio"]) return;
+if (args is [] or ["--hud"]) await HudChecks.Run();
+if (args is ["--hud"]) return;
 if (args is [] or ["--input"]) await InputChecks.Run();
 if (args is ["--input"]) return;
 await JudgementChecks.Run();
@@ -44,25 +101,7 @@ if (args is ["--selection"]) return;
 await ModChecks.Run();
 await ReplayChecks.Run([]);
 await FormatChecks.Run();
-await QuaverScrollChecks.Run();
-await OsuScrollChecks.Run();
 await StoryboardChecks.Run([]);
-
-var scroll = new ManiaScroll(33);
-Check(Math.Abs(scroll.TimeMs - 11485d / 33) < 0.0001, "mania reference scroll time");
-Check(Math.Abs(scroll.PixelsPerMs(480) * scroll.TimeMs - 402) < 0.001, "legacy hit position");
-Check(new ManiaScroll(0).Speed == 1 && new ManiaScroll(41).Speed == 40 &&
-    new ManiaScroll(29.58).Speed == 29.58 && new ManiaScroll(double.NaN).Speed == 8, "mania range");
-Check(scroll.Display(true) == 1083 && scroll.Display(false) == 33, "switching units leaves the speed intact");
-var c600 = ManiaScroll.FromDisplay(600, true);
-Check(Math.Abs(c600.PixelsPerMs(480) - 0.64) < 1e-6, "C600 at 100% zoom");
-Check(ManiaScroll.FromDisplay(33.01, false).Display(false) == 33.01, "fine mania step");
-for (int c = 33; c <= 1313; c++)
-{
-    var converted = ManiaScroll.FromDisplay(c, true);
-    Check(converted.Speed is >= 1 and <= 40 && new ManiaScroll(converted.Speed).Display(true) == c,
-        "CMod step and persisted speed");
-}
 
 var demo = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../../../game/assets/audio"));
 var scan = await ChartScanner.ScanAsync(demo);
@@ -116,9 +155,9 @@ var engine = new Clock();
 await using var audio = new AudioSession(engine);
 var play = new PlaySession(new PlayChart(4, [new(0, 100, 800)]), audio, new("demo", 0, "", 48000, 0));
 await play.StartAsync(false, default);
-Check(play.PositionMs == -1500, "audio lead");
-play.Tick(1600, 1000, 0, true);
-play.Tick(1700, 1000);
+Check(play.PositionMs == -1900 && play.CountdownMs == 0, "two seconds until the first note, no countdown");
+play.Tick(2000, 1000, 0, true);
+play.Tick(2100, 1000);
 await audio.StopAsync();
 await play.StartAsync(true, default);
 Check(play.CountdownMs == 1500, "resume lead");
@@ -126,12 +165,12 @@ play.Tick(1000, 1000, 0, true);
 play.Tick(2100, 1000);
 Check(play.Judge.Result.Perfect == 1, "resume grip");
 await play.StartAsync(false, default);
-play.Tick(1600, 1000, 0, true);
+play.Tick(2000, 1000, 0, true);
 await play.StartAsync(true, default);
 play.Tick(1500, 1000);
 Check(play.Judge.Result.Miss == 1 && !play.IsDown(0), "release across pause");
 await play.StartAsync(false, default);
-Check(play.Judge.Result.Count == 0, "retry");
+Check(play.Judge.Result.Count == 0 && play.CountdownMs == 0, "retry");
 
 string path = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.osz");
 try
@@ -173,6 +212,8 @@ class Clock : IAudioEngine, ITimestampedAudioClock, IAudioRateControl, IAudioMix
         (MusicVolume, HitSoundVolume, MetronomeVolume) = (music, hits, click);
     public AudioEngineStatus Status { get; set; } = new() { IsRunning = true };
     public double PlaybackTimeMilliseconds { get; private set; }
+    // Elapsed device milliseconds for a given position in the current fixed-rate track.
+    public long At(double audioMs) => (long)Math.Round((audioMs - PlaybackTimeMilliseconds) / PlaybackRate);
     public double DurationMilliseconds => 1000;
     public IReadOnlyList<AudioBackendCapabilities> Backends => [];
     public ValueTask<IReadOnlyList<AudioDeviceInfo>> GetOutputDevicesAsync(CancellationToken token) => throw new NotSupportedException();

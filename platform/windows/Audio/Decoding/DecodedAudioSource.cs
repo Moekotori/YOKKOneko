@@ -1,3 +1,4 @@
+using YokkoNeko.Core;
 using NAudio.Vorbis;
 using NAudio.Wave;
 using NAudio.Wave.SampleProviders;
@@ -50,7 +51,7 @@ internal sealed class DecodedAudioSource : IDisposable
     {
         if (!AudioEngineStartRequest.SupportsRate(playbackRate))
         {
-            throw new ArgumentOutOfRangeException(nameof(playbackRate));
+            throw new ArgumentOutOfRangeException(nameof(playbackRate), AudioEngineStartRequest.RateError);
         }
 
         lock (processingLock)
@@ -60,7 +61,7 @@ internal sealed class DecodedAudioSource : IDisposable
                 if (Math.Abs(playbackRate - 1) > 0.000001)
                 {
                     throw new InvalidOperationException(
-                        "This decoder was not opened for dynamic rate changes.");
+                        "issue.audio.decoder_rate");
                 }
                 return;
             }
@@ -80,31 +81,38 @@ internal sealed class DecodedAudioSource : IDisposable
     }
 
     internal static DecodedAudioSource Open(
-        string audioPath,
+        string? audioPath,
         double playbackRate = 1,
         AudioPitchMode pitchMode = AudioPitchMode.Preserve,
         bool dynamicPlaybackRate = false,
         double? fixedFrequencyScale = null,
         int outputSampleRate = 0,
-        double startMilliseconds = 0)
+        double startMilliseconds = 0,
+        int virtualDurationMs = 0)
     {
         if (!AudioEngineStartRequest.SupportsRate(playbackRate))
         {
-            throw new ArgumentOutOfRangeException(nameof(playbackRate));
+            throw new ArgumentOutOfRangeException(nameof(playbackRate), AudioEngineStartRequest.RateError);
         }
         if (fixedFrequencyScale is double frequency
             && (!double.IsFinite(frequency)
                 || frequency is < 0.25 or > 4))
         {
             throw new ArgumentOutOfRangeException(
-                nameof(fixedFrequencyScale));
+                nameof(fixedFrequencyScale), "issue.audio.frequency");
         }
 
-        string extension = Path.GetExtension(audioPath);
+        string extension = Path.GetExtension(audioPath) ?? "";
         WaveStream stream;
         ISampleProvider samples;
 
-        if (string.Equals(extension, ".ogg", StringComparison.OrdinalIgnoreCase))
+        if (audioPath == null && virtualDurationMs > 0)
+        {
+            stream = new VirtualTrackStream(outputSampleRate > 0 ? outputSampleRate : 48000, virtualDurationMs);
+            samples = stream.ToSampleProvider();
+        }
+        else if (audioPath == null) throw new ArgumentNullException(nameof(audioPath));
+        else if (string.Equals(extension, ".ogg", StringComparison.OrdinalIgnoreCase))
         {
             var vorbis = new VorbisWaveReader(audioPath);
             stream = vorbis;
@@ -122,10 +130,25 @@ internal sealed class DecodedAudioSource : IDisposable
             stream = wave;
             samples = wave.ToSampleProvider();
         }
+#if WINDOWS_MEDIA_FOUNDATION
+        else if (OperatingSystem.IsWindows() && extension.Equals(".mp4", StringComparison.OrdinalIgnoreCase)
+            && Path.IsPathFullyQualified(audioPath) && File.Exists(audioPath))
+        {
+            // Only decode the audio stream, on the same MTA workers as the other
+            // formats. Seek before recording the playback clock origin.
+            stream = new MediaFoundationReader(audioPath, new MediaFoundationReader.MediaFoundationReaderSettings
+            {
+                SingleReaderObject = true,
+                RepositionInRead = false
+            });
+            try { samples = stream.ToSampleProvider(); }
+            catch { stream.Dispose(); throw; }
+        }
+#endif
         else
         {
             throw new NotSupportedException(
-                $"Yokko native audio currently supports WAV, MP3 and OGG files, not '{extension}'.");
+                Issue.With("issue.audio.extension", extension));
         }
 
         try
@@ -216,6 +239,7 @@ internal sealed class DecodedAudioSource : IDisposable
         // encoder delay recorded in a Xing/LAME-style gapless tag.
         private const int layer_3_decoder_delay = 529;
 
+        private readonly FileStream input;
         private readonly Mp3FileReaderBase source;
         private readonly long startTrimBytes;
         private readonly long logicalLength;
@@ -223,26 +247,32 @@ internal sealed class DecodedAudioSource : IDisposable
 
         internal GaplessMpegWaveStream(string path)
         {
-            Mp3GaplessInfo gapless = readGaplessInfo(path);
-            var builder = new Mp3FileReaderBase.FrameDecompressorBuilder(
-                format => new Mp3FrameDecompressor(format));
-            source = new Mp3FileReaderBase(path, builder);
-            WaveFormat = source.WaveFormat;
+            input = File.OpenRead(path);
+            try
+            {
+                // Probe and index the very same frames. Passing a stream also
+                // prevents NAudio from reopening the file and loading the tag.
+                long start = Id3Header.AudioStart(input);
+                input.Position = start;
+                var gapless = readGaplessInfo(input);
+                input.Position = start;
+                source = new Mp3FileReaderBase(input, static format => new Mp3FrameDecompressor(format));
+                WaveFormat = source.WaveFormat;
 
-            int decoderDelay = gapless.HasValue
-                ? layer_3_decoder_delay
-                : 0;
-            long startTrimFrames =
-                gapless.EncoderDelayFrames + decoderDelay;
-            long endTrimFrames = Math.Max(
-                0,
-                gapless.EncoderPaddingFrames - decoderDelay);
-            startTrimBytes = startTrimFrames * WaveFormat.BlockAlign;
-            long endTrimBytes = endTrimFrames * WaveFormat.BlockAlign;
-            logicalLength = Math.Max(
-                0,
-                source.Length - startTrimBytes - endTrimBytes);
-            Position = 0;
+                int decoderDelay = gapless.HasValue ? layer_3_decoder_delay : 0;
+                long startTrimFrames = gapless.EncoderDelayFrames + decoderDelay;
+                long endTrimFrames = Math.Max(0, gapless.EncoderPaddingFrames - decoderDelay);
+                startTrimBytes = startTrimFrames * WaveFormat.BlockAlign;
+                long endTrimBytes = endTrimFrames * WaveFormat.BlockAlign;
+                logicalLength = Math.Max(0, source.Length - startTrimBytes - endTrimBytes);
+                Position = 0;
+            }
+            catch
+            {
+                source?.Dispose();
+                input.Dispose();
+                throw;
+            }
         }
 
         public override WaveFormat WaveFormat { get; }
@@ -277,15 +307,16 @@ internal sealed class DecodedAudioSource : IDisposable
         protected override void Dispose(bool disposing)
         {
             if (disposing)
-                source.Dispose();
+            {
+                try { source.Dispose(); }
+                finally { input.Dispose(); }
+            }
 
             base.Dispose(disposing);
         }
 
-        private static Mp3GaplessInfo readGaplessInfo(string path)
+        private static Mp3GaplessInfo readGaplessInfo(Stream stream)
         {
-            using FileStream stream = File.OpenRead(path);
-            _ = Id3v2Tag.ReadTag(stream);
             Mp3Frame? frame = Mp3Frame.LoadFromStream(stream);
             if (frame?.RawData == null
                 || frame.MpegLayer != MpegLayer.Layer3)

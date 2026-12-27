@@ -1,6 +1,6 @@
 namespace YokkoNeko.Import.Skins;
 
-internal enum SkinKind { Mania, Quaver, Etterna }
+internal enum SkinKind { Mania, Quaver, Etterna, LR2, Beatoraja }
 
 // Each choice points to an actual indexed entry. Several markers in one NoteSkin
 // are one choice, whereas osu! replacement INIs are separate choices.
@@ -24,7 +24,7 @@ internal sealed record SkinConfiguration(string Key, string Root, SkinKind Kind)
             && !(parts.Length >= 3 && Paths.Equals(parts[^3], "NoteSkins"));
     }
 
-    internal static SkinConfiguration[] Find(IEnumerable<string> entries)
+    internal static SkinConfiguration[] Find(IEnumerable<string> entries, Func<string, bool> playSkin)
     {
         var names = entries.Where(k => !SkinSource.IsTheme(k)).ToHashSet(Paths);
         var roots = new Dictionary<string, (string Key, SkinKind Kind)>(Paths);
@@ -44,7 +44,8 @@ internal sealed record SkinConfiguration(string Key, string Root, SkinKind Kind)
             }
             else if (Main(path))
                 roots[dir] = (path, SkinKind.Mania);
-            else if (SkinSource.IsConfiguration(file) && !names.Contains(dir + "skin.ini"))
+            else if ((Paths.Equals(file, "metrics.ini") || Paths.Equals(file, "noteskin.lua")) &&
+                !names.Contains(dir + "skin.ini"))
             {
                 if (Paths.Equals(file, "metrics.ini") || !names.Contains(dir + "metrics.ini"))
                     roots[dir] = (path, SkinKind.Etterna);
@@ -57,6 +58,12 @@ internal sealed record SkinConfiguration(string Key, string Root, SkinKind Kind)
         foreach (string key in names)
         {
             string dir = Dir(key);
+            if (BmsSkinFiles.Candidate(key) && playSkin(key))
+            {
+                result.Add(new(key, dir, key.EndsWith(".lr2skin", StringComparison.OrdinalIgnoreCase)
+                    ? SkinKind.LR2 : SkinKind.Beatoraja));
+                continue;
+            }
             if (!roots.TryGetValue(dir, out var marker) || !Main(marker.Key)) continue;
             string stem = Path.GetFileNameWithoutExtension(key).ToLowerInvariant();
             if (!key.EndsWith(".ini", StringComparison.OrdinalIgnoreCase) ||

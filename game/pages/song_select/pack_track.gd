@@ -69,6 +69,10 @@ func _light_up(value: float) -> void:
 	else:
 		_hover = value
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED:
+		queue_redraw()
+
 func _draw() -> void:
 	if _data.is_empty():
 		return
@@ -89,8 +93,10 @@ func _draw() -> void:
 		UI.icon(self, "disc", Vector2(57, 41), 32, _accent)
 	var strong := get_theme_font("strong", "Song")
 	var body := get_theme_font("body", "Song")
-	draw_string(strong, Vector2(124, 37), _data.title, HORIZONTAL_ALIGNMENT_LEFT, 327, 25)
-	draw_string(body, Vector2(124, 62), _data.artist, HORIZONTAL_ALIGNMENT_LEFT, 327, 18, UI.MUTED)
 	var count: String = tr("select.pack_charts") % _data.count if _data.count > 1 else "%dK" % _data.keys
-	draw_string(strong, Vector2(446, 47), count, HORIZONTAL_ALIGNMENT_RIGHT, 74, 18, _accent)
+	var width := maxf(74, ceilf(strong.get_string_size(count, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x))
+	var space := 520 - width - 16 - 124
+	draw_string(strong, Vector2(124, 37), _data.title, HORIZONTAL_ALIGNMENT_LEFT, space, 25)
+	draw_string(body, Vector2(124, 62), _data.artist, HORIZONTAL_ALIGNMENT_LEFT, space, 18, UI.MUTED)
+	draw_string(strong, Vector2(520 - width, 47), count, HORIZONTAL_ALIGNMENT_RIGHT, width, 18, _accent)
 	UI.icon(self, "forward", Vector2(542 + _hover * 5, 41), 19, UI.LIGHT)

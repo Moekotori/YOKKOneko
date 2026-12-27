@@ -1,0 +1,355 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://pages/play/hud/tokens.tscn" id="tokens"]
+[ext_resource type="PackedScene" path="res://pages/play/hud/appearance.tscn" id="appearance"]
+[ext_resource type="Script" path="res://pages/play/hud/inspector.gd" id="script"]
+[ext_resource type="Script" path="res://pages/play/hud/colors.gd" id="colors"]
+[ext_resource type="Script" path="res://pages/settings/switch.gd" id="switch"]
+[ext_resource type="AtlasTexture" path="res://pages/settings/restore.tres" id="restore"]
+[ext_resource type="Theme" path="res://pages/skins/picker.tres" id="tabs"]
+
+[ext_resource type="Script" path="res://pages/play/hud/glyph.gd" id="glyph"]
+[ext_resource type="PackedScene" path="res://pages/play/hud/percentage.tscn" id="percentage"]
+
+[sub_resource type="StyleBoxFlat" id="stage"]
+bg_color = Color(0.162,0.164,0.217,1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="selected"]
+bg_color = Color(0.33,0.175,0.262,1)
+border_color = Color(1,0.525,0.69,1)
+border_width_left = 3
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="ButtonGroup" id="source"]
+resource_local_to_scene = true
+
+[node name="Inspector" type="ColorRect"]
+custom_minimum_size = Vector2(424,0)
+color = Color(0.109,0.109,0.148,1)
+script = ExtResource("script")
+
+[node name="Heading" type="Label" parent="."]
+offset_left = 29
+offset_top = 16
+offset_right = 155
+offset_bottom = 62
+text = "hud.items"
+theme_type_variation = &"GroupTitle"
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 23
+
+[node name="Count" type="Label" parent="."]
+anchor_left = 0.0
+anchor_right = 0.0
+offset_left = 144
+offset_top = 17
+offset_right = 206
+offset_bottom = 63
+theme_type_variation = &"Caption"
+horizontal_alignment = 2
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 16
+
+[node name="PlayArea" type="Button" parent="."]
+anchor_right = 1
+offset_left = 16
+offset_top = 72
+offset_right = -16
+offset_bottom = 122
+focus_mode = 0
+mouse_default_cursor_shape = 2
+toggle_mode = true
+accessibility_name = "hud.area"
+tooltip_text = "hud.area_hint"
+theme_override_styles/normal = SubResource("stage")
+theme_override_styles/pressed = SubResource("selected")
+theme_override_styles/hover_pressed = SubResource("selected")
+
+[node name="Glyph" type="Control" parent="PlayArea"]
+offset_left = 15
+offset_top = 13
+offset_right = 39
+offset_bottom = 37
+mouse_filter = 2
+modulate = Color(1,0.61,0.75,1)
+script = ExtResource("glyph")
+glyph = "PlayArea"
+
+[node name="Label" type="Label" parent="PlayArea"]
+anchor_bottom = 1
+offset_left = 56
+offset_right = 226
+vertical_alignment = 1
+text = "hud.area"
+theme_override_font_sizes/font_size = 20
+
+[node name="Size" type="Label" parent="PlayArea"]
+anchor_left = 1
+anchor_right = 1
+anchor_bottom = 1
+offset_left = -160
+offset_right = -16
+theme_type_variation = &"Caption"
+vertical_alignment = 1
+horizontal_alignment = 2
+theme_override_font_sizes/font_size = 17
+
+[node name="Tabs" type="Panel" parent="."]
+offset_top = 131
+offset_left = 16
+anchor_right = 1
+offset_right = -16
+offset_bottom = 175
+theme = ExtResource("tabs")
+theme_type_variation = &"Inset"
+
+[node name="Stats" type="Button" parent="Tabs"]
+offset_left = 4
+offset_top = 4
+anchor_right = 0.33333
+offset_right = -1
+offset_bottom = 40
+focus_mode = 0
+toggle_mode = true
+mouse_default_cursor_shape = 2
+text = "hud.stats"
+theme_type_variation = &"KeyMode"
+theme_override_font_sizes/font_size = 17
+
+[node name="Info" type="Button" parent="Tabs"]
+anchor_left = 0.33333
+anchor_right = 0.66667
+offset_left = 1
+offset_top = 4
+offset_right = -1
+offset_bottom = 40
+focus_mode = 0
+toggle_mode = true
+mouse_default_cursor_shape = 2
+text = "hud.info"
+theme_type_variation = &"KeyMode"
+theme_override_font_sizes/font_size = 17
+
+[node name="Extras" type="Button" parent="Tabs"]
+anchor_left = 0.66667
+anchor_right = 1
+offset_left = 1
+offset_top = 4
+offset_right = -4
+offset_bottom = 40
+focus_mode = 0
+toggle_mode = true
+mouse_default_cursor_shape = 2
+text = "hud.extras"
+theme_type_variation = &"KeyMode"
+theme_override_font_sizes/font_size = 17
+
+[node name="List" type="ScrollContainer" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 16
+offset_top = 182
+offset_right = -16
+offset_bottom = -378
+horizontal_scroll_mode = 0
+scroll_deadzone = 8
+
+[node name="Items" type="VBoxContainer" parent="List"]
+size_flags_horizontal = 3
+theme_override_constants/separation = 1
+
+[node name="Tokens" parent="." instance=ExtResource("tokens")]
+visible = false
+anchor_right = 1
+anchor_bottom = 1
+offset_top = 186
+offset_bottom = -505
+offset_left = 27
+offset_right = -27
+
+[node name="Appearance" parent="." instance=ExtResource("appearance")]
+visible = false
+anchor_top = 1
+anchor_bottom = 1
+anchor_right = 1
+offset_top = -435
+offset_bottom = -385
+offset_left = 29
+offset_right = -29
+
+[node name="Edit" type="Control" parent="."]
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -373
+offset_left = 29
+offset_right = -29
+
+[node name="Rule" type="ColorRect" parent="Edit"]
+anchor_right = 1.0
+offset_bottom = 1.0
+color = Color(1,1,1,0.10)
+offset_left = -29
+offset_right = 29
+
+[node name="Title" type="Label" parent="Edit"]
+offset_top = 14
+offset_right = 261
+offset_bottom = 67
+theme_type_variation = &"GroupTitle"
+theme_override_font_sizes/font_size = 23
+vertical_alignment = 1
+offset_left = 1
+text_overrun_behavior = 3
+
+[node name="Reset" type="Button" parent="Edit"]
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -74
+offset_top = 14
+offset_bottom = 67
+focus_mode = 0
+theme_type_variation = &"Link"
+mouse_default_cursor_shape = 2
+text = "hud.reset_item"
+tooltip_text = "hud.reset_hint"
+alignment = 2
+theme_override_font_sizes/font_size = 18
+
+[node name="Source" type="Panel" parent="Edit"]
+visible = false
+offset_left = 132
+offset_top = 18
+offset_right = 289
+offset_bottom = 63
+theme = ExtResource("tabs")
+theme_type_variation = &"Inset"
+
+[node name="Skin" type="Button" parent="Edit/Source"]
+offset_left = 4
+offset_top = 4
+offset_right = 74
+offset_bottom = 41
+focus_mode = 0
+toggle_mode = true
+button_group = SubResource("source")
+mouse_default_cursor_shape = 2
+text = "hud.source_skin"
+tooltip_text = "hud.source_hint"
+theme_type_variation = &"KeyMode"
+theme_override_font_sizes/font_size = 16
+
+[node name="Builtin" type="Button" parent="Edit/Source"]
+offset_left = 76
+offset_top = 4
+offset_right = 153
+offset_bottom = 41
+focus_mode = 0
+toggle_mode = true
+button_group = SubResource("source")
+mouse_default_cursor_shape = 2
+text = "hud.source_builtin"
+tooltip_text = "hud.source_hint"
+theme_type_variation = &"KeyMode"
+theme_override_font_sizes/font_size = 16
+
+[node name="X" type="SpinBox" parent="Edit"]
+offset_left = 0
+offset_right = 174
+offset_top = 73
+offset_bottom = 125
+max_value = 3840
+prefix = "X"
+select_all_on_focus = true
+accessibility_name = "hud.x"
+
+[node name="Y" type="SpinBox" parent="Edit"]
+offset_left = 192
+offset_right = 366
+offset_top = 73
+offset_bottom = 125
+max_value = 3840
+prefix = "Y"
+select_all_on_focus = true
+accessibility_name = "hud.y"
+
+[node name="Scale" parent="Edit" instance=ExtResource("percentage")]
+offset_top = 175
+offset_bottom = 218
+accessibility_name = "hud.scale"
+
+[node name="Opacity" parent="Edit" instance=ExtResource("percentage")]
+offset_top = 256
+offset_bottom = 299
+accessibility_name = "hud.opacity"
+
+[node name="Width" parent="Edit" instance=ExtResource("percentage")]
+visible = false
+offset_top = 252
+offset_bottom = 295
+accessibility_name = "hud.width"
+
+[node name="Height" parent="Edit" instance=ExtResource("percentage")]
+visible = false
+offset_top = 329
+offset_bottom = 372
+accessibility_name = "hud.height"
+
+[node name="ShowMs" type="CheckButton" parent="Edit"]
+visible = false
+anchor_right = 1.0
+offset_top = 307
+offset_bottom = 363
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 19
+text = "hud.show_hit_ms"
+tooltip_text = "hud.hit_error_hint"
+script = ExtResource("switch")
+
+[node name="Note" type="Label" parent="Edit"]
+anchor_right = 1.0
+offset_top = 309
+offset_bottom = 365
+theme_type_variation = &"Caption"
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="Colors" type="HBoxContainer" parent="Edit"]
+anchor_right = 1.0
+offset_top = 307
+offset_bottom = 355
+theme_override_constants/separation = 5
+script = ExtResource("colors")
+
+[node name="Label" type="Label" parent="Edit/Colors"]
+size_flags_horizontal = 3
+text = "hud.color"
+theme_override_font_sizes/font_size = 19
+
+[node name="Auto" type="Button" parent="Edit/Colors"]
+custom_minimum_size = Vector2(43, 44)
+focus_mode = 0
+mouse_default_cursor_shape = 2
+icon = ExtResource("restore")
+icon_alignment = 1
+theme_type_variation = &"Restore"
+accessibility_name = "hud.default_color"
+tooltip_text = "hud.default_color"
+
+[node name="Custom" type="ColorPickerButton" parent="Edit/Colors"]
+custom_minimum_size = Vector2(44,44)
+size_flags_vertical = 4
+focus_mode = 0
+mouse_default_cursor_shape = 2
+edit_alpha = false
+tooltip_text = "hud.custom_color"
+accessibility_name = "hud.custom_color"
+self_modulate = Color(1,1,1,0)

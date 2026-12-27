@@ -34,10 +34,20 @@ internal sealed class MediaFoundationVideo : IVideoDecoder
     public double DurationMs { get; }
     public bool BottomUp { get; private set; }
 
+    internal static IVideoDecoder Open(string path)
+    {
+        try { return new MediaFoundationVideo(path); }
+        catch (COMException) when (OperatingSystem.IsWindows() &&
+            Path.GetExtension(path).ToLowerInvariant() is ".mpg" or ".mpeg" or ".mpe" or ".m1v" or ".m2v")
+        {
+            return new MpegVideo(path);
+        }
+    }
+
     public MediaFoundationVideo(string path)
     {
         if (!OperatingSystem.IsWindows() || !Path.IsPathFullyQualified(path) || !File.Exists(path))
-            throw new InvalidDataException("Video source unavailable.");
+            throw new InvalidDataException("issue.video.unavailable");
         MFStartup(MF_VERSION, 0);
         started = true;
         try
@@ -57,7 +67,7 @@ internal sealed class MediaFoundationVideo : IVideoDecoder
             {
                 var (width, height) = Size(source);
                 if (width <= 0 || height <= 0 || width > 8192 || height > 8192 || (long)width * height > 4096 * 2160)
-                    throw new InvalidDataException("Unsupported source video dimensions.");
+                    throw new InvalidDataException("issue.video.size");
                 SourceWidth = width;
                 SourceHeight = height;
                 double scale = Math.Min(1, Math.Min(1920d / width, 1080d / height));
@@ -111,13 +121,13 @@ internal sealed class MediaFoundationVideo : IVideoDecoder
         {
             type.GetGUID(MF_MT_SUBTYPE, out var subtype);
             if (subtype != Rgb32 || Size(type) != (Width, Height))
-                throw new InvalidDataException("Unexpected video output format.");
+                throw new InvalidDataException("issue.video.format");
             int stride;
             try { type.GetUINT32(Stride, out stride); }
             catch (COMException) { stride = Width * 4; }
             BottomUp = stride < 0;
             pitch = Math.Abs(stride);
-            if (pitch < Width * 4 || pitch > 65536) throw new InvalidDataException("Invalid video stride.");
+            if (pitch < Width * 4 || pitch > 65536) throw new InvalidDataException("issue.video.stride");
         }
         finally { Release(type); }
     }
@@ -143,13 +153,13 @@ internal sealed class MediaFoundationVideo : IVideoDecoder
     public bool Read(byte[] pixels, out double timeMs, out double durationMs)
     {
         timeMs = durationMs = 0;
-        if (pixels.Length != Width * Height * 4) throw new ArgumentException("Wrong frame size.");
+        if (pixels.Length != Width * Height * 4) throw new ArgumentException("issue.video.frame_size");
         for (int i = 0; i < 64; i++)
         {
             reader!.ReadSample(Video, 0, out _, out var flags, out var stamp, out var sample);
             try
             {
-                if ((flags & MF_SOURCE_READERF_ERROR) != 0) throw new InvalidDataException("Video decode failed.");
+                if ((flags & MF_SOURCE_READERF_ERROR) != 0) throw new InvalidDataException("issue.video.decode");
                 if ((flags & MF_SOURCE_READERF_CURRENTMEDIATYPECHANGED) != 0) CheckFormat();
                 if (sample == null)
                 {
@@ -175,7 +185,7 @@ internal sealed class MediaFoundationVideo : IVideoDecoder
                             int step = Math.Abs(stride);
                             int row = Width * 4;
                             if (top == IntPtr.Zero || step < row || step > 65536)
-                                throw new InvalidDataException("Invalid 2D buffer.");
+                                throw new InvalidDataException("issue.video.buffer");
                             if (BottomUp) top += (Height - 1) * stride;
                             if (step == row) Marshal.Copy(top, pixels, 0, pixels.Length);
                             else for (int y = 0; y < Height; y++)
@@ -189,7 +199,7 @@ internal sealed class MediaFoundationVideo : IVideoDecoder
                     {
                         int row = Width * 4;
                         if (start == IntPtr.Zero || count < (Height - 1) * pitch + row)
-                            throw new InvalidDataException("Incomplete video frame.");
+                            throw new InvalidDataException("issue.video.incomplete");
                         if (row == pitch) Marshal.Copy(start, pixels, 0, pixels.Length);
                         else for (int y = 0; y < Height; y++)
                             Marshal.Copy(start + y * pitch, pixels, y * row, row);
@@ -201,7 +211,7 @@ internal sealed class MediaFoundationVideo : IVideoDecoder
             }
             finally { if (sample != null) Release(sample); }
         }
-        throw new InvalidDataException("Too many empty video frames.");
+        throw new InvalidDataException("issue.video.empty");
     }
 
     private static void Release(object instance)

@@ -1,0 +1,58 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/play/results/grades.gd" id="script"]
+
+[node name="Grades" type="Control"]
+offset_right = 812
+mouse_filter = 2
+script = ExtResource("script")
+offset_bottom = 368
+
+[node name="Caption" type="Label" parent="."]
+offset_right = 278
+theme_type_variation = &"Heading"
+text = "results.grades"
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+offset_bottom = 38
+theme_override_font_sizes/font_size = 24
+
+[node name="Rule" type="Label" parent="."]
+offset_left = 276
+offset_right = 812
+theme_type_variation = &"Heading"
+auto_translate_mode = 2
+horizontal_alignment = 2
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+offset_bottom = 38
+theme_override_colors/font_color = Color(0.77, 0.79, 0.89, 1)
+theme_override_font_sizes/font_size = 20
+
+[node name="Rows" type="VBoxContainer" parent="."]
+anchor_right = 1.0
+theme_override_constants/separation = 0
+mouse_filter = 2
+offset_top = 48
+offset_bottom = 318
+
+[node name="Line" type="ColorRect" parent="."]
+anchor_right = 1.0
+mouse_filter = 2
+color = Color(0.76, 0.79, 1, 0.18)
+offset_top = -13
+offset_bottom = -12
+
+[node name="Summary" type="Label" parent="."]
+autowrap_mode = 3
+offset_right = 812
+auto_translate_mode = 2
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+offset_top = 322
+offset_bottom = 370
+theme_override_colors/font_color = Color(0.68, 0.71, 0.82, 1)
+theme_override_font_sizes/font_size = 17

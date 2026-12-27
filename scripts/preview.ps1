@@ -17,7 +17,12 @@ if (-not (Test-Path -LiteralPath (Join-Path $project '.godot/imported'))) {
     if ($proc.ExitCode -ne 0) { throw 'Godot import failed.' }
 }
 if ($NativeAudio) {
-    if (!(Test-Path -LiteralPath (Join-Path $root 'build/minacalc/Release/neko_minacalc.dll'))) {
+    $mina = Join-Path $root 'build/minacalc/Release/neko_minacalc.dll'
+    $minaTime = if (Test-Path -LiteralPath $mina) { (Get-Item -LiteralPath $mina).LastWriteTimeUtc } else { [datetime]::MinValue }
+    $minaUpdate = Get-ChildItem -LiteralPath (Join-Path $root 'native/minacalc') -Recurse -File |
+        Where-Object { ($_.Extension -in '.cpp', '.h' -or $_.Name -eq 'CMakeLists.txt') -and $_.LastWriteTimeUtc -gt $minaTime } |
+        Select-Object -First 1
+    if ($minaUpdate) {
         & (Join-Path $PSScriptRoot 'build-minacalc.ps1')
     }
     if (!(Test-Path -LiteralPath (Join-Path $root 'build/audio/Release/yokko_audio_native.dll'))) {

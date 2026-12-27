@@ -3,12 +3,14 @@ using YokkoNeko.Core.Play;
 namespace YokkoNeko.Runtime.Play;
 
 // Absolute song milliseconds, independent of scroll speed and the device's playback rate.
-// The UI receives packed, sorted pairs per lane once, never one call per note or frame.
+// Projected charts already have indexed notes. Only pack time pairs for the
+// simple constant-speed view, without duplicating a projected chart in Godot.
 public sealed record ChartPreview(int[][] Lanes, byte[] Density)
 {
-    public static ChartPreview Build(PlayChart chart, double durationMs, CancellationToken token = default)
+    public static ChartPreview Build(PlayChart chart, double durationMs, CancellationToken token = default,
+        bool includeTimes = true)
     {
-        int[][] lanes = new int[chart.Keys][];
+        int[][] lanes = includeTimes ? new int[chart.Keys][] : [];
         const int buckets = 176;
         Span<int> hits = stackalloc int[buckets];
         hits.Clear();
@@ -17,12 +19,17 @@ public sealed record ChartPreview(int[][] Lanes, byte[] Density)
         {
             token.ThrowIfCancellationRequested();
             var notes = chart.Lane(i);
-            var times = lanes[i] = new int[2 * notes.Length];
+            int[]? times = null;
+            if (includeTimes) lanes[i] = times = new int[2 * notes.Length];
             for (int j = 0; j < notes.Length; j++)
             {
-                var note = notes[j];
-                times[2 * j] = note.StartMs;
-                times[2 * j + 1] = note.EndMs;
+                if ((j & 1023) == 0) token.ThrowIfCancellationRequested();
+                ref readonly var note = ref notes[j];
+                if (times != null)
+                {
+                    times[2 * j] = note.StartMs;
+                    times[2 * j + 1] = note.EndMs;
+                }
                 int bucket = (int)(note.StartMs * (double)buckets / Math.Max(1, durationMs));
                 if ((uint)bucket < buckets) highest = Math.Max(highest, ++hits[bucket]);
             }

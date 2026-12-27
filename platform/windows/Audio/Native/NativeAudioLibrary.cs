@@ -24,7 +24,7 @@ internal static class NativeAudioLibrary
             string? libraryPath = findLibraryPath();
             if (libraryPath == null)
                 throw new NativeAudioException(
-                    "Yokko native audio library was not found. Build it with scripts/build-audio.ps1.");
+                    "issue.audio.install");
 
             var handle = NativeLibrary.Load(libraryPath);
             try

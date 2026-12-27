@@ -1,30 +1,24 @@
-extends ColorRect
+extends "res://pages/skins/picker.gd"
 
-const SkinList := preload("res://pages/skins/skin_list.gd")
+const IssueText := preload("res://components/issue_text.gd")
 
 @onready var library := $Library
-@onready var preview := %Preview
-@onready var list: ItemList = %List
-@onready var cut: HSlider = %Cut
-@onready var status: Label = %Status
-@onready var display := $Panel/Display
 @onready var configurations: ItemList = %Configurations
 var _package := ""
 var _stored: Dictionary = {}
 var _variants: PackedStringArray
-var _selected := 0
-var _busy := false
 var _notice := ""
-var _saved_cut := 0.0
+var _notice_fields: Array = []
+var _import_errors: PackedStringArray
 var _importing := false
 var _load_error := ""
 var _saving := false
 var _keys := 4
 var _return_to_list := false
+var _origin: Control
 
 func _ready() -> void:
-	visibility_changed.connect(_update_preview)
-	_update_preview()
+	super()
 	library.Loaded.connect(_loaded)
 	library.Finished.connect(_finished)
 	library.ConfigurationsFound.connect(_offer)
@@ -37,21 +31,16 @@ func _ready() -> void:
 	%Close.pressed.connect(_close)
 	%Four.pressed.connect(_mode.bind(4))
 	%Seven.pressed.connect(_mode.bind(7))
-	%Pause.toggled.connect(_pause)
-	%Options.toggled.connect(_options)
-	for view in ["skins.lanes", "skins.full", "skins.pause_art", "skins.results_art", "skins.fail_art"]:
-		%View.add_item(view)
-	%View.item_selected.connect(_view)
-	_view(0)
-	display.adjusted.connect(_layout_changed)
+	%Bms.pressed.connect(_mode.bind(0))
+	display.adjusted.connect($SaveDelay.start)
 	%File.pressed.connect(_browse.bind($Package, "skins.package"))
 	%Folder.pressed.connect(_browse.bind($Directory, "skins.directory"))
 	$Package.file_selected.connect(import_skin, CONNECT_DEFERRED)
 	$Directory.dir_selected.connect(import_skin, CONNECT_DEFERRED)
 	%Remove.pressed.connect(_confirm)
+	%Issues.pressed.connect(func() -> void: $IssuesDialog.popup_centered())
 	$Confirm.confirmed.connect(_remove)
-	list.item_selected.connect(_choose)
-	cut.value_changed.connect(_adjust)
+	browser.chosen.connect(_choose)
 	$SaveDelay.timeout.connect(_save.bind(true))
 	if get_tree().current_scene == self or get_parent() == get_tree().root:
 		open()
@@ -59,10 +48,17 @@ func _ready() -> void:
 func open() -> void:
 	if _busy:
 		return
-	show()
-	%Close.grab_focus()
+	_present()
 	_wait()
 	library.OpenLibrary()
+
+func _present() -> void:
+	if visible:
+		return
+	_origin = get_viewport().gui_get_focus_owner()
+	if _origin:
+		_origin.release_focus()
+	show()
 
 func _browse(dialog: FileDialog, title_key: String) -> void:
 	dialog.title = tr(title_key)
@@ -78,10 +74,21 @@ func _import_local() -> void:
 
 func _local_imported(added: int, duplicates: int, errors: PackedStringArray) -> void:
 	if added + duplicates + errors.size() == 0:
-		_notice = tr("skins.local_empty")
+		_notice = "skins.local_empty"
+		_notice_fields = []
 	else:
-		_notice = tr("skins.local_result") % [added, duplicates, errors.size()]
-	status.tooltip_text = "\n".join(errors)
+		_notice = "skins.local_result"
+		_notice_fields = [added, duplicates, errors.size()]
+	_set_import_errors(errors)
+
+func _set_import_errors(errors: PackedStringArray) -> void:
+	_import_errors = errors
+	%Issues.visible = not errors.is_empty()
+	$IssuesDialog.set_reasons(errors)
+	_refresh_import_errors()
+
+func _refresh_import_errors() -> void:
+	status.tooltip_text = IssueText.lines(_import_errors.slice(0, 4))
 
 func import_files(paths: PackedStringArray) -> void:
 	if paths.is_empty() or $Package.visible or $Directory.visible:
@@ -96,10 +103,7 @@ func _import_paths(paths: PackedStringArray, configuration: String) -> void:
 		return
 	await _flush()
 	_importing = true
-	if not visible:
-		list.clear()
-		_selected = 0
-	show()
+	_present()
 	_wait("skins.reading")
 	if paths.size() == 1:
 		library.ImportSkin(paths[0], configuration)
@@ -110,18 +114,23 @@ func _offer(path: String, ids: PackedStringArray, labels: PackedStringArray) -> 
 	_package = path
 	configurations.clear()
 	for index in ids.size():
-		var label := labels[index].replace("/", "  /  ") if labels[index] else tr("skins.main_config")
+		var label := labels[index].replace("/", "  /  ") if labels[index] else "skins.main_config"
 		var i := configurations.add_item(label)
 		configurations.set_item_metadata(i, ids[index])
-		configurations.set_item_tooltip(i, label)
+		if labels[index]:
+			configurations.set_item_tooltip(i, label)
+		else:
+			configurations.set_item_auto_translate_mode(i, Node.AUTO_TRANSLATE_MODE_ALWAYS)
 	%Source.text = path.replace("\\", "/").get_file()
 	configurations.select(0)
+	PageTurn.dissolve(self, _motion)
 	$Panel.hide()
 	$Choices.show()
 	configurations.grab_focus()
 	configurations.ensure_current_is_visible()
 
 func _dismiss_offer() -> void:
+	PageTurn.dissolve(self, _motion)
 	$Choices.hide()
 	$Panel.show()
 	_package = ""
@@ -142,14 +151,11 @@ func _install(index := -1) -> void:
 
 func _cancel_offer() -> void:
 	_dismiss_offer()
-	if list.item_count == 0:
+	if browser.active.is_empty():
 		open()
 	else:
 		_finished("")
-		if %File.is_visible_in_tree():
-			%File.grab_focus()
-		else:
-			%Options.grab_focus()
+		%File.grab_focus()
 
 func _close() -> void:
 	if _busy:
@@ -159,8 +165,10 @@ func _close() -> void:
 		get_tree().quit()
 		return
 	hide()
-	%MenuArtwork.texture = null
-	preview.ClearSkin()
+	_release()
+	if is_instance_valid(_origin) and _origin.is_visible_in_tree():
+		_origin.grab_focus()
+	_origin = null
 
 func _flush() -> void:
 	if not $SaveDelay.is_stopped():
@@ -169,40 +177,58 @@ func _flush() -> void:
 		await library.Finished
 
 func _input(event: InputEvent) -> void:
-	if visible and event.is_action_pressed("ui_cancel") and not ($Confirm.visible or $Package.visible or $Directory.visible):
+	if not visible or $Confirm.visible or $Package.visible or $Directory.visible or $IssuesDialog.visible:
+		return
+	if not $Choices.visible:
+		super(event)
+	elif event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
-		if $Choices.visible:
-			_cancel_offer()
-		else:
-			_close()
+		_cancel_offer()
+
+func _gui_input(event: InputEvent) -> void:
+	if not $Choices.visible:
+		super(event)
+	elif _outside(event, $Choices):
+		_cancel_offer()
 
 func _wait(message := "skins.loading") -> void:
-	_busy = true
-	_return_to_list = list.has_focus() or _importing
-	status.text = message
-	status.tooltip_text = ""
-	for control in [%Close, %Four, %Seven, %File, %Folder, %Local, %Options, %Remove]:
+	_return_to_list = list.has_focus() or _importing or browser.active.is_empty()
+	status.display(message)
+	status.visible = _importing
+	_set_import_errors(PackedStringArray())
+	for control in [%Four, %Seven, %Bms, %File, %Folder, %Local, %Remove]:
 		control.disabled = true
-	cut.editable = false
-	display.set_busy(true)
-	%MenuArtwork.texture = null
-	list.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	list.focus_mode = Control.FOCUS_NONE
+	_set_locked(true)
 
 func _mode(keys: int) -> void:
-	await _flush()
-	_wait()
-	library.SwitchMode(keys)
-
-func _choose(index: int) -> void:
-	if _busy or _selected == index:
+	if _busy or keys == _keys:
 		return
 	await _flush()
 	_wait()
-	library.SelectSkin(list.get_item_metadata(index).id)
+	_return_to_list = true
+	library.SwitchMode(keys)
+
+func _choose(id: String) -> void:
+	if _busy:
+		return
+	await _flush()
+	_wait()
+	library.SelectSkin(id)
+
+func _notification(what: int) -> void:
+	if what != NOTIFICATION_TRANSLATION_CHANGED or not is_node_ready():
+		return
+	if not _import_errors.is_empty():
+		_refresh_import_errors()
+	if $Package.visible:
+		$Package.title = tr("skins.package")
+	if $Directory.visible:
+		$Directory.title = tr("skins.directory")
+	if $Confirm.visible:
+		$Confirm.dialog_text = tr("skins.confirm") % browser.active.title
 
 func _confirm() -> void:
-	$Confirm.dialog_text = tr("skins.confirm") % list.get_item_text(_selected)
+	$Confirm.dialog_text = tr("skins.confirm") % browser.active.title
 	$Confirm.popup_centered()
 
 func _remove() -> void:
@@ -212,121 +238,52 @@ func _remove() -> void:
 
 func _loaded(items: Array, keys: int, id: String, amount: float, notice: String,
 		settings: Dictionary, variants: PackedStringArray) -> void:
-	_stored = settings
+	_stored = settings.merged({"cut": amount})
 	_variants = variants
-	display.configure(settings, variants)
+	display.configure(_stored, variants)
+	_populate(items, keys, id, _importing or browser.active.is_empty())
 	_keys = keys
 	%Four.set_pressed_no_signal(keys == 4)
 	%Seven.set_pressed_no_signal(keys == 7)
-	list.clear()
-	_selected = 0
-	list.add_item("YOKKO Neko")
-	list.set_item_metadata(0, {"id":"", "name":"YOKKO Neko", "format":"skins.default", "author":""})
-	var counts := {}
-	for item in items:
-		if not keys in item.keys:
-			continue
-		var index := SkinList.add(list, item, counts)
-		if item.id == id:
-			_selected = index
-	var active: Dictionary = list.get_item_metadata(_selected)
-	%Credit.text = active.format + ("   /   " + active.author if active.author else "")
+	%Bms.set_pressed_no_signal(keys == 0)
 	_notice = _load_error if _load_error else notice
+	_notice_fields = []
 	_load_error = ""
-	_saved_cut = amount
-	if $SaveDelay.is_stopped():
-		cut.set_value_no_signal(amount)
-	else:
-		preview.SetCut(cut.value)
-	_cut_label(cut.value)
 
 func _finished(error: String) -> void:
-	_busy = false
-	var retry_open := _importing and not error.is_empty() and list.item_count == 0
+	_set_locked(false)
+	var retry_open := _importing and not error.is_empty() and browser.active.is_empty()
 	_importing = false
 	if $Choices.visible:
 		return
 	if _saving and not error:
-		_saved_cut = cut.value
 		_stored = display.values()
 	_saving = false
-	if list.item_count:
-		list.select(_selected)
-		list.ensure_current_is_visible()
-	for control in [%Close, %Four, %Seven, %File, %Folder, %Local, %Options]:
+	for control in [%Four, %Seven, %Bms, %File, %Folder, %Local]:
 		control.disabled = false
-	%Remove.disabled = _selected == 0
-	cut.editable = true
-	display.set_busy(false)
-	list.mouse_filter = Control.MOUSE_FILTER_STOP
-	list.focus_mode = Control.FOCUS_ALL
+	%Remove.disabled = browser.active.is_empty() or browser.active.info.id == "" or browser.active.info.format == "BMS"
+	%Remove.visible = not %Remove.disabled
 	if _return_to_list and list.is_visible_in_tree():
 		list.grab_focus()
 	if error:
+		browser.restore_selection()
 		if not _stored.is_empty():
 			display.configure(_stored, _variants)
 			_show_display()
-		%Options.set_pressed_no_signal(false)
-		_options(false)
 		%Four.set_pressed_no_signal(_keys == 4)
 		%Seven.set_pressed_no_signal(_keys == 7)
-		status.text = error
-		status.tooltip_text = error
-		if $SaveDelay.is_stopped():
-			cut.set_value_no_signal(_saved_cut)
-			_cut_label(_saved_cut)
-			preview.SetCut(_saved_cut)
+		%Bms.set_pressed_no_signal(_keys == 0)
+		status.display(error)
+		_set_import_errors(PackedStringArray([error]))
 	else:
-		status.text = _notice if _notice else "skins.drop"
-	_view(%View.selected)
+		status.display(_notice, _notice_fields)
+		if IssueText.dynamic(_notice):
+			_set_import_errors(PackedStringArray([_notice]))
+	status.visible = not status.text.is_empty()
 	if retry_open:
 		_load_error = error
 		_wait()
 		library.OpenLibrary.call_deferred()
-
-func _pause(paused: bool) -> void:
-	preview.PauseDemo(paused)
-	%Pause.text = "skins.resume" if paused else "skins.pause"
-
-func _update_preview() -> void:
-	preview.set_process(preview.is_visible_in_tree())
-
-func _options(active: bool) -> void:
-	%Local.visible = not active and library.CanImportLocal()
-	for item in [%List, %Credit, %File, %Folder, %Status]:
-		item.visible = not active
-	display.visible = active
-	%Options.text = "skins.back" if active else "skins.options"
-	%View.select(1 if active else 0)
-	_view(%View.selected)
-
-func _view(index: int) -> void:
-	preview.visible = index < 2
-	%Pause.disabled = index >= 2
-	preview.FocusStage(index == 0)
-	preview.position.y = 162 if index == 0 else 300
-	preview.size.y = 692 if index == 0 else 416
-	%MenuArtwork.texture = preview.InterfaceTexture(["pause", "results", "fail"][index - 2]) if index >= 2 else null
-	%MenuArtwork.visible = %MenuArtwork.texture != null
-	%Fallback.visible = index >= 2 and not %MenuArtwork.visible
-	_update_preview()
-
-func _show_display() -> void:
-	var d: Dictionary = display.values()
-	preview.SetLayout(d.top, d.bottom, d.center, d.plain, d.variant)
-	_view(%View.selected)
-
-func _layout_changed() -> void:
-	_show_display()
-	$SaveDelay.start()
-
-func _cut_label(value: float) -> void:
-	%Amount.text = tr("skins.amount") % value if value > 0 else "skins.original"
-
-func _adjust(value: float) -> void:
-	_cut_label(value)
-	preview.SetCut(value)
-	$SaveDelay.start()
 
 func _save(debounced := false) -> void:
 	if _busy or (debounced and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)):
@@ -335,4 +292,4 @@ func _save(debounced := false) -> void:
 	_saving = true
 	var d: Dictionary = display.values()
 	_wait("skins.saving")
-	library.SaveDisplay(cut.value, d.top, d.bottom, d.center, d.plain, d.variant, d.mute)
+	library.SaveDisplay(d.cut, d.top, d.bottom, d.center, d.plain, d.variant, d.mute)

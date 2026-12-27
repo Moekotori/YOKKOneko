@@ -1,12 +1,11 @@
 extends Control
 
-signal watch(id: String)
+signal score_requested(score: Dictionary)
 
-const UI := preload("res://pages/song_select/palette.gd")
-const LAUREL := preload("res://pages/song_select/laurel.svg")
-const PAGE := 7
-const STEP := 67
-const START := 52
+const ScoreRow := preload("res://pages/song_select/score_row.gd")
+const ROW_SCENE := preload("res://pages/song_select/score_row.tscn")
+const PAGE := 8
+const STEP := 68
 var _catalog: Node
 var _chart := -1
 var _recent := false
@@ -18,27 +17,51 @@ var _down := 0.0
 var _drag := false
 var _press := -1
 var _tween: Tween
+var _uncovered := 1.0
+var _entry_alpha := 1.0:
+	set(value):
+		_entry_alpha = value
+		modulate.a = value * _uncovered
 var _motion := true
 var _shift: Tween
 var _origins := PackedFloat32Array()
-var _reflow := 1.0:
-	set(value):
-		_reflow = value
-		queue_redraw()
-var _normal := UI.panel(Color("17192b95"), 13, Color("d7cfff0d"))
-var _best := UI.panel(Color("332939c5"), 13, Color("ffdf8933"))
-var _over := UI.panel(Color("ced9ff1c"), 13)
+var _views: Array[ScoreRow] = []
+var _avatar: Texture2D
+var _player_name := ""
+
+func set_avatar(texture: Texture2D) -> void:
+	_avatar = texture
+	for view in _views:
+		view.set_avatar(texture)
+
+func set_player_name(value: String) -> void:
+	_player_name = value
+	for view in _views:
+		view.set_player_name(_display_name())
+	_highlight(-1)
+
+func _display_name() -> String:
+	return tr("profile.player") if _player_name.is_empty() else _player_name
 
 func _ready() -> void:
-	$Order.pressed.connect(_sort)
-	$Less.pressed.connect(scroll.bind(-1))
-	$More.pressed.connect(scroll.bind(1))
 	mouse_exited.connect(func() -> void:
-		_drag = false
+		_cancel_press()
 		_highlight(-1)
 	)
 
+func cover(progress: float) -> void:
+	# The chart-entry fade can still be running when the user opens the radar.
+	_uncovered = 1.0 - smoothstep(0.0, 0.19, progress)
+	modulate.a = _entry_alpha * _uncovered
+	visible = _uncovered > 0.0
+	mouse_behavior_recursive = MOUSE_BEHAVIOR_DISABLED if progress > 0.0 else MOUSE_BEHAVIOR_INHERITED
+
 func clear() -> void:
+	_cancel_press()
+	if _shift:
+		_shift.kill()
+	for view in _views:
+		view.hide()
 	_chart = -1
 	_rows = []
 	_first = 0
@@ -51,26 +74,32 @@ func present(catalog: Node, data: Dictionary, motion: bool) -> void:
 	$Keys.enable(motion)
 	var fresh: bool = _chart != data.index
 	if fresh:
+		_cancel_press()
 		$Keys.reset(data.get("lanes", data.keys), data.get("scratch", false))
 		_first = 0
-	if fresh or not motion:
+	var reveal := _chart < 0 and not (_tween and _tween.is_running())
+	if not motion:
 		if _tween:
 			_tween.kill()
-		if motion:
-			_tween = create_tween().set_parallel().set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
-			_tween.tween_property(self, "position:x", 0.0, 0.27).from(-13.0)
-			_tween.tween_property(self, "modulate:a", 1.0, 0.25).from(0.0)
-		else:
-			position.x = 0.0
-			modulate.a = 1.0
+		position.x = 0.0
+		_entry_alpha = 1.0
+	elif reveal:
+		_tween = create_tween().set_parallel().set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
+		_tween.tween_property(self, "position:x", 0.0, 0.27).from(-13.0)
+		_tween.tween_property(self, "_entry_alpha", 1.0, 0.25).from(0.0)
 	_chart = data.index
-	_refresh(fresh)
+	_refresh(reveal)
 
-func _sort() -> void:
-	_recent = not _recent
+func current_order() -> String:
+	if _total < 2:
+		return ""
+	return "select.by_time" if _recent else "select.by_score"
+
+func sort_scores(recent: bool) -> void:
+	if _recent == recent:
+		return
+	_recent = recent
 	_first = 0
-	$Order.set_icon("history" if _recent else "sort")
-	$Order.set_caption("select.by_time" if _recent else "select.by_score")
 	_refresh(true, true)
 
 func scroll(step: int) -> void:
@@ -82,114 +111,117 @@ func scroll(step: int) -> void:
 
 func _refresh(animate := false, reorder := false, direction := 0) -> void:
 	var data: Dictionary = _catalog.Scores(_chart, _recent, _first, PAGE)
+	if _press >= 0 and (direction != 0 or reorder or _press >= data.rows.size() or _rows[_press] != data.rows[_press]):
+		_press = -1
 	_total = data.total
+	if _total:
+		$Keys.button_pressed = false
 	$Keys.visible = _total == 0
 	if _shift:
 		_shift.kill()
-	_reflow = 1.0
-	if animate and _motion and _total:
+	var animate_rows := animate and _motion and _total > 0
+	if animate_rows:
 		_origins.clear()
 		for i in data.rows.size():
 			var before := _rows.find(data.rows[i]) if reorder else -1
-			_origins.append((before - i) * STEP if before >= 0 else float(direction * 18))
+			_origins.append(_views[before].position.y - i * STEP if before >= 0 else float(direction * 18))
 		_shift = create_tween()
-		_shift.tween_property(self, "_reflow", 1.0, 0.16 if direction else 0.36).from(0.0)
+		_shift.tween_method(_position_rows, 0.0, 1.0, 0.16 if direction else 0.36)
 	_rows = data.rows
-	$Order.visible = _total > 1
-	$Less.visible = _first > 0
-	$More.visible = _first + PAGE < _total
-	size.y = START + (_rows.size() * STEP if _total else 123)
+	while _views.size() < _rows.size():
+		var view := ROW_SCENE.instantiate() as ScoreRow
+		add_child(view)
+		view.set_player_name(_display_name())
+		if _avatar:
+			view.set_avatar(_avatar)
+		move_child(view, _views.size())
+		_views.append(view)
+	for i in _views.size():
+		if i < _rows.size():
+			_views[i].present(_rows[i], 0 if _recent else _first + i + 1, _motion)
+		else:
+			_views[i].hide()
+	_position_rows(0.0 if animate_rows else 1.0)
+	size.y = _rows.size() * STEP if _total else $Keys.offset_bottom
+	$Replays.position = Vector2(0, size.y + 4) if _total else Vector2(225, $Keys.offset_top - 4)
+	mouse_filter = MOUSE_FILTER_STOP if _total else MOUSE_FILTER_IGNORE
 	_highlight(-1)
-	queue_redraw()
 
 func _highlight(index: int) -> void:
 	if _hover == index:
 		return
+	if _hover >= 0 and _hover < _views.size():
+		_views[_hover].highlight(false)
 	_hover = index
 	tooltip_text = ""
 	if index >= 0 and index < _rows.size():
+		_views[index].highlight(true)
 		var row: Dictionary = _rows[index]
 		var local: int = row.played + Time.get_time_zone_from_system().bias * 60
 		tooltip_text = Time.get_datetime_string_from_unix_time(local, true)
-		tooltip_text += "    ·    " + row.get("judgement", "Neko")
+		if row.best:
+			tooltip_text = tr("select.personal_best") + "    ·    " + tooltip_text
+		tooltip_text = _display_name() + "    ·    " + tooltip_text
+		if row.get("judgement", ""):
+			tooltip_text += "    ·    %s  %s" % [tr("keys.judgement"), row.judgement]
 		if row.get("stars", 0) > 0:
 			tooltip_text += "    ·    %s %.2f" % [row.star_system, row.stars]
 		if row.mods:
 			tooltip_text += "    ·    " + row.mods
 		if row.get("replay", ""):
 			tooltip_text += "\n" + tr("studio.watch")
-	queue_redraw()
+
+func _row_at(point: Vector2) -> int:
+	# The frontmost visible row may still be moving after a sort.
+	for i in range(_rows.size() - 1, -1, -1):
+		if _views[i].get_rect().has_point(point):
+			return i
+	return -1
+
+func _cancel_press() -> void:
+	_drag = false
+	_press = -1
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		for view in _views:
+			if _player_name.is_empty():
+				view.set_player_name(_display_name())
+			view.queue_redraw()
+		_highlight(-1)
+	if what in [NOTIFICATION_DISABLED, NOTIFICATION_APPLICATION_FOCUS_OUT,
+			NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED]:
+		_cancel_press()
 
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-		var index := floori((event.position.y - START) / STEP)
+		if event.canceled:
+			_cancel_press()
+			return
+		var index := _row_at(event.position)
 		if event.pressed:
+			_drag = true
+			_down = event.position.y
 			_press = index
-		elif _drag and _press == index and index >= 0 and index < _rows.size() and absf(_down - event.position.y) < 10.0:
-			var id: String = _rows[index].get("replay", "")
-			if not id.is_empty():
-				watch.emit(id)
-		_drag = event.pressed
-		_down = event.position.y
+		else:
+			var open := _drag and _press == index and index >= 0 and absf(_down - event.position.y) < 10.0
+			_cancel_press()
+			if open:
+				score_requested.emit(_rows[index])
 	elif event is InputEventMouseMotion:
+		if _drag and not (event.button_mask & MOUSE_BUTTON_MASK_LEFT):
+			_cancel_press()
 		if _drag and absf(_down - event.position.y) >= 10.0:
 			_press = -1
 		if _drag and absf(_down - event.position.y) > 38:
 			scroll(1 if _down > event.position.y else -1)
 			_down = event.position.y
-		_highlight(floori((event.position.y - START) / STEP))
+		_highlight(_row_at(event.position))
 
-func _elapsed(timestamp: int) -> String:
-	var elapsed := maxi(0, int(Time.get_unix_time_from_system()) - timestamp)
-	if elapsed < 60:
-		return tr("select.now")
-	for unit in [[31536000, "select.years"], [2592000, "select.months"], [86400, "select.days"], [3600, "select.hours"], [60, "select.minutes"]]:
-		if elapsed >= unit[0]:
-			return tr(unit[1]) % floori(elapsed / float(unit[0]))
-	return ""
-
-func _number(value: int) -> String:
-	var s := str(value)
-	var cut := s.length() - 3
-	while cut > 0:
-		s = s.insert(cut, ",")
-		cut -= 3
-	return s
-
-func _draw() -> void:
-	var strong := get_theme_font("strong", "Song")
-	var body := get_theme_font("body", "Song")
-	var title := tr("select.scores")
-	UI.icon(self, "trophy", Vector2(21, 21), 27, UI.PINK)
-	draw_string(strong, Vector2(46, 29), title, HORIZONTAL_ALIGNMENT_LEFT, -1, 22)
-	var w := strong.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 22).x
-	draw_string(body, Vector2(59 + w, 28), str(_total), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UI.MUTED)
-	if _total == 0:
-		draw_line(Vector2(1, 49), Vector2(433, 49), Color("cecfff32"), 1.0)
-		draw_string(body, Vector2(6, 83), tr("select.unplayed"), HORIZONTAL_ALIGNMENT_LEFT, 500, 20, UI.MUTED)
+func _position_rows(amount: float) -> void:
 	for i in _rows.size():
-		var row: Dictionary = _rows[i]
-		var y := float(START + i * STEP)
-		if _reflow < 1.0:
-			var progress := clampf((_reflow - i * 0.041) / 0.74, 0.0, 1.0)
-			var remaining := (1.0 - progress) ** 3
-			draw_set_transform(Vector2(-24.0 * remaining, _origins[i] * remaining))
-		var rect := Rect2(0, y, 548, 60)
-		draw_style_box(_best if row.best else _normal, rect)
-		if _hover == i:
-			draw_style_box(_over, rect)
-		if row.best:
-			draw_texture_rect(LAUREL, Rect2(7, y + 6, 63, 50), false)
-		UI.rank(self, row.grade, Vector2(38, y + 29), 31 if row.best else 33)
-		draw_string(strong, Vector2(81, y + 38), _number(row.score), HORIZONTAL_ALIGNMENT_LEFT, 144, 24)
-		draw_string(body, Vector2(209, y + 37), "%.2f%%" % row.accuracy, HORIZONTAL_ALIGNMENT_CENTER, 108, 21, UI.LIGHT)
-		draw_string(body, Vector2(325, y + 37), "%dx" % row.combo, HORIZONTAL_ALIGNMENT_CENTER, 101, 21, UI.LIGHT)
-		var trace: bool = not str(row.get("replay", "")).is_empty()
-		draw_string(body, Vector2(416, y + 36), _elapsed(row.played), HORIZONTAL_ALIGNMENT_RIGHT, 94 if trace else 116, 16, UI.MUTED)
-		if trace:
-			draw_colored_polygon(PackedVector2Array([Vector2(522, y + 23), Vector2(534, y + 30), Vector2(522, y + 37)]), UI.PINK)
-	draw_set_transform(Vector2.ZERO)
-	if _total > PAGE:
-		var height := float(PAGE * STEP - 7)
-		draw_rect(Rect2(553, START, 3, height), Color("ffffff18"))
-		draw_rect(Rect2(553, START + height * _first / _total, 3, height * PAGE / _total), Color(UI.PINK, 0.78 if _hover >= 0 else 0.33))
+		var at := Vector2(0, i * STEP)
+		if amount < 1.0:
+			var progress := clampf((amount - i * 0.041) / 0.74, 0.0, 1.0)
+			at += Vector2(0.0 if _origins[i] != 0 else -14.0, _origins[i]) * ((1.0 - progress) ** 3)
+		_views[i].position = at

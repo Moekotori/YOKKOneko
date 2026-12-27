@@ -23,14 +23,15 @@ public partial class FileDrop : Node
         catch (Exception e)
         {
             if (request.IsCancellationRequested) return;
-            GD.PushWarning(e.Message);
+            IssueLog.Warn(e);
             files = new([], [], "", paths.Length);
         }
         if (request.IsCancellationRequested) return;
         pending = null;
         EmitSignal(SignalName.Identified, new Godot.Collections.Dictionary
         {
-            ["songs"] = files.Songs, ["skins"] = files.Skins, ["replay"] = files.Replay, ["skipped"] = files.Skipped
+            ["songs"] = files.Songs, ["skins"] = files.Skins, ["replay"] = files.Replay,
+            ["replays"] = files.Replays, ["skipped"] = files.Skipped
         });
     }
 

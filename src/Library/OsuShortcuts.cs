@@ -10,7 +10,7 @@ public static class OsuShortcuts
         var result = new Dictionary<string, string[]>();
         if (Path.GetExtension(path).Equals(".cfg", StringComparison.OrdinalIgnoreCase))
         {
-            if (new FileInfo(path).Length > 4 * 1024 * 1024) throw new InvalidDataException();
+            if (new FileInfo(path).Length > 4 * 1024 * 1024) throw new InvalidDataException("issue.keys.size");
             foreach (string line in File.ReadLines(path))
             {
                 int equals = line.IndexOf('=');
@@ -32,7 +32,7 @@ public static class OsuShortcuts
         }
 
         if (!Path.GetFileName(path).Equals("client.realm", StringComparison.OrdinalIgnoreCase))
-            throw new InvalidDataException();
+            throw new InvalidDataException("issue.keys.source");
         using var db = Realm.GetInstance(new RealmConfiguration(path) { IsDynamic = true, IsReadOnly = true });
         var lanes = new Dictionary<(int Mode, int Action), string>();
         foreach (var row in db.DynamicApi.All("KeyBinding"))

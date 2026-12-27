@@ -7,7 +7,8 @@ namespace YokkoNeko.Library.Selection;
 public sealed class StarCache(string directory)
 {
     private const int Limit = 125_000;
-    private readonly string path = Path.Combine(directory, "stars-v1.jsonl");
+    // V1 has no scroll information. Never interpret an old missing flag as constant speed.
+    private readonly string path = Path.Combine(directory, "stars-v2.jsonl");
     private readonly Dictionary<string, SongRating> entries = new(StringComparer.Ordinal);
     private bool loaded;
     private bool writable = true;

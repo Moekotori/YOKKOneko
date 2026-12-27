@@ -44,7 +44,7 @@ internal static class ChartTransfer
     private static bool CanTryNext(Exception error) => error switch
     {
         HttpRequestException or OperationCanceledException => true,
-        DownloadException e => e.Retryable || e.Message is "webpage" or "archive" or "no_mania" or "no_bms" or "no_keys",
+        DownloadException e => e.Retryable || e.Message is "webpage" or "archive" or "no_mania" or "no_bms" or "no_pms" or "no_keys",
         _ => false
     };
 }

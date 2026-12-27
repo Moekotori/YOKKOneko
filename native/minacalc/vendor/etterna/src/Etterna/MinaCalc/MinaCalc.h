@@ -70,8 +70,8 @@ struct RowInfo
 	/// 1-4 referring to if the row is a tap, jump, hand, or quad.
 	int row_count = 0;
 
-	/// Counting the left handed and right handed notes in this row.
-	std::array<int, num_hands> hand_counts = { 0, 0 };
+	/// YOKKO: disjoint masks retain the owner of a shared 7K middle note.
+	std::array<unsigned, num_hands> hand_notes = { 0, 0 };
 
 	/// Rate-scaled time of this row.
 	float row_time = 0.F;

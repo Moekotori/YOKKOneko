@@ -19,7 +19,7 @@ static async Task Reject(Func<Task> action, string reason)
 }
 
 static byte[] Package(bool bms, bool sound = true, int keys = 4, bool multiple = false,
-    string? file = null, string? chart = null, int setId = 103)
+    string? file = null, string? chart = null, int setId = 103, bool firstMissing = false)
 {
     const string bme = "#TITLE Local BMS\n#ARTIST Test\n#PLAYLEVEL 7\n#BPM 120\n#WAV01 sound.wav\n#00011:01\n#00119:01\n";
     string osu = $"""
@@ -44,8 +44,9 @@ static byte[] Package(bool bms, bool sound = true, int keys = 4, bool multiple =
     using var bytes = new MemoryStream();
     using (var archive = new ZipArchive(bytes, ZipArchiveMode.Create, leaveOpen: true))
     {
+        string first = firstMissing ? osu.Replace("sound.wav", "missing.wav") : osu;
         using (var output = archive.CreateEntry("set/" + (file ?? (bms ? "map.bme" : "map.osu"))).Open())
-            output.Write(Encoding.UTF8.GetBytes(chart ?? (bms ? bme : osu)));
+            output.Write(Encoding.UTF8.GetBytes(chart ?? (bms ? bme : first)));
         if (multiple)
         {
             using var second = archive.CreateEntry("set/second.osu").Open();
@@ -116,6 +117,7 @@ try
     Check(filtered.Difficulties is [{ Id: 766, Rating: 4.1, Keys: 7 }] && filtered.KeyLabel == "7K" &&
         Uri.UnescapeDataString(mock.Last.Query).Contains("q=Local cs=7 stars>4.09 stars<5"), "remote and local filtering");
     await BrowserChecks.Run(service, mock);
+    await QueueChecks.Run(feed, listing);
     mock.Content = () => new StringContent("""
         {"data":{"sid":103,"title":"Local","bid_data":[{"mode":3,"CS":4,"bid":765,"star":2.4}]}}
         """);
@@ -137,6 +139,7 @@ try
     int requests = mock.Calls;
     Check((await Install(listing)).Existing && mock.Calls == requests, "repeat without HTTP");
     await FilterChecks.Run(service, mock);
+    await QueryRuleChecks.Run(service, mock);
 
     mock.Content = () => new StringContent("""
         [{"id":"no-zip","title":"Only page","downloads":[{"url":"https://example.org/archive.7z"}]},
@@ -160,8 +163,8 @@ try
     var two = await Install(detail.SelectDifficulty(0));
     Check(two.Title == "Local BMS" && two.Identity != one.Identity, "BMS archive");
     var folder = DownloadedCharts.Folder(root.FullName);
-    var state = new LibrarySources([], LibrarySources.BuiltIn).Select(folder) with { Focus = two.Identity };
-    state.Save(root.FullName);
+    var state = LibrarySources.Read(root.FullName);
+    Check(state.Active == folder && state.Focus == two.Identity, "download registered before opening song select");
     using (var library = await MountedSongs.OpenAsync(root.FullName, LibrarySources.Read(root.FullName), ""))
     {
         var snapshot = library.Read(library.Sources.Focus);
@@ -191,6 +194,18 @@ try
     await Reject(() => Install(direct), "archive");
     mock.Content = () => new ByteArrayContent(Package(false, keys: 6));
     await Reject(() => Install(direct), "no_mania");
+    foreach (var (game, file, data) in new[]
+    {
+        (ChartFormat.Malody, "preview.mc", GameChecks.Malody),
+        (ChartFormat.Quaver, "4K.qua", GameChecks.Quaver)
+    })
+    {
+        var archive = (await Search(game, "https://example.org/missing-track.zip")).Items.Single();
+        Check(archive.Format == game && !archive.ViaBrowser, $"ZIP keeps the selected {game} format");
+        mock.Content = () => new ByteArrayContent(Package(false, sound: false, file: file, chart: data));
+        await Reject(() => Install(archive), "missing_audio");
+        Check(!store.Contains(archive), "chart without its main track never marks the package installed");
+    }
     mock.Content = () => new ByteArrayContent(Package(true, sound: false));
     await Reject(() => Install(zip), "no_bms");
     mock.Content = () => new ByteArrayContent(Package(false));
@@ -208,9 +223,16 @@ try
     Check(!Directory.EnumerateFiles(Path.Combine(root.FullName, "incoming")).Any() &&
         Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories).Count() == 2, "failure/cancel cleanup");
     var separate = new ChartDownloads(feed, new DownloadedCharts(Path.Combine(root.FullName, "filtered")));
+    mock.Content = () => new ByteArrayContent(Package(false, sound: false));
+    var silent = await separate.InstallAsync(direct, _ => { }, default);
+    Check(silent.Identity.Length > 0, "osu!mania packs can run on a virtual track");
+    var mixed = (await Search(osu, "https://example.org/mixed.osz")).Items.Single();
+    mock.Content = () => new ByteArrayContent(Package(false, multiple: true, firstMissing: true));
+    var preferred = await separate.InstallAsync(mixed, _ => { }, default);
     mock.Content = () => new ByteArrayContent(Package(false, multiple: true));
     var seven = await separate.InstallAsync(filtered, _ => { }, default);
     var four = await separate.InstallAsync(listing.SelectDifficulty(0), _ => { }, default);
+    Check(preferred.Identity == seven.Identity, "a silent difficulty displaced an available song");
     Check(seven.Identity != four.Identity && four.Existing &&
         (await separate.InstallAsync(listing.SelectDifficulty(1), _ => { }, default)).Identity == seven.Identity,
         "matched difficulty selected inside an installed multi-key pack");
@@ -237,10 +259,12 @@ try
     await Reject(() => Install(sample.SelectDifficulty(1)), "no_bms");
     await MirrorChecks.Run(root.FullName, listing, sample.SelectDifficulty(0), Package(false), Package(true));
     await GameChecks.Run(service, mock, folder, (file, text) => Package(false, file: file, chart: text));
+    await StepManiaChecks.Run(service, mock, folder, (file, text) => Package(false, file: file, chart: text));
+    await PmsChecks.Run(service, mock, folder, (file, text) => Package(false, file: file, chart: text));
     using (var library = await MountedSongs.OpenAsync(root.FullName, state, ""))
     {
         var charts = library.Read(state.Focus).Songs.Charts;
-        Check(charts.Select(c => c.Metadata.Format).Distinct().Count() == 5, "all five games in the same library");
+        Check(charts.Select(c => c.Metadata.Format).Distinct().Count() == 5, "all five format families in one library");
         foreach (var chart in charts)
         {
             using var opened = PlayFiles.Open(chart, default, storyboard: false);
@@ -248,7 +272,13 @@ try
         }
     }
     await PackChecks.Run(Path.Combine(root.FullName, "packs"), Package(false, multiple: true), Package(false, setId: 104));
-    Console.WriteLine("Downloads: five games, OSZ packs, mirror recovery, remount, playback files and rejection checks passed.");
+    await ImportQueueChecks.Run(Path.Combine(root.FullName, "import"), Package(false, multiple: true), Package(true),
+        PackChecks.Pack(Package(false, setId: 105), Package(false, setId: 106)),
+        (file, text) => Package(false, file: file, chart: text));
+    await BrowserImportChecks.Run(Path.Combine(root.FullName, "browser"),
+        (file, text) => Package(false, file: file, chart: text));
+    await ImportStateChecks.Run(Path.Combine(root.FullName, "registration"), Package(false));
+    Console.WriteLine("Downloads: seven catalogs, PMS lanes, StepMania packs, mirrors, remount, playback files and rejection checks passed.");
 }
 finally { root.Delete(true); }
 

@@ -16,7 +16,7 @@ public sealed record ReleaseManifest(int Schema, string Version, string Notes, s
     public static Version ParseVersion(string value)
     {
         if (!System.Version.TryParse(value, out var v) || v.Build < 0 || v.Revision >= 0 || v.ToString() != value)
-            throw new InvalidDataException("Use a numeric major.minor.patch version.");
+            throw new InvalidDataException("issue.update.version");
         return v;
     }
 
@@ -33,23 +33,23 @@ public sealed record ReleaseManifest(int Schema, string Version, string Notes, s
     {
         ParseVersion(Version);
         if (Schema != 1 || Notes.Length > 4096 || Files.Length > 10000 || !Digest(PackSha256))
-            throw new InvalidDataException("Unsupported release.");
+            throw new InvalidDataException("issue.update.release");
         var paths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         long offset = 0;
         foreach (var file in Files)
         {
             if (!Allowed(file.Path) || !paths.Add(file.Path) || !Digest(file.Sha256))
-                throw new InvalidDataException("Invalid release path or hash.");
+                throw new InvalidDataException("issue.update.hash");
             foreach (var block in file.Blocks)
             {
                 if (block.Offset != offset || block.Packed is <= 0 or > 2097152 ||
                     block.Size is <= 0 or > 1048576 || !Digest(block.Sha256))
-                    throw new InvalidDataException("Invalid block.");
+                    throw new InvalidDataException("issue.update.block");
                 offset += block.Packed;
             }
         }
         if (offset >= 2147483648L || !paths.IsSupersetOf([Game, Resources, Installer, Data + "YokkoNeko.dll"]))
-            throw new InvalidDataException("Incomplete or oversized release.");
+            throw new InvalidDataException("issue.update.size");
     }
 
     private static bool Digest(string hash) => hash.Length == 64 && hash.All(char.IsAsciiHexDigitUpper);

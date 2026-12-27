@@ -1,10 +1,20 @@
 shader_type canvas_item;
 render_mode unshaded;
-uniform float opacity : hint_range(0.0, 1.0) = 0.24;
 
-// The card's mip chain supplies the soft wash behind the cover at no extra decode cost.
+// Reuse the first thumbnail in the search area. Keep the centre crop in proportion.
+uniform vec2 extent = vec2(1920.0, 224.0);
+varying vec4 tint;
+
+void vertex() {
+	tint = COLOR;
+}
+
 void fragment() {
-	vec3 low = textureLod(TEXTURE, UV, 4.5).rgb;
-	float fade = (1.0 - smoothstep(0.10, 0.84, UV.x)) * (1.0 - smoothstep(0.32, 0.98, UV.y));
-	COLOR = vec4(low, fade * opacity * COLOR.a);
+	vec2 span = extent * TEXTURE_PIXEL_SIZE;
+	vec2 uv = (UV - 0.5) * span / max(span.x, span.y) + vec2(0.5, 0.42);
+	vec3 art = textureLod(TEXTURE, uv, 2.2).rgb;
+	vec3 wash = mix(vec3(0.36, 0.13, 0.31), vec3(0.19, 0.16, 0.36), UV.x);
+	float peak = smoothstep(0.08, 0.68, UV.x) * (1.0 - smoothstep(0.70, 0.98, UV.x));
+	float gain = (0.14 + 0.12 * peak) * (1.0 - smoothstep(0.36, 1.03, UV.y));
+	COLOR = vec4(mix(wash, art, 0.25 + 0.45 * peak), gain) * tint;
 }

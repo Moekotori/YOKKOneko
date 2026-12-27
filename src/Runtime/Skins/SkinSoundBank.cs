@@ -12,16 +12,15 @@ public interface ISkinSounds : IDisposable
 public sealed class SkinSoundBank(IPreparedAudioSamplePlayback output, bool layered)
 {
     private const int Slides = 13;
-    public const int MenuStart = 19;
     public static IReadOnlyList<string> Names { get; } = Array.AsReadOnly(new[]
     {
         "normal-hitnormal", "normal-hitwhistle", "normal-hitfinish", "normal-hitclap",
         "soft-hitnormal", "soft-hitwhistle", "soft-hitfinish", "soft-hitclap",
         "drum-hitnormal", "drum-hitwhistle", "drum-hitfinish", "drum-hitclap", "combobreak",
         "normal-sliderslide", "normal-sliderwhistle", "soft-sliderslide", "soft-sliderwhistle",
-        "drum-sliderslide", "drum-sliderwhistle", "menuclick", "menuback", "menuhit", "select-difficulty"
+        "drum-sliderslide", "drum-sliderwhistle"
     });
-    private readonly PreparedAudioSampleHandle?[] handles = new PreparedAudioSampleHandle?[MenuStart];
+    private readonly PreparedAudioSampleHandle?[] handles = new PreparedAudioSampleHandle?[Names.Count];
     private readonly Hold[] holds = new Hold[PlayChart.MaxLanes];
     private int activeMask;
     private struct Hold
@@ -34,11 +33,11 @@ public sealed class SkinSoundBank(IPreparedAudioSamplePlayback output, bool laye
 
     public async Task BindAsync(ISkinSounds files, CancellationToken token, string[]? chartPaths = null)
     {
-        var paths = files.Paths.Where(p => p.Key is >= 0 and < MenuStart).Select(p => p.Value)
+        var paths = files.Paths.Where(p => (uint)p.Key < handles.Length).Select(p => p.Value)
             .Concat(chartPaths ?? []).Where(p => p.Length > 0).ToArray();
         await output.PrepareSamplesAsync(paths, token).ConfigureAwait(false);
         foreach (var (slot, path) in files.Paths)
-            if (slot is >= 0 and < MenuStart && output.TryGetPreparedSampleHandle(path, out var handle)) handles[slot] = handle;
+            if ((uint)slot < handles.Length && output.TryGetPreparedSampleHandle(path, out var handle)) handles[slot] = handle;
     }
 
     public void Hit(HitSample sample, TimingChange point, int replaced = 0) =>

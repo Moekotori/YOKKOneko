@@ -1,0 +1,117 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/song_select/replays/row.gd" id="row"]
+
+[node name="ReplayRow" type="Button"]
+custom_minimum_size = Vector2(0, 80)
+size_flags_horizontal = 3
+mouse_default_cursor_shape = 2
+script = ExtResource("row")
+
+[node name="Columns" type="HBoxContainer" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 69.0
+offset_right = -23.0
+mouse_behavior_recursive = 1
+mouse_filter = 2
+theme_override_constants/separation = 22
+
+[node name="Track" type="VBoxContainer" parent="Columns"]
+size_flags_horizontal = 3
+alignment = 1
+theme_override_constants/separation = 2
+
+[node name="Song" type="Label" parent="Columns/Track"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 23
+text_overrun_behavior = 3
+
+[node name="Info" type="Label" parent="Columns/Track"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.73, 0.84, 1)
+theme_override_font_sizes/font_size = 17
+text_overrun_behavior = 3
+
+[node name="Origin" type="VBoxContainer" parent="Columns"]
+custom_minimum_size = Vector2(171, 0)
+alignment = 1
+theme_override_constants/separation = 2
+
+[node name="Game" type="Label" parent="Columns/Origin"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 20
+text_overrun_behavior = 3
+
+[node name="Rules" type="Label" parent="Columns/Origin"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.73, 0.84, 1)
+theme_override_font_sizes/font_size = 17
+text_overrun_behavior = 3
+
+[node name="Original" type="VBoxContainer" parent="Columns"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(136, 0)
+alignment = 1
+theme_override_constants/separation = 2
+
+[node name="Score" type="Label" parent="Columns/Original"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 20
+text_overrun_behavior = 3
+
+[node name="Combo" type="Label" parent="Columns/Original"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.73, 0.84, 1)
+theme_override_font_sizes/font_size = 17
+text_overrun_behavior = 3
+
+[node name="Recorded" type="VBoxContainer" parent="Columns"]
+custom_minimum_size = Vector2(189, 0)
+alignment = 1
+theme_override_constants/separation = 2
+
+[node name="Player" type="Label" parent="Columns/Recorded"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+theme_override_font_sizes/font_size = 20
+text_overrun_behavior = 3
+
+[node name="When" type="Label" parent="Columns/Recorded"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.73, 0.84, 1)
+theme_override_font_sizes/font_size = 17
+
+[node name="Action" type="Label" parent="Columns"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 0)
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 20
+horizontal_alignment = 2
+text_overrun_behavior = 3
+
+[node name="Rival" type="Button" parent="."]
+unique_name_in_owner = true
+visible = false
+anchor_left = 1.0
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = -172
+offset_top = -24
+offset_right = -20
+offset_bottom = 24
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 18
+text = "race.choose"
+clip_text = true

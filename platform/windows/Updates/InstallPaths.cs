@@ -32,12 +32,12 @@ public sealed class InstallPaths(string root)
         foreach (string part in relative.Split('/'))
         {
             if (part is "" or "." or ".." || part.Contains('\\') || part.Contains(':'))
-                throw new InvalidDataException("Unsafe install path.");
+                throw new InvalidDataException("issue.update.path");
             path = Path.Combine(path, part);
             try
             {
                 if ((File.GetAttributes(path) & FileAttributes.ReparsePoint) != 0)
-                    throw new IOException("Links are not supported in the installation.");
+                    throw new IOException("issue.update.links");
             }
             catch (FileNotFoundException) { }
             catch (DirectoryNotFoundException) { }

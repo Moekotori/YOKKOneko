@@ -3,10 +3,12 @@ using System.Numerics;
 namespace YokkoNeko.Core.Storyboards;
 
 public enum StoryLayer : byte { Background, Fail, Pass, Foreground, Overlay, Video }
-public enum StoryEvent : byte { Hit, HitSound, Passing, Failing, Miss }
+public enum StoryEvent : byte { Hit, HitSound, Passing, Failing, Miss, KeyState }
 public readonly record struct StoryVideo(string Path, double StartMs, double EndMs = double.PositiveInfinity,
-    bool Foreground = false)
+    BgaPlane Plane = BgaPlane.Base)
 {
+    public bool Foreground => Plane is BgaPlane.Layer or BgaPlane.Layer2 or BgaPlane.Poor;
+    public BgaPlayback Playback { get; init; }
     public Vector2 Offset { get; init; }
     public StorySequence? Commands { get; init; }
     public StoryTrigger[] Triggers { get; init; } = [];
@@ -66,7 +68,15 @@ public sealed class StorySprite
 public sealed class Storyboard
 {
     public bool Widescreen { get; }
-    public bool FitToStage { get; init; }
+    public BgaTimeline? Bga { get; private set; }
+    internal Storyboard RemapBgaKeys(int[] lanes)
+    {
+        if (Bga?.Keys == null) return this;
+        var copy = (Storyboard)MemberwiseClone();
+        copy.Bga = Bga.Remap(lanes);
+        return copy;
+    }
+    public bool FitToStage => Bga != null;
     public bool UseSkinSprites { get; init; }
     public StoryVideo[] Videos { get; }
     public Vector2 BackgroundOffset { get; init; }
@@ -85,8 +95,10 @@ public sealed class Storyboard
     internal (int Target, StoryTrigger Command, int Group)[] Triggers { get; }
 
     public Storyboard(bool widescreen, string[] images, IEnumerable<StorySprite> sprites, int backgroundImage, int skipped,
-        StoryVideo[]? videos = null)
+        StoryVideo[]? videos = null, BgaTimeline? bga = null)
     {
+        Bga = bga;
+        if (bga != null) OutroEnd = bga.LastChange + 850;
         Widescreen = widescreen;
         Images = images;
         BackgroundImage = backgroundImage;

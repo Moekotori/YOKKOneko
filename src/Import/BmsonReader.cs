@@ -2,7 +2,6 @@ using System.Globalization;
 using System.Text.Json;
 using YokkoNeko.Core;
 using YokkoNeko.Core.Play;
-using YokkoNeko.Core.Storyboards;
 using static YokkoNeko.Import.BmsonData;
 
 namespace YokkoNeko.Import;
@@ -17,21 +16,21 @@ internal static class BmsonReader
             var reader = new Utf8JsonReader(bytes, new JsonReaderOptions
                 { AllowTrailingCommas = true, CommentHandling = JsonCommentHandling.Skip, MaxDepth = 32 });
             using var json = JsonDocument.ParseValue(ref reader);
-            if (reader.Read()) throw new InvalidDataException("BMSON 文件包含多份文档");
+            if (reader.Read()) throw new InvalidDataException("issue.bmson.documents");
             return Parse(json.RootElement, body, token);
         }
-        catch (JsonException ex) { throw new InvalidDataException("无效的 BMSON JSON", ex); }
+        catch (JsonException ex) { throw new InvalidDataException("issue.bmson.json", ex); }
     }
 
     private static ChartMetadata Parse(JsonElement root, ChartBody? body, CancellationToken token)
     {
         var info = Field(root, "info");
-        if (info.ValueKind != JsonValueKind.Object) throw new InvalidDataException("BMSON 缺少 info");
+        if (info.ValueKind != JsonValueKind.Object) throw new InvalidDataException("issue.bmson.info");
         var mode = Text(info, "mode_hint")?.ToLowerInvariant() ?? "beat-7k";
         int keys = mode switch
         {
             "beat-7k" => 7, "beat-5k" or "popn-5k" => 5, "beat-10k" => 10, "beat-14k" => 14, "popn-9k" => 9,
-            "beat-4k" => 4, _ => throw new InvalidDataException("不支持的 BMSON 键型")
+            "beat-4k" => 4, _ => throw new InvalidDataException("issue.bmson.mode")
         };
         if (body != null) body.HoldMode = Pulse(info, "ln_type") switch
             { 2 => BmsHoldMode.Charge, 3 => BmsHoldMode.HellCharge, _ => BmsHoldMode.Normal };
@@ -42,8 +41,8 @@ internal static class BmsonReader
         if (body != null)
         {
             body.Timing = clock.Build(notes.Last);
-            if (body.ReadStoryboard && Field(root, "bga") is { ValueKind: JsonValueKind.Object } bga)
-                body.Storyboard = Visuals(bga, clock, end, token);
+            if (body.ReadBga && Field(root, "bga") is { ValueKind: JsonValueKind.Object } bga)
+                body.Storyboard = BmsonBga.Read(bga, clock, body.BgaAsset, token);
         }
         string? level = Field(info, "level").ValueKind is JsonValueKind.String or JsonValueKind.Number
             ? Value(info, "level").ToString(CultureInfo.InvariantCulture) : null;
@@ -51,7 +50,9 @@ internal static class BmsonReader
             .Select(x => x.GetString()));
         string artist = Text(info, "artist") ?? "Unknown";
         // Map relative widths to the nearest supported BMS rank. Legacy values use rank IDs.
-        double rank = Value(info, "judge_rank", 100, "judgeRank");
+        double declared = Value(info, "judge_rank", double.NaN, "judgeRank");
+        double rank = double.IsNaN(declared) ? 100 : declared;
+        var total = Field(info, "total");
         return new ChartMetadata(ChartFormat.Bms, Text(info, "title") ?? "Untitled", artist,
             author.Length == 0 ? artist : author,
             Text(info, "chart_name") ?? Text(info, "subtitle") ?? (level == null ? $"{keys}K" : $"Level {level}"),
@@ -60,28 +61,10 @@ internal static class BmsonReader
             PreviewName: Text(info, "preview_music"), HasScratch: notes.HasScratch, PlayLevel: level)
         {
             BmsRank = rank < 0 ? -1 : rank < 5 ? (int)rank : (int)Math.Clamp(Math.Round(rank / 25) - 1, 0, 4),
+            BmsDifficulty = new(declared >= 0 ? declared : null,
+                total.ValueKind is JsonValueKind.Number or JsonValueKind.String ? ChartReader.BmsPositive(total.ToString()) : null,
+                RankIsPercent: declared >= 5),
             HasBmsSamples = notes.HasAudio, ScratchCount = notes.Scratches, ScratchHolds = notes.ScratchHolds
         };
-    }
-
-    private static Storyboard? Visuals(JsonElement bga, BmsonTiming clock, double end, CancellationToken token)
-    {
-        var names = new Dictionary<int, string?>();
-        foreach (var row in Items(bga, "bga_header", "bgaHeader"))
-            names[Pulse(row, "id", "ID")] = Text(row, "name");
-        var images = new BmsImages();
-        Add(4, "bga_events", "bgaNotes");
-        Add(7, "layer_events", "layerNotes");
-        Add(6, "poor_events", "poorNotes");
-        return images.Build(end + 3000);
-
-        void Add(int channel, string name, string old)
-        {
-            foreach (var item in Items(bga, name, old).OrderBy(x => Pulse(x)))
-            {
-                token.ThrowIfCancellationRequested();
-                images.Add(channel, clock.Time(Pulse(item)), names.GetValueOrDefault(Pulse(item, "id", "ID")));
-            }
-        }
     }
 }

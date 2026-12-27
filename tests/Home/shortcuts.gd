@@ -25,7 +25,7 @@ func _run() -> void:
 	drawer.hide()
 	root.add_child(drawer)
 	drawer.shortcuts = Profile.new()
-	drawer.open(0.55, false, false, true, false, 0.68, 0.68, 0.55)
+	drawer.open(0.55, false, false, true, 0.68, 0.68, 0.55)
 	await process_frame
 	drawer.list.navigate(3)
 	await process_frame
@@ -45,6 +45,15 @@ func _run() -> void:
 	_check(ui.visible and not ui._target, "Escape cancels capture")
 	ui.get_node("%Reset").pressed.emit()
 	_check(ui._draft == Profile.DEFAULTS, "Reset")
+	ui._buttons.center_alt[0].pressed.emit()
+	_key(KEY_SPACE)
+	_check(ui.get_node("%Apply").disabled, "Duplicate center binding")
+	ui._buttons.center_alt[0].pressed.emit()
+	_key(KEY_F3)
+	_check(ui.get_node("%Apply").disabled, "Alternate conflicts with speed shortcut")
+	ui._buttons.center_alt[0].pressed.emit()
+	_key(KEY_DELETE)
+	_check(ui._draft == Profile.DEFAULTS and not ui.get_node("%Apply").disabled, "Clear alternate")
 	ui.get_node("%Bms").button_pressed = true
 	await process_frame
 	_check(ui.get_node("%Decks").visible and not ui.get_node("%Groups").visible, "BMS bindings")
@@ -68,6 +77,7 @@ func _run() -> void:
 	var file := saved.get_path_absolute()
 	saved.close()
 	var legacy := ConfigFile.new()
+	legacy.set_value("bindings", "online", [KEY_D])
 	legacy.set_value("bindings", "mods", [KEY_F6])
 	legacy.set_value("bindings", "retry", [KEY_F7])
 	legacy.set_value("bindings", "slower", [KEY_F8])
@@ -76,14 +86,20 @@ func _run() -> void:
 	legacy.save(file)
 	var migrated := Profile.new()
 	migrated.restore(file)
+	_check(not ui._buttons.has("online") and migrated.values.download == [KEY_D],
+			"Retired home binding does not reserve the download key")
 	_check(migrated.values.mods == [KEY_F6] and migrated.values.retry == [KEY_F7] and
 			migrated.values.offset[0] > KEY_F11 and Profile.conflict(migrated.values).is_empty(),
 			"Missing offset binding preserves legacy shortcuts and skips fullscreen")
 	var profile := Profile.new()
+	ui._buttons.center_alt[0].pressed.emit()
+	_key(KEY_V)
 	_check(profile.apply(ui._draft, ui._source, file, true, 2), "Save isolated profile")
 	var restored := Profile.new()
 	restored.restore(file)
 	_check(restored.values == ui._draft and restored.source == ui._source, "Restore keys and sync source")
+	_check(restored.center_alt(7) == KEY_V and restored.center_alt(4) == KEY_NONE and
+		restored.lanes(7).size() == 7 and KEY_V in restored.bound_keys(7), "Second center key is not an extra lane")
 	_check(restored.auto_scratch and restored.scratch_axis == 2, "BMS settings")
 	for width in Profile.WIDTHS:
 		var row := restored.lanes(width)
@@ -99,7 +115,10 @@ func _run() -> void:
 	restored.values.mods = [KEY_F6]
 	play._bind_keys(restored)
 	var select = play.get_node("Select")
-	_check(select.info.get_node("Scores/Keys")._names[4] == ["Z", "X", ".", "/"], "Preview keycaps")
+	_check(not play.has_node("Online") and not play.has_node("Overlay/Card/Community")
+			and not select.bars.has_node("Header/Community"), "Local selection and results")
+	_check(select.shortcuts.lanes(4) == PackedInt32Array([KEY_Z, KEY_X, KEY_PERIOD, KEY_SLASH]),
+		"Selection keeps the imported lane bindings for play")
 	select.bars.query.grab_focus()
 	_key(KEY_F6)
 	_check(not play.get_node("Mods").visible, "Typing suppresses shortcuts")
@@ -111,6 +130,22 @@ func _run() -> void:
 	_key(KEY_F6)
 	_check(not play.get_node("Mods").visible, "Rebound Mods closes")
 	play.queue_free()
+	await process_frame
+	var home = load("res://pages/home/home.tscn").instantiate()
+	root.add_child(home)
+	var menu := home.get_node("Menu") as Control
+	_key(KEY_L)
+	_check(not home.sheet.visible and not menu.has_node("Online"), "No lobby shortcut or menu entry")
+	menu.get_node("Editor").grab_focus()
+	_key(KEY_DOWN)
+	_check(menu.selected_entry == menu.get_node("Download"), "Download follows Editor")
+	var starts := []
+	home.play_requested.connect(func() -> void: starts.append(true))
+	_key(KEY_P)
+	_check(starts.is_empty(), "First P selects Play")
+	_key(KEY_P)
+	_check(starts.size() == 1, "Second P opens solo selection")
+	home.queue_free()
 	await process_frame
 	print("Shortcuts: %d errors" % errors)
 	quit(1 if errors else 0)

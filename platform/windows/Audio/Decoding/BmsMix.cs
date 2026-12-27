@@ -52,7 +52,7 @@ public static class BmsMix
             var ranges = starts.Select(item => item.Range).ToArray();
             decoded |= SampleRanges.Read(path, ranges, (id, offset, buffer, from, read) =>
             {
-                if ((budget -= read) < 0) throw new InvalidDataException("BMS 混音重叠采样过多");
+                if ((budget -= read) < 0) throw new InvalidDataException("issue.bms.overlap");
                 var (start, gain, _) = starts[id];
                 int at = start + offset;
                 if (at > Limit - read) throw TooLong();
@@ -69,11 +69,11 @@ public static class BmsMix
             }, token);
         }
         if (!decoded && (preview || requests.Count > 0))
-            throw new InvalidDataException("BMS 音频无法解码");
+            throw new InvalidDataException("issue.bms.decode");
         WriteWave(wave, blocks, length, token);
     }
 
-    private static InvalidDataException TooLong() => new("BMS 预混音超过 10 分钟");
+    private static InvalidDataException TooLong() => new("issue.bms.premix");
 
     private static int Position(double ms) => ms is >= 0 and <= 600000
         ? 2 * (int)Math.Round(ms * Rate / 1000) : throw TooLong();

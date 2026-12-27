@@ -7,7 +7,7 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 func _open(motion := true) -> void:
-	_drawer.open(0.55, false, motion, true, false, 0.68, 0.68, 0.55)
+	_drawer.open(0.55, false, motion, true, 0.68, 0.68, 0.55)
 
 func _run() -> void:
 	root.size = Vector2i(1280, 720)
@@ -46,10 +46,12 @@ func _run() -> void:
 	entrance.advance(0.4)
 	_expect(is_zero_approx(panel.position.x) and is_equal_approx(heading.position.x, rest) and is_zero_approx(gear.rotation), "No offset after reopening")
 	_expect(is_equal_approx(header.modulate.a, 1.0), "Search and close are visible after reopening")
-	_expect(panel.size.x < _drawer.size.x * 0.45 and is_equal_approx(_drawer.self_modulate.a, 1.0),
+	_expect(panel.size.x <= _drawer.size.x * 0.35 and is_equal_approx(_drawer.self_modulate.a, 1.0),
 			"The drawer leaves the home screen visible behind the scrim")
+	_expect(is_zero_approx(panel.position.y) and is_equal_approx(panel.size.y, _drawer.size.y),
+			"The drawer covers both vertical edges")
 	var list := _drawer.get_node("%Scroll") as ScrollContainer
-	_expect(not panel.has_node("Footer") and panel.get_global_rect().end.y - list.get_global_rect().end.y <= 32,
+	_expect(not panel.has_node("Footer") and is_equal_approx(panel.get_global_rect().end.y, list.get_global_rect().end.y),
 			"The settings list uses the space at the foot of the drawer")
 	# Advancing AnimationPlayer by hand does not lay out the scroll container.
 	await process_frame
@@ -59,6 +61,11 @@ func _run() -> void:
 	var search := _drawer.get_node("%Search") as LineEdit
 	var folded := header.position.y
 	_expect(folded < 0 and search.global_position.y > 0, "Pinned search retains its top inset")
+	_drawer.list.set_safe_margins(32, 14)
+	_drawer.list.set_safe_margins(32, 14)
+	_expect(is_equal_approx(header.position.y, folded + 32) and is_equal_approx(list.get_rect().end.y, panel.size.y - 14),
+			"Safe margins affect content only and never accumulate")
+	_drawer.list.set_safe_margins(0, 0)
 	search.text = "music"
 	search.text_changed.emit(search.text)
 	_expect(header.position.y == folded, "Filter keeps the first header pose")

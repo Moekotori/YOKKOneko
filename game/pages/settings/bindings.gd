@@ -50,7 +50,7 @@ func sync(profile: Profile) -> void:
 		var keys := profile.lanes(row.get_child_count() - 1)
 		for i in keys.size():
 			var key := row.get_child(i + 1) as Button
-			_caption(key, Profile.caption(keys[i]), profile.devices, "%dK" % keys.size(), i)
+			_caption(key, profile.lane_caption(keys.size(), i, keys[i]), profile.devices, "%dK" % keys.size(), i)
 			key.size_flags_stretch_ratio = 1.45 if key.text.length() > 3 else 1.0
 			key.accessibility_name = "%dK  %d  %s" % [keys.size(), i + 1, key.text]
 	for i in _actions.size():

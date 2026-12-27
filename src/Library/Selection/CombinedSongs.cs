@@ -13,12 +13,19 @@ internal sealed class CombinedSongs
         private List<IndexedChart>? unique;
 
         // The ordinary case (an intact, already sorted set) needs no second list.
-        public void Add(IndexedChart chart)
+        public int Add(IndexedChart chart)
         {
             if (unique != null || count >= Original.Difficulties.Count ||
                 !ReferenceEquals(Original.Difficulties[count], chart))
                 (unique ??= CopyPrefix()).Add(chart);
-            count++;
+            return count++;
+        }
+
+        public void Merge(int slot, IndexedChart copy, bool offline)
+        {
+            var current = (unique ?? Original.Difficulties)[slot];
+            var next = OsuCopies.Merge(current, copy, offline);
+            if (!ReferenceEquals(current, next)) (unique ??= CopyPrefix())[slot] = next;
         }
 
         private List<IndexedChart> CopyPrefix()
@@ -61,12 +68,26 @@ internal sealed class CombinedSongs
         }
     }
 
-    private readonly record struct Match(int Source, Group Group, IndexedChart Chart);
+    // This key stays fixed when a better physical copy takes over or the set is sorted.
+    private readonly record struct Match(Group Group, int Slot);
     private readonly IReadOnlyList<ScanResult> scans;
     private readonly Dictionary<SongLocation, Match> files = [];
-    private readonly Dictionary<string, Match> hashes = new(StringComparer.OrdinalIgnoreCase);
-    private readonly Dictionary<IndexedChart, int> ids = new(ReferenceEqualityComparer.Instance);
+    private readonly Dictionary<string, (Match Row, string? Sha)> hashes = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<Match, int> ids = [];
     private readonly List<Group> groups = [];
+
+    public static CombinedSongs? IfDuplicates(ScanResult scan, CancellationToken token)
+    {
+        // Keep the light single-source path for libraries without duplicate osu! maps.
+        HashSet<string>? seen = null;
+        foreach (var chart in scan.Charts)
+        {
+            token.ThrowIfCancellationRequested();
+            if (chart.OsuMd5 is not { Length: 32 } hash || !PlayFiles.Supported(chart)) continue;
+            if (!(seen ??= new(StringComparer.OrdinalIgnoreCase)).Add(hash)) return new([scan], token);
+        }
+        return null;
+    }
 
     public CombinedSongs(IReadOnlyList<ScanResult> scans, CancellationToken token)
     {
@@ -106,19 +127,20 @@ internal sealed class CombinedSongs
                         group.Join(same.Group);
                         continue;
                     }
-                    if (chart.OsuMd5 is { Length: 32 } hash && hashes.TryGetValue(hash, out same) &&
-                        same.Source != i && (chart.Source == ChartSource.Lazer || same.Chart.Source == ChartSource.Lazer) &&
-                        (chart.Sha256 == null || same.Chart.Sha256 == null ||
-                         string.Equals(chart.Sha256, same.Chart.Sha256, StringComparison.OrdinalIgnoreCase)))
+                    if (chart.OsuMd5 is { Length: 32 } hash && hashes.TryGetValue(hash, out var match) &&
+                        (chart.Sha256 == null || match.Sha == null ||
+                         string.Equals(chart.Sha256, match.Sha, StringComparison.OrdinalIgnoreCase)))
                     {
+                        same = match.Row;
+                        if (match.Sha == null && chart.Sha256 != null) hashes[hash] = (same, chart.Sha256);
                         group.Join(same.Group);
-                        files.Add(location, same with { Source = i });
+                        same.Group.Merge(same.Slot, chart, scans[i].IsOffline && !scans[same.Group.Source].IsOffline);
+                        files.Add(location, same);
                         continue;
                     }
-                    var row = new Match(i, group, chart);
+                    var row = new Match(group, group.Add(chart));
                     files.Add(location, row);
-                    if (chart.OsuMd5 is { Length: 32 } md5) hashes.TryAdd(md5, row);
-                    group.Add(chart);
+                    if (chart.OsuMd5 is { Length: 32 } md5) hashes.TryAdd(md5, (row, chart.Sha256));
                 }
             }
         }
@@ -141,20 +163,20 @@ internal sealed class CombinedSongs
             .ThenBy(s => files[new(s.Difficulties[0])].Group.Root().Source);
     }
 
-    public SongPack[] Packs(SongIndex index, CancellationToken token)
+    public SongPack[] Packs(SongIndex index, CancellationToken token, string rootName = "")
     {
         ids.EnsureCapacity(index.Charts.Length);
-        for (int i = 0; i < index.Charts.Length; i++) ids.Add(index.Charts[i], i);
+        for (int i = 0; i < index.Charts.Length; i++) ids.Add(files[new(index.Charts[i])], i);
         var packs = new List<SongPack>();
         for (int i = 0; i < scans.Count; i++)
-            foreach (var pack in SongPacks.Build(scans[i], index, token, "", this, i))
+            foreach (var pack in SongPacks.Build(scans[i], index, token, rootName, this, i))
                 packs.Add(pack with { Id = packs.Count });
         return packs.ToArray();
     }
 
     public int Find(IndexedChart chart) => files.TryGetValue(new(chart), out var row)
-        ? ids[row.Chart] : chart.OsuMd5 is { } md5 ? Find(md5) : -1;
-    public int Find(string md5) => hashes.TryGetValue(md5, out var row) ? ids[row.Chart] : -1;
+        ? ids[row] : chart.OsuMd5 is { } md5 ? Find(md5) : -1;
+    public int Find(string md5) => hashes.TryGetValue(md5, out var match) ? ids[match.Row] : -1;
 
     public IEnumerable<(SongGroup Group, IndexedChart First)> Members(int source, SongIndex index, CancellationToken token)
     {
@@ -167,8 +189,8 @@ internal sealed class CombinedSongs
             int count = 0;
             foreach (var chart in set.Difficulties)
             {
-                if (!files.TryGetValue(new(chart), out var row) || row.Source != source) continue;
-                int id = ids[row.Chart];
+                if (!files.TryGetValue(new(chart), out var row)) continue;
+                int id = ids[row];
                 first ??= chart;
                 song ??= index.GroupOf(id);
                 if (subset == null && (count == song.Charts.Length || song.Charts[count] != id))

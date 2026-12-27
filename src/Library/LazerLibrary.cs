@@ -14,7 +14,7 @@ internal static class LazerLibrary
         string root = Path.GetDirectoryName(database)!;
         if (!Directory.Exists(Path.Combine(root, "files")))
         {
-            scan.Incomplete(database, "Missing lazer files directory.");
+            scan.Incomplete(database, "issue.lazer.files");
             return;
         }
 
@@ -46,34 +46,34 @@ internal static class LazerLibrary
                     string hash = map.Get<string>("Hash");
                     if (files.Blob(hash) is not { } path)
                     {
-                        scan.Error(new(database), "Invalid lazer chart hash.");
+                        scan.Error(new(database), "issue.lazer.hash");
                         continue;
                     }
 
                     try
                     {
-                        var metadata = LazerMetadata.Read(map, setId);
-                        if (metadata == null)
+                        if (LazerMetadata.Read(map, setId, data, path, hash, token) is not { } record)
                         {
                             scan.Skip();
                             continue;
                         }
+                        var (metadata, md5) = record;
                         var previous = delta?.Chart(path);
                         var file = previous == null ? new FileInfo(path) : null;
                         if (file != null && (!file.Exists || file.Length == 0))
                         {
-                            scan.Error(new(path), "Missing or empty lazer chart.");
+                            scan.Error(new(path), "issue.lazer.empty");
                             continue;
                         }
                         files.Request(metadata.AudioName);
                         files.Request(metadata.BackgroundName);
                         pending.Add(new(previous?.File ?? new(file!.FullName), previous?.FileSize ?? file!.Length,
                             previous?.LastWriteUtcTicks ?? file!.LastWriteTimeUtc.Ticks,
-                            previous?.Sha256 ?? hash.ToUpperInvariant(), map.Get<string>("MD5Hash"), metadata, previous));
+                            previous?.Sha256 ?? hash.ToUpperInvariant(), md5, metadata, previous));
                     }
                     catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)
                     {
-                        scan.Error(new(path), e.Message);
+                        scan.Error(new(path), Runtime.FailureReason.Describe(e));
                     }
                 }
 
@@ -94,9 +94,9 @@ internal static class LazerLibrary
             }
         }
         catch (Exception e) when (e is RealmException or ArgumentException or InvalidOperationException
-            or KeyNotFoundException or InvalidCastException or DllNotFoundException or BadImageFormatException)
+            or KeyNotFoundException or MissingMemberException or InvalidCastException or DllNotFoundException or BadImageFormatException)
         {
-            scan.Incomplete(database, e.Message);
+            scan.Incomplete(database, Runtime.FailureReason.Describe(e));
         }
     }
 }

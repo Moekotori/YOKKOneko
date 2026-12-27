@@ -3,39 +3,57 @@ using YokkoNeko.Core.Mods;
 
 namespace YokkoNeko.Core.Play;
 
-public enum StarAlgorithm { Sunny, Neko }
+public enum StarAlgorithm { Sunny, Neko, Osu, Etterna }
+
+public delegate float[]? MsdCalculator(PatternRows input, CancellationToken token);
 
 // The actual algorithm travels with the value, including a Neko fallback.
 public readonly record struct ChartDifficulty(double Stars, double Density, double Jacks, double Chords,
     double Holds, double PeakNps)
 {
     public StarAlgorithm Algorithm { get; init; }
+    public static string Name(StarAlgorithm value) => value switch
+    {
+        StarAlgorithm.Osu => "osu!mania",
+        StarAlgorithm.Etterna => "Etterna MSD",
+        _ => value.ToString()
+    };
 
     public static ChartDifficulty Calculate(PlayChart chart, ManiaModSet mods, CancellationToken token = default,
-        StarAlgorithm algorithm = StarAlgorithm.Sunny)
-        => Calculate(chart, mods, token, algorithm, null);
+        StarAlgorithm algorithm = StarAlgorithm.Sunny, MsdCalculator? calculator = null)
+        => algorithm == StarAlgorithm.Etterna
+            ? Analyze(chart, mods, token, algorithm, calculator).Difficulty
+            : Rate(chart, mods, token, algorithm, null);
 
-    // Only selection needs the row stream. Share the sort and playback clock with the star estimate.
-    public static (ChartDifficulty Difficulty, PatternRows Rows) Analyze(PlayChart chart, ManiaModSet mods,
-        CancellationToken token = default, StarAlgorithm algorithm = StarAlgorithm.Sunny)
+    // The radar and the Etterna rating use one set of rows and one calculator call.
+    public static (ChartDifficulty Difficulty, PatternRows Rows, ChartPattern Pattern) Analyze(
+        PlayChart chart, ManiaModSet mods, CancellationToken token = default,
+        StarAlgorithm algorithm = StarAlgorithm.Sunny, MsdCalculator? calculator = null)
     {
         var rows = new PatternRows(chart, mods);
-        return (Calculate(chart, mods, token, algorithm, rows), rows);
+        var difficulty = Rate(chart, mods, token, algorithm, rows);
+        token.ThrowIfCancellationRequested();
+        var pattern = ChartPattern.Estimate(rows, calculator?.Invoke(rows, token));
+        if (algorithm == StarAlgorithm.Etterna)
+        {
+            // An unavailable MSD must not introduce a different scale into sorting or history.
+            difficulty = difficulty with { Stars = Math.Round(pattern.Msd?[0] ?? 0, 2), Algorithm = algorithm };
+        }
+        return (difficulty, rows, pattern);
     }
 
-    private static ChartDifficulty Calculate(PlayChart chart, ManiaModSet mods, CancellationToken token,
+    private static ChartDifficulty Rate(PlayChart chart, ManiaModSet mods, CancellationToken token,
         StarAlgorithm algorithm, PatternRows? rows)
     {
         token.ThrowIfCancellationRequested();
-        var summary = Summarize(chart, mods, token, rows);
+        var summary = Summarize(chart, mods, token, rows, algorithm);
+        if (algorithm == StarAlgorithm.Osu) return summary with { Algorithm = algorithm };
         return algorithm == StarAlgorithm.Sunny && SunnyStars.Calculate(chart, mods, token) is double stars
             ? summary with { Stars = stars, Algorithm = StarAlgorithm.Sunny }
             : summary with { Algorithm = StarAlgorithm.Neko };
     }
 
-    // The legacy 400 ms strain estimate also supplies the pattern breakdown.
-    private static ChartDifficulty Summarize(PlayChart chart, ManiaModSet mods, CancellationToken token,
-        PatternRows? rows)
+    internal static List<Note> OrderedNotes(PlayChart chart, CancellationToken token)
     {
         var events = new List<Note>(chart.Count);
         for (int i = 0; i < chart.Keys; i++)
@@ -44,8 +62,16 @@ public readonly record struct ChartDifficulty(double Stars, double Density, doub
             foreach (var note in chart.Lane(i))
                 if (note.Kind != NoteKind.Mine) events.Add(note);
         }
+        events.Sort((a, b) => a.StartMs != b.StartMs ? a.StartMs.CompareTo(b.StartMs) : a.Lane.CompareTo(b.Lane));
+        return events;
+    }
+
+    // The legacy 400 ms strain estimate also supplies the pattern breakdown.
+    private static ChartDifficulty Summarize(PlayChart chart, ManiaModSet mods, CancellationToken token,
+        PatternRows? rows, StarAlgorithm algorithm)
+    {
+        var events = OrderedNotes(chart, token);
         if (events.Count == 0) return default;
-        events.Sort((a, b) => a.StartMs.CompareTo(b.StartMs));
         var peaks = new List<double>();
         var last = new double[chart.Keys];
         var hold = new int[chart.Keys];
@@ -110,7 +136,10 @@ public readonly record struct ChartDifficulty(double Stars, double Density, doub
             factor *= .945;
         }
         double stars = Math.Pow(weighted / total, .82) * .84 * (.7 + .3 * Math.Min(1, events.Count / 150d));
-        return new(Math.Round(stars, 2), events.Count * 1000d / Math.Max(1000, clock),
+        double rating = algorithm == StarAlgorithm.Osu ? ManiaStars.Calculate(events, chart, mods, token) : Math.Round(stars, 2);
+        var result = new ChartDifficulty(rating, events.Count * 1000d / Math.Max(1000, clock),
             repeated / events.Count, chords / events.Count, holds / events.Count, maxNps);
+        rows?.TakeOrderedNotes(events);
+        return result;
     }
 }

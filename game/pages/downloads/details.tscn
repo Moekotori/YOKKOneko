@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://components/formatted_label.gd" id="formatted"]
 [ext_resource type="Script" path="res://pages/downloads/details.gd" id="script"]
 [ext_resource type="Script" path="res://pages/downloads/sleeve.gd" id="art"]
 [ext_resource type="Script" path="res://pages/song_select/action.gd" id="action"]
@@ -14,8 +15,9 @@
 [ext_resource type="Script" path="res://pages/downloads/cover_view.gd" id="viewer"]
 [ext_resource type="Script" path="res://pages/downloads/note_balance.gd" id="balance"]
 [ext_resource type="Script" path="res://pages/downloads/detail_info.gd" id="info"]
-
 [ext_resource type="Script" path="res://pages/downloads/download_action.gd" id="primary"]
+
+[ext_resource type="Script" path="res://pages/downloads/status_badge.gd" id="badge"]
 
 [sub_resource type="ShaderMaterial" id="shade_mat"]
 shader = ExtResource("shade")
@@ -26,7 +28,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.099, 0.093, 0.124, 1)
+color = Color(0.078, 0.075, 0.118, 1)
 script = ExtResource("script")
 
 [node name="Banner" type="Control" parent="."]
@@ -38,6 +40,7 @@ mouse_filter = 2
 
 [node name="Sleeve" type="Control" parent="Banner"]
 unique_name_in_owner = true
+anchor_left = 0.18
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
@@ -60,11 +63,11 @@ material = SubResource("shade_mat")
 mouse_filter = 2
 
 [node name="Top" type="HBoxContainer" parent="Banner"]
-anchor_left = 0.065
-anchor_right = 0.934
-offset_top = 14.0
-offset_bottom = 84.0
-theme_override_constants/separation = 21
+anchor_left = 0.068
+anchor_right = 0.932
+offset_left = -14.0
+offset_bottom = 78.0
+theme_override_constants/separation = 16
 
 [node name="Close" type="BaseButton" parent="Banner/Top"]
 unique_name_in_owner = true
@@ -81,7 +84,8 @@ accessibility_name = "common.back"
 [node name="Heading" type="Label" parent="Banner/Top"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 24
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 27
 text = "download.detail"
 
 [node name="Divider" type="ColorRect" parent="Banner/Top"]
@@ -95,7 +99,15 @@ color = Color(1, 1, 1, 0.32)
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 22
-theme_override_colors/font_color = Color(1, 1, 1, 0.78)
+theme_override_colors/font_color = Color(1, 0.6, 0.74, 1)
+
+[node name="Rank" type="Label" parent="Banner/Top"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 14
+script = ExtResource("badge")
 
 [node name="Space" type="Control" parent="Banner/Top"]
 layout_mode = 2
@@ -129,7 +141,7 @@ accessibility_name = "download.source"
 [node name="Info" type="VBoxContainer" parent="Banner"]
 unique_name_in_owner = true
 script = ExtResource("info")
-anchor_left = 0.073
+anchor_left = 0.068
 anchor_top = 0.23
 anchor_right = 0.62
 anchor_bottom = 1.0
@@ -140,6 +152,7 @@ theme_override_constants/separation = 8
 [node name="Title" type="Label" parent="Banner/Info"]
 unique_name_in_owner = true
 layout_mode = 2
+theme_type_variation = &"Heading"
 theme_override_font_sizes/font_size = 66
 theme_override_constants/line_spacing = -5
 auto_translate_mode = 2
@@ -173,13 +186,13 @@ layout_mode = 2
 size_flags_horizontal = 3
 auto_translate_mode = 2
 theme_override_font_sizes/font_size = 22
-theme_override_colors/font_color = Color(1, 1, 1, 0.77)
+theme_override_colors/font_color = Color(1, 0.73, 0.84, 1)
 clip_text = true
 text_overrun_behavior = 3
 
 [node name="Actions" type="HBoxContainer" parent="Banner"]
 anchor_left = 0.62
-anchor_right = 0.925
+anchor_right = 0.932
 anchor_top = 1.0
 anchor_bottom = 1.0
 offset_top = -116
@@ -205,7 +218,7 @@ pixels = 24
 font_size = 23
 
 [node name="Choices" type="VBoxContainer" parent="."]
-anchor_left = 0.075
+anchor_left = 0.068
 anchor_top = 0.46
 anchor_right = 0.538
 anchor_bottom = 1.0
@@ -222,6 +235,7 @@ theme_override_constants/separation = 15
 [node name="Label" type="Label" parent="Choices/Header"]
 unique_name_in_owner = true
 layout_mode = 2
+theme_type_variation = &"Heading"
 theme_override_font_sizes/font_size = 24
 text = "download.difficulties"
 
@@ -229,14 +243,15 @@ text = "download.difficulties"
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 21
-theme_override_colors/font_color = Color(0.66, 0.62, 0.72, 1)
+theme_override_colors/font_color = Color(0.81, 0.78, 0.9, 1)
 
 [node name="Status" type="Label" parent="Choices"]
+script = ExtResource("formatted")
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
 theme_override_font_sizes/font_size = 22
-theme_override_colors/font_color = Color(0.81, 0.81, 0.91, 1)
+theme_override_colors/font_color = Color(0.82, 0.80, 0.90, 1)
 autowrap_mode = 3
 
 [node name="List" type="ScrollContainer" parent="Choices"]
@@ -267,19 +282,35 @@ script = ExtResource("tracks")
 [node name="Overview" type="VBoxContainer" parent="."]
 unique_name_in_owner = true
 anchor_left = 0.608
-anchor_right = 0.925
+anchor_right = 0.932
 anchor_top = 0.46
 anchor_bottom = 1.0
 offset_top = 32.0
 offset_bottom = -155.0
-theme_override_constants/separation = 30
+theme_override_constants/separation = 20
 mouse_filter = 2
 
-[node name="Heading" type="Label" parent="Overview"]
+[node name="Header" type="HBoxContainer" parent="Overview"]
+layout_mode = 2
+theme_override_constants/separation = 20
+mouse_filter = 2
+
+[node name="Heading" type="Label" parent="Overview/Header"]
 layout_mode = 2
 custom_minimum_size = Vector2(0, 38)
+theme_type_variation = &"Heading"
 theme_override_font_sizes/font_size = 24
 text = "download.chart_info"
+
+[node name="Selection" type="Label" parent="Overview/Header"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+auto_translate_mode = 2
+theme_override_font_sizes/font_size = 19
+text_overrun_behavior = 3
+horizontal_alignment = 2
+clip_text = true
 
 [node name="Stats" type="HBoxContainer" parent="Overview"]
 unique_name_in_owner = true
@@ -292,13 +323,13 @@ script = ExtResource("stats")
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
-custom_minimum_size = Vector2(0, 84)
+custom_minimum_size = Vector2(0, 132)
 mouse_filter = 2
 script = ExtResource("balance")
 
 [node name="Footer" type="Control" parent="."]
-anchor_left = 0.075
-anchor_right = 0.925
+anchor_left = 0.068
+anchor_right = 0.932
 anchor_top = 1.0
 anchor_bottom = 1.0
 offset_top = -142.0

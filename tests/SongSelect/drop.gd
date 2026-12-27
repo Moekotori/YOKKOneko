@@ -61,7 +61,7 @@ func _run() -> void:
 	if not await _wait(func(): return app.get_node("DropNotice").visible, "Unsupported drop was silent"):
 		return
 	root.files_dropped.emit(PackedStringArray([pack, folder, bad, other, pack]))
-	if not await _wait(func(): return app.has_node("Play"), "Home drop did not open PLAY"):
+	if not await _wait(func(): return app._play != null, "Home drop did not open PLAY"):
 		return
 	var page := app.get_node("Play/Select")
 	var catalog := app.get_node("Play/Catalog")

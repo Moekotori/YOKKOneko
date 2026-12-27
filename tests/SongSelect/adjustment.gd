@@ -68,14 +68,14 @@ func _run() -> void:
 	page.od_requested.connect(func(value: float, _auto: bool) -> void: ods.append(value))
 	await process_frame
 	_key(KEY_F4, true)
-	_check(page.speed.get_node("%Value").text == "8.01" and page.get_node("Surface/Bars/Footer/Speed/Hint").visible,
-		"Keyboard feedback while closed")
+	_check(page.speed.get_node("%Value").text == "9" and page.get_node("Surface/Bars/Footer/Speed/Hint").visible,
+		"Shift cannot bypass the fine switch while closed")
 	_key(KEY_F3, true)
 	page.get_node("Surface/Bars/Footer/Speed").pressed.emit()
 	await process_frame
 	await process_frame
 	_check(panel.is_visible_in_tree() and page.speed.visible and rate.slider.min_value == 0.1 and
-		rate.slider.max_value == 3.0 and rate.slider.step == 0.1, "Song speed range")
+		rate.slider.max_value == 3.0 and rate.slider.step == 0.05, "Song speed range")
 	_check(page.get_node("Surface/Bars/Footer/Speed").active and
 		not page.get_node("Surface/Bars/Footer/Speed/Hint").visible, "Opening highlights speed and hides the hint")
 	var locale := TranslationServer.get_locale()
@@ -97,9 +97,24 @@ func _run() -> void:
 	TranslationServer.set_locale(locale)
 	await process_frame
 	var speed := page.speed.get_node("%Value") as LineEdit
-	var at := _move_slider(page.speed.get_node("%Fine"), 0.7)
-	_check(speed.text.to_float() > 8 and page._rate == 1.0, "Scroll drag updates just the scroll speed live")
+	var rail := page.speed.get_node("%Fine") as HSlider
+	var at := _move_slider(rail, 0.7)
+	_check(speed.text.is_valid_int() and speed.text.to_int() > 8 and page._rate == 1.0,
+		"Normal drag updates just the scroll speed in whole steps")
 	_mouse(at, false)
+	speed.grab_focus()
+	speed.text = "34.64"
+	_key(KEY_ENTER)
+	_check(speed.text == "34.64" and rail.value == 34.64, "Typed speed is precise")
+	_click(page.speed.get_node("%Micro"))
+	speed.grab_focus()
+	speed.text = "34.64"
+	_key(KEY_ENTER)
+	_check(speed.text == "34.64", "Fine mode accepts hundredths")
+	_click(page.speed.get_node("%Micro"))
+	_check(speed.text == "34.64" and rail.value == 34.64, "Step switch preserves speed")
+	_click(page.speed.get_node("%Less"))
+	_check(speed.text == "34", "No fractional remainder in normal mode")
 	speed.grab_focus()
 	speed.text = "8"
 	_key(KEY_ENTER)
@@ -121,7 +136,7 @@ func _run() -> void:
 	typed.grab_focus()
 	typed.text = "1.27×"
 	_key(KEY_ENTER)
-	_check(is_equal_approx(page._rate, 1.3) and typed.text == "1.3×", "Typed rate snaps to one tenth")
+	_check(is_equal_approx(page._rate, 1.25) and typed.text == "1.25×", "Typed rate snaps to 0.05")
 	_click(rate.get_node("Reset"))
 	_check(page._rate == 1.0 and mods.summary().rate_key == "" and not rate.get_node("Reset").visible,
 		"Restore normal playback")
@@ -139,15 +154,64 @@ func _run() -> void:
 	_click(page.speed.get_node("%Micro"))
 	_click(page.speed.get_node("%More"))
 	_check(page.speed.get_node("%Value").text == "8.01", "Fine adjustment")
-	var units := page.speed.get_node("%Unit") as TabBar
-	var etterna := units.global_position + units.get_tab_rect(1).get_center()
+	var units := page.speed.get_node("%Unit") as OptionButton
+	_check(units.item_count == 6, "All game units available")
+	_click(units)
+	await process_frame
+	var menu := units.get_popup()
+	_check(menu.visible and menu.position.y + menu.size.y < units.global_position.y,
+		"Menu opens above the speed control")
+	var etterna := Vector2(menu.position) + Vector2(menu.size) * Vector2(0.5, 1.5 / menu.item_count)
 	_mouse(etterna, true)
 	_mouse(etterna, false)
-	_check(units.current_tab == 1 and speed.text.begins_with("C"), "Direct Etterna unit selection")
+	await process_frame
+	_check(units.selected == 1 and speed.text.contains("C"), "Etterna menu selection")
+	for i in range(2, units.item_count):
+		units.item_selected.emit(i)
+		_check(units.selected == i and is_equal_approx(rail.value, 8.01), "Changing units preserves speed")
+	units.item_selected.emit(0)
+	_check(speed.text == "8.01", "Switching back preserves fine speed")
+	units.item_selected.emit(1)
 	speed.grab_focus()
 	speed.text = "C600"
 	_key(KEY_ENTER)
 	_check(speed.text == "C600", "Etterna input")
+	_click(page.speed.get_node("%Micro"))
+	_click(page.speed.get_node("%More"))
+	_check(speed.text == "C610", "Etterna coarse button")
+	units.item_selected.emit(2)
+	speed.grab_focus()
+	speed.text = "32.6"
+	_key(KEY_ENTER)
+	_check(speed.text == "32.6", "Quaver precise input")
+	_click(page.speed.get_node("%Micro"))
+	_click(page.speed.get_node("%Less"))
+	_check(speed.text == "32.5", "Quaver fine button")
+	units.item_selected.emit(4)
+	speed.grab_focus()
+	speed.text = "450 ms"
+	_key(KEY_ENTER)
+	var before := rail.value
+	_click(page.speed.get_node("%More"))
+	_check(speed.text == "449" and rail.value > before, "BMS accelerates by reducing visible time")
+	units.item_selected.emit(5)
+	speed.grab_focus()
+	speed.text = "GN270"
+	_key(KEY_ENTER)
+	_check(speed.text == "270" and is_equal_approx(rail.value, before), "IIDX green number")
+	units.item_selected.emit(0)
+	var field: Control = page.info.get_node("Scores/Keys/Lanes")
+	for text in ["GN270", "450 ms", "201%", "Etterna C837.5", "Quaver 28.600625"]:
+		speed.grab_focus()
+		speed.text = text
+		_key(KEY_ENTER)
+		_check(units.selected == 0 and absf(field.window_ms - 450.0) < 0.000001, "Auto-detect " + text)
+	_click(units)
+	await process_frame
+	_check(menu.get_item_text(5).contains("GN270") and menu.get_item_text(4).contains("450 ms"), "Live conversion list")
+	menu.hide()
+	page.rate_requested.emit(1.5)
+	_check(absf(field.window_ms - 675.0) < 0.000001, "Playback rate preserves wall-clock travel")
 	mods.model.ToggleMod("wind-up")
 	page.show_mods(mods.summary())
 	_check(not rate.slider.editable and not rate.get_node("Entry").editable and rate.get_node("Reset").disabled,

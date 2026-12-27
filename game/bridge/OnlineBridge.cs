@@ -48,7 +48,8 @@ public partial class OnlineBridge : Node
         var chart = selected.Metadata;
         var active = mods.Active;
         string id = SongHistory.Identity(selected);
-        var judge = rules.Request.Resolve(new(chart.Osu?.OverallDifficulty, chart.BmsRank, chart.Keys ?? 0), active);
+        var judge = rules.Request.Resolve(new(chart.Osu?.OverallDifficulty, chart.BmsRank, chart.Keys ?? 0), active)
+            .ForChart(catalog.Stars.HasMines(index) != false);
         setup = new(id, ManiaModConfigurationCodec.Capture(active), judge);
         string fingerprint = active.Fingerprint;
         var candidates = catalog.History.For(id).Where(s => s.ReplayId != null && s.Keys == chart.LaneCount);

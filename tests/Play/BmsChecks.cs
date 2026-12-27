@@ -97,7 +97,8 @@ internal static class BmsChecks
             filled.Lane(5)[0].StartMs == 3000, "filled cross-bar LN and 5K");
         FormatChecks.Replay(filled);
         var reverse = ChartReader.ReadPlayable("#BPM 120\n#SCROLL01 -1\n#000SC:0001\n#00114:01"u8, ".bms");
-        Check(reverse.Keys == 4 && reverse.Timing.ScrollReversed(1500), "SC reverse");
+        Check(reverse.Keys == 4 && reverse.Timing.ScrollReversed(1500) && reverse.ScrollProfile.HasSv,
+            "SC reverse and SV label");
         var tail = ChartReader.ReadPlayable("#BPM 120\n#WAV01 hit.wav\n#WAV02 end.wav\n#00051:0102"u8, ".bms");
         Check(tail.Samples.Cues is [{ At: 1000 }] && tail.Lane(0)[0].IsHold, "separate end sound");
         var root = Directory.CreateTempSubdirectory("neko-bms-");
@@ -122,10 +123,16 @@ internal static class BmsChecks
             }
             var scan = await ChartScanner.ScanAsync(path);
             var index = new SongIndex(scan);
+            var history = new SongHistory(root.FullName);
             Check(scan.Charts.Count == 4 && index.Charts.Length == 3 && index.Double == 1 &&
-                index.Query("BMS DP 10k", 0, SongShelf.All, SongOrder.Title, new SongHistory(root.FullName)).Length == 1 &&
-                index.Query("BMS scratch", 0, SongShelf.All, SongOrder.Title, new SongHistory(root.FullName)).Length == 1 &&
-                index.Query("BMS 5k", 7, SongShelf.All, SongOrder.Title, new SongHistory(root.FullName)).Single().Charts.Length == 1,
+                index.Five == 1 && index.Seven == 1 &&
+                index.Query("BMS DP 10k", 0, SongShelf.All, SongOrder.Title, history).Length == 1 &&
+                index.Query("BMS scratch", 0, SongShelf.All, SongOrder.Title, history).Length == 1 &&
+                index.Query("format=BMS scratch=yes", 7, SongShelf.All, SongOrder.Title, history).Single().Charts.Length == 1 &&
+                index.Query("scratch=no", 5, SongShelf.All, SongOrder.Title, history).Single().Charts.Length == 1 &&
+                index.Query("BMS 5k", 7, SongShelf.All, SongOrder.Title, history).Length == 0 &&
+                index.QueryPacks("scratch=no", 5, PackKind.Archive) is [{ Five: 1, Seven: 0 }] &&
+                index.QueryPacks("scratch=yes", 7, PackKind.Archive) is [{ Five: 0, Seven: 1 }],
                 "archive, scratch and DP filtering");
             var keys = index.Charts.Single(c => c.Metadata.Keys == 5);
             string clock, sample;
@@ -140,7 +147,7 @@ internal static class BmsChecks
             var layered = index.Charts.Single(c => c.Metadata.Keys == 7);
             Check(TrackFiles.PreviewSource(keys) != TrackFiles.PreviewSource(layered), "distinct null-audio previews");
             var preview = keys with { Preview = new(path, "folder/upper.wav") };
-            var (excerpt, lease) = TrackFiles.OpenPreview(preview, (_, _, _, _, _) => throw new Exception("unneeded mix"), default);
+            var (excerpt, lease, _) = TrackFiles.OpenPreview(preview, (_, _, _, _, _) => throw new Exception("unneeded mix"), default);
             using (lease) Check(File.ReadAllText(excerpt) == "b", "separate preview");
             Check(!File.Exists(excerpt), "preview cleanup");
             using var files = PlayFiles.Open(layered, default, storyboard: false, mix: (_, _, _, _, _) => { });
@@ -151,13 +158,13 @@ internal static class BmsChecks
             var session = new PlaySession(files.Chart, audio, new(files.AudioPath, 0, "", 48000, 0));
             await session.PrepareSoundsAsync(null, null, default, files.SamplePaths, files.MusicRendered);
             await session.StartAsync(false, default);
-            session.Tick(1500, 1000, 1, true);
-            session.Tick(1500, 1000, 0, true);
-            session.Tick(1501, 1000, 0, false);
+            session.Tick(engine.At(0), 1000, 1, true);
+            session.Tick(engine.At(0), 1000, 0, true);
+            session.Tick(engine.At(1), 1000, 0, false);
             Check(engine.Gains.Count == 2, "invisible scratch sample on empty press");
-            session.Tick(2500, 1000, 1, false);
-            session.Tick(2500, 1000, 0, true);
-            session.Tick(2500, 1000);
+            session.Tick(engine.At(1000), 1000, 1, false);
+            session.Tick(engine.At(1000), 1000, 0, true);
+            session.Tick(engine.At(1000), 1000);
             Check(engine.Gains.Count == 3, "keyboard and disc, no double triggers with shared BGM samples");
             await session.StopAsync();
             await session.StartAsync(true, default);

@@ -2,23 +2,19 @@
 
 [ext_resource type="Script" path="res://pages/song_select/pattern.gd" id="pattern"]
 [ext_resource type="Script" path="res://pages/song_select/pattern_radar.gd" id="radar"]
-[ext_resource type="Shader" path="res://pages/song_select/pattern_panel.gdshader" id="panel"]
-[ext_resource type="Texture2D" path="res://pages/song_select/facets.svg" id="facets"]
+[ext_resource type="PackedScene" path="res://pages/song_select/pattern_dans.tscn" id="dans"]
 [ext_resource type="Texture2D" path="res://pages/song_select/icons.svg" id="icons"]
-[ext_resource type="FontFile" path="res://assets/fonts/outfit.ttf" id="outfit"]
 
-[sub_resource type="FontVariation" id="digits"]
-base_font = ExtResource("outfit")
-variation_opentype = {2003265652: 790.0}
-variation_transform = Transform2D(1, 0.14, 0, 1, 0, 0)
+[sub_resource type="StyleBoxFlat" id="panel"]
+bg_color = Color(0.065, 0.07, 0.113, 0.94)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
 
-[sub_resource type="ShaderMaterial" id="glass"]
-resource_local_to_scene = true
-shader = ExtResource("panel")
-
-[sub_resource type="AtlasTexture" id="spark"]
+[sub_resource type="AtlasTexture" id="down"]
 atlas = ExtResource("icons")
-region = Rect2(0, 288, 72, 72)
+region = Rect2(432, 144, 72, 72)
 
 [node name="Pattern" type="BaseButton"]
 visible = false
@@ -31,44 +27,46 @@ button_pressed = false
 mouse_default_cursor_shape = 2
 script = ExtResource("pattern")
 
-[node name="Panel" type="TextureRect" parent="."]
+[node name="Panel" type="Panel" parent="."]
 show_behind_parent = true
-material = SubResource("glass")
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
-texture = ExtResource("facets")
-expand_mode = 1
+theme_override_styles/panel = SubResource("panel")
+
+[node name="Pending" type="Label" parent="."]
+visible = false
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 45.0
+offset_right = -46.0
+theme_override_colors/font_color = Color(0.69, 0.71, 0.81, 1)
+theme_override_font_sizes/font_size = 17
+text = "download.patterns_loading"
+vertical_alignment = 1
 
 [node name="Summary" type="HBoxContainer" parent="."]
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 64.0
-offset_right = -54.0
+offset_left = 45.0
+offset_right = -48.0
 mouse_filter = 2
 theme_override_constants/separation = 6
 
 [node name="Primary" type="Label" parent="Summary"]
-auto_translate_mode = 2
 layout_mode = 2
 theme_type_variation = &"Heading"
-theme_override_colors/font_color = Color(1, 0.96, 0.98, 1)
-theme_override_font_sizes/font_size = 24
+theme_override_font_sizes/font_size = 21
 
-[node name="Separator" type="TextureRect" parent="Summary"]
-modulate = Color(1, 0.65, 0.78, 1)
-custom_minimum_size = Vector2(12, 12)
+[node name="Separator" type="Label" parent="Summary"]
 layout_mode = 2
-size_flags_vertical = 4
-mouse_filter = 2
-texture = SubResource("spark")
-expand_mode = 1
+theme_override_colors/font_color = Color(0.69, 0.71, 0.81, 0.64)
+theme_override_font_sizes/font_size = 17
+text = "/"
 
 [node name="Secondary" type="Label" parent="Summary"]
-auto_translate_mode = 2
 layout_mode = 2
-theme_type_variation = &"Heading"
-theme_override_colors/font_color = Color(0.91, 0.86, 1, 1)
+theme_override_colors/font_color = Color(0.82, 0.84, 0.91, 1)
 theme_override_font_sizes/font_size = 18
 
 [node name="Space" type="Control" parent="Summary"]
@@ -87,7 +85,7 @@ text = "LN"
 [node name="Ratio" type="Label" parent="Summary"]
 layout_mode = 2
 theme_type_variation = &"Heading"
-theme_override_font_sizes/font_size = 19
+theme_override_font_sizes/font_size = 18
 
 [node name="Gap" type="Control" parent="Summary"]
 custom_minimum_size = Vector2(10, 0)
@@ -103,9 +101,8 @@ text = "MSD"
 
 [node name="Rating" type="Label" parent="Summary"]
 layout_mode = 2
-theme_override_fonts/font = SubResource("digits")
-theme_override_colors/font_color = Color(0.57, 0.94, 1, 1)
-theme_override_font_sizes/font_size = 23
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 21
 
 [node name="Estimate" type="Label" parent="Summary"]
 visible = false
@@ -114,35 +111,55 @@ theme_override_colors/font_color = Color(0.69, 0.72, 0.85, 1)
 theme_override_font_sizes/font_size = 16
 text = "pattern.estimate"
 
+[node name="Dans" parent="Summary" instance=ExtResource("dans")]
+visible = false
+layout_mode = 2
+
+[node name="Arrow" type="TextureRect" parent="."]
+anchor_left = 1.0
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = -33.5
+offset_top = -10.5
+offset_right = -12.5
+offset_bottom = 10.5
+pivot_offset = Vector2(10.5, 10.5)
+mouse_filter = 2
+texture = SubResource("down")
+expand_mode = 1
+
 [node name="Breakdown" type="Control" parent="."]
 visible = false
+clip_contents = true
 anchor_right = 1.0
 anchor_top = 1.0
 anchor_bottom = 1.0
-offset_bottom = 440.0
-theme_override_fonts/digits = SubResource("digits")
+
+[node name="Radar" type="Control" parent="Breakdown"]
+anchor_right = 1.0
+offset_bottom = 298.0
+mouse_filter = 2
 script = ExtResource("radar")
 
-[node name="Source" type="Label" parent="Breakdown"]
-anchor_top = 1.0
-anchor_bottom = 1.0
-offset_left = 44.0
-offset_top = -47.0
-offset_right = 148.0
-theme_type_variation = &"Heading"
-theme_override_colors/font_color = Color(0.79, 0.81, 1, 1)
-theme_override_font_sizes/font_size = 15
-text = "MinaCalc v515"
-vertical_alignment = 1
+[node name="Shape" type="Node2D" parent="Breakdown/Radar"]
 
-[node name="Note" type="Label" parent="Breakdown"]
+[node name="Footer" type="HBoxContainer" parent="Breakdown/Radar"]
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = 151.0
-offset_top = -47.0
-offset_right = -22.0
-theme_override_colors/font_color = Color(0.74, 0.77, 0.89, 1)
+offset_left = 20.0
+offset_top = -42.0
+offset_right = -20.0
+mouse_filter = 2
+theme_override_constants/separation = 9
+
+[node name="Source" type="Label" parent="Breakdown/Radar/Footer"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.69, 0.71, 0.81, 1)
 theme_override_font_sizes/font_size = 15
-horizontal_alignment = 2
-vertical_alignment = 1
+text = "MinaCalc v515"
+
+[node name="Dans" parent="Breakdown/Radar/Footer" instance=ExtResource("dans")]
+layout_mode = 2

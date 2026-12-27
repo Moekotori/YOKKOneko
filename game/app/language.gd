@@ -2,7 +2,13 @@ extends Node
 ## Bootstrap before any scene enters the tree. TranslationServer owns the active locale.
 
 const PREFS := "user://language.cfg"
-const OPTIONS := {"system": "settings.system", "zh_CN": "简体中文", "en": "English"}
+const OPTIONS := {
+	"system": "settings.system",
+	"zh_CN": "简体中文",
+	"en": "English",
+	"ko": "한국어",
+	"ja": "日本語",
+}
 
 func _enter_tree() -> void:
 	TranslationServer.set_locale(resolve(preference(), OS.get_locale()))
@@ -10,8 +16,12 @@ func _enter_tree() -> void:
 func resolve(choice: String, system_locale: String) -> String:
 	if choice != "system" and OPTIONS.has(choice):
 		return choice
-	var language := TranslationServer.standardize_locale(system_locale).get_slice("_", 0)
-	return "zh_CN" if language == "zh" else "en"
+	var locale := TranslationServer.standardize_locale(system_locale.replace("-", "_"))
+	var language := locale.get_slice("_", 0).to_lower()
+	for code: String in OPTIONS:
+		if code != "system" and code.get_slice("_", 0) == language:
+			return code
+	return ProjectSettings.get_setting("internationalization/locale/fallback", "en")
 
 func preference() -> String:
 	var prefs := ConfigFile.new()

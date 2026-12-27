@@ -1,0 +1,61 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/downloads/query_rules.gd" id="rules"]
+
+[ext_resource type="Script" path="res://pages/song_select/action.gd" id="action"]
+
+[node name="Rules" type="Button"]
+custom_minimum_size = Vector2(44, 46)
+size_flags_vertical = 4
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 21
+tooltip_text = "download.rules_help"
+accessibility_name = "download.search_rules"
+text = "?"
+script = ExtResource("rules")
+
+[node name="Sheet" type="PopupPanel" parent="."]
+
+[node name="Body" type="VBoxContainer" parent="Sheet"]
+theme_override_constants/separation = 10
+
+[node name="Header" type="HBoxContainer" parent="Sheet/Body"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Heading" type="Label" parent="Sheet/Body/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 22
+text = "download.search_rules"
+
+[node name="Close" type="BaseButton" parent="Sheet/Body/Header"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(44, 44)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+accessibility_name = "common.close"
+tooltip_text = "common.close"
+script = ExtResource("action")
+glyph = "x"
+pixels = 19
+
+[node name="Items" type="VBoxContainer" parent="Sheet/Body"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="Rule" type="ColorRect" parent="Sheet/Body"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 1)
+color = Color(1, 1, 1, 0.095)
+mouse_filter = 2
+
+[node name="Hint" type="Label" parent="Sheet/Body"]
+custom_minimum_size = Vector2(490, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.74, 0.71, 0.82, 1)
+theme_override_font_sizes/font_size = 16
+autowrap_mode = 3
+text = "download.rules_help"

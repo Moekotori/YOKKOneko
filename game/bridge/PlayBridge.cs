@@ -1,9 +1,10 @@
 using System;
 using System.Diagnostics;
-using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Godot;
+using YokkoNeko.Core.Mods;
+using YokkoNeko.Core.Play;
 using YokkoNeko.Library;
 using YokkoNeko.Library.Selection;
 using YokkoNeko.Runtime.Audio;
@@ -16,6 +17,7 @@ namespace YokkoNeko.Bridge;
 public partial class PlayBridge : Node
 {
     [Signal] public delegate void StateChangedEventHandler(string state, string message);
+    [Signal] public delegate void HudPreparingEventHandler(int keys, string skin);
     [Signal] public delegate void ReplayReadyEventHandler(int index, string title, string version, int keys, string player, string profile);
     private readonly CancellationTokenSource lifetime = new();
     private Task? pending;
@@ -30,6 +32,14 @@ public partial class PlayBridge : Node
     private ReplayStore traces = null!;
     private IndexedChart current = null!;
     private LocalScore? best, completed;
+    private double goalReached;
+    private ScoreRace? race;
+    internal RivalBoard? Rival => ShowRace && session?.CanRecord == true ? race?.Ready : null;
+    internal ReplayStudy? Review() => destination == "results" && pending == null && session != null
+        ? ReplayStudy.Capture(session) : null;
+    internal YokkoNeko.Core.Play.JudgementSource Source => new(
+        current.Metadata.Osu == null ? null : session!.Chart.OverallDifficulty, current.Metadata.BmsRank, current.Metadata.Keys ?? 0);
+    private const string ReplayLimit = "studio.trace_limit";
     private string saveWarning = "";
     public void Configure(int global, int song, int stable, int visual, int music, int hits,
         int from, int to, bool loop) =>
@@ -38,8 +48,15 @@ public partial class PlayBridge : Node
     public void SetOffsets(int global, int song, int stable, int visual)
     {
         if (destination is not ("paused" or "results") || pending != null || driver != null || session == null)
-            throw new InvalidOperationException("No idle round to retune");
+            throw new InvalidOperationException("issue.round.retune");
         session.SetOffsets(global, song, stable, visual);
+    }
+
+    public void SetPausedMix(int music, int hits)
+    {
+        if (destination != "paused" || pending != null || driver != null || session == null)
+            throw new InvalidOperationException("issue.round.retune");
+        session.SetPausedMix(music, hits);
     }
 
     private static Variant Suggestion(PlaySession s) =>
@@ -49,22 +66,41 @@ public partial class PlayBridge : Node
     {
         var s = session!;
         var song = current.Metadata;
-        bool holding = false;
-        if (destination == "paused" && !s.HasRecordedInput)
-            for (int lane = 0; lane < s.Chart.Keys && !holding; lane++)
-                holding = s.Judge.Holding(lane);
-        return new()
+        var position = new Godot.Collections.Dictionary
         {
-            ["holding"] = holding,
-            ["title"] = SongCatalog.Title(song), ["artist"] = SongCatalog.Artist(song),
+            ["holding"] = false, ["countdown_ms"] = Live?.CountdownMs ?? 0,
+            ["title"] = SongCatalog.Title(song), ["artist"] = SongCatalog.Artist(song), ["creator"] = song.Creator,
+            ["source"] = song.Osu?.Source ?? "", ["ranked_status"] = SongIndex.RankedStatus(song),
+            ["cs"] = song.Osu?.CircleSize ?? s.Chart.Keys, ["ar"] = song.Osu?.ApproachRate ?? -1,
             ["keys"] = s.Chart.Keys, ["layout"] = LayoutName(), ["version"] = song.Difficulty, ["player"] = s.Replay?.Player ?? "",
-            ["at"] = Live?.JudgementTimeMs ?? s.PausedTimeMs, ["end"] = s.TrackEndMs, ["watch"] = s.Replay != null,
-            ["automatic"] = s.Mods.IsAutomation, ["speed"] = s.ReplaySpeed,
+            ["at"] = Live?.JudgementTimeMs ?? s.PausedTimeMs, ["watch"] = s.HasRecordedInput,
+            ["end"] = s.HasRecordedInput ? (int)Math.Ceiling(s.ReplayEndMs) : s.TrackEndMs,
+            ["trace"] = ShowPresses, ["clip"] = s.ReviewTarget.HasValue,
+            ["show_offsets"] = ShowReplayOffsets, ["has_offsets"] = s.ReplayOffsets is { Count: > 0 },
+            ["automatic"] = s.Mods.IsAutomation, ["cinema"] = s.Mods.IsCinema, ["speed"] = s.ReplaySpeed,
+            ["replay_density"] = destination == "paused" ? s.ReplayDensity.ToArray() : Array.Empty<byte>(),
             ["offset_ms"] = s.Plan.OffsetMs, ["visual_ms"] = s.Plan.DisplayDelayMs,
             ["suggestion"] = destination == "paused" ? Suggestion(s) : default,
             ["from"] = s.Plan.Practice?.StartMs ?? -1, ["to"] = s.Plan.Practice?.EndMs ?? -1,
             ["loop"] = s.Plan.Practice?.Loop ?? false
         };
+        if (s.Dan is { } dan) position["dan"] = DanReport.Pack(dan);
+        if (destination == "paused" && pending == null)
+        {
+            // The driver has released the session. Never sample a live judge from the menu.
+            var result = s.Judge.Result;
+            int lanes = s.RegripMask;
+            position["holding"] = lanes != 0;
+            position["regrip"] = lanes;
+            position["accuracy"] = result.Accuracy * 100;
+            position["combo"] = result.Combo;
+            position["miss"] = result.Mistakes;
+            position["retries"] = s.Retries;
+            position["pauses_left"] = s.PausesLeft == int.MaxValue ? -1 : s.PausesLeft;
+            position["note_density"] = s.NoteDensity.ToArray();
+            position["chart_end"] = s.TrackEndMs;
+        }
+        return position;
     }
 
     private Action<string>? pausedDone;
@@ -74,18 +110,75 @@ public partial class PlayBridge : Node
     internal void DuringPause(Func<PlaySession, PlayFiles, CancellationToken, Task> job, Action<string> done)
     {
         if (destination != "paused" || pending != null || session == null || files == null)
-            throw new InvalidOperationException("No idle paused round");
+            throw new InvalidOperationException("issue.round.paused");
         pausedDone = done;
         var token = lifetime.Token;
         pending = Task.Run(() => job(session, files, token), token);
         SetProcess(true);
     }
 
-    public void WatchSpeed(double speed, int resumeLeadMs)
+    private ReplayTransport? playback;
+    private string? afterReplayMove;
+    public double ReplayPositionMs => playback?.PositionMs ?? 0;
+    public double ReplaySpeed => playback?.Speed ?? 1;
+    public double ReplayRate => playback?.EffectiveSpeed ?? 1;
+    public double ReplayMinSpeed => ReplayTransport.MinSpeed;
+    public double ReplayMaxSpeed => ReplayTransport.MaxSpeed;
+    public bool ReplayPaused => playback?.Paused ?? false;
+
+    public void ControlReplay(string action, double value = 0)
     {
-        session!.SetReplaySpeed(speed);
-        Restart(true, resumeLeadMs);
+        if (playback == null || afterReplayMove != null) return;
+        if (pending == null && destination == "playing") Tick(Stopwatch.GetTimestamp());
+        if (playback == null) return;
+        switch (action)
+        {
+            case "toggle": playback.Toggle(); break;
+            case "seek": playback.Seek(value); break;
+            case "offset": playback.Offset(value); break;
+            case "jump": playback.Jump(value > 0); break;
+            case "step": playback.Step(value > 0); break;
+            case "speed": playback.SetSpeed(value); break;
+            case "boost": playback.FastForward(value != 0); break;
+            default: return;
+        }
+        RunReplayCommand();
     }
+
+    private bool RunReplayCommand()
+    {
+        try
+        {
+            if (playback?.Begin() is not { } move) return false;
+            resuming = !playback.Paused;
+            Submit(resuming ? "playing" : "replay_paused", move);
+        }
+        catch (Exception ex)
+        {
+            playError = Runtime.FailureReason.Describe(ex);
+            Stop("error");
+        }
+        return true;
+    }
+
+    public void WatchSpeed(double speed)
+    {
+        if (destination != "paused" || pending != null || session?.HasRecordedInput != true) return;
+        session.SetReplaySpeed(speed);
+        Restart(true, 0);
+    }
+
+    public void SeekReplay(int positionMs, double speed)
+    {
+        if (destination != "paused" || pending != null || session?.HasRecordedInput != true) return;
+        resuming = true;
+        Submit("playing", token =>
+        {
+            session.SetReplaySpeed(speed);
+            return session.SeekReplayAsync(positionMs, token);
+        });
+    }
+
     private bool firstStart;
     private string? interruption;
     private bool resuming;
@@ -100,23 +193,42 @@ public partial class PlayBridge : Node
     internal int RawMask => driver?.RawMask ?? 0;
     public bool RawInputEnabled { get; set; } = true;
     public bool ShowTiming { get; set; }
+    public bool ShowRace { get; set; } = true;
+    private bool showPresses = true;
+    public bool ShowPresses
+    {
+        get => showPresses;
+        set { showPresses = value; this.field?.RedrawField(); }
+    }
+    private bool showReplayOffsets = true;
+    public bool ShowReplayOffsets
+    {
+        get => showReplayOffsets;
+        set { showReplayOffsets = value; this.field?.RedrawField(); }
+    }
     internal ExclusiveOutputIssue OutputFallback => audio.Snapshot.Status.ExclusiveFallbackReason;
     public bool ManualInput() => Live is { HasRecordedInput: false };
     public string LayoutName() => session is not { } s ? "" :
         s.Chart.Bms == default ? $"{s.Chart.Keys}K" : s.Chart.Bms.Label;
     private SkinSession? skins;
     private PlayField? field;
-    private (PreparedSkin? Skin, float Cut, SkinLayout Layout) prepared;
+    internal (SkinTarget Chart, PlayField Field)? PausedAppearance =>
+        destination == "paused" && session != null && this.field != null ? (session.Chart, this.field) : null;
+    private (PreparedSkin? Skin, float Cut, SkinLayout Layout, StageClearance? Clearance) prepared;
     private readonly StoryboardImages storyImages = new();
     internal Func<string, IVideoDecoder>? OpenVideo { get; set; }
-    internal VideoSequence? Video { get; private set; }
-    internal VideoSequence? LayerVideo { get; private set; }
+    internal VideoTracks? Videos { get; private set; }
     [Export] public StoryboardCanvas? Storyboard { get; set; }
     public bool ShowStoryboard { get; set; } = true;
+    public bool ShowVideo { get; set; } = true;
     public bool Cinema() => Live?.Mods.IsCinema == true;
 
     [Export] public ModBridge? ModSelector { get; set; }
     [Export] public JudgementBridge? RuleSelector { get; set; }
+    [Export] public SongPreview? Preview { get; set; }
+    private YokkoNeko.Core.Play.ChartPattern? roundPattern;
+    private MsdCalculator? patternCalculator;
+    private RatingCalculator? ratingCalculator;
 
     public void BindSkins(SkinBridge library, PlayField target)
     {
@@ -131,7 +243,8 @@ public partial class PlayBridge : Node
     }
 
     public void StartChart(AudioBridge output, SongCatalog catalog, int index, int mode, string device, int hz, int frames,
-        string replayPath = "", bool autoScratch = false, bool preferExclusive = false)
+        string replayPath = "", bool autoScratch = false, bool preferExclusive = false, bool autoplay = false,
+        DanTicket? ticket = null)
     {
         audio = output.Session;
         this.catalog = catalog;
@@ -139,16 +252,30 @@ public partial class PlayBridge : Node
         firstStart = true;
         var charts = catalog.Charts;
         var local = replayPath.StartsWith("@local:", StringComparison.Ordinal);
-        var selected = replayPath.Length == 0 || local ? catalog.Selected(index) : null;
+        bool inBounds = (uint)index < charts.Length;
+        var selected = inBounds && (replayPath.Length == 0 || local) ? catalog.Selected(index) : null;
         var plan = nextPlan with { Stars = catalog.Algorithm };
         nextPlan = new();
-        var mods = ModSelector?.Active;
+        var launch = ticket?.Launch;
+        bool validCourse = ticket == null || inBounds && launch?.Index == index && replayPath.Length == 0 &&
+            ReferenceEquals(ticket.Chart, charts[index]);
+        if (launch != null) plan = plan with { Dan = launch.Challenge, Practice = launch.Practice };
+        var mods = plan.Dan?.Mods ?? ModSelector?.Active;
+        if (autoplay && replayPath.Length == 0 && ticket == null)
+            mods = (mods ?? ManiaModSet.Empty).With(ManiaModId.Autoplay, true);
         var ratings = catalog.Stars;
+        patternCalculator = Preview?.PatternCalculator;
+        ratingCalculator = Preview?.Ratings;
+        roundPattern = inBounds && mods != null && ratings.Matches(plan.Stars, mods, autoScratch)
+            ? ratings.PatternFor(index) : null;
         bool showStoryboard = ShowStoryboard;
+        bool showVideo = ShowVideo;
         var mix = output.MixTrack;
         var judgement = RuleSelector?.Request;
         Submit("prepared", async token =>
         {
+            if (!validCourse || !inBounds && (replayPath.Length == 0 || local))
+                throw new System.IO.InvalidDataException("issue.library.changed");
             YokkoNeko.Core.Play.PlayReplay? replay = null;
             if (selected == null) (chartIndex, replay) = ReplayFiles.Open(replayPath, charts, index, token);
             var chart = selected ?? charts[chartIndex];
@@ -159,45 +286,124 @@ public partial class PlayBridge : Node
                 var saved = traces.Open(replayPath[7..], SongHistory.Identity(chart), meta.Format, meta.LaneCount,
                     meta.HasScratch ? meta.Bms(true).Lanes : null);
                 replay = saved.Replay;
-                autoScratch = meta.HasScratch && replay.Keys != meta.LaneCount;
-                plan = plan with { RecordedOffset = saved.Offset, Practice = null };
             }
-            else if (replay != null)
-                plan = plan with { GlobalMs = 0, SongMs = 0, StableMs = 0, Practice = null };
-            files = PlayFiles.Open(chart, token, showStoryboard, mix, autoScratch: autoScratch);
-            if (files.Videos.Length > 0 && OpenVideo is { } open)
+            if (replay != null)
             {
-                if (files.Videos.Where(v => !v.Foreground).ToArray() is { Length: > 0 } back)
-                    Video = new VideoSequence(back, open);
-                if (files.Videos.Where(v => v.Foreground).ToArray() is { Length: > 0 } front)
-                    LayerVideo = new VideoSequence(front, open);
+                autoScratch = chart.Metadata.HasScratch && replay.Keys != chart.Metadata.LaneCount;
+                plan = plan with { GlobalMs = 0, SongMs = 0, StableMs = 0, Practice = null,
+                    RecordedOffset = replay.RecordedOffsetMs };
             }
-            var profile = judgement?.Resolve(new(chart.Metadata.Osu == null ? null : files.Chart.OverallDifficulty,
+            files = PlayFiles.Open(chart, token, showStoryboard, mix, autoScratch: autoScratch, video: showVideo);
+            if (files.Videos.Length > 0 && OpenVideo is { } open)
+                Videos = new(files.Videos, open);
+            var profile = plan.Dan?.Rules.Profile ?? judgement?.Resolve(new(chart.Metadata.Osu == null ? null : files.Chart.OverallDifficulty,
                 chart.Metadata.BmsRank, chart.Metadata.Keys ?? 0), mods);
-            storyImages.Decode(files.TakeStoryboardImages(), token, files.Chart.Storyboard is { FitToStage: false });
+            storyImages.Decode(files.TakeStoryboardImages(), token, files.Chart.Storyboard?.Bga != null);
             var track = new AudioEngineStartRequest(files.AudioPath, (AudioBackendKind)mode, device, hz, frames)
-                { PreferExclusive = preferExclusive };
+                { PreferExclusive = preferExclusive, VirtualDurationMs = files.VirtualDurationMs };
             // PlayFiles.Open has verified this difficulty's content hash.
-            var preparedDifficulty = replay == null && mods != null && ratings.Matches(plan.Stars, mods, autoScratch)
-                ? ratings.Get(chartIndex)?.Difficulty : null;
+            var playable = replay == null && mods != null && ratings.Matches(plan.Stars, mods, autoScratch)
+                ? ratings.Prepare(chartIndex, token, files.Chart) : null;
+            var preparedDifficulty = playable != null ? ratings.Get(chartIndex)?.Difficulty : null;
             session = new(files.Chart, audio, track, mods, profile: profile, replay: replay, plan: plan,
-                preparedDifficulty: preparedDifficulty);
-            prepared = skins?.PrepareRound(session.Chart, token) ?? default;
-            await session.PrepareSoundsAsync(skins, prepared.Skin, token, files.SamplePaths,
+                preparedDifficulty: preparedDifficulty, preparedChart: playable, calculator: patternCalculator, token: token);
+            var stage = skins?.PrepareRound(session.Chart, token) ?? default;
+            var clearance = StageClearance.Measure(stage.Skin, stage.Layout, token);
+            await session.PrepareSoundsAsync(skins, stage.Skin, token, files.SamplePaths,
                 files.MusicRendered).ConfigureAwait(false);
+            prepared = (stage.Skin, stage.Cut, stage.Layout, clearance);
         });
     }
 
-    public void Restart(bool resume, int resumeLeadMs = PlaySession.DefaultLeadMs)
+    public Godot.Collections.Dictionary ReviewChart() => catalog.ChartDetails(chartIndex);
+
+    public OffsetPlotData? OffsetPlot() =>
+        destination == "results" && pending == null && session?.Judge.Timings?.Offsets is { Count: > 0 } offsets
+            ? new OffsetPlotData { Series = offsets } : null;
+
+    public void ReviewSection(int index, bool practice) => ReviewSelection(index, practice, null);
+    public void ReviewMoment(int at, bool practice) => ReviewSelection(-1, practice, at);
+
+    private void ReviewSelection(int index, bool practice, int? at)
     {
+        if (pending != null || session?.Judge.Misses is not { } log) return;
+        YokkoNeko.Core.Play.MissMap.Section section;
+        bool onField = destination is "playing" or "replay_paused";
+        if (at.HasValue)
+        {
+            if (destination != "results" || !session.TryReviewMoment(at.Value, out section)) return;
+        }
+        else if ((destination == "paused" || onField) && practice && session.ReviewTarget is { } selected) section = selected;
+        else
+        {
+            var sections = log.Sections();
+            if (destination != "results" || (uint)index >= sections.Length) return;
+            section = sections[index];
+        }
+        race?.Dispose();
+        race = null;
+        completed = null;
+        if (!practice) ShowPresses = true;
+        var playerPlan = practice ? nextPlan : null;
+        if (practice) nextPlan = new();
+        Submit("playing", async token =>
+        {
+            if (onField) await session.StopAsync().ConfigureAwait(false);
+            await session.ReviewSectionAsync(current.Metadata.Format,
+                SongHistory.Identity(current), section, practice, token, playerPlan).ConfigureAwait(false);
+        });
+    }
+
+    public void Restart(bool resume, int resumeLeadMs = PlaySession.DefaultLeadMs) =>
+        StartPlayback(resume, resumeLeadMs, retry: !resume && !firstStart);
+
+    private void StartPlayback(bool resume = false, int resumeLeadMs = PlaySession.DefaultLeadMs, bool retry = false)
+    {
+        if (!resume && (firstStart || destination == "results" || ShowRace != (race != null)))
+        {
+            race?.Dispose();
+            race = ShowRace && session is { CanRecord: true } ? new(session, current, catalog.History, traces) : null;
+        }
+        // Let the view upload any layout images before the audio lead-in.
+        if (field != null && session != null)
+            EmitSignal(SignalName.HudPreparing, session.Chart.Keys, field.HudSkinId());
         resuming = resume;
         long target = scheduled;
         scheduled = 0;
-        Submit("playing", token => session!.StartAsync(resume, token, target == 0 ? 0 :
+        Submit("playing", token => retry ? session!.RetryAsync(token) : session!.StartAsync(resume, token, target == 0 ? 0 :
             Stopwatch.GetElapsedTime(Stopwatch.GetTimestamp(), target).TotalMilliseconds, resumeLeadMs));
     }
 
-    public void PauseRound() => Tick(Stopwatch.GetTimestamp(), pause: true);
+    public int AdjustSong(int delta) => driver?.AdjustSong(Stopwatch.GetTimestamp(), delta) ?? int.MinValue;
+
+    public double IntroSkipMs() => Live?.IntroSkipMs ?? 0;
+
+    public bool SkipIntro()
+    {
+        if (session == null || IntroSkipMs() <= 0) return false;
+        // A click can arrive after a stalled frame. Check the current audio time
+        // before stopping the writer so a late skip cannot rewind a live round.
+        Tick(Stopwatch.GetTimestamp());
+        if (IntroSkipMs() <= 0) return false;
+        if (playback != null)
+        {
+            playback.SkipIntro();
+            return RunReplayCommand();
+        }
+        Submit("playing", async token =>
+        {
+            await session.StopAsync().ConfigureAwait(false);
+            await session.StartAsync(false, token, skipIntro: true).ConfigureAwait(false);
+        }, skipping: true);
+        return true;
+    }
+
+    public void PauseRound()
+    {
+        if (playback?.Busy == true) afterReplayMove ??= "paused";
+        else if (destination == "replay_paused" && pending == null) Stop("paused");
+        else Tick(Stopwatch.GetTimestamp(), pause: true);
+    }
     public void InputInterrupted()
     {
         if (driver == null) return;
@@ -205,6 +411,8 @@ public partial class PlayBridge : Node
         Stop("paused");
     }
     public int PausesLeft() => Live == null ? int.MaxValue : session!.PausesLeft;
+    public int DanStage() => Live?.DanStage ?? 0;
+    public void SetInputActive(bool active) => Tick(Stopwatch.GetTimestamp(), inputActive: active);
     public void LostFocus()
     {
         exclusiveStart?.Cancel();
@@ -213,12 +421,13 @@ public partial class PlayBridge : Node
 
     public void Leave()
     {
-        if (pending == null) Stop("select");
+        if (playback?.Busy == true) afterReplayMove = "select";
+        else if (pending == null) Stop("select");
     }
 
-    private void Stop(string state) => Submit(state, async _ =>
+    private void Stop(string state) => Submit(state, async token =>
     {
-        if (session != null) await session.StopAsync().ConfigureAwait(false);
+        if (session != null) await session.StopAsync(paused: state == "paused").ConfigureAwait(false);
         if (state == "results")
         {
             saveWarning = "";
@@ -227,23 +436,43 @@ public partial class PlayBridge : Node
             {
                 string key = SongHistory.Identity(current);
                 string? id = null;
+                var result = s.Judge.Result;
+                long played = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
                 try
                 {
                     if (s.Recording is { Overflowed: false } recording)
                         id = traces.Save(key, current.Metadata.Format, s.Chart.Keys, s.Plan.OffsetMs,
-                            s.Profile, s.Mods, recording.Inputs);
-                    else saveWarning = "回放超出容量";
+                            s.Profile, s.Mods, recording.Inputs,
+                            new(s.Judge.Score, result.MaxCombo, SongCatalog.Title(current.Metadata), current.Metadata.Difficulty), played);
+                    else saveWarning = ReplayLimit;
                 }
                 catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException
-                    or System.Text.Json.JsonException or System.IO.InvalidDataException) { saveWarning = ex.Message; }
-                var result = s.Judge.Result;
+                    or System.Text.Json.JsonException or System.IO.InvalidDataException)
+                {
+                    saveWarning = Runtime.FailureReason.Describe(ex);
+                }
+                float[]? ssr = null;
+                if (s.Chart.Keys is 4 or 7)
+                {
+                    try
+                    {
+                        (roundPattern, ssr) = PatternHistory.Evaluate(s.Chart, s.Mods, result.Accuracy,
+                            patternCalculator, ratingCalculator, token, roundPattern);
+                    }
+                    catch (Exception ex) when (ex is not OperationCanceledException and not OutOfMemoryException)
+                    { /* Optional analysis must never discard a completed score. */ }
+                }
                 completed = new(key, s.Judge.Score, result.Accuracy, result.MaxCombo,
-                    DateTimeOffset.UtcNow.ToUnixTimeSeconds(), string.Join(" ", s.Mods.DisplayLabels))
+                    played, string.Join(" ", s.Mods.DisplayLabels))
                 {
                     Configuration = YokkoNeko.Core.Mods.ManiaModConfigurationCodec.Capture(s.Mods),
+                    DanClear = s.Dan is { } attempt && attempt.Passed(s.Judge) ? attempt.Challenge.Rules.ClearKey : null,
                     Judgement = s.Profile, JudgementLabel = s.Judge.Rules.Label,
                     JudgementFingerprint = s.Judge.Rules.Fingerprint, ReplayId = id,
                     Fingerprint = s.Mods.Fingerprint, Keys = s.Chart.Keys, DurationMs = (int)Math.Round(s.PlayedMs),
+                    Pattern = roundPattern?.Primary, HoldRatio = roundPattern?.HoldRatio ?? 0,
+                    Ssr515 = ssr, FixedRate = s.Mods.HasDynamicRate ? null : s.Mods.PlaybackRate,
+                    ThumbRevision = s.Chart.Keys == 7 ? LocalScore.SharedThumbRevision : 0,
                     Difficulty = s.Difficulty.Stars, StarSystem = s.Difficulty.Algorithm, Title = current.Metadata.Title
                 };
             }
@@ -257,18 +486,21 @@ public partial class PlayBridge : Node
 
     private void ReleaseFiles()
     {
+        race?.Dispose();
+        race = null;
+        patternCalculator = null;
+        roundPattern = null;
         session = null;
-        Video?.Dispose();
-        Video = null;
-        LayerVideo?.Dispose();
-        LayerVideo = null;
+        Videos?.Dispose();
+        Videos = null;
         files?.Dispose();
         files = null;
     }
 
-    private void Submit(string next, Func<CancellationToken, Task> action)
+    private void Submit(string next, Func<CancellationToken, Task> action, bool skipping = false)
     {
-        if (pending != null) throw new InvalidOperationException("Play command already pending");
+        if (pending != null) throw new InvalidOperationException("issue.round.busy");
+        if (playback?.Busy != true) playback = null;
         driver?.Dispose();
         driver = null;
         destination = next;
@@ -279,18 +511,20 @@ public partial class PlayBridge : Node
         // paused chart. Only scene teardown can cancel scheduling altogether.
         pending = Task.Run(() => action(token), lifetime.Token);
         SetProcess(true);
-        EmitSignal(SignalName.StateChanged, "loading", "");
+        EmitSignal(SignalName.StateChanged, playback != null ? "seeking" : skipping ? "skipping" : "loading", "");
     }
 
     internal void InputAt(long at, int lane, bool down) => Tick(at, lane, down);
 
-    private void Tick(long at, int lane = -1, bool down = false, bool pause = false, bool lostFocus = false)
+    private void Tick(long at, int lane = -1, bool down = false, bool pause = false, bool lostFocus = false,
+        bool? inputActive = null)
     {
-        if (driver == null) return;
+        if (driver == null || destination != "playing") return;
         try
         {
             bool paused = false;
-            if (pause) paused = driver.TryPause(at, lostFocus);
+            if (inputActive is bool active) driver.SetInputActive(active, at);
+            else if (pause) paused = driver.TryPause(at, lostFocus);
             else if (lane >= 0) driver.Input(new(at, lane, down));
             else driver.Update(at);
             if (driver.Interrupted)
@@ -300,14 +534,14 @@ public partial class PlayBridge : Node
             }
             else if (driver.Frame.Finished)
             {
-                if (session!.Plan.Practice is { Loop: true }) Restart(false);
+                if (session!.Plan.Practice is { Loop: true }) StartPlayback();
                 else Stop("results");
             }
             else if (paused) Stop("paused");
         }
         catch (Exception ex)
         {
-            playError = ex.Message;
+            playError = Runtime.FailureReason.Describe(ex);
             Stop("error");
         }
     }
@@ -323,10 +557,20 @@ public partial class PlayBridge : Node
             return;
         }
         if (!pending.IsCompleted) return;
-        var failure = pending.Exception?.GetBaseException();
+        var failure = pending.Exception is { } fault ? Runtime.FailureReason.Unwrap(fault) : null;
         bool cancelledStart = exclusiveStart?.IsCancellationRequested == true;
         exclusiveStart?.Dispose();
         exclusiveStart = null;
+        playback?.Complete();
+        if (afterReplayMove is { } next && (failure == null || next == "select"))
+        {
+            pending = null;
+            resuming = false;
+            afterReplayMove = null;
+            Stop(next);
+            return;
+        }
+        afterReplayMove = null;
         if (cancelledStart && failure is null or IAudioOutputError)
         {
             // Also covers the race where Start succeeded just before focus loss.
@@ -335,7 +579,7 @@ public partial class PlayBridge : Node
             Stop("paused");
             return;
         }
-        string error = failure != null ? AudioOutputMessage.Error(this, failure) : playError;
+        string error = failure != null ? AudioOutputMessage.Error(failure) : playError;
         playError = "";
         pending = null;
         if (pausedDone is { } complete)
@@ -352,33 +596,36 @@ public partial class PlayBridge : Node
         }
         else if (error.Length != 0) destination = "error";
         resuming = false;
+        if (destination is not ("playing" or "replay_paused")) playback = null;
+        else if (RunReplayCommand()) return;
         if (destination is "error" or "select") storyImages.Dispose();
         if (destination == "prepared")
         {
             // GPU upload precedes the audio lead-in. Restarts reuse the field's textures.
             try
             {
-                field?.PrepareSkin(prepared.Skin, prepared.Cut, prepared.Layout);
-                Storyboard?.Upload(storyImages.Images, session?.Chart.Storyboard, field?.Textures, prepared.Skin?.ImageNames);
+                field?.PrepareSkin(prepared.Skin, prepared.Cut, prepared.Layout, prepared.Clearance);
+                Storyboard?.Upload(storyImages, session?.Chart.Storyboard, field?.Textures, prepared.Skin?.ImageNames);
             }
             finally
             {
                 storyImages.Dispose();
                 prepared = default;
             }
-            Restart(false);
+            StartPlayback();
             return;
         }
-        if (destination == "playing")
+        if (destination is "playing" or "replay_paused")
         {
             try
             {
+                if (session!.HasRecordedInput) playback ??= new ReplayTransport(session);
                 driver = new(session!, RawInputEnabled ? Keyboard : null,
-                    field?.PhysicalKeys(session!.Chart.Keys) ?? [], ShowTiming);
+                    field?.PhysicalKeys(session!.Chart.Keys) ?? [], ShowTiming, field?.Alternate(session!.Chart.Keys) ?? default);
             }
             catch (Exception ex)
             {
-                playError = ex.Message;
+                playError = Runtime.FailureReason.Describe(ex);
                 Stop("error");
                 return;
             }
@@ -393,15 +640,13 @@ public partial class PlayBridge : Node
         }
         if (destination == "results" && session != null)
         {
-            var fingerprint = session.Mods.Fingerprint;
-            best = catalog.History.For(SongHistory.Identity(current)).Where(row =>
-                row.Fingerprint == fingerprint && row.JudgementFingerprint == session.Judge.Rules.Fingerprint &&
-                (!current.Metadata.HasScratch || row.Keys == session.Chart.Keys))
-                .MaxBy(row => row.Score);
+            best = PersonalBest.Find(catalog.History.For(SongHistory.Identity(current)), session.Mods.Fingerprint,
+                session.Judge.Rules.Fingerprint, current.Metadata.HasScratch ? session.Chart.Keys : null);
             if (completed != null)
             {
                 // Wait across frames so immediate replay, profile and result actions see a durable score
                 // or an explicit warning. Never block Godot on the disk flush.
+                goalReached = new TrainingGoals(catalog.History).Reached(completed);
                 catalog.History.Record(completed);
                 pending = catalog.History.FlushAsync();
                 destination = "scored";
@@ -409,37 +654,20 @@ public partial class PlayBridge : Node
             }
         }
         if (destination == "scored") destination = "results";
-        SetProcess(Live != null);
-        if (interruption != null && destination == "paused") error = Tr(interruption);
+        SetProcess(destination == "playing");
+        if (interruption != null && destination == "paused") error = interruption;
         interruption = null;
         EmitSignal(SignalName.StateChanged, destination, error);
     }
 
     public Godot.Collections.Dictionary Results()
     {
-        var result = session!.Judge.Result;
-        var timing = session.Judge.Analysis!;
-        return new()
-        {
-            ["failure"] = session.Judge.Health.Failed.ToString(), ["mods"] = string.Join("  ", session.Mods.DisplayLabels),
-            ["chart"] = SongHistory.Identity(current), ["index"] = chartIndex,
-            ["title"] = current.Metadata.Title, ["version"] = current.Metadata.Difficulty,
-            ["early"] = timing.Early, ["late"] = timing.Late, ["hits"] = timing.Hits,
-            ["suggestion"] = Suggestion(session),
-            ["mean"] = timing.MeanMs, ["median"] = timing.MedianMs, ["spread"] = timing.SpreadMs,
-            ["histogram"] = timing.Histogram(), ["curve"] = timing.Curve(),
-            ["stars"] = session.Difficulty.Stars, ["previous"] = best?.Score ?? -1,
-            ["star_system"] = session.Difficulty.Algorithm.ToString(),
-            ["personal"] = best?.Accuracy * 100 ?? -1, ["replay"] = completed?.ReplayId ?? "",
-            ["score_warning"] = completed != null ? catalog.History.ScoreError ?? "" : "",
-            ["warning"] = saveWarning, ["practice"] = session.Plan.Practice != null, ["watched"] = session.HasRecordedInput,
-            ["multiplier"] = session.Mods.ScoreMultiplier, ["fingerprint"] = session.Mods.Fingerprint,
-            ["score"] = session.Judge.Score, ["accuracy"] = result.Accuracy * 100,
-            ["judgement"] = session.Judge.Rules.Label, ["judgement_key"] = session.Judge.Rules.Fingerprint,
-            ["grades"] = JudgementBridge.Breakdown(session.Judge),
-            ["combo"] = result.MaxCombo, ["perfect"] = result.Perfect, ["great"] = result.Great,
-            ["good"] = result.Good, ["miss"] = result.Miss
-        };
+        var data = RoundResults.Pack(session!, current, chartIndex, LayoutName(),
+            best, completed, completed != null ? catalog.History.ScoreError ?? "" : "", saveWarning, Suggestion(session!));
+        data["rival_unavailable"] = Rival?.GuestUnavailable == true;
+        if (completed != null && goalReached > 0 && catalog.History.ScoreError == null)
+            data["goal_reached"] = goalReached * 100;
+        return data;
     }
 
     public override void _ExitTree()
@@ -450,7 +678,7 @@ public partial class PlayBridge : Node
         lifetime.Cancel();
         try { pending?.GetAwaiter().GetResult(); }
         catch (OperationCanceledException) { }
-        catch (Exception ex) { GD.PushWarning(ex.Message); }
+        catch (Exception ex) { IssueLog.Warn(ex); }
         try
         {
             if (session != null)

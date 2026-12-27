@@ -8,6 +8,9 @@
 [ext_resource type="Script" path="res://app/play_speed.gd" id="speed"]
 [ext_resource type="Script" path="res://app/play_offsets.gd" id="offsets"]
 [ext_resource type="PackedScene" path="res://pages/play/offset/offset.tscn" id="offset_panel"]
+[ext_resource type="Script" path="res://dev/song_settings.gd" id="options"]
+[ext_resource type="PackedScene" path="res://pages/profile/profile.tscn" id="profile"]
+[ext_resource type="PackedScene" path="res://pages/skins/chart_picker.tscn" id="skins"]
 
 [node name="SongSelectPreview" type="Node"]
 script = ExtResource("sample")
@@ -33,6 +36,14 @@ preview = true
 [node name="Judgement" parent="." instance=ExtResource("judgement")]
 visible = false
 preview = true
+
+[node name="Options" type="Node" parent="."]
+script = ExtResource("options")
+
+[node name="Profile" parent="." instance=ExtResource("profile")]
+
+[node name="SkinPicker" parent="." instance=ExtResource("skins")]
+visible = false
 
 [node name="Notice" type="Timer" parent="."]
 one_shot = true

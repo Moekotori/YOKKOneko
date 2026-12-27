@@ -38,6 +38,22 @@ internal sealed class PlayAssets
         return (packed.GetValueOrDefault(name), lazer?.Get(name)?.Path);
     }
 
+    public string? ResolveBga(string raw)
+    {
+        if (LibraryPaths.RelativeName(raw) is not { } name) return null;
+        foreach (string candidate in BgaMedia.Candidates(name))
+        {
+            try
+            {
+                var (member, local) = Resolve(candidate);
+                if (member is { Length: > 0 } || local != null && new FileInfo(local).Length > 0)
+                    return candidate;
+            }
+            catch (Exception e) when (ScanBuilder.FileError(e)) { }
+        }
+        return null;
+    }
+
     public ReadOnlyMemory<byte> SharedStoryboard(CancellationToken token)
     {
         if (chart.Metadata.Format != ChartFormat.OsuMania) return default;
@@ -84,9 +100,12 @@ internal sealed class PlayAssets
             new(text.Where(c => !char.IsControl(c) && !"<>:\"/\\|?*".Contains(c)).ToArray());
     }
 
-    public StoryVideo[] OpenVideos(Storyboard board, TrackFiles temporary, CancellationToken token)
+    public StoryVideo[] OpenVideos(Storyboard board, TrackFiles temporary, string audioPath, CancellationToken token)
     {
         var paths = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
+        if (audioPath.Length != 0 && chart.Metadata.Format == ChartFormat.OsuMania &&
+            LibraryPaths.RelativeName(chart.Metadata.AudioName) is { } audio && BgaMedia.IsVideo(audio))
+            paths[audio] = audioPath;
         var clips = new List<StoryVideo>();
         long budget = 1024L << 20;
         foreach (var video in board.Videos)
@@ -95,7 +114,7 @@ internal sealed class PlayAssets
             if (LibraryPaths.RelativeName(video.Path) is not { } name) continue;
             if (!paths.TryGetValue(name, out var path))
             {
-                if (paths.Count >= 256) continue;
+                if (paths.Count >= BgaMedia.MaxVideoPaths) continue;
                 paths[name] = path = OpenVideo(video, temporary, token, ref budget);
             }
             if (path != null) clips.Add(video with { Path = path });
@@ -103,16 +122,26 @@ internal sealed class PlayAssets
         return clips.ToArray();
     }
 
+    private (ZipArchiveEntry? Member, string? Path, long Length) VideoSource(string name)
+    {
+        if (!BgaMedia.IsVideo(name)) return default;
+        var (member, path) = Resolve(name);
+        long length = member?.Length ?? (path == null ? 0 : new FileInfo(path).Length);
+        return length is > 0 and <= 512L << 20 ? (member, path, length) : default;
+    }
+
+    public bool HasVideo(string name)
+    {
+        try { return VideoSource(name).Length > 0; }
+        catch (Exception e) when (ScanBuilder.FileError(e)) { return false; }
+    }
+
     private string? OpenVideo(StoryVideo video, TrackFiles temporary, CancellationToken token, ref long budget)
     {
-        if (Path.GetExtension(video.Path).ToLowerInvariant() is not (".mp4" or ".m4v" or ".mov" or ".avi" or
-            ".wmv" or ".asf" or ".mkv" or ".webm" or ".mpg" or ".mpeg" or ".flv" or ".ogv")) return null;
         try
         {
-            var (member, path) = Resolve(video.Path);
-            if (member == null && path == null) return null;
-            long length = member?.Length ?? new FileInfo(path!).Length;
-            if (length is <= 0 or > 512L << 20 || length > budget) return null;
+            var (member, path, length) = VideoSource(video.Path);
+            if (length == 0 || length > budget) return null;
             budget -= length;
             if (chart.Source == ChartSource.Local) return path;
             using var stream = member?.Open() ?? File.OpenRead(path!);
@@ -134,7 +163,8 @@ internal sealed class PlayAssets
                 byte[]? data = null;
                 if (Path.HasExtension(name))
                 {
-                    if (Array.Exists(Extensions, ext => name.EndsWith(ext, StringComparison.OrdinalIgnoreCase)))
+                    if (Array.Exists(Extensions, ext => name.EndsWith(ext, StringComparison.OrdinalIgnoreCase)) ||
+                        board.Bga != null && name.EndsWith(".gif", StringComparison.OrdinalIgnoreCase))
                         data = Read(name, 16L << 20, ref bytes, token);
                 }
                 else
@@ -143,7 +173,7 @@ internal sealed class PlayAssets
                         if ((data = Read(name + ext, 16L << 20, ref bytes, token)) != null) break;
                 }
                 if (data == null) continue;
-                var (w, h) = RasterHeader.Size(data);
+                var (w, h) = RasterHeader.Size(data, allowGif: board.Bga != null);
                 long size = (long)w * h;
                 if (w is <= 0 or > 16384 || h is <= 0 or > 16384 || size > (16L << 20) || size > pixels)
                     continue;

@@ -99,8 +99,8 @@ struct nps
 			// note time deltas per finger in this interval
 			for (auto row = 0; row < calc.itv_size.at(itv); ++row) {
 				const auto& cur = calc.adj_ni.at(itv).at(row);
-				auto cur_notes = cur.row_notes & calc.hand_col_masks[hand];
-				notes += cur.hand_counts.at(hand);
+				auto cur_notes = cur.hand_notes[hand];
+				notes += std::popcount(cur_notes);
 
 				const auto& crt = cur.row_time;
 				for (size_t col_index = 0; col_index < calc.col_masks.size(); ++col_index) {
@@ -952,11 +952,10 @@ struct oversimplified_jacks
 		for (auto i = 0; i < keycount / 2; i++) {
 			left_hand_mask.push_back(i);
 		}
-		/*
-		if (keycount > 2 && keycount % 2 != 0) {
+		// YOKKO: only assigned middle notes advance this hand's sequencer.
+		if (keycount == 7) {
 			left_hand_mask.push_back(keycount / 2);
 		}
-		*/
 		for (auto i = keycount / 2; i < keycount; i++) {
 			right_hand_mask.push_back(i);
 		}

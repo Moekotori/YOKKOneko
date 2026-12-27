@@ -9,15 +9,18 @@ namespace YokkoNeko.Gameplay;
 
 internal sealed class SkinTextures : IDisposable
 {
-    private sealed record Sheet(int Width, int Height, int Across, ImageTexture[] Parts);
+    private sealed record Sheet(int Width, int Height, int Across, ImageTexture[] Parts, bool Seamless)
+    {
+        // Preview pairs share GPU images, while actor state and model viewers remain independent.
+        public int Owners = 1;
+    }
     private readonly Dictionary<int, Sheet> sheets = new();
-    private readonly Dictionary<int, Rect2I> bounds = new();
     private NoteModelView[] models = [];
     public double Beats { get; set; }
     public ActorPlayback? Playback { get; private set; }
     public ActorSignals? Signals { get; private set; }
 
-    public void Upload(PreparedSkin skin, Node? owner = null)
+    public void Upload(PreparedSkin skin, Node? owner = null, SkinTextures? reference = null)
     {
         Dispose();
         if (skin.CreateActorUpdate != null && skin.Mode.Scripts is { } scripts)
@@ -25,20 +28,33 @@ internal sealed class SkinTextures : IDisposable
             Playback = new(scripts.Slots, skin.CreateActorUpdate);
             Signals = new(Playback);
         }
-        var ui = skin.Mode.Menus;
-        var measure = (ui?.Selection() ?? []).Concat(ui?.Round() ?? []).OfType<Sprite>()
-            .SelectMany(s => s.Frames).ToHashSet();
+        if (reference != null)
+        {
+            foreach (var (id, sheet) in reference.sheets)
+            {
+                sheets.Add(id, sheet);
+                sheet.Owners++;
+            }
+        }
+        else UploadImages(skin);
+        if (owner != null && skin.Mode.Models is { Length: > 0 } meshes)
+            models = meshes.Select(m => new NoteModelView(owner, m, id =>
+                sheets.TryGetValue(id, out var sheet) && sheet.Parts.Length == 1 ? sheet.Parts[0] : null)).ToArray();
+    }
+
+    private void UploadImages(PreparedSkin skin)
+    {
         foreach (var (id, pixels) in skin.Images)
         {
             int across = (pixels.Width + 4095) / 4096;
             var parts = new ImageTexture[pixels.Strips.Length * across];
-            sheets.Add(id, new(pixels.Width, pixels.Height, across, parts));
+            sheets.Add(id, new(pixels.Width, pixels.Height, across, parts,
+                parts.Length == 1 && HoldTiles.Seamless(pixels)));
             for (int i = 0; i < pixels.Strips.Length; i++)
             {
                 byte[] data = pixels.Strips[i];
                 using var image = Image.CreateFromData(pixels.Width, data.Length / pixels.Width / 4,
                     false, Image.Format.Rgba8, data);
-                if (parts.Length == 1 && measure.Contains(id)) bounds[id] = image.GetUsedRect();
                 if (across == 1) parts[i] = ImageTexture.CreateFromImage(image);
                 else for (int j = 0; j < across; j++)
                 {
@@ -48,9 +64,6 @@ internal sealed class SkinTextures : IDisposable
                 }
             }
         }
-        if (owner != null && skin.Mode.Models is { Length: > 0 } meshes)
-            models = meshes.Select(m => new NoteModelView(owner, m, id =>
-                sheets.TryGetValue(id, out var sheet) && sheet.Parts.Length == 1 ? sheet.Parts[0] : null)).ToArray();
     }
 
     public float LegacyHeight(Sprite sprite) => sprite.Layers is { Length: > 0 } layers ? LegacyHeight(layers[0]) :
@@ -82,15 +95,10 @@ internal sealed class SkinTextures : IDisposable
         return result;
     }
 
-    public Texture2D? Single(Sprite? sprite, bool trim = false)
+    public Texture2D? Single(Sprite? sprite)
     {
         if (sprite == null || !sheets.TryGetValue(sprite.Frames[0], out var sheet)
             || sheet.Parts.Length != 1 || sheet.Width <= 2 || sheet.Height <= 2) return null;
-        if (bounds.TryGetValue(sprite.Frames[0], out var area))
-        {
-            if (!area.HasArea()) return null;
-            if (trim) return new AtlasTexture { Atlas = sheet.Parts[0], Region = area };
-        }
         return sheet.Parts[0];
     }
 
@@ -100,6 +108,17 @@ internal sealed class SkinTextures : IDisposable
         if (sprite.Model != null || sprite.Quad) return 1;
         var sheet = sheets[sprite.Frames[0]];
         return (float)sheet.Height * sprite.Columns / (sheet.Width * sprite.Rows);
+    }
+
+    public bool TryRepeatBody(CanvasItem canvas, Sprite sprite, Rect2 rect, double time, int beat,
+        float tile, float phase)
+    {
+        if (sprite is not { Columns: 1, Rows: 1, Rotation: 0, Layers: null, Commands: null,
+            Model: null, ScriptSlot: null, Quad: false }) return false;
+        var sheet = sheets[sprite.ImageAt(time, beat, true)];
+        if (!sheet.Seamless) return false;
+        HoldTiles.Draw(canvas, sheet.Parts[0], rect, tile, phase, sprite.Flip, sheet.Width, sheet.Height);
+        return true;
     }
 
     public void Draw(CanvasItem canvas, Sprite sprite, Rect2 rect, double time, int beat = 0,
@@ -140,23 +159,34 @@ internal sealed class SkinTextures : IDisposable
                 new Vector2(mirror ? -1 : 1, flip ? -1 : 1));
             rect.Position = -rect.Size / 2;
         }
-        int stride = sheet.Parts[0].GetHeight();
         float left = column * width, right = left + width * endX;
+        if (sheet.Parts.Length == 1 && from >= 0 && to <= sheet.Height && right <= sheet.Width)
+        {
+            canvas.DrawTextureRectRegion(sheet.Parts[0], rect, new Rect2(left, from, right - left, to - from),
+                tint ?? Colors.White);
+        }
+        else DrawTiles(canvas, sheet, rect, left, right, from, to, tint ?? Colors.White);
+        if (transform) canvas.DrawSetTransform(Vector2.Zero);
+    }
+
+    private static void DrawTiles(CanvasItem canvas, Sheet sheet, Rect2 rect, float left, float right,
+        float from, float to, Color tint)
+    {
+        int stride = sheet.Parts[0].GetHeight();
+        float scale = rect.Size.Y / (to - from);
+        float horizontal = rect.Size.X / (right - left);
         for (int i = (int)(from / stride); i * sheet.Across < sheet.Parts.Length && i * stride < to; i++)
         {
             float top = Math.Max(from, i * stride), bottom = Math.Min(to, (i + 1) * stride);
-            float scale = rect.Size.Y / (to - from);
-            float horizontal = rect.Size.X / (right - left);
             for (int j = (int)(left / 4096); j < sheet.Across && j * 4096 < right; j++)
             {
                 float startX = Math.Max(left, j * 4096), endOfTile = Math.Min(right, (j + 1) * 4096);
                 var dest = new Rect2(rect.Position.X + (startX - left) * horizontal, rect.Position.Y + (top - from) * scale,
                     (endOfTile - startX) * horizontal, (bottom - top) * scale);
                 canvas.DrawTextureRectRegion(sheet.Parts[i * sheet.Across + j], dest,
-                    new Rect2(startX - j * 4096, top - i * stride, endOfTile - startX, bottom - top), tint ?? Colors.White);
+                    new Rect2(startX - j * 4096, top - i * stride, endOfTile - startX, bottom - top), tint);
             }
         }
-        if (transform) canvas.DrawSetTransform(Vector2.Zero);
     }
 
     public void Dispose()
@@ -167,8 +197,8 @@ internal sealed class SkinTextures : IDisposable
         foreach (var view in models) view.Dispose();
         models = [];
         foreach (var sheet in sheets.Values)
-            foreach (var texture in sheet.Parts) texture?.Dispose();
+            if (--sheet.Owners == 0)
+                foreach (var texture in sheet.Parts) texture?.Dispose();
         sheets.Clear();
-        bounds.Clear();
     }
 }

@@ -21,8 +21,10 @@ $null = New-Item -ItemType Directory -Path $destination -Force
 $log = Join-Path $destination "export.log"
 $arguments = @("--headless", "--audio-driver", "Dummy", "--log-file", ('"' + $log + '"'))
 if ($Platform -eq "Android") {
-    & (Join-Path $PSScriptRoot "build-android-audio.ps1")
-    if ($LASTEXITCODE) { throw "Android audio build failed." }
+    foreach ($module in @("audio", "video")) {
+        & (Join-Path $PSScriptRoot "build-android-native.ps1") -Module $module
+        if ($LASTEXITCODE) { throw "Android $module build failed." }
+    }
     if (!(Test-Path -LiteralPath (Join-Path $project "android/build/gradlew.bat"))) {
         $arguments += "--install-android-build-template"
     }
@@ -94,7 +96,7 @@ if ($Platform -eq "Windows") {
     $apk = [System.IO.Compression.ZipFile]::OpenRead($file)
     try {
         foreach ($entry in @("assets/neko_tracks/index.json", "lib/arm64-v8a/libyokko_audio_native.so",
-            "assets/.godot/mono/publish/arm64/YokkoNeko.dll")) {
+            "lib/arm64-v8a/libyokko_video_native.so", "assets/.godot/mono/publish/arm64/YokkoNeko.dll")) {
             if (!$apk.GetEntry($entry)) { throw "Incomplete APK, missing $entry" }
         }
         foreach ($item in Get-ChildItem -Path (Join-Path $project "assets/audio/*") -File -Exclude "*.import") {

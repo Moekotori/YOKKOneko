@@ -1,0 +1,158 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/dan/browser.gd" id="browser"]
+[ext_resource type="Script" path="res://bridge/DanBridge.cs" id="bridge"]
+[ext_resource type="Script" path="res://pages/dan/audition.gd" id="audition"]
+[ext_resource type="Theme" path="res://pages/song_select/theme.tres" id="theme"]
+[ext_resource type="Script" path="res://pages/song_select/action.gd" id="action"]
+[ext_resource type="PackedScene" path="res://pages/dan/course_list.tscn" id="list"]
+[ext_resource type="PackedScene" path="res://pages/dan/detail.tscn" id="detail"]
+[ext_resource type="Script" path="res://pages/dan/artwork.gd" id="art"]
+[ext_resource type="Script" path="res://pages/song_select/wallpaper.gd" id="wall"]
+[ext_resource type="Shader" path="res://pages/song_select/wallpaper.gdshader" id="photo"]
+[ext_resource type="Shader" path="res://pages/song_select/vignette.gdshader" id="vignette"]
+[ext_resource type="Texture2D" path="res://assets/home/blue-signal.png" id="default"]
+[ext_resource type="Script" path="res://pages/song_select/footer_button.gd" id="footer"]
+
+[sub_resource type="ShaderMaterial" id="shade"]
+resource_local_to_scene = true
+shader = ExtResource("vignette")
+shader_parameter/dim = 0.22
+
+[sub_resource type="ShaderMaterial" id="cover"]
+resource_local_to_scene = true
+shader = ExtResource("photo")
+
+[sub_resource type="ShaderMaterial" id="last"]
+resource_local_to_scene = true
+shader = ExtResource("photo")
+
+[node name="Dan" type="Control"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme = ExtResource("theme")
+script = ExtResource("browser")
+
+[node name="Bridge" type="Node" parent="."]
+script = ExtResource("bridge")
+
+[node name="Audition" type="Timer" parent="."]
+wait_time = 0.13
+script = ExtResource("audition")
+
+[node name="Art" type="Control" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("art")
+
+[node name="Cover" type="TextureRect" parent="Art" node_paths=PackedStringArray("previous")]
+material = SubResource("cover")
+script = ExtResource("wall")
+previous = NodePath("../Previous")
+anchor_right = 1
+anchor_bottom = 1
+mouse_filter = 2
+expand_mode = 1
+texture = ExtResource("default")
+
+[node name="Previous" type="TextureRect" parent="Art"]
+material = SubResource("last")
+anchor_right = 1
+anchor_bottom = 1
+mouse_filter = 2
+expand_mode = 1
+
+[node name="Tint" type="ColorRect" parent="Art"]
+anchor_right = 1
+anchor_bottom = 1
+mouse_filter = 2
+material = SubResource("shade")
+
+[node name="Frame" type="Control" parent="."]
+offset_right = 1920.0
+offset_bottom = 1080.0
+
+[node name="Header" type="ColorRect" parent="Frame"]
+offset_left = -2000.0
+offset_top = -2000.0
+anchor_right = 1.0
+offset_right = 2000.0
+offset_bottom = 71.0
+color = Color(0.063,0.07,0.149,0.96)
+mouse_filter = 2
+
+[node name="Footer" type="ColorRect" parent="Frame"]
+offset_left = -2000.0
+offset_top = 990.0
+anchor_right = 1.0
+offset_right = 2000.0
+offset_bottom = 3080.0
+color = Color(0.063,0.067,0.149,0.96)
+mouse_filter = 2
+
+[node name="Status" type="Label" parent="Frame"]
+offset_left = 90.0
+offset_top = 251.0
+offset_right = 913.0
+offset_bottom = 803.0
+theme_type_variation = &"Heading"
+theme_override_colors/font_color = Color(0.91, 0.93, 1, 1)
+theme_override_constants/outline_size = 5
+theme_override_colors/font_outline_color = Color(0.05, 0.055, 0.15, 0.78)
+theme_override_font_sizes/font_size = 28
+autowrap_mode = 2
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "dan.empty"
+
+[node name="Detail" parent="Frame" instance=ExtResource("detail")]
+visible = false
+
+[node name="Courses" parent="Frame" instance=ExtResource("list")]
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -876.0
+offset_right = 0.0
+offset_bottom = 990.0
+
+[node name="Back" type="BaseButton" parent="Frame"]
+offset_top = 990.0
+offset_right = 130.0
+offset_bottom = 1080.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("footer")
+kind = "back"
+tooltip_text = "select.back_songs"
+accessibility_name = "select.back_songs"
+
+[node name="Brand" type="BaseButton" parent="Frame"]
+offset_right = 130.0
+offset_bottom = 71.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+kind = "brand"
+tooltip_text = "select.back_songs"
+accessibility_name = "select.back_songs"
+
+[node name="Cup" type="BaseButton" parent="Frame"]
+offset_left = 138.0
+offset_right = 188.0
+offset_bottom = 71.0
+focus_mode = 0
+mouse_filter = 2
+script = ExtResource("action")
+glyph = "trophy"
+pixels = 29
+modulate = Color(1,0.57,0.74,1)
+
+[node name="Heading" type="Label" parent="Frame"]
+offset_left = 198.0
+offset_right = 759.0
+offset_bottom = 71.0
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 25
+text = "dan.mode"
+vertical_alignment = 1

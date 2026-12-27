@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://components/update/update.gd" id="script"]
+[ext_resource type="Script" path="res://components/formatted_label.gd" id="formatted"]
 [ext_resource type="Theme" path="res://themes/light.tres" id="theme"]
 [ext_resource type="FontVariation" path="res://themes/fonts/display.tres" id="display"]
 [ext_resource type="FontVariation" path="res://themes/fonts/body.tres" id="body"]
@@ -111,6 +112,9 @@ theme_override_styles/background = SubResource("track")
 theme_override_styles/fill = SubResource("fill")
 
 [node name="Status" type="Label" parent="Card/Stack"]
+script = ExtResource("formatted")
+mirror_tooltip = true
+mouse_filter = 1
 unique_name_in_owner = true
 theme_override_font_sizes/font_size = 20
 theme_override_colors/font_color = Color(0.09, 0.32, 0.82, 1)

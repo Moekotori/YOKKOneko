@@ -46,7 +46,8 @@ public static class SkinBatch
             catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException
                 or NotSupportedException or ArgumentException)
             {
-                errors.Add($"{Path.GetFileName(path)} {configuration} · {ex.Message}");
+                errors.Add(Core.Issue.With("issue.file", $"{Path.GetFileName(path)} {configuration}".TrimEnd(),
+                    Runtime.FailureReason.Describe(ex)));
             }
         }
 

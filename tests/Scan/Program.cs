@@ -118,7 +118,9 @@ try
 {
     if (args is [] or ["--osu"])
     {
+        await OsuCompatibilityChecks.Run(root.CreateSubdirectory("osu-compatibility"), mania);
         await OsuMountChecks.Run(root.CreateSubdirectory("osu-mounts"), mania);
+        await StableFixture.Verify(root.CreateSubdirectory("stable-db"), mania);
         if (args is ["--osu"])
         {
             await LiveLazerChecks.Run();
@@ -213,7 +215,6 @@ try
 
     await LazerFixture.Verify(root.CreateSubdirectory("lazer").FullName);
     await SyncFixture.Verify(root.CreateSubdirectory("stable"), mania);
-    await StableFixture.Verify(root.CreateSubdirectory("stable-db"), mania);
     Console.WriteLine("PASS: library search, snapshot recovery, BMS, stable, OSZ, lazer, incremental mount and cancellation");
 }
 finally

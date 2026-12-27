@@ -4,7 +4,6 @@ signal shortcuts_changed
 signal level_changed(gain: float)
 signal level_reset_requested
 signal mute_requested
-signal fullscreen_requested
 signal motion_changed(active: bool)
 signal mascot_changed(active: bool)
 signal size_requested(factor: float)
@@ -13,30 +12,32 @@ signal offset_opened(panel: Control)
 signal skins_requested
 
 const Profile := preload("res://app/shortcuts.gd")
+const PageTurn := preload("res://components/transitions/page_turn.gd")
 const Visuals := preload("res://app/play_visuals.gd")
+const ValueField := preload("res://pages/settings/percentage.gd")
 var shortcuts := Profile.new()
 var visuals := Visuals.new()
+var judgement_model: Node
+var skin_library: Node
+var preview := false
 var tuning := preload("res://app/play_tuning.gd").new(false)
 var _editor: Control
 var editing_keys: bool:
 	get: return is_instance_valid(_editor)
 @onready var search: LineEdit = %Search
 @onready var language: OptionButton = %LanguageChoice
+@onready var display := $DisplaySettings
 @onready var list := %Scroll
 var _origin: Control
 var _preview: Tween
 var _closing := false
-var _options_layout: Dictionary = {}
-var _sidebar := preload("res://pages/settings/quaver_sidebar.tscn").instantiate()
+var _automatic_backend := ""
 
 func _ready() -> void:
-	$Drawer.add_child(_sidebar)
-	_sidebar.bind(%Tabs, %Edited)
-	_sidebar.selected.connect(_pick_section)
-	list.section_selected.connect(_sidebar.choose)
 	$Drawer.shade_changed.connect(_shade)
 	$Drawer.dismissed.connect(_finish)
 	$Drawer.close_requested.connect(close)
+	shortcuts.persist = not preview
 	shortcuts.restore()
 	%KeyRow.sync(shortcuts)
 	%KeyRow.edit_requested.connect(func(id: String, index: int):
@@ -50,8 +51,10 @@ func _ready() -> void:
 	else:
 		%TestKeys.pressed.connect(_test_keys)
 	%EditJudgement.pressed.connect(_edit_judgement)
+	%EditHud.pressed.connect(_edit_hud)
 	%EditOffset.pressed.connect(_edit_offset)
 	list.register_reset(%OffsetRow, _reset_offset)
+	list.register_reset(%HudRow, _edit_hud.bind(true))
 	list.register_reset(%KeyRow, _edit_keys.bind(true))
 	list.changed(%KeyRow, shortcuts.modified())
 	for code in Language.OPTIONS:
@@ -65,13 +68,18 @@ func _ready() -> void:
 	list.register_reset(%LanguageRow, _restore_language)
 	list.register_reset(%Motion, func(): %Motion.button_pressed = true)
 	list.register_reset(%Storyboard, func(): %Storyboard.button_pressed = true)
+	list.register_reset(%BackgroundVideo, func(): %BackgroundVideo.button_pressed = true)
 	list.register_reset(%DimRow, func(): %DimSlider.value = Visuals.DEFAULT_DIM)
 	%DimSlider.baseline = Visuals.DEFAULT_DIM
 	%DimSlider.value_changed.connect(_visuals_changed)
 	%Storyboard.toggled.connect(_visuals_changed)
+	%BackgroundVideo.toggled.connect(_visuals_changed)
 	list.register_reset(%Mascot, func(): %Mascot.button_pressed = true)
 	list.register_reset(%Mute, mute_requested.emit)
-	list.register_reset(%Fullscreen, fullscreen_requested.emit)
+	%WindowModeRow.bind(display)
+	$PlayPreferences.bind()
+	list.register_reset(%FocusPause, func(): %FocusPause.button_pressed = false)
+	%FocusPause.toggled.connect(_set_focus_pause)
 	%Motion.toggled.connect(func(enabled: bool): list.changed(%Motion, not enabled))
 	%Mascot.toggled.connect(func(enabled: bool): list.changed(%Mascot, not enabled))
 	%ScaleSlider.value_changed.connect(_scale_changed)
@@ -81,17 +89,17 @@ func _ready() -> void:
 	%Mute.pressed.connect(mute_requested.emit)
 	%Motion.toggled.connect(motion_changed.emit)
 	%Mascot.toggled.connect(mascot_changed.emit)
-	%Fullscreen.pressed.connect(fullscreen_requested.emit)
 	%Output.pressed.connect(output_requested.emit)
 	%Skins.pressed.connect(skins_requested.emit)
 	%Motion.toggled.connect(func(enabled: bool):
 		if not enabled and not _closing:
 			$Drawer.finish_reveal()
 	)
-	resized.connect(_safe_area)
-	_safe_area()
+	if OS.has_feature("mobile"):
+		resized.connect(_safe_area)
+		_safe_area()
 	if visible:
-		open(0.55, false, true, true, false, 0.68, 0.68, 0.55)
+		open(0.55, false, true, true, 0.68, 0.68, 0.55)
 
 func drop_shortcuts(path: String) -> bool:
 	if not editing_keys:
@@ -106,10 +114,12 @@ func _test_keys() -> void:
 	var scene := load("res://pages/settings/key_test/key_test.tscn") as PackedScene
 	_editor = scene.instantiate()
 	_editor.profile = shortcuts
+	PageTurn.dissolve(self, %Motion.button_pressed)
 	$Drawer.process_mode = PROCESS_MODE_DISABLED
 	$Drawer.hide()
 	add_child(_editor)
 	_editor.closed.connect(func() -> void:
+		PageTurn.dissolve(self, %Motion.button_pressed)
 		_editor.queue_free()
 		_editor = null
 		$Drawer.show()
@@ -130,7 +140,7 @@ func _reset_offset() -> void:
 	_show_offsets()
 
 func _edit_offset() -> void:
-	_open_play_editor("res://pages/play/offset/offset.tscn")
+	_open_play_editor(load("res://pages/play/offset/offset.tscn").instantiate())
 	offset_opened.emit(_editor)
 	_editor.dismissed.connect(func() -> void:
 		_show_offsets()
@@ -139,13 +149,26 @@ func _edit_offset() -> void:
 	_editor.open(tuning, {}, %Motion.button_pressed)
 
 func _edit_judgement() -> void:
-	_open_play_editor("res://pages/play/judgement/judgement.tscn")
+	var panel := load("res://pages/play/judgement/judgement.tscn").instantiate() as Control
+	panel.shared_model = judgement_model
+	panel.preview = preview
+	_open_play_editor(panel)
 	_editor.closed.connect(_close_play_editor.bind(%EditJudgement).unbind(1))
-	_editor.open({}, %Motion.button_pressed)
+	_editor.open_current(%Motion.button_pressed)
 
-func _open_play_editor(path: String) -> void:
-	var scene := load(path) as PackedScene
-	_editor = scene.instantiate()
+func _edit_hud(reset := false) -> void:
+	_open_play_editor(load("res://pages/play/hud/editor.tscn").instantiate())
+	_editor.closed.connect(func() -> void:
+		list.changed(%HudRow, tuning.hud.modified())
+		_close_play_editor(%EditHud)
+	)
+	_editor.open(tuning, shortcuts, visuals, %Motion.button_pressed, {}, null, skin_library)
+	if reset:
+		_editor.reset_all()
+
+func _open_play_editor(panel: Control) -> void:
+	PageTurn.dissolve(self, %Motion.button_pressed)
+	_editor = panel
 	_editor.hide()
 	$Drawer.process_mode = PROCESS_MODE_DISABLED
 	$Drawer.hide()
@@ -187,7 +210,10 @@ func _restore_language() -> void:
 	_change_language(0)
 
 func _change_language(index: int) -> void:
-	if Language.choose(Language.OPTIONS.keys()[index]) != OK:
+	var choice: String = Language.OPTIONS.keys()[index]
+	if preview:
+		TranslationServer.set_locale(Language.resolve(choice, OS.get_locale()))
+	elif Language.choose(choice) != OK:
 		language.select(Language.OPTIONS.keys().find(Language.preference()))
 		push_warning(tr("settings.save_error"))
 	list.changed(%LanguageRow, language.selected != 0)
@@ -197,59 +223,21 @@ func _notification(what: int) -> void:
 		_translate()
 
 func _translate() -> void:
+	%WindowModeRow.sync()
+	$PlayPreferences.refresh_modes()
+	if _automatic_backend and not %Output.disabled:
+		set_output_summary(_automatic_backend, 0)
 	if not search.text.is_empty():
 		list.refresh()
 
-func _pick_section(index: int) -> void:
-	if index == %Tabs.get_child_count():
-		%Edited.button_pressed = not %Edited.button_pressed
-	else:
-		list.navigate(index)
-
-func apply_menu_skin(art: Dictionary) -> void:
-	_options_layout = art.get("options_layout", {})
-	if not _options_layout.is_empty():
-		_sidebar.apply(art)
-	_safe_area()
-
 func _safe_area() -> void:
-	var margin := Vector2.ZERO
-	if OS.has_feature("mobile"):
-		var safe := DisplayServer.get_display_safe_area()
-		var screen := DisplayServer.screen_get_size()
-		margin = Vector2(safe.position.max(screen - safe.end)) * size / Vector2(screen)
-	var cfg := _options_layout
-	var room := size - 2.0 * margin
-	var wide := not cfg.is_empty() and room.x >= 1060 and room.y >= 540
-	_sidebar.visible = wide
-	$Drawer/Header/Categories.visible = not wide
-	%Header.offset_bottom = 100 if wide else 174
-	%Scroll.offset_top = 100 if wide else 156
-	if wide:
-		var padding := minf(cfg["Layout.WindowPadding"], minf((room.x - 1060) * 0.5, (room.y - 500) * 0.5))
-		var width := minf(cfg["Layout.Width"], room.x - 2 * padding)
-		var height := minf(cfg["Layout.Height"], room.y - 2 * padding)
-		var gap := minf(cfg["Layout.Gap"], 32)
-		var side := minf(cfg["Layout.SidebarWidth"], width - 766 - gap)
-		$Drawer.offset_right = $Drawer.offset_left + width
-		$Drawer.inset = (size.x - width) * 0.5
-		$Drawer.offset_top = (size.y - height) * 0.5
-		$Drawer.offset_bottom = -$Drawer.offset_top
-		_sidebar.position = Vector2.ZERO
-		_sidebar.size = Vector2(side, height)
-		%Header.offset_left = side + gap
-		%Scroll.offset_left = side + gap + minf(cfg["Layout.ContentPadding"], 24)
-		%Empty.offset_left = side + gap + 50
-		return
-	%Header.offset_left = 0
-	%Scroll.offset_left = 18
-	%Empty.offset_left = 50
-	$Drawer.offset_right = $Drawer.offset_left + 768
-	$Drawer.inset = margin.x
-	$Drawer.offset_top = maxf(12.0, margin.y)
-	$Drawer.offset_bottom = -$Drawer.offset_top
+	var safe := DisplayServer.get_display_safe_area()
+	var screen := DisplayServer.screen_get_size()
+	var scale_to_ui := size / Vector2(screen)
+	$Drawer.inset = safe.position.x * scale_to_ui.x
+	list.set_safe_margins(safe.position.y * scale_to_ui.y, (screen.y - safe.end.y) * scale_to_ui.y)
 
-func open(gain: float, muted: bool, motion: bool, mascot: bool, fullscreen: bool,
+func open(gain: float, muted: bool, motion: bool, mascot: bool,
 		mascot_size: float, default_size: float, default_gain: float) -> void:
 	%Gain.baseline = default_gain * 100
 	%ScaleSlider.baseline = default_size * 100
@@ -262,12 +250,17 @@ func open(gain: float, muted: bool, motion: bool, mascot: bool, fullscreen: bool
 	if _origin:
 		_origin.release_focus()
 	%Motion.sync(motion)
+	$PlayPreferences.sync(tuning)
+	list.changed(%HudRow, tuning.hud.modified())
+	%FocusPause.sync(tuning.pause_on_focus_loss)
+	list.changed(%FocusPause, not OS.has_feature("mobile") and tuning.pause_on_focus_loss)
 	%Storyboard.sync(visuals.storyboard)
+	%BackgroundVideo.sync(visuals.video)
 	_show_offsets()
 	%DimSlider.set_value_no_signal(visuals.dim)
 	_show_visuals()
 	%Mascot.sync(mascot)
-	set_fullscreen(fullscreen)
+	%WindowModeRow.sync()
 	set_level(gain, muted)
 	_available(%Output, output_requested.has_connections())
 	_available(%Skins, skins_requested.has_connections())
@@ -278,19 +271,28 @@ func open(gain: float, muted: bool, motion: bool, mascot: bool, fullscreen: bool
 		search.grab_focus()
 	$Drawer.reveal(motion)
 
+func _set_focus_pause(enabled: bool) -> void:
+	if tuning.write({"pause_on_focus_loss": enabled}, "") != OK:
+		%FocusPause.sync(tuning.pause_on_focus_loss)
+		push_warning(tr("studio.save_error"))
+	list.changed(%FocusPause, tuning.pause_on_focus_loss)
+
 func _visuals_changed(_value: Variant) -> void:
 	visuals.set_gameplay(%Storyboard.button_pressed, roundi(%DimSlider.value))
+	visuals.set_video(%BackgroundVideo.button_pressed)
 	_show_visuals()
 
 func _show_visuals() -> void:
 	%DimLevel.sync()
 	list.changed(%DimRow, visuals.dim != Visuals.DEFAULT_DIM)
 	list.changed(%Storyboard, not visuals.storyboard)
+	list.changed(%BackgroundVideo, not visuals.video)
 
 func _exit_tree() -> void:
 	visuals.save()
 
 func set_output_summary(backend: String, hz: int) -> void:
+	_automatic_backend = backend if hz == 0 else ""
 	%Output.text = "%s · %s" % [backend, tr("audio.match_device") if hz == 0 else "%d Hz" % hz]
 
 func _available(button: Button, enabled: bool) -> void:
@@ -323,10 +325,6 @@ func set_level(gain: float, muted: bool) -> void:
 	list.changed(%Mute, muted and gain > 0)
 	list.changed(%Volume, %Gain.value != %Gain.baseline)
 
-func set_fullscreen(fullscreen: bool) -> void:
-	%Fullscreen.sync(fullscreen)
-	list.changed(%Fullscreen, fullscreen)
-
 func _volume(percent: float) -> void:
 	set_level(percent / 100.0, false)
 	level_changed.emit(percent / 100.0)
@@ -334,7 +332,9 @@ func _volume(percent: float) -> void:
 func close() -> void:
 	if not visible or _closing:
 		return
-	%DimLevel.release_focus()
+	var focus := get_viewport().gui_get_focus_owner()
+	if focus is LineEdit and is_ancestor_of(focus):
+		focus.release_focus()
 	visuals.save()
 	_closing = true
 	_preview_size(false)
@@ -367,11 +367,25 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	var focus := get_viewport().gui_get_focus_owner()
-	if (focus == search and search.has_ime_text()) or language.get_popup().visible:
+	if (focus == search and search.has_ime_text()) or language.get_popup().visible or %WindowModeRow.popup_open() or %FrameMode.get_popup().visible:
 		return
-	if focus == %Level or focus == %ScaleLevel or focus == %DimLevel:
+	if Profile.settings_shortcut(event):
+		get_viewport().set_input_as_handled()
+		if not event.echo:
+			close()
+		return
+	if event.keycode == KEY_F11 and not OS.has_feature("mobile"):
+		get_viewport().set_input_as_handled()
+		if not event.echo:
+			display.toggle_fullscreen()
+		return
+	if focus is ValueField or focus == %CustomFPS.get_line_edit():
 		if event.keycode == KEY_ESCAPE:
-			focus.cancel()
+			if focus is ValueField:
+				focus.cancel()
+			else:
+				focus.text = str(roundi(%CustomFPS.value))
+				focus.release_focus()
 			get_viewport().set_input_as_handled()
 			return
 		if not event.ctrl_pressed:

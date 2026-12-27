@@ -1,0 +1,26 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/song_select/skill_ranges.gd" id="form"]
+
+[node name="SkillRanges" type="VBoxContainer"]
+theme_override_constants/separation = 14
+script = ExtResource("form")
+
+[node name="Divider" type="HSeparator" parent="."]
+custom_minimum_size = Vector2(0, 10)
+
+[node name="Title" type="Label" parent="."]
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 24
+text = "ranges.title"
+
+[node name="Grid" type="GridContainer" parent="."]
+columns = 2
+theme_override_constants/h_separation = 42
+theme_override_constants/v_separation = 10
+
+[node name="Hint" type="Label" parent="."]
+theme_override_colors/font_color = Color(0.72, 0.75, 0.88, 1)
+theme_override_font_sizes/font_size = 18
+autowrap_mode = 3
+text = "ranges.hint"

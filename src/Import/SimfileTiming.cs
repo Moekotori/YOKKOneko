@@ -60,7 +60,7 @@ internal sealed record SimfileTiming(BeatTimeline Grid, double Offset, ScrollFac
             pos = comma + 1;
             if (entry.Length == 0) continue;
             var fields = entry.Split('=', 4, StringSplitOptions.TrimEntries);
-            if (fields.Length < 2 || ++count > 250_000) throw new InvalidDataException("SM / SSC 时间点无效");
+            if (fields.Length < 2 || ++count > 250_000) throw new InvalidDataException("issue.sim.timing");
             string position = fields[0];
             bool rows = position.EndsWith('r') || position.EndsWith('R');
             double beat = ChartReader.Number(rows ? position[..^1] : position);
@@ -114,7 +114,7 @@ internal sealed record SimfileTiming(BeatTimeline Grid, double Offset, ScrollFac
         }
         if (warp != null)
         {
-            if (bpm is < 0 or > 1_000_000) throw new InvalidDataException("SM 无结束的变速段");
+            if (bpm is < 0 or > 1_000_000) throw new InvalidDataException("issue.sim.scroll");
             changes.Warp(warp.Value, previous + debt * bpm / 60_000 - warp.Value);
         }
     }

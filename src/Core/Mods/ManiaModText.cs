@@ -147,7 +147,7 @@ internal static class ManiaModText
                               ManiaModSet.DefaultFixedRateFor(mod))
                          || set.FixedRateAdjustPitch =>
                     $"{OsuManiaModParityCatalog.Get(mod).Acronym} "
-                    + $"{set.FixedRateSpeedChange:0.00}×"
+                    + $"{set.FixedRateSpeedChange:0.00##}×"
                     + (set.FixedRateAdjustPitch ? " PITCH" : string.Empty),
                 ManiaModId.DifficultyAdjust =>
                     difficultyAdjustDisplayLabel(set),

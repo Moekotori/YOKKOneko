@@ -2,6 +2,7 @@ extends HSlider
 ## Keep the native grip and range. Only the ruler and the previous reading
 ## animate, so the percentage and the game always follow the hand.
 @export var inline_value := false
+var suffix := "%"
 var baseline: float:
 	set(percent):
 		baseline = round(percent)
@@ -10,6 +11,8 @@ var baseline: float:
 @onready var _motion: CheckButton = get_node_or_null("%Motion")
 var _over := false
 var _dragging := false
+var dragging: bool:
+	get: return _dragging
 var _ruler := 0.0
 var _compare := 0.0
 var _start := 0.0
@@ -24,7 +27,15 @@ func _ready() -> void:
 	drag_ended.connect(_end)
 	visibility_changed.connect(_update)
 	if _motion:
-		_motion.toggled.connect(func(_enabled: bool): _update())
+		bind_motion(_motion)
+
+func bind_motion(toggle: CheckButton) -> void:
+	_motion = toggle
+	if not _motion.toggled.is_connected(_motion_changed):
+		_motion.toggled.connect(_motion_changed)
+
+func _motion_changed(_enabled: bool) -> void:
+	_update()
 
 func _hover(over: bool) -> void:
 	_over = over
@@ -96,7 +107,7 @@ func _draw_start() -> void:
 	var x := size.x - (10.0 if inline_value else 70.0) - (1.0 - _compare) * 8.0
 	var y := 6.0 if inline_value else -14.0
 	var baseline_y := y + (font.get_ascent(pixels) - font.get_descent(pixels)) * 0.5
-	draw_string(font, Vector2(x - 64, baseline_y), "%d%%" % _start, HORIZONTAL_ALIGNMENT_RIGHT, 54, pixels, colour)
+	draw_string(font, Vector2(x - 64, baseline_y), str(roundi(_start)) + suffix, HORIZONTAL_ALIGNMENT_RIGHT, 54, pixels, colour)
 	draw_line(Vector2(x, y), Vector2(x + 11, y), colour, 2)
 	draw_polyline(PackedVector2Array([Vector2(x + 6, y - 5), Vector2(x + 11, y),
 		Vector2(x + 6, y + 5)]), colour, 2, true)

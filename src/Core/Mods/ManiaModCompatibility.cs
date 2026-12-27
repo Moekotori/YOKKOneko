@@ -3,10 +3,11 @@ using static YokkoNeko.Core.Mods.ManiaModId;
 namespace YokkoNeko.Core.Mods;
 
 /// <summary>Construction rejects conflicts. Toggling keeps the newly selected Mod.</summary>
-internal static class ManiaModCompatibility
+public static class ManiaModCompatibility
 {
     private static readonly ManiaModId[] fixedRates = [HalfTime, Daycore, DoubleTime, Nightcore];
     private static readonly ManiaModId[] variableRates = [WindUp, WindDown, AdaptiveSpeed];
+    private static readonly ManiaModId[] drills = [DrillJack, DrillChord, DrillSwitch, DrillHold];
     private static readonly ManiaModId[] holds = [NoRelease, HoldOff];
     private static readonly ManiaModId[] failures = [NoFail, SuddenDeath, Perfect];
     private static readonly ManiaModId[] gauges = [IidxHardGauge, Lr2HardGauge, BeatorajaHardGauge];
@@ -41,25 +42,27 @@ internal static class ManiaModCompatibility
         }
     }
 
-    private static readonly Rule fixedRate = new("Only one fixed-rate Mod may be selected.", fixedRates);
+    private static readonly Rule fixedRate = new("issue.mods.rate_choice", fixedRates);
     private static readonly Rule[] remaining =
     [
-        new("No Release and Hold Off are mutually exclusive.", holds),
-        new("Fade In, Hidden, Cover and Flashlight are mutually exclusive.", [FadeIn, Hidden, Cover, Flashlight]),
-        new("No Fail, Sudden Death and Perfect are mutually exclusive.", failures),
-        new("Only one health gauge may be selected.", gauges),
-        new("No Fail is incompatible with hard health gauges.", [NoFail], gauges),
-        new("No Pause and No Fail are mutually exclusive.", [NoPause, NoFail]),
-        new("Easy and Hard Rock are mutually exclusive.", difficulties),
-        new("Difficulty Adjust is incompatible with Easy and Hard Rock.", [DifficultyAdjust], difficulties),
-        new("Autoplay and Cinema are mutually exclusive.", automation),
-        new("Only one Mania key conversion Mod may be selected.", keys),
-        new("Wind Up, Wind Down and Adaptive Speed are mutually exclusive.", variableRates),
-        new("Fixed and dynamic rate Mods are mutually exclusive.", fixedRates, variableRates),
-        new("Adaptive Speed is incompatible with automation Mods.", [AdaptiveSpeed], automation),
-        new("Invert is incompatible with Hold Off and No Release.", [Invert], holds),
-        new("Cinema is incompatible with fail-condition Mods.", [Cinema], [.. failures, AccuracyChallenge]),
-        new("Accuracy Challenge is incompatible with Easy, No Fail and Perfect.", [AccuracyChallenge], [Easy, NoFail, Perfect]),
+        new("issue.mods.holds", holds),
+        new("issue.mods.drill_conflict", drills),
+        new("issue.mods.drill_conflict", drills, [HoldOff, Invert]),
+        new("issue.mods.visibility", [FadeIn, Hidden, Cover, Flashlight]),
+        new("issue.mods.failure", failures),
+        new("issue.mods.gauge", gauges),
+        new("issue.mods.gauge_fail", [NoFail], gauges),
+        new("issue.mods.pause_fail", [NoPause, NoFail]),
+        new("issue.mods.difficulty", difficulties),
+        new("issue.mods.adjust", [DifficultyAdjust], difficulties),
+        new("issue.mods.auto", automation),
+        new("issue.mods.key_choice", keys),
+        new("issue.mods.vary_choice", variableRates),
+        new("issue.mods.rates", fixedRates, variableRates),
+        new("issue.mods.adaptive_auto", [AdaptiveSpeed], automation),
+        new("issue.mods.invert", [Invert], holds),
+        new("issue.mods.cinema", [Cinema], [.. failures, AccuracyChallenge]),
+        new("issue.mods.accuracy", [AccuracyChallenge], [Easy, NoFail, Perfect]),
     ];
 
     // Check fixed-rate exclusivity before interpreting the selected speed limits.
@@ -71,7 +74,7 @@ internal static class ManiaModCompatibility
             rule.Validate(mods);
     }
 
-    internal static bool Conflicts(ManiaModId a, ManiaModId b)
+    public static bool Conflicts(ManiaModId a, ManiaModId b)
     {
         if (a == b) return false;
         if (fixedRate.Matches(a, b)) return true;

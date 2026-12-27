@@ -1,0 +1,51 @@
+extends RefCounted
+## One temporary visual per viewport. Navigation, focus and playback change immediately.
+const Frame := preload("res://components/transitions/previous_frame.gd")
+const FRAME := preload("res://components/transitions/previous_frame.tscn")
+
+static func prepare(host: Node, motion: bool) -> void:
+	if motion and DisplayServer.get_name() != "headless":
+		var primer := FRAME.instantiate() as Frame
+		host.add_child(primer)
+		primer.warm_up()
+
+static func forward(source: Node, motion: bool) -> void:
+	_play(source, motion, 1.0, 0.265)
+
+static func back(source: Node, motion: bool) -> void:
+	_play(source, motion, -1.0, 0.225)
+
+static func dissolve(source: Node, motion: bool, hold := 0.0, duration := 0.135) -> void:
+	_play(source, motion, 0.0, duration, hold)
+
+static func popover(panel: Control, motion: bool) -> void:
+	if motion and panel.is_visible_in_tree():
+		# Include the shadow and decorations without freezing the rest of the page.
+		var rect := panel.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, panel.size)
+		_play(panel, true, 0.0, 0.105, 0.0, rect.grow(56.0))
+
+static func finish(source: Node) -> void:
+	if source.is_inside_tree():
+		var frame := _active(source.get_viewport())
+		if frame:
+			frame.finish()
+
+static func _active(view: Viewport) -> Frame:
+	for layer in view.get_children():
+		if layer is Frame and not layer.is_queued_for_deletion():
+			return layer
+	return null
+
+static func _play(source: Node, motion: bool, direction: float, duration: float,
+		hold := 0.0, region := Rect2()) -> void:
+	if not motion:
+		finish(source)
+		return
+	if not source.is_inside_tree() or Engine.get_frames_drawn() == 0 or DisplayServer.get_name() == "headless":
+		return
+	var view := source.get_viewport()
+	var frame := _active(view)
+	if not frame:
+		frame = FRAME.instantiate()
+		view.add_child(frame)
+	frame.capture(direction, duration, hold, region)

@@ -1,0 +1,46 @@
+extends Control
+
+const UI := preload("res://pages/song_select/palette.gd")
+const MINT := Color("7df1db")
+var _best := false
+
+func present(result: Dictionary, watching: bool, failed: bool) -> void:
+	$Accuracy.text = "—" if result.get("judged", -1) == 0 else "%.2f%%" % result.accuracy
+	$Combo.text = "%d×" % result.combo
+	$Breaks.text = str(result.get("miss", 0))
+	$Breaks.modulate = UI.PINK if result.get("miss", 0) else Color.WHITE
+	var notice: Label = $Comparison
+	_best = false
+	queue_redraw()
+	notice.modulate = UI.MUTED
+	if result.score_warning or result.warning:
+		notice.modulate = UI.PINK
+		var issues := PackedStringArray()
+		if result.score_warning:
+			issues.append(tr("studio.score_failed"))
+		if result.warning:
+			issues.append(tr("studio.trace_failed"))
+		notice.text = "   ·   ".join(issues)
+	elif watching or result.practice or result.get("watched", false) or failed:
+		notice.text = tr("studio.unsigned")
+	elif result.get("goal_reached", 0.0) > 0.0:
+		_best = true
+		notice.text = tr("goals.reached") % result.goal_reached
+		notice.modulate = MINT
+	elif result.get("previous", -1) < 0:
+		notice.text = tr("results.first")
+	else:
+		var difference: int = result.score - result.previous
+		if difference > 0:
+			_best = true
+			notice.text = "%s    +%d" % [tr("results.new_best"), difference]
+			notice.modulate = MINT
+		else:
+			notice.text = "%s   %07d     %+d" % [tr("results.personal_best"), result.previous, difference]
+
+func _draw() -> void:
+	if _best:
+		var label: Label = $Comparison
+		var width := label.get_theme_font("font").get_string_size(label.text,
+				HORIZONTAL_ALIGNMENT_LEFT, -1, label.get_theme_font_size("font_size")).x
+		UI.icon(self, "trophy", Vector2(size.x - width - 24, label.size.y * 0.5), 24, MINT)

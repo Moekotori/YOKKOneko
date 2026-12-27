@@ -21,7 +21,7 @@ internal static class IndexChart
         if (chart.Source == ChartSource.Lazer)
         {
             Span<byte> bytes = stackalloc byte[16];
-            (chart.LazerSetId ?? throw new InvalidDataException()).TryWriteBytes(bytes);
+            (chart.LazerSetId ?? throw new InvalidDataException("issue.library.index")).TryWriteBytes(bytes);
             w.Write(bytes);
         }
 
@@ -51,8 +51,18 @@ internal static class IndexChart
         w.Number(m.PlayableLengthMs);
         w.Write(m.DifficultyIndex);
         w.Integer(m.BmsRank);
+        // A tagged extension keeps older indexes readable without rebuilding non-BMS libraries.
+        if (m.BmsDifficulty is { } bms)
+        {
+            // Tag 4 keeps the same payload, with SWITCH, STP and legacy ZIP names resolved.
+            w.Write((byte)(chart.NeedsBmsRefresh ? 3 : 4));
+            w.Number(bms.Rank);
+            w.Number(bms.Total);
+            w.Write(bms.RankIsPercent);
+        }
         w.Write((byte)(m.HasBmsSamples switch { null => 0, false => 1, true => 2 }));
-        w.Text(m.ReplayKey);
+        // The auxiliary digest slot was previously empty for BMS.
+        w.Text(m.Format == ChartFormat.Bms ? m.BmsMd5 : m.ReplayKey);
         w.Write(m.Osu != null);
         if (m.Osu is not { } osu) return;
         w.Text(osu.Source);
@@ -62,6 +72,17 @@ internal static class IndexChart
         w.Write(osu.ApproachRate);
         w.Write(osu.DrainRate);
         w.Number(osu.StarRating);
+        // Tag 3 extends the lazer-only fields in tag 2 with DateSubmitted.
+        if (osu.OnlineStatus is int status)
+        {
+            w.Write((byte)(osu.SubmittedUtcTicks > 0 ? 3 : 2));
+            w.Write(status);
+            w.Write(osu.AddedUtcTicks);
+            w.Write(osu.PlayedUtcTicks);
+            w.Write(osu.RankedUtcTicks);
+            if (osu.SubmittedUtcTicks > 0) w.Write(osu.SubmittedUtcTicks);
+            return;
+        }
         w.Write(osu.Stable != null);
         if (osu.Stable is not { } stable) return;
         w.Write(stable.RankedStatus);
@@ -81,7 +102,7 @@ internal static class IndexChart
     public static IndexedChart Read(IndexInput r, string? database)
     {
         var source = (ChartSource)r.ReadByte();
-        var file = r.FileRef() ?? throw new InvalidDataException();
+        var file = r.FileRef() ?? throw new InvalidDataException("issue.library.index");
         var audio = r.FileRef();
         var background = r.FileRef();
         var preview = r.FileRef();
@@ -91,7 +112,7 @@ internal static class IndexChart
             (source == ChartSource.Lazer) != (database != null) ||
             (source is ChartSource.Osz or ChartSource.Archive) != (file.Entry != null) ||
             (sha == null ? md5?.Length != 32 : sha.Length != 64))
-            throw new InvalidDataException();
+            throw new InvalidDataException("issue.library.index");
         Guid? set = null;
         if (source == ChartSource.Lazer)
         {
@@ -101,7 +122,7 @@ internal static class IndexChart
         }
 
         var format = (ChartFormat)r.ReadByte();
-        if (!Enum.IsDefined(format)) throw new InvalidDataException();
+        if (!Enum.IsDefined(format)) throw new InvalidDataException("issue.library.index");
         string title = r.Required(), artist = r.Required(), creator = r.Required(), difficulty = r.Required();
         int? keys = r.Integer(), notes = r.Integer(), holds = r.Integer();
         double? initial = r.Number(), end = r.Number();
@@ -116,24 +137,45 @@ internal static class IndexChart
         double? common = r.Number(), length = r.Number();
         int index = r.Count(int.MaxValue);
         int? rank = r.Integer();
-        bool? hasSamples = r.ReadByte() switch { 0 => null, 1 => false, 2 => true, _ => throw new InvalidDataException() };
+        byte tag = r.ReadByte();
+        BmsDifficulty? bms = null;
+        bool refreshBms = tag == 3 && format == ChartFormat.Bms;
+        if (tag is 3 or 4 && format == ChartFormat.Bms)
+        {
+            bms = new(r.Number(), r.Number(), r.ReadBoolean());
+            tag = r.ReadByte();
+        }
+        bool? hasSamples = tag switch { 0 => null, 1 => false, 2 => true, _ => throw new InvalidDataException("issue.library.index") };
         string? replayKey = r.Text();
         var metadata = new ChartMetadata(format, title, artist, creator, difficulty, keys, notes, holds, initial,
             end, track, cover, time, sample, localTitle, localArtist, id, setId, scratch, level, common, length,
             r.ReadBoolean() ? ReadOsu(r) : null, index)
         {
-            BmsRank = rank, HasBmsSamples = hasSamples, ReplayKey = replayKey,
+            BmsRank = rank, BmsDifficulty = bms, HasBmsSamples = hasSamples,
+            ReplayKey = format == ChartFormat.Bms ? null : replayKey,
+            BmsMd5 = format == ChartFormat.Bms ? replayKey : null,
             ScratchCount = scratches, ScratchHolds = scratchHolds
         };
         return new(source, file, sha, metadata, audio, background, preview, size, ticks, md5, set)
         {
-            LazerDatabase = database, SelectedStoryboard = storyboard
+            LazerDatabase = database, SelectedStoryboard = storyboard, NeedsBmsRefresh = refreshBms
         };
     }
 
-    private static OsuDifficulty ReadOsu(IndexInput r) =>
-        new(r.Required(), r.Required(), r.ReadDouble(), r.ReadDouble(), r.ReadDouble(), r.ReadDouble(), r.Number(),
-            r.ReadBoolean() ? new StableBeatmap(r.ReadByte(), r.ReadInt32(), r.ReadInt32(), r.ReadInt16(),
+    private static OsuDifficulty ReadOsu(IndexInput r)
+    {
+        var osu = new OsuDifficulty(r.Required(), r.Required(), r.ReadDouble(), r.ReadDouble(), r.ReadDouble(),
+            r.ReadDouble(), r.Number());
+        byte tag = r.ReadByte();
+        return tag switch
+        {
+            0 => osu,
+            1 => osu with { Stable = new StableBeatmap(r.ReadByte(), r.ReadInt32(), r.ReadInt32(), r.ReadInt16(),
                 r.ReadInt16(), r.ReadInt32(), r.ReadInt32(), r.ReadBoolean(), r.ReadInt64(), r.ReadByte(),
-                r.ReadByte(), r.Number()) : null);
+                r.ReadByte(), r.Number()) },
+            2 or 3 => osu with { OnlineStatus = r.ReadInt32(), AddedUtcTicks = r.ReadInt64(), PlayedUtcTicks = r.ReadInt64(),
+                RankedUtcTicks = r.ReadInt64(), SubmittedUtcTicks = tag == 3 ? r.ReadInt64() : 0 },
+            _ => throw new InvalidDataException("issue.library.index")
+        };
+    }
 }

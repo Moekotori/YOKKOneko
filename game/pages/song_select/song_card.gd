@@ -1,86 +1,100 @@
 extends BaseButton
 
 const UI := preload("res://pages/song_select/palette.gd")
+const RECORD := preload("res://pages/song_select/record.svg")
+const SLEEVES := [Color("ffa6c1"), Color("a3d6fa"), Color("c2adff"), Color("ffd49b"), Color("9fdfd9")]
+const BEAT_HEIGHTS := [5.0, 10.0, 16.0, 8.0, 5.0]
 var row := -1
 var chart := -1
 var group := -1
-var folded := false
-var _kind := 0
-var _layout: Dictionary
+var _expanded := false
+var _collection := false
+var _songs := 0
+var _charts := 0
 var _count := 0
-var _tail_x := 765.0
-var _accent := UI.PINK
 var _emphasis: Tween
 var _roll := 0.0:
 	set(value):
 		_roll = value
 		_surface.set_shader_parameter("hover", value)
-		$Title.position.x = 83 + value * 7
-		$Artist.position.x = 85 + value * 7
+		_surface.set_shader_parameter(&"inset", _inset())
 		$Stripe.queue_redraw()
-var _chip := UI.panel(Color("16172dde"), 19, Color("ffffff3e"))
-var _sheet := UI.panel(Color("302945"), 19, Color("ffffff2b"))
+var _focus := 0.0:
+	set(value):
+		_focus = value
+		_surface.set_shader_parameter(&"focused", value)
+		_surface.set_shader_parameter(&"inset", _inset())
+		var ink := smoothstep(0.37, 0.54, value)
+		$Title.self_modulate = Color.WHITE.lerp(UI.INK, ink)
+		$Artist.self_modulate = (Color("ffb7ce") if _collection else Color("b8bdd8")).lerp(Color("705873"), ink)
 var _active := false
 var _motion := true
 var _levels := PackedFloat32Array()
-var _od_keys := PackedInt32Array()
-var _move: Tween
+var _scale_factor := 1.0
+var _title_px := 0
+var _artist_px := 0
 var _light: Tween
 var _shine: Tween
 var _phase := 0.0
-var _shadow := UI.panel(Color.TRANSPARENT, 23, Color.TRANSPARENT, 0, Color("06061873"), 14)
-var _aura := UI.panel(Color.TRANSPARENT, 23, Color.TRANSPARENT, 0, Color("ff578b56"), 19)
 @onready var _surface: ShaderMaterial = $Jacket.material
+@onready var _pulse: Node2D = $Stripe/Pulse
 
 func _ready() -> void:
 	mouse_entered.connect(_hover.bind(1.0))
 	mouse_exited.connect(_hover.bind(0.0))
 	$Stripe.draw.connect(_draw_stripe)
-	resized.connect(_resize)
-	_resize()
+	_pulse.draw.connect(_draw_pulse)
+	_surface.set_shader_parameter(&"accent", UI.PINK)
+	_surface.set_shader_parameter(&"rect_size", size)
 
-func _resize() -> void:
-	_surface.set_shader_parameter("rect_size", size)
+func _inset() -> float:
+	return (36.0 - _roll * 8.0) * (1.0 - _focus)
 
-func configure(index: int, data: Dictionary, selected: bool, art: Texture2D, skin: Dictionary, motion: bool) -> void:
-	var fresh: bool = group != data.id or _kind != data.get("kind", 0)
+func _has_point(point: Vector2) -> bool:
+	return point.x >= _inset() and Rect2(Vector2.ZERO, size).has_point(point)
+
+func configure(index: int, data: Dictionary, selected: bool, art: Texture2D, motion: bool, expanded: bool) -> void:
+	var fresh: bool = group != data.id or _collection != data.has("kind")
 	var highlight: bool = selected and (fresh or not _active)
 	var changed := _active != selected
+	var count: int = 0 if data.get("standalone", false) else data.count
+	var refresh: bool = fresh or changed or motion != _motion or _count != count or _expanded != expanded
 	_motion = motion
 	_active = selected
 	row = index
 	chart = data.index
 	group = data.id
-	_kind = data.get("kind", 0)
-	_layout = skin.get("selection_layout", {})
-	_surface.set_shader_parameter("corner", _layout.get("Mapset.CornerRadius", 22.0))
-	_count = data.count
-	_accent = UI.PACK_COLORS[_kind]
-	if selected and not _kind:
-		_accent = skin.get("border_color", skin.get("accent", _accent))
+	_collection = data.has("kind")
+	_count = count
+	_expanded = expanded
+	var title_changed: bool = fresh or $Title.text != data.title
+	if title_changed:
+		$Title.text = data.title
+		_surface.set_shader_parameter(&"sleeve", SLEEVES[data.title.hash() % SLEEVES.size()])
+		_title_px = 0
 	update_stars(data)
-	$Title.text = data.title
-	$Artist.text = data.artist if not _kind else "%s    ·    %s" % [tr(UI.PACK_LABELS[_kind]), tr("select.pack_counts") % [data.songs, data.four + data.seven + data.get("nine", 0) + data.get("dp", 0)]]
-	$Artist.self_modulate = _accent.lightened(0.38) if _kind else skin.get("artist_color", Color.WHITE)
-	$Title.self_modulate = skin.get("active" if selected else "inactive", Color.WHITE)
-	tooltip_text = data.title + "  ·  " + $Artist.text if data.title.length() > 23 or $Artist.text.length() > 34 else ""
-	set_jacket(art if _kind else skin.get("row", art))
-	_surface.set_shader_parameter("custom_row", not _kind and skin.has("row"))
-	var paper: Color = skin.get("row_color", Color.TRANSPARENT)
-	_surface.set_shader_parameter("row_color", skin.get("selected_color", paper) if selected else paper)
-	_surface.set_shader_parameter("accent", _accent)
-	_aura.shadow_color = Color(_accent, 0.37)
-	_sheet.bg_color = Color("22263d").lerp(_accent, 0.24 if selected else 0.07)
+	if not data.get("standalone", false) and (title_changed or _collection or $Artist.text != data.artist):
+		if _collection:
+			_songs = data.songs
+			_charts = data.charts
+		$Artist.text = tr("select.pack_counts") % [_songs, _charts] if _collection else data.artist
+		tooltip_text = data.title + "  ·  " + $Artist.text if data.title.length() > 23 or $Artist.text.length() > 34 else ""
+	set_jacket(art)
+	if not refresh:
+		if title_changed:
+			_fit_labels()
+		return
+	_surface.set_shader_parameter(&"expanded", expanded)
+	_title_px = 0
 	var strength := 1.0 if selected else 0.0
 	if _emphasis:
 		_emphasis.kill()
 	if motion and changed and not fresh:
 		_emphasis = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		_emphasis.tween_property(_surface, "shader_parameter/focused", strength, 0.23)
+		_emphasis.tween_property(self, "_focus", strength, 0.18)
 	else:
-		_surface.set_shader_parameter("focused", strength)
+		_focus = strength
 	$Stripe.queue_redraw()
-	queue_redraw()
 	if fresh or not motion:
 		if _light:
 			_light.kill()
@@ -88,8 +102,10 @@ func configure(index: int, data: Dictionary, selected: bool, art: Texture2D, ski
 	if _shine and (not selected or not motion):
 		_shine.kill()
 		_surface.set_shader_parameter("shine", -1.0)
-	if not motion:
+	if not motion or fresh or changed:
 		_phase = 0.0
+		_pulse.queue_redraw()
+	_pulse.visible = selected and not _collection
 	if highlight and motion:
 		if _shine:
 			_shine.kill()
@@ -97,12 +113,25 @@ func configure(index: int, data: Dictionary, selected: bool, art: Texture2D, ski
 		_shine.tween_method(_sweep, -0.20, 1.23, 0.52)
 
 func update_stars(data: Dictionary) -> void:
-	_levels = data.get("levels", PackedFloat32Array())
-	_od_keys = data.get("od_keys", PackedInt32Array())
+	$SV.visible = not _expanded and data.get("has_sv", false)
+	$Artist.offset_right = -169.0 if $SV.visible else -105.0
+	var levels: PackedFloat32Array = data.get("levels", PackedFloat32Array())
+	var factor := UI.Difficulty.MSD_PER_STAR if data.get("msd", false) else 1.0
+	if data.get("standalone", false):
+		var unit := "MSD" if data.get("msd", false) else "★"
+		$Artist.text = ("%s %.2f    " % [unit, levels[0]] if _active and levels.size() and levels[0] > 0 else "") + data.artist
+		tooltip_text = data.title + "\n" + $Artist.text
+	if _levels == levels and _scale_factor == factor:
+		return
+	_scale_factor = factor
+	_levels = levels
 	$Stripe.queue_redraw()
 
 func set_jacket(texture: Texture2D) -> void:
-	$Jacket.texture = texture if texture else UI.FACETS
+	var next := texture if texture else RECORD
+	if $Jacket.texture == next:
+		return
+	$Jacket.texture = next
 	_surface.set_shader_parameter("missing", texture == null)
 
 func _sweep(value: float) -> void:
@@ -117,62 +146,65 @@ func _hover(value: float) -> void:
 	else:
 		_roll = value
 
-func place(target: Vector2, height: float, opacity: float, fresh: bool, delay: float) -> void:
-	_tail_x = 825.0 - target.x
-	var small := height < 90.0
-	size.y = height
-	$Stripe.position.y = (height - 72.0) * 0.5
-	$Title.position.y = (height - 112.0) * 0.5 + (16 if small else 12)
-	$Artist.position.y = (height - 112.0) * 0.5 + (54 if small else 59)
-	$Title.add_theme_font_size_override("font_size", int(_layout.get("Mapset.TitleFontSize", 36 if _active else (27 if small else 32))))
-	$Title.size.x = 488 if _kind else 504
-	$Artist.add_theme_font_size_override("font_size", int(_layout.get("Mapset.ArtistFontSize", 19 if small else 22)))
-	if _move:
-		_move.kill()
-	if not _motion:
-		position = target
-		modulate.a = opacity
-		return
-	if fresh or absf(position.y - target.y) > 420.0:
-		position = target + Vector2(74, 0)
-		modulate.a = 0.0
-	_move = create_tween().set_parallel().set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
-	_move.tween_property(self, "position", target, 0.31).set_delay(delay)
-	_move.tween_property(self, "modulate:a", opacity, 0.19).set_delay(delay)
+func place(target: Vector2, height: float, opacity: float, fresh: bool, distance: int, initial: bool, browsing := false) -> void:
+	if size.y != height:
+		size.y = height
+		_surface.set_shader_parameter(&"rect_size", size)
+		_title_px = 0
+	_fit_labels()
+	$Motion.move_to(target, opacity, _motion and not browsing, fresh, distance, initial)
 
-func _draw() -> void:
-	draw_style_box(_aura if _active else _shadow, Rect2(Vector2(2, 2), size - Vector2(4, 4)))
-	if _kind:
-		draw_style_box(_sheet, Rect2(20, -6, size.x - 20, size.y - 12))
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready() and _collection:
+		$Artist.text = tr("select.pack_counts") % [_songs, _charts]
+		if tooltip_text:
+			tooltip_text = $Title.text + "\n" + $Artist.text
+
+func _fit_labels() -> void:
+	var height := size.y
+	var small := height < 90.0
+	var artist_px := 18 if small else 21
+	if _title_px == 0:
+		_title_px = 26 if small else (34 if _active else 30)
+		var title: Label = $Title
+		var width := title.get_theme_font(&"font").get_string_size(title.text, HORIZONTAL_ALIGNMENT_LEFT, -1, _title_px).x
+		if width > title.size.x:
+			_title_px = maxi(24 if small else 26, floori(_title_px * title.size.x / width))
+			tooltip_text = title.text + "\n" + $Artist.text
+		title.add_theme_font_size_override(&"font_size", _title_px)
+		title.position.y = height * 0.5 - (37 if small else 40)
+		$Artist.position.y = height * 0.5 + (0 if small else 3)
+	if _artist_px != artist_px:
+		_artist_px = artist_px
+		$Artist.add_theme_font_size_override(&"font_size", artist_px)
 
 func beat(phase: float) -> void:
-	if _kind:
+	if not _pulse.visible or phase == _phase:
 		return
 	_phase = phase
-	$Stripe.queue_redraw()
+	_pulse.queue_redraw()
+
+func _draw_pulse() -> void:
+	for i in BEAT_HEIGHTS.size():
+		var half: float = BEAT_HEIGHTS[i]
+		if _phase > 0.0:
+			half *= 0.85 + 0.29 * cos(_phase * TAU + i * 1.38)
+		var x := 17.0 + i * 6.5
+		_pulse.draw_line(Vector2(x, 36 - half), Vector2(x, 36 + half), Color("ec5189"), 4.0, true)
 
 func _draw_stripe() -> void:
-	if _kind or (_active and _count > 1):
-		var x := _tail_x - 4.0 * _roll
-		if _active or _roll > 0.05:
-			$Stripe.draw_style_box(_chip, Rect2(x - 20, 16, 40, 40))
-		if _kind:
-			UI.icon($Stripe, UI.PACK_ICONS[_kind], Vector2(25, 36), 33 + _roll * 3, _accent)
-			if _active or _roll > 0.05:
-				UI.icon($Stripe, "forward", Vector2(x + _roll * 2, 36), 22, _accent)
-			return
-		UI.icon($Stripe, "down" if folded else "up", Vector2(x, 36), 23 + 3 * _roll, UI.PINK)
-	if _active:
-		for i in 5:
-			var half: float = [6, 15, 23, 11, 6][i]
-			if _phase > 0.0:
-				half *= 0.85 + 0.29 * cos(_phase * TAU + i * 1.38)
-			var x := 11.0 + i * 7.5
-			$Stripe.draw_line(Vector2(x, 36 - half), Vector2(x, 36 + half), UI.PINK, 4.5, true)
+	if _collection:
+		UI.icon($Stripe, "album", Vector2(30, 36), 28, UI.INK if _active else UI.PINK)
+		UI.icon($Stripe, "forward", Vector2(70 + _roll * 3, 36), 19, UI.INK if _active else UI.MUTED)
+	elif _active:
+		if _count > 0:
+			UI.icon($Stripe, "up" if _expanded else "down", Vector2(71, 36), 26 + 3 * _roll, UI.INK)
+	elif _levels.size() == 1 and _levels[0] > 0:
+		UI.Badge.paint($Stripe, Rect2(2, 20, 88, 32), _levels[0] / _scale_factor, "%.2f" % _levels[0], false)
 	else:
-		var n := mini(5, _levels.size())
+		var n := mini(6, _levels.size())
 		for i in n:
-			var x := 26.0 + (i - (n - 1) / 2.0) * 10
-			var keys := _od_keys[i] if i < _od_keys.size() else 0
-			var tone := UI.chart_tone(_levels[i], "OD" if keys else "star", keys)
-			$Stripe.draw_line(Vector2(x - 2, 49), Vector2(x + 2, 23), tone, 5.8, true)
+			var x := 49.0 + (i - (n - 1) / 2.0) * 10
+			var value := _levels[i] / _scale_factor
+			var half := 5.0 + 1.1 * clampf(value, 0.0, 9.0)
+			UI.difficulty_mark($Stripe, value, Vector2(x, 36), half, 5.5)

@@ -11,7 +11,9 @@
 
 ## 工具链与最短命令
 
-正式入口由 [neko_player 导出特性](../../game/project.godot)选用，开发时按[音频地图](audio.md)启动。Godot 预览继续使用独立首页。Windows [故事板视频](storyboard.md)使用系统 Media Foundation，托管互操作依赖由游戏工程按 Windows 目标还原。无需另装播放器。
+正式入口由 [neko_player 导出特性](../../game/project.godot)选用，开发时按[音频地图](audio.md)启动。Godot 预览继续使用独立首页。Windows [故事板视频](storyboard.md)优先使用系统 Media Foundation。遇到无法打开的 MPEG-1 文件，再尝试系统 DirectShow 视频解码器。[游戏工程](../../game/YokkoNeko.csproj)仅在 Windows 目标还原 DirectShowLib.Standard 及其许可文件。无需另装播放器。
+
+[移动视频](../../platform/mobile/Video/MobileVideo.cs)与音频独立，按谱面时钟向后台解码线程请求帧。[Android](../../native/video/src/android_video.cpp) 用 [NDK Media](https://developer.android.com/ndk/reference/group/media) 解码至 YUV 图像，[iOS](../../native/video/src/apple_video.mm) 使用 [AVAssetReaderTrackOutput](https://developer.apple.com/documentation/AVFoundation/AVAssetReaderTrackOutput) 读取 BGRA。两端共用 [MPEG-1](../../native/video/src/mpeg_video.cpp) 路径和 [PL_MPEG 许可](../../native/video/third_party/pl_mpeg/NOTICE.txt)。仅读取本地视频轨，输出尺寸上限为  1280×720，保留原尺寸用于 BGA 裁切。测试入口见[故事板地图](storyboard.md#bms-与-bmson-的-bga)。
 
 | 项目 | 当前决定 | 首次落地时记录 |
 | --- | --- | --- |
@@ -27,9 +29,10 @@
 Windows 需要自动更新的发行包从[发布与恢复](updates.md)进入。以下普通导出保留离线开发和平台自检用途。
 
 - [预设](../../game/export_presets.cfg)均使用正式入口。导出插件将内置的两首 OGG、四个谱面原文件和摘要写入包中，[启动时](../../game/app/bundled_music.gd)安装到应用私有目录。桌面发布时带上 EXE、同名 PCK 和完整的 `data_YokkoNeko_windows_x86_64` 文件夹。
-- [导出脚本](../../scripts/export.ps1)产物在 `build/windows` 与 `build/android`。Windows 使用 Release，隔离启动后比对内置文件摘要。[Android 音频脚本](../../scripts/build-android-audio.ps1)先构建 ARM64 原生库，再由 Godot 安装所需 Gradle 模板并打包。执行 `./scripts/export.ps1 -Platform Android`，调试包为 `build/android/YOKKO-Neko.apk`。最低 API 26，目标 API 36。用 `adb install -r -t build/android/YOKKO-Neko.apk` 安装到测试机。正式签名需要在本机另行配置，再传 `-Release`。
+- [导出脚本](../../scripts/export.ps1)产物在 `build/windows` 与 `build/android`。Windows 使用 Release，隔离启动后比对内置文件摘要。[Android 原生脚本](../../scripts/build-android-native.ps1)先构建 ARM64 音频和视频库，再由 Godot 安装所需 Gradle 模板并打包，校验两个 `.so` 文件。执行 `./scripts/export.ps1 -Platform Android`，调试包为 `build/android/YOKKO-Neko.apk`。最低 API 26，目标 API 36。用 `adb install -r -t build/android/YOKKO-Neko.apk` 安装到测试机。正式签名需要在本机另行配置，再传 `-Release`。
 - Windows 导出后可运行 [便携包短测](../../tests/Package/windows.ps1) `./tests/Package/windows.ps1`，也可用 `-Package` 指定解压目录。脚本隔离用户数据，以静音单音符谱和定向窗口消息检查选曲、WASAPI 开局、结算和 YNR 落盘。此项使用 Godot 后备按键，Raw Input 绑定由[游玩短测](../../tests/SongSelect/round.gd)另行检查。
-- [iOS 脚本](../../scripts/export-ios.sh)分别为真机和模拟器准备静态音频库，目标是导出 Xcode 工程压缩包。Windows 上只检查了脚本语法和 iOS 条件下关闭 AOT 的托管构建。尚需验证 Objective-C++ 编译、NativeAOT、JSON 元数据、原生链接及签名。
+- 可运行 `./scripts/build-android-native.ps1 -Module video -Abi x86_64` 单独编译视频库，默认 ABI 为 arm64-v8a。CMake 设置 `YOKKO_VIDEO_SMOKE=ON` 会生成[无声解码短测](../../native/video/tests/video_smoke.cpp)。两套 ABI 已构建，API 36 x86_64 模拟器通过 H.264 和 MPEG-1 原生开流、颜色、方向、前后定位与释放检查。Android 托管构建通过，未重新导出 APK 或验证真机。
+- [iOS 脚本](../../scripts/export-ios.sh)分别为真机和模拟器准备静态音频与视频库，目标是导出 Xcode 工程压缩包。Windows 上只检查了脚本语法和 iOS 条件下关闭 AOT 的托管构建。尚需验证 Objective-C++ 编译、NativeAOT、JSON 元数据、原生链接及签名。
 - 参考 [Windows 导出](https://docs.godotengine.org/en/stable/tutorials/export/exporting_for_windows.html)、[Android 导出](https://docs.godotengine.org/en/4.6/tutorials/export/exporting_for_android.html) 和[渲染器](https://docs.godotengine.org/en/4.6/tutorials/rendering/renderers.html)。
 
 ## 平台接入表
@@ -38,7 +41,7 @@ Windows 需要自动更新的发行包从[发布与恢复](updates.md)进入。�
 
 | 平台 | 输入和交互 | 音频路径 | 验证状态 |
 | --- | --- | --- | --- |
-| Windows | 前台 Raw Input、Godot 后备输入、[HID 手柄和 WinMM MIDI](pacing.md#hid-和-midi)、失焦自动暂停 | [WASAPI 共享、独占与 ASIO](audio.md) | x64 独立包可启动。开发版 2K 静音短局已验证 Raw Input 绑定和模拟多指，外设为模拟输入 |
+| Windows | 前台 Raw Input、Godot 后备输入、[HID 手柄和 WinMM MIDI](pacing.md#hid-和-midi)、可选[失焦暂停](play.md#失焦与后台运行) | [WASAPI 共享、独占与 ASIO](audio.md) | x64 独立包可启动。开发版 2K 静音短局已验证 Raw Input 绑定和模拟多指，外设为模拟输入 |
 | Android | 触点 ID、取消、系统返回、安全区及切后台处理 | [AAudio](../../native/audio/src/aaudio_output.cpp) | API 36 x86_64 模拟器通过 ARM 转译和宿主 GPU 运行 ARM64 调试 APK。已触控选曲和 7K 开局，验证暂停、后台关流、继续和返回。真机及多指待测 |
 | iOS | 共用触点跟踪、安全区和前后台处理 | [RemoteIO](../../native/audio/src/remoteio_output.mm) | 待 macOS 导出和真机验证 |
 

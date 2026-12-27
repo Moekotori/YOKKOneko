@@ -7,11 +7,8 @@
 [ext_resource type="Texture2D" path="res://assets/icons/play.svg" id="5"]
 [ext_resource type="Texture2D" path="res://assets/icons/next.svg" id="6"]
 [ext_resource type="Script" path="res://pages/home/waveform.gd" id="7"]
-[ext_resource type="FontFile" path="res://assets/fonts/outfit.ttf" id="outfit"]
-
-[sub_resource type="FontVariation" id="title"]
-base_font = ExtResource("outfit")
-variation_opentype = {2003265652: 750.0}
+[ext_resource type="Script" path="res://app/home_preview_audio.gd" id="preview_audio"]
+[ext_resource type="FontVariation" path="res://themes/fonts/bold.tres" id="title"]
 
 [sub_resource type="StyleBoxFlat" id="surface"]
 bg_color = Color(0.965, 0.992, 1, 0.95)
@@ -79,13 +76,15 @@ texture = ExtResource("2")
 stretch_mode = 6
 
 [node name="Title" type="Label" parent="Pick"]
+auto_translate_mode = 2
 offset_left = 96
 offset_top = 1
 offset_right = 239
 offset_bottom = 41
 mouse_filter = 2
 text = "Blue Signal"
-theme_override_fonts/font = SubResource("title")
+text_overrun_behavior = 3
+theme_override_fonts/font = ExtResource("title")
 theme_override_font_sizes/font_size = 27
 theme_override_colors/font_color = Color(0.055, 0.15, 0.38, 1)
 vertical_alignment = 1
@@ -185,3 +184,4 @@ amplitude = 0.20
 wait_time = 0.1
 
 [node name="Audio" type="AudioStreamPlayer" parent="."]
+script = ExtResource("preview_audio")

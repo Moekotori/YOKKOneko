@@ -46,14 +46,22 @@ internal static class OsuReader
                     if (value.Length > 0) fields[key] = value;
                     break;
 
-                case "[Events]" when background == null:
+                case "[Events]" when background == null || body != null:
                     var kind = Next(ref line);
-                    if (kind.SequenceEqual("0") || kind.Equals("Background", StringComparison.OrdinalIgnoreCase))
+                    if (body != null && (kind.SequenceEqual("2") || kind.Equals("Break", StringComparison.OrdinalIgnoreCase))
+                        && int.TryParse(Next(ref line), out int from) && int.TryParse(Next(ref line), out int to)
+                        && from >= 0 && to > from && to <= 86_400_000 && (body.Breaks?.Count ?? 0) < 4096)
+                    {
+                        int shift = version < 5 ? 24 : 0;
+                        (body.Breaks ??= []).Add(new(from + shift, to + shift));
+                    }
+                    else if (background == null && (kind.SequenceEqual("0") || kind.Equals("Background", StringComparison.OrdinalIgnoreCase)))
                     {
                         Next(ref line);
-                        background = Filename(ref line);
+                        string image = Filename(ref line);
+                        if (!BgaMedia.IsVideo(image)) background = image;
                     }
-                    else if (kind.SequenceEqual("1") || kind.Equals("Video", StringComparison.OrdinalIgnoreCase))
+                    else if (background == null && (kind.SequenceEqual("1") || kind.Equals("Video", StringComparison.OrdinalIgnoreCase)))
                     {
                         Next(ref line);
                         string image = Filename(ref line);
@@ -73,14 +81,15 @@ internal static class OsuReader
                     double head = time;
                     start = Math.Min(start, time);
                     if (!int.TryParse(Next(ref line), out int type) || (type & (1 | 2 | 8 | 128)) == 0)
-                        throw new InvalidDataException("Invalid osu! hit object.");
+                        throw new InvalidDataException("issue.osu.hit_object");
                     var sound = Next(ref line);
                     var sample = line;
                     bool spinner = (type & 8) != 0;
                     if ((type & 128) != 0)
                     {
                         var tail = sample;
-                        int split = tail.IndexOf(':');
+                        // Some converted mania maps put the sample in a separate CSV field.
+                        int split = tail.IndexOfAny(':', ',');
                         sample = split >= 0 ? tail[(split + 1)..] : default;
                         // Legacy mania animation maps can give a hold a zero or
                         // negative duration. Lazer keeps its head at the original time.
@@ -102,13 +111,13 @@ internal static class OsuReader
                         if (body == null && !legacyTiming) return Read(text, token, null, legacyTiming: true);
                         Next(ref sample); // path
                         if (!int.TryParse(Next(ref sample), out int spans) || spans is < 1 or > 9000)
-                            throw new InvalidDataException("无效的 osu!mania 滑条重复次数");
+                            throw new InvalidDataException("issue.osu.slider_repeats");
                         var length = Next(ref sample);
                         double pixels = length.IsEmpty ? 0 : ChartReader.Number(length);
                         double ms = head + (version < 5 ? 24 : 0);
                         double multiplier = Math.Clamp(Number("SliderMultiplier", 1.4), .4, 3.6);
                         double duration = pixels * spans * timing.SliderPeriod(ms) / (100 * multiplier);
-                        if (duration is < 0 or > 86_400_000) throw new InvalidDataException("无效的 osu!mania 滑条时长");
+                        if (duration is < 0 or > 86_400_000) throw new InvalidDataException("issue.osu.slider_duration");
                         time += Math.Truncate(duration);
                         if (time > head) holds++;
                         Next(ref sample); // edge sounds
@@ -116,8 +125,8 @@ internal static class OsuReader
                     }
                     if (objects != null)
                     {
-                        if (objects.Count >= 250_000 || head < -1000 || time > 86_400_000)
-                            throw new InvalidDataException("不支持的 osu!mania 音符");
+                        if (objects.Count >= 250_000 || head < -1000 || time > PlayChart.MaxNoteTimeMs - (version < 5 ? 24 : 0))
+                            throw new InvalidDataException("issue.osu.note");
                         // Preserve fractional x coordinates until the key count is known.
                         positions!.Add(spinner ? -1 : (float)Math.Clamp(ChartReader.Number(x), 0, 512));
                         byte.TryParse(sound, out byte flags);
@@ -152,14 +161,14 @@ internal static class OsuReader
 
         if (!objectsSection || version <= 0 ||
             (notes == 0 && !fields.ContainsKey("Title") && !fields.ContainsKey("TitleUnicode")))
-            throw new InvalidDataException("Missing osu! header, hit objects section or invalid timing.");
+            throw new InvalidDataException("issue.osu.sections");
         ChartFormat format = fields.GetValueOrDefault("Mode", "0") switch
         {
             "3" => ChartFormat.OsuMania,
             "0" => ChartFormat.OsuStandard,
             "1" => ChartFormat.OsuTaiko,
             "2" => ChartFormat.OsuCatch,
-            _ => throw new InvalidDataException("Invalid osu! mode.")
+            _ => throw new InvalidDataException("issue.osu.mode")
         };
         bool mania = format == ChartFormat.OsuMania;
         double Number(string name, double fallback) =>
@@ -168,13 +177,14 @@ internal static class OsuReader
         double od = Number("OverallDifficulty", 5);
         int? keys = mania ? (int)Math.Round(cs) : null;
         if (keys is < 1 or > 20)
-            throw new InvalidDataException("Invalid osu!mania key count.");
+            throw new InvalidDataException("issue.osu.key_count");
         int offset = version < 5 ? 24 : 0;
         timing.Prepare();
         double common = mania ? timing.CommonPeriod(end + offset) : 0;
+        string? audio = fields.GetValueOrDefault("AudioFilename")?.Trim('"');
         if (objects != null)
         {
-            if (keys is not (4 or 7)) throw new InvalidDataException("请选择 4K 或 7K 的 osu!mania 谱面");
+            if (keys is not (4 or 7)) throw new InvalidDataException("issue.osu.keys");
             byte defaultSet = fields.GetValueOrDefault("SampleSet", "Normal").ToLowerInvariant() switch
                 { "soft" => 2, "drum" => 3, _ => 1 };
             body!.ReplayOffsetMs = offset;
@@ -194,7 +204,7 @@ internal static class OsuReader
             }
             if (int.TryParse(fields.GetValueOrDefault("AudioLeadIn"), out int lead))
                 body.AudioLeadInMs = Math.Clamp(lead, 0, 30_000);
-            body.Storyboard = OsuStoryboard.Read(text, body, version, background,
+            body.Storyboard = OsuStoryboard.Read(text, body, version, background, audio,
                 fields.GetValueOrDefault("WidescreenStoryboard") == "1", fields.GetValueOrDefault("UseSkinSprites") == "1", token);
         }
 
@@ -207,7 +217,7 @@ internal static class OsuReader
             fields.GetValueOrDefault("Artist") ?? fields.GetValueOrDefault("ArtistUnicode") ?? "Unknown",
             fields.GetValueOrDefault("Creator", "Unknown"), fields.GetValueOrDefault("Version", ""),
             keys, notes, holds, timing.InitialBpm, notes == 0 ? null : end + offset,
-            fields.GetValueOrDefault("AudioFilename")?.Trim('"'), background, Id("PreviewTime", 0),
+            audio, background, Id("PreviewTime", 0),
             TitleUnicode: fields.GetValueOrDefault("TitleUnicode"), ArtistUnicode: fields.GetValueOrDefault("ArtistUnicode"),
             BeatmapId: Id("BeatmapID"), BeatmapSetId: Id("BeatmapSetID"),
             CommonBpm: mania && timing.InitialBpm.HasValue ? 60000 / common : null,

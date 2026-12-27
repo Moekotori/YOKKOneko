@@ -1,0 +1,29 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/play/review/replay_comparison.gd" id="comparison"]
+
+[node name="ReplayComparison" type="VBoxContainer"]
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+script = ExtResource("comparison")
+
+[node name="Inset" type="MarginContainer" parent="."]
+layout_mode = 2
+theme_override_constants/margin_right = 12
+
+[node name="Grid" type="GridContainer" parent="Inset"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 6
+columns = 3
+
+[node name="Note" type="Label" parent="."]
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.69, 0.71, 0.81, 1)
+theme_override_font_sizes/font_size = 18
+autowrap_mode = 2
+
+[node name="Rule" type="HSeparator" parent="."]
+layout_mode = 2

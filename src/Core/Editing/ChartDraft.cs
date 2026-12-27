@@ -32,16 +32,16 @@ public sealed class ChartDraft
     public ChartDraft(DraftData data)
     {
         if (data.Keys is not (4 or 7) || data.Notes is not { Length: <= 250000 })
-            throw new InvalidDataException("无效的谱面草稿");
+            throw new InvalidDataException("issue.edit.invalid");
         lanes = Enumerable.Range(0, data.Keys).Select(_ => new List<DraftNote>()).ToArray();
         Configure(data.Title, data.Artist, data.Name, data.Bpm, data.Offset, data.Snap, data.Measure);
         foreach (var note in data.Notes.OrderBy(n => n.Start))
         {
             if ((uint)note.Lane >= Keys || note.Start < -1000 || note.End < note.Start || note.End > 86400000)
-                throw new InvalidDataException("草稿含有无效的音符");
+                throw new InvalidDataException("issue.edit.notes");
             var column = lanes[note.Lane];
             if (column.Count > 0 && (column[^1].End > note.Start || column[^1].Start == note.Start))
-                throw new InvalidDataException("同轨音符重叠，无法导入为可编辑的单层谱面");
+                throw new InvalidDataException("issue.edit.overlap");
             column.Add(note);
             Count++;
         }
@@ -68,7 +68,7 @@ public sealed class ChartDraft
     public void Configure(string title, string artist, string name, double bpm, int offset, int snap, int measure)
     {
         if (!double.IsFinite(bpm) || bpm is < 10 or > 1000 || offset is < -1000 or > 3600000 ||
-            snap is not (1 or 2 or 3 or 4 or 6 or 8)) throw new InvalidDataException("网格参数超出范围");
+            snap is not (1 or 2 or 3 or 4 or 6 or 8)) throw new InvalidDataException("issue.edit.grid");
         Title = Clean(title, "Untitled");
         Artist = Clean(artist, "Unknown");
         Name = Clean(name, "Edit");

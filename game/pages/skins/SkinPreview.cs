@@ -1,5 +1,7 @@
 using Godot;
 using YokkoNeko.Gameplay;
+using YokkoNeko.Runtime.Skins;
+using YokkoNeko.Core.Skins;
 
 namespace YokkoNeko.Pages;
 
@@ -7,9 +9,47 @@ public partial class SkinPreview : SkinField
 {
     private double seconds;
     private bool paused;
+    private PreparedSkin? presentation;
+    private SkinPreview? comparison;
+
+    public void ShowDefault(int keys) => Apply(new(SkinMode.Default(keys), new()), 0, default);
+
+    internal override void Apply(PreparedSkin skin, float amount, SkinLayout layout, SkinTextures? reference = null)
+    {
+        base.Apply(skin, amount, layout, reference);
+        // Keep only the description. The original decoded pixel arrays can be collected.
+        presentation = skin with { Images = [] };
+    }
+
+    public bool PinReference(SkinPreview target)
+    {
+        if (presentation == null || target == this) return false;
+        DropReference();
+        comparison = target;
+        target.SetProcess(false);
+        target.seconds = seconds;
+        target.FocusStage(FocusLanes);
+        target.Apply(presentation, Cut, Layout, Textures);
+        return true;
+    }
+
+    public void DropReference()
+    {
+        comparison?.ClearSkin();
+        comparison = null;
+    }
+
+    public override void ClearSkin()
+    {
+        DropReference();
+        presentation = null;
+        base.ClearSkin();
+    }
+
     public void FocusStage(bool focus)
     {
         FocusLanes = focus;
+        comparison?.FocusStage(focus);
         QueueRedraw();
     }
     public void PauseDemo(bool pause) => paused = pause;
@@ -17,39 +57,22 @@ public partial class SkinPreview : SkinField
     {
         if (paused || !GetWindow().HasFocus()) return;
         seconds += delta;
+        if (comparison != null)
+        {
+            comparison.seconds = seconds;
+            comparison.QueueRedraw();
+        }
         QueueRedraw();
     }
 
     public override void _Draw()
     {
-        BeginField(seconds);
-        if (Mode.BarHeight > 0) BarLine((float)(1 - seconds % 1) * Travel);
-        for (int i = 0; i < Mode.Keys; i++)
-        {
-            float phase = (float)((seconds * .57 + i * .32) % 1.6);
-            bool down = phase < .33f || phase is >= .68f and < .75f || phase is >= 1.03f and < 1.1f;
-            Textures.Signals?.DemoLane(i, down, phase < .33f);
-            LaneLight(i, down);
-            if (KeysBehind) Receptor(i, down);
-            float remaining = phase < .33f ? -phase : 1.6f - phase;
-            DrawNote(i, Mathf.Max(remaining, 0) * Size.Y, i % 4, (remaining + .33f) * Size.Y, remaining <= 0);
-            DrawNote(i, Mathf.PosMod(.68f - phase, 1.6f) * Size.Y, 0);
-            DrawNote(i, Mathf.PosMod(1.03f - phase, 1.6f) * Size.Y, 1);
-            if (!KeysBehind) Receptor(i, down);
-        }
-        Textures.Signals?.Demo(seconds);
-        FinishField(.62f);
-        for (int i = 0; i < Mode.Keys; i++)
-        {
-            float phase = (float)((seconds * .57 + i * .32) % 1.6);
-            if (phase < .33f || phase is >= .68f and < .75f || phase is >= 1.03f and < 1.1f)
-                Effect(i, phase < .33f, (phase < .33f ? phase : phase < .75f ? phase - .68f : phase - 1.03f) / .57);
-        }
+        SkinDemo.Draw(this, seconds, .62f, bms: presentation?.DeckLayout ?? default);
         if (Hud is { } hud)
         {
             Burst(1, seconds % 5);
             DrawCounters(hud, "0765432", "98.65%", "128", 12);
-            if (Mode.Ratings is { Length: >= 2 } ratings && (ratings[0] ?? ratings[1]) is { } rating && seconds % 1.2 < .44)
+            if (SampleRating is { } rating && seconds % 1.2 < .44)
                 DrawRating(rating, seconds % 1.2);
         }
     }

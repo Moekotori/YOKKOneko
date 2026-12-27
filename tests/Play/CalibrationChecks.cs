@@ -9,7 +9,7 @@ internal static class CalibrationChecks
         public LaneInputQueue Input { get; private set; } = null!;
         public bool Connected { get; private set; }
         public string Status => "";
-        public int Begin(int[] keys, LaneInputQueue input) { Input = input; Connected = true; return 1; }
+        public int Begin(int[] keys, LaneInputQueue input, AlternateKey alternate = default) { Input = input; Connected = true; return 1; }
         public void End() => Connected = false;
         public void Dispose() => End();
     }

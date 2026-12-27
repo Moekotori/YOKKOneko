@@ -8,7 +8,7 @@ namespace YokkoNeko.Import;
 
 // A decoder is scoped to one selected difficulty. No sprite, variable or
 // command data is retained by the library index or the song preview.
-internal sealed class OsuStoryboard(ChartBody body, int version)
+internal sealed class OsuStoryboard(ChartBody body, int version, bool inspecting = false)
 {
     private enum Anchor { TopLeft, Centre, CentreLeft, TopRight, BottomCentre, TopCentre,
         Custom, CentreRight, BottomLeft, BottomRight }
@@ -22,23 +22,18 @@ internal sealed class OsuStoryboard(ChartBody body, int version)
     private int expanded = 32 << 20, skipped, samples;
     private bool widescreen, useSkinSprites, once;
     private readonly SortedDictionary<double, StoryVideo> videos = [];
-    private StoryVideo? video;
+    private StoryVideo? video, backgroundMovie;
     private Vector2? backgroundOffset;
     private StoryLayer layer;
     private Vector2 origin, position;
     private int[]? frames;
     private double delay;
 
-    public static Storyboard? Read(ReadOnlySpan<char> text, ChartBody body, int version, string? background,
+    public static Storyboard? Read(ReadOnlySpan<char> text, ChartBody body, int version, string? background, string? audio,
         bool widescreen, bool useSkinSprites, CancellationToken token)
     {
         var reader = new OsuStoryboard(body, version) { widescreen = widescreen, useSkinSprites = useSkinSprites };
-        reader.Stream(text, false, token);
-        if (!body.SharedStoryboard.IsEmpty)
-        {
-            token.ThrowIfCancellationRequested();
-            reader.Stream(ChartReader.LegacyText(body.SharedStoryboard.Span), true, token);
-        }
+        reader.ReadEvents(text, audio, token);
         var shift = reader.backgroundOffset ?? default;
         if (reader.sprites.Count == 0 && reader.videos.Count == 0 && shift == default) return null;
         var clips = reader.videos.Values.ToArray();
@@ -53,6 +48,38 @@ internal sealed class OsuStoryboard(ChartBody body, int version)
         {
             UseSkinSprites = reader.useSkinSprites, BackgroundOffset = shift
         };
+    }
+
+    // Reuse event names, variables and numeric syntax without compiling a full board for search.
+    public static (bool Storyboard, bool Video) Inspect(ReadOnlySpan<char> text, ReadOnlyMemory<byte> shared,
+        string? audio, Func<string, bool> hasVideo, CancellationToken token)
+    {
+        var reader = new OsuStoryboard(new() { ReadStoryboard = true, ReadVideo = true, SharedStoryboard = shared },
+            14, inspecting: true);
+        reader.ReadEvents(text, audio, token);
+        var paths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var clip in reader.videos.Values)
+        {
+            token.ThrowIfCancellationRequested();
+            if (paths.Add(clip.Path) && hasVideo(clip.Path)) return (reader.sprites.Count != 0, true);
+            if (paths.Count == BgaMedia.MaxVideoPaths) break;
+        }
+        return (reader.sprites.Count != 0, false);
+    }
+
+    private void ReadEvents(ReadOnlySpan<char> text, string? audio, CancellationToken token)
+    {
+        Stream(text, false, token);
+        if (!body.SharedStoryboard.IsEmpty)
+        {
+            token.ThrowIfCancellationRequested();
+            Stream(ChartReader.LegacyText(body.SharedStoryboard.Span), true, token);
+        }
+        if (!body.ReadVideo || videos.Count > 0) return;
+        // Some maps use the same MP4 for the music and picture, with no Video event.
+        if (backgroundMovie == null && audio?.EndsWith(".mp4", StringComparison.OrdinalIgnoreCase) == true)
+            backgroundMovie = new(Normalize(audio), 0);
+        if (backgroundMovie is { } movie) videos.Add(movie.StartMs, movie);
     }
 
     private void Stream(ReadOnlySpan<char> text, bool shared, CancellationToken token)
@@ -87,7 +114,8 @@ internal sealed class OsuStoryboard(ChartBody body, int version)
                 if (name is "UseSkinSprites") useSkinSprites = line[(colon + 1)..].Trim() is "1";
             }
             if (!events) continue;
-            if (!body.ReadStoryboard && line[0] is not ('5' or 'S' or '$')) continue;
+            if (!body.ReadStoryboard && !body.ReadVideo && line[0] is not ('5' or 'S' or '$')) continue;
+            if (frames == null && (inspecting || video == null) && line[0] is ' ' or '_' or '\t') continue;
             if (line.Length > 65_536) { FinishElement(); skipped++; continue; }
             if (line.Contains('$') && variables.Count > 0)
             {
@@ -102,14 +130,19 @@ internal sealed class OsuStoryboard(ChartBody body, int version)
             if (depth == 0)
             {
                 FinishElement();
-                if (type is "5" or "Sample") Sample(line);
-                else if (body.ReadStoryboard && type is "0" or "Background")
+                if (!inspecting && type is "5" or "Sample") Sample(line);
+                else if (type is "0" || type.Equals("Background", StringComparison.OrdinalIgnoreCase))
                 {
-                    Next(ref line);
-                    Filename(ref line);
-                    backgroundOffset ??= ReadOffset(line);
+                    var time = Next(ref line);
+                    string path = Filename(ref line);
+                    if (BgaMedia.IsVideo(path))
+                    {
+                        if (body.ReadVideo && path.Length <= 1024 && Number(time, out double start))
+                            backgroundMovie ??= new(Normalize(path), start + offset) { Offset = ReadOffset(line) };
+                    }
+                    else if (body.ReadStoryboard) backgroundOffset ??= ReadOffset(line);
                 }
-                else if (body.ReadStoryboard && type is "1" or "Video" && videos.Count < 32768 &&
+                else if (body.ReadVideo && (type is "1" || type.Equals("Video", StringComparison.OrdinalIgnoreCase)) && videos.Count < 32768 &&
                          Number(Next(ref line), out double at))
                 {
                     string path = Normalize(Filename(ref line));
@@ -120,7 +153,7 @@ internal sealed class OsuStoryboard(ChartBody body, int version)
                             video = new StoryVideo(path, at + offset) { Offset = ReadOffset(line) };
                     }
                 }
-                else if (body.ReadStoryboard && type is "4" or "Sprite" or "6" or "Animation")
+                else if (body.ReadStoryboard && (!inspecting || sprites.Count == 0) && type is "4" or "Sprite" or "6" or "Animation")
                 {
                     if (groups.Full || sprites.Count >= MaxSprites || !Sprite(line, type is "6" or "Animation"))
                         skipped++;

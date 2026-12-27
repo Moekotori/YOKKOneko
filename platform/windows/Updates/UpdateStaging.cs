@@ -9,7 +9,7 @@ public sealed class UpdateStaging(InstallPaths paths, ReleaseSource source)
     public async Task Prepare(AvailableUpdate update, Action<long, long> progress, CancellationToken token)
     {
         using var exclusive = paths.Lock();
-        if (File.Exists(paths.Work("pending"))) throw new IOException("Recover the interrupted update first.");
+        if (File.Exists(paths.Work("pending"))) throw new IOException("issue.update.recover");
         string resume = paths.Work("resume");
         if (!File.Exists(resume) || File.ReadAllText(resume) != update.Target.PackSha256)
         {
@@ -61,7 +61,7 @@ public sealed class UpdateStaging(InstallPaths paths, ReleaseSource source)
                     output.Write(bytes);
                 }
             }
-            if (!Matches(staged, file.Sha256)) throw new InvalidDataException("Staged file mismatch.");
+            if (!Matches(staged, file.Sha256)) throw new InvalidDataException("issue.update.mismatch");
         }
         token.ThrowIfCancellationRequested();
         File.WriteAllBytes(ready, update.Signed);

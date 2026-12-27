@@ -19,7 +19,7 @@ internal sealed class SongPostings
         blocks = (charts.Length + 63) >> 6;
         tail = ulong.MaxValue >> (-charts.Length & 63);
         numbers = new(charts);
-        columns = new ulong[checked((Keys + 6) * blocks)];
+        columns = new ulong[checked((Keys + 8) * blocks)];
         for (int i = 0; i < charts.Length; i++)
         {
             if ((i & 255) == 0) token.ThrowIfCancellationRequested();
@@ -36,13 +36,12 @@ internal sealed class SongPostings
             }
             foreach (string? text in new SongText(chart))
                 if (!string.IsNullOrEmpty(text)) Add(text, block, bit);
-            Add(SongText.Width(m.PlayKeys), block, bit);
-            if (m.Keys == 5) Add("5k", block, bit);
+            Add(SongText.Width(m.Keys ?? 0), block, bit);
         }
     }
 
     private static int Width(int? keys) => Keys + (keys switch
-        { 4 => 0, 5 => 1, 7 => 2, 10 => 3, 14 => 4, _ => 5 });
+        { 4 => 0, 5 => 1, 7 => 2, 10 => 3, 14 => 4, 6 => 5, 8 => 6, _ => 7 });
     private static int OnlineId(int id) => Singles + Pairs + (int)(unchecked((uint)id * 2654435761u) >> 25);
     private static int Pair(int a, int b) => Singles + ((a * 101 ^ b * 31) & (Pairs - 1));
     // Surrogate pairs can have case mappings outside the BMP. Collapsing their
@@ -69,8 +68,7 @@ internal sealed class SongPostings
         {
             bits.AsSpan(0, blocks).Fill(ulong.MaxValue);
             bits[blocks - 1] = tail;
-            if (keys == 4) Intersect(bits, Width(4));
-            if (keys == 7) Intersect(bits, Width(7), Width(5));
+            if (keys != 0) Intersect(bits, Width(keys));
             foreach (ref readonly var term in terms.AsSpan())
             {
                 token.ThrowIfCancellationRequested();

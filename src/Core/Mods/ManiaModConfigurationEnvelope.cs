@@ -66,12 +66,11 @@ public static class ManiaModConfigurationCodec
             != ManiaModConfigurationEnvelope.CurrentSchemaVersion)
         {
             throw new NotSupportedException(
-                $"Unsupported Mania Mod configuration schema "
-                + $"{envelope.SchemaVersion}.");
+                Issue.With("issue.mods.schema", $"{envelope.SchemaVersion}"));
         }
 
         if (envelope.Mods is null)
-            throw new InvalidDataException("The Mod list is missing.");
+            throw new InvalidDataException("issue.mods.missing");
 
         var ids = new List<ManiaModId>(envelope.Mods.Count);
         var settings = new Dictionary<
@@ -86,7 +85,7 @@ public static class ManiaModConfigurationCodec
                 || definition is null)
             {
                 throw new InvalidDataException(
-                    $"Unknown Mania Mod key '{entry?.Key}'.");
+                    Issue.With("issue.mods.unknown", entry?.Key ?? ""));
             }
 
             if (!settings.TryAdd(
@@ -94,7 +93,7 @@ public static class ManiaModConfigurationCodec
                     entry.Settings ?? new ManiaModConfigurationSettings()))
             {
                 throw new InvalidDataException(
-                    $"Duplicate Mania Mod key '{entry.Key}'.");
+                    Issue.With("issue.mods.duplicate", entry.Key));
             }
 
             ids.Add(definition.Id);
@@ -167,7 +166,7 @@ public static class ManiaModConfigurationCodec
         catch (ArgumentException exception)
         {
             throw new InvalidDataException(
-                "The persisted Mania Mod configuration is invalid.",
+                "issue.mods.invalid",
                 exception);
         }
     }
@@ -238,7 +237,7 @@ public static class ManiaModConfigurationCodec
             null or "along-scroll" => ManiaCoverDirection.AlongScroll,
             "against-scroll" => ManiaCoverDirection.AgainstScroll,
             _ => throw new InvalidDataException(
-                $"Unknown Cover direction '{value}'."),
+                Issue.With("issue.mods.cover", $"{value}")),
         };
 
     private static ManiaAccuracyMode parseAccuracyMode(string? value) =>
@@ -248,6 +247,6 @@ public static class ManiaModConfigurationCodec
                 ManiaAccuracyMode.MaximumAchievable,
             "standard" => ManiaAccuracyMode.Standard,
             _ => throw new InvalidDataException(
-                $"Unknown Accuracy Challenge mode '{value}'."),
+                Issue.With("issue.mods.mode", $"{value}")),
         };
 }

@@ -2,15 +2,25 @@
 
 [返回项目地图](../../MAP.md) · [平台地图](platforms.md)
 
+## 试听频谱
+
+[PreviewSession](../../src/Runtime/Audio/PreviewSession.cs)为首页和选曲试听启用频谱。[PCM 供给线程](../../platform/windows/Audio/PcmFeeder.cs)只分析原生队列已接收的双声道样本。[PcmSpectrum](../../platform/windows/Audio/PcmSpectrum.cs)用 Hann 窗和 FFT 每秒计算 60 帧。每帧按频段保存 67 个混音前电平，统一映射 −72 至 0 dBFS，显示时计入音乐音量。按原生输出时间选取窗中心最接近的一帧，变速后的采样无需再次映射。缓存覆盖预读队列和两秒余量，重开流时重建。设备回调和打歌不执行分析。
+
+[读取契约](../../src/Runtime/Audio/IPreviewSpectrum.cs)经 [AudioBridge](../../game/bridge/AudioBridge.cs)提供给[首页](ui.md#首页底部频谱)。运行 `dotnet run --project tests/AudioSmoke -- --spectrum` 验证反相双声道、频段定位、等幅信号、音量减半与静音。Windows [首页静音短测](../../tests/SongSelect/home_music.gd)验证曲包续播与随机播放。
+
 ## 启动与选择输出
 
 运行 [启动游戏.bat](../../启动游戏.bat) 或 `./scripts/preview.ps1 -NativeAudio`，进入 **设置 → 音频输出**。Windows 首次默认用系统默认设备、**WASAPI 共享 → 跟随设备 → 自动低延迟**。已保存的采样率和缓冲帧数继续有效，想使用新默认值时在面板中选择这两项。共享和独占都可跟随设备，切换这两种模式会保留所选输出。所选设备断开时需重新选择后才能应用。
 
-在 Windows [输出面板](../../game/components/audio_output/output.gd)中选择共享和自动缓冲后，可开启 **手动打歌时优先独占**，默认关闭。[独占可能打断其他应用的声音](https://learn.microsoft.com/en-us/windows/win32/coreaudio/exclusive-mode-streams)。选择此项后，主页、试听、自动演奏和回放仍走共享，手动打歌和练习可用独占，暂停和离局释放设备。明确选择固定独占或 ASIO 时沿用指定后端，不做上述切换。 固定独占下，首页、[选曲试听](../../game/pages/song_select/transport.gd)和[编辑器试听](../../game/pages/editor/editor.gd)会在窗口失焦时释放输出，回到前台需要主动播放。
+[音频输出页](../../game/components/audio_output/output.tscn)沿用[设置抽屉](ui.md#设置抽屉)的主题。顶部显示当前实际输出，下方点选[输出模式](../../game/components/audio_output/modes.tscn)、设备、采样率和缓冲大小，点 **应用输出设置** 后生效。系统默认项附带设备名时仍跟随系统。按 Esc 先收起下拉菜单，再返回上一页。也可以点左上角箭头或面板外侧返回。
 
-状态行显示实际打开的参数和缓冲延迟估计。选曲页 F5 打开[局内统计](pacing.md#读懂统计)后可查看实际模式、周期、回退原因和输入至键音输出的时钟估计。不开统计也会在开局短暂提示回退原因。设备可能调整缓冲大小。播放中切换失败会报告错误并尝试恢复原输出，暂停或停止时保存的选择在下次播放才打开。配置保存在 `user://audio.cfg`。
+在 Windows [输出面板](../../game/components/audio_output/output.gd)中选择共享和自动缓冲后，可开启 **手动打歌时优先独占**，默认关闭。[独占可能打断其他应用的声音](https://learn.microsoft.com/en-us/windows/win32/coreaudio/exclusive-mode-streams)。选择此项后，主页、试听、自动演奏和回放仍走共享，手动打歌和练习可用独占，暂停和离局释放设备。明确选择固定独占或 ASIO 时沿用指定后端，不做上述切换。固定独占下，首页、[选曲试听](../../game/pages/song_select/transport.gd)和[编辑器试听](../../game/pages/editor/editor.gd)会在窗口失焦时释放输出，回到前台需要主动播放。
 
-[正式场景](../../game/app/windows.tscn)使用 `Dummy` 作为 Godot 音频驱动，实际声音走原生输出。独立首页预览仍使用 Godot。设备按需打开，带菜单采样的皮肤可在点击时短暂开流。菜单、试听和打歌共用 [AudioSession](../../src/Runtime/Audio/AudioSession.cs)，离开页面时释放不再使用的样本。
+状态行显示实际打开的参数和缓冲延迟估计。在 **Ctrl+O → 显示** 打开[局内统计](pacing.md#读懂统计)后可查看实际模式、周期、回退原因和输入至键音输出的时钟估计。不开统计也会在开局短暂提示回退原因。设备可能调整缓冲大小。播放中切换失败会报告错误并尝试恢复原输出，暂停或停止时保存的选择在下次播放才打开。配置保存在 `user://audio.cfg`。
+
+按 F6 单独预览输出页，不打开音频设备或保存设置。Windows 用 Godot .NET 运行 `--headless --path game --audio-driver Dummy --script ../tests/SongSelect/audio_output.gd` 做[面板短测](../../tests/SongSelect/audio_output.gd)。已检查 2560×1440 中文和 1280×720 英文画面，设备切换和断连使用样例数据，移动端触控待验证。
+
+[正式场景](../../game/app/windows.tscn)使用 `Dummy` 作为 Godot 音频驱动，实际声音走原生输出。独立首页预览仍使用 Godot。皮肤音效仅在打歌时加载。首页播放器、选曲试听和打歌共用 [AudioSession](../../src/Runtime/Audio/AudioSession.cs)，离开页面时释放不再使用的样本。
 
 ## 跟拍校准
 
@@ -100,6 +110,9 @@ Realtek Digital Output 共享 48 kHz、480 帧时，曾在第一次通知取空�
 - [歌曲倍速](mods.md)可调 0.1×–3.0×。[播放请求](../../src/Runtime/Audio/AudioEngineStartRequest.cs)允许 0.1×–4.0×，包括回放叠加的变速。Windows 解码、时钟和原生音乐采样共用这个下限。默认短测检查 0.1×、0.2× 和 3.0× 的解码时长，`dotnet run -c Release --project tests/AudioSmoke -- --rates` 另用共享 WASAPI 静音核对设备时钟与谱面时间。
 - [应用装配](../../game/app/windows.gd) 连接首页、[设置面板](../../game/components/audio_output/output.tscn) 和 [Bridge](../../game/bridge/AudioBridge.cs)。[AudioSession](../../src/Runtime/Audio/AudioSession.cs) 串行接收播放控制。暂停释放端点，恢复、定位和切换按歌曲毫秒重建流。输入映射使用同一流的 [快照](../../src/Runtime/Audio/AudioEngineSnapshot.cs) 与原始单调时间戳。用户判定偏移和画面补偿留给玩法层。
 - [托管引擎](../../platform/windows/Audio/NativeAudioEngine.cs)串行管理启停和时钟。[输出设备](../../platform/windows/Audio/NativeOutputDevices.cs)列出后端能力、端点和名称。[PCM 供给](../../platform/windows/Audio/PcmFeeder.cs)在后台读取解码器并写入前导静音与音乐，停流时取消任务并等待退出。WAV、MP3、OGG Vorbis 在变速前重采样到目标频率。
+- [虚拟音轨](../../platform/windows/Audio/Decoding/VirtualTrackStream.cs)按需输出静音 PCM，复用设备时钟、变速与定位。osu!mania 的[缺音频处理](charts.md#osumania-虚拟音轨)不会写入临时 WAV。运行 `dotnet run --project tests/AudioSmoke -- --virtual` 做[离线检查](../../tests/AudioSmoke/VirtualTrackChecks.cs)，覆盖静音、变速、跨天跳转和最后一帧。
+- Windows 上 osu!mania 指定的 MP4 主音轨由[后台解码器](../../platform/windows/Audio/Decoding/DecodedAudioSource.cs)通过 Media Foundation 读取，需系统支持对应音频编码。索引时不探测文件内的音频流。运行 `dotnet run --project tests/AudioSmoke -- --mp4 <带音轨的本地MP4>` 做[离线短测](../../tests/AudioSmoke/Mp4TrackChecks.cs)。已验证一个实谱 AAC 音轨的起播、重采样和跳转读取，未验证全曲同步。移动端未启用此路径。
+- Windows MP3 播放只读 [ID3v2 头](../../platform/windows/Audio/Decoding/Id3Header.cs)确定音频起点，跳过标签内嵌图片。无缝播放信息探测和建帧索引复用同一个流。运行 `dotnet run --project tests/AudioSmoke -- --id3` 检查标签大小、可选尾部、截断和读取范围。实库 6 首 MP3 在开头、45.033 秒和距结束 117 ms 处的解码样本及总时长与修改前一致。
 - [键音样本库](../../platform/windows/Audio/NativeSampleBank.cs)按批次准备句柄，开流时绑定原生样本编号，停流时解除绑定。原始样本和输出样本在桌面端各限 256 MiB，移动端各限 64 MiB。Windows 首次开流在开始播放前[预热普通与计时触发路径](../../platform/windows/Audio/NativeSampleWarmup.cs)，不向队列写入音效。[触发遥测](../../platform/windows/Audio/NativeSampleTelemetry.cs)换算时间戳并读取队列状态。歌曲结束后仍可混入按键音，调用方负责停止或换歌。
 - 在主音轨已结束的谱面尾段恢复时，[解码器](../../platform/windows/Audio/Decoding/DecodedAudioSource.cs)保留请求的谱面时间并停止提供音乐 PCM。端点时钟照常推进，前导和键音仍可用。已用 1 秒 WAV 离线检查 1.5 倍速越界定位，也在 Windows 共享输出下用时长 261.499 秒的 MP3 静音验证了 483.87 秒暂停续打。
 - [C ABI](../../native/audio/include/yokko_audio.h) → [参数校验与入口实现](../../native/audio/src/audio_abi.cpp) → [混音器](../../native/audio/src/audio_engine.cpp) → [WASAPI](../../native/audio/src/wasapi_output.cpp) / [ASIO](../../native/audio/src/asio_output.cpp)。单生产者环形缓冲传递 PCM，回调不进入托管代码。设备时钟驱动进度。ASIO 无有效位置时按驱动回调帧数推进，首个硬件计数归零。快照报告欠载、回调超期、驱动错误及阶段。

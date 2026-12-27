@@ -9,7 +9,7 @@ namespace YokkoNeko.Online.Downloads;
 internal sealed class ChartHttp : IDisposable
 {
     private const int MetadataLimit = 2 << 20;
-    internal const int PackageLimit = 512 << 20;
+    internal const int PackageLimit = ChartDownloads.PackageLimit;
     private static readonly TimeSpan HeaderTimeout = TimeSpan.FromSeconds(12);
     private static readonly TimeSpan PackageRouteTimeout = TimeSpan.FromSeconds(32);
     private static readonly TimeSpan PackageIdleTimeout = TimeSpan.FromSeconds(30);
@@ -70,10 +70,11 @@ internal sealed class ChartHttp : IDisposable
         catch (JsonException) { throw new DownloadException("service"); }
     }
 
-    public async Task ReadAsync(Uri address, Stream output, Action<TransferProgress>? progress, CancellationToken token)
+    public async Task ReadAsync(Uri address, Stream output, Action<TransferProgress>? progress, CancellationToken token,
+        int metadataLimit = MetadataLimit)
     {
         bool package = progress != null;
-        var cap = package ? PackageLimit : MetadataLimit;
+        var cap = package ? PackageLimit : metadataLimit;
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
         // The mirror and its storage host may each need a new DNS lookup and TLS handshake.
         timeout.CancelAfter(package ? PackageRouteTimeout : HeaderTimeout);
@@ -101,7 +102,7 @@ internal sealed class ChartHttp : IDisposable
                 if (package) timeout.CancelAfter(PackageIdleTimeout);
                 int count;
                 try { count = await stream.ReadAsync(buffer.AsMemory(0, 65536), timeout.Token).ConfigureAwait(false); }
-                catch (IOException e) { throw new HttpRequestException("Interrupted response", e); }
+                catch (IOException e) { throw new HttpRequestException("issue.network.interrupted", e); }
                 if (count == 0) break;
                 if (received + count > cap) throw new DownloadException(package ? "size" : "service");
                 if (package && received < 4)

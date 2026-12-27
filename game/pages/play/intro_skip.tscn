@@ -1,0 +1,123 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/play/intro_skip.gd" id="skip"]
+[ext_resource type="FontVariation" path="res://themes/fonts/semibold.tres" id="label"]
+[ext_resource type="FontVariation" path="res://themes/fonts/display.tres" id="display"]
+[ext_resource type="Texture2D" path="res://pages/song_select/icons.svg" id="icons"]
+
+[sub_resource type="StyleBoxFlat" id="plate"]
+bg_color = Color(0.091, 0.073, 0.146, 0.94)
+corner_radius_top_left = 13
+corner_radius_bottom_left = 13
+skew = Vector2(0.29, 0)
+shadow_color = Color(0.02, 0.01, 0.04, 0.25)
+shadow_size = 10
+shadow_offset = Vector2(1, 4)
+
+[sub_resource type="StyleBoxFlat" id="cap"]
+bg_color = Color(0.9, 0.9, 1, 0.06)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 2
+border_color = Color(0.88, 0.89, 1, 0.4)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="tip"]
+bg_color = Color(1, 0.51, 0.67, 1)
+corner_radius_top_left = 9
+corner_radius_bottom_left = 9
+skew = Vector2(0.29, 0)
+
+[sub_resource type="AtlasTexture" id="forward"]
+atlas = ExtResource("icons")
+region = Rect2(72, 0, 72, 72)
+
+[node name="IntroSkip" type="BaseButton"]
+visible = false
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -330.0
+offset_top = -170.0
+offset_bottom = -88.0
+focus_mode = 0
+action_mode = 0
+mouse_default_cursor_shape = 2
+accessibility_name = "play.skip_intro"
+script = ExtResource("skip")
+
+[node name="Face" type="Panel" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 13.0
+offset_top = 4.0
+offset_right = 40.0
+offset_bottom = -4.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("plate")
+
+[node name="Title" type="Label" parent="Face"]
+offset_left = 23.0
+offset_top = 1.0
+offset_right = 145.0
+offset_bottom = 69.0
+mouse_filter = 2
+theme_override_fonts/font = ExtResource("label")
+theme_override_font_sizes/font_size = 26
+text = "play.skip_intro"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Key" type="Label" parent="Face"]
+offset_left = 157.0
+offset_top = 20.0
+offset_right = 227.0
+offset_bottom = 50.0
+mouse_filter = 2
+theme_override_styles/normal = SubResource("cap")
+theme_override_fonts/font = ExtResource("display")
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.88, 0.89, 1, 1)
+text = "SPACE"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Track" type="ColorRect" parent="Face"]
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 23.0
+offset_top = -8.0
+offset_right = -132.0
+offset_bottom = -5.0
+mouse_filter = 2
+color = Color(1, 1, 1, 0.16)
+
+[node name="Fill" type="ColorRect" parent="Face/Track"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(1, 0.51, 0.67, 1)
+
+[node name="Tip" type="Panel" parent="Face"]
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -110.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("tip")
+
+[node name="Arrow" type="TextureRect" parent="Face/Tip"]
+offset_left = 13.0
+offset_top = 16.0
+offset_right = 55.0
+offset_bottom = 58.0
+texture = SubResource("forward")
+expand_mode = 1
+mouse_filter = 2
+self_modulate = Color(0.125, 0.086, 0.18, 1)

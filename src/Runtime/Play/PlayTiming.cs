@@ -14,14 +14,16 @@ public readonly record struct TimingSample(int Version, double Fps, double Frame
 // the writer and the next published frame. No measurement feeds the play clock.
 internal sealed class PlayTiming(long frequency, ITimestampedPreparedAudioSamplePlayback? sink)
 {
-    private readonly double[] frames = new double[1024], sorted = new double[1024];
+    // Keep half a second at up to 8192 FPS. Uncapped outliers can wrap the
+    // percentile buffer but the mean still counts the full reporting interval.
+    private readonly double[] frames = new double[4096], sorted = new double[256];
     private readonly double[] inputs = new double[256], handled = new double[256];
     private readonly long[] captured = new long[256];
     private readonly double[] snapshots = new double[256];
     private readonly double[] enqueues = sink == null ? [] : new double[256];
     private readonly double[] callbacks = sink == null ? [] : new double[256];
     private readonly double[] presentations = sink == null ? [] : new double[256];
-    private long previous, lastReport;
+    private long previous = -1, lastReport;
     private double firstEnqueue;
     private int frameCount, rawCount, publishedCount, engineCount, sampleCount, presentationCount, version;
     private TimingSample sample;
@@ -59,16 +61,18 @@ internal sealed class PlayTiming(long frequency, ITimestampedPreparedAudioSample
                 if (trace.TryGetPresentationDelay(clock.ClockCorrelation, out var delay))
                     presentations[presentationCount++ % presentations.Length] = delay;
             }
-        if (previous == 0) lastReport = timestamp;
-        else if (timestamp > previous) frames[frameCount++ % frames.Length] = (timestamp - previous) * 1000d / frequency;
+        if (previous < 0) lastReport = timestamp;
+        else if (timestamp <= previous) return sample;
+        else frames[frameCount++ % frames.Length] = (timestamp - previous) * 1000d / frequency;
         previous = timestamp;
-        if (frameCount == 0 || timestamp - lastReport < frequency / 2) return sample;
+        long elapsed = timestamp - lastReport;
+        if (frameCount == 0 || elapsed < frequency / 2) return sample;
+        double fps = frameCount * (double)frequency / elapsed;
+        var window = frames.AsSpan(0, Math.Min(frameCount, frames.Length));
+        window.Sort();
+        frameCount = 0;
         lastReport = timestamp;
-        int n = Sort(frames, frameCount);
-        double total = 0;
-        for (int i = 0; i < n; i++) total += sorted[i];
-        double p95 = Percentile(n, 95), p99 = Percentile(n, 99);
-        sample = new(++version, n * 1000d / total, p95, p99, rawCount,
+        sample = new(++version, fps, Percentile(window, 95), Percentile(window, 99), rawCount,
             P95(inputs, rawCount), P95(handled, rawCount), P95(snapshots, rawCount), engineCount, sampleCount,
             firstEnqueue, P95(enqueues, sampleCount), P95(callbacks, sampleCount),
             presentationCount, P95(presentations, presentationCount), clock.Status.UnderrunCount,
@@ -78,14 +82,15 @@ internal sealed class PlayTiming(long frequency, ITimestampedPreparedAudioSample
         return sample;
     }
 
-    private int Sort(double[] values, int count)
+    private double P95(double[] values, int count)
     {
-        int n = Math.Min(count, values.Length);
-        values.AsSpan(0, n).CopyTo(sorted);
-        sorted.AsSpan(0, n).Sort();
-        return n;
+        if (count == 0) return 0;
+        var window = sorted.AsSpan(0, Math.Min(count, values.Length));
+        values.AsSpan(0, window.Length).CopyTo(window);
+        window.Sort();
+        return Percentile(window, 95);
     }
 
-    private double Percentile(int n, int percent) => sorted[(n * percent - 1) / 100];
-    private double P95(double[] values, int count) => count == 0 ? 0 : Percentile(Sort(values, count), 95);
+    private static double Percentile(ReadOnlySpan<double> window, int percent) =>
+        window[(window.Length * percent - 1) / 100];
 }

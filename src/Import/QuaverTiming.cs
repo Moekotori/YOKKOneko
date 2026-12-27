@@ -32,9 +32,7 @@ internal static class QuaverTiming
         int end, double common, CancellationToken token)
     {
         string? Field(string key) => doc.Fields.GetValueOrDefault(key);
-        if (True(Field("BPMDoesNotAffectScrollVelocity")))
-            doc.Default.Initial = Field("InitialScrollVelocity") is { } value ? (float)ChartReader.Number(value) : 0;
-        else Normalize(doc.Default, beats, (float)common);
+        if (!True(Field("BPMDoesNotAffectScrollVelocity"))) Normalize(doc.Default, beats, (float)common);
 
         var global = doc.Groups.GetValueOrDefault("$Global");
         int budget = 1_000_000;
@@ -44,7 +42,7 @@ internal static class QuaverTiming
             var overlay = group == global ? null : global;
             budget -= group.Velocities.Count + group.Factors.Count +
                       (overlay?.Velocities.Count ?? 0) + (overlay?.Factors.Count ?? 0);
-            if (budget < 0) throw new InvalidDataException("Quaver 流速组事件过多");
+            if (budget < 0) throw new InvalidDataException("issue.quaver.group_events");
             // Global events follow local ones at the same time. The global initial
             // velocity applies only to notes explicitly assigned to $Global.
             return ScrollTrack.FromKeyframes(group.Initial, group.Velocities.Concat(overlay?.Velocities ?? []),
@@ -70,7 +68,7 @@ internal static class QuaverTiming
             for (float bar = (float)b.At; bar < limit; bar += step)
             {
                 if ((bars.Count & 1023) == 0) token.ThrowIfCancellationRequested();
-                if (bars.Count == 250_000) throw new InvalidDataException("Quaver 小节线过多");
+                if (bars.Count == 250_000) throw new InvalidDataException("issue.quaver.barlines");
                 bars.Add(bar);
             }
         }

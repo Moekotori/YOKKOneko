@@ -3,7 +3,6 @@ using YokkoNeko.Core;
 namespace YokkoNeko.Library.Selection;
 
 public enum SongShelf { All, Favourites, Recent, Packs }
-public enum SongOrder { Title, Artist, Bpm, Length, Difficulty }
 
 public sealed record SongGroup(int Id, string Key, int[] Charts);
 
@@ -13,19 +12,29 @@ public sealed class SongIndex
     public IndexedChart[] Charts { get; }
     public SongGroup[] Groups { get; }
     public SongPack[] Packs { get; private set; } = [];
-    public int Four { get; }
-    public int Seven { get; }
-    public int Nine { get; }
-    public int Double => Charts.Length - Four - Seven - Nine;
+    private readonly KeyCounts counts;
+    public int Four => counts.Four;
+    public int Five => counts.Five;
+    public int Six => counts.Six;
+    public int Seven => counts.Seven;
+    public int Eight => counts.Eight;
+    public int Nine => counts.Nine;
+    public int Ten => counts.Ten;
+    public int Double => counts.Double;
     private readonly int[] groupByChart;
     private readonly LibraryFile?[] covers;
     private readonly SongSearch searchIndex;
+    internal SongVisuals Visuals { get; }
     public SongGroup GroupOf(int chart) => Groups[groupByChart[chart]];
     public LibraryFile? CoverOf(int chart) => Charts[chart].Background ?? covers[groupByChart[chart]];
 
-    public SongIndex(ScanResult scan, CancellationToken token = default, string rootName = "") : this(scan.Sets, token)
+    public SongIndex(ScanResult scan, CancellationToken token = default, string rootName = "")
+        : this(scan, CombinedSongs.IfDuplicates(scan, token), token, rootName) { }
+
+    private SongIndex(ScanResult scan, CombinedSongs? merged, CancellationToken token, string rootName)
+        : this(merged?.Sets(token) ?? scan.Sets, token)
     {
-        Packs = SongPacks.Build(scan, this, token, rootName);
+        Packs = merged?.Packs(this, token, rootName) ?? SongPacks.Build(scan, this, token, rootName);
     }
 
     public static SongIndex Combine(IReadOnlyList<ScanResult> scans, CancellationToken token = default)
@@ -53,29 +62,31 @@ public sealed class SongIndex
         }
         Groups = groups.ToArray();
         Charts = charts.ToArray();
+        Visuals = new(Charts);
         groupByChart = new int[Charts.Length];
         covers = new LibraryFile?[Groups.Length];
         foreach (var group in Groups)
             foreach (var index in group.Charts)
             {
                 groupByChart[index] = group.Id;
-                if (Charts[index].Metadata.PlayKeys == 4) Four++;
-                else if (Charts[index].Metadata.PlayKeys == 7) Seven++;
-                else if (Charts[index].Metadata.PlayKeys == 9) Nine++;
+                counts.Add(Charts[index].Metadata);
                 covers[group.Id] ??= Charts[index].Background;
             }
         searchIndex = new(this, token);
     }
 
-    public SongPack[] QueryPacks(string search, int keys, PackKind kind, CancellationToken token = default) =>
-        searchIndex.QueryPacks(search, keys, kind, token);
+    public SongPack[] QueryPacks(string search, int keys, PackKind kind, CancellationToken token = default,
+        SongPack[]? custom = null, SongHistory? history = null) =>
+        searchIndex.QueryPacks(search, keys, kind, token, custom, history);
 
     public SongGroup[] Query(string search, int keys, SongShelf shelf, SongOrder order, SongHistory history,
-        CancellationToken token = default, int pack = -1) =>
-        searchIndex.Query(search, keys, shelf, order, history, token, pack);
+        CancellationToken token = default, int pack = -1, SongGroup[]? scope = null) =>
+        searchIndex.Query(search, keys, shelf, order, history, token, pack, scope);
 
     public static double LengthMs(ChartMetadata m) =>
         m.PlayableLengthMs ?? m.EndTimeMs ?? Math.Max(0, m.Osu?.Stable?.TotalTimeMs ?? 0);
+
+    public static string RankedStatus(ChartMetadata m) => SongGrouping.Status(m);
 
     public static double Level(ChartMetadata m)
     {

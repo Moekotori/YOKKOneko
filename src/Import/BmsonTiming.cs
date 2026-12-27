@@ -13,7 +13,7 @@ internal sealed class BmsonTiming
     public BmsonTiming(JsonElement root, JsonElement info, CancellationToken token)
     {
         resolution = Value(info, "resolution", 240);
-        if (resolution is <= 0 or > 10_000_000) throw new InvalidDataException("无效的 BMSON 分辨率");
+        if (resolution is <= 0 or > 10_000_000) throw new InvalidDataException("issue.bmson.resolution");
         lines = Field(root, "lines");
         var timing = new BeatEvents();
         timing.At(0).Bpm = Value(info, "init_bpm", 130, "initBPM");
@@ -32,7 +32,7 @@ internal sealed class BmsonTiming
             token.ThrowIfCancellationRequested();
             double beat = Beat(Pulse(item));
             double length = Value(item, "duration", 0, "v");
-            if (length < 0) throw new InvalidDataException("无效的 BMSON 停顿");
+            if (length < 0) throw new InvalidDataException("issue.bmson.stop");
             timing.At(beat).StopMs += 60000 * length / resolution / tempos.BpmAt(beat);
             stops = true;
         }
@@ -44,7 +44,7 @@ internal sealed class BmsonTiming
     public double Time(long pulse)
     {
         double ms = timeline.Time(Beat(pulse));
-        return ms is >= 0 and <= 86_400_000 ? ms : throw new InvalidDataException("BMSON 时间超出范围");
+        return ms is >= 0 and <= 86_400_000 ? ms : throw new InvalidDataException("issue.bmson.time");
     }
 
     public ChartTiming Build(long end)
@@ -52,7 +52,7 @@ internal sealed class BmsonTiming
         double[]? bars = null;
         if (lines.ValueKind == JsonValueKind.Array)
         {
-            if (lines.GetArrayLength() > 250_000) throw new InvalidDataException("BMSON 小节线过多");
+            if (lines.GetArrayLength() > 250_000) throw new InvalidDataException("issue.bmson.barlines");
             bars = lines.EnumerateArray().Select(x => Time(Pulse(x))).Distinct().Order().ToArray();
         }
         return timeline.Timing(0, Beat(end), explicitBars: bars);

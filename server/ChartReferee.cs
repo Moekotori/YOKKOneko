@@ -55,12 +55,13 @@ internal sealed class ChartReferee
             throw new Rejected("rules");
         var mods = ManiaModConfigurationCodec.Restore(requested.Mods);
         if (mods.IsAutomation) throw new Rejected("automation");
-        var rules = new JudgementRules(requested.Judge, mapped.Chart.OverallDifficulty, mods, mapped.Chart.ChargeNotes);
+        var profile = requested.Judge.ForChart(mapped.Chart.HasMines);
+        var rules = new JudgementRules(profile, mapped.Chart.OverallDifficulty, mods, mapped.Chart.ChargeNotes);
         string key = requested.Chart + "\n" + rules.Fingerprint + "\n" + mods.Fingerprint;
         if (mapped.Chart.Bms.Manual) key += "\nSCR";
         string label = (rules.Label + " " + string.Join(" ", mods.DisplayLabels)).Trim();
         return new(mapped.Title, requested.Chart, Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key))),
-            label, mapped.Chart, mods, requested.Judge);
+            label, mapped.Chart, mods, profile);
     }
 
     public static Standing Verify(string player, Contest contest, PlayInput[] inputs, CancellationToken token)

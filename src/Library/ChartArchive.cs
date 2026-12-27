@@ -1,5 +1,6 @@
 using System.Buffers;
 using System.IO.Compression;
+using System.Text;
 using YokkoNeko.Import;
 
 namespace YokkoNeko.Library;
@@ -27,10 +28,39 @@ internal static class ChartArchive
     internal static ZipArchive? Open(Stream input, LibraryFile file, CancellationToken token)
     {
         if (file.Entry == null) return null;
-        if (file.Container == null) return new ZipArchive(input, ZipArchiveMode.Read, true);
-        using var outer = new ZipArchive(input, ZipArchiveMode.Read, true);
-        var member = outer.GetEntry(file.Container) ?? throw new InvalidDataException("Missing nested map package.");
+        if (file.Container == null) return OpenFile(input, file.Path);
+        using var outer = OpenFile(input, file.Path);
+        var member = outer.GetEntry(file.Container) ?? throw new InvalidDataException("issue.archive.nested_missing");
         return OpenInner(member, token);
+    }
+
+    private static ZipArchive OpenFile(Stream input, string path)
+    {
+        var zip = new ZipArchive(input, ZipArchiveMode.Read, leaveOpen: true);
+        if (!path.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) return zip;
+        try
+        {
+            if (BmsEncoding(zip) is not { } encoding) return zip;
+            zip.Dispose();
+            input.Position = 0;
+            return new ZipArchive(input, ZipArchiveMode.Read, leaveOpen: true, encoding);
+        }
+        catch { zip.Dispose(); throw; }
+    }
+
+    // Only reconsider unflagged names in a BMS package that failed UTF-8
+    // decoding. ZipArchive still respects explicit UTF-8 flags on individual entries.
+    private static Encoding? BmsEncoding(ZipArchive zip)
+    {
+        if (zip.Entries.Count > 100_000) throw new InvalidDataException("issue.archive.entries");
+        bool invalid = false, bms = false;
+        foreach (var entry in zip.Entries)
+        {
+            invalid |= entry.FullName.Contains('\uFFFD');
+            bms |= ChartReader.IsBms(Path.GetExtension(entry.FullName.AsSpan()));
+            if (invalid && bms) return CodePagesEncodingProvider.Instance.GetEncoding(932);
+        }
+        return null;
     }
 
     // ZipArchive needs seeking. Keep only one bounded, pooled inner archive per reader.
@@ -47,7 +77,7 @@ internal static class ChartArchive
     private static ZipArchive OpenInner(ZipArchiveEntry member, CancellationToken token)
     {
         if (member.Length is <= 0 or > 64 * 1024 * 1024)
-            throw new InvalidDataException("Invalid nested package size (64 MiB limit).");
+            throw new InvalidDataException("issue.archive.nested_size");
         token.ThrowIfCancellationRequested();
         int length = (int)member.Length;
         var bytes = ArrayPool<byte>.Shared.Rent(length);
@@ -60,8 +90,15 @@ internal static class ChartArchive
                 token.ThrowIfCancellationRequested();
                 source.ReadExactly(bytes.AsSpan(pos, Math.Min(65536, length - pos)));
             }
-            if (source.ReadByte() != -1) throw new InvalidDataException("Incorrect nested package length.");
-            return new ZipArchive(buffer, ZipArchiveMode.Read);
+            if (source.ReadByte() != -1) throw new InvalidDataException("issue.archive.nested_length");
+            Encoding? encoding = null;
+            if (member.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+            {
+                // Probe the directory with a borrowed view, keeping the pooled buffer owned by the returned ZIP.
+                using var directory = new ZipArchive(new MemoryStream(bytes, 0, length, writable: false));
+                encoding = BmsEncoding(directory);
+            }
+            return new ZipArchive(buffer, ZipArchiveMode.Read, leaveOpen: false, encoding);
         }
         catch { buffer.Dispose(); throw; }
     }
@@ -79,15 +116,15 @@ internal static class ChartArchive
                 return;
             }
             input.Position = 0;
-            using var zip = new ZipArchive(input, ZipArchiveMode.Read);
+            using var zip = OpenFile(input, package.Name);
             long charts = 128L << 20;
             int members = 100_000;
             IndexArchive(zip, package, null, index, scan, token, ref charts, ref members);
         }
         catch (Exception e) when (ScanBuilder.FileError(e))
         {
-            if (e is IOException) scan.Incomplete(package.FullName, e.Message);
-            else scan.Warning(new(package.FullName), e.Message);
+            if (e is IOException) scan.Incomplete(package.FullName, Runtime.FailureReason.Describe(e));
+            else scan.Warning(new(package.FullName), Runtime.FailureReason.Describe(e));
         }
     }
 
@@ -99,13 +136,13 @@ internal static class ChartArchive
         var source = format == ".osz" ? ChartSource.Osz : ChartSource.Archive;
         var members = new Dictionary<string, ZipArchiveEntry>(StringComparer.OrdinalIgnoreCase);
         var tracks = new Dictionary<string, LibraryFile?>(StringComparer.OrdinalIgnoreCase);
-        if ((memberBudget -= zip.Entries.Count) < 0) throw new InvalidDataException("压缩包文件过多");
+        if ((memberBudget -= zip.Entries.Count) < 0) throw new InvalidDataException("issue.archive.entries");
         foreach (var member in zip.Entries)
         {
             token.ThrowIfCancellationRequested();
             if (member.Name.Length == 0) continue;
             if (LibraryPaths.RelativeName(member.FullName) is not { } name || !members.TryAdd(name, member))
-                scan.Warning(FileFor(member.FullName), "Invalid or duplicate archive member.");
+                scan.Warning(FileFor(member.FullName), "issue.archive.member");
             else if (PlayFiles.IsAudio(name))
             {
                 string folder = Folder(name);
@@ -119,7 +156,7 @@ internal static class ChartArchive
             string extension = Path.GetExtension(name);
             if (nested == null && format == ".zip" && IsPackage(extension))
             {
-                if (member.Length > packageBudget) throw new InvalidDataException("Map pack exceeds 2 GiB.");
+                if (member.Length > packageBudget) throw new InvalidDataException("issue.archive.pack_size");
                 packageBudget -= member.Length;
                 try
                 {
@@ -128,17 +165,17 @@ internal static class ChartArchive
                 }
                 catch (Exception ex) when (ScanBuilder.FileError(ex) && chartBudget >= 0 && memberBudget >= 0)
                 {
-                    scan.Warning(FileFor(member.FullName), ex.Message);
+                    scan.Warning(FileFor(member.FullName), Runtime.FailureReason.Describe(ex));
                 }
                 continue;
             }
             if (!Contains(format, extension)) continue;
             if (member.Length > ChartIndexer.MaxChartBytes)
             {
-                scan.Warning(FileFor(member.FullName), "Chart exceeds the size limit.");
+                scan.Warning(FileFor(member.FullName), "issue.archive.limit");
                 continue;
             }
-            if ((chartBudget -= member.Length) < 0) throw new InvalidDataException("Package chart size limit exceeded.");
+            if ((chartBudget -= member.Length) < 0) throw new InvalidDataException("issue.archive.chart_size");
             string prefix = Folder(name);
             index.ReadChart(source, FileFor(member.FullName), package, extension, member,
                 asset => members.TryGetValue(prefix + asset, out var entry) ? FileFor(entry.FullName) : null,

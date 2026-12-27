@@ -1,14 +1,18 @@
 using System;
 using Godot;
+using YokkoNeko.Core.Play;
+using YokkoNeko.Runtime.Play;
 
 namespace YokkoNeko.Gameplay;
 
-// A single deck leaves a framed area for artwork. A centred field puts
-// the song and score controls on opposite sides of the lanes.
-internal sealed class GenericHud(PlayField target) : BmsHud(target)
+// A single deck leaves a framed area for artwork.
+internal sealed class GenericHud(PlayField target, BmsStage stage) : BmsHud(target)
 {
     private static readonly Color Panel = new("0c0d11"), Rim = new("484a52");
     private static readonly Color Shade = new("070911af");
+
+    private float unit;
+    public override Rect2 DisplayBounds => Background.HasArea() ? Background.Grow(6) : default;
 
     public override void Arrange(float left, float right, float hit)
     {
@@ -17,44 +21,99 @@ internal sealed class GenericHud(PlayField target) : BmsHud(target)
         bool side = left < 110 && room > 670;
         float x = side ? right + 38 : Math.Min(36, left * .08f);
         float available = side ? room - 76 : left - x * 2;
-        float scale = Math.Clamp(available / Math.Max(Widget("Speed").Size.X, 565), .3f, 1);
         float header = side ? Math.Clamp(available / 1130, .55f, 1) : Math.Min(1, available / 420);
         header = Math.Max(.3f, header);
         float top = side ? 14 : 50;
-        Place("Heading", x, top, header);
-        Place("Version", x, top + 67 * header, header);
-        Place("Modifiers", side ? x + 457 * header : x, side ? 25 : top + 134 * header, header * .9f);
         float score = header * (side ? .78f : 1);
-        Place("Score", size.X - 38, side ? 5 : top, score, true);
-        Place("Accuracy", size.X - 38, (side ? 5 : top) + 101 * score, score, true);
-        Place("Speed", x, size.Y - 176 * scale, scale);
-        Place("Retry", x, size.Y - 79 * scale, scale);
-        Place("Pause", size.X - 38, size.Y - 133, Math.Min(1, room / 300), true);
+        PlaceScore(size.X - 38, top, score);
         Place("Timing", size.X - 38, size.Y - 240, Math.Clamp((room - 86) / 480, .35f, .8f), true);
         float height = Math.Min(size.Y - 348, available * 9 / 16);
         float width = height * 16 / 9;
         Background = side ? new(right + (room - width) / 2, 146 + (size.Y - 348 - height) / 2, width, height) : default;
-        field.Rating.Position = new((left + right - field.Rating.Size.X) / 2, hit * .75f - field.Rating.Size.Y / 2);
+        var bounds = field.PlayBounds;
+        float h = Math.Min(35 * Unit, (bounds.End.Y - hit) * .19f);
+        Widgets.Health.UseArtwork(new(left, bounds.End.Y - h * 1.7f, right - left, h));
+        if (Background.HasArea()) Widgets.Progress.UseArtwork(new(Math.Max(0, left / 2 - 6), 34, 12, field.Size.Y - 68));
+        unit = Math.Min(Unit * .86f, (right - left) * .9f / 227);
+        float mid = (right + left) * .5f, y = Mathf.Lerp(bounds.Position.Y, hit, .75f);
+        Widgets.Rating.UseArtwork(new(mid - 113.5f * unit, y - 42 * unit, 227 * unit, 84 * unit));
+        Widgets.Combo.UseArtwork(new(mid - 81 * unit, y - 130 * unit, 162 * unit, 84 * unit));
+        if (Widgets.Rating.Artwork)
+            field.Rating.Position = new(mid - field.Rating.Size.X / 2, y - field.Rating.Size.Y / 2);
     }
 
-    public override void Draw(float left, float right, double progress)
+    public override void DrawBackdrop(CanvasItem canvas, float left, float right)
     {
         var size = field.Size;
         if (!Background.HasArea())
         {
-            field.DrawRect(new(Vector2.Zero, size), Shade);
+            canvas.DrawRect(new(Vector2.Zero, size), Shade);
             return;
         }
         var b = Background;
-        field.DrawRect(new(0, 0, left, size.Y), Panel);
-        field.DrawRect(new(right, 0, size.X - right, b.Position.Y), Panel);
-        field.DrawRect(new(right, b.End.Y, size.X - right, size.Y - b.End.Y), Panel);
-        field.DrawRect(new(right, b.Position.Y, b.Position.X - right, b.Size.Y), Panel);
-        field.DrawRect(new(b.End.X, b.Position.Y, size.X - b.End.X, b.Size.Y), Panel);
-        field.DrawRect(b.Grow(3), Rim, false, 5);
-        float track = size.Y - 80;
-        field.DrawRect(new(left / 2 - 6, 34, 12, track + 12), Rim);
-        field.DrawRect(new(left / 2 - 4, 36, 8, track + 8), Colors.Black);
-        field.DrawRect(new(left / 2 - 4, 36 + (float)progress * track, 8, 8), Colors.White);
+        canvas.DrawRect(new(0, 0, left, size.Y), Panel);
+        canvas.DrawRect(new(right, 0, size.X - right, b.Position.Y), Panel);
+        canvas.DrawRect(new(right, b.End.Y, size.X - right, size.Y - b.End.Y), Panel);
+        canvas.DrawRect(new(right, b.Position.Y, b.Position.X - right, b.Size.Y), Panel);
+        canvas.DrawRect(new(b.End.X, b.Position.Y, size.X - b.End.X, b.Size.Y), Panel);
+        canvas.DrawRect(b.Grow(3), Rim, false, 5);
+    }
+
+    public override void Gauges(float health, float progress, bool showHealth)
+    {
+        foreach (var time in Widgets.Progress.Placements)
+        if (time.Enabled && time.Artwork)
+        {
+            var rail = time.Source;
+            time.Begin(field);
+            field.DrawRect(rail, time.Ink(Rim));
+            field.DrawRect(rail.Grow(-2), new Color(Colors.Black, time.Tint.A));
+            field.DrawRect(new(rail.Position.X + 2, rail.Position.Y + 2 + progress * (rail.Size.Y - 12),
+                8, 8), time.Ink(Colors.White));
+            time.End(field);
+        }
+        // With health disabled the untouched skin mirrors time on its bottom meter.
+        foreach (var meter in Widgets.Health.Placements)
+        {
+            if (!meter.Artwork || (showHealth ? !meter.Enabled : meter != Widgets.Health || !Widgets.Progress.Original)) continue;
+            var box = showHealth ? meter.Bounds : meter.Source;
+            int active = (int)Math.Round((showHealth ? health : progress) * 50);
+            float step = box.Size.X / 50;
+            for (int i = 0; i < 50; i++)
+                field.DrawTextureRectRegion(stage.Gauge,
+                    new(box.Position.X + i * step, box.Position.Y, step * .85f, box.Size.Y),
+                    new(i < active ? 0 : 16, 35, 8, 35), showHealth ? meter.Tint : Colors.White);
+        }
+    }
+
+    public override bool HasRating(PlayFrame play) => Widgets.Rating.AnyArtwork && play.Rules.Family == JudgeFamily.Bms &&
+        play.LastName == play.Rules.GradeName(play.LastGrade);
+
+    public override void Result(string combo, string name, Grade grade, double age, bool native)
+    {
+        int row = native && grade == Grade.Perfect ? (int)(Math.Max(0, age) / 80 % 3) : 3;
+        foreach (var rating in Widgets.Rating.Placements)
+        if (rating.Enabled && rating.Artwork && native && age is >= 0 and < 440)
+        {
+            var source = grade switch
+            {
+                Grade.Perfect or Grade.Great => new Rect2(0, row * 84, 227, 84),
+                Grade.Good => new Rect2(0, 420, 227, 84),
+                Grade.Ok => new Rect2(227, 420, 227, 84),
+                _ => new Rect2(454, 420, 227, 84)
+            };
+            field.DrawTextureRectRegion(stage.Judge, rating.Bounds, source, rating.Tint);
+        }
+        foreach (var item in Widgets.Combo.Placements)
+        {
+            if (!item.Enabled || !item.Artwork || combo.Length == 0) continue;
+            float x = item.Source.GetCenter().X - combo.Length * 27 * unit;
+            foreach (char c in combo)
+            {
+                var digit = new Rect2(x, item.Source.Position.Y, 55 * unit, 84 * unit);
+                field.DrawTextureRectRegion(stage.Judge, item.Map(digit), new(227 + (c - '0') * 55, row * 84, 55, 84), item.Tint);
+                x += 54 * unit;
+            }
+        }
     }
 }

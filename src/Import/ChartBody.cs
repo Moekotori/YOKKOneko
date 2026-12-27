@@ -8,7 +8,16 @@ internal sealed class ChartBody
 {
     public List<Note> Notes { get; } = [];
     public ChartTiming? Timing { get; set; }
+    public List<ChartBreak>? Breaks { get; set; }
     public bool ReadStoryboard { get; init; }
+    public bool ReadVideo { get; init; }
+    public bool ReadBga => ReadStoryboard || ReadVideo;
+    public Func<string, string?>? ResolveBga { get; init; }
+    public string? BgaAsset(string name)
+    {
+        string? path = ResolveBga == null ? name : ResolveBga(name);
+        return path != null && (BgaMedia.IsVideo(path) ? ReadVideo : ReadStoryboard) ? path : null;
+    }
     public ReadOnlyMemory<byte> SharedStoryboard { get; init; }
     public Storyboard? Storyboard { get; set; }
     public int AudioLeadInMs { get; set; }
@@ -31,7 +40,7 @@ internal sealed class ChartBody
             if (paths.Count >= SampleLimit) return next;
             paths[path] = index = paths.Count;
         }
-        if (layers.Count >= 500_000) throw new InvalidDataException("谱面采样过多");
+        if (layers.Count >= 500_000) throw new InvalidDataException("issue.chart.samples");
         layers.Add(new(index, (byte)Math.Clamp(volume, 0, 100), next, replaces, slice));
         return layers.Count;
     }
@@ -40,7 +49,7 @@ internal sealed class ChartBody
     {
         if (!paths.TryGetValue(path, out int file))
         {
-            if (paths.Count >= SampleLimit) throw new InvalidDataException("BMSON 音频文件过多");
+            if (paths.Count >= SampleLimit) throw new InvalidDataException("issue.bmson.audio");
             paths[path] = file = paths.Count;
         }
         slices.Add(new(file, start, end));
@@ -55,7 +64,7 @@ internal sealed class ChartBody
     public void Cue(double at, string? path, int volume, StoryLayer storyLayer = StoryLayer.Background)
     {
         if (volume <= 0 || string.IsNullOrWhiteSpace(path)) return;
-        if (!double.IsFinite(at) || Math.Abs(at) > 86_400_000) throw new InvalidDataException("采样时间无效");
+        if (!double.IsFinite(at) || Math.Abs(at) > 86_400_000) throw new InvalidDataException("issue.chart.sample_time");
         int layer = Layer(path, volume);
         if (layer != 0) cues.Add(new(at, layer, storyLayer));
     }
@@ -79,7 +88,7 @@ internal sealed class NoteSummary(ChartBody? body, int keys)
     {
         int head = Milliseconds(start), tail = Milliseconds(end);
         if ((uint)lane >= keys || tail < head || ++Count > 250_000)
-            throw new InvalidDataException("音符轨道、长条或数量无效");
+            throw new InvalidDataException("issue.chart.notes");
         if (tail > head) Holds++;
         first = Math.Min(head, first);
         last = Math.Max(tail, last);
@@ -89,7 +98,7 @@ internal sealed class NoteSummary(ChartBody? body, int keys)
 
     private static int Milliseconds(double value) => double.IsFinite(value) && value is >= -1000 and <= 86_400_000
         ? (int)Math.Round(value, MidpointRounding.AwayFromZero)
-        : throw new InvalidDataException("音符时间超出支持范围");
+        : throw new InvalidDataException("issue.chart.note_time");
 
     // Etterna note colours are defined on a 48-row-per-beat grid.
     public static byte Color(double beat)

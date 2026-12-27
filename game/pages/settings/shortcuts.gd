@@ -2,6 +2,7 @@ extends ColorRect
 
 signal closed
 const Profile := preload("res://app/shortcuts.gd")
+const IssueText := preload("res://components/issue_text.gd")
 var profile: Profile
 var _closing := false
 var _draft: Dictionary
@@ -11,6 +12,8 @@ var _target := ""
 var _index := 0
 var _busy := false
 var _reader: Node
+var _notice := ""
+var _imported: PackedStringArray
 
 func _ready() -> void:
 	if not profile:
@@ -28,7 +31,14 @@ func _ready() -> void:
 		row.get_child(0).theme_type_variation = &"SectionTitle"
 		for i in _draft[mode].size():
 			_key(row, mode, i)
-	_group("keys.home", ["select", "editor", "online", "download", "library", "options"])
+		if mode == "4K":
+			var label := Label.new()
+			label.text = "keys.center_alt"
+			label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			label.custom_minimum_size.x = 190
+			row.add_child(label)
+			_key(row, "center_alt", 0)
+	_group("keys.home", Profile.HOME.filter(func(id): return id not in ["playback", "mute"]))
 	_group("keys.selection", ["mods", "random", "like", "art", "sources", "judgement", "offset"])
 	_group("keys.controls", ["playback", "mute", "pause", "retry", "slower", "faster"])
 	for id in ["scratch", "dp_left", "dp_right", "9K"]:
@@ -39,7 +49,7 @@ func _ready() -> void:
 			button.custom_minimum_size.x = 79 if id == "9K" else 90
 			if id == "scratch" or id == "dp_left" and i == 0 or id == "dp_right" and i == 7:
 				button.set_meta("scratch", true)
-			button.accessibility_name = ("9K" if id == "9K" else tr("keys." + id)) + " " + str(i + 1)
+	_describe_decks()
 	for caption in ["keys.axis_off", "X", "Y", "RX", "RY"]:
 		%Axis.add_item(caption)
 	%Axis.select(profile.scratch_axis + 1)
@@ -61,6 +71,17 @@ func _ready() -> void:
 	$Profile.file_selected.connect(read_profile)
 	%Sync.visible = OS.has_feature("windows")
 	_refresh()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		_describe_decks()
+		_refresh(_notice, _imported)
+
+func _describe_decks() -> void:
+	for id in ["scratch", "dp_left", "dp_right", "9K"]:
+		var label := "9K" if id == "9K" else tr("keys." + id)
+		for i in _buttons[id].size():
+			_buttons[id][i].accessibility_name = label + " " + str(i + 1)
 
 func _show_devices(active: bool) -> void:
 	_target = ""
@@ -156,6 +177,8 @@ func _input(event: InputEvent) -> void:
 		if not _target:
 			_close()
 			return
+	elif _target == "center_alt" and event.keycode in [KEY_DELETE, KEY_BACKSPACE]:
+		_draft.center_alt[0] = KEY_NONE
 	elif event.get_modifiers_mask() != 0:
 		%Status.text = "keys.single"
 		return
@@ -169,7 +192,9 @@ func _input(event: InputEvent) -> void:
 	_target = ""
 	_refresh()
 
-func _refresh(message := "") -> void:
+func _refresh(message := "", imported := PackedStringArray()) -> void:
+	_notice = message
+	_imported = imported
 	var problem := Profile.conflict(_draft)
 	var external: String = %DeviceKeys.problem(%Axis.selected - 1)
 	%DeviceKeys.listen(%DeviceKeys.visible or _target in Profile.BANKS or _target in Profile.ROUND)
@@ -178,7 +203,7 @@ func _refresh(message := "") -> void:
 			var button: Button = _buttons[id][i]
 			var active: bool = id == _target and i == _index
 			button.disabled = _busy
-			button.text = "…" if active else Profile.caption(_draft[id][i])
+			button.text = "…" if active else (Profile.caption(_draft[id][i]) if _draft[id][i] else "+")
 			button.tooltip_text = Profile.Devices.tooltip(button.text, %DeviceKeys.draft, id, i)
 			button.add_theme_font_size_override("font_size", 14 if button.text.length() > 6 else 18)
 			if active:
@@ -195,10 +220,19 @@ func _refresh(message := "") -> void:
 	%Sync.disabled = _busy
 	%Browse.disabled = _busy
 	%Browse.visible = %Sync.visible and not _source.is_empty()
-	%Sync.tooltip_text = _source if _source else tr("keys.choose")
-	%Status.text = message if message else ("keys.bms_hint" if %Decks.visible else "keys.hint")
-	if %DeviceKeys.visible:
+	%Sync.tooltip_text = _source if _source else "keys.choose"
+	if message == "keys.imported":
+		var names := PackedStringArray()
+		for id in imported:
+			names.append(id if id.ends_with("K") else tr("keys." + id))
+		var separator := "、" if TranslationServer.get_locale().get_slice("_", 0) in ["zh", "ja"] else ", "
+		%Status.text = tr(message) % separator.join(names)
+	elif message:
+		%Status.text = IssueText.render(message) if IssueText.dynamic(message) else message
+	elif %DeviceKeys.visible:
 		%Status.text = %DeviceKeys.hint()
+	else:
+		%Status.text = "keys.bms_hint" if %Decks.visible else "keys.hint"
 	%Status.theme_type_variation = &"Warning" if problem or external else &"Caption"
 	if problem:
 		%Status.text = tr("keys.conflict") % (problem if problem.ends_with("K") else tr("keys." + problem))
@@ -206,6 +240,8 @@ func _refresh(message := "") -> void:
 		%Status.text = external
 	if _target:
 		%Status.text = "keys.capture_any" if _target in Profile.BANKS or _target in Profile.ROUND else "keys.capture"
+		if _target == "center_alt":
+			%Status.text = "keys.center_capture"
 
 func reset_keys() -> void:
 	_target = ""
@@ -231,7 +267,7 @@ func _apply() -> void:
 	if profile.apply(_draft, _source, Profile.FILE, %Automatic.button_pressed, %Axis.selected - 1, %DeviceKeys.draft):
 		_close()
 	else:
-		%Status.text = "keys.save_error"
+		_refresh("keys.save_error")
 
 func _browse() -> void:
 	_target = ""
@@ -260,8 +296,12 @@ func read_profile(path: String) -> void:
 	_busy = true
 	_refresh("keys.loading")
 	_reader.ReadProfile.call_deferred(path)
-	var rows: Dictionary = await _reader.Loaded
+	var reply: Array = await _reader.Loaded
 	_busy = false
+	if reply[1]:
+		_refresh(reply[1])
+		return
+	var rows: Dictionary = reply[0]
 	var imported := PackedStringArray()
 	for id: String in Profile.DEFAULTS:
 		if not rows.has(id):
@@ -270,11 +310,10 @@ func read_profile(path: String) -> void:
 		if keys.size() != Profile.DEFAULTS[id].size() or keys.has(KEY_NONE) or keys.has(KEY_UNKNOWN):
 			continue
 		_draft[id] = keys
-		imported.append(id if id.ends_with("K") else tr("keys." + id))
+		imported.append(id)
 	if imported.is_empty():
 		_refresh("keys.failed")
 	else:
 		_source = path
 		Profile.fit_bms(_draft, ["scratch", "dp_left", "dp_right", "9K"])
-		var separator := "、" if TranslationServer.get_locale().begins_with("zh") else ", "
-		_refresh(tr("keys.imported") % separator.join(imported))
+		_refresh("keys.imported", imported)

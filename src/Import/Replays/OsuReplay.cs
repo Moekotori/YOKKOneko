@@ -1,3 +1,4 @@
+using YokkoNeko.Core;
 using System.Text.Json;
 using YokkoNeko.Core.Mods;
 using YokkoNeko.Core.Play;
@@ -7,23 +8,34 @@ namespace YokkoNeko.Import.Replays;
 
 internal static class OsuReplay
 {
-    public static PlayReplay Read(BinaryReader reader, CancellationToken token)
+    internal static void RequireMania(int mode)
+    {
+        if (mode != 3) throw new InvalidDataException("issue.osu.replay");
+    }
+
+    public static ReplayRecording Read(BinaryReader reader, CancellationToken token)
     {
         string Field() => reader.ReadByte() switch
         {
-            0 => "", 11 => Text(reader), _ => throw new InvalidDataException("osu! 回放字符串无效")
+            0 => "", 11 => Text(reader), _ => throw new InvalidDataException("issue.osu.string")
         };
-        if (reader.ReadByte() != 3) throw new InvalidDataException("仅支持 osu!mania 回放");
+        RequireMania(reader.ReadByte());
         int version = reader.ReadInt32();
         string hash = Md5(Field()), player = Field();
         Field(); // replay hash
-        reader.BaseStream.Position += 19; // six hit counts, score, combo, perfect
+        int great = reader.ReadUInt16(), ok = reader.ReadUInt16(), meh = reader.ReadUInt16();
+        int perfect = reader.ReadUInt16(), good = reader.ReadUInt16(), miss = reader.ReadUInt16();
+        var summary = new ReplaySummary(reader.ReadInt32(), reader.ReadUInt16());
+        reader.ReadBoolean(); // perfect
         int flags = reader.ReadInt32();
         Field(); // HP graph
-        reader.ReadInt64();
+        long ticks = reader.ReadInt64();
+        long played = ticks > DateTime.UnixEpoch.Ticks && ticks <= DateTime.MaxValue.Ticks
+            ? (ticks - DateTime.UnixEpoch.Ticks) / TimeSpan.TicksPerSecond : 0;
         string frames = Lzma(reader, reader.ReadInt32(), token);
         bool stable = version < 30000000;
         var mods = new List<ManiaModId>();
+        int? seed = null;
         double? rate = null, od = null;
         bool pitch = false;
         bool hasSettings = false;
@@ -41,6 +53,13 @@ internal static class OsuReplay
                     {
                         string? code = mod.GetProperty("acronym").GetString();
                         if (code == "CL") stable = true;
+                        if (code == "RD")
+                        {
+                            if (!mod.TryGetProperty("settings", out var options) ||
+                                !options.TryGetProperty("seed", out var value) || !value.TryGetInt32(out int number))
+                                throw new InvalidDataException("issue.osu.seed");
+                            seed = number;
+                        }
                         if (code is "DT" or "HT" or "DC" or "NC" or "DA" &&
                             mod.TryGetProperty("settings", out var settings) && settings.ValueKind == JsonValueKind.Object)
                         {
@@ -52,13 +71,14 @@ internal static class OsuReplay
                         {
                             "DT" => ManiaModId.DoubleTime, "NC" => ManiaModId.Nightcore,
                             "HT" => ManiaModId.HalfTime, "DC" => ManiaModId.Daycore,
-                            "MR" => ManiaModId.Mirror, "EZ" => ManiaModId.Easy, "HR" => ManiaModId.HardRock,
+                            "MR" => ManiaModId.Mirror, "RD" => ManiaModId.Random,
+                            "EZ" => ManiaModId.Easy, "HR" => ManiaModId.HardRock,
                             "HD" => ManiaModId.Hidden, "FI" => ManiaModId.FadeIn, "FL" => ManiaModId.Flashlight,
                             "DA" => ManiaModId.DifficultyAdjust, "NR" => ManiaModId.NoRelease,
                             "HO" => ManiaModId.HoldOff, "CS" => ManiaModId.ConstantSpeed,
                             "V2" => ManiaModId.ScoreV2, "NF" => ManiaModId.NoFail,
                             "CL" or "SD" or "PF" or "AT" or "CN" or "NP" or "AC" or "MU" or "CO" => null,
-                            _ => throw new InvalidDataException($"不支持此 osu! 回放 Mod ({code})")
+                            _ => throw new InvalidDataException(Issue.With("issue.osu.mod", code))
                         };
                         if (id.HasValue) mods.Add(id.Value);
                     }
@@ -68,7 +88,7 @@ internal static class OsuReplay
         if (!hasSettings)
         {
             bool Has(int bit) => (flags & (1 << bit)) != 0;
-            if ((flags & 0x1f2f8000) != 0) throw new InvalidDataException("暂不支持随机、双打或转键回放");
+            if ((flags & 0x1f2f8000) != 0) throw new InvalidDataException("issue.osu.convert");
             if (Has(9)) mods.Add(ManiaModId.Nightcore);
             else if (Has(6)) mods.Add(ManiaModId.DoubleTime);
             if (Has(8)) mods.Add(ManiaModId.HalfTime);
@@ -82,8 +102,12 @@ internal static class OsuReplay
             if (Has(30)) mods.Add(ManiaModId.Mirror);
         }
         var profile = JudgementProfile.Preset(stable ? JudgeStyle.OsuStable : JudgeStyle.OsuLazer);
-        return Frames(frames, true, hash, player, null, profile,
-            new(mods, fixedRateSpeedChange: rate, fixedRateAdjustPitch: pitch,
-                difficultyAdjustOverallDifficulty: od), token);
+        var recorded = new Result(perfect, great, good, miss, 0, summary.Combo)
+            { Ok = ok, Meh = meh, Style = profile.Style };
+        var replay = Frames(frames, true, hash, player, null, profile,
+            new(mods, randomSeed: seed, fixedRateSpeedChange: rate, fixedRateAdjustPitch: pitch,
+                difficultyAdjustOverallDifficulty: od), token, played, recorded: recorded.Count == 0 ? null : recorded,
+            keepSamples: version < 30000000 && !mods.Contains(ManiaModId.ScoreV2));
+        return ReplayRecording.Direct(ReplaySource.Osu, replay, summary);
     }
 }

@@ -42,8 +42,8 @@ internal sealed class ReceptorField
 
     public float Edge(int i) => edge[i];
     private float Top(int i) => edge[i] - stage.HitOffset * scale;
-    public void Key(int i, Sprite key, float x, float width, double time) =>
-        textures.Draw(canvas, key, new(x - width / 2, Top(i), width, height[i] * scale), time);
+    public Rect2 KeyBounds(int i, float x, float width) =>
+        new(x - width / 2, Top(i), width, height[i] * scale);
 
     public void Light(int i, Sprite light, float x, float width, double time)
     {
@@ -72,23 +72,5 @@ internal sealed class ReceptorField
         }
         if (mode.Right is { } right)
             textures.Draw(canvas, right, new(x + width, 0, h / textures.Aspect(right), h), time);
-    }
-
-    public void Gauge(SkinGauge gauge, float origin, float width, float health, double time)
-    {
-        var basis = (gauge.Back ?? gauge.Fill)!;
-        float unit = canvas.Size.Y / 480;
-        float w = textures.LegacyWidth(basis) * gauge.Scale * unit;
-        float h = textures.LegacyHeight(basis) * gauge.Scale * unit;
-        float x = gauge.Top ? 0 : gauge.Left ? origin - w - 5 * unit : origin + width + 5 * unit;
-        float y = gauge.Top ? 0 : canvas.Size.Y - h - 10 * unit;
-        x += gauge.X * unit;
-        y += gauge.Y * unit;
-        if (gauge.Back is { } back) textures.Draw(canvas, back, new(x, y, w, h), time);
-        if (gauge.Fill is not { } fill || health <= 0) return;
-        float amount = Math.Min(health, 1);
-        if (gauge.Vertical)
-            textures.Draw(canvas, fill, new(x, y + h * (1 - amount), w, h * amount), time, start: 1 - amount);
-        else textures.Draw(canvas, fill, new(x, y, w * amount, h), time, endX: amount);
     }
 }

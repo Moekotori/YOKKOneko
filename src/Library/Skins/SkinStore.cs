@@ -1,3 +1,4 @@
+using YokkoNeko.Core;
 using System.IO.Compression;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -15,7 +16,7 @@ internal partial class SkinJson : JsonSerializerContext;
 public delegate (SkinSource? Source, (string Id, string Label)[] Choices) OpenSkinCatalog(
     string database, string? id, CancellationToken token);
 
-public sealed class SkinStore(string folder, Func<byte[], bool, SkinPixels> decode, OpenSkinCatalog? openLazer = null) : ISkinStore
+public sealed class SkinStore(string folder, Func<byte[], SkinPixels> decode, OpenSkinCatalog? openLazer = null) : ISkinStore
 {
     private string Preferences => Path.Combine(folder, "selection.json");
     internal string Package(Guid id) => Path.Combine(folder, $"{id:N}.skin");
@@ -41,17 +42,23 @@ public sealed class SkinStore(string folder, Func<byte[], bool, SkinPixels> deco
         File.Move(temp, Preferences, true);
     }
 
-    private static SkinInfo Info(Guid id, SkinDefinition d) =>
-        new(id, d.Name, d.Author, d.Format, d.Modes.Select(m => m.Keys).ToArray());
+    private static SkinInfo Info(Guid id, SkinDefinition d)
+    {
+        if (d.Deck is not { } design)
+            return new(id, d.Name, d.Author, d.Format, d.Modes.Select(m => m.Keys).ToArray());
+        int keys = design.Keys;
+        int[] counts = keys == 9 ? [9] : [new BmsLayout(keys, true).Lanes, new BmsLayout(keys, false).Lanes];
+        return new(id, d.Name, d.Author, d.Format, counts) { DeckKeys = keys };
+    }
 
     private static SkinDefinition ReadDefinition(ZipArchive zip)
     {
         if (zip.GetEntry("skin.json") is not { Length: <= 4194304 } entry)
-            throw new InvalidDataException("皮肤索引损坏。");
+            throw new InvalidDataException("issue.skin.index");
         using var stream = entry.Open();
         try { return JsonSerializer.Deserialize(stream, SkinJson.Default.SkinDefinition)
-            ?? throw new InvalidDataException("皮肤索引为空。"); }
-        catch (JsonException ex) { throw new InvalidDataException("皮肤索引损坏。", ex); }
+            ?? throw new InvalidDataException("issue.skin.empty_index"); }
+        catch (JsonException ex) { throw new InvalidDataException("issue.skin.index", ex); }
     }
 
     public SkinInfo[] List()
@@ -75,7 +82,6 @@ public sealed class SkinStore(string folder, Func<byte[], bool, SkinPixels> deco
         .Concat([mode.Hint, mode.Left, mode.Right, mode.Bottom, mode.Top, mode.StageLight])
         .Concat([mode.Stage?.Mask, mode.Stage?.TimingLine, mode.Stage?.TopCover, mode.Stage?.BottomCover])
         .Concat(mode.Ratings ?? []).Concat(mode.Hud?.Sprites() ?? [])
-        .Concat(mode.Menus?.Round() ?? [])
         .Concat((mode.Covers ?? []).SelectMany(c => c.Idle.Concat(c.Pressed))).OfType<Sprite>()
         .SelectMany(sprite => sprite.Images()).Distinct();
 
@@ -91,7 +97,7 @@ public sealed class SkinStore(string folder, Func<byte[], bool, SkinPixels> deco
         {
             0 => directory,
             1 => versions[0],
-            _ => throw new InvalidDataException("发现多个 lazer 数据库，请直接选择要读取的 .realm 文件。")
+            _ => throw new InvalidDataException("issue.skin.databases")
         };
     }
 
@@ -103,7 +109,7 @@ public sealed class SkinStore(string folder, Func<byte[], bool, SkinPixels> deco
         if (openLazer != null && Directory.Exists(path)) path = CatalogPath(path);
         if (path.EndsWith(".realm", StringComparison.OrdinalIgnoreCase) && !Directory.Exists(path))
         {
-            if (openLazer == null) throw new InvalidDataException("当前平台不支持读取 lazer 数据库。");
+            if (openLazer == null) throw new InvalidDataException("issue.skin.platform");
             var parts = configuration?.Split('/', 2);
             var catalog = openLazer(path, parts?[0], token);
             if (catalog.Source == null) return (null, catalog.Choices);
@@ -118,7 +124,7 @@ public sealed class SkinStore(string folder, Func<byte[], bool, SkinPixels> deco
         var item = TryInstall(source, definition, token);
         if (item == null && definition.Format == "osu!mania")
             item = TryInstall(source, source.Read(preferStandard: true, configuration: configuration), token);
-        return (item ?? throw new InvalidDataException("单个键数的皮肤解码后超过 128 MiB。"), []);
+        return (item ?? throw new InvalidDataException("issue.skin.decoded_size"), []);
     }
 
     private SkinInfo? TryInstall(SkinSource source, SkinDefinition definition, CancellationToken token)
@@ -135,31 +141,29 @@ public sealed class SkinStore(string folder, Func<byte[], bool, SkinPixels> deco
                 {
                     JsonSerializer.Serialize(metadata, definition, SkinJson.Default.SkinDefinition);
                     if (metadata.Position > 4194304)
-                        throw new InvalidDataException("皮肤模型或动画数据超过 4 MiB。");
+                        throw new InvalidDataException("issue.skin.model_size");
                 }
                 long bytesLeft = 128 << 20;
                 var sizes = new Dictionary<int, long>();
-                foreach (var mode in definition.Modes)
+                IEnumerable<IEnumerable<int>> groups = definition.Deck is { } design
+                    ? [design.Images()] : definition.Modes.Select(Used);
+                foreach (var group in groups)
                 {
-                    // Menu textures are loaded independently of the field. Budget each loaded set.
-                    foreach (var set in new[] { Used(mode), MenuImages(mode) })
+                    long pixels = 0;
+                    foreach (int index in group)
                     {
-                        long pixels = 0;
-                        foreach (int index in set)
+                        token.ThrowIfCancellationRequested();
+                        if (!sizes.TryGetValue(index, out var count))
                         {
-                            token.ThrowIfCancellationRequested();
-                            if (!sizes.TryGetValue(index, out var count))
-                            {
-                                byte[] data = source.ImageBytes(index);
-                                if ((bytesLeft -= data.Length) < 0) throw new InvalidDataException("皮肤图片总计超过 128 MiB。");
-                                count = SkinImageHeader.PixelCount(data);
-                                sizes.Add(index, count);
-                                using var output = zip.CreateEntry(index.ToString(), LegacyTiff.Matches(data)
-                                    ? CompressionLevel.Fastest : CompressionLevel.NoCompression).Open();
-                                output.Write(data);
-                            }
-                            if ((pixels += count) > MaxPixels) return null;
+                            byte[] data = source.ImageBytes(index);
+                            if ((bytesLeft -= data.Length) < 0) throw new InvalidDataException("issue.skin.images_size");
+                            count = SkinImageHeader.PixelCount(data);
+                            sizes.Add(index, count);
+                            using var output = zip.CreateEntry(index.ToString(), LegacyTiff.Matches(data)
+                                ? CompressionLevel.Fastest : CompressionLevel.NoCompression).Open();
+                            output.Write(data);
                         }
+                        if ((pixels += count) > MaxPixels) return null;
                     }
                 }
             }
@@ -170,54 +174,57 @@ public sealed class SkinStore(string folder, Func<byte[], bool, SkinPixels> deco
         finally { File.Delete(temp); }
     }
 
-    private static IEnumerable<int> MenuImages(SkinMode mode) =>
-        (mode.Menus?.Selection() ?? []).OfType<Sprite>().SelectMany(s => s.Frames).Distinct();
-
-    public PreparedSkin? PrepareMenu(CancellationToken token)
-    {
-        var selection = Restore();
-        return selection.Selected == Guid.Empty || selection.Layout.Plain ? null :
-            Read(selection.Selected, selection.Keys, token, true);
-    }
-
-    public PreparedSkin Prepare(Guid id, int keys, CancellationToken token) => Read(id, keys, token, false);
-
-    public IReadOnlyList<SkinInfo> BmsThemes { get; } = [Aerial.Info, GenericTheme.Info];
+    public IReadOnlyList<SkinInfo> BmsThemes { get; } = [Orbit.Info, Aerial.Info, GenericTheme.Info];
     public PreparedSkin PrepareBms(Guid id, BmsLayout layout, BmsHoldMode holds, CancellationToken token)
     {
+        if (id == Orbit.Info.Id) return Orbit.Load(layout, holds, decode, token);
         if (id == Aerial.Info.Id) return Aerial.Load(layout, holds, decode, token);
         if (id == GenericTheme.Info.Id) return GenericTheme.Load(layout, holds, decode, token);
-        throw new InvalidDataException("未知的 BMS 皮肤。");
-    }
-
-    private PreparedSkin Read(Guid id, int keys, CancellationToken token, bool menu)
-    {
         using var zip = ZipFile.OpenRead(Package(id));
         var definition = ReadDefinition(zip);
+        if (definition.Deck == null && layout.Lanes is 4 or 7)
+            return PrepareInstalled(id, layout.Lanes, zip, definition, token);
+        if (definition.Deck is not { } deck || deck.Keys != layout.Keys)
+            throw new InvalidDataException("issue.skin.bms");
+        var sheets = DecodeSheets(zip, deck.Images(), token);
+        return ImportedDeck.Apply(id, deck, Orbit.Load(layout, holds, decode, token), sheets, holds, token);
+    }
+
+    public PreparedSkin Prepare(Guid id, int keys, CancellationToken token)
+    {
+        using var zip = ZipFile.OpenRead(Package(id));
+        return PrepareInstalled(id, keys, zip, ReadDefinition(zip), token);
+    }
+
+    private PreparedSkin PrepareInstalled(Guid id, int keys, ZipArchive zip, SkinDefinition definition, CancellationToken token)
+    {
         var mode = definition.Modes.FirstOrDefault(m => m.Keys == keys)
-            ?? throw new InvalidDataException($"此皮肤没有 {keys}K 配置。");
-        var images = new Dictionary<int, SkinPixels>();
-        var interfaceArt = mode.Menus?.Round().OfType<Sprite>().SelectMany(s => s.Frames).ToHashSet();
-        long pixels = 0;
-        foreach (int index in menu ? MenuImages(mode) : Used(mode))
+            ?? throw new InvalidDataException(Issue.With("issue.skin.mode", $"{keys}"));
+        return new(mode, DecodeSheets(zip, Used(mode), token))
         {
-            token.ThrowIfCancellationRequested();
-            if (zip.GetEntry(index.ToString()) is not { Length: <= SkinSource.MaxImageBytes } entry)
-                throw new InvalidDataException("缺少皮肤图片。");
-            byte[] data = new byte[entry.Length];
-            using (var stream = entry.Open()) stream.ReadExactly(data);
-            if ((pixels += SkinImageHeader.PixelCount(data)) > MaxPixels) throw new InvalidDataException("皮肤超过纹理预算。");
-            bool singleTexture = menu || interfaceArt?.Contains(index) == true;
-            images.Add(index, LegacyTiff.Matches(data) ? LegacyTiff.Read(data).Decode(data) : decode(data, singleTexture));
-        }
-        return new(mode, images)
-        {
-            ImageNames = definition.ImageNames, PackageId = id,
-            CreateActorUpdate = !menu && mode.Scripts is { } scripts ? () => new LiveNoteSkin(scripts).Update : null
+            ImageNames = definition.ImageNames, Id = id,
+            CreateActorUpdate = mode.Scripts is { } scripts ? () => new LiveNoteSkin(scripts).Update : null
         };
     }
 
+    private Dictionary<int, SkinPixels> DecodeSheets(ZipArchive zip, IEnumerable<int> indices, CancellationToken token)
+    {
+        var images = new Dictionary<int, SkinPixels>();
+        long pixels = 0;
+        foreach (int index in indices)
+        {
+            token.ThrowIfCancellationRequested();
+            if (zip.GetEntry(index.ToString()) is not { Length: <= SkinSource.MaxImageBytes } entry)
+                throw new InvalidDataException("issue.skin.image_missing");
+            byte[] data = new byte[entry.Length];
+            using (var stream = entry.Open()) stream.ReadExactly(data);
+            if ((pixels += SkinImageHeader.PixelCount(data)) > MaxPixels) throw new InvalidDataException("issue.skin.textures");
+            images.Add(index, LegacyTiff.Matches(data) ? LegacyTiff.Read(data).Decode(data) : decode(data));
+        }
+        return images;
+    }
+
     public void Remove(Guid id) => File.Delete(Package(id));
-    public ISkinSounds OpenSounds(Guid id, CancellationToken token, bool menu = false) =>
-        SkinSounds.Open(Package(id), token, menu);
+    public ISkinSounds OpenSounds(Guid id, CancellationToken token) =>
+        SkinSounds.Open(Package(id), token);
 }

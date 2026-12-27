@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using Godot;
+using YokkoNeko.Core.Play;
+using YokkoNeko.Runtime.Play;
 
 namespace YokkoNeko.Gameplay;
 
@@ -10,22 +12,29 @@ internal abstract class BmsHud
     private readonly Dictionary<string, (Control Node, Vector2 Offset, Vector2 Scale)> controls = new();
     public Rect2 Background { get; protected set; }
     public Rect2 BgaFrame { get; protected set; }
-    public virtual bool ShowTopProgress => !Background.HasArea();
+    public virtual Rect2 DisplayBounds => BgaFrame.HasArea() ? BgaFrame : Background;
+    public virtual Rect2 ReadoutBounds => default;
+    public virtual Rect2 ProgressBounds(HudWidget time) => time.Bounds;
+    protected HudLayout Widgets => this.field.Widgets;
+    protected float Unit => this.field.Size.Y / 1080;
 
     protected BmsHud(PlayField field)
     {
         this.field = field;
-        foreach (string name in new[] { "Heading", "Version", "Modifiers", "Score", "Accuracy", "Speed", "Retry", "Pause", "Timing" })
+        foreach (string name in new[] { "Score", "Accuracy", "Ceiling", "Timing" })
         {
             var c = field.GetNode<Control>(name);
             controls.Add(name, (c, new(c.OffsetLeft, c.OffsetTop), c.Scale));
         }
     }
 
-    public virtual void Activate() { }
-    public virtual bool PauseAt(Vector2 screenPoint, float right) => false;
     public abstract void Arrange(float left, float right, float hit);
-    public abstract void Draw(float left, float right, double progress);
+    public virtual void DrawBackdrop(CanvasItem canvas, float left, float right) { }
+    public virtual void DrawBgaTrim(Control picture) { }
+    public virtual void Readouts(PlayFrame? play) { }
+    public abstract void Gauges(float health, float progress, bool showHealth);
+    public abstract bool HasRating(PlayFrame play);
+    public abstract void Result(string combo, string name, Grade grade, double age, bool native);
 
     public virtual void Restore()
     {
@@ -36,7 +45,13 @@ internal abstract class BmsHud
         }
     }
 
-    protected Control Widget(string name) => controls[name].Node;
+    protected void PlaceScore(float edge, float top, float scale)
+    {
+        Place("Score", edge, top, scale, true);
+        top += field.Score.Size.Y * scale;
+        Place("Accuracy", edge, top, scale, true);
+        Place("Ceiling", edge, top + field.Accuracy.Size.Y * scale, scale, true);
+    }
 
     protected void Place(string name, float x, float y, float scale, bool right = false)
     {

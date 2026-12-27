@@ -6,6 +6,13 @@ namespace YokkoNeko.Library.Selection;
 // played songs need portable links, so changing sources doesn't copy the catalog.
 internal sealed record SongShelves(HashSet<string> Favourites, Dictionary<string, long> Recent)
 {
+    public ImmutableDictionary<string, ImmutableHashSet<string>> Collections { get; init; } =
+        ImmutableDictionary<string, ImmutableHashSet<string>>.Empty;
+
+    public ImmutableDictionary<string, string> RaceReplays { get; init; } = ImmutableDictionary<string, string>.Empty;
+    public ImmutableDictionary<string, bool> SvOverrides { get; init; } = ImmutableDictionary<string, bool>.Empty;
+    public ImmutableList<TrainingGoal> Goals { get; init; } = [];
+
     public ImmutableDictionary<string, string> Osu { get; init; } =
         ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase);
 

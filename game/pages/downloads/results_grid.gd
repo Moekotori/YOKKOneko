@@ -5,6 +5,7 @@ signal inspect(index: int)
 signal download(index: int)
 signal visit(index: int)
 const Card := preload("res://pages/downloads/offer.tscn")
+var _compact := false
 var _stride := 0
 var _anchor := -1
 
@@ -18,12 +19,21 @@ func _exit_tree() -> void:
 	if get_tree().process_frame.is_connected(_restore_scroll):
 		get_tree().process_frame.disconnect(_restore_scroll)
 
+func set_compact(value: bool) -> void:
+	_compact = value
+	%Rows.add_theme_constant_override("v_separation", 11 if value else 16)
+	_layout()
+
 func _layout() -> void:
 	var window := get_window().size
-	var columns := 4 if window.x >= 1920 else (3 if window.x >= 1280 else 2)
-	var count := 7 if window.y >= 1200 else (6 if window.y >= 800 else 5)
+	var columns := 3 if window.x >= 1440 else 2
+	var count := 4
+	if _compact:
+		columns = 4 if window.x >= 1920 else (3 if window.x >= 1152 else 2)
+		count = 7 if window.y >= 1000 else 6
 	var gap: int = %Rows.get_theme_constant("v_separation")
-	var height := clampi(floori((size.y + gap) / count) - gap, 90, 168)
+	var available: float = size.y + gap - $Gutter.get_theme_constant("margin_top") - $Gutter.get_theme_constant("margin_bottom")
+	var height := clampi(floori(available / count) - gap, 94 if _compact else 154, 128 if _compact else 194)
 	if scroll_vertical > 0 and _stride > 0 and (_stride != height + gap or columns != %Rows.columns):
 		if not get_tree().process_frame.is_connected(_restore_scroll):
 			_anchor = roundi(float(scroll_vertical) / _stride) * %Rows.columns
@@ -31,7 +41,7 @@ func _layout() -> void:
 	%Rows.columns = columns
 	_stride = height + gap
 	for card in %Rows.get_children():
-		card.fit(columns, height)
+		card.fit(columns, height, _compact)
 
 func _restore_scroll() -> void:
 	if _anchor >= 0:
@@ -63,6 +73,9 @@ func available(index: int) -> bool:
 
 func set_art(index: int, texture: Texture2D) -> void:
 	%Rows.get_child(index).set_art(texture)
+
+func show_job(index: int, state: String, busy: bool) -> void:
+	%Rows.get_child(index).show_job(state, busy)
 
 func lock(busy: bool) -> void:
 	for card in %Rows.get_children():

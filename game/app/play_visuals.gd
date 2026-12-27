@@ -1,11 +1,12 @@
 extends RefCounted
-## Shared by the settings drawer and the active song picker. Previews stay in memory.
+## Shared by settings, song selection and pause. Previews stay in memory.
 
 const PATH := "user://play-visuals.cfg"
-const DEFAULT_DIM := 50
+const DEFAULT_DIM := 70
 const DEFAULT_MENU_DIM := 17
 const MENU_MAX := 70
 var storyboard := true
+var video := true
 var dim := DEFAULT_DIM
 var menu_dim := DEFAULT_MENU_DIM
 var _dirty := false
@@ -19,6 +20,9 @@ func _init(persist := false) -> void:
 		return
 	var enabled: Variant = _config.get_value("display", "storyboard", true)
 	storyboard = enabled if enabled is bool else true
+	# Old profiles used one switch for both visual layers.
+	var movie: Variant = _config.get_value("display", "video", storyboard)
+	video = movie if movie is bool else storyboard
 	dim = _percent("dim", DEFAULT_DIM)
 	# Older profiles used the same dim for both screens.
 	menu_dim = mini(_percent("menu_dim", dim if _config.has_section_key("display", "dim") else DEFAULT_MENU_DIM), MENU_MAX)
@@ -44,10 +48,17 @@ func set_menu_dim(percent: int) -> void:
 	menu_dim = percent
 	_dirty = true
 
+func set_video(enabled: bool) -> void:
+	if video == enabled:
+		return
+	video = enabled
+	_dirty = true
+
 func save() -> Error:
 	if not _dirty or not _config:
 		return OK
 	_config.set_value("display", "storyboard", storyboard)
+	_config.set_value("display", "video", video)
 	_config.set_value("display", "dim", dim / 100.0)
 	_config.set_value("display", "menu_dim", menu_dim / 100.0)
 	var error := _config.save(PATH + ".tmp")

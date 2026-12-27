@@ -24,7 +24,7 @@ public partial class OsuLocations : Node
         catch (Exception e)
         {
             if (request.IsCancellationRequested) return;
-            GD.PushWarning(e.Message);
+            IssueLog.Warn(e);
             found = [];
         }
         if (request.IsCancellationRequested) return;

@@ -5,7 +5,7 @@ public readonly record struct LaneInput(long Timestamp, int Lane, bool Down);
 public interface IRoundKeyboard : IDisposable
 {
     string Status { get; }
-    int Begin(int[] physicalKeys, LaneInputQueue destination);
+    int Begin(int[] physicalKeys, LaneInputQueue destination, AlternateKey alternate = default);
     void End();
     bool Connected { get; }
 }
@@ -20,6 +20,13 @@ public sealed class LaneInputQueue(Action? wake = null)
     internal bool Pending => read != Volatile.Read(ref write);
     public bool HasPressedKeys => Volatile.Read(ref pressed) != 0;
     public bool Overflowed => Volatile.Read(ref lost) != 0;
+    // Only the reader may reset a queue, after the platform writer has stopped.
+    internal void ResetAfterCapture()
+    {
+        read = Volatile.Read(ref write);
+        pressed = 0;
+    }
+
     public void Invalidate()
     {
         if (Interlocked.Exchange(ref lost, 1) == 0) wake?.Invoke();

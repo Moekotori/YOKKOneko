@@ -1,0 +1,103 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/play/results/metrics.gd" id="script"]
+
+[node name="Metrics" type="Control"]
+mouse_filter = 2
+script = ExtResource("script")
+offset_right = 812
+offset_bottom = 288
+
+[node name="ScoreLabel" type="Label" parent="."]
+offset_right = 205
+theme_type_variation = &"Heading"
+text = "results.score"
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+offset_bottom = 41
+theme_override_font_sizes/font_size = 24
+
+[node name="Comparison" type="Label" parent="."]
+offset_left = 207
+theme_type_variation = &"Heading"
+auto_translate_mode = 2
+horizontal_alignment = 2
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+offset_bottom = 41
+offset_right = 812
+theme_override_font_sizes/font_size = 21
+
+[node name="AccuracyLabel" type="Label" parent="."]
+theme_override_colors/font_color = Color(0.76, 0.77, 0.88, 1)
+text = "results.accuracy"
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+offset_left = 0
+offset_top = 186
+offset_right = 275
+offset_bottom = 220
+theme_override_font_sizes/font_size = 20
+
+[node name="ComboLabel" type="Label" parent="."]
+theme_override_colors/font_color = Color(0.76, 0.77, 0.88, 1)
+text = "results.max_combo"
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+offset_left = 315
+offset_top = 186
+offset_right = 575
+offset_bottom = 220
+theme_override_font_sizes/font_size = 20
+
+[node name="BreaksLabel" type="Label" parent="."]
+theme_override_colors/font_color = Color(0.76, 0.77, 0.88, 1)
+text = "results.misses"
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+offset_left = 602
+offset_top = 186
+offset_right = 812
+offset_bottom = 220
+theme_override_font_sizes/font_size = 20
+
+[node name="Accuracy" type="Label" parent="."]
+theme_type_variation = &"Heading"
+auto_translate_mode = 2
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+offset_left = -2
+offset_top = 217
+offset_right = 274
+offset_bottom = 284
+theme_override_font_sizes/font_size = 49
+
+[node name="Combo" type="Label" parent="."]
+theme_type_variation = &"Heading"
+auto_translate_mode = 2
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+offset_left = 314
+offset_top = 217
+offset_right = 575
+offset_bottom = 284
+theme_override_font_sizes/font_size = 49
+
+[node name="Breaks" type="Label" parent="."]
+theme_type_variation = &"Heading"
+auto_translate_mode = 2
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+offset_left = 601
+offset_top = 217
+offset_right = 812
+offset_bottom = 284
+theme_override_font_sizes/font_size = 49

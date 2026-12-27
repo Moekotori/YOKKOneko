@@ -42,6 +42,7 @@ public sealed record BeatmapSet(string Key, IReadOnlyList<IndexedChart> Difficul
                 Path.GetDirectoryName(chart.File.Entry!.Replace('\\', '/'))
             : Path.GetDirectoryName(chart.File.Path)!;
         if (m.Format == ChartFormat.Bms) return "bms:" + folder;
+        if (m.Format == ChartFormat.Djmax) return $"djmax:{folder}\0{m.Title}";
         if (m.Format == ChartFormat.Etterna) return $"simfile:{folder}\0{m.Artist}\0{m.Title}";
         if (stable && chart.Source == ChartSource.Local && m.Osu != null) return "stable:" + folder;
         string family = m.Osu != null ? "osu" : m.Format.ToString();

@@ -10,12 +10,9 @@ func present(maps: Array, game: String, motion: bool) -> void:
 	if not visible:
 		return
 	var group := ButtonGroup.new()
-	var scale_end := 40.0 if game == "Quaver" else (15.0 if game == "Bms" else 10.0)
-	for map: Dictionary in maps:
-		scale_end = maxf(scale_end, ceilf(map.rating))
 	for map: Dictionary in maps:
 		var row := Row.new()
-		row.configure(map, game, motion, scale_end)
+		row.configure(map, game, motion)
 		row.button_group = group
 		add_child(row)
 		row.pressed.connect(_select.bind(row, map))

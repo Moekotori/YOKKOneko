@@ -24,16 +24,16 @@ public static class ChartScanner
                 database = root;
                 if (File.Exists(root)) LazerLibrary.Read(root, scan, token,
                     LazerDelta.Create(root, previous, changes, token));
-                else scan.Incomplete(root, "Missing lazer database.");
+                else scan.Incomplete(root, "issue.lazer.missing");
             }
-            else if (requireLazer) scan.Incomplete(path, "Missing lazer database.");
+            else if (requireLazer) scan.Incomplete(path, "issue.lazer.missing");
             else
             {
                 var index = new ChartIndexer(scan, token);
                 var source = new FolderSource(index, scan, token);
                 if (root.EndsWith(".osb", StringComparison.OrdinalIgnoreCase) && !Directory.Exists(root))
                 {
-                    if (!File.Exists(root)) scan.Incomplete(root, "Missing storyboard.");
+                    if (!File.Exists(root)) scan.Incomplete(root, "issue.library.story_missing");
                     else source.ReadStoryboard(root);
                 }
                 else if (!File.Exists(root))
@@ -42,7 +42,7 @@ public static class ChartScanner
                     string owner = LibraryPaths.CollectionOwner(selected, root);
                     string stableDb = Path.Combine(owner, "osu!.db");
                     collection = Path.Combine(owner, "collection.db");
-                    scan.Stable = StableDatabase.Load(stableDb, root, previous?.Stable, changes, scan, token);
+                    scan.Stable = StableDatabase.Load(stableDb, root, previous, changes, scan, token);
                     changes?.Remove(stableDb);
                     if (!FolderDelta.TryApply(root, previous, changes, source, index, scan, token))
                     {
@@ -55,13 +55,13 @@ public static class ChartScanner
                 {
                     index.Seed(previous, changes);
                     if (!source.Visit(new(root), new(Path.GetDirectoryName(root)!)))
-                        scan.Incomplete(root, "Unsupported chart file.");
+                        scan.Incomplete(root, "issue.library.unsupported");
                 }
             }
         }
         catch (Exception e) when (ScanBuilder.FileError(e) || e is FormatException)
         {
-            scan.Incomplete(collection ?? path, e.Message);
+            scan.Incomplete(collection ?? path, Runtime.FailureReason.Describe(e));
         }
 
         token.ThrowIfCancellationRequested();

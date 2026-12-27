@@ -6,15 +6,17 @@ using YokkoNeko.Library.Selection;
 
 namespace YokkoNeko.Library;
 
-// Inspect names only. The selected importer remains responsible for parsing the contents.
+// Most formats have distinctive names. A bounded check distinguishes beatoraja
+// play definitions from arbitrary JSON in other packages and directories.
 public sealed record DroppedFiles(string[] Songs, string[] Skins, string Replay, int Skipped)
 {
+    public string[] Replays { get; init; } = [];
+
     public static DroppedFiles Identify(IEnumerable<string> paths, CancellationToken token)
     {
         var seen = new HashSet<string>(LibrarySources.Paths);
-        List<string> songs = [], skins = [];
-        string replay = "";
-        int skipped = 0;
+        List<string> songs = [], skins = [], replays = [];
+        int skipped = 0, jsonBudget = 8 << 20;
         foreach (var raw in paths)
         {
             token.ThrowIfCancellationRequested();
@@ -25,17 +27,20 @@ public sealed record DroppedFiles(string[] Songs, string[] Skins, string Replay,
                 if (!seen.Add(path)) continue;
                 if (Directory.Exists(path))
                 {
-                    (IsSkinDirectory(path, token) ? skins : songs).Add(path);
+                    switch (DirectoryKind(path, token))
+                    {
+                        case Kind.Skins: skins.Add(path); break;
+                        case Kind.Replays: replays.Add(path); break;
+                        case Kind.Mixed: songs.Add(path); replays.Add(path); break;
+                        default: songs.Add(path); break;
+                    }
                     continue;
                 }
                 if (!File.Exists(path)) { skipped++; continue; }
                 var extension = Path.GetExtension(path).ToLowerInvariant();
-                if (ReplayReader.Supports(path))
-                {
-                    if (replay.Length == 0) replay = path;
-                    else skipped++;
-                }
+                if (ReplayReader.Supports(path)) replays.Add(path);
                 else if (extension is ".osk" or ".qs" || SkinSource.IsConfiguration(Path.GetFileName(path)) ||
+                    SkinSource.IsPlayJson(path, () => File.OpenRead(path), ref jsonBudget) ||
                     (extension is ".zip" or ".smzip") && IsSkinArchive(path, token))
                     skins.Add(path);
                 else if (ChartReader.IsPlayableFormat(extension) || ChartArchive.IsPackage(extension) ||
@@ -45,42 +50,55 @@ public sealed record DroppedFiles(string[] Songs, string[] Skins, string Replay,
             }
             catch (Exception e) when (ScanBuilder.FileError(e)) { skipped++; }
         }
-        return new([.. songs], [.. skins], replay, skipped);
+        return new([.. songs], [.. skins], replays.FirstOrDefault() ?? "", skipped) { Replays = [.. replays] };
     }
 
-    private static bool IsSkinDirectory(string path, CancellationToken token)
+    private enum Kind { Songs, Skins, Replays, Mixed }
+
+    private static Kind DirectoryKind(string path, CancellationToken token)
     {
-        if (File.Exists(Path.Combine(path, "skin.ini"))) return true;
+        if (File.Exists(Path.Combine(path, "skin.ini"))) return Kind.Skins;
         // Do not walk a stable installation's Skins or a lazer content-addressed store.
         if (Path.GetFileName(path).Equals("Songs", StringComparison.OrdinalIgnoreCase) ||
             Path.GetFileName(path).Equals("files", StringComparison.OrdinalIgnoreCase) ||
             File.Exists(Path.Combine(path, "osu!.db")) || File.Exists(Path.Combine(path, "osu!.exe")) ||
             File.Exists(Path.Combine(path, "storage.ini")) || File.Exists(Path.Combine(path, "client.realm")) ||
             Directory.Exists(Path.Combine(path, "files")) && Directory.EnumerateFiles(path, "client_*.realm").Any())
-            return false;
+            return Kind.Songs;
         var options = new EnumerationOptions
         {
             RecurseSubdirectories = true, MaxRecursionDepth = 12, AttributesToSkip = FileAttributes.ReparsePoint
         };
-        return LooksLikeSkin(Directory.EnumerateFileSystemEntries(path, "*", options)
-            .Take(20_000).Select(p => Path.GetFileName(p)), token);
+        bool replay = false, song = false, skin = false;
+        int jsonBudget = 8 << 20;
+        foreach (string file in Directory.EnumerateFiles(path, "*", options).Take(20_000))
+        {
+            token.ThrowIfCancellationRequested();
+            string name = Path.GetFileName(file);
+            var extension = Path.GetExtension(name.AsSpan());
+            song |= ChartReader.IsPlayableFormat(extension) || ChartArchive.IsPackage(extension);
+            replay |= ReplayReader.Supports(name);
+            skin = skin || SkinSource.IsConfiguration(name) || SkinSource.IsNoteAsset(name) ||
+                !song && SkinSource.IsPlayJson(name, () => File.OpenRead(file), ref jsonBudget);
+            if (song && replay) return Kind.Mixed;
+        }
+        return song ? Kind.Songs : replay ? Kind.Replays : skin ? Kind.Skins : Kind.Songs;
     }
 
     private static bool IsSkinArchive(string path, CancellationToken token)
     {
         using var zip = ZipFile.OpenRead(path);
-        return zip.Entries.Count <= 20_000 && LooksLikeSkin(zip.Entries.Select(e => e.Name), token);
-    }
-
-    private static bool LooksLikeSkin(IEnumerable<string> names, CancellationToken token)
-    {
+        if (zip.Entries.Count > 20_000) return false;
+        int jsonBudget = 8 << 20;
         bool skin = false;
-        foreach (string name in names)
+        foreach (var entry in zip.Entries)
         {
             token.ThrowIfCancellationRequested();
+            var name = entry.Name;
             var extension = Path.GetExtension(name.AsSpan());
             if (ChartReader.IsPlayableFormat(extension) || ChartArchive.IsPackage(extension)) return false;
-            skin |= SkinSource.IsConfiguration(name) || SkinSource.IsNoteAsset(name);
+            skin = skin || SkinSource.IsConfiguration(name) || SkinSource.IsNoteAsset(name)
+                || SkinSource.IsPlayJson(name, entry.Open, ref jsonBudget);
         }
         return skin;
     }

@@ -48,7 +48,7 @@ internal static class SimfileRows
                 if (line.IsWhiteSpace()) continue;
                 token.ThrowIfCancellationRequested();
                 if (ReadRow(line.Trim(), row) != keys)
-                    throw new InvalidDataException("SM / SSC 同一难度的轨道数不一致");
+                    throw new InvalidDataException("issue.sim.lanes");
                 double beat = measure * 4d + Math.Round(index++ * 192d / count) / 48;
                 bool judged = grid.Judged(beat);
                 if (key != null && judged)
@@ -97,7 +97,7 @@ internal static class SimfileRows
                             code switch { 'M' => NoteKind.Mine, 'L' => NoteKind.Lift, _ => NoteKind.Normal });
                 }
             }
-            if (++measure > 250_000) throw new InvalidDataException("SM / SSC 小节数量超出支持范围");
+            if (++measure > 250_000) throw new InvalidDataException("issue.sim.measures");
         }
         if (key != null) summary.ReplayKey = "X" + Convert.ToHexString(key.GetHashAndReset());
         if (body != null)
@@ -122,7 +122,7 @@ internal static class SimfileRows
             {
                 char close = line[++i] switch { '[' => ']', '{' => '}', _ => '>' };
                 int length = line[(i + 1)..].IndexOf(close);
-                if (length < 0) throw new InvalidDataException("SM / SSC 音符附加信息未结束");
+                if (length < 0) throw new InvalidDataException("issue.sim.note");
                 if (close == ']' && !int.TryParse(line.Slice(i + 1, length), out sample)) sample = -1;
                 i += length + 1;
             }

@@ -1,5 +1,6 @@
 extends Node2D
 ## Transient accents behind the original frames, driven by the current reply tween.
+const SPARKLE := preload("res://assets/home/mascot/sparkle.svg")
 const COLORS := [Color("55edff"), Color("ffdf68"), Color("ff6d9e"), Color.WHITE]
 var _effect := ""
 var _side := 1.0
@@ -18,7 +19,7 @@ func animate(progress: float) -> void:
 func _draw() -> void:
 	if _progress >= 1:
 		return
-	if _effect == "mascot.win":
+	if _effect in ["mascot.win", "mascot.yarn_win", "mascot.highfive"]:
 		_confetti()
 	elif _effect == "mascot.orbit" or _effect == "mascot.launch":
 		_launch_trails()
@@ -46,7 +47,7 @@ func _draw() -> void:
 				if _effect == "mascot.halo" or _effect == "mascot.encore":
 					center = Vector2(250 + (i - 1) * (110 + t * 65), 38 - 110 * t + abs(i - 1) * 48)
 				draw_set_transform(center, side * t * 0.65, Vector2.ONE * radius)
-				draw_colored_polygon(PackedVector2Array([Vector2(0,-24), Vector2(5,-5), Vector2(19,0), Vector2(5,5), Vector2(0,24), Vector2(-5,5), Vector2(-19,0), Vector2(-5,-5)]), ink)
+				draw_texture_rect(SPARKLE, Rect2(-24, -28, 48, 56), false, ink)
 				draw_circle(Vector2.ZERO, 4, Color.WHITE)
 
 func _confetti() -> void:

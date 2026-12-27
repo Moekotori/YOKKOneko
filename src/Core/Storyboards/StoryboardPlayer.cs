@@ -13,6 +13,8 @@ public sealed class StoryboardPlayer
     private readonly int[] visible;
     private readonly StoryDraw[] draws;
     private readonly StoryTriggers triggers;
+    private readonly BgaCue[] bga;
+    public double LastMiss => triggers.LastMiss;
     public int DroppedSignals => triggers.DroppedSignals;
     public bool HasTriggers => Board.TriggerCount > 0;
 
@@ -20,15 +22,24 @@ public sealed class StoryboardPlayer
     {
         Board = board;
         visible = new int[board.Sprites.Length];
-        draws = new StoryDraw[Math.Min(8192, visible.Length)];
+        bga = board.Bga == null ? [] : new BgaCue[BgaTimeline.PlaneCount];
+        draws = new StoryDraw[Math.Min(8192, Math.Max(visible.Length, bga.Length))];
         triggers = new(board);
     }
 
     public void Reset() => triggers.Reset();
     public void Hit(double at, in HitSample hit, in TimingChange point) => triggers.Hit(at, hit, point);
     public void Miss(double at) => triggers.Miss(at);
+    public void Key(in PlayInput input) => triggers.Key(input);
     public void SetPassing(double at, bool value) => triggers.SetPassing(at, value);
     public void Publish() => triggers.Publish();
+
+    // While the renderer is stopped, drain historical triggers in bounded batches.
+    public void AdvanceTo(double ms)
+    {
+        triggers.Publish();
+        triggers.Advance(ms);
+    }
 
     public ReadOnlySpan<StoryDraw> Frame(double ms)
     {
@@ -36,8 +47,27 @@ public sealed class StoryboardPlayer
         return DrawPublished(ms);
     }
 
+    public ReadOnlySpan<BgaCue> DrawBga(double ms)
+    {
+        triggers.Advance(ms);
+        return bga.AsSpan(0, Board.Bga?.Select(ms, LastMiss, triggers.Keys?.Frame(ms), bga) ?? 0);
+    }
+
     public ReadOnlySpan<StoryDraw> DrawPublished(double ms)
     {
+        if (Board.Bga is { } timeline)
+        {
+            // Image-only callers use the same selection as the mixed-media stage.
+            var layers = DrawBga(ms);
+            if (!timeline.OverlayPoor && !layers.IsEmpty && layers[^1].Plane == BgaPlane.Poor)
+                layers = layers[^1..];
+            int images = 0;
+            foreach (ref readonly var cue in layers)
+                if (cue.Image >= 0 && cue.Opacity != 0)
+                    draws[images++] = new(cue.Plane == BgaPlane.Base ? StoryLayer.Background : StoryLayer.Foreground,
+                        cue.Image, new(.5f, .5f), new StoryPose(new(320, 240)) { Alpha = cue.Opacity / 255f });
+            return draws.AsSpan(0, images);
+        }
         triggers.Advance(ms);
         int count = Board.Lifetimes.Find(ms, visible);
         // A trigger with no explicit window can span the whole map. Only

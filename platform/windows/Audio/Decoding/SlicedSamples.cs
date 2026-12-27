@@ -19,7 +19,7 @@ internal static class SlicedSamples
             SampleRanges.Read(group.Key, ranges, (id, _, block, at, count) =>
             {
                 if ((bytes -= count * sizeof(float)) < 0)
-                    throw new InvalidDataException("BMSON 键音切片超过采样容量");
+                    throw new InvalidDataException("issue.bmson.slices");
                 var pcm = buffers[id] ??= new ArrayBufferWriter<float>(count);
                 pcm.Write(block.AsSpan(at, count));
             }, token);

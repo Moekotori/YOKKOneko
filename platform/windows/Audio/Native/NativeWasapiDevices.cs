@@ -1,3 +1,5 @@
+using YokkoNeko.Core;
+
 namespace YokkoNeko.Windows.Audio.Native;
 
 internal sealed record NativeWasapiDevice(
@@ -47,7 +49,7 @@ internal static class NativeWasapiDevices
             NativeAudioInterop.GetWasapiDeviceCount(out uint deviceCount);
         if (countResult != NativeAudioResult.Ok)
             throw new NativeAudioException(
-                $"WASAPI device enumeration failed with {countResult}.");
+                Issue.With("issue.audio.wasapi_list", countResult.Reason()));
 
         var devices = new List<NativeWasapiDevice>((int)deviceCount);
         for (uint index = 0; index < deviceCount; index++)

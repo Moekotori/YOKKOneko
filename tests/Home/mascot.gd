@@ -23,7 +23,36 @@ func _run() -> void:
 			shown.append(side))
 	await process_frame
 
-	var sprite := mascot.get_node("Sprite") as AnimatedSprite2D
+	var sprite := mascot.get_node("Sprite") as Node2D
+	var cat := sprite.get_node("BoxCat") as AnimatedSprite2D
+	mascot.set_music(128, func(): return 2.85)
+	_expect(not mascot.handle_ear_key(-1) and not echo.visible, "ear keys require a headset tap")
+	_move(Vector2(180, 130), Vector2(230, 150), false)
+	await create_timer(0.6).timeout
+	_expect_still(sprite, cat)
+	var delay := cat.get_node("BlinkDelay") as Timer
+	_expect(delay.time_left > 0 and delay.wait_time >= 4.5 and delay.wait_time <= 7.5, "space out idle blinks")
+	delay.start(0.05)
+	await create_timer(0.13).timeout
+	_expect(cat.animation == &"blink" and cat.is_playing(), "brief idle blink")
+	_expect_body_still(sprite, cat)
+	await create_timer(0.2).timeout
+	_expect_still(sprite, cat)
+	_expect(delay.time_left > 4, "rearm after opening eyes")
+	_expect(cat.sprite_frames.get_frame_count(cat.animation) == 15, "preserve the original frames")
+	var expressions := [0, 1, 2, 3, 3, 3, 3, 3, 3, 3, 1, 0, 0, 0, 0]
+	for index in 15:
+		cat.frame = index
+		var face := cat.sprite_frames.get_frame_texture(cat.animation, index) as AtlasTexture
+		_expect(face.region.position.y == expressions[index] * face.region.size.y, "expression at frame %d" % index)
+		var raised := int(index in [4, 6, 8])
+		_expect(cat.get_node("Ears").frame == raised and cat.get_node("Tail").frame == raised, "pose at frame %d" % index)
+	cat.frame = 0
+	_tap(Vector2(230, 150))
+	_expect(cat.is_playing() and delay.is_stopped(), "forehead tap owns the animation")
+	await create_timer(2.4).timeout
+	_expect_still(sprite, cat)
+	await process_frame
 	var fish := mascot.get_node("Fish") as Sprite2D
 	_drag(HALO, Vector2(450, 200))
 	_expect(fish.visible and sprite.rotation == 0, "preserve current pose when drag starts")
@@ -58,6 +87,7 @@ func _run() -> void:
 	_expect(mascot.get_node("Bubble").modulate.a == 1, "reply on landing")
 	await create_timer(0.25).timeout
 	_expect(not sprite.is_processing() and not fish.is_processing(), "no idle follow processing")
+	_expect_still(sprite, cat)
 	for key in ["box", "again", "encore"]:
 		_tap(BOX)
 		_message(key)
@@ -69,10 +99,9 @@ func _run() -> void:
 	_button(CHEEK, false)
 	_message("hold")
 
-	mascot.set_music(128, func(): return 2.85)
 	_tap(EAR)
 	_message("music")
-	_tap(EAR)
+	_expect(mascot.handle_ear_key(-1), "allow ear keys after a headset tap")
 	_tap(EAR)
 	await _wait_for_copy()
 	_expect(shown.size() == 3, "ignore taps during demo")
@@ -100,7 +129,9 @@ func _run() -> void:
 	_expect(mascot.get_node("Sprite/Crown").visible and not echo.visible, "crown")
 
 	mascot.motion = false
-	_expect(not sprite.is_playing() and sprite.scale == Vector2.ONE, "stop idle animation")
+	_tap(Vector2(230, 150))
+	_expect(delay.is_stopped(), "no idle blink with motion disabled")
+	_expect_still(sprite, cat)
 	mascot.set_music(0, Callable())
 	mascot.position.y = 50
 	await process_frame
@@ -131,6 +162,14 @@ func _run() -> void:
 	print("Home mascot: %d errors" % errors)
 	quit(1 if errors else 0)
 
+func _expect_still(sprite: Node2D, cat: AnimatedSprite2D) -> void:
+	_expect(not cat.is_playing() and cat.animation == &"default" and cat.frame == 0, "rest on open eyes")
+	_expect_body_still(sprite, cat)
+
+func _expect_body_still(sprite: Node2D, cat: AnimatedSprite2D) -> void:
+	_expect(cat.get_node("Ears").frame == 0 and cat.get_node("Tail").frame == 0, "rest ears and tail")
+	_expect(not sprite.is_processing() and sprite.position == mascot.REST and sprite.rotation == 0 and sprite.scale == Vector2.ONE, "no idle movement")
+
 func _wait_for_copy() -> void:
 	for frame in 900:
 		if echo.phase == Echo.Phase.COPY:
@@ -156,9 +195,9 @@ func _drag(start: Vector2, end: Vector2) -> void:
 	_button(start, true)
 	_move(start, end)
 
-func _move(start: Vector2, end: Vector2) -> void:
+func _move(start: Vector2, end: Vector2, pressed := true) -> void:
 	var event := InputEventMouseMotion.new()
-	event.button_mask = MOUSE_BUTTON_MASK_LEFT
+	event.button_mask = MOUSE_BUTTON_MASK_LEFT if pressed else 0
 	event.position = mascot.get_global_transform() * end
 	event.relative = (end - start) * mascot.scale
 	root.push_input(event, true)

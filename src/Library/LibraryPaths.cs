@@ -2,10 +2,27 @@ namespace YokkoNeko.Library;
 
 internal static class LibraryPaths
 {
-    public static string CollectionOwner(string selected, string root) =>
-        IsStableFile(selected) ? Path.GetDirectoryName(selected)! :
-        selected == root && Path.GetFileName(root).Equals("Songs", StringComparison.OrdinalIgnoreCase)
-            ? Path.GetDirectoryName(root)! : selected;
+    public static string CollectionOwner(string selected, string root)
+    {
+        if (IsStableFile(selected)) return Path.GetDirectoryName(selected)!;
+        if (selected != root || Path.GetDirectoryName(root) is not { } parent) return selected;
+        if (Path.GetFileName(root).Equals("Songs", StringComparison.OrdinalIgnoreCase)) return parent;
+        // A named Songs replacement immediately under stable can be selected
+        // directly. Never inherit an unrelated parent database or walk ancestors.
+        if (!IsStableRoot(root) && IsStableRoot(parent))
+        {
+            try
+            {
+                if (string.Equals(root, StableSongs(parent), OperatingSystem.IsWindows()
+                        ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal)) return parent;
+            }
+            catch (Exception e) when (ScanBuilder.FileError(e)) { }
+        }
+        return selected;
+    }
+
+    internal static bool IsStableRoot(string path) => File.Exists(Path.Combine(path, "osu!.db")) ||
+        File.Exists(Path.Combine(path, "osu!.exe")) || File.Exists(Path.Combine(path, "collection.db"));
 
     public static bool IsLibraryFile(string path) => IsStableFile(path) || IsLazerDatabase(path) ||
         Path.GetFileName(path).Equals("storage.ini", StringComparison.OrdinalIgnoreCase);
@@ -18,7 +35,7 @@ internal static class LibraryPaths
     public static string ResolveRoot(string path)
     {
         var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
-        if (IsStableFile(root)) root = Path.GetDirectoryName(root)!;
+        if (IsStableFile(root)) return StableSongs(Path.GetDirectoryName(root)!);
         if (Path.GetFileName(root).Equals("files", StringComparison.OrdinalIgnoreCase) &&
             Path.GetDirectoryName(root) is { } parent && LazerDatabase(parent) is { } adjacent)
             return adjacent;
@@ -38,13 +55,17 @@ internal static class LibraryPaths
                 if (target.Length == 0) break;
                 if (Path.IsPathFullyQualified(target) && !target.StartsWith(@"\\") && !target.StartsWith("//") &&
                     LazerDatabase(Path.GetFullPath(target)) is { } moved) return moved;
-                throw new InvalidDataException("找不到 storage.ini 指定的 lazer 曲库");
+                throw new InvalidDataException("issue.lazer.storage");
             }
         }
         if (LazerDatabase(root) is { } database) return database;
-        if (storage) throw new InvalidDataException("找不到 lazer 数据库");
+        if (storage) throw new InvalidDataException("issue.lazer.missing");
 
-        // Only interpret settings at an explicitly selected stable installation.
+        return StableSongs(root);
+    }
+
+    private static string StableSongs(string root)
+    {
         var config = Directory.EnumerateFiles(root, "osu!.*.cfg")
             .OrderByDescending(file => Path.GetFileName(file).Equals($"osu!.{Environment.UserName}.cfg",
                 StringComparison.OrdinalIgnoreCase))
@@ -57,7 +78,7 @@ internal static class LibraryPaths
                 if (equals < 0 || !line[..equals].Trim().Equals("BeatmapDirectory", StringComparison.OrdinalIgnoreCase))
                     continue;
                 string value = Environment.ExpandEnvironmentVariables(line[(equals + 1)..].Trim().Trim('"'));
-                if (value.Length > 0) return Path.GetFullPath(value, root);
+                if (value.Length > 0) return Path.TrimEndingDirectorySeparator(Path.GetFullPath(value, root));
             }
         }
         string songs = Path.Combine(root, "Songs");
@@ -82,7 +103,7 @@ internal static class LibraryPaths
         {
             string[] variants = Directory.EnumerateFiles(root, "client_*.realm").Take(2).ToArray();
             if (variants.Length == 1) return variants[0];
-            if (variants.Length > 1) throw new InvalidDataException("发现多个 lazer 数据库，请直接选择所需的 .realm 文件");
+            if (variants.Length > 1) throw new InvalidDataException("issue.lazer.multiple");
         }
         return File.Exists(main + ".lock") || Directory.Exists(main + ".management") ? main : null;
     }

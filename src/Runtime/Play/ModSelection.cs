@@ -34,7 +34,7 @@ public sealed class ModSelection
     public ManiaModSet Active { get; private set; } = ManiaModSet.Empty;
 
     private static bool Persistent(ManiaModId id) => id is not
-        (Autoplay or Cinema or Perfect or SuddenDeath or AccuracyChallenge);
+        (Autoplay or Cinema or Perfect or SuddenDeath or AccuracyChallenge or >= DrillJack and <= DrillHold);
     private static bool Remember(ManiaModId id) => id is
         Perfect or Cover or Flashlight or AccuracyChallenge or DifficultyAdjust or Muted or WindUp or WindDown or AdaptiveSpeed or NoPause;
 
@@ -50,8 +50,8 @@ public sealed class ModSelection
     private static ManiaModId Id(string key)
     {
         if (!OsuManiaModParityCatalog.TryGet(key, out var mod) || mod == null ||
-            !OsuManiaModParityCatalog.NativeMania.Contains(mod))
-            throw new InvalidDataException("Unsupported Mod");
+            !OsuManiaModParityCatalog.NativeMania.Contains(mod) && !OsuManiaModParityCatalog.Drills.Contains(mod))
+            throw new InvalidDataException("issue.mods.unsupported");
         return mod.Id;
     }
 
@@ -82,13 +82,31 @@ public sealed class ModSelection
 
     public ModOption PlaybackRate => Active.HasDynamicRate
         ? new("rate", Active.PlaybackRate, .5, 2, .01)
-        : new("rate", Active.PlaybackRate, ManiaModSet.MinimumFixedRate, ManiaModSet.MaximumFixedRate, .1);
+        : new("rate", Active.PlaybackRate, ManiaModSet.MinimumFixedRate, ManiaModSet.MaximumFixedRate, .05);
 
     // Song-select shortcuts edit the same rate Mod as the full panel.
     public void SetPlaybackRate(double value)
     {
         if (Active.HasDynamicRate || !double.IsFinite(value) || value < PlaybackRate.Min || value > PlaybackRate.Max) return;
-        value = PlaybackRate.Snap(value);
+        SetFixedRate(PlaybackRate.Snap(value));
+    }
+
+    public bool SetTargetBpm(double source, double target)
+    {
+        if (!double.IsFinite(source) || source <= 0) return false;
+        return SetExactRate(target / source);
+    }
+
+    public bool SetExactRate(double rate)
+    {
+        if (Active.HasDynamicRate || rate is not (>= ManiaModSet.MinimumFixedRate and <= ManiaModSet.MaximumFixedRate))
+            return false;
+        SetFixedRate(rate);
+        return true;
+    }
+
+    private void SetFixedRate(double value)
+    {
         var current = Active.FixedRateMod;
         if (value == 1)
         {
@@ -98,7 +116,9 @@ public sealed class ModSelection
         var target = value < 1 ? current == Daycore ? Daycore : HalfTime
             : current == Nightcore ? Nightcore : DoubleTime;
         if (current != target) Active = Active.With(target, true);
-        Change(OsuManiaModParityCatalog.Get(target).Key, "rate", value);
+        string key = OsuManiaModParityCatalog.Get(target).Key;
+        var entry = Capture(Active).Mods.Single(e => e.Key == key);
+        Replace(entry with { Settings = entry.Settings! with { SpeedChange = value } });
     }
 
     public void Toggle(string key)

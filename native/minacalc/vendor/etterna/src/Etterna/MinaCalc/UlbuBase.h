@@ -8,6 +8,7 @@
 #include "Dependent/HD_PatternMods/GenericStream.h"
 
 #include "SequencedBaseDiffCalc.h"
+#include "shared_thumb.h"
 
 /// base behavior for pmod stuff
 /// defines fallback for undefined keymodes
@@ -250,6 +251,8 @@ struct Bazoinkazoink
 		hand = 0;
 		for (const auto& ids : _calc.hand_col_masks) {
 			full_hand_reset();
+			const bool shared_thumb = _calc.keycount == 7 && (ids & yokko::SharedThumb::middle);
+			if (shared_thumb) _mitvghi.last_row = _mitvghi.lastlast_row = 0;
 			nps::actual_cancer(_calc, hand);
 			Smooth(_calc.init_base_diff_vals.at(hand).at(NPSBase),
 				   0.F,
@@ -258,14 +261,12 @@ struct Bazoinkazoink
 			auto row_time = s_init;
 			auto last_row_time = s_init;
 			auto any_ms = ms_init;
-			auto row_notes = 0u;
 			for (auto itv = 0; itv < _calc.numitv; ++itv) {
 				for (auto row = 0; row < _calc.itv_size.at(itv); row++) {
 					const auto& ri = _calc.adj_ni.at(itv).at(row);
 					row_time = ri.row_time;
-					row_notes = ri.row_notes;
 					any_ms = ms_from(row_time, last_row_time);
-					auto masked_notes = row_notes & ids;
+					auto masked_notes = ri.hand_notes[hand];
 
 					auto non_empty_cols = find_non_empty_cols(masked_notes);
 					if (non_empty_cols.empty()) {
@@ -276,8 +277,14 @@ struct Bazoinkazoink
 						lazy_jacks(c, row_time);
 					}
 
-					// update counts
-					_mitvghi.handle_row(masked_notes, ids);
+					// YOKKO: the extra thumb doesn't move the ring/middle
+					// trill to the index finger. Use hand-local positions.
+					if (shared_thumb) {
+						auto local = hand == left_hand ? masked_notes : yokko::SharedThumb::mirror(masked_notes);
+						_mitvghi.handle_row(local, yokko::SharedThumb::fingers);
+					} else {
+						_mitvghi.handle_row(masked_notes, ids);
+					}
 
 					auto thing =
 					  std::pair{ row_time,

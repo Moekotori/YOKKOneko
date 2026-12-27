@@ -1,4 +1,6 @@
 using Godot;
+using System.Threading;
+using System.Threading.Tasks;
 using YokkoNeko.Library.Selection;
 using YokkoNeko.Online.Downloads;
 
@@ -12,7 +14,18 @@ public partial class ChartDownloader : Bridge.DownloadBridge
     public override void _Ready()
     {
         feed = new ChartFeed();
-        Downloads = new(feed, new DownloadedCharts(ProjectSettings.GlobalizePath("user://song-select")));
+        BrowserPackages? browser = null;
+        if (System.OperatingSystem.IsWindows() && SynchronizationContext.Current is { } context)
+        {
+            browser = new(OS.GetSystemDir(OS.SystemDir.Downloads), (address, token) =>
+            {
+                var opened = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                context.Post(_ => opened.TrySetResult(!token.IsCancellationRequested && IsInsideTree() &&
+                    OS.ShellOpen(address.AbsoluteUri) == Error.Ok), null);
+                return opened.Task.WaitAsync(token);
+            });
+        }
+        Downloads = new(feed, new DownloadedCharts(ProjectSettings.GlobalizePath("user://song-select")), browser);
         using var settings = new ConfigFile();
         if (settings.Load(Preferences) == Error.Ok)
         {
@@ -31,7 +44,7 @@ public partial class ChartDownloader : Bridge.DownloadBridge
         using var settings = new ConfigFile();
         if (FileAccess.FileExists(Preferences)) settings.Load(Preferences);
         settings.SetValue("osu", "mirror", name);
-        if (settings.Save(Preferences) != Error.Ok) GD.PushWarning("Could not save the download mirror.");
+        if (settings.Save(Preferences) != Error.Ok) GD.PushWarning(Tr("issue.settings.mirror"));
     }
 
     public override void _ExitTree()

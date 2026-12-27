@@ -20,7 +20,7 @@ public sealed class LiveNoteSkin
     public LiveNoteSkin(ScriptedActors source)
     {
         if (source.Slots is < 1 or > 128 || source.Programs.Length > 48 || source.Loaders.Length > 12)
-            throw new InvalidDataException("皮肤脚本数量超限。");
+            throw new InvalidDataException("issue.skin.scripts");
         this.source = source;
         Reset();
     }
@@ -55,7 +55,7 @@ public sealed class LiveNoteSkin
 
     public void Update(ActorClock input, ActorOverride[] output)
     {
-        if (output.Length != source.Slots) throw new ArgumentException(nameof(output));
+        if (output.Length != source.Slots) throw new ArgumentException("issue.skin.layout", nameof(output));
         if (started && (input.Seconds < previous.Seconds || allocation > 96L << 20)) Reset();
         Array.Clear(output);
         long before = GC.GetAllocatedBytesForCurrentThread();

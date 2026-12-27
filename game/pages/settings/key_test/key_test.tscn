@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://components/formatted_label.gd" id="formatted"]
 [ext_resource type="Script" path="res://pages/settings/key_test/key_test.gd" id="script"]
 [ext_resource type="Theme" path="res://pages/settings/panel.tres" id="theme"]
 [ext_resource type="Script" path="res://app/WindowsKeyProbe.cs" id="probe"]
@@ -151,6 +152,7 @@ custom_minimum_size = Vector2(148, 48)
 mouse_default_cursor_shape = 2
 
 [node name="Guide" type="Label" parent="Center/Card/Body"]
+script = ExtResource("formatted")
 unique_name_in_owner = true
 text = "probe.guide"
 autowrap_mode = 2
@@ -282,6 +284,7 @@ color = Color(0.88, 0.92, 0.99, 1)
 theme_override_constants/separation = 20
 
 [node name="Hint" type="Label" parent="Center/Card/Body/Advice"]
+script = ExtResource("formatted")
 unique_name_in_owner = true
 theme_type_variation = &"Caption"
 size_flags_horizontal = 3

@@ -45,9 +45,6 @@ internal sealed class QuaverArt
         }
     }
 
-    public Sprite? Background() => images.Keys.FirstOrDefault(k => k.StartsWith("backgrounds/", StringComparison.Ordinal))
-        is { } name ? Get(name) : null;
-
     public Sprite? Get(string stem, float fps = 0)
     {
         if (!images.TryGetValue(stem, out var entry) && !images.TryGetValue("shared/" + stem, out entry)) return null;

@@ -16,10 +16,7 @@ internal sealed class QuaverSkin(QuaverArt art, IniSection config, int keys)
     {
         var general = sections.FirstOrDefault(s => s.Name == "general") ?? new("");
         var art = new QuaverArt(source);
-        var theme = QuaverMenus.Read(source.Text("skin.yml"), art, out string name, out string author);
-        var menus = new SkinMenus(general.Flag("UseSkinBackgrounds") ? art.Background() : null, null, null,
-            art.Get("pause/pause-background"), art.Get("pause/pause-continue"), art.Get("pause/pause-retry"),
-            art.Get("pause/pause-back"), null, null, null, theme?.RowText, theme?.RowText) { Theme = theme };
+        var (name, author) = QuaverMetadata.Read(source.Text("skin.yml"));
         var modes = new List<SkinMode>();
         var interfaces = new List<SkinMode>();
         foreach (int keys in new[] { 4, 7 })
@@ -35,12 +32,11 @@ internal sealed class QuaverSkin(QuaverArt art, IniSection config, int keys)
             var skin = new QuaverSkin(art, section, keys);
             var lanes = skin.Lanes();
             if (lanes.Any(l => l.Tap != null || l.Head != null || l.Key != null || l.Body != null))
-                modes.Add(skin.Mode(lanes, menus));
-            else if (theme != null || sections.Any(s => s.Name == section.Name))
+                modes.Add(skin.Mode(lanes));
+            else if (sections.Any(s => s.Name == section.Name) || source.Has("skin.yml"))
             {
-                var ui = skin.Mode(lanes, menus);
-                if (theme != null || ui.Ratings!.Any(r => r != null) || ui.Hud!.Sprites().Any(p => p != null) ||
-                    menus.Selection().Concat(menus.Round()).Any(p => p != null))
+                var ui = skin.Mode(lanes);
+                if (ui.Ratings!.Any(r => r != null) || ui.Hud!.Sprites().Any(p => p != null))
                     interfaces.Add(ui with { InterfaceOnly = true });
             }
         }
@@ -100,7 +96,7 @@ internal sealed class QuaverSkin(QuaverArt art, IniSection config, int keys)
         return lanes;
     }
 
-    private SkinMode Mode(SkinLane[] lanes, SkinMenus menus)
+    private SkinMode Mode(SkinLane[] lanes)
     {
         var stage = new ReceptorStage(config.Number("StageReceptorPadding", 0, 0, 256) * Unit,
             Offset("ColumnAlignment"), Offset("ReceptorPosOffsetY"), Offset("HitPosOffsetY"),
@@ -130,7 +126,7 @@ internal sealed class QuaverSkin(QuaverArt art, IniSection config, int keys)
             Left: Image("stage/stage-left-border"), Right: Image("stage/stage-right-border"),
             Bottom: Image("stage/stage-hitposition-overlay"), Top: Image("stage/stage-distant-overlay"),
             JudgementLine: false, Ratings: ratings, ScorePosition: 240 + Offset("JudgementBurstPosY", 108),
-            StageLight: Image("lighting/column-lighting"), Hud: hud, Menus: menus,
+            StageLight: Image("lighting/column-lighting"), Hud: hud,
             BarHeight: config.Number("TimingBarPixelSize", 2, 0, 32), BarColor: config.Color("TimingLineColor", 0xffffffff))
         { Stage = stage };
     }

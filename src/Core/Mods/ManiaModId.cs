@@ -57,4 +57,8 @@ public enum ManiaModId
     IidxHardGauge,
     Lr2HardGauge,
     BeatorajaHardGauge,
+    DrillJack,
+    DrillChord,
+    DrillSwitch,
+    DrillHold,
 }

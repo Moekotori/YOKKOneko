@@ -4,7 +4,7 @@ class Sample extends Node:
 	signal Checked(version: String, notes: String, bytes: int)
 	signal Transferred(done: int, total: int)
 	signal Prepared
-	signal Failed(paused: bool)
+	signal Failed(paused: bool, reason: String)
 	var restarted := false
 
 	func Initialize() -> String:
@@ -17,7 +17,7 @@ class Sample extends Node:
 		Transferred.emit(245760, 483346)
 
 	func PauseTransfer() -> void:
-		Failed.emit(true)
+		Failed.emit(true, "")
 
 	func RestartUpdated() -> void:
 		restarted = true
@@ -49,5 +49,9 @@ func _run() -> void:
 	sample.Prepared.emit()
 	panel.action.pressed.emit()
 	assert(sample.restarted)
+	sample.Failed.emit(false, "issue.system.full")
+	assert(panel.status.text == panel.tr("update.reason") % panel.tr("issue.system.full"))
+	panel.action.pressed.emit()
+	assert(panel.action.text == "update.get")
 	print("Update panel OK")
 	quit()

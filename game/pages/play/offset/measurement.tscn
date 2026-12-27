@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://components/formatted_label.gd" id="formatted"]
 [ext_resource type="Script" path="res://pages/play/offset/measurement.gd" id="scene"]
 [ext_resource type="Script" path="res://app/WindowsCalibration.cs" id="probe"]
 [ext_resource type="Script" path="res://pages/play/offset/tap_pad.gd" id="pad"]
@@ -44,6 +45,7 @@ theme_type_variation = &"Heading"
 text = "offset.measure"
 
 [node name="Guide" type="Label" parent="."]
+script = ExtResource("formatted")
 unique_name_in_owner = true
 offset_left = 505
 offset_top = 105
@@ -67,6 +69,7 @@ text = "offset.get_ready"
 theme_override_font_sizes/font_size = 35
 
 [node name="Hint" type="Label" parent="."]
+script = ExtResource("formatted")
 unique_name_in_owner = true
 offset_left = 21
 offset_top = 508
@@ -139,6 +142,7 @@ theme_type_variation = &"Metric"
 theme_override_font_sizes/font_size = 84
 
 [node name="Summary" type="Label" parent="Result"]
+script = ExtResource("formatted")
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 45)
 layout_mode = 2

@@ -8,14 +8,17 @@ var _exclusive := false
 func _initialize() -> void:
 	_run.call_deferred()
 
-func _key(code: Key, shift := false) -> void:
+func _key(code: Key, shift := false, ctrl := false) -> void:
+	_edge(code, true, shift, ctrl)
+	_edge(code, false, shift, ctrl)
+
+func _edge(code: Key, down: bool, shift := false, ctrl := false) -> void:
 	var event := InputEventKey.new()
 	event.keycode = code
 	event.physical_keycode = code
 	event.shift_pressed = shift
-	event.pressed = true
-	root.push_input(event, true)
-	event.pressed = false
+	event.ctrl_pressed = ctrl
+	event.pressed = down
 	root.push_input(event, true)
 
 func _touch(field: Control, index: int, x: float, down: bool, canceled := false) -> void:
@@ -37,6 +40,45 @@ func _multitouch(field: Control) -> bool:
 	_touch(field, 2, 77, false, true)
 	return not field.LanePressed(1) and field.LanePressed(2)
 
+func _check_pause_art(pause: Control, chart: Dictionary, selection: Control) -> bool:
+	var cover: Texture2D = selection.chart_cover(chart.index, chart.title)
+	if not cover or pause.get_node("Backdrop").texture != cover:
+		return false
+	var catalog := _page.get_node("Catalog")
+	catalog.CoverLoaded.emit(chart.index + 1, true, _page.MENU_BACKGROUND)
+	catalog.CoverLoaded.emit(chart.index, false, _page.MENU_BACKGROUND)
+	if pause.get_node("Backdrop").texture != cover:
+		return false
+	catalog.CoverLoaded.emit(chart.index, true, null)
+	if pause.get_node("Backdrop").texture or _page.get_node("Art").texture != _page.MENU_BACKGROUND:
+		return false
+	catalog.CoverLoaded.emit(chart.index, true, cover)
+	return pause.get_node("Scrim/Soft/Crop").texture == cover
+
+func _check_no_pause(field: Control) -> bool:
+	var confirm: Control = _page.get_node("QuickActions")
+	if _page.get_node("Round").PausesLeft() != 0:
+		return false
+	_edge(KEY_ESCAPE, true)
+	if not confirm.visible:
+		return false
+	_edge(KEY_ESCAPE, false)
+	if confirm.visible:
+		return false
+	var touch := InputEventScreenTouch.new()
+	touch.position = field.get_global_transform_with_canvas() * field.HudBounds("Score").get_center()
+	touch.index = 4
+	touch.pressed = true
+	root.push_input(touch, true)
+	_touch(field, 5, -77, true)
+	_touch(field, 5, -77, false)
+	if not confirm.visible:
+		return false
+	touch.pressed = false
+	touch.canceled = true
+	root.push_input(touch, true)
+	return not confirm.visible and _page._state == "playing"
+
 func _await_state(target: String) -> bool:
 	while _page._state != target and _page._state != "error" and Time.get_ticks_msec() < _deadline:
 		await process_frame
@@ -45,7 +87,7 @@ func _await_state(target: String) -> bool:
 			var audio := _app.get_node("Audio")
 			var output: String = audio.OutputStatus()
 			var running := target == "playing"
-			if audio.Running() != running or (running and not output.contains("WasapiExclusive")):
+			if audio.Running() != running or (running and not output.contains(tr("audio.exclusive"))):
 				push_error("Unexpected output during %s (%s)" % [target, output])
 				quit(1)
 				return false
@@ -137,6 +179,12 @@ func _run() -> void:
 		push_error("Cannot enable frame timing in the isolated profile")
 		quit(1)
 		return
+	var model := _page.get_node("Round")
+	model.StateChanged.connect(func(state: String, _message: String) -> void:
+		if _page.get_node("Overlay").visible != (state in ["results", "error"]):
+			push_error("Unexpected round overlay visibility during " + state)
+			quit(1)
+	)
 	_page._begin(chart.index,chart)
 	if not await _await_state("playing"):
 		return
@@ -146,11 +194,38 @@ func _run() -> void:
 		push_error("Manual play should receive individual input events")
 		quit(1)
 		return
-	var model := _page.get_node("Round")
+	_key(KEY_TAB)
+	var board := _page.get_node("RoundControls/Board")
+	if not board.is_visible_in_tree():
+		push_error("Tab should show local scores")
+		quit(1)
+		return
+	_key(KEY_TAB, true)
+	if board.is_visible_in_tree():
+		push_error("Shift+Tab should hide the interface")
+		quit(1)
+		return
+	_key(KEY_TAB, true)
+	_key(KEY_TAB)
+	_key(KEY_EQUAL)
+	if model.Position().offset_ms != -2:
+		push_error("Live offset step should be 1 ms")
+		quit(1)
+		return
+	_key(KEY_MINUS)
+	_key(KEY_QUOTELEFT)
+	if _page._state != "playing":
+		push_error("Tapping retry must not restart")
+		quit(1)
+		return
 	_key(KEY_F7)
 	if not await _await_state("paused"):
 		return
 	var offsets := _page.get_node("OffsetPanel")
+	if model.Position().retries != 0 or model.Position().note_density.is_empty():
+		push_error("The first pause should offer a chart profile with no retries")
+		quit(1)
+		return
 	if not offsets.visible or model.Position().offset_ms != -3:
 		push_error("F7 should pause before editing this chart")
 		quit(1)
@@ -169,8 +244,49 @@ func _run() -> void:
 		push_error("Apply should save the draft and stay paused")
 		quit(1)
 		return
-	_page._retry()
+	var pause := _page.get_node("PauseMenu")
+	if not _check_pause_art(pause, chart, selection):
+		push_error("Pause should only display the current chart's full cover, including late arrivals")
+		quit(1)
+		return
+	_key(KEY_F4)
+	_key(KEY_F3)
+	if not pause.get_node("%SpeedHint").is_visible_in_tree() or not pause.get_node("%Jacket").is_visible_in_tree():
+		push_error("Paused scroll shortcuts should show the speed without moving the menu")
+		quit(1)
+		return
+	pause.get_node("%Tune").button_pressed = true
+	var dim: HSlider = pause.get_node("%Dim/Slider")
+	dim.value = 76
+	_key(KEY_ESCAPE)
+	if _page._state != "paused" or dim.is_visible_in_tree() or not pause.get_node("%Jacket").is_visible_in_tree():
+		push_error("Esc should first return to the pause menu after adjusting the dim")
+		quit(1)
+		return
+	_key(KEY_QUOTELEFT, false, true)
+	_key(KEY_QUOTELEFT)
+	_key(KEY_R, false, true)
+	if _page._state != "paused" or _page.get_node("QuickActions").visible:
+		push_error("Brief shortcut taps must not restart or exit from pause")
+		quit(1)
+		return
+	_key(KEY_UP)
+	if not _page.get_node("PauseMenu/%Return").has_focus():
+		push_error("Up should start at the bottom of the pause actions")
+		quit(1)
+		return
+	_key(KEY_DOWN)
+	_key(KEY_DOWN)
+	if not _page.get_node("PauseMenu/%Retry").has_focus():
+		push_error("Pause navigation should wrap to resume then retry")
+		quit(1)
+		return
+	_key(KEY_SPACE)
 	if not await _await_state("playing"):
+		return
+	if not is_equal_approx(_page.get_node("Shade").color.a, 0.76):
+		push_error("Retry should apply the paused gameplay dim")
+		quit(1)
 		return
 	if model.Position().offset_ms != 7 or model.Position().visual_ms != 3:
 		push_error("Retry should use the edited timing and preserve the visual setting")
@@ -180,21 +296,50 @@ func _run() -> void:
 		push_error("Touch IDs, overlapping holds or cancellation failed")
 		quit(1)
 		return
+	_edge(KEY_R, true, false, true)
+	_page.propagate_notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	_edge(KEY_R, false)
+	if _page.get_node("QuickActions").visible:
+		push_error("Focus loss must cancel a pending retry")
+		quit(1)
+		return
+	var field := _page.get_node("Field")
+	_touch(field, 3, -77, true)
+	if _page._state != "playing" or field.LanePressed(2) or field.LanePressed(1) or field.RawInputActive():
+		push_error("Focus loss should release input and continue the round")
+		quit(1)
+		return
+	_page.propagate_notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
+	_touch(field, 1, 77, true)
+	if not field.LanePressed(2) or field.RawInputActive() != raw:
+		push_error("Focus return should allow a fresh press on the same contact")
+		quit(1)
+		return
 	_page.notification(Node.NOTIFICATION_APPLICATION_PAUSED)
 	if not await _await_state("paused"):
+		return
+	if model.Position().retries != 1:
+		push_error("A single keyboard retry should be visible on the next pause")
+		quit(1)
 		return
 	if Engine.max_fps != menu_budget or Input.use_accumulated_input != accumulated or _page.get_node("Field").RawInputActive():
 		push_error("Pause must release keyboard capture and restore menu pacing")
 		quit(1)
 		return
 	_page.notification(Node.NOTIFICATION_APPLICATION_RESUMED)
+	dim.value = 31
 	_page.get_node("PauseMenu/%Offset").pressed.emit()
 	_key(KEY_LEFT)
 	_key(KEY_ENTER)
 	# Use physical pairs that differ only by the Windows E0 flag.
-	_page.get_node("Field").BindKeys(PackedInt32Array([KEY_LEFT, KEY_KP_4, KEY_ENTER, KEY_KP_ENTER]))
-	_page._continue()
+	_page.get_node("Field").BindKeys(PackedInt32Array([KEY_LEFT, KEY_KP_4, KEY_ENTER, KEY_KP_ENTER]), KEY_NONE)
+	_key(KEY_ESCAPE)
 	if not await _await_state("playing"):
+		return
+	var visuals := preload("res://app/play_visuals.gd").new(true)
+	if not is_equal_approx(_page.get_node("Shade").color.a, 0.31) or visuals.dim != 31:
+		push_error("Resume should apply and save the paused gameplay dim")
+		quit(1)
 		return
 	if model.Position().offset_ms != 6:
 		push_error("Resume should use the edited offset without restarting the chart")
@@ -220,16 +365,115 @@ func _run() -> void:
 		push_error("Practice must not publish scores or replays.")
 		quit(1)
 		return
-	_page.get_node("Studio").report(result, false)
+	_key(KEY_QUOTELEFT)
+	_key(KEY_R, false, true)
+	_key(KEY_RIGHT)
+	if _page._state != "results" or not _page.get_node("Overlay/Card/Continue").has_focus():
+		push_error("Result navigation must survive a brief retry tap")
+		quit(1)
+		return
+	_key(KEY_LEFT)
+	_key(KEY_ENTER)
 	await process_frame
-	_page.get_node("Sheet").close()
-	model.Leave()
+	if not _page.get_node("Sheet").visible or _page._state != "results":
+		push_error("Enter should open statistics on results")
+		quit(1)
+		return
+	_key(KEY_ENTER)
+	if _page.get_node("Sheet").visible:
+		push_error("Enter should return to the same result")
+		quit(1)
+		return
+	_key(KEY_QUOTELEFT, false, true)
 	if not await _await_state("select"):
 		return
 	if not selection.bars.get_node("Header/Offset").caption.contains("+6"):
 		push_error("The selected difficulty should retain the last offset after leaving play")
 		quit(1)
 		return
+	while selection._busy() and Time.get_ticks_msec() < _deadline:
+		await process_frame
+	_page.get_node("Mods/Model").ToggleMod("no-pause")
+	var active: Dictionary = _page.get_node("Mods").summary()
+	_key(KEY_ENTER)
+	if not await _await_state("playing"):
+		return
+	if not model.ManualInput() or not _check_no_pause(field):
+		push_error("With no manual pauses left, Esc and a score tap must wait for confirmation")
+		quit(1)
+		return
+	model.Leave()
+	if not await _await_state("select"):
+		return
+	while selection._busy() and Time.get_ticks_msec() < _deadline:
+		await process_frame
+	_key(KEY_ENTER, false, true)
+	if not await _await_state("playing"):
+		return
+	if model.ManualInput() or _page.get_node("Mods").summary().codes != active.codes:
+		push_error("Ctrl+Enter should only activate autoplay for this round")
+		quit(1)
+		return
+	if not model.Position().automatic or not _page.get_node("ReplayControls").visible:
+		push_error("Ctrl+Enter must expose playback controls even with NP selected")
+		quit(1)
+		return
+	var countdown := field.get_node("Countdown") as Label
+	if countdown.visible or not countdown.text.is_empty():
+		push_error("A normal intro should leave the lanes clear")
+		quit(1)
+		return
+	_page.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	await process_frame
+	if _page._state != "playing":
+		push_error("Autoplay should continue in the background")
+		quit(1)
+		return
+	_page.notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
+	var toggle := _app.get_node("Home").settings.get_node("%FocusPause") as CheckButton
+	toggle.button_pressed = true
+	if not preload("res://app/play_tuning.gd").new().pause_on_focus_loss:
+		push_error("Focus pause setting did not persist")
+		quit(1)
+		return
+	_page.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	if not await _await_state("paused"):
+		return
+	if model.Position().pauses_left != -1 or model.Position().regrip != 0:
+		push_error("Autoplay has no pause budget or manual regrip")
+		quit(1)
+		return
+	_page.notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
+	if _page._state != "paused":
+		push_error("Returning focus should wait for an explicit resume")
+		quit(1)
+		return
+	toggle.button_pressed = false
+	_key(KEY_ESCAPE)
+	if not await _await_state("playing"):
+		return
+	if countdown.visible or not countdown.text.is_empty():
+		push_error("Autoplay resumes immediately from focus pause")
+		quit(1)
+		return
+	_edge(KEY_R, true, false, true)
+	if not _page.get_node("QuickActions").visible:
+		push_error("Ctrl+R should start a visible confirmation")
+		quit(1)
+		return
+	if not await _await_state("loading"):
+		return
+	_edge(KEY_R, false, false, true)
+	if not await _await_state("playing"):
+		return
+	if countdown.visible or not countdown.text.is_empty():
+		push_error("Retry must clear the previous countdown on its first frame")
+		quit(1)
+		return
+	_edge(KEY_QUOTELEFT, true, false, true)
+	if not await _await_state("select"):
+		return
+	_edge(KEY_QUOTELEFT, false, false, true)
 	_page._home()
 	await process_frame
 	print("Silent practice and lifecycle passed, raw input active = ", raw)

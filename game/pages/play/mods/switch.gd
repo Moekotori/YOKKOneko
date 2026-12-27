@@ -1,17 +1,13 @@
 extends CheckButton
-## Use the same slanted handle and colors as the settings drawer.
+## The compact option switches use the drawer's on and off colours.
 var _track := StyleBoxFlat.new()
-var _thumb := StyleBoxFlat.new()
 
 func _ready() -> void:
 	theme = preload("res://pages/settings/drawer.tres")
 	custom_minimum_size = Vector2(68, 48)
 	mouse_default_cursor_shape = CURSOR_POINTING_HAND
-	_track.set_corner_radius_all(5)
+	_track.set_corner_radius_all(13)
 	_track.set_border_width_all(2)
-	_track.skew = Vector2(0.22, 0)
-	_thumb.set_corner_radius_all(2)
-	_thumb.skew = _track.skew
 	for event in [mouse_entered, mouse_exited, focus_entered, focus_exited]:
 		event.connect(queue_redraw)
 
@@ -24,7 +20,6 @@ func _draw() -> void:
 		tint = tint.lerp(get_theme_color("hover"), 0.65)
 	_track.border_color = tint
 	_track.bg_color = tint if button_pressed else get_theme_color("well")
-	draw_style_box(_track, Rect2(center - Vector2(25, 11), Vector2(50, 22)))
-	_thumb.bg_color = Color.WHITE if button_pressed else tint
-	var offset := Vector2(15 if button_pressed else -15, 0)
-	draw_style_box(_thumb, Rect2(center + offset - Vector2(4.5, 6), Vector2(9, 12)))
+	draw_style_box(_track, Rect2(center - Vector2(24, 13), Vector2(48, 26)))
+	var offset := Vector2(11 if button_pressed else -11, 0)
+	draw_circle(center + offset, 7, Color.WHITE if button_pressed else tint, true, -1, true)

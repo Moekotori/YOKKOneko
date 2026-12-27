@@ -12,7 +12,7 @@ internal static class OsuCatalog
         // The directory understands cs and strict star comparisons inside q. Ask for a slightly
         // wider interval, then verify the key count and displayed rating on the same difficulty.
         var terms = new List<string>();
-        if (query.Text.Length != 0) terms.Add(query.Text);
+        if (query.SearchKeyword.Length != 0) terms.Add(query.SearchKeyword);
         if (query.Keys != 0) terms.Add($"cs={query.Keys}");
         string Number(double n) => n.ToString("0.##", CultureInfo.InvariantCulture);
         if (query.Minimum is > 0 and double min) terms.Add("stars>" + Number(min - .01));
@@ -22,7 +22,8 @@ internal static class OsuCatalog
 
         // The listing service does not consistently apply time, tempo and object counts.
         // Check the returned difficulties and refill a sparse page with a bounded number of requests.
-        int batches = query.Tempo.Active || query.Length.Active || query.Notes.Active ? 3 : 1;
+        int batches = query.Tempo.Active || query.Length.Active || query.Notes.Active ||
+            query.Fields.Count > 0 || query.LongNotePercent.Active ? 3 : 1;
         int batch = ChartFeed.PageSize + (query.DifficultyFiltered ? 16 : 8);
         var items = new List<ChartOffer>();
         for (int request = 0; request < batches; request++)
@@ -40,7 +41,9 @@ internal static class OsuCatalog
                     continue;
                 var maps = Difficulties(set, query);
                 if (maps.Length == 0) continue;
-                items.Add(Offer(set, set.Integer("id"), 0, maps, false, query.DifficultyFiltered));
+                var offer = Offer(set, set.Integer("id"), 0, maps, false, query.DifficultyFiltered);
+                if (!query.MatchesListing(offer)) continue;
+                items.Add(offer);
                 if (items.Count == ChartFeed.PageSize) break;
             }
             offset += consumed;
@@ -50,13 +53,20 @@ internal static class OsuCatalog
         return new(items.ToArray(), offset);
     }
 
-    private static int? StatusId(string value) => value switch
+    private static readonly string[] StatusNames = ["graveyard", "wip", "pending", "ranked", "approved", "qualified", "loved"];
+
+    private static int? StatusId(string value) =>
+        Array.IndexOf(StatusNames, value) is >= 0 and var index ? index - 2 : null;
+
+    private static string Status(JsonElement set, bool sayo)
     {
-        "ranked" => 1, "loved" => 4, "qualified" => 3, "pending" => 0, "graveyard" => -2, _ => null
-    };
+        if (!sayo) return set.Text("status");
+        return int.TryParse(set.Field("approved").ToString(), out int code) && code >= -2 && code < StatusNames.Length - 2
+            ? StatusNames[code + 2] : "";
+    }
 
     private static bool Matches(ChartQuery query, ChartDifficulty map) =>
-        query.Matches(map.Keys, map.Rating, map.Bpm, map.Seconds, map.Notes);
+        query.Matches(map.Keys, map.Rating, map.Bpm, map.Seconds, map.Notes, name: map.Name, holds: map.Holds);
 
     private static ChartDifficulty[] Difficulties(JsonElement set, ChartQuery query, int beatmapId = 0) =>
         set.Field("beatmaps").Rows().Where(m => m.Text("mode") == "mania" &&
@@ -113,7 +123,9 @@ internal static class OsuCatalog
             set.Prefer(sayo ? "artistU" : "artist_unicode", "artist"), set.Text("creator"), "",
             OsuMirrors.ForSet(id), new(page), id, beatmap)
         {
-            Difficulties = maps, Filtered = filtered, Thumbnail = Thumbnail(set, id)
+            Difficulties = maps, Filtered = filtered, Thumbnail = Thumbnail(set, id), Status = Status(set, sayo),
+            AlternateTitle = set.Text("title"), AlternateArtist = set.Text("artist"),
+            Tags = set.Text("tags"), Origin = set.Text("source")
         };
     }
 

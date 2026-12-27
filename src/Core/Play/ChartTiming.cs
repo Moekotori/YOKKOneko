@@ -110,6 +110,11 @@ public sealed class ChartTiming
     }
 
     public double PeriodAt(double ms) => At(ms).Period;
+    internal double NextPeriodChange(double ms)
+    {
+        int index = UpperBound(measures, ms);
+        return index < measures.Length ? measures[index].At : double.PositiveInfinity;
+    }
 
     // Keep song beats continuous over BPM and scroll changes. Beat-based charts
     // supply exact anchors where a warp skips beats without advancing the audio.
@@ -127,6 +132,24 @@ public sealed class ChartTiming
         var s = segments[index];
         if (index > 0 && points[index - 1].Paused) ms = s.At;
         return s.BeatOrigin + Math.Floor((ms - s.BeatOrigin) / s.Period) * s.Period;
+    }
+
+    internal IEnumerable<ScrollSection> Sections(int group, double start, double end)
+    {
+        if (tracks.Length > 0) return tracks[group].Sections(start, end);
+        return TimingSections(start, end);
+    }
+
+    private IEnumerable<ScrollSection> TimingSections(double start, double end)
+    {
+        int i = UpperBound(points, start);
+        while (start < end)
+        {
+            double next = i < points.Length ? Math.Min(end, points[i].At) : end;
+            if (next > start) yield return new(start, next, segments[i].Speed, 1, 1);
+            start = next;
+            i++;
+        }
     }
 
     public double ScrollScale(double ms, int group = 0) => tracks.Length == 0 ? 1 : tracks[group].Scale(ms);

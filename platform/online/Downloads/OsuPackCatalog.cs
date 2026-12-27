@@ -39,7 +39,7 @@ internal sealed class OsuPackCatalog(ChartHttp http)
             p.Title.Contains(term, StringComparison.OrdinalIgnoreCase) ||
             p.Credit.Contains(term, StringComparison.OrdinalIgnoreCase) ||
             p.PackTag!.Contains(term, StringComparison.OrdinalIgnoreCase))
-            .Skip(offset).Take(ChartFeed.PageSize + 1).ToArray();
+            .Where(query.MatchesListing).Skip(offset).Take(ChartFeed.PageSize + 1).ToArray();
         return rows.Length > ChartFeed.PageSize
             ? new(rows[..ChartFeed.PageSize], offset + ChartFeed.PageSize)
             : new(rows);

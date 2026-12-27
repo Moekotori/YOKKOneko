@@ -1,23 +1,48 @@
 # 星数
 
-[返回项目地图](../../MAP.md) · [选曲](song-select.md) · [调校和成绩](studio.md) · [曲库](library.md)
+[返回项目地图](../../MAP.md) · [选曲](song-select.md) · [练习和成绩](studio.md) · [曲库](library.md)
 
 ## 使用
 
-- 本地选曲默认显示 **Sunny**。点顶栏星数或按 **F5**，在「星数算法」选择 sunnyxxy 的 Star Rating Rebirth 或原有 Neko 估算，点「应用设置」保存。恢复默认后应用会切回 Sunny。[设置](../../game/app/play_tuning.gd)保存在 `user://play-tuning.cfg`。
-- 难度卡、详情、顶栏、难度排序和 `stars`、`star`、`sr` 查询共用当前 Mod 下的两位小数。例子为 `keys=4 sr>=3.5 sr<5`。按难度排序时，谱集内从低到高排列，谱集按匹配难度中的最高值排列。提示里保留可用的来源星级、OD 或 LV。[在线下载](downloads.md)仍按远端提供的难度筛选。
+- 本地选曲默认使用 **osu!mania**。无 Mod 且有来源星数时沿用导入值。其余由[本地计算器](../../src/Core/Play/ManiaStars.cs)按列和整体应变、长条重叠、每 400 ms 的峰值计算。点顶栏星数，在[下拉菜单](../../game/pages/song_select/popovers.tscn)选 osu!mania、Sunny（Star Rating Rebirth）、Neko 或 [Etterna MSD](#etterna-msd)，选择后立即刷新。[设置](../../game/app/play_tuning.gd)保存在 `user://play-tuning.cfg`。
+- 难度卡、详情、顶栏、难度排序和 `stars`、`star`、`sr` 查询共用当前 Mod 下的两位小数。例子为 `keys=4 sr>=3.5 sr<5`。按难度排序时，每个难度单独占一行，所有歌曲一起按星数从低到高排列。提示里保留可用的来源星级、OD 或 LV。[在线下载](downloads.md)仍按远端提供的难度筛选。
+- 选曲[星级滑杆](../../game/pages/song_select/star_range.gd)每格 0.1 星，最低 0.0，最高 10.0 或 ∞。两端至少相隔一格，拖过另一端时会推动它。设定有限上限后，拖动中间彩条可在 0.0 到 10.0 星内等宽平移。[导航](../../game/pages/song_select/navigation.gd)在各列表和收藏夹之间共用区间，切换曲库时清除。拖动中[曲库请求](../../game/pages/song_select/catalog_browser.gd)按 30 ms 定时器取最新范围，组合 `sr>=` 和 `sr<=` 条件，与搜索框内容取交集。无上下限时保留未评级谱面。
 - [单局](../../src/Runtime/Play/PlaySession.cs)按完整谱面计算，练习截取不改变星数。结算和本机成绩保存实际算法和数值。[个人趋势](../../src/Library/Selection/PlayerStats.cs)按当前算法分开计算。旧成绩的已有星数归 Neko，原始成绩和总局数不变。
+
+## Etterna MSD
+
+[精确筛选](training.md#精确筛选)使用各倍率的谱面难度。个人数据中的 [SSR 与 Rating](training.md#七维能力)单独读取已保存成绩，不受星数算法切换影响。
+
+- Windows x64 的 4K / 7K 谱面可选 **Etterna MSD**，包括 SM、SSC 和其他来源的谱面。按当前转谱与倍速使用 [MinaCalc v515](../../native/minacalc/README.md) 的 Overall，和[键型雷达](song-select.md#键型分析)共用结果。SM / SSC 的 METER 仍显示原谱标注。
+- 选中后，排序、分组、`sr` 和滑杆使用原始 MSD。滑杆每格 0.5，范围 0–50 或 ∞。切换星数和 MSD 时清空滑杆范围，保留搜索词。每 5 MSD 对应一格难度刻度，配色与下载页一致。使用其他算法也能查 `keys=4 msd>=18 msd<22`，可叠加 `sr` 和 `pattern` 条件。
+- 7K 使用 YOKKO 的[中键分配](../../native/minacalc/README.md#7k-中键)，纯中键谱也可评级。按当前播放速度，间隔不超过 230 ms 的中键纵连由同一只手承担。每个起键只计一次。起键不足八行、缺原生库或无有效结果时显示「—」。未评级谱排在末尾，不参与 MSD 数值筛选和个人趋势。移动端隐藏此算法。7K 无 Mod 缓存单独更新版号，4K 沿用原缓存。
+
+## 难度颜色
+
+[共用色标](../../game/themes/difficulty_colors.gd)采用 osu!lazer 的星级色阶。选曲徽章和谱集色条从蓝、青、绿、黄逐渐过渡到红、紫和深蓝。6.50 星起徽章改用金字，9 星起用黑底，文字随星数从黄变到紫。等待计算和无评级时显示灰色。深色背景上的数字和刻度会适当提亮。
+
+选曲详情、难度行和下载详情共用[星级徽章](../../game/components/difficulty/badge.gd)。当前难度使用[实色底](../../game/components/difficulty/badge.svg)，其他难度只显示彩色星号和数字。[选中行](../../game/pages/song_select/level_card.gd)用小三角和[浅色底纹](../../game/pages/song_select/level_surface.gdshader)标记。[难度刻度](../../game/pages/song_select/level_meter.gdshader)每格一星，末格按小数填充，超过十星看徽章数值。
+
+[下载筛选条](../../game/pages/downloads/rating_range.gd)按实际量程放置色标。[下载页](../../game/pages/downloads/style.gd)直接使用 osu! 星数，BMS 等级乘 0.55、Quaver DR 和 Etterna MSD 乘 0.2 后取色。换算只影响颜色，保留原始数值和筛选条件。
 
 ## 计算和缓存
 
+- [可见星级](../../src/Library/Selection/SongStars.cs)等待 85 ms 后优先处理当前难度。替换未完成的请求时，仍按时读取已有缓存，未命中则再等 225 ms 才读谱计算。周围未缓存的难度在当前难度之后再等 240 ms，替换请求时改为 400 ms。新选择会取消上一批。
+- [转谱缓存](../../src/Library/Selection/PlayableCache.cs)属于单个曲库快照、星数算法、Mod 参数与种子、自动盘组合。选曲预览和可见星级共享已排列的列，按最近使用顺序保留最多 6 张、合计 80,000 个音符。首个预览计算星级时也复用同一份起键行。
+- [开局](../../game/bridge/PlayBridge.cs)仍经 [PlayFiles](../../src/Library/PlayFiles.cs)校验文件内容并读取完整资源，复用列时绑定本次故事板与采样。播放外部或本地回放时使用录制的排列与 Mod。大谱、缓存未命中和自动演奏参数不匹配时按原流程转谱。缓存不写入磁盘。
+
 - [ChartDifficulty](../../src/Core/Play/ChartDifficulty.cs)接收转谱后的谱面。[SunnyStars](../../src/Core/Play/SunnyStars.cs)把轨道、起键、长条尾和 OD 传给 [StarRatingRebirth 0.1.1](https://github.com/zzzzv/StarRatingRebirth)，对应 [sunnyxxy 的 2025-04-15 算法](https://github.com/sunnyxxy/Star-Rating-Rebirth)。[Core 工程](../../src/Core/YokkoNeko.Core.csproj)从 NuGet 还原纯托管依赖，并带上[第三方声明](../../src/Core/StarRatingRebirth.NOTICE.txt)。运行时无需 Python 或其他游戏的安装目录。
 - 固定倍速对头尾分别除以播放倍率并向下取整，渐变速按头尾间隔换算，自适应速度取初速。使用谱面 OD 或 DA 指定的 OD。地雷跳过，滚条按长条、抬键按单点估算。判定预设、显示流速和画面偏移不参与星数计算。
-- 超过 10 轨、为限制内存而超过计算预算（非地雷音符数与普通长条数之和乘轨数超过 240000）或算法无法给出有效结果时，显示实际使用的 Neko 估算。文件读失败显示短横线，星数筛选跳过该难度。
+- Sunny 超过 10 轨、为限制内存而超过计算预算（非地雷音符数与普通长条数之和乘轨数超过 240000）或算法无法给出有效结果时，显示实际使用的 Neko 估算。文件读失败显示短横线，星数筛选跳过该难度。
 - [SongStars](../../src/Library/Selection/SongStars.cs)优先处理选中难度和可见卡片。[RatedSongQuery](../../src/Library/Selection/RatedSongQuery.cs)先按文本、键数等缩小候选，再后台计算筛选或排序所需的星数。首次处理大库会分批更新，计算中显示进度。切换查询、谱库、算法或 Mod 时丢弃旧任务结果，离开选曲停止后续计算。
-- [缓存](../../src/Library/Selection/StarCache.cs)仅将无 Mod 结果写入 `user://song-select/stars-v1.jsonl`，按算法、格式、自动盘、内容摘要和难度编号区分，最多 125000 项。转谱规则或算法变化时需更新缓存版本。带 Mod 的结果只保留在当前选曲快照。
+- [缓存](../../src/Library/Selection/StarCache.cs)仅将无 Mod 结果写入 `user://song-select/stars-v2.jsonl`，按算法、格式、自动盘、内容摘要和难度编号区分，最多 125000 项。v2 保存[自动识别的 SV 标记](song-select.md#sv-标记)，缺少该字段的 v1 缓存按需重算。转谱规则或算法变化时需更新缓存版本。带 Mod 的结果只保留在当前选曲快照。
 
 ## 快速验证
 
+Windows x64 构建 [MinaCalc](../../scripts/build-minacalc.ps1) 后运行 `dotnet run --project tests/Play -- --patterns --native`。已用 [4K SM 和 7K SSC 样例](../../tests/Play/EtternaRatingChecks.cs)验证原生评分。[7K 中键对照](../../tests/Play/SevenKeyThumbChecks.cs)覆盖纯中键、镜像、多押、纵连、旧缓存和历史成绩补算。下方选曲短测已验证 Windows 2560×1440 内置谱的 MSD 切换、保存和滑杆。未逐谱对照外部客户端。
+
 运行 `dotnet run --project tests/Play -- --stars` 检查[原版对照、转谱、排序、图包和历史](../../tests/Play/StarChecks.cs)。构建游戏后，在临时 PowerShell 7 窗口设置 `$env:APPDATA = [System.IO.Directory]::CreateTempSubdirectory().FullName` 和 `$env:NEKO_ISOLATED_ROUND = '1'`，运行 `godot --headless --path game --audio-driver Dummy --script ../tests/SongSelect/stars.gd` 做[页面短测](../../tests/SongSelect/stars.gd)。
 
-Windows 已对照四张内置谱及两张混合长条、和弦样例的原速、DT 和 HT，另已验证 2560×1440 选曲、切换、保存、重置及快速切歌。大库完整耗时、移动端和导出包待验证。
+运行 `godot --headless --path game --audio-driver Dummy --script ../tests/SongSelect/difficulty_colors.gd` 检查[色阶边界和下载筛选条](../../tests/SongSelect/difficulty_colors.gd)。
+
+Windows 已验证 osu!mania 选曲、切换、保存及重置。尚未逐谱对照外部客户端。Sunny 已对照四张内置谱及两张混合长条、和弦样例的原速、DT 和 HT，另已验证 2560×1440 选曲、切换、保存、重置及快速切歌。难度配色已检查 Windows 2560×1440 选曲和离线下载界面。大库完整耗时、移动端和导出包待验证。

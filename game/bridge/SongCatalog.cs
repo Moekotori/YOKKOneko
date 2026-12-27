@@ -23,15 +23,28 @@ public partial class SongCatalog : Node
     [Signal] public delegate void StarsLoadedEventHandler();
     [Signal] public delegate void StarProgressEventHandler(int done, int total);
     private IProgress<MountedSongs> updates = null!;
-    private CancellationTokenSource? scan, search, details;
+    private CancellationTokenSource? scan, search;
     private SongIndex source = new([]);
     private StarCache starCache = null!;
     private CancellationTokenSource? visibleStars;
     private ManiaModSet activeMods = ManiaModSet.Empty;
+    internal ManiaModSet ActiveMods => activeMods;
+    internal PressureCalculator? Pressure { get; private set; }
     internal SongStars Stars { get; private set; } = null!;
     internal StarAlgorithm Algorithm => Stars.Algorithm;
+    public string WithPattern(string query, string label) => RatedSongQuery.WithPattern(query, label);
+    public int VisualFilter(string query, string field) => RatedSongQuery.VisualFilter(query, field);
+    public string WithVisualFilter(string query, string field, int state) => RatedSongQuery.WithVisualFilter(query, field, state);
+    public double[] ReadSkillRanges(string query) => SkillRanges.Read(query);
+    public int InvalidSkillRange(double[] values) => SkillRanges.InvalidRange(values);
+    public string WithSkillRanges(string query, double[] values, bool clear) => SkillRanges.Edit(query, values, clear);
+    private System.Collections.Generic.IReadOnlyDictionary<int, double>? matchedRates;
     private SongGroup[] matches = [];
     private SongPack[] packRows = [];
+    private SongPack[]? groupSource;
+    private SongPack[] listedPacks = [];
+    private bool standalone;
+
     private SongHistory history = null!;
     private MountedSongs? library;
     private LibraryProgress? progress;
@@ -41,22 +54,27 @@ public partial class SongCatalog : Node
     private bool dirty;
     private Task saving = Task.CompletedTask;
     private volatile string? saveError;
-    private readonly SongCovers covers = new();
-    private (int Index, IndexedChart? Chart) enriched = (-1, null);
-    internal IndexedChart Selected(int index) => enriched.Index == index ? enriched.Chart! : source.Charts[index];
+    private readonly SongCovers covers;
+    private CachedSelection? standby;
+    private bool parked;
+    private readonly RecentChartDetails enriched = new();
+    internal IndexedChart Selected(int index) => enriched.Get(index) ?? source.Charts[index];
     internal SongHistory History => history;
     public bool AutoScratch { get; set; }
     internal IndexedChart[] Charts => source.Charts;
+    internal SongRotation Rotation() => new(source.Charts, matches, Stars, history.All.ToArray(), AutoScratch);
     public bool IsReplayFile(string path) => YokkoNeko.Import.Replays.ReplayReader.Supports(path);
+
+    public SongCatalog() => covers = new(enriched);
 
     public override void _Ready()
     {
         starCache = new(ProjectSettings.GlobalizePath("user://song-select"));
-        Stars = new(source, starCache, StarAlgorithm.Sunny, activeMods, AutoScratch);
+        Stars = new(source, starCache, StarAlgorithm.Osu, activeMods, AutoScratch);
         // Capture Godot's main-thread context. Ignore posts from superseded mounts.
         updates = new Progress<MountedSongs>(sender =>
         {
-            if (sender == library && scan == null && sender.Changed)
+            if (!parked && sender == library && scan == null && sender.Changed)
                 EmitSignal(SignalName.LibraryUpdateAvailable);
         });
         demos = ProjectSettings.GlobalizePath("res://assets/audio");
@@ -64,18 +82,20 @@ public partial class SongCatalog : Node
         covers.Missing += i => EmitSignal(SignalName.CoverLoaded, i, true, default(Variant));
     }
 
-    public bool SetStarOptions(int system, ModBridge mods)
+    public bool SetStarOptions(int system, ModBridge mods, SongPreview preview)
     {
-        var next = system == 1 ? StarAlgorithm.Neko : StarAlgorithm.Sunny;
-        if (Stars.Matches(next, mods.Active, AutoScratch)) return false;
+        Pressure = preview.Pressure;
+        var next = Enum.IsDefined((StarAlgorithm)system) ? (StarAlgorithm)system : StarAlgorithm.Osu;
+        if (Stars.Matches(next, mods.Active, AutoScratch) && Stars.Calculator == preview.PatternCalculator) return false;
         CancelFilter();
         activeMods = mods.Active;
-        Stars = new(source, starCache, next, activeMods, AutoScratch);
+        Stars = Stars.WithOptions(next, activeMods, AutoScratch, preview.PatternCalculator);
         return true;
     }
 
     public async void RequestStars(int[] ids)
     {
+        bool replacing = visibleStars != null;
         Cancel(ref visibleStars);
         var ratings = Stars;
         if (ids.Length == 0) return;
@@ -83,14 +103,50 @@ public partial class SongCatalog : Node
         visibleStars = request;
         try
         {
-            await ratings.ResolveVisibleAsync(ids, () => EmitSignal(SignalName.StarsLoaded), request.Token);
+            await ratings.ResolveVisibleAsync(ids, () => EmitSignal(SignalName.StarsLoaded), request.Token, replacing);
         }
         catch (OperationCanceledException) when (request.IsCancellationRequested) { }
-        catch (Exception ex) { if (!request.IsCancellationRequested) GD.PushWarning(ex.Message); }
+        catch (Exception ex) { if (!request.IsCancellationRequested) IssueLog.Warn(ex); }
         finally { if (visibleStars == request) visibleStars = null; }
     }
 
     public void SetDemoFolder(string path) => demos = path;
+
+    internal CachedSelection Prepare()
+    {
+        ReleaseCache();
+        return standby = new();
+    }
+
+    public void ReleaseCache()
+    {
+        standby?.Dispose();
+        standby = null;
+        if (!parked) return;
+        parked = false;
+        CloseLibrary();
+        focus = -1;
+        progress = null;
+        source = new([]);
+        Stars = new(source, starCache, Algorithm, activeMods, AutoScratch, Stars.Calculator);
+    }
+
+    public void Park()
+    {
+        parked = true;
+        CancelFilter();
+        covers.Clear();
+        matches = [];
+        matchedRates = null;
+        groupSource = null;
+        listedPacks = packRows = [];
+        enriched.Clear();
+        // Keep only a usable view. An import or partial scan cannot publish into a hidden page.
+        if (scan != null || library == null || LibraryPartial() ||
+            source.Charts.Length is 0 or > CachedSelection.ChartLimit)
+            ReleaseCache();
+    }
+
     public string[] Folders() => roots?.Roots ?? [];
     public string ActiveSource() => roots?.Active ?? LibrarySources.BuiltIn;
     public bool LibraryChanged() => scan == null && library?.Changed == true;
@@ -101,15 +157,18 @@ public partial class SongCatalog : Node
     public int ScanCount() => progress?.Examined ?? 0;
     public Dictionary LibrarySummary() => new()
     {
-        ["songs"] = source.Groups.Length, ["charts"] = source.Charts.Length, ["four"] = source.Four,
-        ["seven"] = source.Seven, ["nine"] = source.Nine, ["dp"] = source.Double, ["packs"] = source.Packs.Length
+        ["songs"] = source.Groups.Length, ["charts"] = source.Charts.Length, ["four"] = source.Four, ["five"] = source.Five,
+        ["six"] = source.Six, ["seven"] = source.Seven, ["eight"] = source.Eight, ["nine"] = source.Nine,
+        ["ten"] = source.Ten, ["dp"] = source.Double, ["packs"] = source.Packs.Length
     };
     public int FocusChart() => focus;
+    public int GroupFor(int index) => (uint)index < source.Charts.Length ? source.GroupOf(index).Id : -1;
     public int FocusGroup() => focus < 0 ? -1 : source.GroupOf(focus).Id;
     public string SaveError() => saveError ?? history?.Error ?? "";
     public void Remember(int index)
     {
         if (roots == null || (uint)index >= source.Charts.Length || focus == index) return;
+        library?.Navigated();
         bool waitForFocus = focus < 0 && roots.Focus != null && LibraryPartial();
         focus = index;
         if (waitForFocus) return;
@@ -126,7 +185,7 @@ public partial class SongCatalog : Node
         saving = saving.ContinueWith(_ =>
         {
             try { state.Save(path); saveError = null; }
-            catch (Exception e) { saveError = e.Message; }
+            catch (Exception e) { saveError = Runtime.FailureReason.Describe(e); }
         }, TaskScheduler.Default);
     }
 
@@ -153,16 +212,28 @@ public partial class SongCatalog : Node
     private async void BeginScan(string path, string rootName, string? downloaded, string[]? dropped = null,
         int skipped = 0, string[]? osu = null)
     {
+        if (path != "@restore") ReleaseCache();
         Cancel(ref scan);
         CancelFilter();
-        Cancel(ref details);
+        enriched.Clear();
         using var request = new CancellationTokenSource();
         scan = request;
+        if (parked)
+        {
+            parked = false;
+            // Reuse the mounted view and its ongoing validation. Deliver after the caller binds its signals.
+            await Task.Yield();
+            if (request.IsCancellationRequested) return;
+            scan = null;
+            EmitSignal(SignalName.Scanned, SaveError());
+            return;
+        }
         var counter = progress = path == "@update" && progress != null ? progress : new LibraryProgress();
         string message;
         var directory = ProjectSettings.GlobalizePath("user://song-select");
         var mounted = library;
         var current = roots;
+        using var cached = Interlocked.Exchange(ref standby, null);
         MountedSongs? next = null;
         bool refresh = path == "@update" && mounted != null;
         int accepted = 0;
@@ -188,8 +259,17 @@ public partial class SongCatalog : Node
                 var mode = path == "@rebuild" ? LibraryOpenMode.Rebuild :
                     path == "@verify" || downloaded != null ? LibraryOpenMode.Verify : LibraryOpenMode.Browse;
                 next ??= refresh ? mounted! : await MountedSongs.OpenAsync(directory, state, demos, request.Token,
-                    mode, counter);
-                return (next.Read(state.Focus, request.Token), history ?? new SongHistory(directory, request.Token), state);
+                    mode, counter, cached);
+                var delay = path == "@restore" ? TimeSpan.FromSeconds(1) : TimeSpan.Zero;
+                var snapshot = next.Read(state.Focus, request.Token, delay);
+                // A large home index can still be in the young generations. Let the
+                // desktop collector reclaim temporary lookup tables before first input.
+                if (cached != null && path == "@restore" && !next.ShowingBatch &&
+                    OperatingSystem.IsWindows() && snapshot.Songs.Charts.Length >= 10000 &&
+                    System.Runtime.GCSettings.LatencyMode == System.Runtime.GCLatencyMode.Interactive &&
+                    GC.GetGCMemoryInfo().GenerationInfo[1].SizeAfterBytes >= 16L * 1024 * 1024)
+                    GC.Collect(1, GCCollectionMode.Optimized, blocking: false);
+                return (snapshot, history ?? new SongHistory(directory, request.Token), state);
             }, request.Token);
             if (request.IsCancellationRequested) return;
             if (downloaded != null && result?.Songs.Charts.Length == 0)
@@ -204,7 +284,7 @@ public partial class SongCatalog : Node
                 library = next;
                 roots = settings;
                 source = result.Songs;
-                Stars = new(source, starCache, Algorithm, activeMods, AutoScratch);
+                Stars = new(source, starCache, Algorithm, activeMods, AutoScratch, Stars.Calculator);
                 focus = result.Focus;
                 history = records;
                 if (!refresh && (source.Charts.Length != 0 || settings.Active == LibrarySources.BuiltIn || osu != null))
@@ -214,27 +294,30 @@ public partial class SongCatalog : Node
                 }
             }
             DropAccepted = accepted > 0;
-            message = (warning ?? result?.Warning) is { } reason ? Tr("select.incomplete") + "  ·  " + reason :
-                source.Charts.Length == 0 || dropped != null && !DropAccepted ? Tr("select.no_supported") : SaveError();
+            message = (warning ?? result?.Warning) is { } reason ? Core.Issue.With("issue.join", "select.incomplete", reason) :
+                source.Charts.Length == 0 || dropped != null && !DropAccepted ? "select.no_supported" : SaveError();
             if (dropped != null && DropAccepted &&
                 (dropped.Length + skipped > 1 || !LibraryPartial() && !LibraryChecking()))
             {
-                var summary = string.Format(Tr("library.dropped"), accepted, dropped.Length - accepted + skipped);
-                message = message.Length == 0 ? summary : summary + "  ·  " + message;
+                var summary = Core.Issue.With("library.dropped", $"{accepted}", $"{dropped.Length - accepted + skipped}");
+                message = message.Length == 0 ? summary : Core.Issue.With("issue.join", summary, message);
             }
-            if (full) message = string.Format(Tr("library.full"), LibrarySources.Limit) +
-                (DropAccepted ? "  ·  " + message : "");
+            if (full)
+            {
+                var limit = Core.Issue.With("library.full", $"{LibrarySources.Limit}");
+                message = DropAccepted && message.Length != 0 ? Core.Issue.With("issue.join", limit, message) : limit;
+            }
         }
         catch (OperationCanceledException) when (request.IsCancellationRequested) { return; }
-        catch (System.IO.DirectoryNotFoundException) when (downloaded != null) { message = Tr("download.none"); }
-        catch (System.IO.DirectoryNotFoundException) when (osu != null) { message = Tr("library.osu.missing"); }
-        catch (Exception ex) { message = ex.Message; }
+        catch (System.IO.DirectoryNotFoundException) when (downloaded != null) { message = "download.none"; }
+        catch (System.IO.DirectoryNotFoundException) when (osu != null) { message = "library.osu.missing"; }
+        catch (Exception ex) { message = Runtime.FailureReason.Describe(ex); }
         finally { if (!refresh && next != library) next?.Dispose(); }
         if (request.IsCancellationRequested) return;
         matches = [];
+        matchedRates = null;
         packRows = [];
         covers.Clear();
-        enriched = (-1, null);
         if (!LibraryPartial()) progress = null;
         scan = null;
         EmitSignal(SignalName.Scanned, message);
@@ -246,29 +329,43 @@ public partial class SongCatalog : Node
         Cancel(ref visibleStars);
     }
 
-    public async void Filter(string text, int keys, int shelf, int order, int selected, int pack = -1, int kind = 0)
+    public async void Filter(string text, int keys, int shelf, int order, int selected, int pack = -1, int kind = 0, int chart = -1)
     {
         CancelFilter();
         if (source.Groups.Length == 0)
         {
             matches = [];
+            matchedRates = null;
+            listedPacks = packRows = [];
+            groupSource = null;
             EmitSignal(SignalName.Listed, 0, -1);
             return;
         }
         using var request = new CancellationTokenSource();
         search = request;
         var query = new RatedSongQuery(source, Stars);
+        var scope = pack < 0 ? null : groupSource?.FirstOrDefault(p => p.Id == pack)?.Songs;
         bool partial = false;
         void Publish(SongPage page)
         {
             if (request != search || request.IsCancellationRequested) return;
             int target = partial && packRows.Length == 0 ? FocusGroup() : selected;
+            standalone = page.Standalone;
+            matchedRates = page.MatchedRates;
+            if (pack < 0)
+            {
+                groupSource = page.Source;
+                listedPacks = page.Packs;
+            }
             matches = page.Groups;
             packRows = page.Packs;
             int position = target < 0 ? -1 : packRows.Length > 0
                 ? System.Array.FindIndex(packRows, p => p.Id == target)
                 : (uint)target < matches.Length && matches[target].Id == target
                     ? target : System.Array.FindIndex(matches, g => g.Id == target);
+            int focus = partial ? FocusChart() : chart;
+            if (standalone && focus >= 0 && System.Array.FindIndex(matches, g => g.Charts[0] == focus) is >= 0 and var exact)
+                position = exact;
             if (partial || page.Total > 0) EmitSignal(SignalName.StarProgress, page.Done, page.Total);
             partial = page.Total > 0;
             if (!partial) search = null;
@@ -278,47 +375,88 @@ public partial class SongCatalog : Node
         {
             var batches = new Progress<SongPage>(Publish);
             var page = await Task.Run(() => query.Run(text, keys, (SongShelf)shelf, (SongOrder)order,
-                history, pack, (PackKind)kind, request.Token, batches), request.Token);
+                history, pack, (PackKind)kind, request.Token, batches, scope), request.Token);
             Publish(page);
         }
         catch (OperationCanceledException) when (request.IsCancellationRequested) { return; }
-        catch (Exception ex) { GD.PushWarning(ex.Message); Publish(new([], [])); }
+        catch (Exception ex) { IssueLog.Warn(ex); Publish(new([], [])); }
     }
 
     internal static string Title(ChartMetadata m) => string.IsNullOrWhiteSpace(m.TitleUnicode) ? m.Title : m.TitleUnicode;
+    internal static string RatingUnit(StarAlgorithm algorithm, double value) =>
+        algorithm == StarAlgorithm.Etterna ? value > 0 ? "msd" : "unrated" : "star";
     internal static string Artist(ChartMetadata m) => string.IsNullOrWhiteSpace(m.ArtistUnicode) ? m.Artist : m.ArtistUnicode;
+
+    public Dictionary LocalCollections(int index)
+    {
+        Dictionary result = new();
+        foreach (var name in history.CollectionNames) result[name] = history.Contains(name, Selected(index));
+        return result;
+    }
+
+    public bool EditCollection(int index, string name, string next) => history.EditCollection(name, next, Selected(index));
+
+    public void SetSvOverride(int index, int state)
+    {
+        if ((uint)index >= source.Charts.Length || state is < -1 or > 1) return;
+        history.SetSvOverride(source.Charts[index], state < 0 ? null : state == 1);
+    }
+
+    public int Recommend(int row, int keys, double target) =>
+        packRows.Length == 0 ? Stars.Recommend(matches[row], keys, target) : 0;
+
+    public Vector2I LocateChart(int index)
+    {
+        if ((uint)index >= source.Charts.Length) return new(-1, -1);
+        int group = source.GroupOf(index).Id;
+        for (int row = 0; row < matches.Length; row++)
+        {
+            if (matches[row].Id != group) continue;
+            int level = System.Array.IndexOf(matches[row].Charts, index);
+            if (level >= 0) return new(row, level);
+        }
+        return new(-1, -1);
+    }
+
+    public Dictionary AdjacentPack(int id, int step)
+    {
+        int at = System.Array.FindIndex(listedPacks, p => p.Id == id);
+        return at < 0 || listedPacks.Length < 2 ? new() : PackRow(listedPacks[(at + step + listedPacks.Length) % listedPacks.Length]);
+    }
+
+    private Dictionary PackRow(SongPack pack)
+    {
+        // Keep the key for an open group's breadcrumb when the language changes.
+        string titleKey = pack.Kind >= PackKind.Artist && pack.Kind != PackKind.Source ? pack.Name : "";
+        return new()
+        {
+            ["id"] = pack.Id, ["index"] = pack.Songs[0].Charts[0],
+            ["title"] = titleKey.Length > 0 ? Tr(titleKey) : pack.Name, ["title_key"] = titleKey,
+            ["cover_title"] = Title(source.Charts[pack.Songs[0].Charts[0]].Metadata),
+            ["kind"] = (int)pack.Kind, ["songs"] = pack.Songs.Length, ["count"] = 0,
+            ["four"] = pack.Four, ["five"] = pack.Five, ["seven"] = pack.Seven, ["nine"] = pack.Nine, ["dp"] = pack.Double,
+            ["six"] = pack.Six, ["eight"] = pack.Eight, ["ten"] = pack.Ten, ["charts"] = pack.ChartCount
+        };
+    }
 
     public Dictionary Row(int position)
     {
-        if (packRows.Length > 0)
-        {
-            var pack = packRows[position];
-            return new()
-            {
-                ["id"] = pack.Id, ["index"] = pack.Songs[0].Charts[0], ["title"] = pack.Name,
-                ["cover_title"] = Title(source.Charts[pack.Songs[0].Charts[0]].Metadata),
-                ["kind"] = (int)pack.Kind, ["songs"] = pack.Songs.Length, ["count"] = 0,
-                ["four"] = pack.Four, ["seven"] = pack.Seven, ["nine"] = pack.Nine, ["dp"] = pack.Double
-            };
-        }
+        if (packRows.Length > 0) return PackRow(packRows[position]);
         var group = matches[position];
         var m = Selected(group.Charts[0]).Metadata;
         int count = Math.Min(group.Charts.Length, 6);
-        int[] widths = new int[count];
         float[] levels = new float[count];
         for (int i = 0; i < count; i++)
-        {
-            var metadata = Selected(group.Charts[i]).Metadata;
-            var rating = Stars.Get(group.Charts[i]);
-            widths[i] = rating == null ? metadata.PlayKeys : 0;
-            levels[i] = (float)(rating?.Difficulty.Stars ?? 0);
-        }
+            levels[i] = (float)(Stars.Get(group.Charts[i])?.Difficulty.Stars ?? 0);
         return new()
         {
-            ["id"] = group.Id, ["index"] = group.Charts[0], ["title"] = Title(m), ["artist"] = Artist(m),
+            ["id"] = group.Id, ["index"] = group.Charts[0], ["title"] = Title(m),
+            ["artist"] = standalone ? $"{Artist(m)}   ·   [{m.Keys}K] {m.Difficulty}" : Artist(m),
+            ["standalone"] = standalone,
+            ["has_sv"] = group.Charts.Length == 1 && Stars.HasSv(group.Charts[0], history) == true,
             ["count"] = group.Charts.Length, ["liked"] = history.Liked(source, group.Id),
             ["rating_ids"] = group.Charts[..count],
-            ["od_keys"] = widths, ["levels"] = levels
+            ["levels"] = levels, ["msd"] = Algorithm == StarAlgorithm.Etterna
         };
     }
 
@@ -346,6 +484,11 @@ public partial class SongCatalog : Node
     public Dictionary Level(int position, int level)
     {
         int index = packRows.Length > 0 ? packRows[position].Songs[0].Charts[0] : matches[position].Charts[level];
+        return ChartDetails(index);
+    }
+
+    internal Dictionary ChartDetails(int index)
+    {
         var chart = Selected(index);
         var m = chart.Metadata;
         var identity = SongHistory.Identity(chart);
@@ -358,21 +501,31 @@ public partial class SongCatalog : Node
         {
             ["index"] = index, ["title"] = Title(m), ["artist"] = Artist(m),
             ["identity"] = identity,
+            ["matched_rate"] = matchedRates != null && matchedRates.TryGetValue(index, out double rate) ? rate : 0,
             ["stable_ms"] = RoundPlan.ClampStable((m.Osu?.Stable?.LocalOffsetMs ?? 0) + (m.Osu?.Stable?.OnlineOffsetMs ?? 0)),
             ["end_ms"] = rating?.EndMs ?? m.EndTimeMs ?? m.Osu?.Stable?.TotalTimeMs ?? SongIndex.LengthMs(m),
             ["format"] = chart.FormatName,
+            ["has_mines"] = rating?.HasMines == true,
+            ["has_sv"] = Stars.HasSv(index, history) == true,
+            ["sv_override"] = history.SvOverride(chart) switch { true => 1, false => 0, null => -1 },
             ["auto_scratch"] = bms.Automatic, ["scratch"] = bms.Manual,
             ["layout"] = bms == default ? $"{m.PlayKeys}K" : bms.Label,
             ["lanes"] = bms == default ? m.PlayKeys : bms.Lanes,
-            ["has_art"] = chart.Background != null || source.CoverOf(index) != null || chart.Sha256 == null,
+            ["has_art"] = HasCover(index),
             ["version"] = m.Difficulty, ["creator"] = m.Creator, ["keys"] = m.Keys ?? m.PlayKeys,
             ["od"] = m.Osu == null ? -1 : Math.Clamp(m.Osu.OverallDifficulty, 0, 10),
+            ["hp"] = m.Osu == null ? -1 : Math.Clamp(m.Osu.DrainRate, 0, 10),
+            ["play_level"] = m.PlayLevel ?? "",
+            ["rank"] = m.BmsDifficulty?.Rank ?? -1, ["rank_percent"] = m.BmsDifficulty?.RankIsPercent == true,
+            ["total"] = m.BmsDifficulty?.Total ?? -1,
             ["bms_rank"] = m.BmsRank ?? -1, ["source_keys"] = m.Keys ?? 0,
-            ["bpm"] = m.CommonBpm ?? m.InitialBpm ?? 0, ["length"] = SongIndex.LengthMs(m) / 1000,
+            ["common_bpm"] = m.CommonBpm is > 0,
+            ["bpm"] = m.CommonBpm is > 0 ? m.CommonBpm.Value : m.InitialBpm ?? 0, ["length"] = SongIndex.LengthMs(m) / 1000,
             ["taps"] = notes >= 0 && holds >= 0 ? Math.Max(0, notes - holds) : -1,
             ["holds"] = holds, ["level"] = rating?.Difficulty.Stars ?? 0,
-            ["unit"] = rating != null ? "star" : Stars.Pending(index) ? "pending" : "unrated",
-            ["star_system"] = rating?.Difficulty.Algorithm.ToString() ?? "",
+            ["unit"] = rating != null ? RatingUnit(rating.Difficulty.Algorithm, rating.Difficulty.Stars) :
+                Stars.Pending(index) ? "pending" : "unrated",
+            ["star_system"] = rating == null ? "" : ChartDifficulty.Name(rating.Difficulty.Algorithm),
             ["source_level"] = SongIndex.Level(m), ["source_unit"] = m.Osu?.StarRating is > 0 ? "osu!" : m.Osu != null ? "OD" : "LV",
             ["nps"] = rating?.Difficulty.PeakNps ?? 0, ["jacks"] = rating?.Difficulty.Jacks ?? 0,
             ["chords"] = rating?.Difficulty.Chords ?? 0, ["ln_ratio"] = rating?.Difficulty.Holds ?? 0,
@@ -382,27 +535,16 @@ public partial class SongCatalog : Node
 
     public async void RequestDetails(int index)
     {
-        Cancel(ref details);
-        var chart = Selected(index);
-        if (chart.Sha256 != null || enriched.Index == index) return;
-        using var request = new CancellationTokenSource();
-        details = request;
         try
         {
-            var result = await chart.ReadDetailsAsync(request.Token);
-            if (request.IsCancellationRequested) return;
-            enriched = (index, result);
-            details = null;
-            EmitSignal(SignalName.DetailsLoaded, index);
+            if (await enriched.SelectAsync(index, source.Charts[index]))
+                EmitSignal(SignalName.DetailsLoaded, index);
         }
-        catch (OperationCanceledException) when (request.IsCancellationRequested) { }
-        catch (Exception ex)
-        {
-            if (request.IsCancellationRequested) return;
-            details = null;
-            GD.PushWarning(ex.Message);
-        }
+        catch (Exception ex) { IssueLog.Warn(ex); }
     }
+
+    internal bool HasCover(int index) =>
+        Selected(index) is { Background: not null } or { Sha256: null } || source.CoverOf(index) != null;
 
     public void KeepCovers(int[] thumbnails, int active) => covers.Retain(thumbnails, active);
 
@@ -439,7 +581,8 @@ public partial class SongCatalog : Node
                 ["grade"] = row.Grade, ["score"] = row.Score, ["accuracy"] = row.Accuracy * 100,
                 ["combo"] = row.Combo, ["played"] = row.Played, ["mods"] = row.Mods,
                 ["replay"] = row.ReplayId ?? "",
-                ["stars"] = row.Difficulty, ["star_system"] = row.StarSystem.ToString(),
+                ["stars"] = row.Difficulty, ["star_system"] = ChartDifficulty.Name(row.StarSystem),
+                ["unit"] = RatingUnit(row.StarSystem, row.Difficulty),
                 ["judgement"] = row.JudgementLabel ?? "Neko",
                 ["best"] = ReferenceEquals(row, best)
             });
@@ -454,17 +597,23 @@ public partial class SongCatalog : Node
         previous?.Cancel();
     }
 
-    public override void _ExitTree()
+    private void CloseLibrary()
     {
         Cancel(ref scan);
         CancelFilter();
-        Cancel(ref details);
+        enriched.Clear();
         covers.Clear();
         StoreFocus();
         library?.Dispose();
         library = null;
+    }
+
+    public override void _ExitTree()
+    {
+        ReleaseCache();
+        CloseLibrary();
         saving.GetAwaiter().GetResult();
         history?.FlushAsync().GetAwaiter().GetResult();
-        if (history?.Error is { } error) GD.PushWarning(error);
+        if (history?.Error is { } error) IssueLog.Warn(error);
     }
 }

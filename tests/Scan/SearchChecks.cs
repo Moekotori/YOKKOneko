@@ -24,7 +24,7 @@ internal static class SearchChecks
         var bms = sets[17].Difficulties[1];
         sets[17] = sets[17] with { Difficulties = [..sets[17].Difficulties,
             bms with { File = new("17/ten.bms"), Metadata = bms.Metadata with { Keys = 10, HasScratch = true } },
-            bms with { File = new("17/fourteen.bms"), Metadata = bms.Metadata with { Keys = 14 } }] };
+            bms with { File = new("17/fourteen.bmson"), Metadata = bms.Metadata with { Keys = 14 } }] };
         var index = new SongIndex(sets);
         var history = new SongHistory(directory);
         history.Toggle("multilingual");
@@ -40,9 +40,11 @@ internal static class SearchChecks
             "osu.ppy.sh/s/18", "key=4 bpm>=150 stars<6 length>=1:30", "keys=5", "keys>4", "keys!=5",
             "ar>5 hp<6 cs>=4 od<=7", "stars!=5", "bpm>155.1234", "bpm=155.1234", "length=90",
             "sr=5 hyper", "length>=0", "id>629", "stars<1e+20", "no_such_song", "   ",
-            "dp", "DP 转盘", "10k", "14k", "scratch keys=10", "key=14"
+            "dp", "DP 转盘", "10k", "14k", "scratch keys=10", "key=14",
+            "format=bms", "format=BMSON keys=14", "format=osu!mania", "format!=BMS",
+            "scratch=yes", "scratch=no", "format=bms scratch=yes", "format=bmson scratch=no"
         ];
-        foreach (int width in new[] { 0, 4, 7 })
+        foreach (int width in new[] { 0, 4, 5, 7, 10, 14 })
         foreach (string text in queries)
         {
             string[] Results(SongIndex source) => source.Query(text, width, SongShelf.All, SongOrder.Title, history)
@@ -52,7 +54,22 @@ internal static class SearchChecks
                 throw new Exception($"Search mismatch: {text}, {width}K");
         }
 
-        var results = index.Query("alpha", 7, SongShelf.Favourites, SongOrder.Title, history);
+        var results = index.Query("alpha", 5, SongShelf.Favourites, SongOrder.Title, history);
+        if (index.Five != 1 || index.Seven != sets.Length - 1 ||
+            index.Query("alpha", 7, SongShelf.All, SongOrder.Title, history).Length != 0 ||
+            index.Query("alpha 7k", 0, SongShelf.All, SongOrder.Title, history).Length != 0 ||
+            index.Query("scratch=yes", 0, SongShelf.All, SongOrder.Title, history)
+                is not [{ Key: "multilingual", Charts.Length: 1 }] ||
+            index.Query("scratch=no", 0, SongShelf.All, SongOrder.Title, history)
+                is not [{ Key: "multilingual", Charts.Length: 2 }] ||
+            index.Query("scratch=yes format=BMS", 10, SongShelf.All, SongOrder.Title, history)
+                is not [{ Key: "multilingual", Charts.Length: 1 }])
+            throw new Exception("Source key count and scratch lanes must filter independently");
+        if (index.Query("format=bms", 0, SongShelf.All, SongOrder.Title, history)
+                is not [{ Key: "multilingual", Charts.Length: 2 }] ||
+            index.Query("format=BMSON keys=14", 0, SongShelf.All, SongOrder.Title, history)
+                is not [{ Key: "multilingual", Charts.Length: 1 }])
+            throw new Exception("Exact format selection must distinguish BMS from BMSON");
         if (index.Double != 2 || index.Query("dp 转盘", 0, SongShelf.All, SongOrder.Title, history)
                 is not [{ Key: "multilingual", Charts.Length: 1 }])
             throw new Exception("Double-play search lost the source layout");

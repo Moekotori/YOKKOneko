@@ -113,13 +113,13 @@ func _run() -> void:
 	_check(not panel.visible and select.can_process() and settings.value("song", identity) == -18 and
 		settings.value("global") == 7 and settings.value("visual") == 25 and badge.caption.contains("-11"), "Save and refresh header")
 	await _capture("select")
-	_key(KEY_RIGHT)
+	_key(KEY_DOWN)
 	_check(select.offset_chart().identity != identity and badge.caption.contains("+7"), "Independent difficulty, shared global")
 	_click(badge)
 	_type(entry, "23")
 	_key(KEY_ESCAPE)
 	_check(not panel.visible and badge.caption.contains("+7"), "Esc discards changes")
-	_key(KEY_LEFT)
+	_key(KEY_UP)
 	select._chart.stable_ms = -9
 	_click(badge)
 	await process_frame
@@ -142,9 +142,9 @@ func _run() -> void:
 	_type(entry, "-4")
 	_key(KEY_ENTER)
 	_check(not panel.visible and settings.value("song", identity) == -4, "Enter applies typed value")
-	_key(KEY_TAB)
+	_click(select.bars.get_node("Header/Collections"))
 	_key(KEY_F7)
-	_check(panel.visible and panel._key == "global" and not panel.get_node("%Song").visible, "Pack overview has no difficulty target")
+	_check(panel.visible and panel._key == "global" and not panel.get_node("%Song").visible, "Collection list has no difficulty target")
 	_key(KEY_ESCAPE)
 	fixture.queue_free()
 	await process_frame

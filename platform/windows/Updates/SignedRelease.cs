@@ -16,16 +16,16 @@ public sealed record SignedRelease(byte[] Payload, byte[] Signature)
 
     public static ReleaseManifest Verify(byte[] bytes, byte[]? publicKey = null)
     {
-        if (bytes.Length > ReleaseManifest.MaxBytes) throw new InvalidDataException("Manifest too large.");
+        if (bytes.Length > ReleaseManifest.MaxBytes) throw new InvalidDataException("issue.update.manifest");
         var signed = JsonSerializer.Deserialize(bytes, ReleaseJson.Default.SignedRelease)
-            ?? throw new InvalidDataException("Missing envelope.");
+            ?? throw new InvalidDataException("issue.update.envelope");
         using var key = ECDsa.Create();
         key.ImportSubjectPublicKeyInfo(publicKey ?? PinnedKey(), out _);
         if (signed.Payload is null || signed.Signature is null ||
             !key.VerifyData(signed.Payload, signed.Signature, HashAlgorithmName.SHA256, DSASignatureFormat.Rfc3279DerSequence))
-            throw new CryptographicException("Invalid release signature.");
+            throw new CryptographicException("issue.update.signature");
         var release = JsonSerializer.Deserialize(signed.Payload, ReleaseJson.Default.ReleaseManifest)
-            ?? throw new InvalidDataException("Missing release.");
+            ?? throw new InvalidDataException("issue.update.missing");
         release.Validate();
         return release;
     }

@@ -1,0 +1,123 @@
+extends SceneTree
+## Exercise the actual card and transport without a library or audio endpoint.
+
+class Preview extends Node:
+	@warning_ignore("unused_signal")
+	signal PatternReady(index: int, lanes: Array, density: PackedByteArray)
+	var seconds := 0.0
+	var paused := false
+	var busy := false
+	func ExclusivePreview() -> bool: return false
+	func Busy() -> bool: return busy
+	func Paused() -> bool: return paused
+	func Position() -> float: return seconds
+	func Duration() -> float: return 180.0
+	func Listen(_index: int) -> void: pass
+	func ErrorMessage() -> String: return ""
+	func RequestPattern(_index: int, _duration: float) -> void: pass
+
+var _errors := 0
+var _updates := 0
+var _last := -1.0
+var _wave_draws := 0
+
+func _initialize() -> void:
+	_run.call_deferred()
+
+func _check(ok: bool, description: String) -> void:
+	if not ok:
+		push_error(description)
+		_errors += 1
+
+func _run() -> void:
+	_travel()
+	await _preview()
+	print("Song motion checks, ", _errors, " errors")
+	quit(int(_errors != 0))
+
+func _travel() -> void:
+	var card := preload("res://pages/song_select/song_card.tscn").instantiate()
+	root.add_child(card)
+	var mover := card.get_node("Motion")
+	var target := Vector2(60, 380)
+	mover.move_to(target, 1.0, false, true, 0, false)
+	mover.move_to(target - Vector2(0, 121), 0.94, true, false, -1, false)
+	mover._process(0.05)
+	var middle: Vector2 = card.position
+	_check(middle.y > 259 and middle.y < 380, "card glides towards its target")
+	mover.move_to(target, 1.0, true, false, 0, false)
+	_check(card.position == middle, "retargeting keeps the current position")
+	mover._process(0.001)
+	_check(card.position.y < middle.y, "retargeting preserves velocity")
+	mover._process(0.5)
+	_check(card.position == target and not mover.is_processing(), "settled cards stop updating")
+	mover.move_to(Vector2(170, 622), 0.81, true, true, 2, false)
+	_check(card.position.y > 622 and card.modulate.a == 0.0, "recycled card enters from below")
+	card.hide()
+	_check(not mover.is_processing(), "hidden cards stop updating")
+	card.show()
+	mover.move_to(target, 1.0, false, false, 0, false)
+	_check(card.position == target and card.modulate.a == 1.0, "motion disabled snaps immediately")
+	mover.move_to(target + Vector2(0, 463), 1.0, false, false, 1, false)
+	var adjacent: Vector2 = card.position
+	mover.move_to(target, 1.0, true, false, 0, false)
+	_check(card.position == adjacent and card.modulate.a == 1.0,
+		"Moving across five expanded levels keeps the adjacent card on screen")
+	card.free()
+
+func _preview() -> void:
+	var bars := preload("res://pages/song_select/bars.tscn").instantiate()
+	root.add_child(bars)
+	var player := bars.get_node("Footer/Player")
+	var preview := Preview.new()
+	player.add_child(preview)
+	player.bind(preview)
+	player.playhead_changed.connect(func(seconds: float) -> void:
+		_updates += 1
+		_last = seconds
+	)
+	player.get_node("Seek").draw.connect(func() -> void: _wave_draws += 1)
+	player.select(1, 0, 180.0)
+	await process_frame
+	_updates = 0
+	_wave_draws = 0
+	for i in 32:
+		preview.seconds = (i + 1) / 160.0
+		await process_frame
+	_check(_updates == 32 and _last == preview.seconds, "follow every changed audio position")
+	_check(_wave_draws <= 1, "unchanged waveform bars keep their draw commands")
+	preview.busy = true
+	preview.seconds = 0.0
+	await process_frame
+	_check(_updates == 32, "do not rewind during an asynchronous seek")
+	preview.busy = false
+	preview.seconds = 12.0
+	preview.paused = true
+	player._tick()
+	_check(_last == 12.0 and not player.is_processing(), "sample paused position once")
+	preview.paused = false
+	player.select(2, 1, 180.0)
+	player.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	preview.seconds = 14.0
+	await process_frame
+	_check(player.is_processing() and _last == 14.0, "background preview follows the clock by default")
+	player.notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
+	player.pause_on_focus_loss = true
+	player.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	player._tick()
+	_check(not player.is_processing(), "focus pause stops background preview polling")
+	player.notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
+	player._tick()
+	_check(player.is_processing(), "foreground resumes frame polling")
+	player.motion = false
+	player._tick()
+	_check(not player.is_processing(), "motion preference disables frame polling")
+	player.motion = true
+	player._tick()
+	player.hide()
+	_check(not player.is_processing(), "hidden preview stops frame polling")
+	player.show()
+	player._tick()
+	player.suspend()
+	_check(not player.is_processing(), "switching charts suspends old preview")
+	bars.free()

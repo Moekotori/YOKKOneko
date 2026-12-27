@@ -5,7 +5,7 @@ internal struct SongText(IndexedChart chart)
 {
     public static string Width(int keys) => keys switch
     {
-        4 => "4k", 5 => "5k", 7 => "7k", 9 => "9k", 10 => "10k", 14 => "14k", _ => ""
+        4 => "4k", 5 => "5k", 6 => "6k", 7 => "7k", 8 => "8k", 9 => "9k", 10 => "10k", 14 => "14k", _ => ""
     };
 
     private int position = -1;

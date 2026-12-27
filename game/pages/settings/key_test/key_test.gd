@@ -20,7 +20,7 @@ func _ready() -> void:
 	%Hardware.bind($Probe/Travel)
 	%Hardware.advice.connect(func(message: String, warning: bool) -> void:
 		%Hint.theme_type_variation = &"Warning" if warning else &"Caption"
-		%Hint.text = message
+		%Hint.display(message)
 	)
 	%Depth.visible = $Probe.FalchionConnected
 	%Four.toggled.connect(func(on: bool) -> void:
@@ -72,8 +72,8 @@ func _start(count: int) -> void:
 	%Seven.theme_type_variation = &"Primary" if count == 7 else &"Link"
 	_bindings = profile.lanes(count)
 	_captions.clear()
-	for code in _bindings:
-		_captions.append(Profile.caption(code))
+	for i in count:
+		_captions.append(profile.lane_caption(count, i, _bindings[i]))
 	var travel := _mode == Mode.TRAVEL
 	%Hardware.stop()
 	%Hardware.visible = travel
@@ -86,30 +86,30 @@ func _start(count: int) -> void:
 	%Status.theme_type_variation = &"Caption"
 	if travel:
 		$Probe.Stop()
-		%Guide.text = "probe.depth_guide"
+		%Guide.display("probe.depth_guide")
 		%Status.text = "probe.hardware_info"
 		%Hardware.begin(_bindings, true)
 		return
 	var raw := OS.has_feature("windows") and Tuning.new().value("raw") == 1
 	$Probe.GapLimitMs = %Limit.get_selected_id()
-	var mask: int = $Probe.Begin(_bindings, raw)
-	%Table.configure(_mode, _bindings, mask)
+	var mask: int = $Probe.Begin(_bindings, raw, profile.center_alt(count))
+	%Table.configure(_mode, _captions, mask)
 	%Max.text = "probe.peak" if _mode == Mode.FREE else "probe.completed"
 	%Total.text = ["probe.total", "probe.repeats", "probe.chord"][_mode]
 	%Hint.theme_type_variation = &"Caption"
 	match _mode:
 		Mode.FREE:
-			%Guide.text = "probe.guide"
-			%Hint.text = "probe.hint"
+			%Guide.display("probe.guide")
+			%Hint.display("probe.hint")
 		Mode.RAPID:
-			%Guide.text = tr("probe.rt_guide") % $Probe.RepeatGoal
+			%Guide.display("probe.rt_guide", [$Probe.RepeatGoal])
 			if %Gear.visible:
 				%Hardware.begin(_bindings, false)
 			else:
-				%Hint.text = tr("probe.enable") % "  ".join(_captions)
+				%Hint.display("probe.enable", ["  ".join(_captions)])
 		Mode.STEADY:
-			%Guide.text = tr("probe.hold_guide") % $Probe.HoldSeconds
-			%Hint.text = "probe.hold_hint"
+			%Guide.display("probe.hold_guide", [$Probe.HoldSeconds])
+			%Hint.display("probe.hold_hint")
 	_summary(0, 0, 0)
 	_results(0, 0, 0, 0.0, -1, false)
 	var all_raw := mask == (1 << count) - 1
@@ -136,20 +136,20 @@ func _results(rapid: int, steady: int, repeats: int, chord_ms: float, dropped: i
 		%Count.text = "%.2f s" % (chord_ms / 1000)
 		if complete:
 			%Hint.theme_type_variation = &"Caption"
-			%Hint.text = tr("probe.stable") % $Probe.HoldSeconds
+			%Hint.display("probe.stable", [$Probe.HoldSeconds])
 		elif dropped >= 0:
 			%Hint.theme_type_variation = &"Warning"
-			%Hint.text = tr("probe.dropped") % _captions[dropped]
+			%Hint.display("probe.dropped", [_captions[dropped]])
 		else:
 			%Hint.theme_type_variation = &"Caption"
-			%Hint.text = "probe.hold_hint"
+			%Hint.display("probe.hold_hint")
 
 func _interrupt() -> void:
 	_active = false
 	$Probe.Stop()
 	%Hardware.stop()
 	if %Gear.visible:
-		%Hint.text = "probe.paused"
+		%Hint.display("probe.paused")
 	%Held.text = "—"
 	%Source.text = "probe.paused"
 	%Status.theme_type_variation = &"Warning"

@@ -13,7 +13,7 @@ public static class LazerSkins
     {
         string folder = Path.GetDirectoryName(Path.GetFullPath(database))!;
         if (!File.Exists(database) || !Directory.Exists(Path.Combine(folder, "files")))
-            throw new InvalidDataException("请选择与 files 文件夹同级的 lazer 数据库。");
+            throw new InvalidDataException("issue.lazer.skin_folder");
         var options = new List<(string Id, string Label)>();
         try
         {
@@ -35,10 +35,10 @@ public static class LazerSkins
         catch (Exception ex) when (ex is RealmException or ArgumentException or InvalidOperationException
             or KeyNotFoundException or InvalidCastException)
         {
-            throw new InvalidDataException("无法只读打开该 lazer 皮肤库，请检查数据库版本或先导出 .osk。", ex);
+            throw new InvalidDataException("issue.lazer.skin_open", ex);
         }
-        if (id != null) throw new InvalidDataException("所选皮肤已不存在，请重新打开皮肤库。");
-        if (options.Count == 0) throw new InvalidDataException("该 lazer 库中没有自定义皮肤。");
+        if (id != null) throw new InvalidDataException("issue.lazer.skin_removed");
+        if (options.Count == 0) throw new InvalidDataException("issue.lazer.skin_empty");
         return (null, options.OrderBy(c => c.Label, StringComparer.OrdinalIgnoreCase).ToArray());
     }
 

@@ -2,8 +2,10 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Godot;
+using YokkoNeko.Core.Mods;
 using YokkoNeko.Core.Play;
 using YokkoNeko.Library;
+using YokkoNeko.Library.Selection;
 using YokkoNeko.Runtime.Audio;
 using YokkoNeko.Runtime.Play;
 
@@ -12,56 +14,94 @@ namespace YokkoNeko.Bridge;
 public partial class SongPreview : Node
 {
     [Signal] public delegate void StoppedEventHandler(string error);
+    [Signal] public delegate void ProgressReadyEventHandler(int index, Godot.Collections.Dictionary profile);
     [Signal] public delegate void SkillsReadyEventHandler(int index, Godot.Collections.Dictionary profile);
-    [Signal] public delegate void PatternReadyEventHandler(int index, Godot.Collections.Array<int[]> lanes, byte[] density);
+    [Signal] public delegate void PatternReadyEventHandler(int index, Godot.Collections.Array<int[]> lanes,
+        byte[] density, PreviewProjection? projection);
     protected MsdCalculator? Calculator { get; set; }
+    internal RatingCalculator? Ratings { get; init; }
+    internal MsdCalculator? PatternCalculator => Calculator;
+    internal PressureCalculator? Pressure { get; init; }
     private CancellationTokenSource? pattern;
+    private long lastTrackChange, analyzeAfter;
     private PreviewSession player = null!;
     private AudioBridge? audioOwner;
     private MixTrack mix = null!;
     private SongCatalog catalog = null!;
     private ModBridge mods = null!;
     private AudioEngineStartRequest output = null!;
-    private (LibraryFile? Audio, double Rate, AudioPitchMode Pitch, double? Frequency) current;
+    private (LibraryFile? Audio, double Rate, AudioPitchMode Pitch, double? Frequency, int? StartMs) current;
+    private IndexedChart? listening;
+    private bool builtin;
+    private byte[] density = [];
     private Task? stopping;
-    private int queued = -1;
+    private (int Index, ManiaModSet? Selection, int? StartMs)? queued;
     private bool exiting;
     private bool ownsOutput;
 
     public void Bind(AudioBridge audio, SongCatalog songs, ModBridge modSelector, int mode, string device, int hz, int frames)
     {
         audioOwner = audio;
-        player = new(audio.Session);
+        player = audio.Menu;
+        // The initial scan stops the home track through the same queue as subsequent selections.
+        ownsOutput = player.HasTrack;
         mix = audio.MixTrack;
         catalog = songs;
         mods = modSelector;
-        output = new("", (AudioBackendKind)mode, device, hz, frames);
+        ConfigureOutput(mode, device, hz, frames);
     }
 
-    public void Listen(int index)
+    public void ConfigureOutput(int mode, string device, int hz, int frames) =>
+        output = new("", (AudioBackendKind)mode, device, hz, frames);
+
+    public void Listen(int index) => ListenFrom(index, null, null);
+
+    internal void ListenFrom(int index, ManiaModSet? selection, int? startMs)
     {
         pattern?.Cancel();
         if (stopping != null)
         {
-            queued = index;
+            queued = (index, selection, startMs);
             return;
         }
         var chart = catalog.Selected(index);
-        var active = mods.Active;
+        listening = chart;
+        builtin = catalog.ActiveSource() == LibrarySources.BuiltIn;
+        density = [];
+        var active = selection ?? mods.Active;
         var pitch = active.ChangesAudioPitch ? AudioPitchMode.ScaleWithRate : AudioPitchMode.Preserve;
-        var next = (TrackFiles.PreviewSource(chart), active.PlaybackRate, pitch, active.FixedAudioFrequencyScale);
-        if (current == next && player.Error == null) return;
+        var next = (TrackFiles.PreviewSource(chart), active.PlaybackRate, pitch, active.FixedAudioFrequencyScale, startMs);
+        analyzeAfter = 0;
+        if (ownsOutput && current == next && player.Failure == null) return;
+        // Consecutive sections share a decoder lease, including extracted archives.
+        if (startMs is int cue && ownsOutput && current.StartMs.HasValue &&
+            (current with { StartMs = cue }) == next && player.HasTrack && player.Failure == null &&
+            !player.Paused && cue < player.Duration)
+        {
+            current = next;
+            player.Seek(cue / player.Duration);
+            return;
+        }
+        // Keep audio responsive. While skipping tracks, give the next selection
+        // a chance to cancel the full lane, progress and skill analysis.
+        long now = System.Environment.TickCount64;
+        if (lastTrackChange != 0 && now - lastTrackChange < 450)
+            analyzeAfter = now + 220;
+        lastTrackChange = now;
         current = next;
         ownsOutput = true;
+        var target = output;
+        var render = mix;
         player.Start(token =>
         {
-            var (path, files) = TrackFiles.OpenPreview(chart, mix, token);
+            var (path, files, virtualMs) = TrackFiles.OpenPreview(chart, render, token);
             try
             {
-                var request = output with
+                var request = target with
                 {
                     AudioPath = path,
-                    StartMilliseconds = Math.Max(0, chart.Metadata.PreviewTimeMs ?? 0),
+                    VirtualDurationMs = virtualMs,
+                    StartMilliseconds = startMs ?? TrackFiles.PreviewStart(chart, virtualMs),
                     PlaybackRate = active.PlaybackRate, PitchMode = pitch, FixedFrequencyScale = active.FixedAudioFrequencyScale
                 };
                 return (request, files);
@@ -81,38 +121,52 @@ public partial class SongPreview : Node
         var ratings = catalog.Stars;
         try
         {
+            long wait = analyzeAfter - System.Environment.TickCount64;
+            if (wait > 0) await Task.Delay((int)wait, request.Token);
+            request.Token.ThrowIfCancellationRequested();
             var calculator = Calculator;
-            var (data, _, profile, _) = await Task.Run(() =>
+            var analysis = await Task.Run(() =>
             {
-                var raw = PlayFiles.ReadNotes(chart, request.Token, autoScratch);
-                ratings.Resolve(index, request.Token, raw);
-                return PreviewAnalysis.Build(raw, active, duration * 1000, calculator, request.Token,
-                    ratings.Algorithm, ratings.Get(index)?.Difficulty);
+                if (!ratings.Matches(ratings.Algorithm, active, autoScratch))
+                    return PreviewAnalysis.Build(PlayFiles.ReadNotes(chart, request.Token, autoScratch), active,
+                        duration * 1000, calculator, request.Token, ratings.Algorithm);
+                return ratings.AnalyzePreview(index, duration * 1000, request.Token);
             }, request.Token);
-            if (request.IsCancellationRequested || !active.Equals(mods.Active) || autoScratch != catalog.AutoScratch) return;
+            if (request.IsCancellationRequested || ratings != catalog.Stars ||
+                !active.Equals(mods.Active) || autoScratch != catalog.AutoScratch) return;
+            var (data, _, profile, dan, _) = analysis;
+            if (analysis.Progress is { } progress)
+                EmitSignal(SignalName.ProgressReady, index, new Godot.Collections.Dictionary
+                {
+                    ["duration"] = progress.DurationMs / 1000, ["press"] = progress.Press, ["release"] = progress.Release,
+                    ["chords"] = progress.ChordPress, ["bpm"] = progress.Bpm,
+                    ["low"] = progress.LowSpeed, ["high"] = progress.HighSpeed, ["zoom"] = progress.IncludesZoom
+                });
+            if (request.IsCancellationRequested) return;
             var lanes = new Godot.Collections.Array<int[]>();
             foreach (var lane in data.Lanes) lanes.Add(lane);
-            EmitSignal(SignalName.PatternReady, index, lanes, data.Density);
+            Variant projection = analysis.Scroll is { } scroll
+                ? new PreviewProjection { Scroll = scroll } : default(Variant);
+            density = data.Density;
+            EmitSignal(SignalName.PatternReady, index, lanes, data.Density, projection);
             if (!request.IsCancellationRequested)
-                EmitSignal(SignalName.SkillsReady, index, Profile(profile, chart.Metadata.Keys ?? data.Lanes.Length));
+                EmitSignal(SignalName.SkillsReady, index, Profile(profile, dan,
+                    chart.Metadata.Keys ?? analysis.Scroll?.Keys ?? data.Lanes.Length));
         }
         catch (OperationCanceledException) { }
-        catch (Exception ex) { if (!request.IsCancellationRequested) GD.PushWarning(ex.Message); }
+        catch (Exception ex)
+        {
+            if (request.IsCancellationRequested) return;
+            IssueLog.Warn(ex);
+            EmitSignal(SignalName.SkillsReady, index, new Godot.Collections.Dictionary());
+        }
         finally { if (pattern == request) pattern = null; }
     }
 
-    private static Godot.Collections.Dictionary Profile(ChartPattern pattern, int keys)
+    private static Godot.Collections.Dictionary Profile(ChartPattern pattern, DanEstimate dan, int keys)
     {
         // These are MinaCalc skillset names, not translation keys.
-        bool seven = keys == 7 && pattern.Msd != null;
-        string Label(PatternSkill skill) => skill switch
-        {
-            PatternSkill.None => "",
-            PatternSkill.Jumpstream when seven => "Chordstream",
-            PatternSkill.Handstream when seven => "Bracketing",
-            PatternSkill.Jack => "JackSpeed",
-            _ => skill.ToString()
-        };
+        string Label(PatternSkill skill) => SkillStats.NameFor(skill, keys);
         if (pattern.Primary == PatternSkill.None) return new();
         var skills = new Godot.Collections.Dictionary();
         if (pattern.Msd is { } values)
@@ -120,7 +174,8 @@ public partial class SongPreview : Node
         return new()
         {
             ["keys"] = keys, ["primary"] = Label(pattern.Primary), ["secondary"] = Label(pattern.Secondary),
-            ["ln"] = pattern.HoldRatio, ["msd"] = pattern.Msd?[0] ?? 0, ["skills"] = skills
+            ["ln"] = pattern.HoldRatio, ["msd"] = pattern.Msd?[0] ?? 0, ["skills"] = skills,
+            ["reform"] = dan.Reform ?? "", ["regular"] = dan.Regular ?? "", ["ln_dan"] = dan.LongNote ?? ""
         };
     }
 
@@ -132,13 +187,28 @@ public partial class SongPreview : Node
     public bool Paused() => player.Paused;
     public double Duration() => ownsOutput ? player.Duration / 1000 : 0;
     public double Position() => ownsOutput ? player.Position / 1000 : 0;
-    public string ErrorMessage() => AudioOutputMessage.Error(this, player.Failure);
+    public string ErrorMessage() => AudioOutputMessage.Error(player.Failure);
+
+    internal (IndexedChart Chart, bool Builtin, byte[] Density)? TakeForHome()
+    {
+        if (!ownsOutput || stopping != null || listening == null || PlayFiles.IsVirtual(listening) || player.Failure != null ||
+            (!player.Busy && player.Duration <= 0)) return null;
+        InvalidateSelection();
+        ownsOutput = false;
+        audioOwner!.FollowPreview();
+        var track = (listening, builtin, density);
+        current = default;
+        lastTrackChange = analyzeAfter = 0;
+        listening = null;
+        density = [];
+        return track;
+    }
 
     // Chart IDs are local to a snapshot. Keep the audio running until Listen
     // compares the newly selected source, but never reuse the old queued ID.
     public void InvalidateSelection()
     {
-        queued = -1;
+        queued = null;
         pattern?.Cancel();
     }
 
@@ -153,20 +223,22 @@ public partial class SongPreview : Node
     private async void Stop()
     {
         current = default;
+        lastTrackChange = analyzeAfter = 0;
+        listening = null;
+        density = [];
         string error = "";
         stopping = player.StopAsync();
         // Always report completion after the caller has subscribed to Stopped.
         await Task.Yield();
         try { await stopping; }
-        catch (Exception ex) { error = ex.Message; }
+        catch (Exception ex) { error = Runtime.FailureReason.Describe(ex); }
         if (exiting) return;
         ownsOutput = error.Length > 0;
         stopping = null;
-        if (queued >= 0 && error.Length == 0)
+        if (queued is { } request && error.Length == 0)
         {
-            var index = queued;
-            queued = -1;
-            Listen(index);
+            queued = null;
+            ListenFrom(request.Index, request.Selection, request.StartMs);
         }
         EmitSignal(SignalName.Stopped, error);
     }
@@ -177,6 +249,6 @@ public partial class SongPreview : Node
         pattern?.Cancel();
         if (!ownsOutput) return;
         try { (stopping ?? player.StopAsync()).GetAwaiter().GetResult(); }
-        catch (Exception ex) { GD.PushWarning(ex.Message); }
+        catch (Exception ex) { IssueLog.Warn(ex); }
     }
 }

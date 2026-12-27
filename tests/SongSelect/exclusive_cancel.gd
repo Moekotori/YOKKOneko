@@ -46,7 +46,7 @@ func _run() -> void:
 			model.LostFocus()
 	)
 	model.Configure(0, 0, 0, 0, 0, 0, 3900, 8400, false)
-	model.StartChart(audio, catalog, 0, 1, "invalid-exclusive-test", 48000, 0, "", false, false)
+	model.StartChart(audio, catalog, 0, 1, "invalid-exclusive-test", 48000, 0, "", false, false, false, null)
 	if not await _expect("paused"):
 		return
 	if model.Position().at != 3900 or audio.Running() or not _message.is_empty():

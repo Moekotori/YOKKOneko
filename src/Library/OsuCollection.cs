@@ -41,14 +41,14 @@ internal sealed class CollectionIndex
             FileShare.ReadWrite | FileShare.Delete, 65536, FileOptions.SequentialScan), Encoding.UTF8);
         input.ReadInt32(); // stable build
         int count = input.ReadInt32();
-        if (count is < 0 or > 100_000) throw new InvalidDataException("Invalid collection count.");
+        if (count is < 0 or > 100_000) throw new InvalidDataException("issue.stable.collections");
         int remaining = 2_000_000;
         for (int i = 0; i < count; i++)
         {
             token.ThrowIfCancellationRequested();
             string name = ReadString(input, 65536);
             int length = input.ReadInt32();
-            if (length < 0 || length > remaining) throw new InvalidDataException("Invalid collection size.");
+            if (length < 0 || length > remaining) throw new InvalidDataException("issue.stable.collection_size");
             remaining -= length;
             var hashes = new List<string>();
             for (int j = 0; j < length; j++)
@@ -60,16 +60,16 @@ internal sealed class CollectionIndex
         }
         file.Refresh();
         if (!file.Exists || file.Length != size || file.LastWriteTimeUtc.Ticks != modified)
-            throw new IOException("collection.db changed during the read.");
+            throw new IOException("issue.stable.changed");
     }
 
     internal static string ReadString(BinaryReader input, int maxSize)
     {
         byte flag = input.ReadByte();
         if (flag == 0) return "";
-        if (flag != 11) throw new InvalidDataException("Invalid osu! string.");
+        if (flag != 11) throw new InvalidDataException("issue.stable.string");
         int length = input.Read7BitEncodedInt();
-        if (length < 0 || length > maxSize) throw new InvalidDataException("Invalid osu! string length.");
+        if (length < 0 || length > maxSize) throw new InvalidDataException("issue.stable.length");
         Span<byte> buffer = length <= 128 ? stackalloc byte[length] : new byte[length];
         input.BaseStream.ReadExactly(buffer);
         return Encoding.UTF8.GetString(buffer);
@@ -82,8 +82,8 @@ internal sealed class CollectionIndex
         foreach (var chart in charts)
         {
             if (chart.OsuMd5 is not { Length: 32 } hash) continue;
-            if (chart.Source == ChartSource.Osz) byHash.TryAdd(hash, chart);
-            else byHash[hash] = chart;
+            if (!byHash.TryGetValue(hash, out var previous) || OsuCopies.Prefer(chart, previous))
+                byHash[hash] = chart;
         }
         var result = new List<OsuCollection>(entries.Count);
         foreach (var (name, hashes) in entries)

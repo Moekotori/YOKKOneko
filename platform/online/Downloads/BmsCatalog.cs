@@ -14,14 +14,19 @@ internal static class BmsCatalog
 
     public static async Task<ChartPage> Search(ChartHttp http, ChartQuery query, int offset, CancellationToken token)
     {
-        string keyword = query.Text.Length == 0 ? "" : "&q=" + Uri.EscapeDataString(query.Text);
-        if (query.DifficultyFiltered)
+        string keyword = query.SearchKeyword.Length == 0 ? "" : "&q=" + Uri.EscapeDataString(query.SearchKeyword);
+        if (query.DifficultyFiltered || query.NineKeys)
         {
             // Combining numeric bounds in this endpoint can time out. Request the lane and file
             // type, then check all bounds on the same difficulty in BmsPatternPage.
-            if (query.Keys != 0) keyword += $"&laneType=B_{query.Keys}K";
+            // The pattern endpoint omits artwork. A single optional work listing can
+            // supply recent previews without issuing a separate request for every song.
+            var covers = new Uri($"{Api}search?limit=100&offset={offset}{keyword}");
+            if (query.NineKeys) keyword += "&laneType=P_9K";
+            else if (query.Keys != 0) keyword += $"&laneType=B_{query.Keys}K";
             if (query.Extension.Length != 0) keyword += "&fileExtension=." + query.Extension;
-            return await SearchPatterns(http, query, offset, keyword, token);
+            var page = await SearchPatterns(http, query, offset, keyword, token);
+            return page with { CoverIndex = covers };
         }
         using var response = await http.JsonAsync(
             $"{Api}search?limit={ChartFeed.PageSize}&offset={offset}{keyword}", token);
@@ -60,7 +65,7 @@ internal static class BmsCatalog
     {
         var work = await Work(http, id, token);
         if (work == null) return new([]);
-        if (!query.DifficultyFiltered) return new([work]);
+        if (!query.DifficultyFiltered && !query.NineKeys) return new([work]);
         return await Patterns(http, work, query, token);
     }
 
@@ -94,6 +99,17 @@ internal static class BmsCatalog
         {
             Thumbnail = Thumbnail(row)
         };
+    }
+
+    public static Dictionary<Uri, Uri> Covers(JsonElement rows)
+    {
+        Dictionary<Uri, Uri> images = [];
+        foreach (var row in rows.Rows().Take(100))
+        {
+            string id = row.Text("id");
+            if (ValidId(id) && Thumbnail(row) is { } image) images[new Uri("https://bmssearch.net/bmses/" + id)] = image;
+        }
+        return images;
     }
 
     private static Uri? Thumbnail(JsonElement row)

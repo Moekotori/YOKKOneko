@@ -3,7 +3,7 @@ extends Control
 signal chosen(position: int)
 const Style := preload("res://pages/downloads/style.gd")
 const UI := preload("res://pages/song_select/palette.gd")
-const HEIGHT := 78
+const HEIGHT := 61
 var _tracks: Array = []
 var _hover := -1
 var _down := -1
@@ -100,7 +100,7 @@ func _get_tooltip(at_position: Vector2) -> String:
 	return track.title + "\n" + track.artist
 
 func _draw() -> void:
-	var font := get_theme_font("strong", "Song")
+	var font := get_theme_font("body", "Song")
 	var normal := get_theme_default_font()
 	var first := maxi(0, _viewport.scroll_vertical / HEIGHT)
 	var last := mini(_tracks.size(), first + ceili(_viewport.size.y / HEIGHT) + 1)
@@ -111,10 +111,13 @@ func _draw() -> void:
 		if hot or _pending == i:
 			draw_rect(Rect2(0, y, size.x - 12, HEIGHT), Color("ffffff0e"))
 			if _pending == i:
-				draw_string(font, Vector2(size.x - 52, y + 43), "…", HORIZONTAL_ALIGNMENT_LEFT, 36, 22, Style.ACCENT)
+				draw_string(font, Vector2(size.x - 52, y + 38), "…", HORIZONTAL_ALIGNMENT_LEFT, 36, 22, Style.ACCENT)
 			elif song.get("available", false):
-				UI.icon(self, "forward", Vector2(size.x - 39, y + 38), 21, Style.ACCENT)
-		draw_string(font, Vector2(0, y + 44), "%02d" % (i + 1), HORIZONTAL_ALIGNMENT_CENTER, 46, 20, Style.ACCENT)
-		draw_string(font, Vector2(66, y + 31), song.title, HORIZONTAL_ALIGNMENT_LEFT, size.x - 128, 22, Style.TEXT)
-		draw_string(normal, Vector2(66, y + 56), song.artist, HORIZONTAL_ALIGNMENT_LEFT, size.x - 128, 18, Style.SECONDARY)
-		draw_line(Vector2(0, y + HEIGHT - 1), Vector2(size.x - 20, y + HEIGHT - 1), Color("ffffff12"), 1)
+				UI.icon(self, "forward", Vector2(size.x - 39, y + 30), 21, Style.ACCENT)
+		var artist_x := size.x * 0.61
+		draw_string(font, Vector2(0, y + 38), "%02d" % (i + 1), HORIZONTAL_ALIGNMENT_CENTER, 46,
+			19, Style.ACCENT if hot else Style.DIM)
+		draw_string(font, Vector2(75, y + 38), song.title, HORIZONTAL_ALIGNMENT_LEFT, artist_x - 100, 22, Style.TEXT)
+		draw_string(normal, Vector2(artist_x, y + 38), song.artist, HORIZONTAL_ALIGNMENT_LEFT,
+			size.x - artist_x - 80, 20, Style.SECONDARY)
+		draw_line(Vector2(0, y + HEIGHT - 1), Vector2(size.x - 20, y + HEIGHT - 1), Color("ffffff10"), 1)

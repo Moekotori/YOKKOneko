@@ -12,18 +12,23 @@ internal sealed class StoryTriggers
     private readonly record struct Signal(double Time, StoryEvent Event, byte Normal = 0, byte Addition = 0,
         byte Effects = 0, int Index = 0);
     private readonly Signal[] pending, published;
+    private int keyMask;
+    public BgaKeyPlayer? Keys { get; }
     private int queued, available, effectCount;
     private bool passing = true, publishedPassing = true, framePassing = true;
     public int DroppedSignals { get; private set; }
     private bool HasTriggers => board.TriggerCount > 0;
 
     public bool Passing => framePassing;
+    public double LastMiss { get; private set; }
     public ReadOnlySpan<int> ActiveSprites => effects.AsSpan(0, effectCount);
 
     public StoryTriggers(Storyboard board)
     {
         this.board = board;
-        bool transitions = HasTriggers || board.Sprites.Any(s => s.Layer is StoryLayer.Pass or StoryLayer.Fail);
+        if (board.Bga?.Keys is { } map) Keys = new(map);
+        bool transitions = HasTriggers || board.Bga?.HasPoor == true || Keys != null ||
+            board.Sprites.Any(s => s.Layer is StoryLayer.Pass or StoryLayer.Fail);
         pending = transitions ? new Signal[512] : [];
         published = new Signal[pending.Length];
         first = HasTriggers ? new int[board.Sprites.Length + board.Videos.Length] : [];
@@ -38,6 +43,9 @@ internal sealed class StoryTriggers
     public void Reset()
     {
         queued = available = effectCount = DroppedSignals = 0;
+        LastMiss = double.NegativeInfinity;
+        keyMask = 0;
+        Keys?.Reset();
         passing = publishedPassing = framePassing = true;
         Array.Fill(first, -1);
         Array.Fill(fired, double.NegativeInfinity);
@@ -56,14 +64,32 @@ internal sealed class StoryTriggers
 
     public void Miss(double at)
     {
-        if (board.FitToStage && HasTriggers) Queue(new(at, StoryEvent.Miss));
+        if (board.Bga?.HasPoor != true || queued > 0 && pending[queued - 1] is { Event: StoryEvent.Miss } prior &&
+            prior.Time == at) return;
+        // Same-time chord misses share one flash. Keep the most recent deadline
+        // when rebuilding a dense, completely unplayed replay section.
+        if (queued == pending.Length) { queued--; DroppedSignals++; }
+        Queue(new(at, StoryEvent.Miss));
+    }
+
+    public void Key(in PlayInput input)
+    {
+        if (Keys == null) return;
+        int mask = input.RegripCode > 0 ? input.RegripCode - 1 :
+            input.Down ? keyMask | (1 << input.Lane) : keyMask & ~(1 << input.Lane);
+        mask &= (1 << PlayChart.MaxLanes) - 1;
+        if (mask == keyMask) return;
+        keyMask = mask;
+        if (queued == pending.Length) { queued--; DroppedSignals++; }
+        Queue(new(input.TimeMs, StoryEvent.KeyState, Index: mask));
     }
 
     public void SetPassing(double at, bool value)
     {
         if (passing == value) return;
         passing = value;
-        if (pending.Length != 0) Queue(new(at, value ? StoryEvent.Passing : StoryEvent.Failing));
+        if (pending.Length != 0 && board.Bga == null)
+            Queue(new(at, value ? StoryEvent.Passing : StoryEvent.Failing));
     }
 
     private void Queue(Signal signal)
@@ -74,6 +100,12 @@ internal sealed class StoryTriggers
 
     private void Fire(in Signal signal)
     {
+        if (signal.Event == StoryEvent.KeyState)
+        {
+            Keys?.Change(signal.Time, signal.Index);
+            return;
+        }
+        if (signal.Event == StoryEvent.Miss) LastMiss = signal.Time;
         if (signal.Event is StoryEvent.Passing or StoryEvent.Failing)
             framePassing = signal.Event == StoryEvent.Passing;
         int count = board.Windows.Find(signal.Time, matches);

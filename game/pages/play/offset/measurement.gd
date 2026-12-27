@@ -33,7 +33,7 @@ func configure_audio(audio: Node, output: Dictionary, profile: RefCounted, previ
 	$Probe.Bind(audio, preview, output.mode, output.id, output.hz, output.frames, output.get("play_exclusive", false))
 	_keys = PackedInt32Array([KEY_SPACE])
 	for count in [4, 7]:
-		for key in profile.lanes(count):
+		for key in profile.bound_keys(count):
 			if key not in _keys:
 				_keys.append(key)
 
@@ -56,10 +56,10 @@ func _start() -> void:
 	_running = true
 	_stopping = false
 	_samples.clear()
-	%Guide.text = tr("offset.listening") % [count_in(), beats()]
+	%Guide.display("offset.listening", [count_in(), beats()])
 	%Heading.text = "offset.measure"
 	%Phase.text = "offset.get_ready"
-	%Hint.text = "offset.tap_hint"
+	%Hint.display("offset.tap_hint")
 	%Counter.text = ""
 	%Activity.show()
 	%Result.hide()
@@ -91,7 +91,7 @@ func _pulse(index: int) -> void:
 		%Action.add_theme_font_size_override("font_size", 44)
 		%Action.text = "offset.tap"
 		%Phase.text = "offset.follow"
-		%Hint.text = "offset.play_hint"
+		%Hint.display("offset.play_hint")
 	%Counter.text = "%02d  /  %02d" % [beat + 1, beats()]
 
 func _tap(index: int, error: int) -> void:
@@ -123,32 +123,33 @@ func _complete(data: Dictionary, error: String) -> void:
 	%Suggested.add_theme_color_override("font_color", Ruler.NEUTRAL)
 	if error:
 		%Phase.text = "offset.measure"
-		%Hint.text = "offset.keep"
-		%Guide.text = "offset.no_change"
+		%Hint.display("offset.keep")
+		%Guide.display("offset.no_change")
 		%Suggested.text = "offset.stopped"
-		%Summary.text = error
+		%Summary.display(error)
 		%Again.grab_focus()
 		return
 	%Counter.text = "%d  /  %d" % [data.kept, beats()]
 	%Plot.display(_samples, data)
 	if not data.stable:
 		%Phase.text = "offset.again"
-		%Hint.text = tr("offset.kept") % $Probe.MinimumHits
-		%Guide.text = "offset.no_change"
+		%Hint.display("offset.kept", [$Probe.MinimumHits])
+		%Guide.display("offset.no_change")
 		var sparse: bool = data.hits < $Probe.MinimumHits
 		%Suggested.text = "offset.too_few" if sparse else "offset.unsteady"
-		%Summary.text = "offset.retry_hint"
+		%Summary.display("offset.retry_hint")
 		%Again.grab_focus()
 		return
 	_answer = data.offset
 	%Phase.text = "offset.steady"
-	%Hint.text = "offset.aligned" if not _answer else ("offset.ahead" if _answer < 0 else "offset.behind")
-	%Guide.text = tr("offset.before") % _before
+	%Hint.display("offset.aligned" if not _answer else ("offset.ahead" if _answer < 0 else "offset.behind"))
+	%Guide.display("offset.before", [_before])
 	%Suggested.text = "%+d ms" % _answer if _answer else "0 ms"
 	%Suggested.add_theme_color_override("font_color", Ruler.tone(_answer))
-	%Summary.text = tr("offset.deviation") % data.deviation
 	if data.kept < data.hits:
-		%Summary.text += "   ·   " + tr("offset.excluded") % (data.hits - data.kept)
+		%Summary.display("offset.summary", [data.deviation, data.hits - data.kept])
+	else:
+		%Summary.display("offset.deviation", [data.deviation])
 	%Use.grab_focus()
 
 func _use() -> void:

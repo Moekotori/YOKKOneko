@@ -15,7 +15,7 @@ internal static class StoryboardChecks
         [General]
         Mode: 3
         AudioFilename: sound.ogg
-        AudioLeadIn: 1800
+        AudioLeadIn: 2300
         WidescreenStoryboard: 1
         [Metadata]
         Artist: Unit
@@ -259,11 +259,18 @@ internal static class StoryboardChecks
                     Search("https://osu.ppy.sh/s/43 129 bpm>=120 cs=4 keys!=7") == 1 &&
                     Search("key=4") == 1 && Search("key=7") == 0 &&
                     Search("od>5") == 0 && Search("stars<4") == 0, "beatmap links and numeric search");
+                Check(Search("storyboard=yes video=yes") == 1 && Search("sb=no") == 0, "shared movie and storyboard search");
                 Check(PlayFiles.ReadNotes(item, default).Storyboard == null, "lightweight preview");
                 using var disabled = PlayFiles.Open(item, default, storyboard: false);
                 Check(disabled.Chart.Storyboard == null && disabled.VideoPath == null && disabled.Chart.Count == 1 &&
                     disabled.Chart.Samples.Cues.Length == 3 && disabled.TakeStoryboardImages().Length == 0 &&
                     disabled.SamplePaths.Count(File.Exists) == 1, "disabled visuals preserve shared audio");
+                using var movie = PlayFiles.Open(item, default, storyboard: false, video: true);
+                Check(movie.Chart.Storyboard is { Sprites.Length: 0, Videos.Length: 3 } && movie.Videos.Length == 3 &&
+                    movie.TakeStoryboardImages().Length == 0 && movie.Chart.Samples.Cues.Length == 3, "video without sprites");
+                using var stills = PlayFiles.Open(item, default, video: false);
+                Check(stills.Chart.Storyboard is { Sprites.Length: 7, Videos.Length: 0 } && stills.VideoPath == null &&
+                    stills.Chart.Samples.Cues.Length == 3, "sprites without video");
                 using var files = PlayFiles.Open(item, default);
                 var board = files.Chart.Storyboard!;
                 Check(board.Videos is [{ StartMs: -250, EndMs: 600 }, { StartMs: 600, EndMs: 1000 }, { StartMs: 1000 }] &&
@@ -282,6 +289,7 @@ internal static class StoryboardChecks
             Easing();
             TriggerWindows();
             await StoryboardTimingChecks.Run();
+            await VisualFilterChecks.Run();
             Video();
             Console.WriteLine("Storyboard transforms, triggers, local/OSZ assets, samples and clock checks passed");
         }
@@ -313,6 +321,8 @@ internal static class StoryboardChecks
             new ManiaModSet([ManiaModId.Mirror]));
         await session.PrepareSoundsAsync(null, null, default, files.SamplePaths);
         await session.StartAsync(false, default);
+        Check(engine.Request!.LeadInMilliseconds == 1800 && session.CountdownMs == 0,
+            "authored lead is relative to the first object and does not show digits");
         session.Tick(2300, 1000, 3, true);
         session.Tick(2400, 1000);
         var player = session.Storyboard!;

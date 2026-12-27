@@ -3,8 +3,9 @@ extends Control
 signal preview(low: float, high: float)
 signal changed(low: float, high: float)
 
-const UI := preload("res://pages/song_select/palette.gd")
-const PAD := 16.0
+const Style := preload("res://pages/downloads/style.gd")
+const Track := preload("res://pages/downloads/rating_track.gd")
+const PAD := Track.PAD
 const HIT := 21.0
 const IDLE := -2
 const MOUSE := -1
@@ -17,27 +18,33 @@ var _handle := 0
 var _pointer := IDLE
 var _panning := false
 var _anchor := 0.0
+var _grab_offset := 0.0
 var _initial := Vector2.ZERO
-var _colors := Gradient.new()
+var _track := Track.new()
 
 func _ready() -> void:
-	_colors.offsets = PackedFloat32Array([0, 0.25, 0.48, 0.68, 1])
-	_colors.colors = PackedColorArray([UI.level(1), UI.level(3), UI.level(4.5), UI.level(6), UI.level(8)])
 	for event in [focus_entered, focus_exited, mouse_entered, mouse_exited]:
 		event.connect(queue_redraw)
 	visibility_changed.connect(func() -> void: _pointer = IDLE)
+	_track.set_scale(_end)
 
 func present(game: String, low: float, high: float) -> void:
-	_bms = game == "Bms"
+	_bms = game in ["Bms", "Pms"]
 	_low = low
 	_high = high
 	var scale_end := 40.0 if game in ["Quaver", "Etterna"] else (15.0 if _bms else 10.0)
+	if game == "Pms":
+		scale_end = 50.0
 	_end = maxf(scale_end, ceilf(maxf(low, high)))
+	_track.set_scale(Style.color_scale(game, _end))
 	_pointer = IDLE
 	queue_redraw()
 
 func ceiling() -> int:
 	return int(_end)
+
+func label_color(value: float) -> Color:
+	return Style.TEXT if value < 0 else _track.label_color(value / _end)
 
 func _x(value: float) -> float:
 	return PAD + (size.x - 2 * PAD) * clampf(value / _end, 0, 1)
@@ -49,33 +56,11 @@ func _upper() -> float:
 	return _end if _high < 0 else _high
 
 func _draw() -> void:
-	var y := roundf(size.y * 0.5)
-	var start := _x(_low)
-	var finish := _x(_upper())
-	draw_line(Vector2(PAD, y), Vector2(size.x - PAD, y), Color("444152"), 6.0, true)
-	# The gradient stays anchored to the scale as either edge moves.
-	for i in _colors.get_point_count() - 1:
-		var a := maxf(start, _x(_colors.get_offset(i) * _end))
-		var b := minf(finish, _x(_colors.get_offset(i + 1) * _end))
-		if b <= a:
-			continue
-		var ca := _colors.sample(_value(a) / _end)
-		var cb := _colors.sample(_value(b) / _end)
-		draw_polygon(PackedVector2Array([Vector2(a, y - 3), Vector2(b, y - 3),
-			Vector2(b, y + 3), Vector2(a, y + 3)]), PackedColorArray([ca, cb, cb, ca]))
-	var steps := 15 if _bms else 10
-	for i in range(1, steps):
-		draw_circle(Vector2(_x(i * _end / steps), y), 1.6, Color("19172399"), true, -1, true)
 	var hot := not disabled and Rect2(Vector2.ZERO, size).has_point(get_local_mouse_position())
-	for i: int in [1 - _handle, _handle]:
-		var center := Vector2(start if i == 0 else finish, y)
-		var active := (_pointer != IDLE or has_focus()) and (i == _handle or (_pointer != IDLE and _panning))
-		var color := _colors.sample(_value(center.x) / _end)
-		if active or hot:
-			draw_circle(center, 18 if active else 15, Color(color, 0.25 if active else 0.13), true, -1, true)
-		draw_circle(center, 11.5, Color("1a1925"), true, -1, true)
-		draw_circle(center, 10.0, Color.WHITE, true, -1, true)
-		draw_circle(center, 5.0, color, true, -1, true)
+	var active := -1
+	if not disabled and (_pointer != IDLE or has_focus(true)):
+		active = 2 if _panning and _pointer != IDLE else _handle
+	_track.paint(self, _x(_low), _x(_upper()), 15 if _bms and _end == 15 else 10, active, hot)
 
 func _gui_input(event: InputEvent) -> void:
 	if disabled:
@@ -111,11 +96,17 @@ func _press(x: float, pointer: int, pressed: bool, canceled: bool) -> void:
 		var a := _x(_low)
 		var b := _x(_upper())
 		_handle = 0 if x < (a + b) * 0.5 else 1
-		_panning = _low >= 0 and _high >= 0 and x > a + HIT and x < b - HIT
+		var edge := minf(HIT, (b - a) * 0.25)
+		_panning = _low >= 0 and _high >= 0 and b - a >= 16 and x > a + edge and x < b - edge
 		_initial = Vector2(_low, _high)
 		_anchor = _value(x)
-		if not _panning and minf(absf(x - a), absf(x - b)) > HIT:
-			_move(x)
+		_grab_offset = 0.0
+		if not _panning:
+			var offset := x - (a if _handle == 0 else b)
+			if absf(offset) <= HIT:
+				_grab_offset = offset
+			else:
+				_move(x)
 	elif not pressed and _pointer == pointer:
 		_pointer = IDLE
 		if canceled or _initial.is_equal_approx(Vector2(_low, _high)):
@@ -127,7 +118,7 @@ func _press(x: float, pointer: int, pressed: bool, canceled: bool) -> void:
 	queue_redraw()
 
 func _move(x: float) -> void:
-	var raw := _value(x)
+	var raw := _value(x - _grab_offset)
 	var step := 1.0 if _bms else 0.1
 	if _panning:
 		var shift := clampf(snappedf(raw - _anchor, step), -_initial.x, _end - _initial.y)

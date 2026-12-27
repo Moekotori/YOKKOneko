@@ -1,0 +1,28 @@
+cmake_minimum_required(VERSION 3.25)
+project(YokkoVideo LANGUAGES CXX)
+
+if(IOS)
+    enable_language(OBJCXX)
+    add_library(yokko_video_native STATIC src/apple_video.mm)
+    set_source_files_properties(src/apple_video.mm PROPERTIES COMPILE_FLAGS "-fobjc-arc")
+    set_target_properties(yokko_video_native PROPERTIES OBJCXX_STANDARD 17)
+    target_link_libraries(yokko_video_native PRIVATE
+        "-framework Foundation" "-framework AVFoundation" "-framework CoreMedia" "-framework CoreVideo")
+elseif(ANDROID)
+    add_library(yokko_video_native SHARED src/android_video.cpp src/android_yuv.cpp)
+    target_link_libraries(yokko_video_native PRIVATE mediandk android)
+    target_link_options(yokko_video_native PRIVATE "-Wl,-z,max-page-size=16384")
+else()
+    # Hosts without a mobile SDK can exercise the portable MPEG-1 path.
+    add_library(yokko_video_native STATIC)
+endif()
+target_sources(yokko_video_native PRIVATE src/video_abi.cpp src/mpeg_video.cpp)
+target_compile_features(yokko_video_native PRIVATE cxx_std_17)
+target_include_directories(yokko_video_native PUBLIC include PRIVATE third_party/pl_mpeg)
+set_target_properties(yokko_video_native PROPERTIES CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN YES)
+
+option(YOKKO_VIDEO_SMOKE "Build the standalone silent decoder check" OFF)
+if(YOKKO_VIDEO_SMOKE)
+    add_executable(video_smoke tests/video_smoke.cpp)
+    target_link_libraries(video_smoke PRIVATE yokko_video_native)
+endif()

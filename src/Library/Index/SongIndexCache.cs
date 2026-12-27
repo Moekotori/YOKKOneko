@@ -10,7 +10,7 @@ internal static class SongIndexCache
 {
     internal const int MaxBytes = 192 * 1024 * 1024;
     private const int BufferSize = 65536;
-    private static ReadOnlySpan<byte> Format => "YOKKO\0\x04\0"u8;
+    private static ReadOnlySpan<byte> Format => "YOKKO\0\x06\0"u8;
 
     private static string Location(string directory, string root) => Path.Combine(directory, "index",
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(root))) + ".ynlib");
@@ -28,11 +28,17 @@ internal static class SongIndexCache
             Span<byte> header = stackalloc byte[40];
             file.ReadExactly(header);
             bool legacy = header[..8].SequenceEqual("YOKKO\0\x03\0"u8);
-            if ((!legacy && !header[..8].SequenceEqual(Format)) || !header[8..].SequenceEqual(Digest(file, token)))
+            bool beforeDjmax = legacy || header[..8].SequenceEqual("YOKKO\0\x04\0"u8) ||
+                header[..8].SequenceEqual("YOKKO\0\x05\0"u8);
+            if ((!beforeDjmax && !header[..8].SequenceEqual(Format)) || !header[8..].SequenceEqual(Digest(file, token)))
                 return null;
             file.Position = header.Length;
             using var reader = new IndexInput(file);
-            return IndexSnapshot.Read(reader, root, token, legacy);
+            var scan = IndexSnapshot.Read(reader, root, token, legacy);
+            // Reuse known charts, but enumerate mixed ZIPs once for newly supported members.
+            return beforeDjmax && scan.Charts.Any(c => c.File.Entry != null &&
+                c.File.Path.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+                ? scan with { RefreshZipMembers = true } : scan;
         }
         catch (Exception e) when (ScanBuilder.FileError(e) || e is FormatException or OverflowException)
         {

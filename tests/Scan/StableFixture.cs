@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using YokkoNeko.Core;
 using YokkoNeko.Library;
+using YokkoNeko.Library.Selection;
 
 internal static class StableFixture
 {
@@ -9,7 +10,7 @@ internal static class StableFixture
         var set = root.CreateSubdirectory("maps/pack");
         string chart = Path.Combine(set.FullName, "test.osu");
         string db = Path.Combine(root.FullName, "osu!.db");
-        File.WriteAllText(Path.Combine(root.FullName, $"osu!.{Environment.UserName}.cfg"), "BeatmapDirectory = maps");
+        File.WriteAllText(Path.Combine(root.FullName, $"osu!.{Environment.UserName}.cfg"), "BeatmapDirectory = \"maps/\"");
         File.WriteAllText(Path.Combine(root.FullName, "osu!.another-user.cfg"), "BeatmapDirectory = absent");
         File.WriteAllText(chart, mania);
         File.WriteAllText(Path.Combine(set.FullName, "music.ogg"), "");
@@ -24,7 +25,7 @@ internal static class StableFixture
         string md5 = Convert.ToHexString(MD5.HashData(File.ReadAllBytes(chart))).ToLowerInvariant();
         long ticks = File.GetLastWriteTimeUtc(chart).Ticks;
 
-        void WriteDatabase(int build, double stars)
+        void WriteDatabase(int build, double stars, string audio = "music.ogg")
         {
             using var output = new BinaryWriter(File.Create(db));
             void Text(string value) { output.Write((byte)11); output.Write(value); }
@@ -35,7 +36,7 @@ internal static class StableFixture
             Text("user");
             output.Write(1);
             if (build < 20191106) output.Write(0);
-            foreach (var value in new[] { "Unit", "", "Sample", "曲目", "Alice", "Hard", "music.ogg", md5, "test.osu" })
+            foreach (var value in new[] { "Unit", "", "Sample", "曲目", "Alice", "Hard", audio, md5, "test.osu" })
                 Text(value);
             output.Write((byte)4);
             output.Write((short)1);
@@ -84,6 +85,11 @@ internal static class StableFixture
         }
 
         WriteDatabase(20181001, 3.5);
+        string custom = set.Parent!.FullName;
+        var sources = LibrarySources.Read(root.FullName).MountOsu([custom, db, root.FullName]);
+        if (!sources.Roots.SequenceEqual([custom]) || (await ChartScanner.ScanAsync(custom)).StableDatabaseEntries != 1 ||
+            (await ChartScanner.ScanAsync(root.CreateSubdirectory("Other").FullName)).StableDatabaseEntries != null)
+            throw new Exception("custom stable Songs alias or database ownership");
         using var mount = await LibraryMount.MountAsync(db);
         var first = mount.Snapshot;
         var item = first.Charts.Single(c => c.File.Path == chart);
@@ -100,19 +106,32 @@ internal static class StableFixture
         using (var opened = PlayFiles.Open(item, default))
             if (opened.Chart.Storyboard?.Sprites.Length != 1)
                 throw new Exception("shared storyboard from stable summary");
-        var changed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var changed = new TaskCompletionSource<IndexedChart>(TaskCreationOptions.RunContinuationsAsynchronously);
         mount.Refreshed += result =>
         {
-            if (result.IsComplete && result.Charts.Any(c => c.Metadata.Osu?.StarRating == 6.25))
-                changed.TrySetResult();
+            if (result.IsComplete && result.Charts.FirstOrDefault(c => c.Metadata.Osu?.StarRating == 6.25) is { } updated)
+                changed.TrySetResult(updated);
         };
-        WriteDatabase(20261118, 6.25);
-        await changed.Task.WaitAsync(TimeSpan.FromSeconds(3));
+        WriteDatabase(20261118, 6.25, "gone.ogg");
+        var updated = await changed.Task.WaitAsync(TimeSpan.FromSeconds(3));
+        if (updated.Audio != null || updated.Metadata.AudioName != "gone.ogg" || item.Audio == null)
+            throw new Exception("database-only update kept stale audio or mutated the previous snapshot");
         mount.Dispose();
+        WriteDatabase(20261118, 6.25);
         await IndexChecks.RoundTrip(db);
         var fresh = await ChartScanner.ScanAsync(root.FullName);
         if (fresh.StableDatabaseVersion != 20261118 || !fresh.Charts.Any(c => c.Metadata.Osu?.StarRating == 6.25))
             throw new Exception("stable restart");
+        // A disk index has summaries but no live database. Only share identical rows.
+        var seed = new ScanResult(fresh.Charts, fresh.Issues, fresh.Progress, true);
+        var verified = await ChartScanner.ScanAsync(root.FullName, seed);
+        if (!ReferenceEquals(verified.Charts.Single(c => c.File.Path == chart).Metadata,
+                seed.Charts.Single(c => c.File.Path == chart).Metadata))
+            throw new Exception("stable verification duplicated an unchanged summary");
+        WriteDatabase(20261118, 4.25);
+        var rerated = await ChartScanner.ScanAsync(root.FullName, seed);
+        if (rerated.Charts.Single(c => c.File.Path == chart).Metadata.Osu?.StarRating != 4.25)
+            throw new Exception("cached summary masked a database rating change");
         File.WriteAllText(chart, mania.Replace("Title: Sample", "Title: Edited"));
         File.SetLastWriteTimeUtc(chart, new(ticks, DateTimeKind.Utc));
         using (var rebuilt = await LibraryMount.MountAsync(db, autoSync: false, seed: fresh, rebuild: true))

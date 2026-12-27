@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="384" height="192" viewBox="0 0 128 64" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Outlines when browsing another shelf. -->
+  <path d="M5 9v14M11 5v18m6-12v12M23 6l4 17"/>
+  <path transform="translate(32 0)" d="M16 26C12 23 4 17 4 11a6.5 6.5 0 0 1 12-3 6.5 6.5 0 0 1 12 3c0 6-8 12-12 15Z"/>
+  <path transform="translate(64 0)" d="M4 6v7h7M4.5 13a11.5 11.5 0 1 1 .5 8M16 9v7l5 3"/>
+  <path transform="translate(96 0)" d="M4 12l12-7 12 7-12 7ZM4 17l12 7 12-7M4 22l12 7 12-7"/>
+  <!-- Heavier silhouettes for the current shelf. -->
+  <g transform="translate(0 32)">
+    <path stroke-width="4" d="M5 10v13M11 5v18m6-11v11M23 6l4 17"/>
+    <path transform="translate(32 0)" fill="white" d="M16 26C12 23 4 17 4 11a6.5 6.5 0 0 1 12-3 6.5 6.5 0 0 1 12 3c0 6-8 12-12 15Z"/>
+    <path transform="translate(64 0)" stroke-width="3.5" d="M4 6v7h7M4.5 13a11.5 11.5 0 1 1 .5 8M16 9v7l5 3"/>
+    <g transform="translate(96 0)">
+      <path fill="white" d="M4 12l12-7 12 7-12 7Z"/>
+      <path d="M4 17l12 7 12-7M4 22l12 7 12-7"/>
+    </g>
+  </g>
+</svg>

@@ -33,7 +33,7 @@ internal sealed class ActorSignals(ActorPlayback playback)
         for (int i = 0; i < play.Chart.Keys; i++)
         {
             ref readonly var state = ref play.Lane(i);
-            Lane(i, play.ReceptorLit(i), state.Holding, state.HitMs, (int)state.HitGrade);
+            Lane(i, play.ReceptorLit(i), state.Sustaining, state.HitMs, (int)state.HitGrade);
         }
         playback.Submit(new(Math.Max(0, now) / 1000, beats, 60000 / play.Chart.Timing.PeriodAt(now),
             down, holds, hits, play.Result.Combo));

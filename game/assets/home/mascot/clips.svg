@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1152" height="240" viewBox="268 121 384 80">
+  <g stroke-linecap="round" stroke-linejoin="round">
+    <!-- Heart badge -->
+    <path fill="#2e459e" stroke="#171c4a" stroke-width="2.8" d="M308 140Q312 132 320 137C334 125 347 139 345 148Q356 157 346 169Q348 178 338 180Q334 190 325 188Q319 197 309 189Q300 191 295 181Q284 179 285 168Q276 157 288 148Q288 136 300 136Q305 136 308 140Z"/>
+    <path fill="#fbf9f9" stroke="#1e2557" stroke-width="2.4" d="M316 186C305 183 285 172 290 155C293 144 306 141 315 150C324 136 339 140 342 152Q344 169 316 186Z"/>
+    <path fill="#2e459e" stroke="#182355" stroke-width="1.8" d="M311 155L317 154L318 161L325 160L326 166L319 167L320 178L314 179L313 168L306 169L305 163L312 162Z"/>
+    <!-- Strawberry bow -->
+    <g transform="translate(412 162) rotate(-11)">
+      <path fill="#ff7699" stroke="#602956" stroke-width="3" d="M-16 2L-25 27L-12 24L-5 30L0 7L9 30L15 23L27 25L15 0Z"/>
+      <path fill="#ff93b4" stroke="#602956" stroke-width="3.2" d="M0 -8Q-38 -40 -39 -12C-42 22 -28 28 0 7C34 29 42 17 39 -13Q38 -39 0 -8Z"/>
+      <path fill="#ef5486" d="M-8 8Q-38 26 -37 0Q-32 11 -8 0M9 8Q39 25 37 -1Q31 10 8 0"/>
+      <path fill="none" stroke="#fff4ee" stroke-width="4" d="M-32 -9Q-34 -20 -22 -15M25 -16Q33 -18 33 -10"/>
+      <circle r="11.5" fill="#fff4ab" stroke="#602956" stroke-width="3"/>
+      <path fill="#ffab3f" d="M0 -8L3 -2L8 0L3 2L0 8L-3 2L-8 0L-3 -2Z"/>
+    </g>
+    <!-- Shooting star -->
+    <g transform="translate(508 162) rotate(12)" stroke="#222358" stroke-width="3">
+      <path fill="#4370e3" d="M14 -7L35 -20Q41 -7 29 1Q33 9 17 15Z"/>
+      <path fill="#ffd451" d="M0 -34Q3 -34 12 -14L33 -11Q39 -10 18 9L21 30Q20 35 0 21Q-25 36 -22 27L-18 9Q-42 -11 -32 -12L-11 -14Q-4 -34 0 -34Z"/>
+      <path fill="#fff5ad" stroke="none" d="M0 -26L9 -8L28 -7L10 0L1 14L-12 19L-11 5L-26 -7L-7 -8Z"/>
+      <path stroke-width="4" d="M-7 -1V4M7 -1V4"/>
+      <circle stroke="none" fill="#fff" cx="-3" cy="-15" r="4"/>
+    </g>
+    <!-- Daisy -->
+    <g transform="translate(604 161) rotate(-10)" stroke="#393072" stroke-width="3">
+      <path fill="#fffcfe" d="M-12 -21C-10 -38 10 -38 12 -21C28 -28 39 -10 25 0C39 11 26 28 12 21C10 39 -10 39 -12 21C-27 28 -40 11 -25 0C-40 -10 -28 -28 -12 -21Z"/>
+      <circle r="14" fill="#ffcf48"/>
+      <path stroke-width="3.4" fill="none" d="M-6 -3V0M6 -3V0M-3 5Q0 8 3 5"/>
+    </g>
+  </g>
+</svg>

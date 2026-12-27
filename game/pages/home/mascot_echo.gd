@@ -32,8 +32,8 @@ func set_music(bpm: float, beat: Callable) -> void:
 	_tempo = bpm
 	_beat = beat
 
-func place_card(on_box: bool) -> void:
-	$Header.position.y = 446 if on_box else 0
+func place_card(below_face: bool) -> void:
+	$Header.position.y = 446 if below_face else 0
 	queue_redraw()
 
 func ear_at(point: Vector2) -> int:
@@ -59,7 +59,7 @@ func _appear() -> void:
 	modulate.a = 1
 	scale = Vector2.ONE
 	if motion:
-		pivot_offset = Vector2(250, 190)
+		pivot_offset = (LEFT + RIGHT) * 0.5
 		_entry = create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		_entry.tween_property(self, "modulate:a", 1.0, 0.11).from(0.0)
 		_entry.tween_property(self, "scale", Vector2.ONE, 0.18).from(Vector2.ONE * 0.94)
@@ -179,8 +179,8 @@ func _draw() -> void:
 	if phase == Phase.OFF:
 		return
 	if phase == Phase.INVITE:
-		for side in [-1, 1]:
-			_arrow(Vector2(250 + side * 206, 190), side, 18)
+		_arrow(LEFT, -1, 18)
+		_arrow(RIGHT, 1, 18)
 		return
 	var dy: float = $Header.position.y
 	draw_style_box(card, Rect2(86, dy - 110, 328, 94))

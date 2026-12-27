@@ -1,6 +1,8 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://pages/song_select/song_card.gd" id="card"]
+[ext_resource type="PackedScene" path="res://pages/song_select/sv_badge.tscn" id="sv"]
+[ext_resource type="Script" path="res://pages/song_select/card_motion.gd" id="motion"]
 [ext_resource type="Shader" path="res://pages/song_select/jacket.gdshader" id="surface"]
 
 [sub_resource type="ShaderMaterial" id="jacket"]
@@ -8,11 +10,14 @@ resource_local_to_scene = true
 shader = ExtResource("surface")
 
 [node name="SongCard" type="BaseButton"]
-offset_right = 880.0
+offset_right = 798.0
 offset_bottom = 112.0
 focus_mode = 0
 mouse_default_cursor_shape = 2
 script = ExtResource("card")
+
+[node name="Motion" type="Node" parent="."]
+script = ExtResource("motion")
 
 [node name="Jacket" type="TextureRect" parent="."]
 anchor_right = 1
@@ -26,17 +31,27 @@ mouse_filter = 2
 expand_mode = 1
 
 [node name="Stripe" type="Control" parent="."]
-offset_left = 17
-offset_top = 20
-offset_right = 70
-offset_bottom = 92
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = -104
+offset_top = -36
+offset_bottom = 36
 mouse_filter = 2
 
+[node name="Pulse" type="Node2D" parent="Stripe"]
+visible = false
+
 [node name="Title" type="Label" parent="."]
-offset_left = 83
-offset_top = 12
-offset_right = 587
-offset_bottom = 64
+auto_translate_mode = 2
+anchor_top = 0.5
+anchor_bottom = 0.5
+anchor_right = 1.0
+offset_left = 212
+offset_top = -40
+offset_right = -105
+offset_bottom = 4
 mouse_filter = 2
 vertical_alignment = 1
 clip_text = true
@@ -45,15 +60,28 @@ horizontal_alignment = 0
 theme_override_font_sizes/font_size = 34
 theme_type_variation = &"Heading"
 
+[node name="SV" parent="." instance=ExtResource("sv")]
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = -157.0
+offset_right = -113.0
+offset_top = 5.0
+offset_bottom = 33.0
+
 [node name="Artist" type="Label" parent="."]
-offset_left = 85
-offset_top = 59
-offset_right = 541
-offset_bottom = 97
+auto_translate_mode = 2
+anchor_top = 0.5
+anchor_bottom = 0.5
+anchor_right = 1.0
+offset_left = 213
+offset_top = 3
+offset_right = -105
+offset_bottom = 39
 mouse_filter = 2
 vertical_alignment = 1
 clip_text = true
 text_overrun_behavior = 3
 horizontal_alignment = 0
-theme_override_font_sizes/font_size = 22
-theme_override_colors/font_color = Color(0.839,0.856,0.941,1)
+theme_override_font_sizes/font_size = 21

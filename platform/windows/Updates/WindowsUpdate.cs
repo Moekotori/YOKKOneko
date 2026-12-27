@@ -46,14 +46,14 @@ public sealed class WindowsUpdate : IDisposable
 
     public async Task Download(Action<long, long> progress, CancellationToken token)
     {
-        if (update is null) throw new InvalidOperationException();
+        if (update is null) throw new InvalidOperationException("issue.update.none");
         await new UpdateStaging(paths, source).Prepare(update, progress, token);
         staged = true;
     }
 
     public void Install()
     {
-        if (!staged) throw new InvalidOperationException();
+        if (!staged) throw new InvalidOperationException("issue.update.pending");
         InstallerLaunch.Start(paths, false);
     }
 

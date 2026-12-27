@@ -11,7 +11,7 @@ public readonly record struct ChartPattern(PatternSkill Primary, PatternSkill Se
 {
     public static ChartPattern Estimate(PatternRows input, float[]? msd)
     {
-        if (input.Rows.Length < 8) return default;
+        if (input.Rows.Length < 8) return new(PatternSkill.None, PatternSkill.None, input.HoldRatio, null);
         if (msd is { Length: 8 } && msd[0] > 0 && Array.TrueForAll(msd, x => float.IsFinite(x) && x >= 0))
         {
             int first = 1, next = 2;

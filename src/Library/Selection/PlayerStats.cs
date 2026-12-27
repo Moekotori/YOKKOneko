@@ -15,7 +15,7 @@ public sealed record PlayerStats(int Plays, long Points, long TimeMs, int Combo,
     }
 
     // Rolling average over up to ten rated passes per key mode. Missing legacy ratings are unknown.
-    private static double[] Trend(LocalScore[] rows, int keys, StarAlgorithm algorithm)
+    internal static double[] Trend(LocalScore[] rows, int keys, StarAlgorithm algorithm)
     {
         var window = new Queue<double>();
         var trend = new List<double>();

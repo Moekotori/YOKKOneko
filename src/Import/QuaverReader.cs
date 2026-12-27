@@ -14,10 +14,10 @@ internal static class QuaverReader
         int keys = Field("Mode")?.ToUpperInvariant() switch
         {
             "KEYS4" or "1" => 4, "KEYS7" or "2" => 7,
-            null => throw new InvalidDataException("Quaver 谱面缺少 Mode"), _ => 0
+            null => throw new InvalidDataException("issue.quaver.mode"), _ => 0
         };
         if (keys == 0 || True(Field("HasScratchKey"))) return null;
-        if (Id("QuaVersion") > 1) throw new InvalidDataException("不支持此 Quaver 谱面版本");
+        if (Id("QuaVersion") > 1) throw new InvalidDataException("issue.quaver.version");
 
         var tempos = doc.Tempos.Where(t => double.IsFinite(t.At)).OrderBy(t => t.At).ToArray();
         bool placeholderLines = tempos.Length != doc.Tempos.Count;
@@ -44,7 +44,7 @@ internal static class QuaverReader
                 foreach (var sound in note.Sounds)
                     layer = body.Layer(SamplePath(sound), sound.Volume <= 0 ? 100 : sound.Volume, layer);
             if (note.Lane < 1 || note.Lane > keys || note.End != 0 && note.End < note.Start)
-                throw new InvalidDataException("无效的 Quaver 轨道或长条");
+                throw new InvalidDataException("issue.quaver.lane");
             double end = note.End == 0 || note.Mine ? note.Start : note.End;
             summary.Add(note.Lane - 1, note.Start, end, body == null ? (byte)0 : Color(tempos, note.Start),
                 new HitSample(note.Flags, 0, 0, 0) { Layer = layer }, note.Mine ? NoteKind.Mine : NoteKind.Normal,

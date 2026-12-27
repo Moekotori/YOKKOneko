@@ -24,12 +24,33 @@ internal static class OffsetChecks
         var clock = new Clock();
         await using var audio = new AudioSession(clock);
         var track = new AudioEngineStartRequest("offset", 0, "", 48000, 0);
+        var intro = new PlaySession(new PlayChart(7, [new(3, 8000, 8000)]), audio, track, plan: new(SongMs: 20));
+        await intro.StartAsync(false, default);
+        Check(clock.Request is { StartMilliseconds: 0, LeadInMilliseconds: 0 } && intro.CountdownMs == 0,
+            "long intro starts with the music even with a positive offset");
+        await intro.StopAsync();
+        await intro.StartAsync(false, default, skipIntro: true);
+        Check(clock.Request is { StartMilliseconds: 6020, LeadInMilliseconds: 0 }, "skip keeps two seconds before the first note");
+        using (var driver = new RoundDriver(intro, null, []))
+        {
+            driver.Update(0);
+            var before = driver.Frame.JudgementTimeMs;
+            Check(driver.AdjustSong(0, 5) == 25 && driver.Frame.JudgementTimeMs >= before, "live offset cannot rewind");
+            Check(driver.AdjustSong(0, -1) == 24 && !driver.Frame.Finished, "fine offset during prelude");
+        }
+        await intro.StopAsync();
+        var early = new PlaySession(new PlayChart(4, [new(0, -250, -250)]), audio, track, plan: new(SongMs: -50));
+        await early.StartAsync(false, default);
+        Check(clock.Request!.LeadInMilliseconds == 2300 && early.CountdownMs == 0, "negative first note has a clear approach");
+        early.Tick(2000, 1000, 0, true);
+        Check(early.Judge.Result.Perfect == 1 && early.CountdownMs == 0, "first note before audio zero is playable");
+        await early.StopAsync();
         var chart = new PlayChart(4, [new(0, 100, 800), new(2, 1000, 1000)]);
         var round = new PlaySession(chart, audio, track, plan: new RoundPlan(SongMs: 20));
         await round.StartAsync(false, default);
         Reject(round);
-        round.Tick(1620, 1000, 0, true);
-        round.Tick(1820, 1000);
+        round.Tick(2000, 1000, 0, true);
+        round.Tick(2200, 1000);
         await round.StopAsync();
         round.SetOffsets(10, -41, 1, -20);
         await round.StartAsync(true, default, resumeLeadMs: 500);
@@ -60,7 +81,7 @@ internal static class OffsetChecks
             for (int i = 0; i < 12; i++)
             {
                 Check(test.SuggestedSongMs == null, "no recommendation before 12 heads");
-                int at = 1500 + 200 * i + test.Plan.OffsetMs + error;
+                long at = clock.At(200 * i + test.Plan.OffsetMs + error);
                 test.Tick(at, 1000, i % 7, true);
                 test.Tick(at + 25, 1000, i % 7, false);
             }

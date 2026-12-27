@@ -3,8 +3,9 @@ using System.Text.Json.Serialization;
 namespace YokkoNeko.Core.Play;
 
 // A profile is a value snapshot. No arrays owned by the settings editor enter a round.
-public enum JudgeStyle { Neko, Bms7, Bms5, OsuStable, OsuLazer, MalodyPc, MalodyV, MalodyPro, Etterna, Quaver }
-public enum JudgeFamily { Neko, Bms, Osu, Malody, Etterna, Quaver }
+public enum JudgeStyle { Neko, Bms7, Bms5, OsuStable, OsuLazer, MalodyPc, MalodyV, MalodyPro, Etterna, Quaver, Ez2Ac,
+    O2Jam, O2JamEasy, O2JamHard }
+public enum JudgeFamily { Neko, Bms, Osu, Malody, Etterna, Quaver, Ez2Ac, O2Jam }
 
 [method: JsonConstructor]
 public readonly record struct HitWindow(double Early, double Late)
@@ -23,7 +24,7 @@ public readonly record struct HitWindows(HitWindow Perfect, HitWindow Great, Hit
     public HitWindow this[int index] => index switch
     {
         0 => Perfect, 1 => Great, 2 => Good, 3 => Ok, 4 => Meh,
-        _ => throw new ArgumentOutOfRangeException(nameof(index))
+        _ => throw new ArgumentOutOfRangeException(nameof(index), "issue.judge.window")
     };
 
     [JsonIgnore] public int Count => Meh.Early > 0 ? 5 : Ok.Early > 0 ? 4 : 3;
@@ -48,7 +49,7 @@ public readonly record struct HitWindows(HitWindow Perfect, HitWindow Great, Hit
     {
         0 => this with { Perfect = window }, 1 => this with { Great = window },
         2 => this with { Good = window }, 3 => this with { Ok = window },
-        4 => this with { Meh = window }, _ => throw new ArgumentOutOfRangeException(nameof(index))
+        4 => this with { Meh = window }, _ => throw new ArgumentOutOfRangeException(nameof(index), "issue.judge.window")
     };
 
     public HitWindows Scale(double scale) => new(Perfect.Scale(scale), Great.Scale(scale),
@@ -82,6 +83,15 @@ public sealed record JudgementProfile(JudgeStyle Style = JudgeStyle.Neko, int Le
     HitWindows? Custom = null, int ReleasePercent = 100)
 {
     public static JudgementProfile Default { get; } = new();
+    // Old replay headers omit both options and retain the native rules.
+    public bool JudgeTails { get; init; } = Style != JudgeStyle.Ez2Ac;
+    [JsonIgnore] public bool SupportsTailToggle => Style != JudgeStyle.Ez2Ac;
+    [JsonIgnore] public bool FixedTiming => Style == JudgeStyle.Ez2Ac;
+    [JsonIgnore] public bool UsesOd => !FixedTiming && Family != JudgeFamily.O2Jam;
+    public bool MinesEnabled { get; init; } = true;
+
+    public JudgementProfile ForChart(bool hasMines) =>
+        MinesEnabled || hasMines ? this : this with { MinesEnabled = true };
 
     public static JudgementProfile Preset(JudgeStyle style) => new(style, FamilyOf(style) switch
     {
@@ -98,15 +108,17 @@ public sealed record JudgementProfile(JudgeStyle Style = JudgeStyle.Neko, int Le
         JudgeStyle.MalodyPc or JudgeStyle.MalodyV or JudgeStyle.MalodyPro => JudgeFamily.Malody,
         JudgeStyle.Etterna => JudgeFamily.Etterna,
         JudgeStyle.Quaver => JudgeFamily.Quaver,
+        JudgeStyle.Ez2Ac => JudgeFamily.Ez2Ac,
+        JudgeStyle.O2Jam or JudgeStyle.O2JamEasy or JudgeStyle.O2JamHard => JudgeFamily.O2Jam,
         JudgeStyle.Neko => JudgeFamily.Neko,
-        _ => throw new ArgumentOutOfRangeException(nameof(style))
+        _ => throw new ArgumentOutOfRangeException(nameof(style), "issue.judge.profile")
     };
 
     [JsonIgnore] public JudgeFamily Family => FamilyOf(Style);
     [JsonIgnore] public bool Edited => Custom.HasValue || ReleasePercent != 100;
     [JsonIgnore] public int GradeCount => Family switch
     {
-        JudgeFamily.Bms => 4,
+        JudgeFamily.Bms or JudgeFamily.Ez2Ac => 4,
         JudgeFamily.Osu or JudgeFamily.Etterna or JudgeFamily.Quaver => 5,
         _ => 3
     };
@@ -120,6 +132,7 @@ public sealed record JudgementProfile(JudgeStyle Style = JudgeStyle.Neko, int Le
             JudgeFamily.Bms or JudgeFamily.Malody => Level is >= 0 and <= 4,
             JudgeFamily.Osu => Level is >= -1 and <= 100,
             JudgeFamily.Etterna => Level is >= 4 and <= 9,
+            JudgeFamily.Ez2Ac or JudgeFamily.O2Jam => Level == 0 && !Edited,
             _ => Level == 0
         };
     }
@@ -127,6 +140,8 @@ public sealed record JudgementProfile(JudgeStyle Style = JudgeStyle.Neko, int Le
     public string DifficultyLabel() => Family switch
     {
         JudgeFamily.Bms => $"R{Level}",
+        JudgeFamily.Ez2Ac => "FNEX",
+        JudgeFamily.O2Jam => "BPM",
         JudgeFamily.Malody => ((char)('A' + Level)).ToString(),
         JudgeFamily.Etterna => $"J{Level}",
         JudgeFamily.Osu => Level == -1 ? "OD" : FormattableString.Invariant($"OD{Level / 10d:0.#}"),
@@ -148,6 +163,10 @@ public sealed record JudgementProfile(JudgeStyle Style = JudgeStyle.Neko, int Le
             JudgeStyle.MalodyPro => $"Malody V Pro {(char)('A' + Level)}",
             JudgeStyle.Etterna => Level == 9 ? "Etterna Justice" : $"Etterna J{Level}",
             JudgeStyle.Quaver => "Quaver Standard",
+            JudgeStyle.Ez2Ac => "EZ2AC FNEX",
+            JudgeStyle.O2JamEasy => "O2Jam Easy",
+            JudgeStyle.O2Jam => "O2Jam Normal",
+            JudgeStyle.O2JamHard => "O2Jam Hard",
             _ => "Neko"
         };
         if (Custom.HasValue && Family is JudgeFamily.Neko or JudgeFamily.Quaver &&

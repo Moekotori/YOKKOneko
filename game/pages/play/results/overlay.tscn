@@ -1,0 +1,37 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/play/results/overlay.gd" id="overlay"]
+[ext_resource type="Shader" path="res://pages/play/results/backdrop.gdshader" id="shade"]
+[ext_resource type="Script" path="res://components/panel_sequence.gd" id="sequence"]
+[ext_resource type="AnimationLibrary" path="res://pages/play/results_entrance.tres" id="reveal"]
+[ext_resource type="PackedScene" path="res://pages/play/result_card.tscn" id="card"]
+[ext_resource type="PackedScene" path="res://pages/play/rotation/rotation.tscn" id="rotation"]
+[ext_resource type="PackedScene" path="res://pages/dan/report.tscn" id="dan"]
+
+[sub_resource type="ShaderMaterial" id="backdrop"]
+resource_local_to_scene = true
+shader = ExtResource("shade")
+
+[node name="Overlay" type="ColorRect"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.0627, 0.0667, 0.1333, 1)
+script = ExtResource("overlay")
+
+[node name="Art" type="TextureRect" parent="."]
+material = SubResource("backdrop")
+anchor_right = 1.0
+anchor_bottom = 1.0
+expand_mode = 1
+stretch_mode = 0
+mouse_filter = 2
+
+[node name="Entrance" type="AnimationPlayer" parent="."]
+libraries = {&"": ExtResource("reveal")}
+script = ExtResource("sequence")
+
+[node name="Card" parent="." instance=ExtResource("card")]
+
+[node name="Rotation" parent="." instance=ExtResource("rotation")]
+
+[node name="DanReport" parent="." instance=ExtResource("dan")]

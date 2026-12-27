@@ -11,22 +11,7 @@ class PageFixture extends Node:
 	func ClearSearch(_discard: bool) -> void:
 		offset = -1
 
-class TransferFixture extends Node:
-	signal Progressed(received: int, total: int, checking: bool, source: String)
-	signal Saved(identity: String, title: String, existing: bool, problem: String)
-	var chosen := Vector2i(-1, -1)
-	var mirror := ""
-	func MirrorNames() -> PackedStringArray:
-		return PackedStringArray(preload("res://pages/downloads/sample.gd").MIRRORS)
-	func GetMirror() -> String:
-		return mirror
-	func SetMirror(value: String) -> void:
-		mirror = value
-	func Install(index: int, map: int) -> void:
-		chosen = Vector2i(index, map)
-		Progressed.emit(524288, 1048576, false, mirror if mirror else "Sayobot")
-	func CancelTransfer() -> void:
-		Saved.emit("", "", false, "canceled")
+const TransferFixture := preload("res://../tests/SongSelect/download_fixture.gd")
 
 func _initialize() -> void:
 	_run.call_deferred()
@@ -67,17 +52,17 @@ func _submit(query: LineEdit, text: String) -> void:
 	query.text = text
 	query.text_submitted.emit(text)
 
-func _drag(slider: Control, start: float, finish: float, query: LineEdit) -> void:
+func _drag(slider: Control, start: float, finish: float, query: LineEdit, offset := 0.0) -> void:
 	var before := query.text
 	var transform := slider.get_global_transform_with_canvas()
 	var down := InputEventMouseButton.new()
 	down.button_index = MOUSE_BUTTON_LEFT
 	down.pressed = true
-	down.position = transform * Vector2(slider._x(start), slider.size.y / 2)
+	down.position = transform * Vector2(slider._x(start) + offset, slider.size.y / 2)
 	root.push_input(down, true)
 	var move := InputEventMouseMotion.new()
 	move.button_mask = MOUSE_BUTTON_MASK_LEFT
-	move.position = transform * Vector2(slider._x(finish), slider.size.y / 2)
+	move.position = transform * Vector2(slider._x(finish) + offset, slider.size.y / 2)
 	root.push_input(move, true)
 	_check(query.text == before, "preview only while dragging")
 	var up := down.duplicate() as InputEventMouseButton
@@ -120,12 +105,24 @@ func _pages(pane: Node, list: Node, rows: GridContainer) -> void:
 		var pattern: Dictionary = work.maps[0].duplicate()
 		pattern.index = i
 		pattern.rating = i + 4
+		pattern.bpm += i
 		work.maps.append(pattern)
 	feed.Results.emit([work], -1, "")
 	await process_frame
 	_check(rows.get_child_count() == count and rows.get_child(0) == card and not rows.get_child(1).visible,
 		"reuse one page of cards")
 	_check(card.art() == null and not card.disabled and list.get_node("%Next").disabled, "clear previous page art")
+	_check(not card.get_node("Stats/Timing/BPM").visible and not card.get_node("Stats/Status").visible,
+		"no shared BPM or rank label for a multi-tempo BMS result")
+	var stats := card.get_node("Stats") as Control
+	var hint: String = card.get_tooltip(stats.get_global_rect().get_center() - card.global_position)
+	_check(hint == tr("download.difficulties") and card.get_tooltip(Vector2(4, 4)).contains(work.title),
+		"rating preview and full title use distinct hover targets")
+	var tip := card._make_custom_tooltip(hint) as Control
+	_check(tip != null and tip.get_node("Rows").get_child_count() == 21 and tip.get_node("More").text == "+5",
+		"hover limits the preview, detail retains the complete set")
+	if tip:
+		tip.free()
 	_click(card)
 	await process_frame
 	var view := pane.get_node("%Details")
@@ -133,11 +130,15 @@ func _pages(pane: Node, list: Node, rows: GridContainer) -> void:
 	var viewport := view.get_node("%List") as ScrollContainer
 	_check(not view.get_node("%Related").visible and not view.get_node("%Balance").visible,
 		"one search result and no reported holds")
-	_check(view.get_node("%Title").get_theme_font_size("font_size") < 72, "adapt long titles")
+	var title := view.get_node("%Title") as Label
+	_check(title.get_theme_font_size("font_size") < 66 and
+		title.get_global_rect().end.x <= view.get_node("%Fetch").global_position.x, "long title fits next to actions")
 	choices.get_child(11).grab_focus()
 	await process_frame
 	_check(choices.get_child(11).button_pressed and viewport.scroll_vertical > 0 and
-		viewport.get_global_rect().end.y < view.get_node("Footer").global_position.y, "long difficulty list scrolls inside detail")
+		viewport.get_global_rect().end.y <= view.get_global_rect().end.y and
+		viewport.get_global_rect().end.y > view.get_node("Footer").global_position.y,
+		"single result uses the space of the hidden thumbnails for difficulties")
 	var back := InputEventKey.new()
 	back.keycode = KEY_LEFT
 	back.alt_pressed = true
@@ -150,64 +151,154 @@ func _pages(pane: Node, list: Node, rows: GridContainer) -> void:
 	_check(feed.offset == 0 and card.art() == null, "discard stale thumbnail while loading")
 	feed.Results.emit(sample, 41, "")
 	_check(card.art() == sample[0].art and list.get_node("%Prev").disabled, "return to first page")
+	_click(list.get_node("%Next"))
+	feed.Results.emit([], -1, "network")
+	await process_frame
+	_click(list.get_node("%Recover"))
+	_check(feed.offset == 41 and list.get_node("%Message").text == "download.loading", "retry same page after error")
+	feed.Results.emit([], 82, "")
+	await process_frame
+	_click(list.get_node("%Recover"))
+	_check(feed.offset == 82, "continue after empty page")
+	feed.Results.emit(sample, -1, "")
 
 func _resize_grid(rows: GridContainer, scroll: ScrollContainer) -> void:
 	var previous := root.size
 	var first := rows.get_child(0)
-	for entry in [[2560, 1440, 4], [1920, 1080, 4], [1698, 956, 3], [1280, 720, 3], [1152, 648, 2]]:
+	for entry in [[2560, 1440, 3], [1920, 1080, 3], [1698, 956, 3], [1280, 720, 2], [1152, 648, 2]]:
 		root.size = Vector2i(entry[0], entry[1])
 		await process_frame
 		await process_frame
 		_check(rows.columns == entry[2] and rows.get_child(0) == first, "resize and reuse at %d" % entry[0])
 		_check(first.get_node("Text").size.y <= first.size.y, "labels fit at %d" % entry[0])
 		print("Resize: ", root.size, ", ", rows.columns, " columns, card ", first.size)
-		if entry[0] == 1152:
+		if entry[0] == 1280:
 			var anchor := rows.get_child(6) as Control
 			_check(scroll.get_global_rect().encloses(anchor.get_global_rect()), "scroll follows work across reflow")
 			scroll.scroll_vertical = 0
 			await process_frame
 		if "--sizes" in OS.get_cmdline_user_args():
 			await _capture("width-%d" % entry[0])
-		if entry[0] == 1280:
+		if entry[0] == 1698:
 			scroll.scroll_vertical = int(rows.get_child(6).position.y)
 			await process_frame
 	root.size = previous
 	await process_frame
 	await process_frame
 
+func _density(list: Node, rows: GridContainer, scroll: ScrollContainer) -> void:
+	var first := rows.get_child(0) as Control
+	var height := first.size.y
+	var anchor := rows.get_child(6) as Control
+	scroll.scroll_vertical = int(anchor.position.y)
+	await process_frame
+	_click(list.get_node("%Density/Compact"))
+	await process_frame
+	await process_frame
+	var columns := 4 if root.size.x >= 1920 else 3
+	_check(rows.columns == columns and first.size.y < height and first == rows.get_child(0),
+		"compact layout reuses cards")
+	_check(not first.get_node("Text/Meta").visible and first.get_node("Stats/Summary").visible and
+		first.get_node("Text").size.y <= first.size.y, "compact keeps chart rating without crowding the title")
+	_check(scroll.get_global_rect().encloses(anchor.get_global_rect()), "density switch retains visible work")
+	_click(list.get_node("%Density/Detailed"))
+	await process_frame
+	await process_frame
+	_check(first.size.y == height and first.get_node("Text/Meta").visible and
+		first.get_node("Stats/Timing/Duration").text == "2:54" and first.get_node("Stats/Timing/BPM").text == "124" and
+		first.get_node("Stats/Status").text == "Ranked", "detailed view restores credit, duration and status")
+	scroll.scroll_vertical = 0
+	await process_frame
+
+func _query_rules(filters: Node, rows: GridContainer) -> void:
+	var query: LineEdit = filters.query
+	var trigger := filters.get_node("%Rules")
+	_click(trigger)
+	await process_frame
+	var menu := trigger.get_node("Sheet") as PopupPanel
+	var first := trigger.get_node("%Items").get_child(0) as Button
+	_check(menu.visible and first.get_node("Example").text == 'title="Blue Signal"' and first.has_focus(),
+		"discover search rules and focus the first condition")
+	_check(menu.size.y < 800, "search rules shrink to fit on first open")
+	for code in [KEY_DOWN, KEY_UP, KEY_ENTER]:
+		for pressed in [true, false]:
+			var event := InputEventKey.new()
+			event.keycode = code
+			event.pressed = pressed
+			menu.push_input(event)
+		if code == KEY_DOWN:
+			_check(trigger.get_node("%Items").get_child(1).has_focus(), "step between rule examples")
+	await process_frame
+	await process_frame
+	_check(query.has_focus() and query.get_selected_text() == "Blue Signal" and
+		rows.get_child(0).get_node("Text/Title").text == "Blue Signal" and not rows.get_child(1).visible,
+		"choose a condition and edit just its value")
+	_submit(query, "diff=Hard|Insane tag=streams source=anime stars>=4")
+	_check(rows.get_child(0).visible and rows.get_child(0).get_node("Text/Title").text == "Blue Signal" and
+		not rows.get_child(1).visible, "rule examples match a non-default difficulty")
+	_submit(query, '艺人="YOKKO Originals" title=Blue|Waterfall -Waterfall ln>=10% length<3:00')
+	_check(rows.get_child(0).get_node("Text/Title").text == "Blue Signal" and not rows.get_child(1).visible,
+		"multiple rules, time, LN and exclusion on one row")
+	_click(filters.get_node("%Modes").get_child(1))
+	_check(query.text.contains('艺人="YOKKO Originals"') and query.text.contains("ln>=10") and
+		query.text.contains("key=4"), "changing keys preserves custom conditions")
+	_submit(query, "installed=yes")
+	var installed := filters.get_node("%HideInstalled") as Button
+	_check(installed.button_pressed and installed.text == "download.only_installed" and
+		not rows.get_child(1).visible, "show only downloaded packages")
+	_click(installed)
+	_check(query.text.is_empty() and rows.get_child(1).visible, "release downloaded-only filter")
+
 func _controls(filters: Node, list: Node, rows: GridContainer) -> void:
+	await _query_rules(filters, rows)
 	var query: LineEdit = filters.query
 	var keys := filters.get_node("%Modes")
 	var slider := filters.get_node("%Range")
-	_check(slider.is_visible_in_tree() and not filters.get_node("%Category").is_visible_in_tree(),
-		"slider on main row, status tucked away")
+	var category := filters.get_node("%Category")
+	_check(keys.get_child(0).text == "All" and not category.get_child(1).can_auto_translate() and
+		category.get_child(1).text == "Ranked" and category.get_child(3).text == "Qualified" and
+		filters.get_node("%Caption").text == "Stars" and query.can_auto_translate(),
+		"quick choices stay English without changing the search field language")
+	var width: float = slider.size.x
+	var right: float = category.get_child(5).position.x
+	_check(width >= 330 and width <= 460 and filters.get_node("Quick").size.x <= filters.size.x,
+		"difficulty strip fits beside the status buttons")
+	_check(slider.is_visible_in_tree() and filters.get_node("%Category").is_visible_in_tree() and
+		not filters.get_node("%Tempo").is_visible_in_tree(), "keys, status and stars visible without extra ranges")
 	_click(filters.get_node("%Rating"))
 	await process_frame
 	_check(filters.get_node("%Category").get_child(1).button_pressed and
 		rows.get_child(2).get_node("Text/Title").text == "Night Tide", "default preview is ranked")
 	_click(filters.get_node("%Category").get_child(0))
-	_check(query.text == "status=all" and rows.get_child(2).get_node("Text/Title").text == "Paper Satellites",
+	_check(query.text == "status=all" and rows.get_child(2).get_node("Text/Title").text == "Paper Satellites" and
+		rows.get_child(2).get_node("Stats/Status").text == "Qualified" and
+		filters.get_node("%Rating").text == "download.filters",
 		"all statuses includes unranked works")
 	_submit(query, "Yokko key=4 stars>=3 stars<5")
 	_check(keys.get_child(1).button_pressed and filters.get_node("%Minimum").text == "3" and
 		filters.get_node("%Maximum").text == "4.99", "text updates key and star controls")
-	_check(rows.get_child(0).get_node("Text/Title").text == "Aurora" and not rows.get_child(1).visible,
-		"combined search in preview")
+	_check(rows.get_child(0).get_node("Text/Title").text == "Blue Signal" and
+		rows.get_child(1).get_node("Text/Title").text == "Aurora" and not rows.get_child(2).visible,
+		"combined search includes later matching difficulties in preview")
 	_click(keys.get_child(2))
 	_check(query.text == "Yokko key=7 stars=3-4.99", "changing key preserves text")
 	_click(filters.get_node("%Rating"))
 	await process_frame
+	_check(category.get_child(5).position.x == right, "changing the selected status keeps its neighbours still")
 	_drag(slider, 4.0, 5.0, query)
 	_check(query.text == "Yokko key=7 stars=4-5.99", "move an interval and preserve decimal width")
-	_drag(slider, 5.99, 7.5, query)
+	_drag(slider, 5.99, 7.5, query, 8.0)
 	_check(query.text == "Yokko key=7 stars=4-7.5", "drag upper handle")
-	_drag(slider, 4, 3.2, query)
+	_drag(slider, 4, 3.2, query, -8.0)
 	_check(query.text == "Yokko key=7 stars=3.2-7.5", "drag lower handle")
 	_touch(slider, 3.2, 2.8, false)
 	_check(query.text == "Yokko key=7 stars=2.8-7.5", "touch changes lower bound")
 	_touch(slider, 7.5, 5.0, true)
 	_check(query.text == "Yokko key=7 stars=2.8-7.5" and filters.get_node("%Maximum").text == "7.5",
 		"canceled touch restores both the query and the displayed bounds")
+	_submit(query, "Yokko key=7 stars=3-4")
+	_drag(slider, 3.5, 4.5, query)
+	_check(query.text == "Yokko key=7 stars=4-5", "drag a narrow one-star interval from its centre")
 	_click(filters.get_node("%ClearRating"))
 	_check(query.text == "Yokko key=7", "clear rating only")
 	_click(filters.get_node("%Range"), Vector2(0.3, 0.3))
@@ -240,10 +331,17 @@ func _controls(filters: Node, list: Node, rows: GridContainer) -> void:
 	_check(not filters.get_node("%Tray").visible and filters.is_visible_in_tree(), "escape collapses filters first")
 	_submit(query, "key=6")
 	_check(list.get_node("%Message").text == "download.osu_keys", "invalid filter feedback")
+	await process_frame
+	_click(list.get_node("%Recover"))
+	_check(query.text == "" and list.get_node("%List").visible, "clear invalid filter in place")
 	_submit(query, "waterfall")
 	_check(rows.get_child(0).get_node("Text/Title").text == "Waterfall" and not rows.get_child(1).visible, "card reuse")
 	_submit(query, "no-match")
 	_check(list.get_node("%Message").visible and not list.get_node("%List").visible, "no results")
+	await process_frame
+	await _capture("empty")
+	_click(list.get_node("%Recover"))
+	_check(query.has_focus() and query.has_selection(), "correct search without retyping")
 
 func _wait_for_art(rows: GridContainer, target: int) -> void:
 	var timeout := Time.get_ticks_msec() + (10000 if "--art" in OS.get_cmdline_user_args() else 3800)
@@ -312,7 +410,7 @@ func _quick_action(card: BaseButton, query: LineEdit, offline: TransferFixture) 
 	if offline:
 		_click(action)
 		_check(offline.chosen == Vector2i(1, -1), "hover download uses the right card")
-		offline.CancelTransfer()
+		offline.ClearTransfers()
 	query.grab_focus()
 	_hover(query)
 	await process_frame
@@ -327,11 +425,89 @@ func _quick_action(card: BaseButton, query: LineEdit, offline: TransferFixture) 
 		_check(action.modulate.a == 0, "mouse focus does not leave an icon behind")
 		query.grab_focus()
 
+func _queue_checks(pane: Node, offline: TransferFixture) -> void:
+	var transfer := pane.get_node("%Transfer")
+	var query: LineEdit = pane.get_node("%Filters").query
+	var grid := pane.get_node("%Catalog")
+	var rows := grid.get_node("%Rows")
+	var details := pane.get_node("%Details")
+	_check(not transfer.get_global_rect().intersects(query.get_global_rect()) and
+		not transfer.get_global_rect().intersects(pane.get_node("%Browse").get_global_rect()), "queue fits navigation")
+	_check(rows.get_child(1).get_node("Fetch").disabled, "cannot double queue")
+	_click(rows.get_child(2))
+	await process_frame
+	_check(details.get_node("%Fetch").caption == "download.enqueue", "add another chart from details")
+	_click(details.get_node("%Fetch"))
+	_check(details.get_node("%Fetch").caption == "download.queued", "waiting state")
+	_press(KEY_ESCAPE)
+	_submit(query, "Waterfall")
+	await process_frame
+	_check(rows.get_child(0).get_node("Fetch").disabled, "active chart followed across new search")
+	_submit(query, "Night Tide")
+	await process_frame
+	await _capture("transfer-list")
+	_click(transfer.get_node("%Open"))
+	await process_frame
+	var popup := transfer.get_node("Queue")
+	_check(popup.visible and popup.get_node("%Rows").get_child_count() == 2, "open queue with both jobs")
+	var active := popup.get_node("%Rows").get_child(0)
+	_check(active.get_node("Cover")._art != null and active.get_node("%Meter").value == 50 and
+		not popup.get_node("%Rows").get_child(1).get_node("%Meter").visible,
+		"queue keeps the previous search cover, only the active row has progress")
+	offline.Progressed.emit(786432, 1048576, false, "Sayobot")
+	_check(active == popup.get_node("%Rows").get_child(0) and active.get_node("%Meter").value == 75,
+		"queue reflects progress without recreating rows")
+	await _capture("queue")
+	var following := popup.get_node("%Rows").get_child(1)
+	following.get_node("Remove").grab_focus(true)
+	offline.finish()
+	await process_frame
+	_check(transfer.active() and rows.get_child(0).get_node("Fetch").glyph != "check" and
+		transfer.get_node("%Title").text == "Night Tide", "advance without marking reused slot")
+	_check(popup.get_node("%Rows").get_child_count() == 1 and
+		popup.get_node("%Rows").get_child(0) == following and following.get_node("Remove").has_focus(),
+		"queue retains the focused job when the first download finishes")
+	_check(popup.get_node("%Rows").get_child(0).get_node("Cover")._art == null and
+		popup.get_node("%Rows").get_child(0).get_node("%Meter").value == 50,
+		"next job has its own progress and no stale artwork")
+	offline.finish()
+	_check(not popup.visible and rows.get_child(0).get_node("Fetch").glyph == "check", "completion follows stable key")
+	_submit(query, "Waterfall installed=no")
+	await process_frame
+	_click(rows.get_child(0))
+	await process_frame
+	_click(details.get_node("%Fetch"))
+	offline.finish()
+	_press(KEY_ESCAPE)
+	await process_frame
+	_check(not grid.get_node("%List").visible and grid.get_node("%Recover").has_focus(),
+		"last visible item completed with hide installed")
+	_submit(query, "")
+	await process_frame
+	offline.Install(1, -1)
+	offline.Install(2, -1)
+	_press(KEY_ESCAPE)
+	await process_frame
+	_check(popup.visible, "Escape opens management for multiple jobs")
+	popup.get_node("%Rows").get_child(1).get_node("Remove").pressed.emit()
+	_check(popup.get_node("%Rows").get_child_count() == 1 and transfer.active(), "remove a queued item")
+	popup.hide()
+	await process_frame
+	_press(KEY_ESCAPE)
+	_check(not transfer.active(), "Escape cancels a single active job")
+
+func _choose_game(games: MenuButton, game: String) -> void:
+	var menu := games.get_popup()
+	for index in menu.item_count:
+		if menu.get_item_metadata(index) == game:
+			menu.index_pressed.emit(index)
+			return
+	_check(false, "missing game " + game)
+
 func _games(games: MenuButton, filters: Node, list: Node, rows: GridContainer, client: Node) -> void:
-	for index in [2, 3]:
-		var pack: bool = index == 3
-		var game := "Etterna" if pack else "Quaver"
-		games.get_popup().index_pressed.emit(index)
+	for game: String in ["Quaver", "Etterna"]:
+		var pack := game == "Etterna"
+		_choose_game(games, game)
 		if client:
 			var result: Array = await client.Results
 			print(game, " results ", result[0].size(), " ", result[2])
@@ -343,19 +519,21 @@ func _games(games: MenuButton, filters: Node, list: Node, rows: GridContainer, c
 		await process_frame
 		_check(games.game == game and list.get_node("%List").visible, game + " results")
 		_check(filters.get_node("%Range").ceiling() == 40, "game-specific difficulty scale")
-		_check(filters.get_node("%PackInstalled").is_visible_in_tree() == pack, "pack filters")
+		_check(filters.get_node("%HideInstalled").is_visible_in_tree(), "hide installed in quick filters")
 		var first := rows.get_child(0)
-		_check(first.get_node("Text/Stats/Summary").text.contains("MSD" if pack else "DR"), "display rating units")
+		_check(first.get_node("Stats/Summary").text.contains("MSD" if pack else "DR"), "display rating units")
 		await _capture(game.to_lower())
 		if not client:
 			_submit(filters.query, "msd=10-22" if pack else "key=4 dr=10-22")
 			_check(filters.get_node("%Minimum").text == "10" and first.visible, "game filter")
 			if pack:
-				_click(filters.get_node("%PackInstalled"))
+				_click(filters.get_node("%HideInstalled"))
 				_check(filters.query.text == "msd=10-22 installed=no", "pack hide installed")
-	games.get_popup().index_pressed.emit(4)
+	await _more_games(games, filters, list, rows, client)
+	_choose_game(games, "Malody")
 	await process_frame
-	_check(not filters.get_node("Quick").visible and list.get_node("%Message").text == "download.malody_link",
+	_check(not filters.get_node("Quick").visible and not filters.get_node("%Rules").visible and
+		list.get_node("%Message").text == "download.malody_link",
 		"Malody direct link guidance")
 	if client:
 		for extension in ["mcz", "qp", "smzip"]:
@@ -364,15 +542,84 @@ func _games(games: MenuButton, filters: Node, list: Node, rows: GridContainer, c
 			var expected: String = {"mcz": "Malody", "qp": "Quaver", "smzip": "Etterna"}[extension]
 			_check(resolved[0].size() == 1 and games.game == expected, "auto-detect " + extension)
 	else:
-		games.get_popup().index_pressed.emit(2)
+		_choose_game(games, "Quaver")
 		_check(filters.query.text == "key=4 dr=10-22", "per-game draft")
+
+func _browser_checks(pane: Node, card: Node, offline: TransferFixture) -> void:
+	var detail := pane.get_node("%Details")
+	var transfer := pane.get_node("%Transfer")
+	await process_frame
+	_check(card.get_node("Fetch").glyph == "external", "Quaver card signals a browser visit")
+	_click(card)
+	await process_frame
+	var action := detail.get_node("%Fetch")
+	var note := detail.get_node("%Status")
+	_check(action.caption == "download.browser" and note.is_visible_in_tree() and
+		note.text == "download.browser_note", "browser instructions before leaving the game")
+	_click(action)
+	await process_frame
+	_check(transfer.active() and transfer.get_node("%Status").text == tr("download.browser_wait"),
+		"browser wait distinct from a direct transfer")
+	offline.Progressed.emit(0, 0, true, "")
+	_check(transfer.get_node("%Status").text == tr("download.checking"), "browser package import status")
+	offline.finish()
+	_check(action.caption == "download.select" and not note.visible and card.get_node("Fetch").glyph == "check",
+		"installed state replaces the browser action in both views")
+	_press(KEY_ESCAPE)
+
+func _more_games(games: MenuButton, filters: Node, list: Node, rows: GridContainer, client: Node) -> void:
+	for game: String in ["Pms", "StepMania"]:
+		_choose_game(games, game)
+		if client:
+			var result: Array = await client.Results
+			_check(result[2] == "" and not result[0].is_empty(), game + " live directory")
+		await process_frame
+		await process_frame
+		_check(games.game == game and list.get_node("%List").visible and
+			not list.mirror_picker.is_visible_in_tree(), game + " listing with its own controls")
+		var first := rows.get_child(0)
+		if game == "Pms":
+			_check(first.get_node("Stats/Keys").text == "9K" and
+				first.get_node("Stats/Summary").text.begins_with("Lv.") and
+				filters.get_node("%Range").ceiling() == 50 and not filters.get_node("%Modes").is_visible_in_tree(),
+				"nine-button level scale and fixed key count")
+			if not client:
+				_submit(filters.query, "level=20-42")
+				_click(filters.get_node("%Category").get_child(1))
+				_check(filters.query.text == "level=20-42 ext=pms" and first.visible, "PMS file and level filters")
+		else:
+			_check(not filters.get_node("%Range").is_visible_in_tree() and first.get_node("Stats/Summary").text.contains("iB"),
+				"StepMania shows package sizes without a fabricated rating")
+			if not client:
+				var large := rows.get_child(2)
+				_check(large.get_node("Stats/Summary").text.begins_with(large.tr("download.web_only")) and
+					large.get_node("Fetch").glyph == "external", "oversized packs have a visible source-only action")
+				for kind in ["itg", "ddr"]:
+					_click(filters.get_node("%Category").get_child(2 if kind == "itg" else 3))
+					_check(filters.query.text == "type=" + kind and first.get_node("Text/Artist").text.contains(kind.to_upper()),
+						"StepMania category " + kind)
+				_click(filters.get_node("%HideInstalled"))
+				_check(filters.query.text == "type=ddr installed=no", "pack type composes with hide installed")
+		await _capture(game.to_lower())
+	if not client:
+		_choose_game(games, "Pms")
+		_check(filters.query.text == "level=20-42 ext=pms", "PMS draft independent from BMS and StepMania")
+		games.show_popup()
+		await process_frame
+		var menu := games.get_popup()
+		var focused := menu.get_focused_item()
+		_check(focused >= 0 and menu.get_item_metadata(focused) == "Pms", "reopen at the current game")
+		menu.hide()
 
 func _pick_mirror(button: MenuButton, index: int, capture := "") -> void:
 	_click(button)
 	await process_frame
 	var menu := button.get_popup()
 	_check(menu.visible and menu.item_count == 6, "automatic plus five osu! mirrors")
-	_check(menu.position.y + menu.size.y <= button.get_screen_position().y, "mirror menu opens clear of the button")
+	if button.open_up:
+		_check(menu.position.y + menu.size.y <= button.get_screen_position().y, "detail mirror menu opens above the button")
+	else:
+		_check(menu.position.y >= button.get_screen_position().y + button.size.y - 1, "toolbar mirror menu opens below the button")
 	if capture:
 		await _capture(capture)
 	if index == 2:
@@ -403,7 +650,11 @@ func _packs(pane: Node, client: Node, offline: TransferFixture) -> void:
 	await process_frame
 	await process_frame
 	_check(tabs.get_child(1).button_pressed and filters.query.text == "" and not grid.mirror_picker.visible and
-		not filters.get_node("%Range").is_visible_in_tree() and filters.get_node("%PackInstalled").is_visible_in_tree(), "pack controls")
+		not filters.get_node("%Range").is_visible_in_tree() and filters.get_node("%HideInstalled").is_visible_in_tree(), "pack controls")
+	if not client:
+		var pack := rows.get_child(0)
+		_check(pack.get_node("Text/Meta/Credit").text == "Neko" and
+			pack.get_node("Stats/Summary").text == "2026-04-28", "pack author and date appear separately")
 	await _capture("packs")
 	list.scroll_vertical = 100
 	await process_frame
@@ -478,15 +729,17 @@ func _packs(pane: Node, client: Node, offline: TransferFixture) -> void:
 	_check(song.visible, "reopen an individual song")
 	if song.visible:
 		_click(song.get_node("%Fetch"))
-		_check(not details.visible and not song.visible and offline.chosen == Vector2i(32, 0), "transfer individual song only")
-		offline.Saved.emit("individual", "Single", false, "")
+		_check(not details.visible and song.visible and offline.chosen == Vector2i(32, 0), "transfer individual song in place")
+		offline.finish()
+		_check(song.get_node("%Fetch").caption == "download.select", "pack song completion updates its own action")
 		_check(item.get_node("Fetch").glyph == "download", "single does not mark the whole pack")
-	_click(item)
+		_press(KEY_ESCAPE)
 	await process_frame
 	_click(details.get_node("%Fetch"))
-	_check(offline.chosen == Vector2i(item.get_index(), -1) and not details.visible, "whole pack action")
-	offline.Saved.emit("pack", "Full pack", false, "")
+	_check(offline.chosen == Vector2i(item.get_index(), -1) and details.visible, "whole pack action")
+	offline.finish()
 	_check(item.get_node("Fetch").glyph == "check", "whole pack installed")
+	_press(KEY_ESCAPE)
 	_submit(filters.query, "SM375")
 	_check(rows.get_child(0).visible and not rows.get_child(1).visible, "exact pack tag")
 	_click(tabs.get_child(0))
@@ -498,6 +751,16 @@ func _packs(pane: Node, client: Node, offline: TransferFixture) -> void:
 func _browse_details(view: Node) -> void:
 	var strip := view.get_node("%Related")
 	_check(strip.visible and view.index == 0, "first chart in current page")
+	var banner := view.get_node("%Banner") as Control
+	var list := view.get_node("%List") as ScrollContainer
+	var stats := view.get_node("%Stats") as Control
+	_check(is_equal_approx(banner.size.x, view.size.x) and banner.get_global_rect().end.y <= list.global_position.y,
+		"wide artwork above difficulty list")
+	_check(list.get_global_rect().end.x <= stats.global_position.x and
+		list.get_global_rect().end.y <= view.get_node("Footer").global_position.y,
+		"stats and thumbnails stay outside scroll area")
+	for metric: Label in stats.get_children():
+		_check(metric.size.y >= metric.get_line_height() + 30, "room for caption above metric")
 	_click(view.get_node("%Enlarge"))
 	await process_frame
 	_check(view.get_node("Viewer").visible and view.get_node("Viewer/Cover").texture != null, "full cover")
@@ -510,6 +773,8 @@ func _browse_details(view: Node) -> void:
 	_press(KEY_DOWN)
 	await process_frame
 	_check(view.get_node("%Options").get_child(1).button_pressed, "keyboard selects next difficulty")
+	_check(view.get_node("%Selection").text.contains("Normal") and view.get_node("%Selection").text.contains("7K"),
+		"stats caption follows keyboard selection")
 	_click(strip.get_node("Tiles").get_child(2))
 	await process_frame
 	_check(view.index == 2 and not view.get_node("%Enlarge").visible and
@@ -570,15 +835,16 @@ func _run() -> void:
 		fixture.add_child(client)
 		pane.bind(client)
 	else:
-		offline = TransferFixture.new()
+		offline = TransferFixture.new(pane)
 		fixture.add_child(offline)
 		transfer.bind(offline)
 		pane.bind_mirrors(offline)
 	select._set_motion(false, false)
 	await process_frame
 	var button := select.get_node("Surface/Bars/Header/Downloads") as BaseButton
-	_check(button.is_visible_in_tree(), "header entry")
-	button.pressed.emit()
+	_check(button.is_visible_in_tree() and button.glyph == "download" and button.caption.is_empty()
+			and button.accessibility_name == tr("download.title"), "icon-only header entry")
+	_click(button)
 	_check(pane.visible and not select.can_process(), "opens above selection")
 	if live:
 		var page: Array = await client.Results
@@ -589,19 +855,19 @@ func _run() -> void:
 	await _capture("osu")
 	if rows.get_child_count() > 0:
 		var first := rows.get_child(0)
-		var columns := 4
-		if "--window" in OS.get_cmdline_user_args() or "--small" in OS.get_cmdline_user_args():
-			columns = 3
-		elif "--narrow" in OS.get_cmdline_user_args():
-			columns = 2
-		_check(not filters.get_node("%Tray").visible and rows.columns == columns, "compact browser")
+		var columns := 3 if root.size.x >= 1440 else 2
+		_check(not filters.get_node("%Tray").visible and rows.columns == columns, "detailed browser")
 		if not live:
 			_check(rows.get_child_count() == 32, "full offline page")
 		var scroll: ScrollContainer = list.get_node("%List")
 		print("Browser: ", root.size, " / ", rows.columns, " columns, ", rows.get_child_count(),
 			" cards, content ", rows.size.y, ", viewport ", scroll.size.y)
-		_check(query.size.x < pane.size.x * 0.31, "compact search")
-		_check(first.size.y >= 98, "space between metadata lines")
+		_check(query.size.x > pane.size.x * 0.5 and query.global_position.y > games.global_position.y,
+			"wide search below navigation")
+		_check(first.size.y >= 128 and first.get_node("Text/Title").get_global_rect().end.x <=
+			first.get_node("Sleeve").global_position.x + 1, "separate artwork and copy")
+		if not live:
+			await _density(list, rows, scroll)
 		if not live or "--sizes" in OS.get_cmdline_user_args():
 			await _resize_grid(rows, scroll)
 		if rows.get_child_count() > 1:
@@ -620,7 +886,7 @@ func _run() -> void:
 			_check(offline.mirror == "Beatconnect", "footer mirror selected")
 		_click(games)
 		await process_frame
-		_check(games.get_popup().visible and games.get_popup().item_count == 5, "game switcher opens")
+		_check(games.get_popup().visible and games.get_popup().item_count == 7, "game switcher opens")
 		await _capture("games")
 		games.get_popup().hide()
 		await process_frame
@@ -677,19 +943,24 @@ func _run() -> void:
 			_check(offline.mirror == "Mino" and footer.get_popup().is_item_checked(3), "detail mirror updates quick download")
 			await _capture("mirror")
 			_click(details.get_node("%Fetch"))
-			_check(transfer.active() and footer.disabled and offline.chosen == Vector2i(1, 2), "selected difficulty and locked mirror")
-			var failed := offline.chosen
-			offline.Saved.emit("", "", false, "timeout")
+			_check(transfer.active() and details.visible and mirrors.disabled and offline.chosen == Vector2i(1, 2), "selected difficulty and locked mirror")
 			await process_frame
-			var retry: Button = transfer.get_node("Retry")
+			await _capture("transfer-detail")
+			_press(KEY_ESCAPE)
+			await process_frame
+			_check(transfer.active() and query.editable and not footer.disabled, "browse during transfer")
+			var failed := offline.chosen
+			offline.fail("timeout")
+			await process_frame
+			var retry: Button = transfer.get_node("%Retry")
 			_check(retry.is_visible_in_tree() and not footer.disabled, "choose another mirror on failure")
 			await _capture("retry")
 			await _pick_mirror(footer, 5)
 			offline.chosen = Vector2i(-1, -1)
 			_click(retry)
-			_check(offline.chosen == failed and transfer.active() and transfer.get_node("Status").text.begins_with("Nerinyan"),
+			_check(offline.chosen == failed and transfer.active() and transfer.get_node("%Status").text.begins_with("Nerinyan"),
 				"retry uses the current mirror and preserves difficulty")
-			_press(KEY_ESCAPE)
+			await _queue_checks(pane, offline)
 			_check(not retry.visible and not transfer.active(), "cancel hides retry")
 			await _pick_mirror(footer, 3)
 			_click(first)
@@ -697,18 +968,19 @@ func _run() -> void:
 			_check(not mirrors.is_visible_in_tree(), "existing work needs no mirror")
 			_click(details.get_node("%Fetch"))
 			_check(offline.chosen.x == 0 and offline.chosen.y >= 0 and transfer.active(), "specific difficulty")
-			_check(transfer.get_node("Meter").value == 50 and not query.editable and
-				transfer.get_node("Status").text.begins_with("Mino"), "mirror, progress and lock")
+			_check(transfer.get_node("%Meter").value == 50 and details.visible and
+				transfer.get_node("%Status").text.begins_with("Mino"), "mirror and progress")
 			offline.Progressed.emit(0, 0, false, "osu.direct")
-			_check(transfer.get_node("Meter").value == 0 and transfer.get_node("Status").text.begins_with("osu.direct"),
+			_check(transfer.get_node("%Meter").value == 0 and transfer.get_node("%Status").text.begins_with("osu.direct"),
 				"switching source resets progress")
 			_press(KEY_ESCAPE)
+			_click(transfer.get_node("%Cancel"))
 			_check(not transfer.active() and query.editable, "cancel restores search")
 			await _pick_mirror(footer, 0)
 			_check(offline.mirror == "", "back to automatic mirrors")
 			_click(first.get_node("Fetch"))
 			_check(offline.chosen == Vector2i(0, -1) and not details.visible, "quick action")
-			offline.Saved.emit("test", "Local chart", false, "")
+			offline.finish()
 			_check(pane.get_node("%Library").caption == "download.select", "go to selection after download")
 			_check(first.get_node("Fetch").glyph == "check", "installed state")
 			await _controls(filters, list, rows)
@@ -732,14 +1004,19 @@ func _run() -> void:
 		result = await client.Results
 		_check(result[2] == "link", "unsafe URL rejected")
 	else:
-		_click(filters.get_node("%Modes").get_child(4))
+		_click(filters.get_node("%Modes").get_child(5))
 		_click(filters.get_node("%Rating"))
 		await process_frame
 		_click(filters.get_node("%Category").get_child(2))
 		_check(query.text == "key=14 ext=bme" and not filters.get_node("%Length").visible and
-			rows.get_child(0).get_node("Text/Stats/Keys").text == "14K", "BMS double play and file type")
+			rows.get_child(0).get_node("Stats/Keys").text == "14K", "BMS double play and file type")
+		_click(filters.get_node("%Modes").get_child(3))
+		_check(query.text == "key=9" and filters.get_node("%Range").ceiling() == 50 and
+			rows.get_child(0).get_node("Stats/Keys").text == "9K", "switch from double play to PMS")
+		_click(filters.get_node("%Category").get_child(2))
+		_check(query.text == "ext=bme" and filters.get_node("%Range").ceiling() == 15, "exit PMS by file type")
 		_submit(query, "key=7 level=6-10")
-		_check(rows.get_child(0).get_node("Text/Stats/Keys").text == "7K", "BMS keys and level")
+		_check(rows.get_child(0).get_node("Stats/Keys").text == "7K", "BMS keys and level")
 		_press(KEY_ESCAPE)
 		_drag(filters.get_node("%Range"), 6, 7.3, query)
 		_check(query.text == "key=7 level=7-10", "BMS drag snaps to whole levels")
@@ -748,6 +1025,7 @@ func _run() -> void:
 		games.get_popup().index_pressed.emit(1)
 		_check(query.text == "key=7 level=7-10", "BMS query retained per source")
 		await _games(games, filters, list, rows, null)
+		await _browser_checks(pane, rows.get_child(0), offline)
 		games.get_popup().index_pressed.emit(1)
 		await _pages(pane, list, rows)
 	_press(KEY_ESCAPE)

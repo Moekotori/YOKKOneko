@@ -5,6 +5,7 @@ namespace YokkoNeko.Windows.Audio;
 
 public sealed class NativeAudioEngine :
     IAudioEngine,
+    IPreviewSpectrum,
     IAudioLoopingSamplePlayback,
     IPreparedAudioBusSamplePlayback,
     ISlicedAudioSamplePlayback,
@@ -106,6 +107,20 @@ public sealed class NativeAudioEngine :
     public double PlaybackTimeMilliseconds =>
         Snapshot.PlaybackTimeMilliseconds;
 
+    public bool ReadSpectrum(Span<byte> destination)
+    {
+        var current = core;
+        var analyzer = feeder?.Spectrum;
+        if (current == null || analyzer == null) return false;
+        try
+        {
+            // PCM is already rate converted. Index it with elapsed output time, before chart mapping.
+            double elapsed = current.GetStatus().PlaybackTimeMilliseconds;
+            return current == core && analyzer == feeder?.Spectrum && analyzer.Read(elapsed, destination);
+        }
+        catch (ObjectDisposedException) { return false; }
+    }
+
     public bool TryGetPlaybackTimeAtTimestamp(
         AudioEngineSnapshot snapshot,
         long timestamp,
@@ -157,22 +172,22 @@ public sealed class NativeAudioEngine :
         };
         else if (request.PreferredBackend is not (AudioBackendKind.SharedWasapi
             or AudioBackendKind.WasapiExclusive or AudioBackendKind.Asio))
-            throw new ArgumentOutOfRangeException(nameof(request.PreferredBackend));
+            throw new ArgumentOutOfRangeException(nameof(request.PreferredBackend), "issue.audio.backend");
         if (request.PreferredSampleRate != 0 && request.PreferredSampleRate is < 8000 or > 384000)
-            throw new ArgumentOutOfRangeException(nameof(request.PreferredSampleRate));
+            throw new ArgumentOutOfRangeException(nameof(request.PreferredSampleRate), "issue.audio.hz");
         if (request.LeadInMilliseconds is < 0 or > AudioEngineStartRequest.MaxLeadInMilliseconds)
-            throw new ArgumentOutOfRangeException(nameof(request.LeadInMilliseconds));
+            throw new ArgumentOutOfRangeException(nameof(request.LeadInMilliseconds), "issue.audio.lead");
         if (!double.IsFinite(request.StartMilliseconds) || request.StartMilliseconds < 0
             || request.StartMilliseconds > TimeSpan.MaxValue.TotalMilliseconds)
-            throw new ArgumentOutOfRangeException(nameof(request.StartMilliseconds));
+            throw new ArgumentOutOfRangeException(nameof(request.StartMilliseconds), "issue.audio.time");
         if (!IsAvailable)
             throw new PlatformNotSupportedException(
-                "Native audio library unavailable or incompatible with this device.");
+                "issue.audio.library");
         if (!AudioEngineStartRequest.SupportsRate(request.PlaybackRate))
         {
             throw new ArgumentOutOfRangeException(
                 nameof(request),
-                $"Playback rate must be between {AudioEngineStartRequest.MinRate}x and {AudioEngineStartRequest.MaxRate}x.");
+                AudioEngineStartRequest.RateError);
         }
         if (request.FixedFrequencyScale is double frequency
             && (!double.IsFinite(frequency)
@@ -180,13 +195,13 @@ public sealed class NativeAudioEngine :
         {
             throw new ArgumentOutOfRangeException(
                 nameof(request),
-                "Fixed frequency scale must be finite and between 0.25x and 4x.");
+                "issue.audio.frequency");
         }
         string? audioPath = string.IsNullOrWhiteSpace(request.AudioPath)
             ? null
             : Path.GetFullPath(request.AudioPath);
         if (audioPath != null && !File.Exists(audioPath))
-            throw new FileNotFoundException("Audio file was not found.", audioPath);
+            throw new FileNotFoundException("issue.audio.file", audioPath);
 
         await lifecycle.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
@@ -363,12 +378,12 @@ public sealed class NativeAudioEngine :
     {
         if (!AudioEngineStartRequest.SupportsRate(playbackRate))
         {
-            throw new ArgumentOutOfRangeException(nameof(playbackRate));
+            throw new ArgumentOutOfRangeException(nameof(playbackRate), AudioEngineStartRequest.RateError);
         }
         if (activeRequest?.DynamicPlaybackRate != true)
         {
             throw new InvalidOperationException(
-                "The active audio request does not allow dynamic rate changes.");
+                "issue.audio.request_rate");
         }
 
         double outputTime =
@@ -426,7 +441,7 @@ public sealed class NativeAudioEngine :
         int signalRate = request.PreferredSampleRate > 0 ? request.PreferredSampleRate : 48000;
         source = request.CalibrationClicks
             ? DecodedAudioSource.Calibration(signalRate, createMetronomeClick(signalRate))
-            : audioPath == null
+            : audioPath == null && request.VirtualDurationMs <= 0
             ? null
             : await Task.Run(
                 () => DecodedAudioSource.Open(
@@ -436,7 +451,8 @@ public sealed class NativeAudioEngine :
                     request.DynamicPlaybackRate,
                     request.FixedFrequencyScale,
                     request.PreferredSampleRate,
-                    request.StartMilliseconds),
+                    request.StartMilliseconds,
+                    request.VirtualDurationMs),
                 cancellationToken).ConfigureAwait(false);
         playbackBaseMilliseconds = request.StartMilliseconds;
         activeRequest = request with { AudioPath = audioPath ?? string.Empty };
@@ -492,7 +508,8 @@ public sealed class NativeAudioEngine :
         }
         else
         {
-            feeder = new PcmFeeder(currentSource, core, leadFrames, OutputChannels);
+            feeder = new PcmFeeder(currentSource, core, leadFrames, OutputChannels,
+                request.CaptureSpectrum ? new PcmSpectrum(sampleRate, ringFrames) : null);
             await feeder.Primed.WaitAsync(cancellationToken).ConfigureAwait(false);
         }
         cancellationToken.ThrowIfCancellationRequested();
@@ -503,7 +520,7 @@ public sealed class NativeAudioEngine :
     private void openDevice(AudioEngineStartRequest request, uint preferredBufferFrames, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var current = core ?? throw new InvalidOperationException("No prepared audio stream.");
+        var current = core ?? throw new InvalidOperationException("issue.audio.stream");
         AudioBackendKind activeBackend = request.PreferredBackend;
         outputStatus = activeBackend switch
         {
@@ -515,7 +532,7 @@ public sealed class NativeAudioEngine :
                 request.DeviceId, preferredBufferFrames),
             AudioBackendKind.SharedWasapi => current.OpenWasapi(NativeAudioBackendMode.WasapiShared,
                 request.DeviceId, preferredBufferFrames),
-            _ => throw new ArgumentOutOfRangeException(nameof(request.PreferredBackend))
+            _ => throw new ArgumentOutOfRangeException(nameof(request.PreferredBackend), "issue.audio.backend")
         };
         cancellationToken.ThrowIfCancellationRequested();
 

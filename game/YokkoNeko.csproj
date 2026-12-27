@@ -10,8 +10,11 @@
   <ItemGroup Condition="'$(GodotTargetPlatform)' == 'windows'">
     <ProjectReference Include="../platform/windows/Updates/YokkoNeko.Updates.csproj" />
     <Compile Include="../platform/windows/Input/*.cs" Link="Platform/Input/%(Filename)%(Extension)" />
-    <Compile Include="../platform/windows/Video/MediaFoundationVideo.cs" Link="Platform/MediaFoundationVideo.cs" />
+    <Compile Include="../platform/windows/Video/*.cs" Link="Platform/Video/%(Filename)%(Extension)" />
     <PackageReference Include="NAudio.Wasapi" Version="2.2.1" />
+    <PackageReference Include="DirectShowLib.Standard" Version="2.1.0" GeneratePathProperty="true" />
+    <None Include="$(PkgDirectShowLib_Standard)/LICENSE" Link="DirectShowLib.LICENSE.txt"
+          CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../src/Library/YokkoNeko.Library.csproj" />
@@ -20,16 +23,26 @@
     <ProjectReference Include="../platform/online/YokkoNeko.Online.csproj" />
     <ProjectReference Include="../platform/windows/Audio/YokkoNeko.Audio.Windows.csproj" />
   </ItemGroup>
+  <ItemGroup Condition="'$(GodotTargetPlatform)' == 'android' or '$(GodotTargetPlatform)' == 'ios'">
+    <Compile Include="../platform/mobile/Video/*.cs" Link="Platform/Video/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="../native/video/third_party/pl_mpeg/NOTICE.txt" LogicalName="PL_MPEG-LICENSE.txt" />
+  </ItemGroup>
   <ItemGroup Condition="'$(GodotTargetPlatform)' == 'android'">
     <None Include="../build/android/audio/arm64-v8a/libyokko_audio_native.so"
           Link="libyokko_audio_native.so" CopyToPublishDirectory="Always" Condition="'$(RuntimeIdentifier)' == 'android-arm64'" />
     <None Include="../build/android/audio/x86_64/libyokko_audio_native.so"
           Link="libyokko_audio_native.so" CopyToPublishDirectory="Always" Condition="'$(RuntimeIdentifier)' == 'android-x64'" />
+    <None Include="../build/android/video/arm64-v8a/libyokko_video_native.so"
+          Link="libyokko_video_native.so" CopyToPublishDirectory="Always" Condition="'$(RuntimeIdentifier)' == 'android-arm64'" />
+    <None Include="../build/android/video/x86_64/libyokko_video_native.so"
+          Link="libyokko_video_native.so" CopyToPublishDirectory="Always" Condition="'$(RuntimeIdentifier)' == 'android-x64'" />
   </ItemGroup>
   <ItemGroup Condition="'$(GodotTargetPlatform)' == 'ios'">
     <DirectPInvoke Include="yokko_audio_native" />
+    <DirectPInvoke Include="yokko_video_native" />
     <NativeLibrary Include="../build/ios/$(RuntimeIdentifier)/libyokko_audio_native.a" />
-    <LinkerArg Include="-framework AudioToolbox -framework AVFoundation -framework Foundation -lc++" />
+    <NativeLibrary Include="../build/ios/$(RuntimeIdentifier)/libyokko_video_native.a" />
+    <LinkerArg Include="-framework AudioToolbox -framework AVFoundation -framework Foundation -framework CoreMedia -framework CoreVideo -lc++" />
     <TrimmerRootAssembly Include="YokkoNeko.Core;YokkoNeko.Runtime;YokkoNeko.Import;YokkoNeko.Library;YokkoNeko.Skins;YokkoNeko.Online" />
   </ItemGroup>
 </Project>

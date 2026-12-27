@@ -8,9 +8,15 @@
     <AudioNativeConfiguration Condition="'$(AudioNativeConfiguration)' == ''">Release</AudioNativeConfiguration>
   </PropertyGroup>
 
+  <PropertyGroup Condition="'$(GodotTargetPlatform)' != 'android' and '$(GodotTargetPlatform)' != 'ios'">
+    <DefineConstants>$(DefineConstants);WINDOWS_MEDIA_FOUNDATION</DefineConstants>
+  </PropertyGroup>
+
   <ItemGroup>
     <!-- Decoding is worker-thread only; real-time output remains Yokko native-owned. -->
     <PackageReference Include="NAudio.Core" Version="2.3.0" />
+    <PackageReference Include="NAudio.Wasapi" Version="2.2.1"
+                      Condition="'$(GodotTargetPlatform)' != 'android' and '$(GodotTargetPlatform)' != 'ios'" />
     <PackageReference Include="NAudio.Vorbis" Version="1.5.0" />
     <PackageReference Include="NLayer.NAudioSupport" Version="2.0.1" />
     <PackageReference Include="SoundTouch.Net.NAudioSupport.Core" Version="2.3.2" />

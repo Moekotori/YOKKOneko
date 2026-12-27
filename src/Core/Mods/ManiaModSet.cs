@@ -46,6 +46,8 @@ public sealed class ManiaModSet : IEquatable<ManiaModSet>
                         .OrderBy(static mod => mod)
                         .ToArray();
         Mods = Array.AsReadOnly(this.mods);
+        foreach (var id in this.mods)
+            if (id is >= ManiaModId.DrillJack and <= ManiaModId.DrillHold) Drill = id;
         RandomSeed = Contains(ManiaModId.Random)
             ? randomSeed ?? 0
             : null;
@@ -54,14 +56,14 @@ public sealed class ManiaModSet : IEquatable<ManiaModSet>
         {
             throw new ArgumentOutOfRangeException(
                 nameof(coverCoverage),
-                "Cover coverage must be between 0.2 and 0.8.");
+                "issue.mods.cover_range");
         }
         if (!double.IsFinite(flashlightSizeMultiplier)
             || flashlightSizeMultiplier is < 0.5 or > 3)
         {
             throw new ArgumentOutOfRangeException(
                 nameof(flashlightSizeMultiplier),
-                "Flashlight size must be between 0.5x and 3x.");
+                "issue.mods.light_range");
         }
         CoverCoverage = Contains(ManiaModId.Cover)
             ? coverCoverage
@@ -79,7 +81,7 @@ public sealed class ManiaModSet : IEquatable<ManiaModSet>
         {
             throw new ArgumentOutOfRangeException(
                 nameof(accuracyChallengeMinimum),
-                "Accuracy Challenge must be between 60.0% and 99.9%.");
+                "issue.mods.accuracy_range");
         }
         AccuracyChallengeMinimum =
             Contains(ManiaModId.AccuracyChallenge)
@@ -118,7 +120,7 @@ public sealed class ManiaModSet : IEquatable<ManiaModSet>
         {
             throw new ArgumentOutOfRangeException(
                 nameof(mutedComboCount),
-                "Muted combo must be 0-500, or 1-500 when starting muted.");
+                "issue.mods.mute_range");
         }
         MutedInverse = Contains(ManiaModId.Muted)
                        && mutedInverse;
@@ -145,20 +147,22 @@ public sealed class ManiaModSet : IEquatable<ManiaModSet>
                 || initialRate > initialMaximum)
             {
                 throw new ArgumentOutOfRangeException(
-                    nameof(timeRampInitialRate));
+                    nameof(timeRampInitialRate),
+                    Issue.With("issue.mods.initial_range", $"{initialMinimum}", $"{initialMaximum}"));
             }
             if (!double.IsFinite(finalRate)
                 || finalRate < finalMinimum
                 || finalRate > finalMaximum)
             {
                 throw new ArgumentOutOfRangeException(
-                    nameof(timeRampFinalRate));
+                    nameof(timeRampFinalRate),
+                    Issue.With("issue.mods.final_range", $"{finalMinimum}", $"{finalMaximum}"));
             }
             if (windUp && initialRate >= finalRate
                 || windDown && initialRate <= finalRate)
             {
                 throw new ArgumentException(
-                    "Wind Up must accelerate and Wind Down must decelerate.",
+                    "issue.mods.wind",
                     nameof(timeRampFinalRate));
             }
         }
@@ -177,7 +181,7 @@ public sealed class ManiaModSet : IEquatable<ManiaModSet>
         {
             throw new ArgumentOutOfRangeException(
                 nameof(adaptiveInitialRate),
-                "Adaptive Speed initial rate must be between 0.5 and 2.");
+                Issue.With("issue.mods.initial_range", "0.5", "2"));
         }
         AdaptiveInitialRate = adaptive ? adaptiveInitialRate : 1;
         AdaptiveAdjustPitch = adaptive && adaptiveAdjustPitch;
@@ -185,7 +189,7 @@ public sealed class ManiaModSet : IEquatable<ManiaModSet>
         {
             throw new ArgumentOutOfRangeException(
                 nameof(noPauseAllowedPauses),
-                "No Pause allowance must be between 0 and 10.");
+                "issue.mods.pauses");
         }
         NoPauseAllowedPauses = Contains(ManiaModId.NoPause)
             ? noPauseAllowedPauses
@@ -198,12 +202,12 @@ public sealed class ManiaModSet : IEquatable<ManiaModSet>
             double speedChange =
                 fixedRateSpeedChange
                 ?? DefaultFixedRateFor(selectedFixedRateMod);
-            // Retain hundredths in saved profiles and imported replays.
+            // Target BPM can be less than a hundredth away from normal speed.
             double minimum = isSlowRateMod(selectedFixedRateMod)
                 ? MinimumFixedRate
-                : 1.01;
+                : Math.BitIncrement(1d);
             double maximum = isSlowRateMod(selectedFixedRateMod)
-                ? 0.99
+                ? Math.BitDecrement(1d)
                 : MaximumFixedRate;
             if (!double.IsFinite(speedChange)
                 || speedChange < minimum
@@ -211,7 +215,7 @@ public sealed class ManiaModSet : IEquatable<ManiaModSet>
             {
                 throw new ArgumentOutOfRangeException(
                     nameof(fixedRateSpeedChange),
-                    $"The selected fixed-rate Mod requires a speed between {minimum:0.00}x and {maximum:0.00}x.");
+                    Issue.With("issue.mods.rate_range", $"{minimum:0.00}", $"{maximum:0.00}"));
             }
 
             FixedRateSpeedChange = speedChange;
@@ -231,6 +235,7 @@ public sealed class ManiaModSet : IEquatable<ManiaModSet>
 
     public IReadOnlyList<ManiaModId> Mods { get; }
 
+    public ManiaModId? Drill { get; }
     public int? RandomSeed { get; }
 
     public double CoverCoverage { get; }
@@ -568,7 +573,7 @@ public sealed class ManiaModSet : IEquatable<ManiaModSet>
         {
             throw new ArgumentOutOfRangeException(
                 parameterName,
-                $"Difficulty Adjust value must be between {minimum} and {maximum}.");
+                Issue.With("issue.mods.adjust_range", $"{minimum}", $"{maximum}"));
         }
     }
 

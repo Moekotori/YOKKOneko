@@ -33,7 +33,9 @@ const PACKS := [
 var _likes := [1, 4, 6]
 var _art: Array[Texture2D] = []
 var _rows := []
+var _listed_packs := []
 var _first := true
+var _skins := preload("res://dev/chart_skins.gd").new()
 
 func _ready() -> void:
 	var atlas := Image.load_from_file(ProjectSettings.globalize_path("res://../docs/previews/song-select/covers.png"))
@@ -45,11 +47,19 @@ func _ready() -> void:
 	$Select.chosen.connect(func(_i: int, _chart: Dictionary) -> void: _notice())
 	$Select.back.connect(get_tree().quit)
 	$Select.mod_requested.connect(_open_mods)
+	_skins.bind($SkinPicker)
+	$Select.skins_requested.connect(_skins.open)
+	$SkinPicker.closed.connect(func() -> void: $Select.process_mode = Node.PROCESS_MODE_INHERIT)
+	$Select.profile_requested.connect($Profile.open_preview)
+	$Profile.avatar_changed.connect($Select.set_avatar)
+	$Profile.player_name_changed.connect($Select.set_player_name)
+	$Profile.closed.connect(func() -> void: $Select.process_mode = Node.PROCESS_MODE_INHERIT)
 	$Select.downloads_requested.connect($Downloads.open)
 	$Downloads.closed.connect($Select.downloads_closed)
-	preload("res://app/play_options.gd").bind($Select, $Mods, $Judgement)
 	$Scroll.bind(preload("res://bridge/ScrollSpeedBridge.cs").new(), [$Select.speed], false)
-	$Offsets.bind(preload("res://app/play_tuning.gd").new(false), $Select, $OffsetPanel)
+	preload("res://app/play_options.gd").bind($Select, $Mods, $Judgement, $Scroll)
+	$Options.bind($Select, $Mods, $Judgement)
+	$Offsets.bind($Options.drawer.tuning, $Select, $OffsetPanel)
 	$Select.preview_only(_notice)
 	$Notice.timeout.connect(func() -> void: $Select.status.hide())
 	$Select.bind(self)
@@ -58,17 +68,16 @@ func _ready() -> void:
 		$Mods.applied.connect(func(_data: Dictionary) -> void: get_tree().quit())
 		_open_mods()
 
-func _open_mods() -> void:
+func _open_mods(motion := true) -> void:
 	if not $Mods.visible:
-		$Mods.open($Select.suspend_for_mods(), $Select.current_cover())
+		$Mods.open($Select.suspend_for_mods(), $Select.current_cover(), motion, $Select.current_bpm())
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if $Mods.visible and event.pressed and not event.echo and event.keycode == KEY_F11:
-		var window := get_window()
-		window.mode = Window.MODE_WINDOWED if window.mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
+		$Options.drawer.display.toggle_fullscreen()
 	if not $Select.can_process() or not event.pressed or event.echo or get_viewport().gui_get_focus_owner() is LineEdit:
 		return
-	if $Scroll.shortcut($Select.shortcuts.action(event, $Select.shortcuts.ROUND), event.shift_pressed):
+	if $Scroll.shortcut($Select.shortcuts.action(event, $Select.shortcuts.ROUND)):
 		$Select.flash_speed()
 		get_viewport().set_input_as_handled()
 
@@ -80,7 +89,7 @@ func _notice() -> void:
 func Scan(_path: String, _root_name := "") -> void:
 	Scanned.emit("")
 
-func Filter(text: String, keys: int, shelf: int, order: int, selected: int, pack := -1, kind := 0) -> void:
+func Filter(text: String, keys: int, shelf: int, order: int, selected: int, pack := -1, kind := 0, _chart := -1) -> void:
 	var wanted := 3 if _first else selected
 	_first = false
 	if shelf == 3 and pack < 0:
@@ -105,7 +114,8 @@ func Filter(text: String, keys: int, shelf: int, order: int, selected: int, pack
 					else:
 						seven += 1
 			_rows.append({"id": id, "index": tracks[0].index, "title": p[0], "cover_title": tracks[0].title, "kind": p[1], "count": 0,
-				"songs": tracks.size(), "four": four, "seven": seven, "tracks": tracks})
+				"songs": tracks.size(), "charts": four + seven, "four": four, "seven": seven, "tracks": tracks})
+		_listed_packs = _rows.duplicate()
 	else:
 		_rows = _songs(text, keys, shelf, pack)
 		if order > 0:
@@ -115,6 +125,20 @@ func Filter(text: String, keys: int, shelf: int, order: int, selected: int, pack
 		if _rows[i].id == wanted:
 			chosen = i
 	Listed.emit(_rows.size(), chosen)
+
+func AdjacentPack(id: int, step: int) -> Dictionary:
+	if _listed_packs.size() > 1:
+		for i in _listed_packs.size():
+			if _listed_packs[i].id == id:
+				return _listed_packs[posmod(i + step, _listed_packs.size())]
+	return {}
+
+func LocateChart(index: int) -> Vector2i:
+	for row in _rows.size():
+		var level: int = _rows[row].ids.find(index)
+		if level >= 0:
+			return Vector2i(row, level)
+	return Vector2i(-1, -1)
 
 func _songs(text: String, keys: int, shelf: int, pack: int) -> Array:
 	var songs := []
@@ -132,7 +156,13 @@ func _songs(text: String, keys: int, shelf: int, pack: int) -> Array:
 			var haystack := "%s %s %s %dK %s" % [s[0], s[1], s[2], chart[0], chart[1]]
 			var matches: bool = keys == 0 or chart[0] == keys
 			for word in terms:
-				if not haystack.containsn(word):
+				if word.begins_with("format="):
+					matches = matches and word.substr(7).to_lower() == "osu!mania"
+				elif word.begins_with("sr>=") and word.substr(4).is_valid_float():
+					matches = matches and chart[2] >= word.substr(4).to_float()
+				elif word.begins_with("sr<=") and word.substr(4).is_valid_float():
+					matches = matches and chart[2] <= word.substr(4).to_float()
+				elif not haystack.containsn(word):
 					matches = false
 					break
 			if matches:
@@ -140,7 +170,8 @@ func _songs(text: String, keys: int, shelf: int, pack: int) -> Array:
 				values.append(chart[2])
 		if ids:
 			songs.append({"id": id, "title": s[0], "artist": s[1], "index": ids[0], "count": ids.size(), "ids": ids,
-				"levels": values, "liked": id in _likes, "sort": [id, s[1], s[4], s[5], values[-1]]})
+				"levels": values, "liked": id in _likes, "sort": [id, s[1], s[4], s[5], values[-1],
+					s[2], "", -id, 0, RECENT.find(id) if id in RECENT else SONGS.size(), 0]})
 	if pack >= 0:
 		var entries: Array = PACKS[pack][2]
 		songs.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return entries.find(a.index) < entries.find(b.index))
@@ -169,7 +200,7 @@ func Level(position: int, level: int) -> Dictionary:
 	var d: Array = s[6][index % 10]
 	return {"title": s[0], "artist": s[1], "creator": s[2], "bpm": s[4], "length": s[5],
 		"index": index, "identity": "preview-%d" % index, "version": d[1], "keys": d[0], "level": d[2], "unit": "star",
-		"od": [4.0, 9.0, 6.5, 10.0][index % 10],
+		"format": "osu!mania", "od": [4.0, 9.0, 6.5, 10.0][index % 10], "hp": [3.0, 6.0, 5.5, 8.0][index % 10],
 		"taps": d[3] - d[4], "holds": d[4], "grade": d[5],
 		"focus": [0.39, 0.19, 0.37, 0.52, 0.43, 0.43][s[3]] if s[3] >= 0 else 0.5}
 

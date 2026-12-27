@@ -17,4 +17,8 @@ func refresh(tracks: bool) -> void:
 
 func align_summary() -> void:
 	%Overview.visible = %Stats.visible or %Balance.visible
-	anchor_right = 0.538 if %Overview.visible else 0.925
+	anchor_right = 0.538 if %Overview.visible else 0.932
+
+func reserve_footer(height: float) -> void:
+	offset_bottom = -height - 13.0 if height > 0 else -offset_top
+	%Overview.offset_bottom = offset_bottom

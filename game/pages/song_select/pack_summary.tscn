@@ -11,6 +11,7 @@ mouse_filter = 2
 script = ExtResource("summary")
 
 [node name="Title" type="Label" parent="."]
+auto_translate_mode = 2
 offset_left = 0
 offset_top = 35
 offset_right = 852

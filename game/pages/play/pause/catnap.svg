@@ -1,41 +1,29 @@
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1380" height="700" viewBox="0 0 690 350">
-  <defs>
-    <!-- Block lettering. The two bars and the cat belong to the same mark. -->
-    <path id="type" fill-rule="evenodd" d="
-      M56 142H124C159 142 175 158 175 188C175 218 156 237 123 237H99V270H56Z
-      M99 177V203H118Q132 203 132 190Q132 177 118 177Z
-      M151 270L199 142H254L300 270H254L248 249H202L195 270Z
-      M212 218H239L226 174Z
-      M291 142H334V214Q334 234 351 234Q369 234 369 214V142H412V215C412 253 391 273 351 273C312 273 291 253 291 215Z
-      M426 225Q448 240 471 240Q485 240 485 232C485 217 418 231 418 183C418 157 440 139 475 139Q506 139 528 153L511 185Q495 173 475 173Q462 173 462 180C462 195 530 181 530 228C530 258 505 273 470 273Q431 273 408 255Z
-      M537 142H639V176H579V189H631V221H579V236H640V270H537Z"/>
-    <path id="star" d="M0 -23Q4 -5 21 0Q4 4 0 23Q-4 5 -21 0Q-4 -4 0 -23Z"/>
-  </defs>
-  <g transform="rotate(-6 345 179)" stroke-linejoin="round" stroke-linecap="round">
-    <g transform="translate(46 0) skewX(-12)">
-      <use xlink:href="#type" y="11" fill="#18152e" stroke="#18152e" stroke-width="21"/>
-      <use xlink:href="#type" fill="#18152e" stroke="#18152e" stroke-width="21"/>
-      <use xlink:href="#type" y="9" fill="#ff679c" stroke="#ff679c" stroke-width="3"/>
-      <use xlink:href="#type" fill="#fffaf9"/>
-      <path fill="#ff80a9" d="M15 161H27V209H15ZM33 161H45V209H33Z"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="990" height="483" viewBox="-2 -10 660 322">
+  <!-- Inked as a single lockup. Each letter has its own pen pressure and slant. -->
+  <g fill="#fff9ee" transform="rotate(-6 307 156)">
+    <path d="M17 104C6 66 74 26 137 24C188 21 220 42 212 79C204 118 146 151 82 147L76 138C125 136 181 105 187 75C192 49 168 39 140 40C84 42 34 74 28 98C25 108 35 112 32 115C29 118 20 114 17 104Z"/>
+    <path d="M107 59Q113 47 127 50Q143 54 136 65C106 108 78 157 54 207Q45 226 38 219Q27 212 34 193C52 149 84 92 107 59Z"/>
+    <path fill-rule="evenodd" d="M220 133C224 119 207 108 186 115C157 124 124 167 132 193C139 215 165 204 197 168C185 205 208 219 246 184L274 153L269 147C237 182 208 207 217 179C226 155 236 142 239 133Q241 125 232 123Q226 121 220 133ZM214 140C194 165 156 199 153 185C149 170 186 128 205 128Q213 127 214 140Z"/>
+    <path d="M275 114C284 105 304 111 297 125C278 152 262 188 270 186C287 184 323 137 335 118C342 107 362 117 355 129C325 176 320 200 345 182Q362 170 383 145L389 150C368 180 343 205 323 204C307 202 306 186 315 162C301 182 280 205 262 203Q239 201 249 169C254 150 263 132 275 114Z"/>
+    <path d="M356 175C394 139 393 109 416 103Q429 100 430 111C430 121 411 135 410 141C410 153 427 168 419 187C445 176 457 161 474 142L480 148C450 190 418 205 389 207C369 209 355 201 356 190C358 182 366 179 370 183C382 196 395 193 397 180Q399 166 395 151L362 181Z"/>
+    <path fill-rule="evenodd" d="M466 174C465 218 550 175 583 152Q594 146 590 154C565 186 503 215 470 204C414 186 474 102 514 109C555 116 520 172 466 174ZM470 163C490 159 521 129 511 124Q495 120 470 163Z"/>
+    <path d="M29 254C155 217 356 211 606 225C618 226 623 230 619 233Q612 237 595 236C442 226 247 232 120 249Q177 243 222 242C229 242 227 245 222 246Q130 252 45 269Q23 269 29 254Z"/>
+    <path d="M537 218Q579 219 603 221Q622 222 629 226L603 224Q569 222 537 218Z"/>
+  </g>
+  <!-- Curled-up kitten on the final two letters. -->
+  <g transform="translate(400 3) rotate(-5 100 50)" stroke-linejoin="round" stroke-linecap="round">
+    <path fill="#fff9ee" d="M23 63Q21 51 26 44L23 15Q23 9 30 12L52 25Q66 21 77 24L97 10Q104 7 101 21L101 32C128 9 183 9 197 46Q204 70 177 80Q125 88 31 81Q9 81 12 72Q13 66 23 63Z"/>
+    <g fill="none" stroke="#16192b" stroke-width="4">
+      <path d="M102 31Q119 49 104 65Q98 73 82 74M73 81Q78 64 88 66Q98 66 95 80M24 63Q31 71 46 71"/>
+      <path d="M38 48Q43 53 51 49M78 47Q86 51 92 43M60 56Q63 61 66 56Q69 60 72 55" stroke-width="3.3"/>
+      <path d="M141 37Q153 43 150 55M157 36Q166 41 164 50" stroke-width="5"/>
     </g>
-    <path d="M91 119Q112 89 123 97Q127 103 91 119M79 113Q80 89 71 90Q64 94 79 113" fill="#ff9abb"/>
-    <use xlink:href="#star" x="163" y="91" fill="#ffdb72"/>
-    <use xlink:href="#star" transform="translate(190 68) scale(.4)" fill="#fffaf9"/>
-    <use xlink:href="#star" transform="translate(651 280) scale(.92)" fill="#ffda71"/>
-    <use xlink:href="#star" transform="translate(622 305) scale(.44)" fill="#fffaf9"/>
-    <!-- A sleepy version of the pink song-select cat, resting on the letters. -->
-    <g transform="translate(461 134) rotate(5)" stroke="#1b1833" stroke-width="7">
-      <path fill="#ff91b4" d="M-89 -29Q-88 -50 -78 -63L-76 -97Q-76 -114 -60 -106L-25 -87Q-4 -92 18 -88L53 -111Q68 -120 70 -103L76 -66Q89 -52 91 -29Q93 -4 68 4Q-1 16 -65 11Q-95 8 -89 -29Z"/>
-      <path fill="#e85b90" stroke="none" d="M-65 -72L-64 -94L-43 -82ZM41 -81L59 -98L63 -72Z"/>
-      <path d="M-54 -36Q-41 -27 -30 -38M27 -40Q40 -32 51 -43" fill="none"/>
-      <path d="M-12 -28Q-10 -18 -1 -25Q9 -18 11 -29" stroke-width="5" fill="none"/>
-      <path d="M-73 -25L-96 -28M-72 -15L-100 -9M70 -30L98 -38M70 -20L101 -19" stroke-width="5"/>
-      <path d="M-60 -25L-63 -19M-51 -25L-54 -20M50 -30L47 -24M59 -30L56 -24" stroke="#ed507e" stroke-width="4"/>
-      <path fill="#ffb1c8" d="M-68 6Q-68 -11 -47 -10Q-27 -10 -28 6Q-28 22 -48 22Q-68 22 -68 6ZM30 -1Q29 -19 51 -17Q70 -16 69 1Q68 14 49 15Q30 15 30 -1Z"/>
-      <path d="M-55 17V12M-43 17V12M43 11V6M55 10V5" stroke-width="4"/>
+    <path fill="#ffa59c" d="M31 24L45 31L33 35ZM84 30L96 20L94 35Z"/>
+    <path fill="none" stroke="#ffa59c" stroke-width="4" d="M38 59L47 58M86 57L94 56"/>
+    <g fill="none" stroke="#fff9ee">
+      <path stroke-width="4" d="M10 51L28 55M7 65L30 62M117 45L129 39"/>
+      <path stroke-width="12" d="M176 73C212 85 237 60 222 46C213 39 204 48 211 54"/>
+      <path stroke-width="4.5" d="M1 29L12 25L5 40L19 35M-36 5L-15 2L-32 23L-10 19"/>
     </g>
-    <path d="M561 80L579 77L565 98L584 95M596 42L628 47L593 75L627 81" fill="none" stroke="#1b1833" stroke-width="16"/>
-    <path d="M561 80L579 77L565 98L584 95M596 42L628 47L593 75L627 81" fill="none" stroke="#fffaf9" stroke-width="7"/>
   </g>
 </svg>

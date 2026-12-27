@@ -11,6 +11,10 @@ func display(samples: Dictionary, result: Dictionary) -> void:
 	_result = result
 	queue_redraw()
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED:
+		queue_redraw()
+
 func _draw() -> void:
 	if _samples.is_empty():
 		return

@@ -48,7 +48,7 @@ public sealed class StorySequence
     public StorySequence(List<StoryCommand> commands, StoryLoop[]? children = null)
     {
         loops = children ?? [];
-        if (commands.Count == 0 && loops.Length == 0) throw new ArgumentException("Empty command group.");
+        if (commands.Count == 0 && loops.Length == 0) throw new ArgumentException("issue.story.empty");
         keys = commands.ToArray();
         Start = double.PositiveInfinity;
         End = double.NegativeInfinity;

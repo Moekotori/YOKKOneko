@@ -1,0 +1,91 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/play/pause/background_dim.gd" id="control"]
+[ext_resource type="Theme" path="res://pages/play/stepper.tres" id="stepper"]
+[ext_resource type="PackedScene" path="res://pages/play/speed_rail.tscn" id="rail"]
+
+[sub_resource type="StyleBoxFlat" id="border"]
+bg_color = Color(0.72, 0.76, 0.89, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.86, 0.88, 1, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[node name="BackgroundDim" type="VBoxContainer"]
+theme_override_constants/separation = 0
+script = ExtResource("control")
+
+[node name="Row" type="HBoxContainer" parent="."]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 4
+
+[node name="Title" type="Label" parent="Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 22
+text = "select.dim"
+
+[node name="Less" type="Button" parent="Row"]
+custom_minimum_size = Vector2(52, 52)
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme = ExtResource("stepper")
+text = "−"
+
+[node name="Value" type="Label" parent="Row"]
+custom_minimum_size = Vector2(134, 58)
+layout_mode = 2
+theme = ExtResource("stepper")
+theme_override_colors/font_color = Color(1, 0.51, 0.67, 1)
+theme_override_font_sizes/font_size = 36
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="More" type="Button" parent="Row"]
+custom_minimum_size = Vector2(52, 52)
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme = ExtResource("stepper")
+text = "+"
+
+[node name="Trailing" type="HBoxContainer" parent="Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 2
+mouse_filter = 2
+
+[node name="Preview" type="Panel" parent="Row/Trailing"]
+custom_minimum_size = Vector2(94, 52)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_styles/panel = SubResource("border")
+clip_children = 2
+
+[node name="Cover" type="TextureRect" parent="Row/Trailing/Preview"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+expand_mode = 1
+stretch_mode = 6
+mouse_filter = 2
+
+[node name="Shade" type="ColorRect" parent="Row/Trailing/Preview"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0, 0, 0, 0.7)
+mouse_filter = 2
+
+[node name="Slider" parent="." instance=ExtResource("rail")]
+layout_mode = 2
+accessibility_name = "select.dim"

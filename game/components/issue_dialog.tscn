@@ -1,0 +1,72 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://components/issue_dialog.gd" id="dialog"]
+[ext_resource type="FontVariation" path="res://themes/fonts/body.tres" id="body"]
+[ext_resource type="FontVariation" path="res://themes/fonts/bold.tres" id="strong"]
+
+[sub_resource type="StyleBoxFlat" id="frame"]
+bg_color = Color(0.1, 0.109, 0.18, 1)
+expand_margin_left = 2
+expand_margin_right = 2
+expand_margin_bottom = 2
+expand_margin_top = 44
+corner_radius_top_left = 15
+corner_radius_top_right = 15
+corner_radius_bottom_left = 15
+corner_radius_bottom_right = 15
+shadow_color = Color(0.016, 0.018, 0.058, 0.45)
+shadow_size = 16
+
+[sub_resource type="StyleBoxFlat" id="panel"]
+bg_color = Color(0.067, 0.075, 0.135, 1)
+corner_radius_bottom_left = 14
+corner_radius_bottom_right = 14
+content_margin_left = 24
+content_margin_right = 24
+content_margin_top = 18
+content_margin_bottom = 16
+
+[sub_resource type="StyleBoxFlat" id="close"]
+bg_color = Color(0.165, 0.182, 0.282, 1)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_left = 12
+corner_radius_bottom_right = 12
+content_margin_left = 36
+content_margin_right = 36
+content_margin_top = 10
+content_margin_bottom = 10
+
+[sub_resource type="Theme" id="report"]
+default_font = ExtResource("body")
+default_font_size = 20
+Window/fonts/title_font = ExtResource("strong")
+Window/font_sizes/title_font_size = 22
+Window/constants/title_height = 44
+Window/constants/close_h_offset = 32
+Window/constants/close_v_offset = 31
+Window/styles/embedded_border = SubResource("frame")
+Window/styles/embedded_unfocused_border = SubResource("frame")
+AcceptDialog/styles/panel = SubResource("panel")
+AcceptDialog/constants/buttons_separation = 12
+Button/styles/normal = SubResource("close")
+Button/styles/hover = SubResource("close")
+Button/styles/pressed = SubResource("close")
+Button/colors/font_hover_color = Color(1, 0.65, 0.78, 1)
+Button/colors/font_pressed_color = Color(1, 0.5, 0.7, 1)
+
+[node name="IssueDialog" type="AcceptDialog"]
+title = "issue.details"
+size = Vector2i(740, 350)
+transparent_bg = true
+theme = SubResource("report")
+ok_button_text = "common.close"
+script = ExtResource("dialog")
+
+[node name="Report" type="RichTextLabel" parent="."]
+auto_translate_mode = 2
+custom_minimum_size = Vector2(320, 112)
+theme_override_constants/line_separation = 4
+theme_override_font_sizes/normal_font_size = 20
+autowrap_mode = 3
+selection_enabled = true

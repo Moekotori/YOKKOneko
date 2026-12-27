@@ -58,7 +58,7 @@ tracks/5/keys = {
 "values": [0.23, 1.0]
 }
 tracks/6/type = "value"
-tracks/6/path = NodePath("Header/Heading/Search:modulate:a")
+tracks/6/path = NodePath("Header/Search:modulate:a")
 tracks/6/interp = 1
 tracks/6/keys = {
 "times": PackedFloat32Array(0.046, 0.194),

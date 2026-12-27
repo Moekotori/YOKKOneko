@@ -38,7 +38,7 @@ theme_override_constants/separation = 4
 [node name="Leading" type="HBoxContainer" parent="Layout/Row"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 2
+theme_override_constants/separation = 12
 
 [node name="Title" type="Label" parent="Layout/Row/Leading"]
 layout_mode = 2
@@ -48,7 +48,7 @@ text = "speed.label"
 
 [node name="Unit" type="OptionButton" parent="Layout/Row/Leading"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(109, 48)
+custom_minimum_size = Vector2(148, 48)
 layout_mode = 2
 size_flags_vertical = 4
 focus_mode = 0
@@ -92,16 +92,6 @@ theme = ExtResource("steps")
 theme_override_font_sizes/font_size = 40
 theme_override_constants/minimum_character_width = 1
 theme_override_constants/caret_width = 2
-
-[node name="Readout" type="Label" parent="Layout/Row"]
-unique_name_in_owner = true
-visible = false
-custom_minimum_size = Vector2(98, 0)
-layout_mode = 2
-horizontal_alignment = 1
-theme = ExtResource("steps")
-theme_override_font_sizes/font_size = 30
-theme_override_colors/font_color = Color(0.44, 0.95, 0.88, 1)
 
 [node name="More" type="Button" parent="Layout/Row"]
 unique_name_in_owner = true

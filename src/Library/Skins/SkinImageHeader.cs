@@ -8,7 +8,7 @@ internal static class SkinImageHeader
         var (width, height) = Size(data);
         long pixels = (long)width * height;
         if (width is <= 0 or > 32768 || height is <= 0 or > 131072 || pixels > 16L << 20)
-            throw new InvalidDataException("单张皮肤图片尺寸超出限制。");
+            throw new InvalidDataException("issue.skin.image_size");
         return pixels;
     }
 

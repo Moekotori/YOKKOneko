@@ -119,7 +119,7 @@ internal sealed class EtternaSkin
                 BodyStart: display.Number("StartDrawingHoldBodyOffsetFromHead", 0, -128, 128) / 64,
                 BodyStop: display.Number("StopDrawingHoldBodyOffsetFromTail", 0, -128, 128) / 64,
                 Top: resources.Art("screengameplay lane cover", "lane cover", "lanecover", "lane cover top"),
-                Bottom: resources.Art("lane cover bottom"), Menus: resources.Menus())
+                Bottom: resources.Art("lane cover bottom"))
                 { Models = actors.Models, Scripts = actors.Scripts });
     }
 

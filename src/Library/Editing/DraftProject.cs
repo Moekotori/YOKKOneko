@@ -14,12 +14,13 @@ public sealed class DraftProject : IDisposable
 {
     public ChartDraft Draft { get; }
     public string AudioPath { get; }
+    public int VirtualDurationMs => lease?.VirtualDurationMs ?? 0;
     public bool Restored { get; }
-    private readonly IDisposable? lease;
+    private readonly PlayFiles? lease;
     private readonly string file;
     private sealed record Saved(int Version, DraftData Data);
 
-    private DraftProject(string directory, string key, string audio, Func<ChartDraft> create, IDisposable? lease)
+    private DraftProject(string directory, string key, string audio, Func<ChartDraft> create, PlayFiles? lease)
     {
         this.lease = lease;
         file = Path.Combine(directory, Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(key))) + ".json");
@@ -29,7 +30,7 @@ public sealed class DraftProject : IDisposable
         {
             if (source.Length > 32 * 1024 * 1024 ||
                 JsonSerializer.Deserialize<Saved>(File.ReadAllBytes(file)) is not { Version: 1, Data: not null } saved)
-                throw new InvalidDataException("这个草稿无法读取，已保留原文件");
+                throw new InvalidDataException("issue.edit.read");
             Draft = new ChartDraft(saved.Data);
             Restored = true;
         }
@@ -40,7 +41,7 @@ public sealed class DraftProject : IDisposable
     {
         var file = new FileInfo(path);
         if (!file.Exists || !PlayFiles.IsAudio(file.Name) || file.Length is <= 0 or > 256 * 1024 * 1024)
-            throw new InvalidDataException("请选择不超过 256 MiB 的 WAV、MP3 或 OGG 音频");
+            throw new InvalidDataException("issue.edit.audio");
         using var stream = file.OpenRead();
         string key = "audio-" + Convert.ToHexString(SHA256.HashData(stream)) + "-" + keys;
         return new(folder, key, file.FullName,
@@ -78,14 +79,14 @@ public sealed class DraftProject : IDisposable
 
     public string Export(string folder, DraftData snapshot, CancellationToken token = default)
     {
-        if (snapshot.Notes.Length == 0) throw new InvalidDataException("至少放置一个音符后再导出");
+        if (snapshot.Notes.Length == 0) throw new InvalidDataException("issue.edit.empty");
         var data = new ChartDraft(snapshot).Capture();
-        if (!PlayFiles.IsAudio(AudioPath)) throw new InvalidDataException("无法导出此音频格式");
-        string song = "song" + Path.GetExtension(AudioPath).ToLowerInvariant();
+        if (VirtualDurationMs == 0 && !PlayFiles.IsAudio(AudioPath)) throw new InvalidDataException("issue.edit.export");
+        string song = VirtualDurationMs > 0 ? "virtual" : "song" + Path.GetExtension(AudioPath).ToLowerInvariant();
         byte[] chart = Encode(data, song);
         if (chart.Length > ChartIndexer.MaxChartBytes ||
             ChartReader.ReadPlayable(chart, ".osu", token).Count != data.Notes.Length)
-            throw new InvalidDataException("导出谱面未通过回读检查");
+            throw new InvalidDataException("issue.edit.verify");
         Directory.CreateDirectory(folder);
         string suffix = Guid.NewGuid().ToString("N")[..10];
         string final = Path.Combine(folder, $"Neko-{data.Keys}K-{DateTime.UtcNow:yyyyMMdd-HHmmss}-{suffix}.osz");
@@ -96,15 +97,18 @@ public sealed class DraftProject : IDisposable
             using (var archive = new ZipArchive(stream, ZipArchiveMode.Create))
             {
                 using (var output = archive.CreateEntry("chart.osu", CompressionLevel.Fastest).Open()) output.Write(chart);
-                using var audio = File.OpenRead(AudioPath);
-                if (audio.Length is <= 0 or > 256 * 1024 * 1024) throw new InvalidDataException("音频超过 256 MiB 或文件为空");
-                using var copy = archive.CreateEntry(song, CompressionLevel.NoCompression).Open();
-                var buffer = new byte[81920];
-                int read;
-                while ((read = audio.Read(buffer)) > 0)
+                if (VirtualDurationMs == 0)
                 {
-                    token.ThrowIfCancellationRequested();
-                    copy.Write(buffer, 0, read);
+                    using var audio = File.OpenRead(AudioPath);
+                    if (audio.Length is <= 0 or > 256 * 1024 * 1024) throw new InvalidDataException("issue.edit.size");
+                    using var copy = archive.CreateEntry(song, CompressionLevel.NoCompression).Open();
+                    var buffer = new byte[81920];
+                    int read;
+                    while ((read = audio.Read(buffer)) > 0)
+                    {
+                        token.ThrowIfCancellationRequested();
+                        copy.Write(buffer, 0, read);
+                    }
                 }
             }
             File.Move(temp, final);

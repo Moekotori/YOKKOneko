@@ -25,7 +25,8 @@ func _run() -> void:
 	root.add_child(drawer)
 	drawer.shortcuts = preload("res://app/shortcuts.gd").new()
 	drawer.shortcuts.values["4K"][0] = KEY_Z
-	drawer.open(0.55, false, false, true, false, 0.68, 0.68, 0.55)
+	drawer.shortcuts.values.center_alt[0] = KEY_V
+	drawer.open(0.55, false, false, true, 0.68, 0.68, 0.55)
 	await process_frame
 	drawer.search.text = "磁轴"
 	drawer.search.text_changed.emit("磁轴")
@@ -55,6 +56,17 @@ func _run() -> void:
 	await process_frame
 	_check(panel.get_node("%Held").text == "7 / 7" and panel.get_node("%Peak").text == "7" and
 		panel.get_node("%Count").text == "7", "7K chord including Space and reset on switch")
+	_key(KEY_V, true)
+	_key(KEY_SPACE, false)
+	await process_frame
+	await process_frame
+	_check(panel.get_node("%Held").text == "7 / 7" and panel.get_node("%Count").text == "7", "Hold transfer")
+	_key(KEY_V, false)
+	_key(KEY_V, true)
+	_key(KEY_V, false)
+	await process_frame
+	await process_frame
+	_check(panel.get_node("%Held").text == "6 / 7" and panel.get_node("%Count").text == "8", "Alternate tap")
 	_check(panel.get_node("Center/Card").get_global_rect().encloses(panel.get_node("%Done").get_global_rect()),
 		"Complete 7K layout")
 	panel.notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_OUT)

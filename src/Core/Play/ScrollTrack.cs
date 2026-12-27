@@ -91,7 +91,7 @@ public sealed class ScrollTrack
             {
                 float ticks = ((float)at - (float)last.At) * (float)last.Velocity * 100f;
                 try { position = new(0, checked(last.Position.Ticks + (long)ticks)); }
-                catch (OverflowException ex) { throw new InvalidDataException("变速位移超出支持范围", ex); }
+                catch (OverflowException ex) { throw new InvalidDataException("issue.chart.distance", ex); }
             }
             else position = new(last.Position.Linear + (at - last.At) * last.Velocity);
             last = segments[i + 1] = new(at, position, CheckedSpeed(velocity, quantized), reverse);
@@ -133,12 +133,12 @@ public sealed class ScrollTrack
 
     private static double CheckedSpeed(double speed, bool fixedPoint = false) =>
         double.IsFinite(speed) && Math.Abs(speed) <= (fixedPoint ? float.MaxValue : 1_000_000)
-        ? speed : throw new InvalidDataException("谱面流速无效");
+        ? speed : throw new InvalidDataException("issue.chart.scroll");
 
     private static void CheckTime(double at)
     {
         if (!double.IsFinite(at) || Math.Abs(at) > 100_000_000)
-            throw new InvalidDataException("流速时间点超出支持范围");
+            throw new InvalidDataException("issue.chart.scroll_time");
     }
 
     private int Index(double ms)
@@ -201,7 +201,32 @@ public sealed class ScrollTrack
         return new(segments[min].Position, segments[max].Position);
     }
 
-    public double Scale(double ms)
+    // Walk both sorted streams once. A factor may be interrupted by another
+    // transition, or reach its target before the next event (SM/SSC SPEEDS).
+    internal IEnumerable<ScrollSection> Sections(double start, double end)
+    {
+        int i = Index(start), z = ZoomIndex(start);
+        while (start < end)
+        {
+            double next = i + 1 < segments.Length ? Math.Min(end, segments[i + 1].At) : end;
+            if (z + 1 < zooms.Length) next = Math.Min(next, zooms[z + 1].At);
+            double from = 1, to = 1;
+            if (z >= 0)
+            {
+                var zoom = zooms[z];
+                double finish = zoom.At + zoom.Duration;
+                if (finish > start) next = Math.Min(next, finish);
+                from = zoom.AtTime(start, quantized);
+                to = zoom.AtTime(next, quantized);
+            }
+            yield return new(start, next, segments[i].Velocity, from, to);
+            start = next;
+            while (i + 1 < segments.Length && segments[i + 1].At <= start) i++;
+            while (z + 1 < zooms.Length && zooms[z + 1].At <= start) z++;
+        }
+    }
+
+    private int ZoomIndex(double ms)
     {
         int lo = 0, hi = zooms.Length;
         while (lo < hi)
@@ -210,6 +235,12 @@ public sealed class ScrollTrack
             if (zooms[mid].At <= ms) lo = mid + 1;
             else hi = mid;
         }
-        return lo == 0 ? 1 : zooms[lo - 1].AtTime(ms, quantized);
+        return lo - 1;
+    }
+
+    public double Scale(double ms)
+    {
+        int i = ZoomIndex(ms);
+        return i < 0 ? 1 : zooms[i].AtTime(ms, quantized);
     }
 }

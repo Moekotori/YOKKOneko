@@ -6,10 +6,11 @@ namespace YokkoNeko.Runtime.Downloads;
 public readonly record struct ChartRange(double? Min = null, double? Max = null)
 {
     public bool Active => Min != null || Max != null;
-    public bool Matches(double value) => !Active || value > 0 && !(value < Min || value > Max);
+    public bool Matches(double value, bool allowZero = false) =>
+        !Active || (value > 0 || allowZero && value == 0) && !(value < Min || value > Max);
 
     public bool TryIntersect(string op, string value, bool integer, int limit, out ChartRange result,
-        bool starBand = false)
+        bool starBand = false, bool allowZero = false)
     {
         result = this;
         bool Read(string text, out double n) =>
@@ -44,7 +45,7 @@ public readonly record struct ChartRange(double? Min = null, double? Max = null)
                 default: return false;
             }
         }
-        if (low > high || high <= 0 || low > limit) return false;
+        if (low > high || high < 0 || !allowZero && high == 0 || low > limit) return false;
         result = new(low, high);
         return true;
     }

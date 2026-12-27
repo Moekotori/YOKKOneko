@@ -4,29 +4,19 @@ namespace YokkoNeko.Core.Mods;
 
 public static class ManiaBeatmapModTransformer
 {
-    public static PlayChart Apply(PlayChart chart, ManiaModSet mods)
+    public static PlayChart Apply(PlayChart chart, ManiaModSet mods, ReadOnlySpan<int> recordedLanes = default)
     {
         if (mods.KeyConversionTarget != null || mods.HasDualStages)
-            throw new NotSupportedException("键数转换需要 osu!standard 源谱面");
+            throw new NotSupportedException("issue.mods.convert");
+        if (mods.Drill is { } drill) chart = PracticePatterns.Apply(chart, drill);
         bool invert = mods.Contains(ManiaModId.Invert) && HasInvertibleGap(chart);
         bool taps = mods.Contains(ManiaModId.HoldOff);
         bool mirror = mods.Contains(ManiaModId.Mirror);
-        if (!invert && !taps && !mirror && !mods.RandomSeed.HasValue) return chart;
-
-        // Keep turntables fixed and shuffle the two keyboard decks independently.
-        var lanes = Enumerable.Range(0, chart.Keys).ToArray();
-        var random = mods.RandomSeed is int seed ? new Random(seed) : null;
+        if (!invert && !taps && !mirror && !mods.RandomSeed.HasValue && recordedLanes.IsEmpty) return chart;
+        if (!recordedLanes.IsEmpty && recordedLanes.Length != chart.Keys)
+            throw new InvalidDataException("issue.mods.layout");
+        var lanes = recordedLanes.IsEmpty ? Arrange(chart, mods, mirror) : recordedLanes.ToArray();
         var bms = chart.Bms;
-        bool separate = bms.Manual || bms.Double;
-        int width = separate ? bms.Width : chart.Keys;
-        for (int side = 0; side < bms.Sides; side++)
-        {
-            int first = (separate ? bms.FirstKey : 0) + side * width;
-            if (random != null)
-                Enumerable.Range(first, width).OrderBy(_ => random.Next()).ToArray().CopyTo(lanes, first);
-            if (mirror)
-                for (int j = first; j < first + width; j++) lanes[j] = 2 * first + width - 1 - lanes[j];
-        }
         var notes = new List<Note>(chart.Count);
         for (int i = 0; i < lanes.Length; i++)
         {
@@ -51,8 +41,38 @@ public static class ManiaBeatmapModTransformer
             samples = samples with { KeyChanges = Array.ConvertAll(samples.KeyChanges, k => k with { Lane = lanes[k.Lane] }) };
         return new(chart.Keys, notes, chart.Timing, chart.DrainRate, chart.OverallDifficulty, samples,
             allowStacks: chart.HasStacks, bms: bms, minimumEndMs: bms.Automatic ? chart.EndMs : 0)
-            { Storyboard = chart.Storyboard, AudioLeadInMs = chart.AudioLeadInMs, ReplayOffsetMs = chart.ReplayOffsetMs,
-                HoldMode = chart.HoldMode };
+            { Storyboard = chart.Storyboard?.RemapBgaKeys(lanes), AudioLeadInMs = chart.AudioLeadInMs, ReplayOffsetMs = chart.ReplayOffsetMs,
+                HoldMode = chart.HoldMode, ScrollProfile = chart.ScrollProfile };
+    }
+
+    public static bool SameArrangement(PlayChart chart, ManiaModSet mods, PlayReplay replay)
+    {
+        if (mods.Drill != replay.Mods.Drill ||
+            mods.Contains(ManiaModId.Invert) != replay.Mods.Contains(ManiaModId.Invert) ||
+            mods.Contains(ManiaModId.HoldOff) != replay.Mods.Contains(ManiaModId.HoldOff)) return false;
+        var ours = Arrange(chart, mods, mods.Contains(ManiaModId.Mirror));
+        var theirs = replay.LaneMap.IsEmpty
+            ? Arrange(chart, replay.Mods, replay.Mods.Contains(ManiaModId.Mirror)) : replay.LaneMap;
+        return theirs.SequenceEqual(ours);
+    }
+
+    // Keep turntables fixed and shuffle the two keyboard decks independently.
+    private static int[] Arrange(PlayChart chart, ManiaModSet mods, bool mirror)
+    {
+        var lanes = Enumerable.Range(0, chart.Keys).ToArray();
+        var random = mods.RandomSeed is int seed ? new Random(seed) : null;
+        var bms = chart.Bms;
+        bool separate = bms.Manual || bms.Double;
+        int width = separate ? bms.Width : chart.Keys;
+        for (int side = 0; side < bms.Sides; side++)
+        {
+            int first = (separate ? bms.FirstKey : 0) + side * width;
+            if (random != null)
+                Enumerable.Range(first, width).OrderBy(_ => random.Next()).ToArray().CopyTo(lanes, first);
+            if (mirror)
+                for (int j = first; j < first + width; j++) lanes[j] = 2 * first + width - 1 - lanes[j];
+        }
+        return lanes;
     }
 
     // IN normally drops each column's last head. With no gap anywhere that would
@@ -71,6 +91,7 @@ public static class ManiaBeatmapModTransformer
 
     public static PlayInput[] AutoInputs(PlayChart chart, ManiaModSet? mods = null, JudgementProfile? profile = null)
     {
+        chart = chart.ForJudgement(profile);
         // Count roll pulses before allocating. A long roll must not grow and copy the
         // entire input trace, and mines never require a generated key event.
         var rules = new JudgementRules(profile ?? JudgementProfile.Default, chart.OverallDifficulty, mods, chart.ChargeNotes);

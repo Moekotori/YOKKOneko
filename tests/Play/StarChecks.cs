@@ -75,7 +75,60 @@ internal static class StarChecks
             Check(packs.Packs is [{ Four: 0, Seven: 1 }], "pack search");
             var sorted = query.Run("", 0, SongShelf.All, SongOrder.Difficulty, history, -1, 0, default);
             Check(sorted.Groups.SelectMany(g => g.Charts).Select(i => ratings.Get(i)!.Difficulty.Stars)
-                .SequenceEqual([.61, .82, .67, .88]), "level and set ordering");
+                .SequenceEqual([.61, .67, .82, .88]) && sorted.Groups.All(g => g.Charts.Length == 1), "global difficulty order");
+            IndexedChart Sample(int keys, double bpm, long date)
+            {
+                var chart = index.Charts.First(c => c.Metadata.PlayKeys == keys);
+                var osu = chart.Metadata.Osu! with { SubmittedUtcTicks = date, RankedUtcTicks = date, AddedUtcTicks = date };
+                return chart with { Metadata = chart.Metadata with { CommonBpm = bpm, PlayableLengthMs = bpm * 1000, Osu = osu } };
+            }
+            var aggregate = new SongIndex(new BeatmapSet[]
+            {
+                new("variable", [Sample(4, 90, 100), Sample(7, 200, 100)]),
+                new("constant", [Sample(4, 140, 200)])
+            });
+            foreach (var order in new[] { SongOrder.Bpm, SongOrder.Length, SongOrder.Added, SongOrder.Ranked, SongOrder.Submitted })
+                Check(aggregate.Query("", 4, SongShelf.All, order, history)[0].Key == "constant", $"set sort {order}");
+            var played = query.Run("", 0, SongShelf.All, SongOrder.LastPlayed, history, -1, 0, default);
+            var last = played.Groups.Last();
+            history.Record(new(SongHistory.Identity(index.Charts[last.Charts[^1]]), 900000, .9, 90, 123, ""));
+            Check(query.Run("", 0, SongShelf.All, SongOrder.LastPlayed, history, -1, 0, default)
+                .Groups[0].Id == last.Id, "last play follows any difficulty, bypasses cached lists");
+            Check(query.Run("", 0, SongShelf.All, SongOrder.LastPlayed, history, -1, PackKind.LastPlayed, default)
+                is { Standalone: true, Groups.Length: 4 }, "separate last-played rows");
+            var mania = new SongStars(index, cache, StarAlgorithm.Osu, nm, false);
+            mania.Resolve(id, default);
+            Check(mania.Get(id)?.Difficulty is { Algorithm: StarAlgorithm.Osu, Stars: > 0 }, "mania strain");
+            Check(query.Run("title=\"Blue Signal\" played=no sr=0.67", 0, 0, 0, history, -1, 0, default)
+                .Groups.Single().Charts.Single() == id, "quoted search with star comparison");
+            var row = index.Charts[id];
+            var qua = row with { Metadata = row.Metadata with { Format = YokkoNeko.Core.ChartFormat.Quaver, Osu = null } };
+            var mineIndex = new SongIndex([new BeatmapSet("mines", [qua])]);
+            var mineRatings = new SongStars(mineIndex, cache, StarAlgorithm.Neko, nm, false);
+            Check(mineRatings.HasMines(0) == null && ratings.HasMines(id) == false, "mine availability before parsing");
+            var mineChart = YokkoNeko.Import.ChartReader.ReadPlayable(
+                "Mode: Keys4\nHitObjects:\n- {Lane: 1, StartTime: 200}\n- {Lane: 2, StartTime: 300, Type: Mine}"u8, ".qua");
+            mineRatings.Resolve(0, default, mineChart);
+            var mineCache = new SongStars(mineIndex, new StarCache(folder.FullName), StarAlgorithm.Neko, nm, false);
+            mineCache.Resolve(0, default, shortChart);
+            Check(mineRatings.HasMines(0) == true && mineCache.HasMines(0) == true, "mine presence survives cached lookup");
+            var plain = new SongStars(mineIndex, cache, StarAlgorithm.Neko, dt, false);
+            plain.Resolve(0, default, shortChart);
+            Check(plain.HasMines(0) == false, "a Quaver difficulty without mines cannot enable the switch");
+            Check(history.EditCollection("", "practice", row), "new local collection");
+            await history.FlushAsync();
+            var reload = new SongHistory(folder.FullName);
+            Check(reload.Contains("practice", row), "persist difficulty");
+            var local = query.Run("practice", 0, SongShelf.Packs, 0, reload, -1, PackKind.Collection, default);
+            Check(local.Packs.Single().Songs.Single().Charts.Single() == id, "collection preserves difficulty");
+            Check(reload.EditCollection("practice", "new", row) && reload.EditCollection("new", "new", row)
+                && !reload.Contains("new", row) && reload.EditCollection("new", "", row), "rename, remove and delete");
+            await reload.FlushAsync();
+            Check(query.Run("", 0, SongShelf.Packs, 0, history, -1, PackKind.Artist, default).Packs
+                .Sum(p => p.Four + p.Seven) == 4, "group by artist");
+            var all = index.GroupOf(id);
+            Check(index.Charts[all.Charts[ratings.Recommend(all, 7, .67)]].Metadata.PlayKeys == 7,
+                "recommendation keeps key count");
             var modded = new SongStars(index, cache, StarAlgorithm.Sunny, dt, false);
             modded.Resolve(id, default);
             Check(modded.Get(id)?.Difficulty.Stars == .87, "DT isolated from NM cache");

@@ -1,18 +1,53 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://pages/play/pause/pause.gd" id="script"]
+[ext_resource type="Script" path="res://components/panel_sequence.gd" id="sequence"]
+[ext_resource type="AnimationLibrary" path="res://pages/play/pause/entrance.tres" id="reveal"]
 [ext_resource type="Theme" path="res://pages/song_select/theme.tres" id="theme"]
 [ext_resource type="PackedScene" path="res://pages/play/pause/jacket.tscn" id="jacket"]
 [ext_resource type="PackedScene" path="res://pages/play/scroll_speed.tscn" id="speed"]
+[ext_resource type="PackedScene" path="res://pages/play/pause/background_dim.tscn" id="dim"]
 [ext_resource type="PackedScene" path="res://pages/play/pause/count_in.tscn" id="count"]
+[ext_resource type="PackedScene" path="res://pages/play/pause/mixer.tscn" id="mixer"]
 [ext_resource type="Script" path="res://pages/play/pause/action.gd" id="action"]
-[ext_resource type="PackedScene" path="res://pages/play/pause/skin_picker.tscn" id="picker"]
-[ext_resource type="Shader" path="res://pages/play/pause/jacket.gdshader" id="shade"]
+[ext_resource type="PackedScene" path="res://pages/skins/chart_picker.tscn" id="picker"]
+[ext_resource type="PackedScene" path="res://pages/play/pause/dusk.tscn" id="dusk"]
 [ext_resource type="Texture2D" path="res://pages/play/pause/catnap.svg" id="stamp"]
 [ext_resource type="Script" path="res://pages/play/pause/dock.gd" id="dock"]
+[ext_resource type="Script" path="res://pages/play/pause/advice.gd" id="advice"]
+[ext_resource type="Script" path="res://gameplay/hud/KeyStrip.cs" id="regrip"]
+[ext_resource type="Script" path="res://components/formatted_label.gd" id="formatted"]
+[ext_resource type="Script" path="res://pages/play/pause/actions.gd" id="actions"]
+[ext_resource type="Script" path="res://pages/play/pause/tool.gd" id="tool"]
+[ext_resource type="Script" path="res://pages/play/pause/speed_hint.gd" id="speed_hint"]
+[ext_resource type="Theme" path="res://pages/settings/drawer.tres" id="settings"]
+[ext_resource type="Texture2D" path="res://pages/settings/symbols.svg" id="symbols"]
+[ext_resource type="FontVariation" path="res://themes/fonts/bold.tres" id="label"]
 
-[sub_resource type="ShaderMaterial" id="scrim"]
-shader = ExtResource("shade")
+[sub_resource type="AtlasTexture" id="arrow"]
+atlas = ExtResource("symbols")
+region = Rect2(288, 0, 48, 48)
+filter_clip = true
+
+[sub_resource type="StyleBoxFlat" id="sheet"]
+content_margin_left = 36.0
+content_margin_top = 19.0
+content_margin_right = 36.0
+content_margin_bottom = 21.0
+bg_color = Color(0.064, 0.071, 0.114, 0.86)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 0.95, 0.93, 0.16)
+corner_radius_top_left = 26
+corner_radius_top_right = 26
+corner_radius_bottom_right = 26
+corner_radius_bottom_left = 26
+corner_detail = 10
+shadow_color = Color(0.01, 0.012, 0.029, 0.25)
+shadow_size = 32
+shadow_offset = Vector2(0, 10)
 
 [node name="PauseMenu" type="Control"]
 anchor_right = 1.0
@@ -20,10 +55,14 @@ anchor_bottom = 1.0
 theme = ExtResource("theme")
 script = ExtResource("script")
 
+[node name="Entrance" type="AnimationPlayer" parent="."]
+libraries = {&"": ExtResource("reveal")}
+script = ExtResource("sequence")
+
 [node name="Ink" type="ColorRect" parent="."]
 anchor_right = 1.0
 anchor_bottom = 1.0
-color = Color(0.11,0.15,0.32,1)
+color = Color(0.047, 0.063, 0.086, 1)
 mouse_filter = 2
 
 [node name="Backdrop" type="TextureRect" parent="."]
@@ -33,18 +72,7 @@ expand_mode = 1
 stretch_mode = 6
 mouse_filter = 2
 
-[node name="Skin" type="TextureRect" parent="."]
-anchor_right = 1.0
-anchor_bottom = 1.0
-expand_mode = 1
-stretch_mode = 6
-mouse_filter = 2
-
-[node name="Scrim" type="ColorRect" parent="."]
-anchor_right = 1.0
-anchor_bottom = 1.0
-material = SubResource("scrim")
-mouse_filter = 2
+[node name="Scrim" parent="." instance=ExtResource("dusk")]
 
 [node name="Safe" type="Control" parent="."]
 anchor_right = 1.0
@@ -55,30 +83,23 @@ mouse_filter = 2
 unique_name_in_owner = true
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_bottom = -196.0
 mouse_filter = 2
 
 [node name="Stamp" type="TextureRect" parent="Safe/Body"]
 unique_name_in_owner = true
-offset_left = 61
-offset_top = 46
-offset_right = 671
-offset_bottom = 356
-pivot_offset = Vector2(305,155)
+texture_filter = 4
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = 102
+offset_right = 556
+offset_top = -446
+offset_bottom = -224
+pivot_offset = Vector2(60, 168)
 texture = ExtResource("stamp")
 expand_mode = 1
 stretch_mode = 5
 mouse_filter = 2
 accessibility_name = "play.paused"
-
-[node name="Jacket" parent="Safe/Body" instance=ExtResource("jacket")]
-unique_name_in_owner = true
-anchor_top = 1.0
-anchor_bottom = 1.0
-offset_left = 104
-offset_top = -358
-offset_right = 824
-offset_bottom = -80
 
 [node name="Controls" type="Control" parent="Safe/Body"]
 unique_name_in_owner = true
@@ -88,121 +109,262 @@ mouse_filter = 2
 
 [node name="Actions" type="Control" parent="Safe/Body/Controls"]
 unique_name_in_owner = true
-anchor_left = 1.0
-anchor_right = 1.0
+texture_filter = 4
 anchor_top = 0.5
 anchor_bottom = 0.5
-offset_left = -745
-offset_top = -267
-offset_bottom = 267
+offset_left = 106
+offset_right = 724
+offset_top = -163
+offset_bottom = 237
 mouse_filter = 2
+script = ExtResource("actions")
 
 [node name="Continue" type="BaseButton" parent="Safe/Body/Controls/Actions"]
 unique_name_in_owner = true
 anchor_right = 1.0
-offset_bottom = 134
+offset_top = 0
+offset_bottom = 100
 script = ExtResource("action")
 caption = "play.resume"
-glyph = "play"
-ribbon = true
-primary = true
-key = "Enter"
+key = "ESC"
 
 [node name="Retry" type="BaseButton" parent="Safe/Body/Controls/Actions"]
 unique_name_in_owner = true
 anchor_right = 1.0
-offset_left = 48
-offset_top = 153
-offset_bottom = 265
+offset_top = 100
+offset_bottom = 200
 script = ExtResource("action")
 caption = "play.retry"
-glyph = "retry"
-ribbon = true
 
 [node name="Options" type="BaseButton" parent="Safe/Body/Controls/Actions"]
 unique_name_in_owner = true
 anchor_right = 1.0
-offset_left = 89
-offset_top = 282
-offset_bottom = 394
+offset_top = 200
+offset_bottom = 300
 script = ExtResource("action")
-ribbon = true
+caption = "play.skin"
 
 [node name="Return" type="BaseButton" parent="Safe/Body/Controls/Actions"]
 unique_name_in_owner = true
 anchor_right = 1.0
-offset_left = 130
-offset_top = 411
-offset_bottom = 523
+offset_top = 300
+offset_bottom = 400
 script = ExtResource("action")
 caption = "play.return"
-glyph = "back"
-ribbon = true
 
-[node name="Hint" type="Label" parent="Safe/Body/Controls"]
+[node name="Tune" type="BaseButton" parent="Safe/Body/Controls"]
 unique_name_in_owner = true
-anchor_left = 1.0
 anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 119
+offset_right = 225
+offset_top = -165
+offset_bottom = -73
+toggle_mode = true
+script = ExtResource("tool")
+caption = "settings.title"
+glyph = "gear"
+
+[node name="SpeedHint" type="Label" parent="Safe/Body/Controls"]
+unique_name_in_owner = true
+script = ExtResource("speed_hint")
+visible = false
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 141
+offset_top = -209
+offset_right = 658
+offset_bottom = -165
+theme_override_font_sizes/font_size = 26
+theme_override_colors/font_color = Color(1, 0.72, 0.68, 1)
+mouse_filter = 2
+
+[node name="Right" type="VBoxContainer" parent="Safe/Body/Controls"]
+anchor_left = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -830
-offset_top = -116
-offset_right = -92
-offset_bottom = -52
-theme_override_font_sizes/font_size = 21
+offset_left = -834
+offset_top = 24
+offset_right = -112
+offset_bottom = -24
+grow_horizontal = 0
+theme_override_constants/separation = 14
+mouse_filter = 2
+
+[node name="Status" type="VBoxContainer" parent="Safe/Body/Controls/Right"]
+layout_mode = 2
+theme_override_constants/separation = 13
+mouse_filter = 2
+
+[node name="Limit" type="Label" parent="Safe/Body/Controls/Right/Status"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+horizontal_alignment = 2
+theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(1, 0.86, 0.81, 1)
+script = ExtResource("formatted")
+
+[node name="Advice" type="VBoxContainer" parent="Safe/Body/Controls/Right/Status"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 12
+mouse_filter = 2
+script = ExtResource("advice")
+
+[node name="Hint" type="Label" parent="Safe/Body/Controls/Right/Status/Advice"]
+script = ExtResource("formatted")
+mirror_tooltip = true
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 23
 theme_override_colors/font_shadow_color = Color(0.01,0.01,0.09,0.9)
-theme_override_constants/shadow_outline_size = 7
+theme_override_constants/shadow_outline_size = 2
+mouse_filter = 1
 autowrap_mode = 3
 horizontal_alignment = 2
 vertical_alignment = 1
 
-[node name="Dock" type="Control" parent="Safe/Body/Controls"]
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_bottom = 196
-script = ExtResource("dock")
-
-[node name="Speed" parent="Safe/Body/Controls/Dock" instance=ExtResource("speed")]
-unique_name_in_owner = true
-anchor_left = 0.25
-anchor_right = 0.25
-offset_left = -351
-offset_top = 45
-offset_right = 351
-offset_bottom = 151
-
-[node name="Offset" type="Button" parent="Safe/Body/Controls/Dock"]
+[node name="Regrip" type="Control" parent="Safe/Body/Controls/Right/Status/Advice"]
 unique_name_in_owner = true
 visible = false
-anchor_left = 0.5
-anchor_right = 0.5
-offset_left = -86
-offset_top = 46
-offset_right = 86
-offset_bottom = 150
-focus_mode = 0
-mouse_default_cursor_shape = 2
-theme_override_font_sizes/font_size = 23
-text = "keys.offset"
+layout_mode = 2
+size_flags_horizontal = 8
+mouse_filter = 2
+script = ExtResource("regrip")
 
-[node name="CountIn" parent="Safe/Body/Controls/Dock" instance=ExtResource("count")]
+[node name="Dock" type="Control" parent="Safe/Body/Controls/Right"]
 unique_name_in_owner = true
-anchor_left = 0.75
-anchor_right = 0.75
-offset_left = -351
-offset_top = 103
-offset_right = 351
-offset_bottom = 151
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+script = ExtResource("dock")
+
+[node name="Jacket" parent="Safe/Body/Controls/Right/Dock" instance=ExtResource("jacket")]
+unique_name_in_owner = true
+anchor_top = 1.0
+anchor_bottom = 1.0
+anchor_right = 1.0
+offset_top = -381
+offset_right = 0
+offset_bottom = -66
+
+[node name="Sheet" type="VBoxContainer" parent="Safe/Body/Controls/Right/Dock"]
+visible = false
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -36
+offset_right = 36
+mouse_filter = 2
+alignment = 1
+
+[node name="Surface" type="PanelContainer" parent="Safe/Body/Controls/Right/Dock/Sheet"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("sheet")
+
+[node name="Row" type="VBoxContainer" parent="Safe/Body/Controls/Right/Dock/Sheet/Surface"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Heading" type="HBoxContainer" parent="Safe/Body/Controls/Right/Dock/Sheet/Surface/Row"]
+layout_mode = 2
+
+[node name="Name" type="Label" parent="Safe/Body/Controls/Right/Dock/Sheet/Surface/Row/Heading"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 34
+text = "settings.title"
+
+[node name="Close" type="BaseButton" parent="Safe/Body/Controls/Right/Dock/Sheet/Surface/Row/Heading"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(134, 62)
+script = ExtResource("tool")
+caption = "common.close"
+glyph = "x"
+
+[node name="Mixer" parent="Safe/Body/Controls/Right/Dock/Sheet/Surface/Row" instance=ExtResource("mixer")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Rule" type="ColorRect" parent="Safe/Body/Controls/Right/Dock/Sheet/Surface/Row"]
+custom_minimum_size = Vector2(0, 1)
+color = Color(0.86, 0.87, 1, 0.16)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Speed" parent="Safe/Body/Controls/Right/Dock/Sheet/Surface/Row" instance=ExtResource("speed")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Preparation" type="MarginContainer" parent="Safe/Body/Controls/Right/Dock/Sheet/Surface/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_top = 58
+
+[node name="CountIn" parent="Safe/Body/Controls/Right/Dock/Sheet/Surface/Row/Preparation" instance=ExtResource("count")]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 8
+
+[node name="Dim" parent="Safe/Body/Controls/Right/Dock/Sheet/Surface/Row" instance=ExtResource("dim")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="FooterRule" type="ColorRect" parent="Safe/Body/Controls/Right/Dock/Sheet/Surface/Row"]
+custom_minimum_size = Vector2(0, 1)
+color = Color(0.86, 0.87, 1, 0.16)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="Links" type="VBoxContainer" parent="Safe/Body/Controls/Right/Dock/Sheet/Surface/Row"]
+layout_mode = 2
+theme = ExtResource("settings")
+theme_override_constants/separation = 0
+
+[node name="EditHud" type="Button" parent="Safe/Body/Controls/Right/Dock/Sheet/Surface/Row/Links"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 54)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+accessibility_description = "hud.title"
+theme_override_fonts/font = ExtResource("label")
+theme_override_font_sizes/font_size = 22
+theme_override_constants/icon_max_width = 32
+text = "hud.edit"
+icon = SubResource("arrow")
+alignment = 0
+icon_alignment = 2
+
+[node name="Offset" type="Button" parent="Safe/Body/Controls/Right/Dock/Sheet/Surface/Row/Links"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 54)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_override_fonts/font = ExtResource("label")
+theme_override_font_sizes/font_size = 22
+theme_override_constants/icon_max_width = 32
+text = "keys.offset"
+icon = SubResource("arrow")
+alignment = 0
+icon_alignment = 2
+
+[node name="Value" type="Label" parent="Safe/Body/Controls/Right/Dock/Sheet/Surface/Row/Links/Offset"]
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -210
+offset_right = -48
+horizontal_alignment = 2
+vertical_alignment = 1
+mouse_filter = 2
+theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(0.78, 0.79, 0.87, 1)
 
 [node name="SkinPicker" parent="Safe" instance=ExtResource("picker")]
 unique_name_in_owner = true
 visible = false
-anchor_left = 1.0
-anchor_right = 1.0
-anchor_top = 0.5
-anchor_bottom = 0.5
-offset_left = -755
-offset_top = -372
-offset_right = -115
-offset_bottom = 372

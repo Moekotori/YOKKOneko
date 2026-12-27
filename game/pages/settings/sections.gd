@@ -13,6 +13,7 @@ signal section_selected(index: int)
 @onready var _indicator: Panel = %Indicator
 @onready var _rows := %RowCursor
 @onready var _motion: CheckButton = %Motion
+var _unavailable: Array[Control] = []
 var _jump: Tween
 var _target := 0.0
 var _revision := 0
@@ -27,6 +28,14 @@ var _unfold: Tween
 var _return_y := -1.0
 var _return_tab := -1
 var _gaps := PackedFloat32Array()
+var _safe_top := 0.0
+
+func set_safe_margins(top: float, bottom: float) -> void:
+	# Inset the pinned header and list without moving the drawer background.
+	header.position.y += top - _safe_top
+	offset_top += top - _safe_top
+	offset_bottom = -bottom
+	_safe_top = top
 
 func _ready() -> void:
 	for tab: Button in tabs.get_children():
@@ -45,14 +54,19 @@ func _ready() -> void:
 	search.text_submitted.connect(func(_text: String): move_focus(1))
 	bar.value_changed.connect(_scrolled)
 	_motion.toggled.connect(_motion_changed)
-	for slider: HSlider in [%Gain, %ScaleSlider, %DimSlider]:
+	for slider: HSlider in sections.find_children("*", "HSlider", true, false):
 		slider.drag_started.connect(func(): _dragging = true)
 		slider.drag_ended.connect(_end_drag)
 	scroll_started.connect(_stop)
 	visibility_changed.connect(_visibility_changed)
 	sections.sort_children.connect(_layout_changed, CONNECT_DEFERRED)
 	tabs.sort_children.connect(_align_tab, CONNECT_DEFERRED)
-	%Fullscreen.visible = not OS.has_feature("mobile")
+	if OS.has_feature("mobile"):
+		_unavailable.assign([%WindowModeRow, %ResolutionRow, %FrameRow, %FocusPause])
+	if not OS.has_feature("windows"):
+		_unavailable.append(%RawInput)
+	for row in _unavailable:
+		row.hide()
 
 func _align_tab() -> void:
 	if _current >= 0 and not edited.button_pressed:
@@ -163,7 +177,7 @@ func refresh() -> void:
 		_return_y = _target if _jump and _jump.is_running() else float(scroll_vertical)
 		_return_tab = _current
 	_stop()
-	var previous_fold := -header.position.y if scroll_vertical > 0 else 0.0
+	var previous_fold := _safe_top - header.position.y if scroll_vertical > 0 else 0.0
 	search.refresh_hint()
 	var found := false
 	var entering: Array[Control] = []
@@ -173,7 +187,7 @@ func refresh() -> void:
 		var group := "%s %s" % [section.get_meta("keywords"), tr(title.text)]
 		var any := false
 		for row: Control in section.get_node("Fields/Rows").get_children():
-			var show_row := row != %Fullscreen or not OS.has_feature("mobile")
+			var show_row := row not in _unavailable
 			if edited.button_pressed:
 				show_row = show_row and _resets.has(row) and _resets[row].visible
 			elif not terms.is_empty():
@@ -351,7 +365,8 @@ func _input(event: InputEvent) -> void:
 		if is_equal_approx(event.factor, 1.0) and _current >= 0 and next >= 0 and next < sections.get_child_count() \
 				and _return_y < 0 and absf(start - _destination(_current)) < 1.0:
 			var stop := _destination(next)
-			if absf(stop - start) <= size.y * 0.60:
+			# Snap a whole category while keeping at least one row in view.
+			if absf(stop - start) <= size.y - 80.0:
 				target = stop
 		_scroll_to(target)
 		_update_selection(_target)
@@ -369,7 +384,7 @@ func _scrolled(value: float) -> void:
 
 func _pin(value: float) -> void:
 	var shift := minf(value, sections.position.y)
-	header.position.y = -shift
+	header.position.y = _safe_top - shift
 	_shadow.modulate.a = smoothstep(0.0, sections.position.y, shift)
 
 func _update_selection(y := -1.0) -> void:

@@ -1,0 +1,44 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/dan/hud.gd" id="hud"]
+[ext_resource type="Theme" path="res://pages/song_select/theme.tres" id="theme"]
+
+[node name="DanHud" type="Control"]
+visible = false
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 30.0
+offset_top = -167.0
+offset_right = 477.0
+offset_bottom = -83.0
+mouse_filter = 2
+theme = ExtResource("theme")
+script = ExtResource("hud")
+
+[node name="Course" type="Label" parent="."]
+auto_translate_mode = 2
+anchor_right = 1.0
+offset_bottom = 36.0
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 20
+theme_override_constants/outline_size = 7
+mouse_filter = 2
+clip_text = true
+text_overrun_behavior = 3
+vertical_alignment = 1
+
+[node name="Song" type="Label" parent="."]
+auto_translate_mode = 2
+anchor_right = 1.0
+offset_top = 36.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 26
+theme_override_constants/outline_size = 8
+clip_text = true
+text_overrun_behavior = 3
+vertical_alignment = 1
+
+[node name="Update" type="Timer" parent="."]
+wait_time = 0.1

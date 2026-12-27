@@ -75,6 +75,13 @@ internal sealed class ChartSoundBank
     public int Hit(HitSample hit, TimingChange point, in SampleCapture capture) =>
         Trigger(hit.Layer, hit.Volume > 0 ? hit.Volume : point.Volume, false, capture);
 
+    public void SkipHit(HitSample hit)
+    {
+        if (slices == null) return;
+        for (int layer = hit.Layer; layer > 0; layer = samples.Layers[layer - 1].Next)
+            if (samples.Layers[layer - 1].Slice is > 0 and var slice) slices.Take(slice, out _);
+    }
+
     public void Mine() => Trigger(samples.MineLayer, 100, false);
 
     public void EmptyPress(int lane, double ms, in SampleCapture capture)

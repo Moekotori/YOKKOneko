@@ -89,9 +89,9 @@ internal static class SelectionChecks
             var mods = new ModSelection();
             mods.Toggle("mirror");
             mods.SetPlaybackRate(1.25);
-            Check(mods.Active.Contains(ManiaModId.DoubleTime) && mods.Active.PlaybackRate == 1.3, "faster");
+            Check(mods.Active.Contains(ManiaModId.DoubleTime) && mods.Active.PlaybackRate == 1.25, "faster");
             mods.SetPlaybackRate(.75);
-            Check(mods.Active.Contains(ManiaModId.HalfTime) && mods.Active.PlaybackRate == .8, "slower");
+            Check(mods.Active.Contains(ManiaModId.HalfTime) && mods.Active.PlaybackRate == .75, "slower");
             mods.SetPlaybackRate(1);
             Check(mods.Active.FixedRateMod == null && mods.Active.Contains(ManiaModId.Mirror), "preserve other Mods");
 
@@ -111,7 +111,7 @@ internal static class SelectionChecks
             await opening.Task.WaitAsync(TimeSpan.FromSeconds(1));
             transport.Start(_ => (request, lease));
             await Wait(transport);
-            Check(clock.Request == request && !lease.Disposed, "only latest preview started");
+            Check(clock.Request == request with { CaptureSpectrum = true } && !lease.Disposed, "only latest preview started");
             transport.Toggle();
             await Wait(transport);
             transport.Seek(.65);

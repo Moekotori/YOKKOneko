@@ -14,7 +14,7 @@ internal static class GenericTheme
     private const float Unit = 480f / 1080;
 
     public static PreparedSkin Load(BmsLayout layout, BmsHoldMode holds,
-        Func<byte[], bool, SkinPixels> decode, CancellationToken token)
+        Func<byte[], SkinPixels> decode, CancellationToken token)
     {
         var atlas = new BmsAtlas("GenericTheme", decode, token);
         var flash = atlas.Add(Light(atlas.Read("yellowcross"))) with
@@ -58,7 +58,7 @@ internal static class GenericTheme
         var stage = new GenericArtwork(atlas.Add(atlas.Read("frame_lane")), atlas.Add(Light(atlas.Read("glow"))),
             atlas.Add(atlas.Read("judgeline")), lights, atlas.Add(atlas.Read("separate")), atlas.Add(atlas.Read("SquadaOne")));
         token.ThrowIfCancellationRequested();
-        return new(mode, atlas.Images) { Bms = stage };
+        return new(mode, atlas.Images) { Id = Info.Id, Bms = stage };
     }
 
     // The upstream player blends these sheets additively over black. Convert to

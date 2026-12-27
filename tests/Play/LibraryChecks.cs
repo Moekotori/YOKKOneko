@@ -29,6 +29,25 @@ internal static class LibraryChecks
                 focus = SongHistory.Identity(snapshot.Songs.Charts.Last());
             }
             var one = state.Remove(0).Select(demos) with { Focus = focus };
+            using var initial = new CachedSelection();
+            var shuffle = initial.StartAsync(profile.FullName);
+            using (var warm = await MountedSongs.OpenAsync(profile.FullName, state, demos,
+                mode: LibraryOpenMode.Browse, cached: initial))
+            {
+                Check(!warm.Watching(demos), "home preload must not open a watcher");
+                var page = warm.Read(focus);
+                Check((await shuffle).Move(1) != null, "preloading also supplies the home shuffle queue");
+                Check(page.Focus >= 0 && page.Songs.Charts.Length == 4, "warm combined list and focus");
+                await warm.Validation;
+                using var same = await MountedSongs.OpenAsync(profile.FullName, state, demos,
+                    mode: LibraryOpenMode.Browse, cached: initial);
+                Check(ReferenceEquals(same.Read(focus).Songs, page.Songs), "use the prepared index");
+                await same.Validation;
+                using var other = await MountedSongs.OpenAsync(profile.FullName, one, demos,
+                    mode: LibraryOpenMode.Browse, cached: initial);
+                Check(!ReferenceEquals(other.Read(focus).Songs, page.Songs), "never reuse after source changes");
+                await other.Validation;
+            }
             one.Save(profile.FullName);
             one = LibrarySources.Read(profile.FullName);
             using var again = await MountedSongs.OpenAsync(profile.FullName, one, demos);

@@ -14,15 +14,16 @@ public static class ChartDetails
             using var input = File.OpenRead(chart.File.Path);
             using var archive = ChartArchive.Open(input, chart.File, token);
             var entry = archive?.GetEntry(chart.File.Entry!);
-            if (archive != null && entry == null) throw new InvalidDataException("Missing chart in archive.");
+            if (archive != null && entry == null) throw new InvalidDataException("issue.archive.no_chart");
             long length = entry?.Length ?? input.Length;
-            if (length is <= 0 or > ChartIndexer.MaxChartBytes) throw new InvalidDataException("Invalid chart size.");
+            if (length is <= 0 or > ChartIndexer.MaxChartBytes) throw new InvalidDataException("issue.library.chart_size");
             using var member = entry?.Open();
-            var (all, hash, md5) = ChartIndexer.Parse(member ?? input, (int)length, chart.Extension, token);
+            var (all, hash, md5) = ChartIndexer.Parse(member ?? input, (int)length, chart.Extension, token,
+                fileName: chart.File.Entry ?? chart.File.Path);
             var metadata = all.FirstOrDefault(m => m.DifficultyIndex == chart.Metadata.DifficultyIndex);
             if (metadata == null || (chart.Sha256 != null ? hash != chart.Sha256 :
                 md5 == null || !md5.Equals(chart.OsuMd5, StringComparison.OrdinalIgnoreCase)))
-                throw new InvalidDataException("Chart changed. Refresh the library before reading details.");
+                throw new InvalidDataException("issue.library.refresh");
             if (chart.Source != ChartSource.Lazer && chart.Sha256 != null) return chart;
             var background = chart.Background;
             if (chart.Source == ChartSource.Local && LibraryPaths.RelativeName(metadata.BackgroundName) is { } name)
@@ -35,7 +36,12 @@ public static class ChartDetails
                 BeatmapSetId = chart.Metadata.BeatmapSetId ?? metadata.BeatmapSetId,
                 Osu = metadata.Osu! with
                 {
-                    StarRating = chart.Metadata.Osu?.StarRating, Stable = chart.Metadata.Osu?.Stable
+                    StarRating = chart.Metadata.Osu?.StarRating, Stable = chart.Metadata.Osu?.Stable,
+                    OnlineStatus = chart.Metadata.Osu?.OnlineStatus,
+                    AddedUtcTicks = chart.Metadata.Osu?.AddedUtcTicks ?? 0,
+                    PlayedUtcTicks = chart.Metadata.Osu?.PlayedUtcTicks ?? 0,
+                    RankedUtcTicks = chart.Metadata.Osu?.RankedUtcTicks ?? 0,
+                    SubmittedUtcTicks = chart.Metadata.Osu?.SubmittedUtcTicks ?? 0
                 }
             };
             return chart with { Metadata = info, Sha256 = hash, Background = background };

@@ -13,7 +13,7 @@ public sealed class InstallTransaction(InstallPaths paths, byte[]? publicKey = n
         if (File.Exists(paths.Work("pending"))) { Restore(); return; }
         var current = Read(paths.Live(Name));
         var target = Read(paths.Staged(Name));
-        if (ParseVersion(target.Version) <= ParseVersion(current.Version)) throw new InvalidDataException("Stale update.");
+        if (ParseVersion(target.Version) <= ParseVersion(current.Version)) throw new InvalidDataException("issue.update.stale");
         var known = current.Files.Select(f => f.Path).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var changed = new List<GameFile>();
         foreach (var file in target.Files)
@@ -21,9 +21,9 @@ public sealed class InstallTransaction(InstallPaths paths, byte[]? publicKey = n
             var live = paths.Live(file.Path);
             if (Matches(live, file.Sha256)) continue;
             if (!known.Contains(file.Path) && File.Exists(live))
-                throw new IOException("An unmanaged file would be overwritten.");
+                throw new IOException("issue.update.overwrite");
             if (!Matches(paths.Staged(file.Path), file.Sha256))
-                throw new InvalidDataException("Invalid staged file.");
+                throw new InvalidDataException("issue.update.staging");
             changed.Add(file);
         }
 

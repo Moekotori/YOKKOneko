@@ -25,7 +25,7 @@ internal static class SampleRanges
             token.ThrowIfCancellationRequested();
             int read = source.Read(buffer);
             if (read <= 0) break;
-            if (offset + read > Rate * 2 * 600) throw new InvalidDataException("BMS 音频超过 10 分钟");
+            if (offset + read > Rate * 2 * 600) throw new InvalidDataException("issue.bms.duration");
             while (next < ranges.Length && ranges[next].First < offset + read)
                 active.Add(ranges[next++]);
             int keep = 0;

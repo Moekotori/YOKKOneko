@@ -10,7 +10,7 @@ internal readonly record struct LegacyTiff(int Width, int Height, int Offset, bo
 
     public static LegacyTiff Read(ReadOnlySpan<byte> data)
     {
-        static InvalidDataException Invalid() => new("不支持此 TIFF，请转换为 PNG 或单条带的 RGBA TIFF。");
+        static InvalidDataException Invalid() => new("issue.skin.tiff");
         if (data.Length < 10) throw Invalid();
         int directory = ReadInt32LittleEndian(data[4..]);
         if (directory < 8 || directory > data.Length - 2) throw Invalid();

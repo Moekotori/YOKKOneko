@@ -1,4 +1,6 @@
 using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
 using YokkoNeko.Core;
 
 namespace YokkoNeko.Runtime.Downloads;
@@ -12,19 +14,45 @@ public sealed record ChartOffer(ChartFormat Format, string Title, string Artist,
 {
     public Uri? File => Sources.FirstOrDefault()?.Address;
     public bool HasOsuMirrors => Format == ChartFormat.OsuMania && SetId > 0;
+    public ChartListing Listing { get; init; }
+    public string Game => IsOsuPack ? nameof(ChartListing.OsuPacks) :
+        Listing == ChartListing.Default ? Format.ToString() : Listing.ToString();
     // Null for an individual set. An empty tag denotes a direct osu! pack ZIP.
     public string? PackTag { get; init; }
     public bool IsOsuPack => Format == ChartFormat.OsuMania && PackTag != null;
     public PackTrack[] Tracks { get; init; } = [];
     public int SongCount { get; init; }
+    public string PackType { get; init; } = "";
     public bool Oversized { get; init; }
+    public bool ViaBrowser { get; init; }
+    public string PackageMd5 { get; init; } = "";
     public Uri? Thumbnail { get; init; }
     // Pattern searches omit BMS previews but share the work URL with the unfiltered listing.
-    public Uri? ThumbnailKey => Format == ChartFormat.Bms ? Page : Thumbnail;
+    public Uri? ThumbnailKey => Format == ChartFormat.Bms || Listing == ChartListing.StepMania ? Page : Thumbnail;
     public bool Installed { get; init; }
+    // An empty value means the source did not report a common status for this set.
+    public string Status { get; init; } = "";
+    public string AlternateTitle { get; init; } = "";
+    public string AlternateArtist { get; init; } = "";
+    public string Tags { get; init; } = "";
+    public string Origin { get; init; } = "";
     public string? PendingBmsId { get; init; }
-    public bool CanDownload => File != null || PendingBmsId != null;
+    public bool CanDownload => Installed || ViaBrowser || File != null || PendingBmsId != null;
+    // The queue and the library must identify the same archive, even after changing
+    // filters, difficulty or mirror. Never use a signed URL as a UI identifier.
+    public string PackageKey
+    {
+        get
+        {
+            string prefix = Format == ChartFormat.OsuMania ? "osu" : Format.ToString().ToLowerInvariant();
+            if (SetId > 0) return $"{prefix}-{SetId}";
+            if ((Page ?? File) is not { } source) return "";
+            var id = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(source.AbsoluteUri)))[..24];
+            return prefix + "-" + id;
+        }
+    }
     public ChartDifficulty[] Difficulties { get; init; } = [];
+    public bool HasChartDigest => Difficulties.Any(d => d.Sha256 is { Length: 64 });
     public bool Filtered { get; init; }
     public ChartOffer SelectDifficulty(int index) => index == -1 ? this :
         (uint)index < Difficulties.Length ? this with { Difficulties = [Difficulties[index]], Filtered = true } :
@@ -47,4 +75,5 @@ public sealed record ChartOffer(ChartFormat Format, string Title, string Artist,
 }
 
 public readonly record struct ChartDifficulty(int Keys, double Rating, int Id, string Name,
-    double Bpm = 0, int Seconds = 0, bool VariableBpm = false, int Notes = 0, string Caption = "", int? Holds = null);
+    double Bpm = 0, int Seconds = 0, bool VariableBpm = false, int Notes = 0, string Caption = "", int? Holds = null,
+    string Sha256 = "");

@@ -16,15 +16,15 @@ public sealed class KeyProbe : IDisposable
     public KeyExercises Exercises { get; }
     public KeyProgress Progress(int index, long now) => Exercises.Progress(index, lanes[index], now);
 
-    public KeyProbe(IRoundKeyboard? keyboard, int[] physicalKeys, int gapMs = 100)
+    public KeyProbe(IRoundKeyboard? keyboard, int[] physicalKeys, int gapMs = 100, AlternateKey alternate = default)
     {
         if (physicalKeys.Length is < 1 or > Core.Play.PlayChart.MaxLanes)
-            throw new ArgumentOutOfRangeException(nameof(physicalKeys));
+            throw new ArgumentOutOfRangeException(nameof(physicalKeys), "issue.keys.count");
         lanes = new KeyHistory[physicalKeys.Length];
         Exercises = new(lanes.Length, System.Diagnostics.Stopwatch.Frequency, gapMs);
         for (int i = 0; i < lanes.Length; i++) lanes[i] = new();
         this.keyboard = keyboard;
-        RawMask = keyboard?.Begin(physicalKeys, raw) ?? 0;
+        RawMask = keyboard?.Begin(physicalKeys, raw, alternate) ?? 0;
     }
 
     public void Engine(LaneInput edge)

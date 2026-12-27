@@ -3,21 +3,21 @@ extends ColorRect
 signal track_selected(index: int)
 signal exit_requested
 const TITLES := {"songs":"home.jukebox", "quit":"home.quit_title",
-	"select":"home.select", "online":"home.online", "profile":"home.profile",
+	"select":"home.select", "profile":"home.profile",
 	"library":"home.library", "editor":"home.draft"}
 var active := ""
 var _origin: Control
+@onready var _entrance := preload("res://components/panel_entrance.gd").new(self, $Sheet)
 
 func _ready() -> void:
 	$Sheet/Close.pressed.connect(hide)
-	$Sheet/online/Profile.pressed.connect(_show_page.bind("profile", 0))
 	$Sheet/quit/Cancel.pressed.connect(hide)
 	$Sheet/quit/Confirm.pressed.connect(exit_requested.emit)
 	$Sheet/songs/First.pressed.connect(_pick.bind(0))
 	$Sheet/songs/Second.pressed.connect(_pick.bind(1))
 	visibility_changed.connect(_restore)
 
-func open(which: String, current: int) -> void:
+func open(which: String, current: int, motion := true) -> void:
 	_origin = get_viewport().gui_get_focus_owner()
 	if _origin:
 		_origin.release_focus()
@@ -25,11 +25,12 @@ func open(which: String, current: int) -> void:
 	_highlight($Sheet/songs/First, current == 0)
 	_highlight($Sheet/songs/Second, current == 1)
 	show()
+	_entrance.play(motion)
 
 func _show_page(which: String, current: int) -> void:
 	active = which
 	var content := "songs" if which in ["select", "library"] else which
-	for page in ["songs", "quit", "editor", "online", "profile"]:
+	for page in ["songs", "quit", "editor", "profile"]:
 		$Sheet.get_node(page).visible = page == content
 	$Sheet/Title.text = TITLES[which]
 	if content == "songs":
