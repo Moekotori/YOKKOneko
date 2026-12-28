@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://components/dropdown/field.tscn" id="choice"]
 [ext_resource type="Script" path="res://pages/play/hud/editor.gd" id="editor"]
 [ext_resource type="Script" path="res://pages/play/hud/share.gd" id="share"]
 [ext_resource type="Script" path="res://pages/play/hud/glyph.gd" id="glyph"]
@@ -218,7 +219,7 @@ offset_top = 106
 offset_right = -456
 offset_bottom = 164
 
-[node name="Preset" type="OptionButton" parent="Body"]
+[node name="Preset" parent="Body" instance=ExtResource("choice")]
 unique_name_in_owner = true
 anchor_left = 1.0
 anchor_right = 1.0
@@ -227,7 +228,6 @@ offset_top = 105
 offset_right = -26
 offset_bottom = 151
 fit_to_longest_item = false
-mouse_default_cursor_shape = 2
 focus_mode = 0
 accessibility_name = "hud.preset"
 

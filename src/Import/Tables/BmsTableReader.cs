@@ -1,10 +1,14 @@
 using System.IO.Compression;
 using System.Text.Json;
 using YokkoNeko.Core;
+using YokkoNeko.Core.Dans;
 
 namespace YokkoNeko.Import.Tables;
 
-public sealed record BmsTable(string Name, BmsLevel[] Folders);
+public sealed record BmsTable(string Name, BmsLevel[] Folders)
+{
+    public BmsCourse[] Courses { get; init; } = [];
+}
 public sealed record BmsLevel(string Name, BmsEntry[] Songs);
 public sealed record BmsEntry(string Title, string Artist, string Md5, string Sha256);
 
@@ -59,8 +63,9 @@ public static class BmsTableReader
         }
         else
         {
-            var rows = root.ValueKind == JsonValueKind.Array ? root : ArrayOf(root, "data", "songs")
-                ?? throw new InvalidDataException("issue.table.rows");
+            var rows = root.ValueKind == JsonValueKind.Array ? root : ArrayOf(root, "data", "songs");
+            if (rows == null && ArrayOf(info, "course", "courses") == null)
+                throw new InvalidDataException("issue.table.rows");
             if (info.ValueKind == JsonValueKind.Object && info.TryGetProperty("level_order", out var levels)
                 && levels.ValueKind == JsonValueKind.Array)
                 foreach (var level in levels.EnumerateArray())
@@ -69,15 +74,26 @@ public static class BmsTableReader
                         throw new InvalidDataException(Issue.With("issue.table.levels", $"{LevelLimit}"));
                     order.TryAdd(Value(level), order.Count);
                 }
-            foreach (var row in rows.EnumerateArray()) Add(Text(row, "level"), row);
+            if (rows.HasValue)
+                foreach (var row in rows.Value.EnumerateArray()) Add(Text(row, "level"), row);
         }
-        if (groups.Count == 0) throw new InvalidDataException("issue.table.empty");
+        string name = title.Length > 0 ? title : fallback;
+        var courses = TableCourses.Read(info, name, groups.Values.SelectMany(g => g), token);
+        if (groups.Count == 0 && courses.Length == 0) throw new InvalidDataException("issue.table.empty");
+        if (groups.Count == 0)
+        {
+            var foldersByCourse = courses.Select(c => new BmsLevel(c.Rank, c.Songs.Select(s =>
+                new BmsEntry(s.Title, s.Artist, s.Hash.Length == 32 ? s.Hash : "",
+                    s.Hash.Length == 64 ? s.Hash : "")).ToArray())).ToArray();
+            return new(name, foldersByCourse) { Courses = courses };
+        }
         IEnumerable<string> keys = groups.Keys;
         if (order.Count != 0 || root.ValueKind == JsonValueKind.Array || root.TryGetProperty("data", out _))
             keys = keys.OrderBy(k => order.GetValueOrDefault(k, int.MaxValue))
                 .ThenBy(k => int.TryParse(k, out var n) ? n : int.MaxValue);
-        return new(title.Length > 0 ? title : fallback, keys.Select(k =>
-            new BmsLevel(k.StartsWith(prefix, StringComparison.Ordinal) ? k : prefix + k, groups[k].ToArray())).ToArray());
+        return new(name, keys.Select(k =>
+            new BmsLevel(k.StartsWith(prefix, StringComparison.Ordinal) ? k : prefix + k, groups[k].ToArray())).ToArray())
+            { Courses = courses };
     }
 
     public static string DataFile(byte[] bytes, CancellationToken token)
@@ -110,7 +126,7 @@ public static class BmsTableReader
         return JsonDocument.Parse(input.AsMemory(skip), new() { MaxDepth = 24 });
     }
 
-    private static JsonElement? ArrayOf(JsonElement row, string first, string second) =>
+    internal static JsonElement? ArrayOf(JsonElement row, string first, string second) =>
         row.ValueKind == JsonValueKind.Object && (row.TryGetProperty(first, out var a) || row.TryGetProperty(second, out a))
             && a.ValueKind == JsonValueKind.Array ? a : null;
 
@@ -120,10 +136,10 @@ public static class BmsTableReader
         return value.Length == length && value.All(Uri.IsHexDigit) ? value.ToUpperInvariant() : "";
     }
 
-    private static string Text(JsonElement row, string name) =>
+    internal static string Text(JsonElement row, string name) =>
         row.ValueKind == JsonValueKind.Object && row.TryGetProperty(name, out var x) ? Value(x) : "";
 
-    private static string Value(JsonElement x)
+    internal static string Value(JsonElement x)
     {
         string text = x.ValueKind switch
         {

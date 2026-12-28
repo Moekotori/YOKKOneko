@@ -11,44 +11,39 @@ var _values: PackedFloat64Array
 var _units: PackedStringArray
 var _id := "mania"
 var _shown := ""
+var _profile := ""
 var _steps: Array[String] = []
 var shortcuts := preload("res://app/shortcuts.gd").new()
 
 @onready var _unit: OptionButton = %Unit
 @onready var _value: LineEdit = %Value
 @onready var _slider: HSlider = %Fine
-@onready var _micro: CheckButton = %Micro
+const Switch := preload("res://components/motion/switch_motion.gd")
+@onready var _micro: Switch = %Micro
 @onready var _font_size := _value.get_theme_font_size("font_size")
 
 func bind_keys(profile: RefCounted) -> void:
 	shortcuts = profile
 	if not _steps.is_empty():
 		_micro.tooltip_text = tr("speed.step") % _steps
-	_slider.tooltip_text = "%s   %s / %s" % [tr("speed.drag"), shortcuts.label("slower"), shortcuts.label("faster")]
+	_slider.tooltip_text = "%s\t%s / %s" % [tr("speed.drag"), shortcuts.label("slower"), shortcuts.label("faster")]
 	%Less.tooltip_text = tr("speed.less") % shortcuts.label("slower")
 	%More.tooltip_text = tr("speed.more") % shortcuts.label("faster")
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		_title()
 		bind_keys(shortcuts)
 
 func _ready() -> void:
-	_unit.fit_to_longest_item = false
 	_unit.get_popup().about_to_popup.connect(_show_equivalents)
 	_unit.item_selected.connect(unit_changed.emit)
-	_unit.get_popup().visibility_changed.connect(_place_above)
 	_slider.value_changed.connect(dragged.emit)
 	%Less.pressed.connect(nudged.emit.bind(-1))
 	%More.pressed.connect(nudged.emit.bind(1))
 	_micro.toggled.connect(fine_changed.emit)
 	_value.text_submitted.connect(func(_text: String) -> void: _value.release_focus())
 	_value.focus_exited.connect(_commit)
-
-func _place_above() -> void:
-	# Both controls sit near the bottom. A clamped popup can catch the opening click.
-	var menu := _unit.get_popup()
-	if menu.visible:
-		menu.position = Vector2i(_unit.get_screen_position() + Vector2(0, -menu.size.y - 6))
 
 func _show_equivalents() -> void:
 	for i in _units.size():
@@ -61,12 +56,16 @@ func set_units(units: PackedStringArray) -> void:
 	for id in units:
 		_unit.add_item(Text.NAMES[id])
 
-func configure(limits: PackedFloat64Array, index: int, fine: bool) -> void:
+func _title() -> void:
+	%SpeedTitle.text = tr("speed.label") + ("\n" + _profile if _profile else "")
+
+func configure(limits: PackedFloat64Array, index: int, fine: bool, profile := "") -> void:
+	_profile = profile
+	_title()
 	_id = _units[index]
 	_unit.select(index)
 	_unit.text = {"bms": "BMS · ms", "iidx": "IIDX · GN"}.get(_id, Text.NAMES[_id])
-	_micro.set_pressed_no_signal(fine)
-	_micro.queue_redraw()
+	_micro.sync(fine)
 	_value.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER_DECIMAL
 	# The rail tracks physical speed. Core snaps every drag event in the chosen unit.
 	_slider.set_block_signals(true)
@@ -89,7 +88,7 @@ func display(values: PackedFloat64Array, speed: float) -> void:
 	%More.disabled = speed >= _slider.max_value
 
 func caption() -> String:
-	return tr("speed.value") % _shown
+	return tr("speed.value") % ((_profile + "  " if _profile else "") + _shown)
 
 func _commit() -> void:
 	if _value.text == _shown:

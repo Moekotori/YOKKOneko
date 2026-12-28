@@ -13,6 +13,8 @@ var star_step := 0.1
 var chart_format := 0
 var scratch := 0
 var _query: LineEdit
+var _flags := preload("res://bridge/ChartFilterTerms.cs").new()
+var _required := {}
 var grouping := COLLECTIONS
 var shelf := 0
 var pack := -1
@@ -62,13 +64,15 @@ func finish_scan() -> void:
 		star_limits = ALL_STARS
 		chart_format = 0
 		scratch = 0
+		_required.clear()
 		_query.clear()
 		mode = 0
 		shelf = COLLECTIONS if _open_collections else 0
 	_updating = false
 
 func unfiltered_collections() -> bool:
-	return browsing() and not mode and not chart_format and not scratch and not _query.text and star_limits == ALL_STARS
+	return browsing() and not mode and not chart_format and not scratch and not _query.text \
+			and _required.is_empty() and star_limits == ALL_STARS
 
 func search_text() -> String:
 	# Prefix these terms so even an unfinished quoted title cannot swallow the range.
@@ -79,6 +83,8 @@ func search_text() -> String:
 		terms = "format=%s " % FORMATS[chart_format]
 	if scratch:
 		terms += "scratch=yes " if scratch == 1 else "scratch=no "
+	for field: String in _required:
+		terms += field + "=yes "
 	if star_limits.x > 0:
 		terms += "sr>=%.1f " % (star_limits.x * star_step)
 	if star_limits.y < ALL_STARS.y:
@@ -90,6 +96,7 @@ func reset() -> void:
 	star_limits = ALL_STARS
 	chart_format = 0
 	scratch = 0
+	_required.clear()
 	mode = 0
 	if shelf != COLLECTIONS:
 		shelf = 0
@@ -169,12 +176,49 @@ func set_keys(keys: int) -> void:
 
 func set_format(value: int) -> void:
 	chart_format = value
+	if sv_only():
+		_required.erase("sv")
+		if _flags.Read(_query.text).has("sv"):
+			_query.text = _flags.Edit(_query.text, "sv", -1)
 	if not supports_scratch():
 		scratch = 0
 	filter_requested.emit(KEEP_FOCUS, -1)
 
 func sv_only() -> bool:
 	return FORMATS[chart_format] == "SV"
+
+func chart_filters() -> Dictionary:
+	var flags: Dictionary = _flags.Read(_query.text)
+	flags.merge(_required)
+	if sv_only():
+		flags.sv = 1
+	return flags
+
+func reconcile_filters() -> void:
+	# A manually typed condition replaces the same toolbar selection.
+	if _query.text.is_empty() or (_required.is_empty() and not sv_only()):
+		return
+	for field: String in _flags.Read(_query.text):
+		_required.erase(field)
+		if field == "sv" and sv_only():
+			chart_format = 0
+
+func set_chart_filter(field: String, state: int) -> void:
+	if sv_only() and field in ["sv", ""]:
+		chart_format = 0
+	var typed: Dictionary = _flags.Read(_query.text)
+	if field.is_empty():
+		_required.clear()
+		if not typed.is_empty():
+			_query.text = _flags.Clear(_query.text)
+	else:
+		_required.erase(field)
+		if state == 1:
+			_required[field] = 1
+		if state == 0 or typed.has(field):
+			_query.text = _flags.Edit(_query.text, field, 0 if state == 0 else -1)
+	_query.release_focus()
+	filter_requested.emit(KEEP_FOCUS, -1)
 
 func supports_scratch() -> bool:
 	return FORMATS[chart_format] in ["BMS", "BMSON"]

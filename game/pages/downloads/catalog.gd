@@ -24,6 +24,7 @@ var _next := -1
 var _items: Array = []
 var _jobs: Dictionary = {}
 @onready var mirror_picker := %Mirrors
+@onready var _empty_in := preload("res://components/motion/reveal.gd").new($Empty)
 
 func _ready() -> void:
 	$Empty.retry.connect(_retry)
@@ -126,6 +127,8 @@ func _results(rows: Array, next: int, problem: String) -> void:
 	$Empty.visible = rows.is_empty()
 	if rows.is_empty():
 		$Empty.present(problem, next >= 0, _filtered)
+		if _motion:
+			_empty_in.play()
 	%List.visible = not rows.is_empty()
 	%List.modulate.a = 1.0
 	%List.present(rows, _motion)

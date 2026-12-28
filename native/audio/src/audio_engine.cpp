@@ -44,7 +44,8 @@ namespace
 namespace yokko::audio
 {
     AudioEngine::AudioEngine(const yokko_audio_config& config)
-        : sample_rate_(config.sample_rate),
+        : equalizer_(config.sample_rate),
+          sample_rate_(config.sample_rate),
           channels_(config.channels),
           startup_threshold_frames_(config.startup_threshold_frames),
           ring_(config.ring_capacity_frames, config.channels)
@@ -90,6 +91,16 @@ namespace yokko::audio
         return YOKKO_AUDIO_OK;
     }
 
+    yokko_audio_result AudioEngine::brake(const uint32_t milliseconds) noexcept
+    {
+        if (!milliseconds || milliseconds > 2000 || channels_ > 2)
+            return YOKKO_AUDIO_INVALID_ARGUMENT;
+        if (state_.load(std::memory_order_acquire) != YOKKO_AUDIO_STATE_RUNNING)
+            return YOKKO_AUDIO_INVALID_STATE;
+        return brake_.begin(sample_rate_ * milliseconds / 1000, channels_)
+                   ? YOKKO_AUDIO_OK : YOKKO_AUDIO_NOT_READY;
+    }
+
     yokko_audio_result AudioEngine::stop() noexcept
     {
         close_output();
@@ -110,6 +121,8 @@ namespace yokko::audio
             std::this_thread::yield();
 
         ring_.reset();
+        brake_.reset();
+        equalizer_.reset();
         pcm_finished_.store(false, std::memory_order_release);
         reset_sample_playback();
         submitted_frames_.store(0, std::memory_order_release);
@@ -534,8 +547,10 @@ namespace yokko::audio
 
         activate_pending_samples();
         mix_active_samples(output, frame_count);
+        equalizer_.apply(output, frame_count, channels_);
         for (size_t index = 0; index < sample_count; ++index)
             output[index] = sanitise_sample(output[index]);
+        brake_.apply(output, frame_count, channels_);
 
         source_frames_rendered_.fetch_add(
             source_frames_rendered,

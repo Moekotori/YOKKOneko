@@ -38,6 +38,15 @@ mouse_filter = 2
 offset_top = 48
 offset_bottom = 318
 
+[node name="Message" type="Label" parent="."]
+visible = false
+anchor_right = 1.0
+offset_top = 70
+offset_bottom = 218
+autowrap_mode = 3
+theme_override_colors/font_color = Color(0.77, 0.79, 0.89, 1)
+theme_override_font_sizes/font_size = 22
+
 [node name="Line" type="ColorRect" parent="."]
 anchor_right = 1.0
 mouse_filter = 2

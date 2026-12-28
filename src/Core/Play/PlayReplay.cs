@@ -24,6 +24,7 @@ public sealed class PlayReplay
         samples.Shift(OriginOffset(chartOffsetMs) - adjustmentMs);
     public int RequiredLanes => requiredKeys;
     public int? RecordedOffsetMs { get; init; }
+    public double? StoppedAtMs { get; init; }
     public long PlayedAt { get; init; }
     // Display-only statistics from the file. Session and study consume only the input stream.
     public Result? RecordedResult { get; init; }
@@ -39,7 +40,9 @@ public sealed class PlayReplay
     {
         bool bms = format == ChartFormat.Bms && keys is 5 or 6 or 8 or 9 or 10 or 12 or 14 or 16;
         bool djmax = format == ChartFormat.Djmax && keys is 6 or 8 or 10;
-        if (events.IsEmpty && !local || !profile.IsValid() || mods.IsAutomation || !bms && !djmax && keys is not (null or 4 or 7))
+        bool mania = format == ChartFormat.OsuMania && (keys == null || ChartMetadata.PlayableManiaKeys(keys.Value));
+        if (events.IsEmpty && !local || !profile.IsValid() || mods.IsAutomation ||
+            !mania && !bms && !djmax && keys is not (null or 4 or 7))
             throw new InvalidDataException("issue.replay.settings");
         if (mods.KeyConversionTarget != null || mods.HasDualStages)
             throw new InvalidDataException("issue.replay.coop");
@@ -56,11 +59,12 @@ public sealed class PlayReplay
             this.laneMap = laneMap.ToArray();
         }
         double previous = double.NegativeInfinity;
+        int limit = keys ?? (mania ? ChartMetadata.MaxManiaKeys : 7);
         foreach (var input in events)
         {
             if (!double.IsFinite(input.TimeMs) || input.TimeMs < previous || input.TimeMs is < -60000 or > 86460000 ||
-                (uint)input.Lane >= (keys ?? 7) ||
-                input.RegripCode != 0 && (!local || input.Down || input.Lane != 0 || (uint)input.RegripCode > 1 << (keys ?? 7)))
+                (uint)input.Lane >= limit ||
+                input.RegripCode != 0 && (!local || input.Down || input.Lane != 0 || (uint)input.RegripCode > 1 << limit))
                 throw new InvalidDataException("issue.replay.lane");
             previous = input.TimeMs;
             requiredKeys = Math.Max(requiredKeys, input.Lane + 1);

@@ -1,5 +1,8 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://bridge/SpectatorBridge.cs" id="live"]
+[ext_resource type="Script" path="res://pages/online/events.gd" id="events"]
+[ext_resource type="Script" path="res://bridge/EventBridge.cs" id="event_source"]
 [ext_resource type="Script" path="res://pages/online/online.gd" id="page"]
 [ext_resource type="Script" path="res://bridge/OnlineBridge.cs" id="model"]
 [ext_resource type="PackedScene" path="res://components/studio_sheet.tscn" id="sheet"]
@@ -14,3 +17,12 @@ script = ExtResource("model")
 
 [node name="Refresh" type="Timer" parent="."]
 wait_time = 1.0
+
+[node name="Events" type="Node" parent="."]
+script = ExtResource("events")
+
+[node name="Source" type="Node" parent="Events"]
+script = ExtResource("event_source")
+
+[node name="Live" type="Node" parent="."]
+script = ExtResource("live")

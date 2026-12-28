@@ -16,12 +16,12 @@ public sealed class ReplayStore(string profile)
 
     public string Save(string identity, ChartFormat format, int keys, int offset,
         JudgementProfile judgement, ManiaModSet mods, ReadOnlySpan<PlayInput> inputs,
-        ReplaySummary? summary = null, long playedAt = 0)
+        ReplaySummary? summary = null, long playedAt = 0, double? stoppedAtMs = null)
     {
         if (inputs.Length > Limit || keys is < 1 or > PlayChart.MaxLanes)
             throw new InvalidDataException("issue.replay.capacity");
         var header = JsonSerializer.SerializeToUtf8Bytes(new Header(identity, format, keys, offset,
-            judgement, ManiaModConfigurationCodec.Capture(mods), summary?.Bounded(), playedAt));
+            judgement, ManiaModConfigurationCodec.Capture(mods), summary?.Bounded(), playedAt, stoppedAtMs));
         if (header.Length > MaxHeader) throw new InvalidDataException("issue.replay.settings_size");
         Directory.CreateDirectory(directory);
         string id = Guid.NewGuid().ToString("N"), path = Path.Combine(directory, id + ".ynr");
@@ -31,9 +31,10 @@ public sealed class ReplayStore(string profile)
             using (var output = new FileStream(temporary, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None))
             {
                 using var writer = new BinaryWriter(output);
-                bool wide = keys > 7;
-                int flag = wide ? 16 : 8;
-                writer.Write(wide ? Wide : Signature);
+                int version = VersionFor(keys);
+                bool wide = version != Signature;
+                int flag = DownFlag(version);
+                writer.Write(version);
                 writer.Write(header.Length);
                 writer.Write(header);
                 writer.Write(inputs.Length);
@@ -56,6 +57,13 @@ public sealed class ReplayStore(string profile)
             return id;
         }
         finally { if (File.Exists(temporary)) File.Delete(temporary); }
+    }
+
+    public string Export(string id, string destination)
+    {
+        if (!Guid.TryParseExact(id, "N", out var key)) throw new InvalidDataException("issue.replay.id");
+        var source = Path.Combine(directory, key.ToString("N") + ".ynr");
+        return new Replays.ArchiveTransfer(Path.GetDirectoryName(directory)!).Export(source, destination);
     }
 
     public (PlayReplay Replay, int Offset) Open(string id, string identity, ChartFormat format, int keys,

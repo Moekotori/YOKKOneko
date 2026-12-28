@@ -20,9 +20,29 @@ public sealed class PreviewSession(AudioSession audio)
     {
         Replace(async token =>
         {
-            await Release().ConfigureAwait(false);
-            token.ThrowIfCancellationRequested();
-            var next = open(token);
+            // Keep the current decoder fed while extracting an archive or rendering a mix.
+            // A superseded open can hand the still-playing track on to the next request.
+            (AudioEngineStartRequest Track, IDisposable Lease) next;
+            try
+            {
+                next = open(token);
+            }
+            catch when (!token.IsCancellationRequested)
+            {
+                await Release().ConfigureAwait(false);
+                throw;
+            }
+            try
+            {
+                token.ThrowIfCancellationRequested();
+                await Release().ConfigureAwait(false);
+                token.ThrowIfCancellationRequested();
+            }
+            catch
+            {
+                next.Lease.Dispose();
+                throw;
+            }
             lease = next.Lease;
             try
             {

@@ -1,3 +1,4 @@
+using System.Globalization;
 using YokkoNeko.Core;
 
 namespace YokkoNeko.Runtime.Downloads;
@@ -83,14 +84,17 @@ internal static class ChartQueryParser
             }
             if (field is "key" or "keys" or "cs")
             {
-                int width = value switch
+                int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out int width);
+                bool allowed = format switch
                 {
-                    "7" => 7, "4" when !bms => 4, "5" when bms => 5,
-                    "9" when bms => 9, "10" when bms => 10, "14" when bms => 14, _ => 0
+                    ChartFormat.OsuMania => width is >= 1 and <= ChartMetadata.MaxManiaKeys,
+                    ChartFormat.Quaver => width is 4 or 7,
+                    ChartFormat.Bms => width is 5 or 7 or 9 or 10 or 14,
+                    _ => false
                 };
                 if (pms && width != 9) problem = "pms_filters";
-                else if (op is not ("=" or "==") || width == 0 || keys != 0 && keys != width)
-                    problem = bms ? "bms_keys" : "osu_keys";
+                else if (!allowed || op is not ("=" or "==") || keys != 0 && keys != width)
+                    problem = bms ? "bms_keys" : format == ChartFormat.Quaver ? "quaver_keys" : "osu_keys";
                 else keys = width;
                 continue;
             }

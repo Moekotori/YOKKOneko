@@ -12,6 +12,7 @@ var _catalog: Array
 var _source := {}
 var _mode := 4
 var _comparing := false
+@onready var _choices_in := preload("res://components/motion/reveal.gd").new($Panel/Browser)
 @onready var browser := $Panel/Browser
 @onready var _modes := {4: $Panel/Modes/Four, 7: $Panel/Modes/Seven, 0: $Panel/Modes/Other}
 
@@ -72,6 +73,8 @@ func handle(event: InputEvent, code: Key) -> bool:
 	return true
 
 func _switch(mode: int) -> void:
+	if mode != _mode:
+		_choices_in.play()
 	_mode = mode
 	_modes[mode].set_pressed_no_signal(true)
 	$Route/Target/Caption.text = tr("hud.copy_target") + "    /    " + tr(_modes[_draft.mode].text)

@@ -3,7 +3,7 @@ extends Button
 ## the icon and its gap on the left, including for two-line retry shortcuts.
 
 const UI := preload("res://pages/song_select/palette.gd")
-@export_enum("back", "layout", "chart", "retry") var symbol := "back"
+@export_enum("back", "layout", "chart", "retry", "play", "sliders") var symbol := "back"
 
 func _draw() -> void:
 	var style := get_theme_stylebox("normal")

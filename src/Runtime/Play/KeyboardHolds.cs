@@ -11,14 +11,14 @@ public readonly record struct AlternateKey(int Lane, int Code)
 // One bit per physical binding. The upper half holds alternate keys for the same lanes.
 public struct KeyboardHolds
 {
-    private uint held;
+    private ulong held;
     public readonly bool Empty => held == 0;
-    public readonly bool Down(int lane) => ((held | held >> PlayChart.MaxLanes) & (1u << lane)) != 0;
+    public readonly bool Down(int lane) => ((held | held >> PlayChart.MaxLanes) & (1UL << lane)) != 0;
 
     public bool Change(int slot, bool down, out int lane)
     {
         lane = slot % PlayChart.MaxLanes;
-        uint bit = 1u << slot;
+        ulong bit = 1UL << slot;
         if (((held & bit) != 0) == down) return false;
         bool before = Down(lane);
         held ^= bit;

@@ -2,20 +2,24 @@ extends "res://pages/song_select/footer_button.gd"
 ## The launch button shares the selected song's white face and pink edge.
 
 const CHEVRON := preload("res://pages/song_select/launch.svg")
+const WORDMARK_FONT := preload("res://themes/fonts/round_display.tres")
+const SURFACE := preload("res://pages/song_select/launch_surface.gdshader")
+var _surface: ShaderMaterial
 var _shine: Tween
 var _phase := 0.0
 
 func _ready() -> void:
 	super._ready()
+	if caption == "select.launch":
+		_surface = ShaderMaterial.new()
+		_surface.shader = SURFACE
 	mouse_entered.connect(_enter)
-	mouse_exited.connect(_hide_hint)
-	button_down.connect(_hide_hint)
-	hidden.connect(_hide_hint)
-	$Delay.timeout.connect(_show_hint)
+	mouse_exited.connect(_stop_shine)
+	button_down.connect(_stop_shine)
+	hidden.connect(_stop_shine)
 
 func _enter() -> void:
-	$Delay.start()
-	if face and motion and not disabled:
+	if caption != "select.launch" and face and motion and not disabled:
 		_shine = create_tween()
 		_shine.tween_method(_sweep, 0.0, 1.0, 0.36)
 
@@ -23,40 +27,40 @@ func _sweep(value: float) -> void:
 	_phase = value
 	queue_redraw()
 
-func _show_hint() -> void:
-	if not disabled and is_hovered():
-		$Hint.text = tooltip_text
-		$Hint.show()
-
-func _hide_hint() -> void:
-	$Delay.stop()
-	$Hint.hide()
+func _stop_shine() -> void:
 	if _shine:
 		_shine.kill()
 		_shine = null
 		_sweep(0.0)
 
 func _get_tooltip(_at_position: Vector2) -> String:
-	return ""
+	return "" if disabled else tooltip_text
 
 func _draw() -> void:
 	var hover := 0.0 if disabled else amount
 	var push := 2.0 if is_pressed() else 0.0
+	var branded := caption == "select.launch"
+	if _surface:
+		material = _surface if branded and motion and not disabled else null
 	_draw_face(hover)
-	var phase := _phase if motion and not disabled else 0.0
+	var phase := _phase if not branded and motion and not disabled else 0.0
 	if phase > 0.0 and phase < 1.0:
 		_draw_glint(phase)
 	var ink := Color("a6a7bf") if disabled else UI.INK
-	var label := tr(caption)
-	var font := get_theme_font("font") if label.is_valid_ascii_identifier() else get_theme_font("grade", "Song")
 	var width := size.x - 126
-	var px := font_size
-	while px > 18 and font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > width:
-		px -= 1
-	var baseline := Vector2(42 - hover * 4, size.y * 0.5 + px * 0.38 + push)
-	draw_string(font, baseline, label, HORIZONTAL_ALIGNMENT_CENTER, width, px, ink)
+	var origin := Vector2(42, size.y * 0.5 + push)
+	if branded:
+		draw_string(WORDMARK_FONT, origin + Vector2(0, 15), "YOKKO!", HORIZONTAL_ALIGNMENT_CENTER, width, 39, ink)
+	else:
+		origin.x -= hover * 4
+		var label := tr(caption)
+		var font := get_theme_font("font") if label.is_valid_ascii_identifier() else get_theme_font("grade", "Song")
+		var px := font_size
+		while px > 18 and font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > width:
+			px -= 1
+		draw_string(font, origin + Vector2(0, px * 0.38), label, HORIZONTAL_ALIGNMENT_CENTER, width, px, ink)
 
-	var inset := 40.0 - hover * 5.0 if face else 62.0 - hover * 9.0
+	var inset := 40.0 - hover * (1.5 if branded else 5.0) if face else 62.0 - hover * 9.0
 	var center := Vector2(size.x - inset, size.y * 0.5 + push)
 	var tail := Color(Color.WHITE, 0.62 + hover * 0.28) if face else Color("ff95b6").lerp(UI.PINK, hover)
 	var tip := Color.WHITE if face else Color("ed4882").lerp(Color("dd2869"), hover)

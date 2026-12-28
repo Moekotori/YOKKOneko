@@ -195,9 +195,14 @@ try
     Check(session.SwitchMode(7, default).Selection.Selected == Guid.Empty, "independent modes");
     Check(session.Select(id, default).Skin.Mode.Lanes[3].Tap!.Flip, "7K reverse");
     session = new SkinSession(store);
-    Check(session.Open(default).Selection == new SkinSelection(id, id, 7, .7f, layout), "saved skin settings");
+    var saved = new SkinSelection(id, id, 7, .7f, layout) { Cut7 = 0, ManualSeven = true };
+    Check(session.Open(default).Selection == saved, "saved skin settings");
     var chart4 = new PlayChart(4, [hold]);
     var chart7 = new PlayChart(7, [hold]);
+    var legacy = new SkinSelection(Seven: id, Cut: .6f, Layout7: layout);
+    Check(legacy.ManualSeven && legacy.Trim(7, false) == .6f &&
+        legacy.WithDisplay(.2f, default, false).Trim(7, false) == .6f &&
+        legacy.Display(7, true).Top == layout.Top, "inherit old shared settings before first edit");
     Check(session.PrepareRound(chart4, default).Layout == layout && session.PrepareRound(chart7, default).Layout == default,
         "independent covers by chart mode");
     Check(session.PrepareRound(chart4, default).Skin!.Mode.HitPosition == 464, "round picks chart mode");
@@ -209,19 +214,34 @@ try
     Check(preview.Layout == layout with { Variant = 0 } && store.Restore() == beforePreview &&
         session.RoundChoices(chart4).Selected == id, "preview leaves both the session and saved choice unchanged");
     Check(session.SelectRound(chart4, Guid.Empty, default).Skin == null &&
-        store.Restore() == new SkinSelection(Guid.Empty, id, 7, .7f, layout with { Variant = 0 }),
+        store.Restore() == saved with { Four = Guid.Empty, Layout4 = layout with { Variant = 0 } },
         "switch to built-in without changing 7K or the menu mode");
     Check(session.SelectRound(chart4, id, default).Skin?.Mode.Keys == 4 && new SkinSession(store).RoundChoices(chart4).Selected == id,
         "apply and remember the paused chart's skin");
     var activeSkin = session.PreviewRound(chart4, null, default);
     var adjusted = activeSkin.Layout with { Top = 12, Bottom = 6 };
     session.ApplyRound(activeSkin, .3f, adjusted, default);
-    Check(store.Restore() == new SkinSelection(id, id, 7, .3f, adjusted) &&
-        new SkinSession(store).PrepareRound(chart7, default).Cut == .3f,
-        "adjust covers without switching, keep menu mode and share only the cut");
+    Check(store.Restore() == saved with { Cut = .3f, Layout4 = adjusted } &&
+        new SkinSession(store).PrepareRound(chart7, default).Cut == 0,
+        "4K trim leaves 7K and the menu mode unchanged");
+    var sevenLayout = new SkinLayout(8, 3, MuteHits: true);
+    session.ApplyRound(session.PreviewRound(chart7, Guid.Empty, default), .9f, sevenLayout, default);
+    session = new SkinSession(store);
+    var sync = session.RoundChoices(chart4).Items.Single(item => item.Id == id);
+    session.ChooseActive(sync, manual: false);
+    Check(session.PrepareRound(chart7, default) == (null, .9f, sevenLayout) &&
+        session.PrepareRound(chart4, default).Cut == .3f && session.Selected(chart4) == id,
+        "auto-sync preserves a deliberate 7K built-in choice");
+    session.ChooseActive(sync, manual: true);
+    Check(session.Selected(chart7) == id && !store.Restore().ManualSeven, "explicit sync resumes following");
     var automatic = new PlayChart(7, [hold], bms: new(7, true, true));
     Check(session.SelectRound(automatic, id, default).Skin?.PackageId == id &&
         session.RoundChoices(automatic).Selected == id, "compatible BMS package");
+    session.ApplyRound(session.PreviewRound(automatic, null, default), .5f, adjusted, default);
+    session = new SkinSession(store);
+    Check(session.PrepareRound(automatic, default).Layout == adjusted &&
+        session.PrepareRound(chart7, default).Layout == sevenLayout && session.PrepareRound(chart7, default).Cut == .9f,
+        "auto-scratch BMS cannot change 7K trim, covers or sound");
     session.SwitchMode(4, default);
     session.SetDisplay(.7f, layout with { Variant = SkinLayout.HideStageCover });
     Check(store.Restore().Layout.Variant == SkinLayout.HideStageCover &&

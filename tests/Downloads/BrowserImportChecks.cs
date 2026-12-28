@@ -86,7 +86,7 @@ internal static class BrowserImportChecks
         var nine = (await service.SearchAsync(ChartFormat.Bms, "", 0, token, ChartListing.Pms)).Items.Single();
         Check((await service.ContentsAsync(page, token)).ViaBrowser, "work details identify a browser-only download");
         mock.Content = () => mock.Last.Host == "api.bmssearch.net"
-            ? new StringContent("""{"id":"nine","downloads":[{"url":"https://example.org/nine.zip"}]}""")
+            ? new StringContent("""{"id":"nine","downloads":[{"url":"https://drive.google.com/file/d/nine/view?resourcekey=keep"}]}""")
             : new StringContent("Confirm", Encoding.UTF8, "text/html");
         var queue = new DownloadQueue(service);
         var idle = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -99,7 +99,7 @@ internal static class BrowserImportChecks
         idle = new(TaskCreationOptions.RunContinuationsAsynchronously);
         queue.Retry(failure.Key, "");
         await idle.Task.WaitAsync(token);
-        Check(!queue.Jobs.Any() && visits.Last().AbsoluteUri == "https://bmssearch.net/bmses/nine" &&
+        Check(!queue.Jobs.Any() && visits.Last().AbsoluteUri == "https://drive.google.com/uc?export=download&id=nine&resourcekey=keep" &&
             Exact(pms, "*.zip") && LibrarySources.Read(profile).Focus != saved.Identity, "only the exact PMS ZIP matches");
         mock.Content = () => new StringContent("""[{"id":"nine","title":"Nine"}]""");
         var local = (await service.SearchAsync(ChartFormat.Bms, "", 0, token)).Items.Single();

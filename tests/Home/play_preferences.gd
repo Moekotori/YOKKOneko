@@ -26,6 +26,9 @@ func _run() -> void:
 	var saved := Tuning.new()
 	saved.write({"line": -23, "width": 125, "music": 65, "song": 18, "stars": Tuning.SUNNY}, "chart")
 	var drawer := load("res://pages/settings/drawer.tscn").instantiate() as Control
+	var eq: Array[Vector3i] = []
+	drawer.equalizer_changed.connect(func(bass: int, mid: int, treble: int):
+		eq.append(Vector3i(bass, mid, treble)))
 	drawer.hide()
 	drawer.tuning = Tuning.new()
 	root.add_child(drawer)
@@ -35,6 +38,30 @@ func _run() -> void:
 	_check(line.text == "-23" and drawer.get_node("%LaneWidth/Value").text == "125%", "load lane settings")
 	_check(drawer.get_node("%PlayMusic/Slider").value == 65, "load gameplay mix")
 	await _capture("audio")
+	drawer.search.text = "EQ"
+	drawer.list.refresh()
+	await process_frame
+	var bass: HSlider = drawer.get_node("%EqBass/Slider")
+	var mid: LineEdit = drawer.get_node("%EqMid/Value")
+	var treble: HSlider = drawer.get_node("%EqTreble/Slider")
+	_check(bass.is_visible_in_tree() and mid.is_visible_in_tree() and treble.is_visible_in_tree()
+			and not drawer.get_node("%PlayHits").visible, "search for EQ")
+	bass.drag_started.emit()
+	bass.value = 6
+	_check(eq.back() == Vector3i(6, 0, 0) and Tuning.new().value("eq_bass") == 0, "preview before save")
+	bass.drag_ended.emit(true)
+	mid.grab_focus()
+	mid.text = "-12"
+	mid.release_focus()
+	treble.value = 4
+	_check(mid.text == "-12 dB" and eq.back() == Vector3i(6, -12, 4), "signed EQ and all three bands")
+	await _capture("equalizer")
+	drawer.get_node("%EqMid/Restore").pressed.emit()
+	saved = Tuning.new()
+	_check(eq.back() == Vector3i(6, 0, 4) and saved.value("eq_bass") == 6 and saved.value("eq_mid") == 0
+			and saved.value("eq_treble") == 4, "restore one band and persist EQ")
+	drawer.list.show_all()
+	await process_frame
 	var hits: HSlider = drawer.get_node("%PlayHits/Slider")
 	hits.drag_started.emit()
 	hits.value = 42

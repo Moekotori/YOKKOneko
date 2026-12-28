@@ -5,13 +5,13 @@ extends Control
 signal back
 signal unavailable(reason: String)
 signal adopt(ms: int)
-signal pulse(beat: int)
 
 const Profile := preload("res://app/shortcuts.gd")
 const Ruler := preload("res://pages/play/offset/ruler.gd")
 var _keys := PackedInt32Array([KEY_SPACE])
 var _raw := false
 var _motion := false
+@onready var _result_in := preload("res://components/motion/reveal.gd").new(%Result)
 var _before := 0
 var _running := false
 var _stopping := false
@@ -79,8 +79,6 @@ func _start() -> void:
 func _pulse(index: int) -> void:
 	if _stopping:
 		return
-	if _motion:
-		pulse.emit(index)
 	var beat := index - count_in()
 	%TapPad.beat(beat)
 	if beat < 0:
@@ -113,6 +111,8 @@ func _complete(data: Dictionary, error: String) -> void:
 	%Help.hide()
 	%Return.hide()
 	%Result.show()
+	if _motion:
+		_result_in.play(0.14, 0.19)
 	%Back.show()
 	%Again.show()
 	%Counter.text = ""

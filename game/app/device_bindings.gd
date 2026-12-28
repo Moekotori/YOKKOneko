@@ -39,7 +39,7 @@ static func axis_conflict(rows: Dictionary, axis: int, actions: Array) -> String
 	if axis < 0:
 		return ""
 	for id: String in rows:
-		if id == "9K":
+		if id.ends_with("K") and id not in ["4K", "7K"]:
 			continue
 		for token: String in rows[id]:
 			if not token:

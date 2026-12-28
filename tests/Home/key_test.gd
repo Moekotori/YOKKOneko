@@ -127,14 +127,18 @@ func _run() -> void:
 		panel.get_node("%Hint").text.contains("S") and panel.get_node("%Held").text == "7 / 7",
 		"Same-frame interruption during a chord")
 	var more := panel.get_node("%More") as OptionButton
-	var wide := more.get_item_index(16)
+	var decks := more.get_item_index(panel.BMS_ID + 16)
+	more.select(decks)
+	more.item_selected.emit(decks)
+	_check(panel._bindings == drawer.shortcuts.lanes(16), "BMS double-play bindings")
+	var wide := more.get_item_index(20)
 	more.select(wide)
 	more.item_selected.emit(wide)
-	for key in drawer.shortcuts.lanes(16):
+	for key in drawer.shortcuts.lanes(20, true):
 		_key(key, true)
 	await process_frame
 	await process_frame
-	_check(panel.get_node("%Held").text == "16 / 16" and not panel.get_node("%Seven").button_pressed,
+	_check(panel.get_node("%Held").text == "20 / 20" and not panel.get_node("%Seven").button_pressed,
 		"All lanes of the widest binding profile")
 	panel.get_node("%Four").button_pressed = true
 	await process_frame

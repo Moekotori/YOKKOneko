@@ -149,6 +149,79 @@ namespace
             "primed engine starts");
     }
 
+    void test_output_equalizer()
+    {
+        constexpr uint32_t count = 2400;
+        EngineHandle engine(count);
+        float input[count * 2]{}, output[count * 2]{};
+        uint32_t frames{};
+        auto render = [&](int hz) {
+            for (uint32_t i = 0; i < count; ++i)
+                input[2 * i] = 0.15f * std::sin(6.2831853f * hz * i / 48000);
+            require(yokko_audio_submit_interleaved_f32(engine, input, count, &frames) == YOKKO_AUDIO_OK &&
+                    frames == count, "eq submit");
+            require(yokko_audio_start(engine) == YOKKO_AUDIO_OK, "eq start");
+            require(yokko_audio_render_interleaved_f32(engine, output, count, &frames) == YOKKO_AUDIO_OK &&
+                    frames == count, "eq keeps frame count");
+            double dry = 0, wet = 0;
+            for (uint32_t i = count; i < count * 2; i += 2)
+            {
+                require(output[i + 1] == 0, "eq channel independence");
+                dry += input[i] * input[i];
+                wet += output[i] * output[i];
+            }
+            return std::sqrt(wet / dry);
+        };
+        render(1000);
+        require(std::equal(input, input + 2 * count, output), "eq transparent by default");
+        require(yokko_audio_set_equalizer(engine, 6, 0, 0) == YOKKO_AUDIO_OK &&
+                yokko_audio_set_equalizer(engine, 0, -13, 0) == YOKKO_AUDIO_INVALID_ARGUMENT &&
+                render(40) > 1.9 && render(12000) < 1.01, "bass boost and invalid settings");
+        require(yokko_audio_set_equalizer(engine, 0, -6, 0) == YOKKO_AUDIO_OK &&
+                render(1000) < 0.6 && render(40) > 0.95, "mid cut");
+        require(yokko_audio_set_equalizer(engine, 0, 0, 6) == YOKKO_AUDIO_OK &&
+                render(16000) > 1.9 && render(40) < 1.01, "treble boost");
+        require(yokko_audio_set_equalizer(engine, 0, 0, 0) == YOKKO_AUDIO_OK, "eq reset");
+        render(1000);
+        require(std::equal(input + count, input + 2 * count, output + count), "eq bypass after ramp");
+    }
+
+    void test_output_brake()
+    {
+        EngineHandle engine(128);
+        float ramp[256]{};
+        for (int i = 0; i < 128; ++i)
+        {
+            ramp[i * 2] = (i + 1) / 128.0f;
+            ramp[i * 2 + 1] = -0.5f;
+        }
+        uint32_t frames = 0;
+        auto start = [&] {
+            require(yokko_audio_submit_interleaved_f32(engine, ramp, 128, &frames) == YOKKO_AUDIO_OK &&
+                    frames == 128 && yokko_audio_start(engine) == YOKKO_AUDIO_OK, "brake start");
+        };
+        start();
+        require(yokko_audio_brake(engine, 1) == YOKKO_AUDIO_OK, "begin brake");
+        float out[128]{};
+        for (int offset : {0, 17, 34, 51})
+        {
+            require(yokko_audio_render_interleaved_f32(engine, out, 17, &frames) == YOKKO_AUDIO_OK &&
+                    frames == 17, "brake preserves transport");
+            for (int i = 0; i < 17; ++i)
+            {
+                float t = std::min(1.0f, (offset + i) / 48.0f);
+                float gain = (1 - t) * (1 - t) * (1 + t);
+                float source = (offset + i) * (1 - t / 2);
+                require(std::abs(out[i * 2] - gain * (source + 1) / 128) < 1e-6f &&
+                        std::abs(out[i * 2 + 1] + gain / 2) < 1e-6f, "continuous stereo slowdown");
+            }
+        }
+        require(yokko_audio_stop(engine) == YOKKO_AUDIO_OK, "brake stop");
+        start();
+        require(yokko_audio_render_interleaved_f32(engine, out, 1, &frames) == YOKKO_AUDIO_OK &&
+                out[0] == ramp[0] && out[1] == ramp[1], "retry restores normal playback");
+    }
+
     void test_render_and_underrun()
     {
         EngineHandle engine;
@@ -1004,6 +1077,8 @@ int main()
     test_wasapi_exclusive();
     test_start_requires_priming();
     test_render_and_underrun();
+    test_output_equalizer();
+    test_output_brake();
     test_keysounds_mix_on_the_next_callback();
     test_traced_keysound_reports_callback_and_output_frame();
     test_sample_trigger_queue_accepts_multiple_producers();

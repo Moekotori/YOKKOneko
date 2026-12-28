@@ -37,6 +37,7 @@ var _light: Tween
 var _shine: Tween
 var _phase := 0.0
 @onready var _surface: ShaderMaterial = $Jacket.material
+@onready var _loading: Texture2D = $Jacket.texture
 @onready var _pulse: Node2D = $Stripe/Pulse
 
 func _ready() -> void:
@@ -53,8 +54,11 @@ func _inset() -> float:
 func _has_point(point: Vector2) -> bool:
 	return point.x >= _inset() and Rect2(Vector2.ZERO, size).has_point(point)
 
-func configure(index: int, data: Dictionary, selected: bool, art: Texture2D, motion: bool, expanded: bool) -> void:
+func configure(index: int, data: Dictionary, selected: bool, art: Texture2D, motion: bool,
+		expanded: bool, pending := false) -> void:
 	var fresh: bool = group != data.id or _collection != data.has("kind")
+	# Difficulties share a song, but a collection can switch to a different first song.
+	var same_song: bool = not fresh and (not _collection or chart == data.index)
 	var highlight: bool = selected and (fresh or not _active)
 	var changed := _active != selected
 	var count: int = 0 if data.get("standalone", false) else data.count
@@ -78,8 +82,11 @@ func configure(index: int, data: Dictionary, selected: bool, art: Texture2D, mot
 			_songs = data.songs
 			_charts = data.charts
 		$Artist.text = tr("select.pack_counts") % [_songs, _charts] if _collection else data.artist
-		tooltip_text = data.title + "  ·  " + $Artist.text if data.title.length() > 23 or $Artist.text.length() > 34 else ""
-	set_jacket(art)
+		tooltip_text = data.title + "\n" + $Artist.text if data.title.length() > 23 or $Artist.text.length() > 34 else ""
+	if not pending:
+		set_jacket(art)
+	elif not same_song or $Jacket.texture == RECORD:
+		set_jacket(_loading)
 	if not refresh:
 		if title_changed:
 			_fit_labels()

@@ -4,6 +4,7 @@ signal finished
 signal state_changed
 
 const PREFS := "user://audio.cfg"
+const OutputPreferences := preload("res://app/output_preferences.gd")
 const Originals := preload("res://app/bundled_music.gd")
 const PageTurn := preload("res://components/transitions/page_turn.gd")
 var _visuals := preload("res://app/play_visuals.gd").new(true)
@@ -30,6 +31,7 @@ var _queued_start := -1.0
 var _output := {"mode": 0, "id": "", "hz": 0 if OS.has_feature("windows") else 48000,
 	"frames": 0, "play_exclusive": false}
 var _candidate: Dictionary = {}
+var _quick_switch := false
 var _live_status := false
 var _background := false
 var _play: Control
@@ -77,6 +79,8 @@ func _ready() -> void:
 	$Home.settings.display.restore()
 	$Home.settings.visuals = _visuals
 	$Home.settings.tuning = _tuning
+	$Home.settings.equalizer_changed.connect($Audio.SetEqualizer)
+	$Audio.SetEqualizer(_tuning.value("eq_bass"), _tuning.value("eq_mid"), _tuning.value("eq_treble"))
 	$FrameControls.bind(_tuning, $Pacing, $Home.settings)
 	$Home.settings.skin_library = $Skins.library
 	$Home.settings.offset_opened.connect(func(panel: Control) -> void:
@@ -87,8 +91,7 @@ func _ready() -> void:
 			_wait()
 	)
 	$Home.bind_output(self, _open)
-	if _output.mode == 2 and _output.hz == 0:
-		_output.hz = 48000
+	_output = OutputPreferences.resolve(_output)
 	if OS.has_feature("mobile"):
 		_output.mode = 0
 		_output.id = ""
@@ -267,9 +270,15 @@ func _create_play() -> Control:
 	add_child(page)
 	move_child(page, $Home.settings.get_index())
 	page.bind_settings($Home.settings, $Home.open_settings, $Home.menu_preferences)
+	if OS.has_feature("windows"):
+		page.quick_output.bind(_output)
+		page.quick_output.refresh_requested.connect($Audio.RefreshDevices)
+		$Audio.DevicesReady.connect(page.quick_output.show_devices)
+		page.quick_output.apply_requested.connect(_apply.bind(true))
 	if _broadcast:
 		page.bind_broadcast(_broadcast)
 	page.round_activity.connect($FrameControls.round_activity)
+	$FrameControls.align_below(page.selection_list)
 	_keep_in_safe_area(page)
 	page.closed.connect(_leave_play.bind(page))
 	page.skins_dropped.connect(_play_skins.bind(page))
@@ -321,17 +330,24 @@ func _open(message := "") -> void:
 			$Home.menu_preferences().motion, $Home.settings.visible)
 	$Audio.RefreshDevices()
 
-func _apply(settings: Dictionary) -> void:
+func _apply(settings: Dictionary, quick := false) -> void:
 	if _working or (_play and _play.preview.Busy()):
-		_live_status = false
-		$Output.report("audio.wait")
+		if quick:
+			_play.quick_output.complete("audio.wait")
+		else:
+			_live_status = false
+			$Output.report("audio.wait")
 		return
-	_candidate = settings
+	_candidate = OutputPreferences.resolve(_output, settings)
+	_quick_switch = quick
 	if playing or stream_paused or (_play and _play.preview.Duration() > 0):
 		# Keep selection suspended if the output window closes mid-switch.
 		if _play:
-			$Home.settings.process_mode = Node.PROCESS_MODE_DISABLED
-		$Audio.SwitchOutput(settings.mode, settings.id, settings.hz, settings.frames)
+			if quick:
+				_play.switching_output(true)
+			else:
+				$Home.settings.process_mode = Node.PROCESS_MODE_DISABLED
+		$Audio.SwitchOutput(_candidate.mode, _candidate.id, _candidate.hz, _candidate.frames)
 		_wait()
 	else:
 		_save_output()
@@ -345,17 +361,24 @@ func _update_summary() -> void:
 func _save_output() -> void:
 	_output.merge(_candidate, true)
 	if _play:
-		_play.preview.ConfigureOutput(_output.mode, _output.id, _output.hz, _output.frames)
+		_play.output_changed()
 	_update_summary()
 	_candidate = {}
 	var prefs := ConfigFile.new()
 	for key in _output:
 		prefs.set_value("output", key, _output[key])
 	_live_status = prefs.save(PREFS) == OK
-	if not _live_status:
+	if _quick_switch:
+		_finish_quick_switch("" if _live_status else "audio.save_error")
+	elif not _live_status:
 		$Output.report("audio.save_error")
 	else:
 		$Output.report($Audio.OutputStatus() if playing else "audio.saved")
+
+func _finish_quick_switch(error: String) -> void:
+	_quick_switch = false
+	_play.switching_output(false)
+	_play.quick_output.complete(error)
 
 func play(seconds := 0.0) -> void:
 	if stream:
@@ -413,7 +436,10 @@ func _process(_delta: float) -> void:
 			return
 	if error:
 		_candidate = {}
-		_open(error)
+		if _quick_switch:
+			_finish_quick_switch(error)
+		else:
+			_open(error)
 	elif not _candidate.is_empty():
 		_save_output()
 	if _play and not $Skins.visible:

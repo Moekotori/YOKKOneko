@@ -11,6 +11,8 @@ internal sealed record SongShelves(HashSet<string> Favourites, Dictionary<string
 
     public ImmutableDictionary<string, string> RaceReplays { get; init; } = ImmutableDictionary<string, string>.Empty;
     public ImmutableDictionary<string, bool> SvOverrides { get; init; } = ImmutableDictionary<string, bool>.Empty;
+    public ImmutableDictionary<string, ImmutableList<SavedPracticeRange>> Practice { get; init; } =
+        ImmutableDictionary<string, ImmutableList<SavedPracticeRange>>.Empty;
     public ImmutableList<TrainingGoal> Goals { get; init; } = [];
 
     public ImmutableDictionary<string, string> Osu { get; init; } =

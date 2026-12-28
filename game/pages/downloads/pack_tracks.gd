@@ -92,6 +92,9 @@ func _gui_input(event: InputEvent) -> void:
 		_follow()
 		accept_event()
 
+func tooltip_anchor() -> Rect2:
+	return Rect2(0, _hover * HEIGHT, size.x, HEIGHT) if _hover >= 0 and _hover < _tracks.size() else Rect2()
+
 func _get_tooltip(at_position: Vector2) -> String:
 	var row := floori(at_position.y / HEIGHT)
 	if row < 0 or row >= _tracks.size():

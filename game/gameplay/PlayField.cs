@@ -29,6 +29,7 @@ public partial class PlayField : SkinField
     private PlayArea area = null!;
     private Control backdrop = null!, clip = null!;
     internal Rect2 PlayBounds => area.Bounds;
+    internal void ShowLaneBackdrop(bool enabled) => area.ShowBackdrop(enabled);
     private HudLayout widgets = null!;
     private protected HudReadouts readouts = null!;
     protected bool ShowKeys { get; private set; }
@@ -208,10 +209,12 @@ public partial class PlayField : SkinField
     private Sprite? SkinRating(PlayFrame judge)
     {
         if (!widgets.Rating.AnyArtwork || Mode.Ratings is not { Length: 6 } ratings) return null;
+        // Malody's BEST / COOL / GOOD / MISS use the same four artwork slots as Neko.
+        bool fourGrades = judge.Rules.Family is JudgeFamily.Neko or JudgeFamily.Malody;
         if (Mode.Stage != null)
         {
             if (judge.Rules.Family == JudgeFamily.Quaver) return ratings[(int)judge.LastGrade];
-            if (judge.Rules.Family != JudgeFamily.Neko) return null;
+            if (!fourGrades) return null;
             return judge.LastGrade switch
             {
                 Grade.Perfect => ratings[1] ?? ratings[0], Grade.Great => ratings[2],
@@ -219,7 +222,7 @@ public partial class PlayField : SkinField
             };
         }
         if (judge.Rules.Family == JudgeFamily.Osu) return ratings[(int)judge.LastGrade];
-        if (judge.Rules.Family != JudgeFamily.Neko) return null;
+        if (!fourGrades) return null;
         return judge.LastGrade switch
         {
             Grade.Perfect => ratings[0] ?? ratings[1], Grade.Great => ratings[1] ?? ratings[2],
@@ -265,6 +268,7 @@ public partial class PlayField : SkinField
 
     public void Activate(PlayBridge source, bool frozen = false)
     {
+        EndFall();
         laneCaptions.Dispose();
         bridge = source;
         font = GetThemeDefaultFont();
@@ -292,6 +296,34 @@ public partial class PlayField : SkinField
         SetProcess(!frozen);
         if (frozen) _Process(0);
         RedrawField();
+    }
+
+    private FailureFall? fall;
+    public bool HasFall() => fall != null;
+
+    internal void FreezeFailure(PlayFrame final)
+    {
+        _Process(0); // Include the last miss and the empty gauge before detaching input.
+        fall = new(final);
+    }
+
+    public void ShowFall(float progress)
+    {
+        if (fall == null) return;
+        Show();
+        fall.Present(this, progress);
+        RedrawField();
+    }
+
+    public void EndFall()
+    {
+        if (fall == null) return;
+        fall = null;
+        Hide();
+        PivotOffset = Vector2.Zero;
+        Scale = Vector2.One;
+        Rotation = 0;
+        Modulate = Colors.White;
     }
 
     public void ResetContacts()
@@ -436,7 +468,7 @@ public partial class PlayField : SkinField
 
     public override void _Draw()
     {
-        if (!showHud || bridge?.Live is not { } play || play.Mods.IsCinema) return;
+        if (!showHud || (fall?.Frame ?? bridge?.Live) is not { } play || play.Mods.IsCinema) return;
         widgets.DrawStyles(play.ShowHealth, play.Result.Combo > 0, play.JudgementTimeMs - play.LastHitMs < 440);
         if (!custom) return;
         double now = play.DisplayTimeMs, feedback = play.JudgementTimeMs;
@@ -458,7 +490,7 @@ public partial class PlayField : SkinField
 
     protected virtual void DrawLanes()
     {
-        if (bridge?.Live is not { } play) return;
+        if (bridge == null || (fall?.Frame ?? bridge.Live) is not { } play) return;
         if (play.Mods.IsCinema) return;
         var size = Size;
         double now = play.ScrollTimeAt(Stopwatch.GetTimestamp());
@@ -478,7 +510,7 @@ public partial class PlayField : SkinField
                 if (item.Enabled) ((KeyStrip)item.Node).Present(play);
         if (custom)
         {
-            BeginField(Math.Max(0, now) / 1000, play.Chart.Timing.EffectBeat(now));
+            BeginField(Math.Max(0, now) / 1000, play.Chart.Timing.EffectBeat(now), area.LaneOpacity);
             Textures.Signals?.Round(play, now, Textures.Beats);
             if (Mode.BarHeight > 0 && (Mode.BarColor & 255) != 0)
                 foreach (float distance in view.VisibleBars()) BarLine(distance);
@@ -500,7 +532,10 @@ public partial class PlayField : SkinField
                     if (lane.Visibility.Hidden(n)) continue;
                     ref readonly var note = ref notes[n];
                     bool active = n < lane.HeldEnd || lane.Visibility.HeldAhead(n);
-                    DrawNote(i, view.Project(i, n, active), note.BeatColor, note.IsHold, active && lane.Sustaining, note.Kind);
+                    var path = view.Project(i, n, active);
+                    var drop = fall?.Drop(i, n, size.Y, Mode.UpsideDown, ref path) ?? default;
+                    DrawNote(i, path, note.BeatColor, note.IsHold, active && lane.Sustaining, note.Kind,
+                        drop.Shift, note.IsHold ? 0 : drop.Angle);
                 }
                 if (Deck == null && !KeysBehind) Receptor(i, down);
                 if (play.Presses != null && bridge.ShowPresses)
@@ -516,12 +551,14 @@ public partial class PlayField : SkinField
             for (int i = 0; i < keys.Length; i++)
             {
                 ref readonly var lane = ref play.Lane(i);
-                double age = (feedback - lane.HitMs) / 1000;
+                bool bms = Deck != null && play.Rules.Family == JudgeFamily.Bms;
+                double age = (bms ? lane.FlashAgeMs : feedback - lane.HitMs) / 1000;
                 if (age >= 0 && age < (Mode.Lanes[i].Flash?.EffectDuration ?? .155))
-                    Effect(i, false, age, judgement: ActorEvent.W1 + (int)lane.HitGrade);
+                    Effect(i, false, age, judgement: ActorEvent.W1 + (int)(bms ? lane.FlashGrade : lane.HitGrade));
                 if (lane.Sustaining)
                 {
-                    Effect(i, true, double.IsFinite(age) ? age : 0, lane.Roll);
+                    double sustainAge = bms ? lane.HitAgeMs / 1000 : age;
+                    Effect(i, true, double.IsFinite(sustainAge) ? sustainAge : 0, lane.Roll);
                 }
                 if (play.CountdownMs > 0 && (play.RegripMask & (1 << i)) != 0)
                     ResumeCountdown.MarkLane(Surface, LaneCenter(i), ReceptorLine(i), LaneWidth(i), Mode.UpsideDown, play.Lane(i).Down);
@@ -529,8 +566,6 @@ public partial class PlayField : SkinField
             return;
         }
         float w = Width, x0 = (size.X - w * keys.Length) / 2, line = travel;
-        // Only the two borders and the gaps expose the translucent backing.
-        // Avoid blending an entire second playfield behind opaque lanes.
         Surface.DrawRect(new(x0 - 9, 0, 10, size.Y), Gutter);
         Surface.DrawRect(new(x0 + keys.Length * w - 1, 0, 10, size.Y), Gutter);
         for (int i = 0; i < keys.Length; i++)
@@ -538,7 +573,8 @@ public partial class PlayField : SkinField
             float x = x0 + i * w;
             int mirror = ScratchTrack.Stripe(play.Chart.Bms, i, keys.Length);
             var fill = play.Chart.Bms.IsScratch(i) ? new Color(0x391930ffu) : mirror % 2 == 0 ? KeyInk : new Color(0x192e50ffu);
-            if (i != 0) Surface.DrawRect(new(x - 1, 0, 2, size.Y), Gutter);
+            fill.A = area.LaneOpacity;
+            if (i != 0) Surface.DrawRect(new(x - 1, 0, 2, size.Y), new Color(Gutter, Gutter.A * area.LaneOpacity));
             Surface.DrawRect(new(x + 1, 0, w - 2, size.Y), fill);
             if (play.Chart.Bms.Double && i == keys.Length / 2)
                 Surface.DrawRect(new(x - 2, 0, 4, size.Y), new Color(0x8194b8ffu));
@@ -565,6 +601,8 @@ public partial class PlayField : SkinField
                 bool covered = n < lane.HeldEnd || lane.Visibility.HeldAhead(n);
                 bool holding = covered && lane.Sustaining;
                 var path = view.Project(i, n, covered);
+                var drop = fall?.Drop(i, n, size.Y, false, ref path) ?? default;
+                float left = x + drop.Shift;
                 float head = line - path.Head;
                 if (note.IsHold)
                 {
@@ -574,18 +612,26 @@ public partial class PlayField : SkinField
                     {
                         // A reversing hold crosses its own lit key, which uses the lane colour.
                         var body = holding && span.Min < 0 ? accent.Lightened(.50f) : accent;
-                        Surface.DrawRect(new(x + 12, top, w - 24, bottom - top), new Color(body, holding ? 0.9f : 0.51f));
+                        Surface.DrawRect(new(left + 12, top, w - 24, bottom - top), new Color(body, holding ? 0.9f : 0.51f));
                     }
                     float end = line - span.Tail;
-                    if (end >= -6 && end <= size.Y + 6) Surface.DrawRect(new(x + 7, end - 6, w - 14, 12), accent);
+                    if (end >= -6 && end <= size.Y + 6) Surface.DrawRect(new(left + 7, end - 6, w - 14, 12), accent);
                 }
                 if (head < -14 || head > size.Y + 14) continue;
+                bool rotate = !note.IsHold && drop.Angle != 0;
+                if (rotate)
+                {
+                    Surface.DrawSetTransform(new(left + w / 2, head), Mathf.DegToRad(drop.Angle));
+                    left = -w / 2;
+                    head = 0;
+                }
                 if (note.Kind != NoteKind.Mine)
                 {
-                    Surface.DrawRect(new(x + 5, head - 14, w - 10, 28), holding ? Colors.White : accent);
-                    Surface.DrawRect(new(x + 5, head - 14, w - 10, 6), new Color(Colors.White, 0.78f));
+                    Surface.DrawRect(new(left + 5, head - 14, w - 10, 28), holding ? Colors.White : accent);
+                    Surface.DrawRect(new(left + 5, head - 14, w - 10, 6), new Color(Colors.White, 0.78f));
                 }
-                if (note.Kind != NoteKind.Normal) DrawMarker(note.Kind, x + w / 2, head, w);
+                if (note.Kind != NoteKind.Normal) DrawMarker(note.Kind, left + w / 2, head, w);
+                if (rotate) Surface.DrawSetTransform(Vector2.Zero);
             }
             if (play.Presses != null && bridge.ShowPresses)
                 ReplayInk.Draw(Surface, play, i, x + w / 2, w, line, false, speed, now);

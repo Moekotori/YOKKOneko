@@ -49,10 +49,12 @@ internal static class BmsonReader
         string author = string.Join(", ", Items(info, "subartists").Where(x => x.ValueKind == JsonValueKind.String)
             .Select(x => x.GetString()));
         string artist = Text(info, "artist") ?? "Unknown";
-        // Map relative widths to the nearest supported BMS rank. Legacy values use rank IDs.
+        // Legacy values use rank IDs. Missing judge_rank means 100% (R3).
         double declared = Value(info, "judge_rank", double.NaN, "judgeRank");
-        double rank = double.IsNaN(declared) ? 100 : declared;
         var total = Field(info, "total");
+        var difficulty = new BmsDifficulty(declared >= 0 ? declared : null,
+            total.ValueKind is JsonValueKind.Number or JsonValueKind.String ? ChartReader.BmsPositive(total.ToString()) : null,
+            RankIsPercent: declared >= 5, Bmson: true);
         return new ChartMetadata(ChartFormat.Bms, Text(info, "title") ?? "Untitled", artist,
             author.Length == 0 ? artist : author,
             Text(info, "chart_name") ?? Text(info, "subtitle") ?? (level == null ? $"{keys}K" : $"Level {level}"),
@@ -60,10 +62,8 @@ internal static class BmsonReader
             Text(info, "back_image") ?? Text(info, "eyecatch_image") ?? Text(info, "banner_image"),
             PreviewName: Text(info, "preview_music"), HasScratch: notes.HasScratch, PlayLevel: level)
         {
-            BmsRank = rank < 0 ? -1 : rank < 5 ? (int)rank : (int)Math.Clamp(Math.Round(rank / 25) - 1, 0, 4),
-            BmsDifficulty = new(declared >= 0 ? declared : null,
-                total.ValueKind is JsonValueKind.Number or JsonValueKind.String ? ChartReader.BmsPositive(total.ToString()) : null,
-                RankIsPercent: declared >= 5),
+            BmsRank = difficulty.NearestRank ?? (double.IsNaN(declared) ? 3 : declared < 0 ? -1 : (int)declared),
+            BmsDifficulty = difficulty,
             HasBmsSamples = notes.HasAudio, ScratchCount = notes.Scratches, ScratchHolds = notes.ScratchHolds
         };
     }

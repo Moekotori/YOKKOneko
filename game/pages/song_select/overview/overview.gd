@@ -7,6 +7,7 @@ const UI := preload("res://pages/song_select/palette.gd")
 @onready var _ln: VBoxContainer = $Body/LongNotes
 var _sheet: Control
 var _end := 0.0
+@onready var _body_in := preload("res://components/motion/reveal.gd").new($Body)
 
 func open(sheet: Control, catalog: Node, chart: Dictionary, motion: bool) -> void:
 	_sheet = sheet
@@ -34,6 +35,7 @@ func _present(data: Dictionary) -> void:
 		return
 	$Wait.hide()
 	$Body.show()
+	_body_in.play(0.26, 0.2)
 	$Foot.show()
 	_end = data.end / 1000.0
 	_strips.present(data)

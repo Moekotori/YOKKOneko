@@ -45,6 +45,7 @@ internal sealed class SongSearch
             // normal browse view, including its order, without projecting any rows.
             if (candidates.MatchesAllForKeys && slot < 0 && browseSlot >= 0)
                 return Query([], keys, shelf, order, history, token, -1);
+            var courses = CourseMembers(terms, history, token);
             var buffer = ArrayPool<SongGroup>.Shared.Rent(all.Length);
             int count = 0;
             try
@@ -63,7 +64,7 @@ internal sealed class SongSearch
                     var group = all[i];
                     if (shelf == SongShelf.Favourites && !shelves.Favourites.Contains(shelves.Key(index, group.Id)) ||
                         shelf == SongShelf.Recent && !shelves.Recent.ContainsKey(shelves.Key(index, group.Id))) continue;
-                    if (Filter(group, keys, terms, candidates, history, token) is { } match) buffer[count++] = match;
+                    if (Filter(group, keys, terms, candidates, history, courses, token) is { } match) buffer[count++] = match;
                 }
                 if (slot < 0 && browseSlot >= 0 && order != SongOrder.Title &&
                     Volatile.Read(ref views[browseSlot]) is { } view &&
@@ -91,6 +92,7 @@ internal sealed class SongSearch
         var checks = words;
         using var candidates = postings?.Select(words, keys, token, out checks) ?? default;
         if (candidates.MatchesAllForKeys) words = [];
+        var courses = CourseMembers(words, history, token);
         List<SongPack> result = [];
         foreach (var pack in custom ?? index.Packs)
         {
@@ -103,15 +105,18 @@ internal sealed class SongSearch
             // A term satisfied by the pack name must not exclude its songs from the bitmap.
             var mask = terms == words ? candidates : default;
             if (terms == words) terms = checks;
-            var songs = FilterPack(pack.Songs, keys, terms, mask, history, token);
+            var songs = FilterPack(pack.Songs, keys, terms, mask, history, courses, token);
             if (songs == pack.Songs) result.Add(pack);
             else if (songs.Length > 0) result.Add(SongPack.Create(pack.Id, pack.Name, pack.Kind, songs, index));
         }
         return result.ToArray();
     }
 
+    private IReadOnlySet<int>? CourseMembers(SongTerm[] terms, SongHistory? history, CancellationToken token) =>
+        Array.Exists(terms, static t => t.Field == "dan") ? index.Courses.Members(index.Charts, history?.Root, token) : null;
+
     private SongGroup[] FilterPack(SongGroup[] songs, int keys, SongTerm[] terms, Candidates mask,
-        SongHistory? history, CancellationToken token)
+        SongHistory? history, IReadOnlySet<int>? courses, CancellationToken token)
     {
         SongGroup[]? buffer = null;
         int count = 0;
@@ -121,7 +126,7 @@ internal sealed class SongSearch
             {
                 token.ThrowIfCancellationRequested();
                 var song = songs[i];
-                var match = Filter(song, keys, terms, mask, history, token);
+                var match = Filter(song, keys, terms, mask, history, courses, token);
                 if (buffer == null)
                 {
                     if (ReferenceEquals(song, match)) continue;
@@ -162,7 +167,7 @@ internal sealed class SongSearch
     }
 
     private SongGroup? Filter(SongGroup group, int keys, SongTerm[] terms, Candidates candidates, SongHistory? history,
-        CancellationToken token)
+        IReadOnlySet<int>? courses, CancellationToken token)
     {
         var ids = group.Charts;
         int[]? rented = null;
@@ -185,7 +190,11 @@ internal sealed class SongSearch
                 for (; i < terms.Length; i++)
                 {
                     var term = terms[i];
-                    if (term.Visual)
+                    if (term.Field == "dan")
+                    {
+                        if (!term.MatchesNumber(courses!.Contains(id) ? 1 : 0)) break;
+                    }
+                    else if (term.Visual)
                     {
                         if (index.Visuals.NeedsRead(id, term.Field == "video")) index.Visuals.Resolve(id, token);
                         if (!term.MatchesNumber(index.Visuals.Value(id, term.Field))) break;

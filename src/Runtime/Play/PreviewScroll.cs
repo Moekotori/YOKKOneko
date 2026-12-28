@@ -8,7 +8,7 @@ public sealed class PreviewScroll
 {
     private readonly PlayChart chart;
     private readonly ScrollView view;
-    private readonly int[][]? releases;
+    private readonly double[][]? releases;
     private double now;
     public int Keys => chart.Keys;
 
@@ -17,13 +17,13 @@ public sealed class PreviewScroll
         this.chart = chart;
         view = new(chart, constant);
         if (!chart.HasStacks) return;
-        releases = new int[chart.Keys][];
+        releases = new double[chart.Keys][];
         for (int lane = 0; lane < chart.Keys; lane++)
         {
             var notes = chart.Lane(lane);
-            var last = releases[lane] = new int[notes.Length];
+            var last = releases[lane] = new double[notes.Length];
             for (int i = 0; i < notes.Length; i++)
-                last[i] = i == 0 ? notes[i].EndMs : Math.Max(last[i - 1], notes[i].EndMs);
+                last[i] = i == 0 ? view.EndTime(notes[i]) : Math.Max(last[i - 1], view.EndTime(notes[i]));
         }
     }
 
@@ -42,11 +42,11 @@ public sealed class PreviewScroll
         while (first < next)
         {
             int mid = (first + next) / 2;
-            if (notes[mid].StartMs <= now) first = mid + 1;
+            if (view.StartTime(notes[mid]) <= now) first = mid + 1;
             else next = mid;
         }
         var last = releases?[lane];
-        sinceRelease = next == 0 ? double.PositiveInfinity : now - (last?[next - 1] ?? notes[next - 1].EndMs);
+        sinceRelease = next == 0 ? double.PositiveInfinity : now - (last?[next - 1] ?? view.EndTime(notes[next - 1]));
         if (sinceRelease < 0)
         {
             first--;
@@ -68,6 +68,6 @@ public sealed class PreviewScroll
     {
         ref readonly var note = ref chart.Lane(lane)[index];
         hold = note.IsHold;
-        return view.Project(lane, index, hold && note.StartMs <= now);
+        return view.Project(lane, index, hold && view.StartTime(note) <= now);
     }
 }

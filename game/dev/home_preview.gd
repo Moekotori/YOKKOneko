@@ -24,14 +24,8 @@ func _ready() -> void:
 
 func _make_tools() -> void:
 	_tools = PanelContainer.new()
-	_tools.theme = $Home.theme
-	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color("#fffffffa")
-	bg.shadow_size = 16
-	bg.shadow_color = Color("#0c2c7038")
-	bg.set_corner_radius_all(24)
-	bg.set_content_margin_all(24)
-	_tools.add_theme_stylebox_override("panel", bg)
+	_tools.theme = preload("res://themes/overlay.tres")
+	_tools.theme_type_variation = &"OverlayContainer"
 	add_child(_tools)
 	_list = VBoxContainer.new()
 	_list.custom_minimum_size.x = 390
@@ -73,7 +67,7 @@ func _command(title: String, action: Callable) -> Button:
 	button.custom_minimum_size.y = 54
 	for state in ["normal","pressed","hover"]:
 		var bg := StyleBoxFlat.new()
-		bg.bg_color = Color("#e5f1ff") if state == "normal" else Color("#236be8")
+		bg.bg_color = Color("#33313f") if state == "normal" else Color("#523041")
 		bg.set_corner_radius_all(10)
 		button.add_theme_stylebox_override(state, bg)
 	button.pressed.connect(action)

@@ -1,4 +1,4 @@
-using System.Diagnostics;
+using YokkoNeko.Core.Play;
 
 namespace YokkoNeko.Library.Selection;
 
@@ -12,15 +12,17 @@ public sealed record SongPage(SongGroup[] Groups, SongPack[] Packs, int Done = 0
 public sealed class RatedSongQuery(SongIndex index, SongStars stars)
 {
     public static string WithPattern(string query, string label) => SongTerm.WithPattern(query, label);
-    public static int VisualFilter(string query, string field)
+    public static IEnumerable<KeyValuePair<string, int>> Flags(string query)
     {
         foreach (var t in SongTerm.Split(query))
-            if (t.Visual && t.Field == field) return t.MatchesNumber(1) ? 1 : 0;
-        return -1;
+            if (SongTerm.IsFlag(t.Field)) yield return new(t.Field, t.MatchesNumber(1) ? 1 : 0);
     }
 
-    public static string WithVisualFilter(string query, string field, int state) =>
-        field is "storyboard" or "video"
+    public static string ClearFlags(string query) => string.Join(' ', SongTerm.Split(query)
+        .Where(t => !SongTerm.IsFlag(t.Field)).Select(t => t.QueryText));
+
+    public static string WithFlag(string query, string field, int state) =>
+        SongTerm.IsFlag(field)
             ? SongTerm.Replace(query, field, state switch { 1 => "yes", 0 => "no", _ => null })
             : query;
 
@@ -63,6 +65,10 @@ public sealed class RatedSongQuery(SongIndex index, SongStars stars)
             needSv && stars.Pending(id) && !stars.HasSv(id, history).HasValue;
         bool NeedsWork(int id) => NeedsVisuals(id) || skills != null || NeedsStars(id) ||
             msd?.Pending(id) == true || tags?.Pending(id) == true;
+        // A few cold files near the start must not hide thousands of saved
+        // matches. Count only unresolved rows in a large rating-only query.
+        bool restore = needRating && skills == null && limits.Length == starLimits.Length &&
+            stars.Mods.IsEmpty && index.Charts.Length >= 128;
         var pending = new List<int>();
         // A difficulty can belong to several packs. The flat catalog is already unique.
         bool[]? seen = null;
@@ -73,6 +79,7 @@ public sealed class RatedSongQuery(SongIndex index, SongStars stars)
                 token.ThrowIfCancellationRequested();
                 foreach (int id in group.Charts)
                 {
+                    if (restore && stars.NeedsRating(id)) stars.ResolveFilter(id, token, cachedOnly: true);
                     if (!NeedsWork(id)) continue;
                     // Don't open a chart for video, SV or skill analysis when an
                     // already known rating rules it out. Missing ratings still resolve.
@@ -95,23 +102,30 @@ public sealed class RatedSongQuery(SongIndex index, SongStars stars)
         if (progress != null && skills == null && pending.Count > 0 &&
             (filterStars || sortStars && pending.Count >= 128))
             progress.Report(Project(partial: true) with { Total = pending.Count });
-        var timer = Stopwatch.StartNew();
-        for (int i = 0; i < pending.Count; i++)
+        void Resolve(int i)
         {
             token.ThrowIfCancellationRequested();
             int id = pending[i];
             if (NeedsVisuals(id)) index.Visuals.Resolve(id, token);
             if (MatchesVisuals(id))
             {
-                if (NeedsStars(id)) stars.Resolve(id, token);
+                if (NeedsStars(id)) stars.ResolveFilter(id, token);
                 if (skills != null && Accept(id)) skills.Resolve(id, token);
-                if (msd?.Pending(id) == true && Accept(id, skipPatterns: true, skipMsd: true)) msd.Resolve(id, token);
+                if (msd?.Pending(id) == true && Accept(id, skipPatterns: true, skipMsd: true)) msd.ResolveFilter(id, token);
                 if (tags?.Pending(id) == true && Accept(id, skipPatterns: true)) tags.Resolve(id, stars.CalculatorFor(id), token);
             }
-            if (progress == null || i + 1 == pending.Count || timer.ElapsedMilliseconds < (filterStars ? 150 : 1500)) continue;
-            progress.Report(Project(partial: true) with { Done = i + 1, Total = pending.Count });
-            timer.Restart();
         }
+        if (pending.Count == 0) return Project();
+        void Report(int done) => progress!.Report(Project(partial: true) with { Done = done, Total = pending.Count });
+        // Sunny builds dense arrays. Keep its peak lower, and leave media
+        // inspection (which can open a separate source database) sequential.
+        int limit = visual.Length != 0 ? 1 : stars.Algorithm == StarAlgorithm.Sunny ? 2 : 4;
+        try
+        {
+            stars.Cache.Batch.Run(pending.Count, limit, Resolve, progress == null ? null : Report,
+                filterStars ? 150 : 1500, token);
+        }
+        finally { stars.Cache.Flush(); }
         return Project();
 
         SongPage Project(bool partial = false) => BuildPage(partial) with { MatchedRates = skills?.Snapshot() };

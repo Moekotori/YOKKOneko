@@ -18,6 +18,17 @@ func _ready() -> void:
 	add_theme_stylebox_override("pressed", Filter.face(UI.PINK))
 	add_theme_stylebox_override("hover_pressed", Filter.face(Color("ffa9c4")))
 
+static func primary(button: Button) -> void:
+	button.toggle_mode = false
+	button.add_theme_font_override("font", button.get_theme_font("strong", "Song"))
+	for color: String in ["font_color", "font_hover_color", "font_pressed_color"]:
+		button.add_theme_color_override(color, UI.INK)
+	button.add_theme_stylebox_override("normal", Filter.face(UI.PINK))
+	button.add_theme_stylebox_override("hover", Filter.face(Color("ffacca")))
+	button.add_theme_stylebox_override("pressed", Filter.face(Color("eb709c")))
+	button.add_theme_stylebox_override("disabled", Filter.face(Filter.LABEL))
+	button.add_theme_color_override("font_disabled_color", UI.LIGHT)
+
 func _has_point(point: Vector2) -> bool:
 	point.x += (point.y - size.y * 0.5) * Filter.SLOPE
 	return Rect2(Vector2.ZERO, size).has_point(point)

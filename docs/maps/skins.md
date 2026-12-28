@@ -18,13 +18,14 @@ Windows 按 **Ctrl+O → 同步 osu!**，选择一个 stable 或 lazer 来源，
 
 - [皮肤清单](../../src/Library/OsuSkinCatalog.cs)按所选 stable 的 `Skins` 子目录和其中顶层的 `.osk`、`.zip` 包，或所选 lazer 数据库中有文件且未删除的自定义皮肤建立。只保存相对目录名或皮肤 ID 和版本标记。lazer 内置无文件项、菜单界面和编辑器布局不导入。
 - [批量导入](../../src/Library/Skins/SkinBatch.cs)展开多个预设，按实际打歌包内容去重。确认后显示新增、重复和跳过数量，悬停可查看异常。取消导入或在原库删除皮肤会保留已安装的本地副本。修改过的包作为新版本保留，方便继续使用旧布局。
-- **跟随当前皮肤**独立选择。[当前皮肤](../../src/Library/OsuActiveSkin.cs)根据文件变化识别当前包，[导入器](../../src/Library/Skins/ActiveSkinImport.cs)复用已导入的根目录 `skin.ini` 预设。[皮肤会话](../../src/Runtime/Skins/SkinSession.cs)只切换支持的 4K / 7K，保留其他键数和 BMS。使用默认皮肤时也能先开启跟随。
+- **跟随当前皮肤**独立选择。[当前皮肤](../../src/Library/OsuActiveSkin.cs)根据文件变化识别当前包，[导入器](../../src/Library/Skins/ActiveSkinImport.cs)复用已导入的根目录 `skin.ini` 预设。[皮肤会话](../../src/Runtime/Skins/SkinSession.cs)只切换支持的 4K / 7K，保留其他键数和 BMS。手动选定 7K 皮肤后，即使选回内置皮肤，自动跟随也会保留该选择。手动同步支持 7K 的当前皮肤可重新跟随。
 - Windows 已在隔离目录用 [osu_sync.gd](../../tests/Home/osu_sync.gd) 验证本机 lazer 皮肤与多预设、stable 样例新增未启用的皮肤、重复导入和按键数换肤。移动端未接入。
 
 ## Windows 使用
 
 双击[启动游戏](../../启动游戏.bat)，按 Ctrl+O → 外观 → 皮肤。可直接把皮肤目录、`.osk`、`.qs`、`.zip` 或 `.smzip` [拖进首页或选曲页](library.md#拖拽导入)。单个皮肤可选择配置，多份皮肤一起拖入时批量导入全部配置，跳过重复项，保留当前选择。纯 GDScript 首页预览没有该入口。已安装的打歌皮肤可直接沿用。
 
+- 顶部切到 **7K** 后选用的皮肤、挡板、截尾和打击音开关会[单独保存](../../src/Runtime/Skins/SkinSelection.cs)。选曲和暂停换肤按谱面自动切换，七轨 BMS 保留自己的选皮和挡板。
 - 在左侧[皮肤列表](../../game/pages/skins/browser.tscn)点选或用上下键切换，中间显示当前皮肤、作者和动态预览。右侧直接调整挡板贴图、上下挡板与投皮截尾，预览同步更新。直接输入或按 Ctrl+F 可按名称、作者、来源搜索，空格分隔多个关键词。筛选不会换肤，输入关键词后按 Enter 选用首项。Esc 清空搜索，搜索为空时关闭面板。点击面板外也可关闭。
 
 - Windows 点击「导入本机皮肤」会保留当前 4K / 7K 选择。[本机发现](../../src/Library/LocalSkinLocations.cs)检查常用 Quaver 安装的 Skins、常见 Steam 库的 Quaver 创意工坊目录、桌面与下载目录的 `.qs`，以及 Etterna 的 NoteSkins。非标准安装位置可手动导入。
@@ -35,7 +36,7 @@ Windows 按 **Ctrl+O → 同步 osu!**，选择一个 stable 或 lazer 来源，
 - 手动导入 osu!stable 可选单个皮肤，也可选整个 `Skins` 目录或 ZIP 合集。在列表中选中所需皮肤或配置，双击或按「导入所选项」。每次只安装选中项，取消不会修改当前选择。根目录默认配置排在同目录备用配置前。支持子目录中的替换版 `skin.ini`、与主配置并列的 `skin*.ini`、`4k.ini`、`7k.ini`，无段头的键数配置只替换轨道并沿用主配置的局内数字字体和常规设置。不会改动玩家键位。
 - osu!lazer 和 Ez2Lazer 在**皮肤面板内**选择或拖入与 `files` 目录同级的 `.realm`，选择自定义皮肤，若有多份配置再选预设。也可选库目录，优先打开 `client.realm`，没有时匹配唯一的 `client_*.realm`。首页直接拖入 `client.realm` 是曲库入口。[Windows 皮肤库读取](../../src/Library/LazerSkins.cs)复用曲库的动态只读 Realm 和哈希文件定位，跳过待删除项与无文件的内置项。选择按 ID 解析，只读取选中皮肤的文件索引，导入后不依赖原库。只转换包内兼容的传统皮肤资源，未还原 lazer 编辑器自定义布局。
 - 4K / 7K 分别记住选择。导入后在当前键数启用，若仅支持另一种键数则自动切换。列表只显示支持当前键数的皮肤。选择内置项可恢复默认。在预览下方确认移除皮肤会清除该副本在两种键数下的选择，保留原文件。
-- 投皮保留原图透明区域。「投皮 · 额外截尾」默认为 0，按当前列宽的 0 至 2 倍调节，两种键数共用。只移动长条视觉尾端，最多移动至头部。不会更改谱面时间、按键状态、判定窗或松键时机。
+- 投皮保留原图透明区域。「投皮 · 额外截尾」默认为 0，按当前列宽的 0 至 2 倍调节。普通 7K 单独保存，首次沿用原有截尾值。只移动长条视觉尾端，最多移动至头部。不会更改谱面时间、按键状态、判定窗或松键时机。
 - 动态预览使用循环示例。正式开局按谱面键数载入，皮肤损坏时回到内置绘制。暂停、重试复用，返回选曲或关闭预览时释放纹理。
 - [挡板与投皮](../../game/pages/skins/display.tscn)按 4K、7K 分别保存上下遮挡百分比、挡板贴图、强制居中和「使用内置 HUD」。上下合计最多 90%。原皮肤如有 `lane cover/样式/mania-key*.png`，可在下拉框替换按键图。「隐藏舞台挡板」只移除舞台上、下覆盖图，保留手动遮挡、按键与 HUD。切换皮肤时恢复该皮肤默认贴图。轨道预览聚焦中央，调整强制居中时自动转到 16:9 全景。「使用内置 HUD」保留音符、按键和挡板，恢复内置计分与判定显示。
 - 「关闭皮肤打击音」单独按键数保存。皮肤打击音跟随游戏音量，之前安装的皮肤需要从原包重新导入才能包含声音。
@@ -67,6 +68,8 @@ Windows 按 **Ctrl+O → 同步 osu!**，选择一个 stable 或 lazer 来源，
 
 ## 选曲时切换皮肤
 
+[段位页](dans.md#入口与操作)顶栏的「皮肤」和普通选曲共用打歌皮肤偏好。面板按当前分曲的谱面布局列出皮肤，应用后在整段挑战和单曲练习中生效。
+
 点[选曲顶栏](../../game/pages/song_select/header.tscn)全屏与显示选项之间的衣服图标，或点[底栏](../../game/pages/song_select/footer.tscn)判定规则右侧的「皮肤」，直接打开和暂停页相同的[换肤面板](../../game/pages/skins/chart_picker.tscn)。[SongSkins](../../game/bridge/SongSkins.cs)按当前难度的键数和转盘模式筛选兼容皮肤，不用开局。没有选中具体难度时沿用设置页上次浏览的键数。预览期间选曲快捷键停用，应用或取消后回到原曲和原难度。
 
 选曲左侧的[谱面预览](../../game/pages/song_select/chart_preview.tscn)固定使用黑白样式，普通和放大视图都不加载玩家皮肤。挡板和投皮可在换肤面板里预览，应用后用于打歌。
@@ -79,7 +82,7 @@ Windows 2560×1440 静音短测已验证 4K 选皮肤、改挡板和投皮后开
 
 点「应用皮肤」保存，也可以在列表中双击或按 Enter 确认。只改挡板或投皮也能应用。Esc 先清空搜索，搜索为空时放弃修改。点取消、关闭或面板外也会放弃修改。应用和取消都会返回原暂停位置。
 
-[PauseSkins](../../game/bridge/PauseSkins.cs)通过 PlayBridge 串行请求[皮肤会话](../../src/Runtime/Skins/SkinSession.cs)。预览不写入设置，确认后按键数保存挡板，所有布局共用投皮截尾，保留设置页上次浏览的键数。BMS 单独保存挡板贴图，4 轨和 7 轨以外的布局共用一组遮挡参数。应用时更新轨道、局内 HUD 和故事板引用，仅换肤或切换打击音开关时重新准备音效。
+[PauseSkins](../../game/bridge/PauseSkins.cs)通过 PlayBridge 串行请求[皮肤会话](../../src/Runtime/Skins/SkinSession.cs)。预览不写入设置，确认后保存当前挡板和投皮截尾，保留设置页上次浏览的键数。BMS 单独保存挡板贴图，4 轨和 7 轨以外的布局共用一组遮挡参数。应用时更新轨道、局内 HUD 和故事板引用，仅换肤或切换打击音开关时重新准备音效。
 
 Windows 2K 隔离静音短局已验证 4K 换肤、只改挡板、投皮保存、取消和原位续玩。14K+2S 暂停换肤与续玩通过无窗口验证。7K 和其他布局的设置隔离有自动测试，移动端和真实音频未验证。
 
@@ -98,12 +101,12 @@ Windows 2K 隔离静音短局已验证 4K 换肤、只改挡板、投皮保存�
 - [轨道绘制](../../game/gameplay/skins/SkinField.cs)支持 HitPosition 到 480。调列宽时保持按键、判定提示和按键灯光的纵向尺寸。不同宽度的列按实际边界和间隙中点划分触控区。2.5 及以上版本默认翻转长条尾，按方向和分列设置调整，缺图时分别处理头、尾和按下状态。
 - [局内数字与血条导入](../../src/Import/Skins/ManiaInterface.cs)读取前缀、字距和连击颜色。[加载时测量字形](../../src/Runtime/Skins/ManiaDisplay.cs)，[分数和准确率](../../game/gameplay/skins/SkinCounterRuns.cs)按数字可见高度排版。超宽百分号只取左侧可分离的符号，缺失的标点单独补绘，无法分离的不透明长图回退到内置准确率。若 scorebar-bg 右上角有[能识别的上下双框](../../src/Runtime/Skins/ManiaPanels.cs)，且宽高比匹配、舞台未移动，数字按框定位。其余布局按屏幕右上角排列。默认[成绩对比](../../game/gameplay/hud/RivalPlacement.cs)优先选择两侧空白区，手动布局优先。
 - [血条](../../game/gameplay/skins/SkinMeter.cs)区分 scorebar-marker 与旧式 scorebar-ki 的定位和危险状态。未开启血量判定时皮肤血条保持满值。歌曲进度单独绘制。[打歌反馈](../../game/gameplay/skins/ManiaFeedback.cs)按判定时间播放判定、连击和断连动画，长按与断连分别使用 ColourHold 和 ColourBreak。每百连击按顺序或 ComboBurstRandom 选择插图，最多收录 16 张，超出纹理预算回退到标清首张。
-- 已装包可直接用新的布局测量与绘制。新增图片、配置继承、长条翻转和连击配色需要从原皮肤重新导入。[判定规则](judgement.md)由本局设置决定。未覆盖任意手绘底框、分屏舞台或完整 stable 动画。
+- 已装包可直接用新的布局测量与绘制。新增图片、配置继承、长条翻转和连击配色需要从原皮肤重新导入。[判定规则](judgement.md)由本局设置决定。[判定贴图](../../game/gameplay/PlayField.cs)在 Malody 普通局和段位中按 Neko 的四档映射显示 BEST、COOL、GOOD、MISS，缺图或手动选用内置样式时显示文字。未覆盖任意手绘底框、分屏舞台或完整 stable 动画。
 - [皮肤音效](../../src/Library/Skins/SkinSounds.cs)收录 normal、soft、drum 的 hitnormal、hitwhistle、hitfinish、hitclap、sliderslide 和 sliderwhistle，另含 combobreak。WAV、OGG、MP3 单个限 4 MiB，合计限 16 MiB。旧包需重新导入以收录新素材。[运行时](../../src/Runtime/Skins/SkinSoundBank.cs)根据采样组、音量和 LayeredHitSounds 触发单键与长条头。长条循环音跟随持有、抬键、暂停和续按，断掉至少 20 连击时触发断连音。谱面自带采样见[格式地图](charts.md)。
 
 ### Quaver 与 Etterna
 
-- [Quaver](../../src/Import/Skins/QuaverSkin.cs)对照 [SkinKeys](https://github.com/Quaver/Quaver/blob/develop/Quaver.Shared/Skinning/SkinKeys.cs) 处理 4K / 7K、SharedK 回退、列宽和间距、按键位置、旋转、长条头身尾、地雷、列光和命中特效。[图片索引](../../src/Import/Skins/QuaverArt.cs)支持按拍色拆图和 `@行x列` 图集。[按键定位](../../game/gameplay/skins/ReceptorField.cs)按未按下的贴图比例计算显示位置。支持舞台、手动挡板贴图、数字、血条、判定图和部分局内 SFX。六档判定图用于 Quaver 规则，Neko 使用对应四档。缺图沿用本游戏的回退绘制。未复现客户端默认资源、全部 HUD 坐标或独立列判定动画。
+- [Quaver](../../src/Import/Skins/QuaverSkin.cs)对照 [SkinKeys](https://github.com/Quaver/Quaver/blob/develop/Quaver.Shared/Skinning/SkinKeys.cs) 处理 4K / 7K、SharedK 回退、列宽和间距、按键位置、旋转、长条头身尾、地雷、列光和命中特效。[图片索引](../../src/Import/Skins/QuaverArt.cs)支持按拍色拆图和 `@行x列` 图集。[按键定位](../../game/gameplay/skins/ReceptorField.cs)按未按下的贴图比例计算显示位置。支持舞台、手动挡板贴图、数字、血条、判定图和部分局内 SFX。六档判定图用于 Quaver 规则，Neko 和 Malody 使用对应四档。缺图沿用本游戏的回退绘制。未复现客户端默认资源、全部 HUD 坐标或独立列判定动画。
 - [Etterna](../../src/Import/Skins/EtternaSkin.cs)按 [NoteSkins 目录约定](https://github.com/etternagame/etterna/blob/master/NoteSkins/instructions.txt)识别 dance 4K 与 kb7、部分 beat 7K。[同包继承](../../src/Import/Skins/EtternaLayers.cs)解析同级 FallbackNoteSkin、default 和 common/common，最多 12 层，遇到循环停止。[元素查找](../../src/Import/Skins/EtternaResources.cs)读取方向贴图、重定向、图集、静态 Lua 表与部分 GetPath 字面量。支持常用 metrics 偏移、地雷、抬键、连打长条与按拍色行播放的动画。[音符导入](../../src/Import/ChartBody.cs)预计算九档节拍颜色，较短的图集沿用最后一档。可读取同包 Themes 下的 ScreenGameplay 轨道挡板。[动画解析](../../src/Import/Skins/EtternaAnimation.cs)支持 .sprite 的 Frame / Delay 序列、Lua 字面量帧表和 Sprite.LinearFrames，按[图集时间](../../src/Core/Skins/AtlasAnimation.cs)选帧，单段最多 256 帧。缺失部分音符时会提示并补用内置图形。
 
 ### 动态皮肤
@@ -117,7 +120,7 @@ Windows 2K 隔离静音短局已验证 4K 换肤、只改挡板、投皮保存�
 
 - [osu!mania 导入与排版短测](../../tests/Skins/ManiaSkinChecks.cs)随 `dotnet run --project tests/Skins` 运行。将已安装的 `.skin` 副本放入隔离用户目录的 `user://skins/`，运行 `godot --headless --path game --audio-driver Dummy --script ../tests/Hud/osu_skins.gd`，按键数[检查局内布局](../../tests/Hud/osu_skins.gd)。Windows Debug 已用 55 个安装包检查 54 个 4K 和 44 个 7K 配置在 2560×1440、1920×1440、2520×1080 下的边界、读数相交、成绩对比与手动位置恢复。2K 实窗抽查箭头、圆形、条形与键盘式舞台。[静音短局](../../tests/Hud/round.gd)已验证两种键数暂停换肤与续玩。未逐套比对 osu! 客户端，移动端待验。
 - [动态皮肤短测](../../tests/Skins/DynamicSkinChecks.cs)覆盖闭包、节拍、更新间隔、命名子图层、判定消息、时间回退、后台采样、停拍和跳拍、消息补间与排队命令、死循环隔离、按键补间、带骨骼和滚动材质的模型。另验证只含菜单的 V2 包不会替换当前皮肤，混合包保留作者、名称和打歌素材。
-- [Godot 预览短测](../../tests/Skins/preview.gd)检查首页与设置布局、轨道和全景、直接输入与组合搜索、回车换肤、Esc 清空搜索、上下挡板合计限值、切换键数时的挡板独立保存与截尾共用。无窗口模式下模型只验证 3D 视口创建。Windows 2560×1440 已检查三栏布局与挡板、投皮的实时预览，移动端待验。
+- [Godot 预览短测](../../tests/Skins/preview.gd)检查首页与设置布局、轨道和全景、直接输入与组合搜索、回车换肤、Esc 清空搜索、上下挡板合计限值、切换键数时挡板和截尾独立保存。无窗口模式下模型只验证 3D 视口创建。Windows 2560×1440 已检查三栏布局与挡板、投皮的实时预览，移动端待验。
 
 - `dotnet run --project tests/Skins` 包含 [BMS 布局与选择恢复](../../tests/Skins/BmsSkinChecks.cs)与[外部图集检查](../../tests/Skins/ImportedDeckChecks.cs)，覆盖 CP932、条件与引用、左右盘、跨纹理切片、独立安装、删除回退和脚本预算。Windows Debug 2560×1440 静音示例验证 7K+1S 和 14K+2S 画面。按[格式地图](charts.md#快速验证)运行[双盘短测](../../tests/SongSelect/bms.gd)，已验证盘轨边缘触控、暂停双向切换与自动盘开局。[BMSON 视频短测](../../tests/SongSelect/bmson.gd)已验证两段静音视频切换与叠加层释放。移动端与实体盘控待验。
 - 隔离 APPDATA 并令 `NEKO_ISOLATED_LIBRARY` 指向同一目录，运行 `godot --headless --path game --audio-driver Dummy --script ../tests/Skins/bms_packages.gd` 检查自制 LR2、JSON 和 Lua 包的拖放、解码、预览和删除。

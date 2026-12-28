@@ -20,6 +20,7 @@ internal static class BmsReader
         if (initial <= 0) throw new InvalidDataException("issue.bms.bpm");
         var starts = new double[1001];
         var timing = new BeatEvents();
+        List<(double Beat, double Scale)>? speeds = null;
         timing.At(0).Bpm = initial;
         double previous = 4;
         for (int i = 0; i < 1000; i++)
@@ -72,6 +73,10 @@ internal static class BmsReader
                     continue;
                 case BmsDocument.Scroll:
                     if (doc.Lookup("SCROLL", e.Id) is { } speed) timing.At(beat).Scroll = ChartReader.Number(speed);
+                    continue;
+                case BmsDocument.Speed:
+                    if (body != null && doc.Lookup("SPEED", e.Id) is { } scaleText)
+                        (speeds ??= []).Add((beat, ChartReader.Number(scaleText)));
                     continue;
                 case var channel when BmsBga.IsChannel(channel): continue;
             }
@@ -186,17 +191,17 @@ internal static class BmsReader
         int rank = int.TryParse(headers.GetValueOrDefault("RANK"), NumberStyles.Integer,
             CultureInfo.InvariantCulture, out int value) && value is >= 0 and <= 4 ? value : -1;
         double? percent = ChartReader.BmsPositive(headers.GetValueOrDefault("DEFEXRANK"));
-        // DEFEXRANK is relative to NORMAL (75% of the unscaled windows).
-        // Keep the original value in the catalogue, selecting the nearest playable rank.
-        if (percent is double scale)
-            rank = (int)Math.Clamp(Math.Round(Math.Floor(scale * .75) / 25) - 1, 0, 4);
+        var difficulty = new BmsDifficulty(percent ?? (rank >= 0 ? rank : null),
+            ChartReader.BmsPositive(headers.GetValueOrDefault("TOTAL")), RankIsPercent: percent.HasValue);
         if (body != null)
         {
             body.HoldMode = headers.GetValueOrDefault("LNMODE") switch
             {
                 "2" => BmsHoldMode.Charge, "3" => BmsHoldMode.HellCharge, _ => BmsHoldMode.Normal
             };
-            body.Timing = timeline.Timing(0, lastBeat);
+            body.Timing = timeline.Timing(0, lastBeat,
+                speeds?.Select(s => new ScrollFactor(timeline.Time(s.Beat), s.Scale)),
+                referenceBpm: ChartReader.BmsPositive(headers.GetValueOrDefault("BASEBPM")));
             var images = body.ReadBga ? new BmsBga(doc, body.BgaAsset, layout, pms) : null;
             foreach (var e in doc.Events)
             {
@@ -223,9 +228,8 @@ internal static class BmsReader
         {
             HasBmsSamples = hasAudio,
             ScratchCount = scratches, ScratchHolds = scratchHolds,
-            BmsRank = rank,
-            BmsDifficulty = new(percent ?? (rank >= 0 ? rank : null),
-                ChartReader.BmsPositive(headers.GetValueOrDefault("TOTAL")), RankIsPercent: percent.HasValue)
+            BmsRank = difficulty.NearestRank ?? rank,
+            BmsDifficulty = difficulty
         };
     }
 

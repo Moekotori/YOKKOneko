@@ -13,6 +13,7 @@ var _busy := false
 var _reference_keys := 0
 var _preview_keys := 0
 var _motion := false
+@onready var _preview_in := preload("res://components/motion/reveal.gd").new(%Preview)
 
 func _ready() -> void:
 	# The parent changes visibility before the preview inherits the new state.
@@ -46,8 +47,11 @@ func _set_locked(value: bool) -> void:
 func _populate(items: Array, keys: int, id: String, reset_search: bool) -> void:
 	if _reference_keys and _reference_keys != keys:
 		%Compare.button_pressed = false
+	var changing: bool = not browser.active.is_empty() and (_preview_keys != keys or browser.active.info.id != id)
 	_preview_keys = keys
 	browser.populate(items, keys, id, reset_search)
+	if changing and _motion:
+		_preview_in.play(0.38, 0.17)
 	_show_credit()
 
 func _notification(what: int) -> void:
@@ -113,6 +117,8 @@ func _update_preview() -> void:
 
 func _view(index: int) -> void:
 	%View.select(index)
+	if _motion:
+		_preview_in.play(0.38, 0.17)
 	preview.FocusStage(index == 0)
 	%Frame.ratio = %Frame.size.aspect() if index == 0 else 16.0 / 9.0
 	%Reference.get_node("Backdrop/Frame").ratio = %Frame.ratio

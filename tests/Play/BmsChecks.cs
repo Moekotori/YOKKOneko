@@ -239,9 +239,11 @@ internal static class BmsChecks
         {
             PlayInput[] inputs = [new(0, keys - 1, true), new(2, 0, false) { RegripCode = 1 << keys },
                 new(5, keys - 1, false)];
-            var id = store.Save("test", ChartFormat.Bms, keys, 0, JudgementProfile.Default, ManiaModSet.Empty, inputs);
+            var profile = new JudgementProfile(JudgeStyle.Bms7, 3) { BmsPercent = 90 };
+            var id = store.Save("test", ChartFormat.Bms, keys, 0, profile, ManiaModSet.Empty, inputs);
             var saved = store.Open(id, "test", ChartFormat.Bms, keys == 7 ? 8 : keys, keys == 7 ? 7 : null);
-            Check(saved.Replay.Keys == keys && saved.Replay.Inputs.SequenceEqual(inputs), $"replay {keys}");
+            Check(saved.Replay.Keys == keys && saved.Replay.Inputs.SequenceEqual(inputs) &&
+                saved.Replay.Profile == profile, $"replay {keys} with exact judge percent");
         }
     }
 
@@ -254,16 +256,19 @@ internal static class BmsChecks
         {
             judge.Apply(new(0, 0, true));
             judge.Apply(new(450, 0, false));
+            double afterDrop = judge.Health.Value;
+            Check(afterDrop < 1 && judge.Result is { Perfect: 1, Miss: 1 } && !judge.Holding(0),
+                "HCN premature release settles POOR immediately");
             judge.Advance(699);
-            Check(judge.Health.Value == 1, "HCN carries signed partial interval");
+            Check(judge.Health.Value == afterDrop, "HCN carries signed partial interval");
             judge.Advance(700);
             double dipped = judge.Health.Value;
-            Check(dipped < 1 && judge.Result.Count == 1, "HCN drain without extra judgements");
+            Check(dipped < afterDrop && judge.Result.Count == 2, "HCN drain without extra judgements");
             judge.Apply(new(700, 0, true));
             if (judge == live)
                 for (int ms = 701; ms < 1700; ms += 17) judge.Advance(ms);
             judge.Advance(1700);
-            Check(judge.Health.Value > dipped && judge.Result.Count == 1, "HCN recovery after regrip");
+            Check(judge.Health.Value > dipped && judge.Result is { Count: 2, Miss: 1 }, "HCN recovery after regrip");
             judge.Apply(new(2000, 0, false));
         }
         Check(live.Health.Value == replay.Health.Value && live.Result == replay.Result &&

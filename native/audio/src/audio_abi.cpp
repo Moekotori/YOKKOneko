@@ -16,7 +16,7 @@ struct yokko_audio_engine
 namespace
 {
     constexpr uint32_t max_sample_rate = 768000;
-    constexpr uint32_t max_channels = 32;
+    constexpr uint32_t max_channels = yokko::audio::OutputEqualizer::max_channels;
     constexpr uint32_t max_ring_capacity_frames = 1u << 24;
 
     bool valid_config(const yokko_audio_config& config) noexcept
@@ -160,6 +160,20 @@ extern "C"
                        music_volume,
                        hit_sound_volume,
                        metronome_volume);
+    }
+
+    yokko_audio_result YOKKO_AUDIO_CALL yokko_audio_set_equalizer(
+        yokko_audio_engine* engine, int32_t bass_db, int32_t mid_db, int32_t treble_db)
+    {
+        return engine == nullptr ? YOKKO_AUDIO_INVALID_ARGUMENT
+                                 : engine->implementation.set_equalizer(bass_db, mid_db, treble_db);
+    }
+
+    yokko_audio_result YOKKO_AUDIO_CALL yokko_audio_brake(
+        yokko_audio_engine* engine, const uint32_t milliseconds)
+    {
+        return engine == nullptr ? YOKKO_AUDIO_INVALID_ARGUMENT
+                                 : engine->implementation.brake(milliseconds);
     }
 
     yokko_audio_result YOKKO_AUDIO_CALL yokko_audio_set_sample_playback_rate(

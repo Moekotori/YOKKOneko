@@ -25,6 +25,8 @@ public partial class DownloadQuery : RefCounted
         _ => ChartListing.Default
     };
 
+    public int ManiaKeyLimit() => ChartMetadata.MaxManiaKeys;
+
     private static ChartQuery Parse(string source, string text) =>
         ChartQuery.Parse(Format(source), text, Listing(source));
 

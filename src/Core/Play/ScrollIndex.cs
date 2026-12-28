@@ -31,7 +31,7 @@ internal sealed class ScrollIndex
             ref readonly var note = ref notes[i];
             int group = note.ScrollGroup;
             if (!buckets.TryGetValue(group, out var list)) buckets[group] = list = [];
-            var range = timing.Extent(note.StartMs, note.EndMs, group);
+            var range = timing.Extent(note.ScrollStartMs, note.ScrollEndMs, group);
             list.Add(new(i, range));
         }
         return buckets.Select(pair => new ScrollIndex(pair.Key, pair.Value)).ToArray();

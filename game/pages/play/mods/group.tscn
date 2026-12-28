@@ -3,20 +3,19 @@
 [ext_resource type="Script" path="res://pages/play/mods/group.gd" id="column"]
 
 [node name="Group" type="VBoxContainer"]
-custom_minimum_size = Vector2(392, 0)
+custom_minimum_size = Vector2(390, 0)
 mouse_filter = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 9
 script = ExtResource("column")
 
 [node name="Header" type="MarginContainer" parent="."]
-custom_minimum_size = Vector2(0, 54)
-theme_override_constants/margin_left = 15
+custom_minimum_size = Vector2(0, 55)
+theme_override_constants/margin_left = 55
 mouse_filter = 2
 
 [node name="Heading" type="Label" parent="Header"]
 theme_type_variation = &"Heading"
-theme_override_colors/font_color = Color(0.078, 0.072, 0.136, 1)
-theme_override_font_sizes/font_size = 23
+theme_override_font_sizes/font_size = 24
 vertical_alignment = 1
 mouse_filter = 2
 

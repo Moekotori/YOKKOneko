@@ -1,0 +1,120 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using YokkoNeko.Core;
+using YokkoNeko.Core.Dans;
+using YokkoNeko.Core.Play;
+using YokkoNeko.Runtime.Play;
+
+namespace YokkoNeko.Library.Dans;
+
+public sealed record BmsGrade(int Id, BmsCourse Course, int[] Indices, int Keys)
+{
+    public int Installed => Indices.Count(i => i >= 0);
+    public bool Complete => Installed == Indices.Length;
+    public bool Matches(string[] words) => words.All(word =>
+        Course.Series.Contains(word, StringComparison.OrdinalIgnoreCase) ||
+        Course.Rank.Contains(word, StringComparison.OrdinalIgnoreCase) ||
+        Course.Songs.Any(s => s.Title.Contains(word, StringComparison.OrdinalIgnoreCase) ||
+            s.Artist.Contains(word, StringComparison.OrdinalIgnoreCase) ||
+            s.Hash.StartsWith(word, StringComparison.OrdinalIgnoreCase)));
+}
+
+// Negative row IDs are local to this directory. Persist the ordered chart identity
+// instead: the same finale can appear in several editions of a course.
+public sealed class BmsGradeCatalog
+{
+    public const int Filter = -1;
+    private static readonly Lazy<BmsCourse[]> BuiltIn = new(() =>
+    {
+        using var input = typeof(BmsGradeCatalog).Assembly.GetManifestResourceStream("YokkoNeko.BmsGrades")!;
+        return JsonSerializer.Deserialize<BmsCourse[]>(input)!;
+    });
+    private readonly BmsGrade[] grades;
+    public DanEntry[] Playable { get; }
+
+    internal BmsGradeCatalog(IndexedChart[] charts, BmsCourse[] local, CancellationToken token)
+    {
+        var byHash = new Dictionary<string, List<int>>(StringComparer.OrdinalIgnoreCase);
+        void Index(string? digest, int i)
+        {
+            if (digest is not { Length: 32 or 64 }) return;
+            if (!byHash.TryGetValue(digest, out var ids)) byHash[digest] = ids = [];
+            ids.Add(i);
+        }
+        for (int i = 0; i < charts.Length; i++)
+        {
+            if ((i & 255) == 0) token.ThrowIfCancellationRequested();
+            if (charts[i].Metadata.Format != ChartFormat.Bms || !PlayFiles.Supported(charts[i])) continue;
+            Index(charts[i].Sha256, i);
+            Index(charts[i].Metadata.BmsMd5, i);
+        }
+
+        var tracks = new Dictionary<int, DanTrack?>();
+        int Resolve(BmsCourseSong song, int keys)
+        {
+            // Prefer the exact SHA when available, including an older index without MD5.
+            string digest = song.Sha256.Length == 64 ? song.Sha256 : song.Hash;
+            if (!byHash.TryGetValue(digest, out var ids)) return -1;
+            foreach (int id in ids)
+            {
+                var chart = charts[id];
+                if (keys != 0 && chart.Metadata.Keys != keys) continue;
+                if (!tracks.TryGetValue(id, out var track))
+                    tracks[id] = track = ReadTrack(id, chart, token);
+                if (track != null) return id;
+            }
+            return -1;
+        }
+
+        List<BmsGrade> rows = [];
+        List<DanEntry> playable = [];
+        foreach (var course in BuiltIn.Value.Concat(local))
+        {
+            token.ThrowIfCancellationRequested();
+            int[] indices = Array.ConvertAll(course.Songs, song => Resolve(song, course.Keys));
+            int first = Array.FindIndex(indices, i => i >= 0);
+            int keys = first < 0 ? course.Keys : charts[indices[first]].Metadata.Keys!.Value;
+            var grade = new BmsGrade(-1 - rows.Count, course, indices, keys);
+            rows.Add(grade);
+            if (!grade.Complete) continue;
+            var parts = indices.Select((index, slot) => tracks[index]! with { Number = slot + 1 }).ToArray();
+            var songs = parts.Select(t => new DanSong(0, t.DurationMs, t.Notes, 0, default, t.Title)).ToArray();
+            var identity = (course.Mirror ? "mirror/" : "normal/") +
+                string.Join("/", indices.Select(i => charts[i].Sha256 ?? charts[i].Metadata.BmsMd5));
+            var rules = new DanRules(DanFamily.Bms, 0, new JudgementSource(null, null, keys).BmsStyle, DanPause.Never)
+            {
+                CourseId = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(identity)))[..32],
+                MirrorAllowed = course.Mirror
+            };
+            var definition = new DanDefinition(course.Series, course.Rank, rules, rows.Count, songs.Length);
+            playable.Add(new(definition, "BMS", keys, parts, songs) { BmsId = grade.Id });
+        }
+        grades = rows.ToArray();
+        Playable = playable.ToArray();
+    }
+
+    private static DanTrack? ReadTrack(int index, IndexedChart chart, CancellationToken token)
+    {
+        try
+        {
+            var notes = PlayFiles.ReadWithMusic(chart, token);
+            if (notes == null || notes.Count == 0) return null;
+            return new(index, 0, chart.Metadata.Title, notes.EndMs, notes.Count,
+                ChartPreview.Build(notes, notes.EndMs + 1d, token, includeTimes: false).Density);
+        }
+        catch (Exception e) when (ScanBuilder.FileError(e) || e is FormatException or OverflowException) { return null; }
+    }
+
+    public BmsGrade? Find(int id) => id < 0 && id >= -grades.Length ? grades[-1 - id] : null;
+    private IEnumerable<BmsGrade> For(int keys) =>
+        grades.Where(g => keys is 0 or Filter || keys == g.Keys);
+
+    public IEnumerable<string> Series(int keys) => For(keys).Select(g => g.Course.Series).Distinct();
+
+    public BmsGrade[] Missing(string query, int keys, string series)
+    {
+        string[] words = query.Split(' ', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        return For(keys).Where(g => !g.Complete && (series == "" || series == g.Course.Series) && g.Matches(words)).ToArray();
+    }
+}

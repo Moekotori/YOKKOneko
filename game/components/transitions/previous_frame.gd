@@ -1,7 +1,9 @@
 extends CanvasLayer
 ## A child viewport draws before its parent, so it can sample the last presented
 ## frame once, including an interrupted transition. No readback or live old page.
+const Motion := preload("res://components/motion/preference.gd")
 const MAX_PIXELS := 2560.0 * 1440.0
+var _setting: Motion.Setting
 var _travel: Tween
 var _cropped := false
 
@@ -15,7 +17,17 @@ func warm_up() -> void:
 	$Picture.material.set_shader_parameter(&"progress", 1.0)
 	RenderingServer.frame_post_draw.connect(finish, CONNECT_ONE_SHOT)
 
-func capture(direction: float, duration: float, hold: float, region: Rect2) -> void:
+func _listen(setting: Motion.Setting) -> void:
+	if _setting == setting:
+		return
+	if _setting:
+		_setting.stopped.disconnect(finish)
+	_setting = setting
+	if setting:
+		setting.stopped.connect(finish)
+
+func capture(direction: float, duration: float, hold: float, region: Rect2, setting: Motion.Setting) -> void:
+	_listen(setting)
 	# ViewportTexture.get_size() includes canvas stretch again on a scaled window.
 	var view := get_viewport()
 	var extent := (view.get_visible_rect().size * view.get_stretch_transform().get_scale()).round()
@@ -62,12 +74,14 @@ func _sample(extent: Vector2, region: Rect2) -> void:
 	$Capture.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 func _rest() -> void:
+	_listen(null)
 	# A quick return can reuse the same GPU allocation. Idle menus release it.
 	_travel = null
 	hide()
 	$Release.start()
 
 func finish() -> void:
+	_listen(null)
 	if _travel:
 		_travel.kill()
 		_travel = null

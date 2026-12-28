@@ -9,6 +9,8 @@ const PADDING := 8.0
 @export var caption := ""
 @export var glyph := ""
 
+@onready var _feedback := preload("res://components/motion/control_feedback.gd").new(self)
+
 func _ready() -> void:
 	accessibility_name = caption
 	mouse_default_cursor_shape = CURSOR_POINTING_HAND

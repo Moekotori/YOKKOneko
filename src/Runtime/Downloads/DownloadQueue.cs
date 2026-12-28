@@ -12,7 +12,7 @@ public sealed record DownloadJob(ChartOffer Item, string Mirror)
 // mirror with the job. Only one archive is ever being written or validated.
 public sealed class DownloadQueue(ChartDownloads downloads)
 {
-    public const int Capacity = 32;
+    public const int Capacity = 36; // Room for the 35 separate Celestial sets.
     private readonly List<DownloadJob> pending = [], failed = [];
     private CancellationTokenSource? current;
     public IEnumerable<DownloadJob> Jobs => pending.Concat(failed);
@@ -23,12 +23,20 @@ public sealed class DownloadQueue(ChartDownloads downloads)
     public event Action<DownloadJob, SavedChart>? Saved;
 
     public bool Enqueue(ChartOffer item, string mirror)
+        => EnqueueBatch([item], mirror);
+
+    // Reserve the whole course before starting its first transfer. A queue close
+    // to capacity must not leave the player with a silently truncated set.
+    public bool EnqueueBatch(ChartOffer[] items, string mirror)
     {
-        var job = new DownloadJob(item, mirror);
-        if (!item.CanDownload || job.Key.Length == 0 || pending.Any(entry => entry.Key == job.Key)) return false;
-        failed.RemoveAll(entry => entry.Key == job.Key);
-        if (pending.Count + failed.Count >= Capacity) return false;
-        pending.Add(job);
+        if (items.Length == 0 || items.Length > Capacity) return false;
+        var jobs = Array.ConvertAll(items, item => new DownloadJob(item, mirror));
+        var keys = new HashSet<string>();
+        if (jobs.Any(job => !job.Item.CanDownload || job.Key.Length == 0 || !keys.Add(job.Key)) ||
+            pending.Any(job => keys.Contains(job.Key)) ||
+            pending.Count + failed.Count(job => !keys.Contains(job.Key)) + jobs.Length > Capacity) return false;
+        failed.RemoveAll(job => keys.Contains(job.Key));
+        pending.AddRange(jobs);
         if (current == null) _ = DrainAsync();
         else Changed?.Invoke();
         return true;
@@ -89,7 +97,12 @@ public sealed class DownloadQueue(ChartDownloads downloads)
             }
             catch (Exception ex)
             {
-                if (!request.IsCancellationRequested) failed.Add(job with { Problem = DownloadException.Code(ex) });
+                if (!request.IsCancellationRequested)
+                {
+                    var item = ex is DownloadException { BrowserPage: { } page }
+                        ? job.Item with { BrowserPage = page } : job.Item;
+                    failed.Add(job with { Item = item, Problem = DownloadException.Code(ex) });
+                }
             }
             if (result != null) Saved?.Invoke(job, result);
             pending.RemoveAt(0);

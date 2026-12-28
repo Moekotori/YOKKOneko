@@ -20,11 +20,13 @@ public sealed class DanMarathons
         if (notes.Keys != chart.Metadata.Keys || notes.Count < 2 || !DanRecognition.Candidate(chart)) return [];
         var definition = DanRuleBook.Identify(chart.Metadata, JudgeStyle.OsuStable);
         if (DanRecognition.Part(chart, definition) != null) return [];
-        return new DanMarathons([]).Read(notes, chart.Metadata, definition, token);
+        return new DanMarathons([]).Read(notes, chart.Metadata, definition, token, out _);
     }
 
-    internal DanSong[] Read(PlayChart chart, ChartMetadata metadata, DanDefinition definition, CancellationToken token)
+    internal DanSong[] Read(PlayChart chart, ChartMetadata metadata, DanDefinition definition, CancellationToken token,
+        out bool searchedLibrary)
     {
+        searchedLibrary = false;
         var titles = DanSongTitles.Read(metadata, definition);
         int expected = definition.ExpectedSongs > 0 ? definition.ExpectedSongs : titles.Length;
         var songs = DanSegments.Find(chart, expected, token);
@@ -42,6 +44,7 @@ public sealed class DanMarathons
             string name = titles.Length == songs.Length ? titles[i] : "";
             if (name.Length == 0 && charts.Length > 0)
             {
+                searchedLibrary = true;
                 byCount ??= Enumerable.Range(0, charts.Length).Where(n => charts[n].Metadata.NoteCount > 0)
                     .GroupBy(n => charts[n].Metadata.NoteCount!.Value).ToDictionary(g => g.Key, g => g.ToArray());
                 if (byCount.TryGetValue(songs[i].Notes, out var candidates))

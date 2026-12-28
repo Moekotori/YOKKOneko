@@ -31,6 +31,10 @@ public sealed class Judgement
     public Action<double, int>? ScoreChanged { get; init; }
     // Report the judgement deadline even when one update crosses several rows.
     public Action<double>? MistakeAt { get; init; }
+    // A normal LN scores at its end. Its physical press still has its own timing mark.
+    public Action<int, Grade, double>? NoteJudged { get; init; }
+    // Sound of a non-consuming MISS, valid only for this input.
+    public HitSample? EmptySample { get; private set; }
     public O2JamState? O2 { get; }
     public ManiaHealthState Health { get; }
     public ManiaAdaptiveSpeedState? Adaptive { get; }
@@ -42,7 +46,7 @@ public sealed class Judgement
     public int Score => (int)Math.Round(Result.Score(Total) * multiplier);
 
     public Judgement(PlayChart chart, ManiaModSet? mods = null, JudgementProfile? profile = null,
-        StableFrameClock frames = default)
+        StableFrameClock frames = default, double? bmsGauge = null)
     {
         chart = chart.ForJudgement(profile);
         this.chart = chart;
@@ -73,8 +77,15 @@ public sealed class Judgement
             for (int i = 0; i < chart.Keys; i++)
                 if (chart.StackSize(i) == 0) closest[i] = new(chart.Lane(i));
         }
+        if (Rules.Family == JudgeFamily.Bms)
+        {
+            beatoraja = new BeatorajaLane?[chart.Keys];
+            for (int i = 0; i < chart.Keys; i++)
+                if (chart.StackSize(i) == 0 && BeatorajaLane.Supports(chart.Lane(i)))
+                    beatoraja[i] = new(chart.Lane(i), Rules, chart.Bms.IsScratch(i));
+        }
         multiplier = mods.ScoreMultiplier;
-        Health = new(chart, mods, Total - chart.Count, Rules.Family);
+        Health = new(chart, mods, Total - chart.Count, Rules.Family, bmsGauge);
         if (Rules.ChargeNotes && chart.HoldMode == BmsHoldMode.HellCharge)
             charges = new(chart.Keys);
         if (mods.HasAdaptiveSpeed) Adaptive = new(chart, mods.AdaptiveInitialRate);
@@ -86,6 +97,7 @@ public sealed class Judgement
     private readonly Grade?[] heads;
     private readonly StackedLane?[]? stacks;
     private readonly EtternaLane?[]? closest;
+    private readonly BeatorajaLane?[]? beatoraja;
     private readonly Ez2AcLane[]? ez2Ac;
     private readonly BmsChargeGauge? charges;
     private readonly double[] headErrors, expiry;
@@ -101,17 +113,20 @@ public sealed class Judgement
     public double TimeMs { get; private set; } = double.NegativeInfinity;
     public bool IsDown(int lane) => (pressed & (1 << lane)) != 0;
     public bool Holding(int lane) => heads[lane].HasValue || closest?[lane]?.Sustain >= 0 ||
-        ez2Ac?[lane] is { Holding: true };
+        ez2Ac?[lane] is { Holding: true } || beatoraja?[lane]?.Sustain >= 0;
+    public bool Rolling(int lane) => closest?[lane] is { Sustain: >= 0 } active
+        ? chart.Lane(lane)[active.Sustain].Kind == NoteKind.Roll
+        : heads[lane].HasValue && Remaining(lane)[0].Kind == NoteKind.Roll;
     // A roll needs fresh taps, not a held key. Closest-note rules may sustain
     // a different object from the first still-visible note in this lane.
     public bool NeedsRegrip(int lane) => ez2Ac?[lane] is { Active: true } ||
-        (closest?[lane] is { Sustain: >= 0 } active
-            ? chart.Lane(lane)[active.Sustain].Kind != NoteKind.Roll
-            : heads[lane].HasValue && Remaining(lane)[0].Kind != NoteKind.Roll);
+        beatoraja?[lane] is { Sustain: >= 0, Released: false } ||
+        (closest?[lane]?.Sustain >= 0 || heads[lane].HasValue) && !Rolling(lane);
     // A pending tail can survive a dropped key. A roll stays active between taps.
     public bool Sustaining(int lane) => Holding(lane) &&
         (!NeedsRegrip(lane) || IsDown(lane) && (lazer == null || !lazer[lane].NoGrip));
-    public LaneVisibility Visibility(int lane) => closest?[lane]?.Visibility ?? ez2Ac?[lane].Visibility ?? default;
+    public LaneVisibility Visibility(int lane) => closest?[lane]?.Visibility ?? beatoraja?[lane]?.Visibility ??
+        ez2Ac?[lane].Visibility ?? default;
     public bool Hidden(int lane, int index) => Visibility(lane).Hidden(index);
     public bool HeldAhead(int lane, int index) => Visibility(lane).HeldAhead(index);
     public ReadOnlySpan<Note> Remaining(int lane) => chart.Lane(lane)[cursors[lane]..];
@@ -128,6 +143,7 @@ public sealed class Judgement
     // Return only an accepted head. Consumers never infer a hit from key state or a rendered position.
     public Note? Apply(PlayInput input)
     {
+        EmptySample = null;
         int lane = input.Lane;
         if ((uint)lane >= chart.Keys) throw new ArgumentOutOfRangeException(nameof(input), "issue.judge.lane");
         Advance(input.TimeMs);
@@ -135,6 +151,7 @@ public sealed class Judgement
         if (!input.Down && Analysis != null && NeedsRegrip(lane) && (lazer == null || !lazer[lane].NoGrip))
         {
             int end = ez2Ac?[lane] is { Active: true } fnex ? fnex.LastEnd :
+                beatoraja?[lane] is { Sustain: >= 0 } ln ? chart.Lane(lane)[ln.Sustain].EndMs :
                 closest?[lane] is { Sustain: >= 0 } activeHold ? chart.Lane(lane)[activeHold.Sustain].EndMs :
                 stacks?[lane] is { Active: true } stack ? stack.LastEnd : Remaining(lane)[0].EndMs;
             double allowance = ez2Ac != null ? 0 : Rules.HoldGraceMs > 0 ? Rules.HoldGraceMs :
@@ -153,6 +170,12 @@ public sealed class Judgement
             return null;
         }
         if (closest?[lane] is { } etterna) return ApplyClosest(lane, etterna, input.Down);
+        if (beatoraja?[lane] is { } bms)
+        {
+            var hit = bms.Apply(this, chart.Lane(lane), input.Down, charges);
+            cursors[lane] = bms.FirstVisible;
+            return hit;
+        }
         var notes = Remaining(lane);
         if (notes.IsEmpty)
         {
@@ -160,8 +183,8 @@ public sealed class Judgement
             return null;
         }
         var next = notes[0];
-        // ScoreV1 locks a column until the start of a note that was hit early.
-        if (input.Down && Rules.StableHolds && cursors[lane] > 0 &&
+        // Both stable modes lock a column until the start of a note that was hit early.
+        if (input.Down && (Rules.StableHolds || Rules.Style == JudgeStyle.OsuScoreV2) && cursors[lane] > 0 &&
             TimeMs < chart.Lane(lane)[cursors[lane] - 1].StartMs) return null;
         if (input.Down && lazer != null && stacks?[lane] is not { Active: true })
         {
@@ -269,8 +292,8 @@ public sealed class Judgement
         }
         var grade = TailGrade(lane, end);
         if (Rules.TimedRelease)
-            Timings?.Add(TimeMs, end, lane, grade, TimingEdge.Tail, chart.Bms.IsScratch(lane),
-                O2?.Tail(lane).Late ?? 0, Remaining(lane)[0].ScrollGroup);
+            Timings?.Add(TimeMs, Remaining(lane)[0], grade, TimingEdge.Tail, chart.Bms.IsScratch(lane),
+                O2?.Tail(lane).Late ?? 0);
         Finish(lane, grade, TimeMs);
         // A second head may already have received an early miss during re-grip.
         if (lazer != null && !Failed && Holding(lane)) Release(lane, Remaining(lane)[0].EndMs);
@@ -309,13 +332,13 @@ public sealed class Judgement
         return mine ? null : note;
     }
 
-    private void HeadTiming(in Note note, Grade grade)
+    internal void HeadTiming(in Note note, Grade grade)
     {
         // An early press in the miss band is feedback, not a calibration sample.
         if (note.IsHold) Analysis?.Holds.Begin(note.Lane);
         if (grade != Grade.Miss) Analysis?.Head(note, TimeMs - note.StartMs);
-        Timings?.Add(TimeMs, note.StartMs, note.Lane, grade, note.Kind == NoteKind.Lift ? TimingEdge.Lift : TimingEdge.Press,
-            chart.Bms.IsScratch(note.Lane), O2?.Tail(note.Lane).Late ?? 0, note.ScrollGroup);
+        Timings?.Add(TimeMs, note, grade, note.Kind == NoteKind.Lift ? TimingEdge.Lift : TimingEdge.Press,
+            chart.Bms.IsScratch(note.Lane), O2?.Tail(note.Lane).Late ?? 0);
     }
 
     private Note? HitHead(int lane, in Note next)
@@ -377,14 +400,21 @@ public sealed class Judgement
         {
             if (notes[i].Kind != NoteKind.Normal ||
                 !Rules.EmptyPress(TimeMs - notes[i].StartMs, chart.Bms.IsScratch(lane))) continue;
-            Result = Result with { EmptyPresses = Result.EmptyPresses + 1,
-                Combo = Rules.Style == JudgeStyle.Bms5 ? 0 : Result.Combo };
-            LastGrade = Grade.Miss;
-            LastName = "MISS";
-            LastHitMs = TimeMs;
-            MistakeAt?.Invoke(TimeMs);
+            RegisterEmptyPress(notes[i]);
             break;
         }
+    }
+
+    internal void RegisterEmptyPress(in Note target)
+    {
+        EmptySample = target.Sample;
+        Result = Result with { EmptyPresses = Result.EmptyPresses + 1,
+            Combo = Rules.Style == JudgeStyle.Bms5 ? 0 : Result.Combo };
+        Health.EmptyPress();
+        LastGrade = Grade.Miss;
+        LastName = "MISS";
+        LastHitMs = TimeMs;
+        MistakeAt?.Invoke(TimeMs);
     }
 
     private void MissHead(int lane, double at, bool byPress = false)
@@ -482,8 +512,8 @@ public sealed class Judgement
                 (at + Rules.HoldGraceMs >= note.EndMs ? heads[lane]!.Value : Grade.Miss) :
                 TailGrade(lane, note.EndMs, timed && !stack.Active);
             if (timed && !stack.Active)
-                Timings?.Add(at, note.EndMs, lane, grade, TimingEdge.Tail, chart.Bms.IsScratch(lane),
-                    O2?.Tail(lane).Late ?? 0, note.ScrollGroup);
+                Timings?.Add(at, note, grade, TimingEdge.Tail, chart.Bms.IsScratch(lane),
+                    O2?.Tail(lane).Late ?? 0);
             RecordStack(lane, note, lost ? Grade.Miss : grade, at);
         }
         cursors[lane] = stack.Reached;
@@ -506,6 +536,11 @@ public sealed class Judgement
             else if (closest?[i] is { Sustain: >= 0 } active)
             {
                 if (NeedsRegrip(i)) active.Grip(IsDown(i), TimeMs, Rules);
+            }
+            else if (beatoraja?[i] is { Sustain: >= 0 } bms)
+            {
+                if (!Failed) bms.Resume(this, chart.Lane(i), IsDown(i));
+                cursors[i] = bms.FirstVisible;
             }
             else if (!Failed && NeedsRegrip(i))
             {
@@ -544,6 +579,7 @@ public sealed class Judgement
                 double due = closest?[i] is { } pending
                     ? pending.Deadline(chart.Lane(i), IsDown(i), Rules) : note.Kind switch
                 {
+                    _ when beatoraja?[i] is { } bms => bms.Deadline(chart.Lane(i), IsDown(i)),
                     _ when ez2Ac?[i] is { Active: true } body => body.Deadline(chart.Lane(i), Rules.LateTimeout),
                     NoteKind.Mine => IsDown(i) ? note.StartMs : Math.BitIncrement(note.StartMs + Rules.Mine.Late),
                     _ when stacks?[i] is { Active: true } stack => Rules.TimedRelease && stack.AtLastHold
@@ -574,6 +610,12 @@ public sealed class Judgement
                 if (ticks != 0) Result = Result.AddTicks(ticks);
             }
             if (first < 0 || Failed) break;
+            if (beatoraja?[first] is { } bmsLane)
+            {
+                bmsLane.Expire(this, chart.Lane(first), deadline, charges);
+                cursors[first] = bmsLane.FirstVisible;
+                continue;
+            }
             if (ez2Ac?[first] is { Active: true } fnex)
             {
                 if (fnex.Expire(deadline)) cursors[first] = fnex.FirstVisible;
@@ -639,7 +681,7 @@ public sealed class Judgement
         SetAvoided(count, at);
     }
 
-    private void SetAvoided(int count, double at)
+    internal void SetAvoided(int count, double at)
     {
         Result = Result with { AvoidedMines = Result.AvoidedMines + count };
         ScoreChanged?.Invoke(at, Score);
@@ -687,7 +729,7 @@ public sealed class Judgement
         MistakeAt?.Invoke(at);
     }
 
-    private void Record(Grade grade, double at, in Note note, bool tail = false, double? error = null)
+    internal void Record(Grade grade, double at, in Note note, bool tail = false, double? error = null)
     {
         int objectTime = tail ? note.EndMs : note.StartMs;
         bool hitMine = note.Kind == NoteKind.Mine;
@@ -698,6 +740,7 @@ public sealed class Judgement
         int previousMistakes = Result.Mistakes;
         Adaptive?.Apply(objectTime, at, grade);
         Result = Result.Add(grade, Rules, error ?? at - objectTime, hitMine);
+        if (!hitMine) NoteJudged?.Invoke(note.Lane, grade, at);
         bool mistake = grade == Grade.Miss || Result.Mistakes > previousMistakes;
         if (MistakeAt != null && (mistake || Rules.BreaksCombo(grade))) MistakeAt(at);
         if (mistake) Misses?.Add(objectTime);

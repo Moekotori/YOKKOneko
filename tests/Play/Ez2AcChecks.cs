@@ -31,16 +31,20 @@ static class Ez2AcChecks
         var selection = new JudgementSelection();
         Check(selection.Load(old) && selection.Active.Style == JudgeStyle.MalodyV && selection.DisplayOd == 8.5,
             "retain pre-FNEX version and OD choices");
-        selection.SelectFamily(JudgeFamily.Ez2Ac);
         selection.Context(new(null, 3, 7), null);
+        Check(selection.Active.Style == JudgeStyle.Bms7 && selection.FollowsBmsKeys, "BMS starts on AUTO after upgrade");
+        selection.SelectFamily(JudgeFamily.Ez2Ac);
         var rules = selection.Preview;
         Check(selection.DisplayOd == null && !selection.SetOd(75) && selection.Active.Style == JudgeStyle.Ez2Ac &&
             !selection.Active.JudgeTails && !rules.TimedRelease && !rules.SplitHold && rules.NoRelease && rules.Release == default &&
             rules.Label == "EZ2AC FNEX", "FNEX has no OD or release target");
         selection.SetJudgeTails(false);
         var restored = new JudgementSelection();
+        restored.Context(new(null, 3, 7), null);
         Check(restored.Load(selection.Save()) && restored.Active == selection.Active && restored.JudgeTails &&
             !restored.MinesEnabled, "FNEX round trip retains independent global choices");
+        restored.Context(default, null);
+        Check(restored.Active.Style == JudgeStyle.MalodyV, "BMS override leaves other charts unchanged");
         restored.SelectFamily(JudgeFamily.Osu);
         Check(restored.Active.Style == JudgeStyle.OsuStable && restored.Active.JudgeTails && restored.DisplayOd == 7.1,
             "restored osu variant, OD and tails");

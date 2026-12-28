@@ -135,6 +135,10 @@ public partial class StoryboardCanvas : Control
         floatingBga = InsetBga && !next.HasArea();
         BgaBackdrop.QueueRedraw();
         frame = InsetBga ? inset : next;
+        // An offset on a still image also activates this canvas. Only actual
+        // storyboard assets or video behind the lanes should reveal the backdrop.
+        field?.ShowLaneBackdrop(Visible && !frame.HasArea() && bridge?.Live?.Mods.IsCinema == false
+            && (available || bridge.Videos != null));
     }
 
     public override void _Process(double delta)
@@ -214,7 +218,11 @@ public partial class StoryboardCanvas : Control
         materials.End();
         SetProcess(false);
         Hide();
-        if (IsInstanceValid(field)) field!.Resized -= LayoutBackground;
+        if (IsInstanceValid(field))
+        {
+            field!.Resized -= LayoutBackground;
+            field.ShowLaneBackdrop(false);
+        }
         field = null;
         if (IsInstanceValid(Art))
         {

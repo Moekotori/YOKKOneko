@@ -6,9 +6,8 @@
 [ext_resource type="Theme" path="res://pages/song_select/theme.tres" id="theme"]
 
 [sub_resource type="StyleBoxEmpty" id="input"]
-content_margin_left = 60.0
-content_margin_right = 19.0
-content_margin_bottom = 17.0
+content_margin_left = 22.0
+content_margin_right = 180.0
 
 [node name="Search" type="Control"]
 offset_right = 878
@@ -28,19 +27,18 @@ theme_override_styles/normal = SubResource("input")
 theme_override_styles/focus = SubResource("input")
 theme_override_font_sizes/font_size = 21
 theme_override_colors/caret_color = Color(1, 0.51, 0.67, 1)
-theme_override_colors/font_placeholder_color = Color(0.9, 0.92, 1, 0.94)
+theme_override_colors/font_placeholder_color = Color(0.82, 0.83, 0.90, 0.88)
 clear_button_enabled = true
 caret_blink = true
 
 [node name="Matches" type="Label" parent="Query"]
-anchor_top = 1
+anchor_left = 1
 anchor_right = 1
 anchor_bottom = 1
-offset_left = 60
-offset_top = -24
-offset_right = -19
-offset_bottom = -3
+offset_left = -172
+offset_right = -52
 mouse_filter = 2
+horizontal_alignment = 2
 vertical_alignment = 1
 theme_override_font_sizes/font_size = 14
 theme_type_variation = &"Heading"
@@ -60,14 +58,14 @@ accessibility_name = "select.options"
 [node name="Stars" parent="." instance=ExtResource("range")]
 offset_left = 39
 offset_top = 67
-offset_right = 662
+offset_right = 518
 offset_bottom = 103
 
 [node name="Scratch" type="BaseButton" parent="."]
 visible = false
-offset_left = 503
+offset_left = 359
 offset_top = 67
-offset_right = 662
+offset_right = 518
 offset_bottom = 103
 focus_mode = 0
 mouse_default_cursor_shape = 2
@@ -75,6 +73,19 @@ script = ExtResource("button")
 glyph = "disc"
 tooltip_text = "select.scratch_hint"
 accessibility_name = "select.scratch_hint"
+
+[node name="Filters" type="BaseButton" parent="."]
+offset_left = 524
+offset_top = 67
+offset_right = 662
+offset_bottom = 103
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("button")
+glyph = "sliders"
+kind = "filters"
+tooltip_text = "select.filters"
+accessibility_name = "select.filters"
 
 [node name="Keys" type="BaseButton" parent="."]
 offset_left = 668

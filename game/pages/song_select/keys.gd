@@ -59,7 +59,7 @@ func _fold(folded: bool, animate := true) -> void:
 	mouse_filter = MOUSE_FILTER_STOP if show_body else MOUSE_FILTER_IGNORE
 	$Density.mouse_filter = mouse_filter
 	$Listen.mouse_filter = mouse_filter
-	var target := 0.0 if folded else 1.0
+	var target := 0.0 if folded or disabled else 1.0
 	if not animate or is_equal_approx(_reveal, target):
 		_set_reveal(target)
 		_show_body(show_body)
@@ -86,6 +86,12 @@ func _show_body(value: bool) -> void:
 	_sync_strip()
 	if value:
 		$Lanes.tick(_seconds)
+
+func hover_seconds() -> float:
+	return $Density.hover_seconds()
+
+func highlight(first: float, last: float) -> void:
+	$Density.highlight(first, last)
 
 func set_timeline(profile: Dictionary, duration: float, paused: bool) -> void:
 	$Listen.set_icon("play" if paused else "pause")

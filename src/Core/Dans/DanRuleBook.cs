@@ -26,19 +26,17 @@ public static class DanRuleBook
 
     public static bool KnownSet(ChartMetadata m) => m.Format switch
     {
-        ChartFormat.OsuMania => m.BeatmapSetId is 1079991 or 1079998 or 891143 or 891152 or 891157 or
-            891164 or 1116467 or 450069 or 451788 or 930218 or 450649 or 895138 or 1220647 or 1061136 or
-            1701116 or 1508428 or 1508440,
+        ChartFormat.OsuMania => DanPacks.Match(m) != null,
         ChartFormat.Malody => m.BeatmapSetId is 1000 or 2000 or 5000 or 6000,
         _ => false
     };
 
     public static DanDefinition Identify(ChartMetadata m, JudgeStyle preference, bool mobile = false)
     {
-        var title = m.Title;
+        var pack = DanPacks.Match(m);
+        var title = pack?.Title ?? m.Title;
         var rank = Marathon.Replace(m.Difficulty, "").Trim(' ', '~', '～');
         if (rank.Length == 0) rank = title;
-        var set = m.Format == ChartFormat.OsuMania ? m.BeatmapSetId : null;
         var malody = m.Format == ChartFormat.Malody ? m.BeatmapSetId : null;
         string label = $"{title} {rank}";
         bool Has(string term) => label.Contains(term, StringComparison.OrdinalIgnoreCase);
@@ -50,24 +48,27 @@ public static class DanRuleBook
         bool ln = LongNote.IsMatch(label);
         bool dan = DanWord.IsMatch(label);
 
+        if (pack != null && CommunityCourses.Identify(pack, rank, order) is { } course) return course;
+
         if (m.Keys == 4)
         {
-            if (set is 1079991 or 1079998 || Regex.IsMatch(label, @"\breform\b", Flags) && dan)
+            if (pack?.Series == "REFORM" || Regex.IsMatch(label, @"\breform\b", Flags) && dan)
             {
                 bool intro = Has("intro");
                 return new("REFORM", rank, new(DanFamily.Reform, intro ? 9500 : 9600, stable, never),
                     intro ? order - 10 : order, 4);
             }
-            if (set is 891143 or 891152 or 891157 or 891164 or 1116467 ||
+            if (pack?.Series == "LN Dan v2" ||
                 LnCourse.IsMatch(label) && !Has("malody"))
-                return new("LN Dan v2", rank, new(DanFamily.LongNoteV2, 9700, JudgeStyle.OsuLazer, never), order, 4);
-            if (set is 1508428 or 1508440 || malody is 1000 or 2000 or 5000 or 6000 ||
+                return new("LN Dan v2", rank, new(DanFamily.LongNoteV2, 9700, JudgeStyle.OsuScoreV2, never), order, 4);
+            if (pack?.Series.StartsWith("Malody ", StringComparison.Ordinal) == true || malody is 1000 or 2000 or 5000 or 6000 ||
                 (Has("malody") || m.Format == ChartFormat.Malody) &&
                 (Has("regular") || Has("extra") || Has("常规") || Has("发狂")) && (dan || Has("段")))
             {
-                bool extra = set == 1508440 || malody is 1000 or 6000 || Has("extra") || Has("发狂");
+                bool extra = malody is 1000 or 6000 || Has("extra") || Has("发狂");
                 bool v3 = malody is 5000 or 6000 || Has("v3") || Has("v.3");
-                bool v2 = set is 1508428 or 1508440 || malody is 1000 or 2000 || Has("v2") || Has("v.2");
+                bool v2 = pack?.Series.EndsWith(" v2", StringComparison.Ordinal) == true ||
+                    malody is 1000 or 2000 || Has("v2") || Has("v.2");
                 return new("Malody " + (extra ? "Extra" : "Regular") + (v3 ? " v3" : v2 ? " v2" : ""), rank,
                     new(DanFamily.Malody, extra ? 9600 : 9500, mobile ? JudgeStyle.MalodyV : JudgeStyle.MalodyPc, never)
                         { MalodyV3 = v3 }, extra && Has("final") ? 10 : order, 4);
@@ -96,12 +97,12 @@ public static class DanRuleBook
         if (m.Keys == 7)
         {
             bool officialArtist = m.Artist.Equals("osu!mania 7K Dan Course", StringComparison.OrdinalIgnoreCase);
-            if (set is 450069 or 451788 or 930218 or 450649 or 895138 or 1220647 or 1061136 or 1701116 ||
+            if (pack?.Series.StartsWith("Jinjin ", StringComparison.Ordinal) == true ||
                 officialArtist || (m.Creator.Equals("Jinjin", StringComparison.OrdinalIgnoreCase) || Named("Jinjin")) &&
                 (dan || Has("kyu")))
             {
-                bool kyu = set == 1701116 || Has("kyu");
-                ln = set is 450649 or 895138 or 1220647 || ln;
+                bool kyu = Has("kyu");
+                if (pack?.Map(m) is { Id: > 0 } map) ln = (map.Series ?? pack.Series) == "Jinjin LN";
                 return new("Jinjin " + (kyu ? "Kyu" : ln ? "LN" : "Regular"), rank,
                     new(DanFamily.Jinjin, ln || kyu ? 9500 : 9600, stable, DanPause.BetweenSongs), order, 4);
             }
@@ -118,7 +119,7 @@ public static class DanRuleBook
         {
             ChartFormat.Malody => JudgeStyle.MalodyPc, ChartFormat.Quaver => JudgeStyle.Quaver,
             ChartFormat.Etterna => JudgeStyle.Etterna, ChartFormat.Bms => JudgeStyle.Bms7,
-            _ => preference == JudgeStyle.OsuLazer ? JudgeStyle.OsuLazer : stable
+            _ => preference is JudgeStyle.OsuLazer or JudgeStyle.OsuScoreV2 ? preference : stable
         };
         var pause = Regex.IsMatch(hints, @"no[\s_-]*paus(?:e|ing)|禁(?:止)?暂停|不可暫停|一時停止禁止", Flags)
             ? never : DanPause.Anytime;

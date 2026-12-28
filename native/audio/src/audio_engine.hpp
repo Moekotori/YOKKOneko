@@ -1,6 +1,8 @@
 #pragma once
 
 #include "spsc_pcm_ring_buffer.hpp"
+#include "output_brake.hpp"
+#include "output_equalizer.hpp"
 #include "yokko_audio.h"
 
 #include <atomic>
@@ -26,6 +28,11 @@ namespace yokko::audio
         yokko_audio_result pause() noexcept;
         yokko_audio_result stop() noexcept;
         yokko_audio_result finish_pcm() noexcept;
+        yokko_audio_result brake(uint32_t milliseconds) noexcept;
+        yokko_audio_result set_equalizer(int bass, int mid, int treble) noexcept
+        {
+            return equalizer_.set(bass, mid, treble) ? YOKKO_AUDIO_OK : YOKKO_AUDIO_INVALID_ARGUMENT;
+        }
         yokko_audio_result submit(
             const float* samples,
             uint32_t frame_count,
@@ -126,6 +133,8 @@ namespace yokko::audio
         }
 
     private:
+        OutputBrake brake_;
+        OutputEqualizer equalizer_;
         static constexpr uint32_t sample_trigger_capacity = 128;
         static constexpr uint32_t sample_voice_capacity =
             sample_trigger_capacity;

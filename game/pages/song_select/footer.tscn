@@ -1,12 +1,13 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://pages/song_select/action.gd" id="action"]
 [ext_resource type="Script" path="res://pages/song_select/footer.gd" id="footer"]
 [ext_resource type="Script" path="res://pages/song_select/footer_button.gd" id="button"]
 [ext_resource type="Script" path="res://pages/song_select/nsv_button.gd" id="nsv"]
 [ext_resource type="Script" path="res://pages/song_select/launch_button.gd" id="start"]
 [ext_resource type="Script" path="res://pages/song_select/transport.gd" id="player"]
-[ext_resource type="Script" path="res://pages/song_select/transport_button.gd" id="transport"]
-[ext_resource type="Script" path="res://pages/song_select/chart_rail.gd" id="wave"]
+[ext_resource type="PackedScene" path="res://pages/song_select/transport_wave.tscn" id="wave"]
+[ext_resource type="PackedScene" path="res://components/tooltip/seek.tscn" id="cue"]
 [ext_resource type="FontFile" path="res://assets/fonts/audiowide.ttf" id="wide"]
 [ext_resource type="FontFile" path="res://assets/fonts/outfit.ttf" id="latin"]
 [ext_resource type="Texture2D" path="res://pages/song_select/footer_back.svg" id="back_face"]
@@ -22,15 +23,6 @@ spacing_glyph = 1
 base_font = ExtResource("latin")
 variation_opentype = {2003265652: 660.0}
 opentype_features = {1953396077: 1}
-
-[sub_resource type="StyleBoxFlat" id="needle"]
-bg_color = Color(1, 0.98, 0.99, 1)
-corner_radius_top_left = 2
-corner_radius_top_right = 2
-corner_radius_bottom_left = 2
-corner_radius_bottom_right = 2
-shadow_size = 4
-shadow_color = Color(0.12, 0.05, 0.18, 0.85)
 
 [sub_resource type="StyleBoxFlat" id="scrub"]
 bg_color = Color(0.102, 0.108, 0.196, 0.97)
@@ -81,24 +73,6 @@ kind = "tool"
 caption = "keys.mods"
 font_size = 22
 tooltip_text = "select.mods"
-
-[node name="Shuffle" type="BaseButton" parent="."]
-button_mask = 3
-anchor_left = 0.5
-anchor_right = 0.5
-offset_left = -178
-offset_top = 12
-offset_right = -116
-offset_bottom = 78
-focus_mode = 0
-mouse_default_cursor_shape = 2
-script = ExtResource("transport")
-glyph = "shuffle"
-pixels = 27
-kind = "transport"
-caption = ""
-font_size = 20
-tooltip_text = "select.shuffle"
 
 [node name="Speed" type="BaseButton" parent="."]
 offset_left = 306
@@ -205,106 +179,56 @@ caption = "select.launch"
 font_size = 35
 tooltip_text = "select.start"
 
-[node name="Hint" type="Label" parent="Start"]
-visible = false
-offset_left = 65
-offset_top = -55
-offset_right = 275
-offset_bottom = -12
-grow_horizontal = 0
-mouse_filter = 2
-theme_override_styles/normal = SubResource("scrub")
-theme_override_font_sizes/font_size = 18
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="Delay" type="Timer" parent="Start"]
-wait_time = 0.5
-one_shot = true
-
 [node name="Player" type="Control" parent="."]
-anchor_left = 0.5
-anchor_right = 1
-offset_left = -99
-offset_top = 0
+anchor_right = 1.0
+offset_left = 904
 offset_right = -327
 offset_bottom = 90
 script = ExtResource("player")
-
-[node name="Prev" type="BaseButton" parent="Player"]
-offset_left = 0
-offset_top = 12
-offset_right = 62
-offset_bottom = 78
-focus_mode = 0
-mouse_default_cursor_shape = 2
-script = ExtResource("transport")
-glyph = "prev"
-pixels = 26
-kind = "transport"
-caption = ""
-font_size = 21
-tooltip_text = "select.prev"
-
-[node name="Listen" type="BaseButton" parent="Player"]
-offset_left = 66
-offset_top = 12
-offset_right = 132
-offset_bottom = 78
-focus_mode = 0
-mouse_default_cursor_shape = 2
-script = ExtResource("transport")
-glyph = "play"
-pixels = 26
-kind = "listen"
-caption = ""
-font_size = 21
-tooltip_text = "select.listen"
-
-[node name="Next" type="BaseButton" parent="Player"]
-offset_left = 136
-offset_top = 12
-offset_right = 198
-offset_bottom = 78
-focus_mode = 0
-mouse_default_cursor_shape = 2
-script = ExtResource("transport")
-glyph = "skip"
-pixels = 26
-kind = "transport"
-caption = ""
-font_size = 21
-tooltip_text = "select.next"
-
-[node name="Seek" type="Control" parent="Player" node_paths=PackedStringArray("playhead")]
-anchor_right = 1.0
-offset_left = 219
-offset_top = 16
-offset_right = -151
-offset_bottom = 74
-script = ExtResource("wave")
-mouse_default_cursor_shape = 2
-playhead = NodePath("Playhead")
-played_color = Color(1,0.50,0.68,1)
-remaining_color = Color(0.63,0.66,0.85,0.74)
-preview_color = Color(1,0.84,0.91,1)
-spacing = 4.9
-amplitude = 0.28
-
-[node name="Playhead" type="Panel" parent="Player/Seek"]
-visible = false
-anchor_bottom = 1.0
-offset_right = 2.5
 mouse_filter = 2
-theme_override_styles/panel = SubResource("needle")
+
+[node name="Outgoing" parent="Player" instance=ExtResource("wave")]
+visible = false
+mouse_filter = 2
+
+[node name="Seek" parent="Player" instance=ExtResource("wave")]
+
+[node name="Guide" type="ColorRect" parent="Player/Seek"]
+modulate = Color(1, 1, 1, 0)
+show_behind_parent = true
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_top = -1.0
+offset_bottom = 1.0
+mouse_filter = 2
+color = Color(0.79, 0.81, 0.92, 0.25)
+
+[node name="Cue" parent="Player/Seek" instance=ExtResource("cue")]
+
+[node name="Practice" type="BaseButton" parent="Player"]
+visible = false
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -142
+offset_top = 40
+offset_bottom = 86
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+glyph = "clock"
+pixels = 18
+caption = "startpos.mode"
+font_size = 17
+tooltip_text = "studio.practice"
 
 [node name="Stamp" type="HBoxContainer" parent="Player"]
 anchor_left = 1.0
 anchor_right = 1.0
 offset_left = -142
-offset_top = 0
+offset_top = 3
 offset_right = 0
-offset_bottom = 90
+offset_bottom = 45
 mouse_filter = 2
 theme_override_constants/separation = 6
 
@@ -334,7 +258,6 @@ theme_override_colors/font_color = Color(0.79, 0.81, 0.92, 1)
 
 [node name="Unavailable" type="Label" parent="Player"]
 anchor_right = 1.0
-offset_left = 218
 offset_top = 0
 offset_right = -8
 offset_bottom = 90
@@ -348,18 +271,15 @@ theme_override_colors/font_color = Color(0.63, 0.66, 0.77, 1)
 visible = false
 text = "select.silent"
 
+[node name="Listen" type="BaseButton" parent="Player"]
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -142
+offset_top = 3
+offset_bottom = 40
+focus_mode = 0
+mouse_default_cursor_shape = 2
+disabled = true
+
 [node name="Sample" type="Timer" parent="Player"]
 wait_time = 0.0333
-
-[node name="Cue" type="Label" parent="Player"]
-visible = false
-offset_top = -35
-offset_bottom = 6
-offset_right = 85
-mouse_filter = 2
-theme_type_variation = &"Heading"
-theme_override_styles/normal = SubResource("scrub")
-theme_override_font_sizes/font_size = 21
-theme_override_colors/font_color = Color(1,0.66,0.78,1)
-horizontal_alignment = 1
-vertical_alignment = 1

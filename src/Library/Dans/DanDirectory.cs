@@ -2,7 +2,6 @@ using YokkoNeko.Core;
 using YokkoNeko.Core.Dans;
 using YokkoNeko.Core.Play;
 using YokkoNeko.Library.Selection;
-using YokkoNeko.Runtime.Play;
 
 namespace YokkoNeko.Library.Dans;
 
@@ -11,14 +10,15 @@ public sealed record DanTrack(int Index, int Number, string Title, int DurationM
 public sealed record DanEntry(DanDefinition Definition, string Edition, int Keys, DanTrack[] Tracks, DanSong[] Songs)
 {
     public DanRules Rules => Definition.Rules;
+    public int BmsId { get; init; }
     public string Name => Definition.Series == Definition.Rank ? Definition.Rank : $"{Definition.Series}  ·  {Definition.Rank}";
-    public int TrackSlot(int song) => Rules.Independent ? song : 0;
+    public int TrackSlot(int song) => Rules.SeparateFiles ? song : 0;
 
     public (int StartMs, int EndMs) PreviewRange(int part, int? previewTimeMs)
     {
         var song = Songs[part];
         // A marathon's authored cue may belong to a different song.
-        int start = Rules.Independent && previewTimeMs is > 0 && previewTimeMs < song.EndMs
+        int start = Rules.SeparateFiles && previewTimeMs is > 0 && previewTimeMs < song.EndMs
             ? previewTimeMs.Value : Math.Max(0, song.StartMs);
         return (start, song.EndMs);
     }
@@ -32,7 +32,14 @@ public sealed class DanDirectory
 {
     public IndexedChart[] Charts { get; }
     public DanEntry[] Entries { get; }
-    public DanDirectory(IndexedChart[] charts, JudgeStyle preference, CancellationToken token = default, bool mobile = false)
+    public DanPackCatalog Packs { get; }
+    public BmsGradeCatalog Bms { get; }
+    public DanDirectory(IndexedChart[] charts, JudgeStyle preference, CancellationToken token = default, bool mobile = false,
+        BmsCourse[]? local = null)
+        : this(charts, preference, token, mobile, local, null) { }
+
+    internal DanDirectory(IndexedChart[] charts, JudgeStyle preference, CancellationToken token, bool mobile,
+        BmsCourse[]? local, DanAnalysisCache? cache)
     {
         Charts = charts;
         List<DanEntry> entries = [];
@@ -43,30 +50,41 @@ public sealed class DanDirectory
         {
             token.ThrowIfCancellationRequested();
             var chart = charts[i];
-            if (!DanRecognition.Candidate(chart) || !seen.Add(SongHistory.Identity(chart))) continue;
+            DanAnalysis? analysis = null;
+            if (cache != null && cache.TryRead(i, out analysis))
+            {
+                if (analysis == null) continue;
+            }
+            else if (!DanRecognition.Candidate(chart))
+            {
+                cache?.Remember(i, null);
+                continue;
+            }
+            if (!seen.Add(SongHistory.Identity(chart))) continue;
             var m = chart.Metadata;
             var definition = DanRuleBook.Identify(m, preference, mobile);
-            PlayChart notes;
-            try { notes = PlayFiles.ReadNotes(chart, token); }
-            catch (Exception e) when (ScanBuilder.FileError(e) || e is FormatException or OverflowException) { continue; }
-            if (notes.Keys != m.Keys || notes.Count < 2) continue;
             var part = DanRecognition.Part(chart, definition);
-            var songs = part == null ? marathons.Read(notes, m, definition, token) : [];
-            if (part == null && songs.Length < 2) continue;
-            var track = new DanTrack(i, part?.Number ?? 1, part?.Name ?? "", notes.EndMs, notes.Count,
-                ChartPreview.Build(notes, notes.EndMs + 1d, token, includeTimes: false).Density);
+            if (analysis == null)
+            {
+                analysis = DanAnalysis.Read(chart, definition, part != null, marathons, token);
+                if (analysis == null) continue;
+                cache?.Remember(i, analysis);
+            }
+            if (analysis.Notes < 2 || m.Keys is not int keys) continue;
+            var track = new DanTrack(i, part?.Number ?? 1, part?.Name ?? "", analysis.DurationMs, analysis.Notes,
+                analysis.Density);
             if (part is { } stage)
             {
                 string source = definition.Rules.Family == DanFamily.Celestial ? "" :
                     chart.LazerSetId?.ToString() ??
                     (chart.File.Entry == null ? Path.GetDirectoryName(chart.File.Path) ?? "" :
                         $"{chart.File.Path}|{chart.File.Container}|{Path.GetDirectoryName(chart.File.Entry)}");
-                var key = (notes.Keys, stage.Group, source);
+                var key = (keys, stage.Group, source);
                 if (!split.TryGetValue(key, out var group)) split[key] = group = [];
                 group.Add(track);
                 continue;
             }
-            entries.Add(new(definition, m.Title, notes.Keys, [track], songs));
+            entries.Add(new(definition, m.Title, keys, [track], analysis.Songs));
         }
 
         foreach (var (key, groupTracks) in split)
@@ -105,19 +123,27 @@ public sealed class DanDirectory
             var songs = parts.Select(t => new DanSong(0, t.DurationMs, t.Notes, 0, default, t.Title)).ToArray();
             entries.Add(new(def, first.Title, key.Keys, parts, songs));
         }
+        Bms = new(charts, local ?? [], token);
+        entries.AddRange(Bms.Playable);
         Entries = entries.OrderBy(e => e.Keys)
             .ThenBy(e => e.Rules.Family == DanFamily.Local ? int.MaxValue : (int)e.Rules.Family)
             .ThenBy(e => e.Definition.Series, StringComparer.OrdinalIgnoreCase)
             .ThenBy(e => e.Definition.Order).ThenBy(e => e.Definition.Rank, StringComparer.OrdinalIgnoreCase)
             .ThenBy(e => e.Edition, StringComparer.OrdinalIgnoreCase).ToArray();
+        Packs = new(this);
     }
+
+    public string[] Series(int keys) => Packs.Series(keys).Concat(Bms.Series(keys)).Distinct().ToArray();
 
     public int[] Search(string query, int keys = 0, string series = "")
     {
         string[] words = query.Split(' ', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
         return Enumerable.Range(0, Entries.Length).Where(i =>
-            (keys == 0 || Entries[i].Keys == keys) &&
-            (series == "" || Entries[i].Definition.Series == series) && Entries[i].Matches(words)).ToArray();
+            (keys == 0 || Entries[i].Keys == keys || keys == BmsGradeCatalog.Filter && Entries[i].Rules.Sequential) &&
+            (series == "" || Entries[i].Definition.Series == series) &&
+            (Entries[i].Matches(words) || (Entries[i].Rules.Sequential
+                ? Bms.Find(Entries[i].BmsId)?.Matches(words) == true
+                : Packs.Matches(Entries[i].Tracks[0].Index, words)))).ToArray();
     }
 
 }

@@ -74,6 +74,9 @@ public abstract partial class AudioBridge : Node
     public void SetGain(double volume) =>
         ((IAudioMixControl)engine).SetMixVolumes(Math.Clamp(volume, 0, 1), Math.Clamp(volume, 0, 1), 0);
 
+    public void SetEqualizer(int bassDb, int midDb, int trebleDb) =>
+        ((IAudioEqualizer)engine).SetEqualizer(bassDb, midDb, trebleDb);
+
     public double PositionSeconds() => session.Snapshot.PlaybackTimeMilliseconds / 1000;
     private readonly byte[] spectrum = new byte[IPreviewSpectrum.Bands];
     public byte[] ReadSpectrum() =>

@@ -1,5 +1,6 @@
 using YokkoNeko.Core.Dans;
 using YokkoNeko.Core.Mods;
+using YokkoNeko.Core.Play;
 using YokkoNeko.Library.Selection;
 using YokkoNeko.Runtime.Play;
 
@@ -30,6 +31,7 @@ public sealed class DanProgress(DanDirectory library, SongHistory history)
 
     public DanStanding Read(DanEntry course)
     {
+        if (course.Rules.Sequential) return new([Best(course.Tracks[^1], course.Rules)], true);
         int previous = course.Rules.Element - 1;
         bool ready = previous <= 0 || library.Entries.Any(e => e.Rules.Family == DanFamily.Signicial &&
             e.Rules.Element == previous && Best(e.Tracks[0], e.Rules) >= 0);
@@ -41,6 +43,9 @@ public sealed class DanProgress(DanDirectory library, SongHistory history)
         var songs = course.Songs;
         bool separate = course.Rules.Independent;
         if ((uint)selected >= songs.Length) throw new ArgumentOutOfRangeException(nameof(selected));
+        if (course.Rules.Sequential)
+            return BmsStage(course, practice ? selected : 0, mods,
+                practice ? null : new(course.Tracks.Length, 1, []));
         int index = course.TrackSlot(selected);
         var current = course.Tracks[index];
         var standing = Read(course);
@@ -59,5 +64,29 @@ public sealed class DanProgress(DanDirectory library, SongHistory history)
                 songs[selected].StartMs, challenge.Mods.PlaybackRate);
         }
         return new(current.Index, challenge, range);
+    }
+
+    public DanLaunch? Next(DanEntry course, DanAttempt attempt, Judgement judge)
+    {
+        if (!course.Rules.Sequential || attempt.Challenge.Rules.ClearKey != course.Rules.ClearKey ||
+            attempt.Challenge.Run?.Advance(attempt, judge) is not { } next ||
+            next.Total != course.Tracks.Length) return null;
+        return BmsStage(course, next.Stage - 1, attempt.Challenge.Mods, next);
+    }
+
+    private DanLaunch BmsStage(DanEntry course, int slot, ManiaModSet mods, BmsCourseRun? run)
+    {
+        int index = course.Tracks[slot].Index;
+        var metadata = library.Charts[index].Metadata;
+        var source = JudgementSource.From(metadata);
+        var profile = JudgementConversion.Match(source.BmsStyle, source);
+        var rules = course.Rules with
+        {
+            Style = profile.Style, BmsRank = profile.Level, BmsPercent = profile.BmsPercent
+        };
+        var song = course.Songs[slot];
+        var challenge = new DanChallenge(course.Name, rules, rules.ResolveMods(mods), [song],
+            Track: slot + 1, Run: run);
+        return new(index, challenge, run == null ? PracticeRange.SingleSong(0, song.EndMs + 850, 0, 1) : null);
     }
 }

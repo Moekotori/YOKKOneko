@@ -176,7 +176,7 @@ internal static class OsuReader
         double cs = Number("CircleSize", mania ? 4 : 5);
         double od = Number("OverallDifficulty", 5);
         int? keys = mania ? (int)Math.Round(cs) : null;
-        if (keys is < 1 or > 20)
+        if (keys is < 1 or > ChartMetadata.MaxManiaKeys)
             throw new InvalidDataException("issue.osu.key_count");
         int offset = version < 5 ? 24 : 0;
         timing.Prepare();
@@ -184,7 +184,7 @@ internal static class OsuReader
         string? audio = fields.GetValueOrDefault("AudioFilename")?.Trim('"');
         if (objects != null)
         {
-            if (keys is not (4 or 7)) throw new InvalidDataException("issue.osu.keys");
+            if (keys == null || !ChartMetadata.PlayableManiaKeys(keys.Value)) throw new InvalidDataException("issue.osu.keys");
             byte defaultSet = fields.GetValueOrDefault("SampleSet", "Normal").ToLowerInvariant() switch
                 { "soft" => 2, "drum" => 3, _ => 1 };
             body!.ReplayOffsetMs = offset;

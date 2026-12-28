@@ -3,6 +3,7 @@ extends Control
 signal closed(exported: String)
 const UI := preload("res://pages/song_select/palette.gd")
 const FormattedLabel := preload("res://components/formatted_label.gd")
+const Choice := preload("res://components/dropdown/field.tscn")
 const SNAPS := [1, 2, 3, 4, 6, 8]
 @onready var draft := $Draft
 @onready var tools := $Workspace/Body/Paper/Scroll/Tools
@@ -10,6 +11,7 @@ const SNAPS := [1, 2, 3, 4, 6, 8]
 @onready var top := $Workspace/Toolbar
 @onready var bottom := $Workspace/Footer
 @onready var status := $Workspace/Footer/Status
+@onready var _notice := preload("res://components/motion/reveal.gd").new(status)
 var _source := ""
 var _song_title := ""
 var _initial_bpm := 120.0
@@ -73,7 +75,7 @@ func _ready() -> void:
 	_bpm = _number(_line("BPM"),10,1000,0.001,120)
 	_offset = _number(_line("edit.offset"),-1000,3600000,1,0)
 	_offset.suffix = "ms"
-	_snap = OptionButton.new()
+	_snap = Choice.instantiate()
 	var snap_row := _line("edit.snap")
 	snap_row.add_child(_snap)
 	_snap.custom_minimum_size = Vector2(193,55)
@@ -179,7 +181,10 @@ func _text_input(title: String) -> LineEdit:
 	return edit
 
 func _status(message: String) -> void:
+	var previous: String = status.text
 	status.display(message)
+	if status.text != previous:
+		_notice.play(0.45, 0.15)
 
 func _refresh(init := false) -> void:
 	var page: Dictionary = draft.Page()
@@ -223,6 +228,7 @@ func _edit(lane: int, first: int, last: int, erase: bool) -> void:
 		return
 	if draft.Place(lane, first, last, erase):
 		_mark()
+		grid.confirm(lane, first, last, erase)
 	elif not erase:
 		_status("edit.overlap")
 
@@ -340,6 +346,7 @@ func _complete(action: String, value: String, error: String) -> void:
 		"export":
 			_files = value
 			status.display("edit.saved_to", [value])
+			_notice.play()
 			_play.visible = not _dirty
 		"close":
 			closed.emit(_files)

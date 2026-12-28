@@ -10,6 +10,7 @@ const IssueText := preload("res://components/issue_text.gd")
 const Tuning := preload("res://app/play_tuning.gd")
 const Plot := preload("res://components/performance_plot.gd")
 const UI := preload("res://pages/song_select/palette.gd")
+const Take := preload("res://components/replay_export.gd")
 const ReplaySeek := preload("res://pages/play/replay_seek.tscn")
 var settings: Tuning
 const History := preload("res://pages/play/results/board/history.tscn")
@@ -138,6 +139,13 @@ func report(result: Dictionary, motion: bool) -> void:
 		_sheet.action("trial.title", _try_changes.bind(result), true)
 	if result.replay:
 		_sheet.action("studio.watch", _view.bind(result.index, result.replay), true)
+		Take.add(_sheet, result.replay)
+	elif result.get("can_save_failure", false):
+		Take.failure(_sheet, _round, func(id: String) -> void:
+			result.replay = id
+			report(result, false)
+			_sheet.status("take.ready")
+		)
 	if result.get("suggestion") is int and result.suggestion != settings.value("song", result.chart):
 		_sheet.action("studio.correct", _calibrate.bind(result.chart, result.suggestion), false, [result.suggestion])
 

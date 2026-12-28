@@ -11,6 +11,7 @@ const DIRECTIONS := {KEY_LEFT: Vector2.LEFT, KEY_RIGHT: Vector2.RIGHT, KEY_UP: V
 
 var _tuning: Tuning
 var _shortcuts: Shortcuts
+var _mania := false
 var _draft: Draft
 var _other_keys := 9
 var _title := "Blue Signal"
@@ -19,6 +20,7 @@ var _fullscreen := false
 var _preview_hint: Tween
 var _motion := false
 @onready var _modes := {4: %Four, 7: %Seven, 0: %Other}
+@onready var _field_in := preload("res://components/motion/reveal.gd").new(%Field)
 @onready var _entrance := preload("res://components/panel_entrance.gd").new(self, $Body)
 
 func _ready() -> void:
@@ -65,6 +67,7 @@ func open(tuning: Tuning, shortcuts: Shortcuts, visuals: Visuals, motion: bool,
 	%SkinChooser.bind(library, %Field, round_source)
 	_tuning = tuning
 	_shortcuts = shortcuts
+	_mania = chart.get("format", "") == "osu!mania"
 	var keys := int(chart.get("keys", 4))
 	if keys in Shortcuts.WIDTHS and keys not in [4, 7]:
 		_other_keys = keys
@@ -153,6 +156,8 @@ func _presented(id: String) -> void:
 	%Share.disabled = false
 	_draft.select_skin(id)
 	$Body/Loading.hide()
+	if _motion:
+		_field_in.play(0.42)
 	%Apply.disabled = false
 	%Inspector.process_mode = Node.PROCESS_MODE_INHERIT
 	_presets(_draft.mode)
@@ -160,11 +165,13 @@ func _presented(id: String) -> void:
 
 func _switch(mode: int, requested: Variant = null) -> void:
 	_finish()
+	if _motion and _draft.mode != mode and not %SkinChooser.busy:
+		_field_in.play(0.42)
 	_draft.mode = mode
 	for id: int in _modes:
 		_modes[id].set_pressed_no_signal(id == mode)
 	var keys := mode if mode else _other_keys
-	%Field.Setup(_shortcuts.lanes(keys), _tuning.value("width"), _tuning.value("line"))
+	%Field.Setup(_shortcuts.lanes(keys, _mania), _tuning.value("width"), _tuning.value("line"))
 	%SkinChooser.switch_mode(keys, requested)
 	_presets(mode)
 	_refresh()

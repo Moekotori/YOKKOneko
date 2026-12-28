@@ -17,7 +17,7 @@ msgid "dan.mode"
 msgstr "段位模式"
 
 msgid "dan.count"
-msgstr "共 %d 个段位"
+msgstr "可挑战 %d 段"
 
 msgid "dan.series"
 msgstr "全部系列"
@@ -35,7 +35,67 @@ msgid "dan.scanning"
 msgstr "正在识别曲库中的段位…"
 
 msgid "dan.empty"
-msgstr "当前曲库没有段位曲。返回选曲页，导入 4K 或 7K 段位谱后再试。"
+msgstr "当前曲库没有段位图。"
+
+msgid "dan.pack_toggle"
+msgstr "下载段位图"
+
+msgid "dan.pack_title"
+msgstr "可下载的谱包"
+
+msgid "dan.pack_hint"
+msgstr "下载缺少的谱面，导入后即可在这里挑战。"
+
+msgid "dan.bms_title"
+msgstr "BMS 段位"
+
+msgid "dan.bms_hint"
+msgstr "点段位名查看曲目和来源。补齐只下载缺少的曲包，部分差分需手动安装。"
+
+msgid "dan.bms_sources"
+msgstr "没有直链时可查看作品页。独立差分请从差分页获取，与本体放在同一目录后导入。"
+
+msgid "dan.bms_diff"
+msgstr "差分页"
+
+msgid "dan.bms_copy_link"
+msgstr "复制差分链接 · %s"
+
+msgid "dan.bms_diff_count"
+msgstr "另需 %d 张差分"
+
+msgid "dan.bms_get"
+msgstr "补齐 %d 曲"
+
+msgid "dan.bms_partial"
+msgstr "已导入部分曲目。补齐其余指定谱面和采样后即可挑战。"
+
+msgid "dan.bms_continuous"
+msgstr "血量继承"
+
+msgid "dan.bms_gauge"
+msgstr "段位血条"
+
+msgid "dan.bms_rank"
+msgstr "BMS · 按各曲 #RANK 判定"
+
+msgid "dan.bms_rule"
+msgstr "从第一曲开始，手动搓盘。血量继承，归零或暂停则不合格。"
+
+msgid "download.bms_difference"
+msgstr "此段位需要单独的差分谱。请从作品页获取并与本体一起导入。"
+
+msgid "dan.pack_all"
+msgstr "补齐系列  ·  %d 包"
+
+msgid "dan.pack_owned"
+msgstr "已有 %d/%d"
+
+msgid "dan.pack_empty"
+msgstr "还没有匹配的本地段位。\n从左侧下载后，段位会出现在这里。"
+
+msgid "dan.pack_invalid"
+msgstr "已入库，未识别到可挑战的段位。请检查谱包版本。"
 
 msgid "dan.no_matches"
 msgstr "没有符合条件的段位。试试其他键数或系列。"
@@ -91,6 +151,9 @@ msgstr "单曲练习"
 msgid "dan.practice_hint"
 msgstr "选中曲目可单独练习，练习成绩不计入段位。"
 
+msgid "dan.track_hint"
+msgstr "单击选中并试听，双击开始单曲练习"
+
 msgid "dan.start"
 msgstr "开始挑战"
 
@@ -110,7 +173,7 @@ msgid "dan.untitled"
 msgstr "第 %d 曲"
 
 msgid "dan.notes"
-msgstr "%d 个物件"
+msgstr "%d notes"
 
 msgid "dan.invalid"
 msgstr "本次暂停违反段位规则。可以继续练习，重试后可重新挑战。"
@@ -221,10 +284,10 @@ msgid "home.exiting"
 msgstr "正在退出 · 松开取消"
 
 msgid "home.library_hint"
-msgstr "曲库 · %s"
+msgstr "曲库\t%s"
 
 msgid "home.settings_hint"
-msgstr "设置 · %s"
+msgstr "设置\t%s"
 
 msgid "home.mute_hint"
 msgstr "静音 · %s"
@@ -239,28 +302,25 @@ msgid "home.window_hint"
 msgstr "窗口模式 · F11"
 
 msgid "home.quit_hint"
-msgstr "退出 · Esc"
+msgstr "按住可直接退出游戏\tEsc"
 
 msgid "home.jukebox"
 msgstr "音乐盒"
 
 msgid "home.previous"
-msgstr "上一首"
+msgstr "上一首\t←"
 
 msgid "home.play_pause"
-msgstr "播放 / 暂停 · %s"
+msgstr "播放 / 暂停\t%s"
 
 msgid "home.next"
-msgstr "下一首"
-
-msgid "home.quit_title"
-msgstr "退出游戏"
+msgstr "下一首\t→"
 
 msgid "home.quit"
 msgstr "退出"
 
 msgid "home.confirm_exit"
-msgstr "确定要离开海边吗？"
+msgstr "要退出游戏吗？"
 
 msgid "home.local"
 msgstr "Neko   /   本地玩家"
@@ -496,6 +556,15 @@ msgstr "显示全部设置"
 msgid "settings.unavailable"
 msgstr "仅正式入口可用"
 
+msgid "audio.eq_bass"
+msgstr "EQ · 低音"
+
+msgid "audio.eq_mid"
+msgstr "EQ · 中音"
+
+msgid "audio.eq_treble"
+msgstr "EQ · 高音"
+
 msgid "audio.output"
 msgstr "音频输出"
 
@@ -637,11 +706,11 @@ msgstr "{0}  ·  {1} Hz  ·  {2}\n回调周期 {3:F2} ms  ·  {4}"
 msgid "select.demos"
 msgstr "内置曲目"
 
+msgid "select.return_library"
+msgstr "返回曲库"
+
 msgid "select.file"
 msgstr "打开谱面或图包"
-
-msgid "replays.library"
-msgstr "回放库"
 
 msgid "replays.files"
 msgstr "导入文件"
@@ -676,20 +745,8 @@ msgstr "停止扫描"
 msgid "replays.stopped"
 msgstr "扫描已停止"
 
-msgid "replays.all"
-msgstr "全部"
-
-msgid "replays.current"
-msgstr "当前难度"
-
-msgid "replays.ready"
-msgstr "可播放"
-
 msgid "replays.pending"
 msgstr "待匹配"
-
-msgid "replays.local"
-msgstr "本机录制"
 
 msgid "replays.search"
 msgstr "搜索曲名、玩家、游戏或 Mod"
@@ -700,17 +757,11 @@ msgstr "缺少原谱"
 msgid "replays.incompatible"
 msgstr "键数不符"
 
-msgid "replays.events"
-msgstr "%d 次按放"
-
-msgid "replays.empty"
-msgstr "没有找到回放"
-
 msgid "replays.hint"
-msgstr "拖入回放或文件夹，或扫描本机的音游目录。"
+msgstr "匹配到谱面的回放会直接显示在选曲排名里。"
 
 msgid "replays.no_matches"
-msgstr "试试其他筛选条件，或打开包含原谱的曲库。"
+msgstr "换个关键词，或打开包含原谱的曲库。"
 
 msgid "replays.auto_on"
 msgstr "自动导入已开"
@@ -725,7 +776,7 @@ msgid "replays.issues"
 msgstr "查看原因"
 
 msgid "replays.tip"
-msgstr "列表显示回放文件中的原始分，观看时按输入重新判定。结算不会写入个人成绩。"
+msgstr "排名显示回放里的原始分。观看时按输入重新判定，结果不会写入个人成绩。"
 
 msgid "replays.combo"
 msgstr "最高 %d 连击"
@@ -760,11 +811,11 @@ msgstr "%d / %d 份可播放"
 msgid "replays.result"
 msgstr "新增 %d    重复 %d    跳过 %d"
 
+msgid "replays.partial"
+msgstr "有回放待匹配或被跳过，可在「导入回放」里查看原因。"
+
 msgid "replays.limit"
 msgstr "已达扫描上限"
-
-msgid "replays.count"
-msgstr "回放 %d"
 
 msgid "select.replay"
 msgstr "导入回放"
@@ -791,7 +842,7 @@ msgid "review.trace"
 msgstr "显示按键轨迹"
 
 msgid "replays.shortcuts"
-msgstr "空格 暂停或继续　← / → 跳转　按住 Shift 快进\n逗号 / 句号 逐帧　↑ / ↓ 调速　Ctrl+H 显示或隐藏控制条\nEsc 返回选曲"
+msgstr "播放或暂停\tSpace\n跳转\t← / →\n按住快进\tShift\n逐帧查看\t, / .\n调整速度\t↑ / ↓\n显示或隐藏控制条\tCtrl+H\n返回选曲\tEsc"
 
 msgid "replays.previous_frame"
 msgstr "上一帧"
@@ -803,13 +854,13 @@ msgid "select.folder"
 msgstr "打开曲库"
 
 msgid "select.home"
-msgstr "返回首页   Esc"
+msgstr "返回首页\tEsc"
 
 msgid "select.start"
-msgstr "Enter 开始 · Ctrl+点击演示"
+msgstr "开始游戏\tEnter\n自动演奏\tCtrl+点击"
 
 msgid "select.search"
-msgstr "可输入 artist=、mapper=、diff=、stars>、played=、status=、sv=yes、storyboard=yes 或 video=no"
+msgstr "搜索条件\nartist=   mapper=   diff=   stars>   played=\nstatus=   sv=yes   storyboard=yes   video=no"
 
 msgid "select.all"
 msgstr "全部键数"
@@ -923,13 +974,13 @@ msgid "hud.duplicate"
 msgstr "复制"
 
 msgid "hud.duplicate_hint"
-msgstr "再放一份，可独立调整    Ctrl+D"
+msgstr "再放一份，可独立调整\tCtrl+D"
 
 msgid "hud.copy_limit"
 msgstr "此布局已达副本上限"
 
 msgid "hud.remove"
-msgstr "删除这份副本    Delete"
+msgstr "删除这份副本\tDelete"
 
 msgid "hud.look_original"
 msgstr "原样"
@@ -1109,10 +1160,10 @@ msgid "hud.reset_all_hint"
 msgstr "将还原所有皮肤和键数的布局。应用前可撤销。"
 
 msgid "hud.undo"
-msgstr "撤销  Ctrl+Z"
+msgstr "撤销\tCtrl+Z"
 
 msgid "hud.redo"
-msgstr "重做  Ctrl+Y"
+msgstr "重做\tCtrl+Y"
 
 msgid "hud.animate"
 msgstr "播放示例"
@@ -1400,13 +1451,13 @@ msgid "speed.input"
 msgstr "输入数字或其他游戏的流速，如 C600、Quaver 32.5、450 ms、GN270，按 Enter 自动换算"
 
 msgid "speed.less"
-msgstr "降低流速  %s"
+msgstr "降低流速\t%s"
 
 msgid "speed.drag"
 msgstr "向右拖动加速"
 
 msgid "speed.more"
-msgstr "提高流速  %s"
+msgstr "提高流速\t%s"
 
 msgid "speed.fine"
 msgstr "微调"
@@ -1538,7 +1589,7 @@ msgid "skins.plain"
 msgstr "使用内置 HUD"
 
 msgid "skins.layout_hint"
-msgstr "挡板按键数保存，4K 和 7K 共用投皮设置。"
+msgstr "4K 和 7K 分别保存皮肤、挡板和截尾。"
 
 msgid "skins.cover_default"
 msgstr "挡板贴图   /   皮肤默认"
@@ -1849,12 +1900,6 @@ msgstr "低于目标准确率即失败"
 msgid "mods.brief.NP"
 msgstr "限制手动暂停次数"
 
-msgid "mods.show_all"
-msgstr "全部"
-
-msgid "mods.show_common"
-msgstr "常用"
-
 msgid "mods.find"
 msgstr "搜索 Mod"
 
@@ -1862,7 +1907,7 @@ msgid "mods.no_matches"
 msgstr "没有匹配的 Mod"
 
 msgid "mods.hint"
-msgstr "点击任意一行启用 Mod，互斥的 Mod 会自动替换。"
+msgstr "可以同时启用多个模组。选中互斥项时会自动替换。"
 
 msgid "mods.active"
 msgstr "已启用"
@@ -1992,10 +2037,10 @@ msgid "mods.none"
 msgstr "未启用 Mod"
 
 msgid "mods.close"
-msgstr "关闭    Esc"
+msgstr "关闭\tEsc"
 
 msgid "select.like"
-msgstr "收藏曲目   %s"
+msgstr "收藏曲目\t%s"
 
 msgid "select.score_sort"
 msgstr "切换成绩排序"
@@ -2022,7 +2067,7 @@ msgid "select.unplayed"
 msgstr "还没有游玩记录"
 
 msgid "select.art"
-msgstr "欣赏曲绘   %s"
+msgstr "欣赏曲绘\t%s"
 
 msgid "select.library"
 msgstr "全部曲目"
@@ -2034,13 +2079,13 @@ msgid "select.recent"
 msgstr "最近玩过"
 
 msgid "select.sources"
-msgstr "打开谱面或曲库   %s"
+msgstr "打开谱面或曲库\t%s"
 
 msgid "select.volume"
-msgstr "音量   %s"
+msgstr "音量\t%s"
 
 msgid "select.fullscreen"
-msgstr "切换全屏   F11"
+msgstr "切换全屏\tF11"
 
 msgid "select.display_options"
 msgstr "显示设置"
@@ -2056,6 +2101,9 @@ msgstr "分组"
 
 msgid "select.format_label"
 msgstr "模式"
+
+msgid "select.filters"
+msgstr "筛选"
 
 msgid "select.filter_all"
 msgstr "全部"
@@ -2097,19 +2145,19 @@ msgid "select.sort"
 msgstr "曲目排序"
 
 msgid "select.mods"
-msgstr "Mods   %s"
+msgstr "Mods\t%s"
 
 msgid "select.clear_mods"
-msgstr "右键或 Backspace 清空模组"
+msgstr "清空模组\t右键 / Backspace"
 
 msgid "select.shuffle"
-msgstr "随机   %s    /    撤销   右键或 Shift + %s"
+msgstr "随机选曲\t%s\n撤销随机\t右键 / Shift+%s"
 
 msgid "select.speed"
-msgstr "调整歌曲倍速   %s / %s"
+msgstr "调整歌曲倍速\t%s / %s"
 
 msgid "select.listen"
-msgstr "试听   %s"
+msgstr "试听\t%s"
 
 msgid "select.silent"
 msgstr "暂无试听"
@@ -2613,13 +2661,13 @@ msgid "select.pack_charts"
 msgstr "%d 张"
 
 msgid "select.open_collection"
-msgstr "打开收藏夹   Enter"
+msgstr "打开收藏夹\tEnter"
 
 msgid "select.back_collections"
-msgstr "返回收藏夹   Esc"
+msgstr "返回收藏夹\tEsc"
 
 msgid "select.back_songs"
-msgstr "返回歌曲列表   Esc"
+msgstr "返回歌曲列表\tEsc"
 
 msgid "select.source_order"
 msgstr "默认顺序"
@@ -2721,16 +2769,13 @@ msgid "judge.probe_hint"
 msgstr "左右键移动 1 ms，按住 Shift 微调 0.1 ms，Home 回到正中。"
 
 msgid "judge.grade"
-msgstr "判定"
+msgstr "Judge"
 
 msgid "judge.early"
-msgstr "偏早"
+msgstr "Fast"
 
 msgid "judge.late"
-msgstr "偏晚"
-
-msgid "judge.effective"
-msgstr "实际生效"
+msgstr "Late"
 
 msgid "judge.combo"
 msgstr "保持连击"
@@ -2747,20 +2792,17 @@ msgstr "跟随谱面 OD"
 msgid "judge.follow_rank"
 msgstr "跟随谱面 RANK"
 
-msgid "judge.preset_od"
-msgstr "倍速面板已指定 OD %s"
+msgid "judge.pinned"
+msgstr "已固定为 %s"
 
 msgid "judge.tails"
-msgstr "长条尾判定（LN）"
+msgstr "Long note"
 
 msgid "judge.mines"
 msgstr "炸弹"
 
 msgid "judge.mine_hint"
-msgstr "仅对含炸弹的谱面生效。关闭后，炸弹不再出现，也不会扣分。"
-
-msgid "judge.no_mines"
-msgstr "仅在含炸弹的谱面中可用。"
+msgstr "开启后，谱面中的炸弹会显示并参与判定。关闭后将忽略炸弹。"
 
 msgid "judge.grace"
 msgstr "中途松开后，%s ms 内重新按住可保住长条。"
@@ -2804,11 +2846,14 @@ msgstr "取消"
 msgid "judge.apply"
 msgstr "应用"
 
+msgid "judge.reset_level"
+msgstr "还原判定"
+
 msgid "judge.tip"
 msgstr "用 PgUp / PgDn 切换游戏判定。"
 
 msgid "judge.adjusted"
-msgstr "模组已影响判定，请以「实际生效」一列为准。"
+msgstr "最右列显示应用模组后的判定窗口。"
 
 msgid "judge.save_error"
 msgstr "无法保存判定设置，请检查磁盘空间和写入权限。"
@@ -2825,8 +2870,11 @@ msgstr "5KEY 的早晚窗口对称。PGREAT 得 2 分，GREAT 得 1 分。谱面
 msgid "judge.desc.OsuStable"
 msgstr "50 仅在偏早时出现。MAX 和 300 同分，长条最多计一次。"
 
+msgid "judge.desc.OsuScoreV2"
+msgstr "MAX 计 305 分。开启尾判时头尾分判，偏晚没有 50。"
+
 msgid "judge.desc.OsuLazer"
-msgstr "MAX 按 305 分计算。开启尾判定时，长条头尾分别计分。"
+msgstr "MAX 计 305 分。开启尾判时头尾分判，偏早偏晚都能得 50。"
 
 msgid "judge.desc.MalodyPc"
 msgstr "4 PC 采用较窄的三档窗口。变速时沿用谱面毫秒，长条按头部计分。"
@@ -2853,7 +2901,7 @@ msgid "judge.scoring.Quaver"
 msgstr "Standard    /    6 档判定"
 
 msgid "judge.open"
-msgstr "判定规则    %s"
+msgstr "判定规则\t%s"
 
 msgid "judge.result"
 msgstr "准确率   %.2f%%         最大连击   %d"
@@ -3045,7 +3093,7 @@ msgid "offset.settings"
 msgstr "判定 / 画面偏移"
 
 msgid "offset.hint"
-msgstr "调节判定和画面偏移  ·  %s"
+msgstr "调节判定和画面偏移\t%s"
 
 msgid "offset.entry"
 msgstr "偏移  %s ms"
@@ -3057,7 +3105,7 @@ msgid "offset.measure"
 msgstr "跟拍测量"
 
 msgid "offset.intro"
-msgstr "先听 %d 拍，再跟着节拍敲 %d 次\n测出适合你的全局偏移"
+msgstr "先听 %d 拍，再跟拍 %d 次，测量全局偏移"
 
 msgid "offset.start"
 msgstr "开始测量"
@@ -3888,7 +3936,7 @@ msgid "download.apply_example"
 msgstr "将示例条件应用到当前搜索"
 
 msgid "download.shortcut"
-msgstr "Ctrl + F 聚焦搜索，Alt + ← / → 翻页"
+msgstr "聚焦搜索\tCtrl+F\n翻页\tAlt+← / Alt+→"
 
 msgid "download.recent"
 msgstr "近期上架"
@@ -3909,6 +3957,9 @@ msgid "download.resolve"
 msgstr "下载时查找作者提供的曲包链接"
 
 msgid "download.osu_keys"
+msgstr "请选择 1K–20K 中的一种，例如 key=6。"
+
+msgid "download.quaver_keys"
 msgstr "请选择 4K 或 7K，例如 key=4。"
 
 msgid "download.bms_keys"
@@ -4035,7 +4086,7 @@ msgid "download.archive"
 msgstr "曲包无效或不完整，请使用对应游戏的完整曲包。"
 
 msgid "download.no_mania"
-msgstr "曲包中没有匹配的 osu!mania 4K / 7K 谱面和主音轨。"
+msgstr "未找到匹配的 osu!mania 谱面和音轨。"
 
 msgid "download.no_bms"
 msgstr "没有找到带采样的 BMS 谱面，请下载完整曲包。"
@@ -4119,10 +4170,10 @@ msgid "select.find_group"
 msgstr "搜索分组或曲目"
 
 msgid "select.open_group"
-msgstr "打开分组   Enter"
+msgstr "打开分组\tEnter"
 
 msgid "select.back_groups"
-msgstr "返回分组   Esc"
+msgstr "返回分组\tEsc"
 
 msgid "select.options"
 msgstr "谱面选项"
@@ -4189,6 +4240,18 @@ msgstr "取消"
 
 msgid "select.score_details"
 msgstr "成绩详情"
+
+msgid "select.score_actions"
+msgstr "更多操作"
+
+msgid "select.score_loading"
+msgstr "正在读取回放…"
+
+msgid "select.score_no_replay"
+msgstr "这条成绩没有保存回放，无法查看判定明细。"
+
+msgid "select.score_unavailable"
+msgstr "无法读取回放或原谱，仅显示已保存的成绩。"
 
 msgid "select.round_offset"
 msgstr "谱面偏移  %+d ms"
@@ -4257,7 +4320,7 @@ msgid "Locally modified"
 msgstr "本地已修改"
 
 msgid "select.options_hint"
-msgstr "谱面选项   F3"
+msgstr "谱面选项\tF3"
 
 msgid "trial.title"
 msgstr "模拟结算"
@@ -4662,7 +4725,7 @@ msgid "download.brief.archive"
 msgstr "曲包无效或不完整"
 
 msgid "download.brief.no_mania"
-msgstr "未找到可玩的 4K / 7K 谱面"
+msgstr "未找到匹配的 osu!mania 谱面"
 
 msgid "download.brief.no_bms"
 msgstr "未找到可播放的 BMS"
@@ -4782,7 +4845,7 @@ msgid "issue.chart.format"
 msgstr "不支持此谱面格式"
 
 msgid "issue.chart.keys"
-msgstr "请选择 4K 或 7K 键盘谱面"
+msgstr "请选择该格式支持的键盘谱面"
 
 msgid "issue.chart.difficulty"
 msgstr "谱面难度不存在"
@@ -4833,10 +4896,10 @@ msgid "issue.osu.mode"
 msgstr "无效的 osu! 模式。"
 
 msgid "issue.osu.key_count"
-msgstr "无效的 osu!mania 键数。"
+msgstr "请选择 1K–20K 的 osu!mania 谱面"
 
 msgid "issue.osu.keys"
-msgstr "请选择 4K 或 7K 的 osu!mania 谱面"
+msgstr "请选择 1K–20K 的 osu!mania 谱面"
 
 msgid "issue.osu.timing"
 msgstr "无效的 osu! 时间点或数量过多"
@@ -7033,3 +7096,255 @@ msgstr "复制 WS 地址"
 
 msgid "broadcast.copied"
 msgstr "地址已复制"
+
+msgid "presets.title"
+msgstr "模组预设"
+
+msgid "presets.hint"
+msgstr "保存当前组合与参数。点击预设名称即可切换。"
+
+msgid "presets.none"
+msgstr "不使用模组"
+
+msgid "presets.name"
+msgstr "输入预设名称"
+
+msgid "presets.save"
+msgstr "保存当前组合"
+
+msgid "presets.delete"
+msgstr "删除预设"
+
+msgid "presets.replace"
+msgstr "覆盖同名预设"
+
+msgid "suggest.title"
+msgstr "为你推荐"
+
+msgid "suggest.hint"
+msgstr "从当前列表挑选同键数谱面，参考近期成绩和薄弱键型。点倍率选曲并应用该速度。"
+
+msgid "suggest.empty"
+msgstr "暂无可用推荐，试试放宽筛选条件。"
+
+msgid "suggest.refresh"
+msgstr "换一批"
+
+msgid "suggest.weak"
+msgstr "补强 · %s"
+
+msgid "suggest.level"
+msgstr "适合近期水平"
+
+msgid "suggest.discover"
+msgstr "探索新谱"
+
+msgid "suggest.revisit"
+msgstr "再挑战"
+
+msgid "suggest.last"
+msgstr "上次 %s×  %.2f%%"
+
+msgid "suggest.choose"
+msgstr "选曲  %s×"
+
+msgid "heat.failed"
+msgstr "失败  %d"
+
+msgid "heat.retry"
+msgstr "中途重试  %d"
+
+msgid "heat.practice"
+msgstr "%s   ·   失败 %d   重试 %d   ·   点击练习"
+
+msgid "heat.empty"
+msgstr "有失败或中途重试记录后，这里会显示热力图。"
+
+msgid "heat.error"
+msgstr "无法读取失败和重试记录。"
+
+msgid "take.export"
+msgstr "导出回放"
+
+msgid "take.mods"
+msgstr "套用这局模组"
+
+msgid "take.all"
+msgstr "显示全部成绩"
+
+msgid "take.filter"
+msgstr "只看当前模组成绩"
+
+msgid "take.partial"
+msgstr "失败回放"
+
+msgid "take.failed"
+msgstr "保存失败回放"
+
+msgid "take.ready"
+msgstr "已保存失败回放，不计入通关成绩。"
+
+msgid "take.saved"
+msgstr "已导出至 %s"
+
+msgid "event.title"
+msgstr "每日挑战与歌单竞赛"
+
+msgid "event.hint"
+msgstr "每日挑战按 UTC 零点更新。歌单按每首最高分累加。"
+
+msgid "event.streak"
+msgstr "连续完成每日挑战 %d 天"
+
+msgid "event.daily"
+msgstr "每日挑战"
+
+msgid "event.open"
+msgstr "查看"
+
+msgid "event.build"
+msgstr "创建歌单竞赛"
+
+msgid "event.rules"
+msgstr "本局使用 osu!lazer 判定和原速无模组。开局消耗一次机会，通关后自动提交按键记录。中途重试转为单机。"
+
+msgid "event.ends"
+msgstr "截止 %s   ·   人数上限 %s"
+
+msgid "event.used"
+msgstr "已用 %d/%s   ·   最高 %s"
+
+msgid "event.start"
+msgstr "开始挑战"
+
+msgid "event.edit_hint"
+msgstr "加入当前难度，再返回选曲添加其他歌曲。最多 16 张谱面，需在服务器曲库中。"
+
+msgid "event.name"
+msgstr "输入歌单名称"
+
+msgid "event.add"
+msgstr "加入当前难度"
+
+msgid "event.hours"
+msgstr "时长（小时）"
+
+msgid "event.players"
+msgstr "人数上限"
+
+msgid "event.tries"
+msgstr "每谱次数"
+
+msgid "event.remove"
+msgstr "移除"
+
+msgid "event.more"
+msgstr "返回选曲添加"
+
+msgid "event.publish"
+msgstr "发布竞赛"
+
+msgid "event.posted"
+msgstr "成绩已提交。"
+
+msgid "event.no_score"
+msgstr "未通关或回放不可用，本次未提交成绩。"
+
+msgid "queue.add"
+msgstr "当前难度入队"
+
+msgid "queue.title"
+msgstr "待打谱面"
+
+msgid "queue.drop"
+msgstr "移除队首"
+
+msgid "queue.next"
+msgstr "切换到下一首"
+
+msgid "queue.history"
+msgstr "已打历史"
+
+msgid "queue.find"
+msgstr "定位本机谱面"
+
+msgid "queue.auto"
+msgstr "全员准备后自动开局。通关后自动提交按键记录，重试转为单机。"
+
+msgid "live.title"
+msgstr "实时观战"
+
+msgid "live.hint"
+msgstr "开启后，持码玩家可观看下一局 4K / 7K 的轨道、按键和成绩。结束或退出该局即停止分享。"
+
+msgid "live.stop"
+msgstr "停止分享"
+
+msgid "live.select"
+msgstr "返回选曲"
+
+msgid "live.code"
+msgstr "输入 12 位观战码"
+
+msgid "live.watch"
+msgstr "观看"
+
+msgid "live.host"
+msgstr "开启观战"
+
+msgid "live.silent"
+msgstr "实时轨道预览 · 无音频，网络会带来延迟"
+
+msgid "live.wait"
+msgstr "等待玩家开始演奏…"
+
+msgid "net.err.full"
+msgstr "歌单参与人数已满。"
+
+msgid "net.err.attempts"
+msgstr "这张谱面的挑战次数已用完。"
+
+msgid "net.err.missing"
+msgstr "当前曲库里找不到对应的谱面版本。"
+
+msgid "keys.startpos"
+msgstr "标记练习区间"
+
+msgid "startpos.mode"
+msgstr "练习模式"
+
+msgid "startpos.mark"
+msgstr "%s  标记区间"
+
+msgid "startpos.hint"
+msgstr "点击试听 · %s 标记起点 · Shift 拖选"
+
+msgid "startpos.end"
+msgstr "%s 标记终点 · Esc 取消"
+
+msgid "startpos.help"
+msgstr "在进度条上按两次 %s 选段，或在练习模式里拖选并保存。"
+
+msgid "startpos.save"
+msgstr "保存"
+
+msgid "startpos.saved"
+msgstr "已保存"
+
+msgid "startpos.save_range"
+msgstr "保存区间"
+
+msgid "startpos.remove"
+msgstr "删除"
+
+msgid "startpos.name"
+msgstr "可选，留空显示时间"
+
+msgid "startpos.label"
+msgstr "区间名称"
+
+msgid "startpos.rename"
+msgstr "重命名区间"
+
+msgid "startpos.cancel"
+msgstr "取消改名"

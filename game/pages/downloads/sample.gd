@@ -30,6 +30,8 @@ static func rows(game: String, keyword: String) -> Array[Dictionary]:
 		if query.word and not (title + " " + artist + " Neko").containsn(query.word):
 			continue
 		var keys: int = [5, 7, 10, 14][i % 4] if bms else (7 if i % 2 == 1 else 4)
+		if game == "OsuMania" and i >= 8 and i < 8 + parser.ManiaKeyLimit():
+			keys = i - 7
 		var rating: float = i % 11 + 2 if bms else i % 10 * 0.7 + 1.35
 		if game in ["Quaver", "Etterna"]:
 			rating = 4 + i % 29 * 1.12

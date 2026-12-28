@@ -69,6 +69,27 @@ public sealed class ModSelection
     private static bool Remember(ManiaModId id) => id is
         Perfect or Cover or Flashlight or AccuracyChallenge or DifficultyAdjust or Muted or WindUp or WindDown or AdaptiveSpeed or NoPause;
 
+    // Explicit presets include session-only challenges, drills and random seeds.
+    public static string Preset(ManiaModConfigurationEnvelope data) => JsonSerializer.Serialize(data, json);
+    public string CapturePreset() => Preset(Capture(Current));
+
+    public bool ApplyPreset(string value)
+    {
+        try
+        {
+            if (JsonSerializer.Deserialize<ManiaModConfigurationEnvelope>(value, json) is not { } data) return false;
+            var next = Restore(data);
+            foreach (var entry in data.Mods) Id(entry.Key);
+            foreach (var entry in data.Mods)
+                if (Remember(Id(entry.Key))) remembered[entry.Key] = entry;
+            Active = next;
+            quickNsv = false;
+            return true;
+        }
+        catch (Exception e) when (e is InvalidDataException or JsonException or NotSupportedException
+            or ArgumentException or InvalidOperationException or OverflowException) { return false; }
+    }
+
     public string Save()
     {
         var all = Capture(Active);

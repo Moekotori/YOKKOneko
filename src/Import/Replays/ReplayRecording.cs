@@ -20,12 +20,13 @@ public sealed record ReplaySummary(int Score, int Combo, string? Title = null, s
 public sealed record ReplayHeader(ReplaySource Source, string ChartKey, ChartFormat? Format,
     int? Keys, int RequiredLanes, string Player, string Rules, string Mods, int Events, long PlayedAt)
 {
+    public bool Failed { get; init; }
     public ReplaySummary? Summary { get; init; }
 
     public static ReplayHeader From(ReplaySource source, PlayReplay replay) =>
         new(source, replay.ChartKey, replay.Format, replay.Keys, replay.RequiredLanes,
             replay.Player, replay.Profile.Label(), string.Join(" ", replay.Mods.DisplayLabels),
-            replay.Inputs.Length, replay.PlayedAt);
+            replay.Inputs.Length, replay.PlayedAt) { Failed = replay.StoppedAtMs.HasValue };
 }
 
 public sealed record ReplayRecording(ReplayHeader Header, Func<ChartMetadata, PlayReplay> Bind)

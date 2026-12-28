@@ -20,12 +20,11 @@ func _run() -> void:
 	var catalog := page.get_node("Catalog")
 	catalog.Scan("@builtin","")
 	await catalog.Scanned
-	catalog.Filter("",0,0,0,-1,-1,0)
+	catalog.Filter("",0,0,0,-1,-1,0,-1)
 	var result: Array = await catalog.Listed
 	_check(result[0] >= 1, "builtin chart")
 	var chart: Dictionary = catalog.Level(0,0)
-	var lobby := preload("res://pages/online/online.tscn").instantiate()
-	page.add_child(lobby)
+	var lobby := page.get_node("Online")
 	var model := lobby.get_node("Model")
 	lobby.open(catalog,chart,page.get_node("Mods/Model"),page.get_node("Judgement/Model"),false)
 	await process_frame
@@ -35,6 +34,37 @@ func _run() -> void:
 	lobby._auth(true)
 	var done: Array = await model.Completed
 	_check(done[2] == "" and model.Account() == "Test_Scene", "register")
+	lobby._events()
+	var events := lobby.get_node("Events")
+	var result_page: Array = await events.source.Done
+	_check(result_page[2] == "" and result_page[1].events.size() > 0, "daily list")
+	events._load(result_page[1].events[0].id)
+	var daily: Array = await events.source.Done
+	_check(daily[2] == "" and daily[1].songs.size() == 1, "daily chart")
+	events._editor()
+	events._add()
+	events._name = "Sample"
+	events._publish()
+	var published: Array = await events.source.Done
+	_check(published[2] == "" and published[1].events[0].host == model.Account(), "playlist")
+	events._exit()
+	events.source.StartEntry(model, catalog, published[1].events[0].id, chart.identity)
+	var entry: Array = await events.source.Done
+	_check(entry[2] == "" and entry[1].entry != "" and entry[1].song.index == chart.index, "entry matches local chart")
+	var round_source := page.get_node("Round")
+	lobby.prepare(round_source, {"event_round": true})
+	_check(round_source.EventRound, "fixed event rules")
+	lobby.prepare(round_source, {})
+	_check(not round_source.EventRound, "ordinary rules restored")
+	catalog.FilterScoreMods = true
+	_check(catalog.FilterScoreMods and catalog.DisplayScores(chart.index,false,0,8).total == 0, "mod filter")
+	catalog.FilterScoreMods = false
+	lobby._watch()
+	lobby._live._host()
+	var live: Array = await lobby.get_node("Live").Updated
+	_check(live[1] == "" and live[0].code.length() == 12, "invite")
+	lobby._live._stop()
+	lobby._live._back()
 	lobby._board()
 	done = await model.Completed
 	_check(done[2] == "" and done[1].has("rows"), "board")
@@ -42,6 +72,14 @@ func _run() -> void:
 	lobby._command("create")
 	done = await model.Completed
 	_check(done[2] == "" and model.InRoom() and lobby._screen == "room", "create")
+	lobby._command("poll")
+	lobby.view.close()
+	await model.Completed
+	_check(model.InRoom(), "browse during poll keeps unready membership")
+	lobby.open(catalog,chart,page.get_node("Mods/Model"),page.get_node("Judgement/Model"),false)
+	lobby._command("enqueue")
+	await model.Completed
+	_check(model.RoomState().queue.size() == 1, "enqueue from selection")
 	lobby._command("ready")
 	await model.Completed
 	_check(model.RoomState().players[0].ready,"ready")

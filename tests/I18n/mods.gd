@@ -29,7 +29,7 @@ func _run() -> void:
 			"Outside picker " + locale)
 		_check(song.atr(song.text) == "mods.done", "Song titles are raw metadata")
 		_check(group.atr(group.text) == local.get_message("mods.tempo"), "Group " + locale)
-		for path in ["Title", "Scope/Common", "Scope/All", "Customize", "Reset", "Done", "Hint/Replace/Caption"]:
+		for path in ["Title", "Presets", "Customize", "Reset", "Done", "Hint/Replace/Caption"]:
 			var control := mods.get_node("Body/" + path)
 			_check(control.atr(control.text) == local.get_message(control.text), path + " " + locale)
 		_check(mods.search.atr(mods.search.placeholder_text) == local.get_message("mods.find"), "Search " + locale)

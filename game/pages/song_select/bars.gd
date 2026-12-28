@@ -16,7 +16,6 @@ signal back_requested
 signal mods_requested
 signal clear_mods_requested
 signal nsv_requested
-signal shuffle_requested(undo: bool)
 signal judgement_requested
 signal skins_requested
 signal start_requested
@@ -45,6 +44,7 @@ func _ready() -> void:
 	$Header/Settings.pressed.connect(settings_requested.emit)
 	search.options_requested.connect(options_requested.emit)
 	search.key_button.pressed.connect(popup_requested.emit.bind("Keys"))
+	search.filter_button.pressed.connect(popup_requested.emit.bind("Filters"))
 	search.scratch_button.pressed.connect(popup_requested.emit.bind("Scratch"))
 	search.format_button.pressed.connect(popup_requested.emit.bind("Format"))
 	search.group_button.pressed.connect(group_requested.emit)
@@ -62,7 +62,6 @@ func _ready() -> void:
 	$Footer/Mods.pressed.connect(mods_requested.emit)
 	$Footer/NSV.pressed.connect(nsv_requested.emit)
 	$Footer.clear_mods_requested.connect(clear_mods_requested.emit)
-	$Footer.shuffle_requested.connect(shuffle_requested.emit)
 	$Footer/Judgement.pressed.connect(judgement_requested.emit)
 	$Footer/Skins.pressed.connect(skins_requested.emit)
 	$Footer/Start.pressed.connect(start_requested.emit)
@@ -73,15 +72,15 @@ func _ready() -> void:
 
 func bind_keys(profile: Profile) -> void:
 	$Header/Settings.tooltip_text = tr("home.settings_hint") % "Ctrl+O"
-	player.listen_hint = tr("select.listen") % profile.label("playback")
+	player.mark_key = profile.label("startpos")
+	player.listen_hint = tr("select.listen") % (Profile.caption(KEY_SPACE) + " / " + profile.label("playback"))
 	$Header/Brand.tooltip_text = tr("select.art") % profile.label("art")
 	$Header/Open.tooltip_text = tr("select.sources") % profile.label("sources")
-	$Header/Downloads.tooltip_text = tr("download.title") + "   Ctrl+B"
-	$Header/Dan.tooltip_text = tr("dan.mode") + "   Alt+D"
+	$Header/Downloads.tooltip_text = tr("download.title") + "\tCtrl+B"
+	$Header/Dan.tooltip_text = tr("dan.mode") + "\tAlt+D"
 	$Header/Volume.tooltip_text = tr("select.volume") % profile.label("mute")
 	if not $Footer/Mods.active:
 		$Footer/Mods.tooltip_text = tr("select.mods") % profile.label("mods")
-	$Footer/Shuffle.tooltip_text = tr("select.shuffle") % [profile.label("random"), profile.label("random")]
 	$Footer/Speed.tooltip_text = tr("select.speed") % ["Ctrl+↑", "Ctrl+↓"]
 	$Footer/Judgement.tooltip_text = tr("judge.open") % profile.label("judgement")
 	$Header/Offset.tooltip_text = tr("offset.hint") % profile.label("offset")
@@ -115,7 +114,6 @@ func loading() -> void:
 func listed(count: int) -> void:
 	search.listed(count)
 	$Footer/Start.disabled = count == 0
-	$Footer/Shuffle.disabled = count < 2
 
 func clear_rating() -> void:
 	$Header.clear_rating()
@@ -159,13 +157,18 @@ func _settle() -> void:
 		_arrive(1.0)
 	$Header.settle()
 
-func pack_mode(browsing: bool, name_text: String, grouping := 0) -> void:
+func pack_mode(browsing: bool, name_text: String, grouping := 0, return_to_library := false) -> void:
 	var dynamic := grouping > 3
 	search.pack_mode(browsing, grouping)
 	$Header.set_pack(name_text, dynamic)
 	$Footer/Start.set_caption("select.enter_group" if browsing else "select.launch")
 	$Footer/Start.tooltip_text = ("select.open_group" if dynamic else "select.open_collection") if browsing else "select.start"
-	$Footer/Back.tooltip_text = "select.back_songs" if browsing else (("select.back_groups" if dynamic else "select.back_collections") if name_text else "select.home")
+	var back := "select.return_library" if return_to_library else "select.home"
+	if browsing:
+		back = "select.back_songs"
+	elif name_text:
+		back = "select.back_groups" if dynamic else "select.back_collections"
+	$Footer/Back.tooltip_text = back
 
 func filters(shelf: int, keys: int, sort: int, preserve_order := false, chart_format := 0) -> void:
 	$Header.select_shelf(shelf, motion)

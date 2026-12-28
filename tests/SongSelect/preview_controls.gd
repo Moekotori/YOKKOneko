@@ -82,6 +82,47 @@ func _rail_input() -> void:
 	_wave._gui_input(touch)
 	_check(_preview.busy and _preview.seeks.back() == 0.25, "A hidden rail releases its old touch")
 
+func _switching() -> void:
+	await create_timer(0.18).timeout
+	var outgoing := _player.get_node("Outgoing")
+	var listen := _player.get_node("Listen") as BaseButton
+	var stamp := _player.get_node("Stamp") as Control
+	var previous: Dictionary = _wave.data
+	_player.prepare(8)
+	_check(outgoing.visible and outgoing.mouse_filter == Control.MOUSE_FILTER_IGNORE
+		and outgoing.data == previous and _wave.data.is_empty() and not listen.disabled,
+		"The old graph fades without keeping its seek target or disabling playback")
+	_space()
+	await create_timer(0.08).timeout
+	_check(outgoing.modulate.a > 0 and outgoing.modulate.a < 1 and stamp.modulate.a == 0
+		and _wave.get_node("Guide").modulate.a > 0,
+		"Fade old bars and conceal the clock reset")
+	_player.select(8, -1, 180.0)
+	_finish()
+	_finish()
+	_check(_preview.paused, "Pause during debounce follows the new song")
+	_player._progress(8, previous)
+	await create_timer(0.04).timeout
+	_check(_wave.self_modulate.a > 0 and _wave.self_modulate.a < 1 and outgoing.visible,
+		"Incoming bars overlap the outgoing graph")
+	_player.prepare(9)
+	_player.toggle()
+	_player.prepare(10)
+	_player.select(10, -1, 180.0)
+	_finish()
+	_player._progress(9, previous)
+	_check(_wave.data.is_empty() and not _preview.paused, "A skipped chart cannot replace data or pause")
+	_player._progress(10, previous)
+	await create_timer(0.18).timeout
+	_check(not outgoing.visible and outgoing.data.is_empty() and outgoing.peaks.is_empty()
+		and _wave.self_modulate.a == 1.0 and stamp.modulate.a == 1.0
+		and _wave.get_node("Guide").modulate.a == 0, "Only the final graph remains")
+	_player.prepare(11)
+	_player.motion = false
+	_check(not outgoing.visible and _wave.self_modulate.a == 1 and stamp.modulate.a == 1,
+		"Disabling motion finishes a pending transition")
+	_player.motion = true
+
 func _preview_strip() -> void:
 	var keys := preload("res://pages/song_select/chart_preview.tscn").instantiate()
 	root.add_child(keys)
@@ -115,10 +156,21 @@ func _preview_strip() -> void:
 	_player.suspend()
 	_check(not _wave.visible and not label.visible, "Suspending the preview clears its density")
 
+func _space() -> void:
+	var event := InputEventKey.new()
+	event.keycode = KEY_SPACE
+	event.physical_keycode = KEY_SPACE
+	event.unicode = 32
+	event.pressed = true
+	root.push_input(event, true)
+	event.pressed = false
+	root.push_input(event, true)
+
 func _run() -> void:
-	var bars := preload("res://pages/song_select/bars.tscn").instantiate()
-	root.add_child(bars)
-	_player = bars.get_node("Footer/Player")
+	root.size = Vector2i(2560, 1440)
+	var page := preload("res://pages/song_select/song_select.tscn").instantiate()
+	root.add_child(page)
+	_player = page.bars.player
 	_wave = _player.get_node("Seek")
 	_player.add_child(_preview)
 	_player.bind(_preview)
@@ -131,7 +183,7 @@ func _run() -> void:
 		and is_equal_approx(needle.get_rect().get_center().x, _wave.size.x * 12.0 / 180.0),
 		"The playhead tracks the sample without capturing pointer input")
 	_mouse(0.5, true)
-	_player.prepare(2, 4)
+	_player.prepare(2)
 	_player.select(2, 1, 180.0)
 	_check(not needle.visible and _player.get_node("Stamp/Elapsed").text == "0:00",
 		"A new song clears the playhead and elapsed time while loading")
@@ -153,11 +205,20 @@ func _run() -> void:
 	_finish()
 	_finish()
 	_check(_preview.seeks == [0.25, 0.75], "Only the latest seek should follow a pending seek")
-	_player.toggle()
-	_player.toggle()
+	_space()
+	_check(_preview.paused, "Space pauses the current selection")
+	_space()
 	_finish()
 	_finish()
-	_check(_preview.toggles == 2 and not _preview.paused, "A quick second toggle should resume")
+	_check(_preview.toggles == 2 and not _preview.paused, "A quick second Space should resume")
+	for down in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.position = _player.get_node("Stamp").get_global_rect().get_center()
+		click.pressed = down
+		root.push_input(click, true)
+	_finish()
+	_check(_preview.paused, "Clicking the playback time pauses without a separate icon")
 	_player.select(3, 0, 180.0)
 	_player.toggle()
 	_player.toggle()
@@ -174,11 +235,13 @@ func _run() -> void:
 	var previous := _preview.seeks.size()
 	_player.toggle()
 	_player._seek(0.25)
-	_player.prepare(6, 7)
+	_player.prepare(6)
 	_player.select(6, 1, 180.0)
 	_finish()
 	_check(not _preview.paused and _preview.seeks.size() == previous, "Switching songs drops queued input")
 	_rail_input()
+	_finish()
+	await _switching()
 	_preview_strip()
 	print("Preview control checks: ", _errors, " errors")
 	quit(int(_errors != 0))

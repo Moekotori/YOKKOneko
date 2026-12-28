@@ -103,7 +103,7 @@ internal static class BeatorajaReplay
             events.Add(input with { Lane = lane });
             if (events.Count > MaxEvents) throw new InvalidDataException("issue.beatoraja.events");
         }
-        var reference = new JudgementSource(null, chart.BmsRank, layout.Keys);
+        var reference = JudgementSource.From(chart);
         return new(ChartFormat.Bms, header.ChartKey, header.Player, layout.Lanes,
             JudgementConversion.Match(reference.BmsStyle, reference),
             lanes.Mods, CollectionsMarshal.AsSpan(events), laneMap: lanes.Bind(layout))

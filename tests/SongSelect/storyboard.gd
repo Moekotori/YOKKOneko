@@ -88,9 +88,12 @@ Sprite,Overlay,TopLeft,"stripes.png",150,200
 		quit(1)
 		return
 	var mods := page.get_node("Mods/Model")
+	# Sample the composed background without the song selection exit tween.
+	page._motion = false
 	mods.ResetMods()
 	mods.ToggleMod("cinema")
 	page.visuals.set_gameplay(true, 100)
+	page.visuals.set_video(true)
 	page.notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
 	page._begin(picker._chart.index, picker._chart)
 	var movie := page.get_node("Movie") as TextureRect
@@ -102,6 +105,9 @@ Sprite,Overlay,TopLeft,"stripes.png",150,200
 			continue
 		await RenderingServer.frame_post_draw
 		var frame := root.get_texture().get_image()
+		if page.get_node("Field/PlayArea/LaneBackdrop").visible:
+			printerr("Cinema should not sample the lane background")
+			break
 		var size := frame.get_size()
 		var upper := frame.get_pixel(size.x * 2 / 3, size.y * 2 / 5)
 		var lower := frame.get_pixel(size.x * 2 / 3, size.y * 3 / 5)
@@ -165,6 +171,7 @@ func _check_background(page: Control, picker: Control, enabled: bool, video: boo
 		var front := page.get_node("Field/StoryOverlay") as Control
 		var ok := is_equal_approx(page.get_node("Shade").color.a, dim / 100.0)
 		ok = ok and board.visible == (enabled or video) and front.visible == board.visible
+		ok = ok and page.get_node("Field/PlayArea/LaneBackdrop").visible == board.visible
 		var brightness := 1.0 - dim / 100.0
 		if enabled:
 			# The overlay blends over a lane. Sample the same lane just above the dot.
@@ -174,6 +181,15 @@ func _check_background(page: Control, picker: Control, enabled: bool, video: boo
 			ok = ok and board.Drawn == 0
 		if video:
 			ok = ok and absf(frame.get_pixel(1950, 576).b - 0.5 * brightness) < 0.03
+			# The flipped clip changes from blue to red at y=720. The third
+			# lane should soften that cut while the unobstructed side stays sharp.
+			var top := frame.get_pixel(1410, 550)
+			var bottom := frame.get_pixel(1410, 840)
+			var contrast := bottom.r - top.r
+			ok = ok and contrast > brightness * 0.12 and contrast < brightness * 0.32
+			ok = ok and top.b - bottom.b > brightness * 0.12
+			ok = ok and frame.get_pixel(1410, 710).r > top.r + 0.1 * contrast
+			ok = ok and frame.get_pixel(1950, 710).r < 0.03
 		else:
 			ok = ok and not movie.visible and movie.texture == null
 		if dim == 100:
@@ -205,6 +221,8 @@ func _check_dimming(page: Control, limit: int) -> bool:
 		if page._state != "playing":
 			return false
 		var shown := percent < 100
+		if page.get_node("Field/PlayArea/LaneBackdrop").visible != shown:
+			return false
 		if board.visible != shown or front.visible != shown or movie.visible != shown \
 				or board.is_processing() != shown or board.Drawn != (3 if shown else 0):
 			printerr("Unexpected storyboard layers after resuming at ", percent, "% dim")

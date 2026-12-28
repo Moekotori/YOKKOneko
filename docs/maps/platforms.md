@@ -29,7 +29,9 @@
 
 Windows 需要自动更新的发行包从[发布与恢复](updates.md)进入。以下普通导出保留离线开发和平台自检用途。
 
+- 应用图标采用[心跳猫](../art/app-icons/heartbeat.png)，由内置 imagegen 参考首页角色与 ECHO 图标生成。[窗口图标](../../game/assets/brand/yokko.png)独立于玩家头像。[导出预设](../../game/export_presets.cfg)和 [Windows 更新程序](../../tools/UpdateInstaller/UpdateInstaller.csproj)共用[多尺寸 ICO](../../game/assets/brand/export/yokko.ico)。[导出专用目录](../../game/assets/brand/export/)通过 `.gdignore` 排除资源扫描，Android 使用分层自适应图标，iOS 浅深两版只换底色。Windows 用最小工程导出并核对了 EXE 和更新程序内嵌图标，移动端仅核对素材和配置。
 - [预设](../../game/export_presets.cfg)均使用正式入口。导出插件将内置的两首 OGG、四个谱面原文件和摘要写入包中，[启动时](../../game/app/bundled_music.gd)安装到应用私有目录。桌面发布时带上 EXE、同名 PCK 和完整的 `data_YokkoNeko_windows_x86_64` 文件夹。
+- [工程设置](../../game/project.godot)保留文本场景。Godot 4.6.3 导出时转成二进制会重置部分嵌套控件的锚点。Windows 导出自检还会用 Godot .NET 挂载本次 PCK，[检查布局](../../tests/Package/layout.gd)，覆盖设置层、选曲底栏、打歌轨道、暂停和结算。已用解压后的 Windows x64 包在 2560×1440 检查设置、同步、选曲、4K 和暂停画面。移动端尚未复测。
 - [导出脚本](../../scripts/export.ps1)产物在 `build/windows` 与 `build/android`。Windows 使用 Release，隔离启动后比对内置文件摘要。[Android 原生脚本](../../scripts/build-android-native.ps1)先构建 ARM64 音频和视频库，再由 Godot 安装所需 Gradle 模板并打包，校验两个 `.so` 文件。执行 `./scripts/export.ps1 -Platform Android`，调试包为 `build/android/YOKKO-Neko.apk`。最低 API 26，目标 API 36。用 `adb install -r -t build/android/YOKKO-Neko.apk` 安装到测试机。正式签名需要在本机另行配置，再传 `-Release`。
 - Windows 导出后可运行 [便携包短测](../../tests/Package/windows.ps1) `./tests/Package/windows.ps1`，也可用 `-Package` 指定解压目录。脚本隔离用户数据，以静音单音符谱和定向窗口消息检查选曲、WASAPI 开局、结算和 YNR 落盘。此项使用 Godot 后备按键，Raw Input 绑定由[游玩短测](../../tests/SongSelect/round.gd)另行检查。
 - 可运行 `./scripts/build-android-native.ps1 -Module video -Abi x86_64` 单独编译视频库，默认 ABI 为 arm64-v8a。CMake 设置 `YOKKO_VIDEO_SMOKE=ON` 会生成[无声解码短测](../../native/video/tests/video_smoke.cpp)。两套 ABI 已构建，API 36 x86_64 模拟器通过 H.264 和 MPEG-1 原生开流、颜色、方向、前后定位与释放检查。Android 托管构建通过，未重新导出 APK 或验证真机。

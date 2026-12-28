@@ -27,6 +27,7 @@ static func bind_settings(page: Control, drawer: Control, judgement: Control,
 
 static func bind(page: Control, mods: Control, judgement: Control, scroll: Node) -> void:
 	page.info.bind_scroll(scroll)
+	page.chart_changed.connect(scroll.select_chart)
 	page.rate_requested.connect(mods.set_playback_rate)
 	page.exact_rate_requested.connect(mods.set_exact_rate)
 	page.info.match_rate_requested.connect(mods.set_exact_rate)

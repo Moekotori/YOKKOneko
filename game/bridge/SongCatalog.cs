@@ -33,8 +33,6 @@ public partial class SongCatalog : Node
     internal SongStars Stars { get; private set; } = null!;
     internal StarAlgorithm Algorithm => Stars.Algorithm;
     public string WithPattern(string query, string label) => RatedSongQuery.WithPattern(query, label);
-    public int VisualFilter(string query, string field) => RatedSongQuery.VisualFilter(query, field);
-    public string WithVisualFilter(string query, string field, int state) => RatedSongQuery.WithVisualFilter(query, field, state);
     public double[] ReadSkillRanges(string query) => SkillRanges.Read(query);
     public int InvalidSkillRange(double[] values) => SkillRanges.InvalidRange(values);
     public string WithSkillRanges(string query, double[] values, bool clear) => SkillRanges.Edit(query, values, clear);
@@ -61,6 +59,8 @@ public partial class SongCatalog : Node
     internal SongHistory History => history;
     public bool AutoScratch { get; set; }
     internal IndexedChart[] Charts => source.Charts;
+    internal Library.Dans.DanDirectoryCache Courses => source.Courses;
+    internal SongSuggestions Suggestions() => new(source.Charts, matches, Stars, history.All.ToArray());
     internal SongRotation Rotation() => new(source.Charts, matches, Stars, history.All.ToArray(), AutoScratch);
     public bool IsReplayFile(string path) => YokkoNeko.Import.Replays.ReplayReader.Supports(path);
 
@@ -78,7 +78,7 @@ public partial class SongCatalog : Node
         });
         demos = ProjectSettings.GlobalizePath("res://assets/audio");
         covers.Loaded += (i, full, texture) => EmitSignal(SignalName.CoverLoaded, i, full, texture);
-        covers.Missing += i => EmitSignal(SignalName.CoverLoaded, i, true, default(Variant));
+        covers.Missing += (i, full) => EmitSignal(SignalName.CoverLoaded, i, full, default(Variant));
     }
 
     public bool SetStarOptions(int system, ModBridge mods, SongPreview preview)
@@ -169,6 +169,7 @@ public partial class SongCatalog : Node
     {
         if (roots == null || (uint)index >= source.Charts.Length || focus == index) return;
         library?.Navigated();
+        starCache.Navigated();
         bool waitForFocus = focus < 0 && roots.Focus != null && LibraryPartial();
         focus = index;
         if (waitForFocus) return;
@@ -203,6 +204,11 @@ public partial class SongCatalog : Node
 
     public void ScanDownloads(string identity) =>
         BeginScan(DownloadedCharts.Folder(ProjectSettings.GlobalizePath("user://song-select")), "", identity);
+
+    // DownloadImport already verified and indexed the archive. Keep mounted
+    // courses available while background validation checks the other roots.
+    public void ScanDanDownloads(string identity) =>
+        BeginScan(DownloadedCharts.Folder(ProjectSettings.GlobalizePath("user://song-select")), "@add", identity);
 
     public void ScanDropped(string[] paths, bool add, int skipped) =>
         BeginScan("@drop", add ? "@add" : "", null, paths, skipped);
@@ -257,7 +263,7 @@ public partial class SongCatalog : Node
                     state = state.Select(rootName == "YOKKO Originals" ? LibrarySources.BuiltIn : path, rootName == "@add");
                 if (!string.IsNullOrEmpty(downloaded)) state = state with { Focus = downloaded };
                 var mode = path == "@rebuild" ? LibraryOpenMode.Rebuild :
-                    path == "@verify" || downloaded != null ? LibraryOpenMode.Verify : LibraryOpenMode.Browse;
+                    path == "@verify" || downloaded != null && rootName != "@add" ? LibraryOpenMode.Verify : LibraryOpenMode.Browse;
                 next ??= refresh ? mounted! : await MountedSongs.OpenAsync(directory, state, demos, request.Token,
                     mode, counter, cached);
                 var delay = path == "@restore" ? TimeSpan.FromSeconds(1) : TimeSpan.Zero;
@@ -393,6 +399,17 @@ public partial class SongCatalog : Node
         return result;
     }
 
+    public Dictionary PracticeRanges(int index)
+    {
+        var result = new Dictionary();
+        foreach (var range in history.PracticeFor(SongHistory.Identity(Selected(index))))
+            result[new Vector2I(range.From, range.To)] = range.Name;
+        return result;
+    }
+
+    public bool EditPractice(int index, Vector2I span, string name, bool remove) =>
+        history.EditPractice(SongHistory.Identity(Selected(index)), new(span.X, span.Y, name), remove);
+
     public bool EditCollection(int index, string name, string next) => history.EditCollection(name, next, Selected(index));
 
     public void SetSvOverride(int index, int state)
@@ -526,7 +543,8 @@ public partial class SongCatalog : Node
             ["play_level"] = m.PlayLevel ?? "",
             ["rank"] = m.BmsDifficulty?.Rank ?? -1, ["rank_percent"] = m.BmsDifficulty?.RankIsPercent == true,
             ["total"] = m.BmsDifficulty?.Total ?? -1,
-            ["bms_rank"] = m.BmsRank ?? -1, ["source_keys"] = m.Keys ?? 0,
+            ["bms_rank"] = JudgementSource.From(m).BmsRank ?? -2, ["source_keys"] = m.Keys ?? 0,
+            ["bms_percent"] = m.BmsDifficulty?.WindowPercent ?? -1,
             ["common_bpm"] = m.CommonBpm is > 0,
             ["bpm"] = m.CommonBpm is > 0 ? m.CommonBpm.Value : m.InitialBpm ?? 0, ["length"] = SongIndex.LengthMs(m) / 1000,
             ["taps"] = notes >= 0 && holds >= 0 ? Math.Max(0, notes - holds) : -1,
@@ -556,6 +574,8 @@ public partial class SongCatalog : Node
 
     public void KeepCovers(int[] thumbnails, int active) => covers.Retain(thumbnails, active);
 
+    public bool ThumbnailPending(int index) => covers.ThumbnailPending(index);
+
     public Texture2D? Cover(int index, bool full)
     {
         var chart = Selected(index);
@@ -568,7 +588,7 @@ public partial class SongCatalog : Node
 
     internal void Started(int index) => history.Played(source, source.GroupOf(index).Id);
 
-    private System.Collections.Generic.IReadOnlyList<LocalScore> LayoutScores(IndexedChart chart, string? identity = null)
+    internal System.Collections.Generic.IReadOnlyList<LocalScore> LayoutScores(IndexedChart chart, string? identity = null)
     {
         var rows = history.For(identity ?? SongHistory.Identity(chart));
         if (!chart.Metadata.HasScratch || rows.Count == 0) return rows;
@@ -576,26 +596,41 @@ public partial class SongCatalog : Node
         return rows.Where(row => row.Keys == mode.Lanes || mode.Automatic && row.Keys == 0).ToArray();
     }
 
-    public Dictionary Scores(int index, bool recent, int first, int size)
+    public bool FilterScoreMods { get; set; }
+    public Dictionary Scores(int index, bool recent, int first, int size) =>
+        ScorePage(index, recent, first, size, false);
+
+    public Dictionary DisplayScores(int index, bool recent, int first, int size) =>
+        ScorePage(index, recent, first, size, FilterScoreMods);
+
+    private Dictionary ScorePage(int index, bool recent, int first, int size, bool filter)
     {
         var rows = LayoutScores(Selected(index));
+        if (filter)
+        {
+            string fingerprint = activeMods.Fingerprint;
+            rows = rows.Where(s => s.Fingerprint == fingerprint).ToArray();
+        }
         var newest = rows.Reverse();
         var best = newest.MaxBy(s => s.Score);
         var sorted = recent ? newest : newest.OrderByDescending(s => s.Score);
         Array<Dictionary> displayed = [];
         foreach (var row in sorted.Skip(first).Take(size))
-            displayed.Add(new()
-            {
-                ["grade"] = row.Grade, ["score"] = row.Score, ["accuracy"] = row.Accuracy * 100,
-                ["combo"] = row.Combo, ["played"] = row.Played, ["mods"] = row.Mods,
-                ["replay"] = row.ReplayId ?? "",
-                ["stars"] = row.Difficulty, ["star_system"] = ChartDifficulty.Name(row.StarSystem),
-                ["unit"] = RatingUnit(row.StarSystem, row.Difficulty),
-                ["judgement"] = row.JudgementLabel ?? "Neko",
-                ["best"] = ReferenceEquals(row, best)
-            });
+            displayed.Add(ScoreFields(row, ReferenceEquals(row, best)));
         return new() { ["total"] = rows.Count, ["rows"] = displayed };
     }
+
+    internal static Dictionary ScoreFields(LocalScore row, bool best) => new()
+    {
+        ["grade"] = row.Grade, ["score"] = row.Score, ["accuracy"] = row.Accuracy * 100,
+        ["combo"] = row.Combo, ["played"] = row.Played, ["mods"] = row.Mods,
+        ["replay"] = row.ReplayId ?? "",
+        ["preset"] = row.Configuration == null ? "" : ModSelection.Preset(row.Configuration),
+        ["stars"] = row.Difficulty, ["star_system"] = ChartDifficulty.Name(row.StarSystem),
+        ["unit"] = RatingUnit(row.StarSystem, row.Difficulty),
+        ["judgement"] = row.JudgementLabel ?? "Neko",
+        ["best"] = best
+    };
 
     private static void Cancel(ref CancellationTokenSource? request)
     {

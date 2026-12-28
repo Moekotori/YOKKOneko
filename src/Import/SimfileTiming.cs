@@ -9,7 +9,7 @@ internal sealed record SimfileTiming(BeatTimeline Grid, double Offset, ScrollFac
             or "OFFSET" or "SPEEDS" or "SCROLLS" or "TIMESIGNATURES");
 
     public static SimfileTiming Parse(Dictionary<string, string> song, Dictionary<string, string>? local,
-        CancellationToken token)
+        CancellationToken token, bool legacyWarps)
     {
         // A chart with its own BPM table has independent timing. Editors also write
         // partial overrides (e.g. only an offset) which still use the song's beats.
@@ -25,25 +25,46 @@ internal sealed record SimfileTiming(BeatTimeline Grid, double Offset, ScrollFac
         AddTempo(changes, tempo, token);
         foreach (var item in Entries(Field("DELAYS"), token))
             changes.At(item.Beat).DelayMs += item.Value * 1000;
+        // Before split timing, SSC could store the destination instead of
+        // the length. Keep unversioned charts on the modern convention.
         foreach (var item in Entries(Field("WARPS"), token))
-            changes.Warp(item.Beat, item.Value);
+            changes.Warp(item.Beat, legacyWarps && item.Value > item.Beat ? item.Value - item.Beat : item.Value);
         foreach (var item in Entries(Field("FAKES"), token))
             changes.At(item.Beat).FakeEnd = Math.Round((item.Beat + item.Value) * 48) / 48;
+        // GetDisplayedBeat extrapolates the earliest scroll segment backwards.
+        double firstScrollBeat = double.PositiveInfinity, initialScroll = 1;
         foreach (var item in Entries(Field("SCROLLS"), token))
+        {
             changes.At(item.Beat).Scroll = item.Value;
+            if (item.Beat <= firstScrollBeat) (firstScrollBeat, initialScroll) = (item.Beat, item.Value);
+        }
         foreach (var item in Entries(Field("TIMESIGNATURES"), token))
             changes.At(item.Beat).BarBeats = item.Value * 4 / (item.Extra ?? 4);
 
-        var grid = changes.Build(token);
-        var factors = new List<ScrollFactor>();
+        var grid = changes.Build(token, initialScroll);
+        // One SPEEDS entry per note row. Sort by beat before converting to
+        // milliseconds, since a warp can project several rows to the same time.
+        var speeds = new SortedDictionary<double, (double Scale, double Duration, bool Seconds)>();
         foreach (var item in Entries(Field("SPEEDS"), token))
+            speeds[item.Beat] = (item.Value, item.Extra ?? 0, item.Seconds);
+        var factors = new ScrollFactor[speeds.Count];
+        double previous = 1;
+        int index = 0;
+        foreach (var (beat, speed) in speeds)
         {
-            double at = grid.Time(item.Beat);
-            double duration = item.Extra ?? 0;
-            double ms = item.Seconds ? duration * 1000 : grid.Time(item.Beat + duration) - at;
-            factors.Add(new(at + offset, item.Value, Math.Max(0, ms)));
+            token.ThrowIfCancellationRequested();
+            double at = grid.Arrival(beat);
+            // Beat ramps finish on a note row. A decimal such as 0.667 must
+            // resolve before the delay at 2/3, not a fraction of a row later.
+            double ms = speed.Seconds ? speed.Duration * 1000 :
+                grid.Arrival(Math.Round((beat + speed.Duration) * 48) / 48) - at;
+            // StepMania uses the previous segment's target, even if a longer
+            // ramp has not finished. A zero-length change takes effect at once.
+            double from = index == 0 && speed.Duration <= 0 ? speed.Scale : previous;
+            factors[index++] = new(at + offset, speed.Scale, Math.Max(0, ms)) { From = from };
+            previous = speed.Scale;
         }
-        return new(grid, offset, factors.ToArray());
+        return new(grid, offset, factors);
     }
 
     private static IEnumerable<(double Beat, double Value, double? Extra, bool Seconds)> Entries(

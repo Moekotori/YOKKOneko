@@ -8,11 +8,11 @@ internal static class DanReport
 {
     public static Dictionary Rule(DanRules rules) => new()
     {
-        ["family"] = rules.Family.ToString(), ["target"] = rules.Target / 100d,
+        ["family"] = rules.Family.ToString(), ["target"] = rules.Target / 100d, ["strict"] = rules.StrictTarget,
         ["pause"] = rules.Pause.ToString(), ["judge"] = rules.Profile.Label(),
         ["can_halo"] = rules.MalodyV3, ["halo"] = rules.Halo,
-        ["sv2"] = rules.ScoreV2, ["required"] = rules.Required, ["easy"] = rules.Easy,
-        ["master"] = rules.Master / 100d, ["independent"] = rules.Independent
+        ["required"] = rules.Required, ["easy"] = rules.Easy,
+        ["master"] = rules.Master / 100d, ["independent"] = rules.Independent, ["sequential"] = rules.Sequential
     };
 
     public static Dictionary Song(DanSong song, int number) => new()
@@ -44,7 +44,24 @@ internal static class DanReport
         var result = Rule(course.Rules);
         result["name"] = course.Name;
         result["invalid"] = attempt.Disqualified;
-        result["songs"] = Songs(attempt.Breakdown, course.Track, includeScores: judge != null);
+        var songs = Songs(attempt.Breakdown, course.Track, includeScores: judge != null);
+        result["songs"] = songs;
+        if (course.Run is { } run)
+        {
+            result["stages"] = run.Total;
+            result["gauge"] = (judge?.Health.Value ?? run.Gauge) * 100;
+            if (judge != null)
+            {
+                for (int i = 0; i < run.Completed.Length; i++)
+                {
+                    var previous = run.Completed[i];
+                    var row = Song(previous.Song, i + 1);
+                    row["accuracy"] = previous.Result.Accuracy * 100;
+                    row["miss"] = previous.Result.Mistakes;
+                    songs.Insert(i, row);
+                }
+            }
+        }
         if (judge != null)
         {
             bool clear = attempt.Passed(judge);

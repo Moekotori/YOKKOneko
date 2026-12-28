@@ -8,14 +8,21 @@ internal sealed class Rooms(TimeProvider clock)
     private sealed class Room(string code, Contest song, string owner, long now)
     {
         public string Code => code;
-        public Contest Song => song;
+        public Contest Song = song;
+        public string AddedBy = owner;
+        public Queue<(Contest Song, string Player)> Queue = new();
+        public Queue<RoomSong> History = new();
         public string Host = owner;
         public Dictionary<string, Participant> Players = new() { [owner] = new(owner, false, null) };
         public long Last = now;
         public long Start;
         public int Round;
         public Lobby Snapshot(long utc) => new(Code, Host, Song.Title, Song.ChartId, Song.Label,
-            Players.Values.ToArray(), Round, Start, utc);
+            Players.Values.ToArray(), Round, Start, utc)
+        {
+            Queue = Queue.Select(q => new RoomSong(q.Song.ChartId, q.Song.Title, q.Song.Label, q.Player)).ToArray(),
+            History = History.ToArray()
+        };
     }
 
     private readonly Dictionary<string, Room> rooms = new(StringComparer.Ordinal);
@@ -67,9 +74,22 @@ internal sealed class Rooms(TimeProvider clock)
                         room.Round++;
                     }
                     break;
+                case "enqueue" when song != null && room.Queue.Count < 16:
+                    room.Queue.Enqueue((song, user));
+                    break;
+                case "drop" when user == room.Host && room.Queue.Count > 0:
+                    room.Queue.Dequeue();
+                    break;
+                case "next" when user == room.Host && room.Queue.Count > 0:
                 case "reset" when user == room.Host && room.Start > 0:
-                    if (now < room.Start + 30000 && room.Players.Values.Any(p => p.Result == null))
+                    if (room.Start > 0 && now < room.Start + 30000 && room.Players.Values.Any(p => p.Result == null))
                         throw new Rejected("locked", 409);
+                    if (room.Start > 0)
+                    {
+                        room.History.Enqueue(new(room.Song.ChartId, room.Song.Title, room.Song.Label, room.AddedBy));
+                        if (room.History.Count > 32) room.History.Dequeue();
+                    }
+                    if (request.Action == "next") (room.Song, room.AddedBy) = room.Queue.Dequeue();
                     room.Start = 0;
                     foreach (string name in room.Players.Keys.ToArray()) room.Players[name] = new(name, false, null);
                     break;

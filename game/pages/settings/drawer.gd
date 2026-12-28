@@ -2,6 +2,7 @@ extends ColorRect
 
 signal shortcuts_changed
 signal level_changed(gain: float)
+signal equalizer_changed(bass_db: int, mid_db: int, treble_db: int)
 signal level_reset_requested
 signal mute_requested
 signal motion_changed(active: bool)
@@ -12,6 +13,7 @@ signal offset_opened(panel: Control)
 signal skins_requested
 signal mount_requested(path: String)
 
+const Motion := preload("res://components/motion/preference.gd")
 const Profile := preload("res://app/shortcuts.gd")
 const PageTurn := preload("res://components/transitions/page_turn.gd")
 const Visuals := preload("res://app/play_visuals.gd")
@@ -83,28 +85,31 @@ func _ready() -> void:
 	list.register_reset(%Mute, mute_requested.emit)
 	%WindowModeRow.bind(display)
 	$PlayPreferences.bind()
+	$PlayPreferences.equalizer_changed.connect(equalizer_changed.emit)
 	list.register_reset(%FocusPause, func(): %FocusPause.button_pressed = false)
 	%FocusPause.toggled.connect(_set_focus_pause)
-	%Motion.toggled.connect(func(enabled: bool): list.changed(%Motion, not enabled))
 	%Mascot.toggled.connect(func(enabled: bool): list.changed(%Mascot, not enabled))
 	%ScaleSlider.value_changed.connect(_scale_changed)
 	%ScaleSlider.drag_started.connect(_preview_size.bind(true))
 	%ScaleSlider.drag_ended.connect(func(_changed: bool): _preview_size(false))
 	%Gain.value_changed.connect(_volume)
 	%Mute.pressed.connect(mute_requested.emit)
-	%Motion.toggled.connect(motion_changed.emit)
+	%Motion.toggled.connect(_motion_toggled)
 	%Mascot.toggled.connect(mascot_changed.emit)
 	%Output.pressed.connect(output_requested.emit)
 	%Skins.pressed.connect(skins_requested.emit)
-	%Motion.toggled.connect(func(enabled: bool):
-		if not enabled and not _closing:
-			$Drawer.finish_reveal()
-	)
 	if OS.has_feature("mobile"):
 		resized.connect(_safe_area)
 		_safe_area()
 	if visible:
 		open(0.55, false, true, true, 0.68, 0.68, 0.55)
+
+func _motion_toggled(enabled: bool) -> void:
+	Motion.apply(self, enabled)
+	list.changed(%Motion, not enabled)
+	motion_changed.emit(enabled)
+	if not enabled and not _closing:
+		$Drawer.finish_reveal()
 
 func drop_shortcuts(path: String) -> bool:
 	if not editing_keys:
@@ -129,7 +134,7 @@ func open_osu() -> void:
 			hidden.connect(mount_requested.emit.bind(mount), CONNECT_ONE_SHOT | CONNECT_DEFERRED)
 			close()
 	)
-	_editor.open(osu_sync)
+	_editor.open(osu_sync, %Motion.button_pressed)
 
 func synced() -> void:
 	%KeyRow.sync(shortcuts)
@@ -284,6 +289,7 @@ func open(gain: float, muted: bool, motion: bool, mascot: bool,
 	_origin = get_viewport().gui_get_focus_owner()
 	if _origin:
 		_origin.release_focus()
+	Motion.apply(self, motion)
 	%Motion.sync(motion)
 	$PlayPreferences.sync(tuning)
 	list.changed(%HudRow, tuning.hud.modified())

@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://components/dropdown/field.gd" id="field"]
+[ext_resource type="Theme" path="res://components/dropdown/menu.tres" id="theme"]
+
+[node name="Choice" type="OptionButton"]
+mouse_default_cursor_shape = 2
+theme = ExtResource("theme")
+script = ExtResource("field")

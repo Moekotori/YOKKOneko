@@ -159,6 +159,8 @@ internal static class DanSongTitles
         DanFamily.Jinjin when course.Series == "Jinjin Kyu" => ["Singles", "Hybrid", "Chords", "LN"],
         DanFamily.Jinjin when course.Series == "Jinjin LN" => ["General", "Tech", "Inverse", "Release"],
         DanFamily.Jinjin => ["Jack", "Tech", "Speed", "Consistency"],
+        DanFamily.Diadia => ["Chord", "LN", "Stream", "Hybrid"],
+        DanFamily.Xfpsb => ["Hybrid", "Technical", "LN Wall", "Speed"],
         DanFamily.Signicial when course.Rules.Master > 0 => ["Jack", "Tech", "Speed", "Stamina"],
         _ => []
     };

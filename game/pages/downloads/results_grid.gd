@@ -6,8 +6,11 @@ signal download(index: int)
 signal visit(index: int)
 const Card := preload("res://pages/downloads/offer.tscn")
 var _compact := false
+var _motion := true
+@onready var _layout_in := preload("res://components/motion/reveal.gd").new(%Rows)
 var _stride := 0
 var _anchor := -1
+var _pending_rows := 0
 
 func _ready() -> void:
 	get_window().size_changed.connect(_layout)
@@ -20,11 +23,14 @@ func _exit_tree() -> void:
 		get_tree().process_frame.disconnect(_restore_scroll)
 
 func set_compact(value: bool) -> void:
+	if _compact != value and _motion:
+		_layout_in.play(0.52, 0.145)
 	_compact = value
 	%Rows.add_theme_constant_override("v_separation", 11 if value else 16)
 	_layout()
 
 func _layout() -> void:
+	$Gutter.stop()
 	var window := get_window().size
 	var columns := 3 if window.x >= 1440 else 2
 	var count := 4
@@ -42,6 +48,12 @@ func _layout() -> void:
 	_stride = height + gap
 	for card in %Rows.get_children():
 		card.fit(columns, height, _compact)
+	# The first results can arrive while the parent container still has zero height.
+	if _pending_rows > 0 and available > gap and is_visible_in_tree():
+		var visible_rows := ceili((available - gap) / _stride)
+		for i in mini(_pending_rows, columns * visible_rows):
+			%Rows.get_child(i).reveal(minf(0.075, floorf(float(i) / columns) * 0.016))
+		_pending_rows = 0
 
 func _restore_scroll() -> void:
 	if _anchor >= 0:
@@ -49,6 +61,10 @@ func _restore_scroll() -> void:
 		_anchor = -1
 
 func present(rows: Array, motion: bool) -> void:
+	$Gutter.motion = motion
+	_motion = motion
+	if not motion:
+		_layout_in.finish()
 	_anchor = -1
 	scroll_vertical = 0
 	for i in maxi(rows.size(), %Rows.get_child_count()):
@@ -63,6 +79,7 @@ func present(rows: Array, motion: bool) -> void:
 			card.present(rows[i], motion)
 		else:
 			card.reset()
+	_pending_rows = rows.size() if motion else 0
 	_layout()
 
 func art(index: int) -> Texture2D:
@@ -99,5 +116,6 @@ func saved(index: int, hide_installed: bool) -> void:
 
 func clear() -> void:
 	_anchor = -1
+	_pending_rows = 0
 	for card in %Rows.get_children():
 		card.reset()

@@ -114,6 +114,22 @@ internal sealed class NativeAudioCore : IDisposable
         }
     }
 
+    internal bool TryBrake(int milliseconds)
+    {
+        try { return NativeAudioInterop.Brake(getHandle(), (uint)milliseconds) == NativeAudioResult.Ok; }
+        catch (EntryPointNotFoundException) { return false; } // Older native package.
+    }
+
+    internal void SetEqualizer(int bassDb, int midDb, int trebleDb)
+    {
+        try
+        {
+            throwForResult(NativeAudioInterop.SetEqualizer(getHandle(), bassDb, midDb, trebleDb),
+                "issue.audio.op.mix");
+        }
+        catch (EntryPointNotFoundException) { } // Older native packages keep the dry mix.
+    }
+
     internal void SetMixVolumes(float music, float hitSounds, float metronome)
         => throwForResult(
             NativeAudioInterop.SetMixVolumes(

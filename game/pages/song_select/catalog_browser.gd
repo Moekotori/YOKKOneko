@@ -11,6 +11,7 @@ signal replay_batch_requested(paths: PackedStringArray)
 const Navigation := preload("res://pages/song_select/navigation.gd")
 const DEMOS := "res://assets/audio"
 var managed := false
+var can_return_to_library := false
 var loading := false
 var filtering := false
 var _catalog: Node
@@ -150,12 +151,19 @@ func _begin_scan(path: String) -> void:
 	_demo_source = path == DEMOS
 	scan_started.emit(path == "@update")
 
+func toggle_builtin() -> void:
+	if not loading:
+		scan("@return" if can_return_to_library else DEMOS)
+
 func scan(path: String, add := false, identity := "", replay := "") -> void:
-	_begin_scan(path)
+	_begin_scan("@update" if path == "@downloads" and add else path)
 	if replay:
 		_pending_replay = PackedStringArray([replay])
 	if path == "@downloads":
-		_catalog.ScanDownloads(identity)
+		if add:
+			_catalog.ScanDanDownloads(identity)
+		else:
+			_catalog.ScanDownloads(identity)
 		return
 	_catalog.Scan(path if path.begins_with("@") else ProjectSettings.globalize_path(path),
 		"@add" if add else ("YOKKO Originals" if _demo_source else ""))
@@ -171,6 +179,7 @@ func _scanned(message: String) -> void:
 		status_changed.emit("library.checking" if _checking else message, [])
 	loading = false
 	var builtin: bool = _catalog.ActiveSource() == "@builtin" if managed else _demo_source
+	can_return_to_library = managed and builtin and not _catalog.Folders().is_empty()
 	_navigation.finish_scan()
 	if managed and not _navigation.browsing():
 		source_ready.emit(builtin, _catalog.FocusGroup(), _catalog.FocusChart())

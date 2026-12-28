@@ -9,6 +9,24 @@ var _tuning: Tuning
 var _pacing: Pacing
 var _drawer: Control
 var _lanes := 0
+@onready var _meter: Label = $Meter
+@onready var _corner := Vector2(_meter.offset_right, _meter.offset_bottom)
+
+func align_below(content: Control) -> void:
+	var update := _place_meter.bind(content)
+	content.visibility_changed.connect(update)
+	content.item_rect_changed.connect(update)
+	content.tree_exiting.connect(_place_meter, CONNECT_ONE_SHOT)
+	update.call()
+
+func _place_meter(content: Control = null) -> void:
+	if not is_inside_tree():
+		return
+	var end := get_viewport().get_visible_rect().size + _corner
+	if content and content.is_visible_in_tree():
+		# Use the narrow gap between the song list and the launch button.
+		end = content.get_global_rect().end + Vector2(_corner.x, _meter.size.y)
+	_meter.position = end - _meter.size
 
 func bind(tuning: Tuning, pacing: Pacing, drawer: Control) -> void:
 	_tuning = tuning
@@ -37,7 +55,7 @@ func _input(event: InputEvent) -> void:
 	if code not in [KEY_F7, KEY_F11] or not _tuning or _drawer.editing_keys:
 		return
 	# Raw Input and Godot must agree when a function key is bound to a lane.
-	if _lanes and code in _drawer.shortcuts.bound_keys(_lanes):
+	if _lanes and (code in _drawer.shortcuts.bound_keys(_lanes) or code in _drawer.shortcuts.bound_keys(_lanes, true)):
 		return
 	get_viewport().set_input_as_handled()
 	if event.echo:

@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://gameplay/PlayField.cs" id="field"]
+[ext_resource type="Shader" path="res://gameplay/lane_blur.gdshader" id="lane_blur"]
 [ext_resource type="Script" path="res://gameplay/ScoreDifference.cs" id="difference"]
 [ext_resource type="Script" path="res://gameplay/TimingReadout.cs" id="timing"]
 [ext_resource type="Theme" path="res://gameplay/hud/counters.tres" id="type"]
@@ -21,6 +22,9 @@
 [ext_resource type="Script" path="res://gameplay/hud/training/RunPanel.cs" id="training_Run"]
 [ext_resource type="Script" path="res://gameplay/hud/ResumeCountdown.cs" id="countdown"]
 [ext_resource type="FontFile" path="res://assets/fonts/nunito.ttf" id="round"]
+
+[sub_resource type="ShaderMaterial" id="lane_blur"]
+shader = ExtResource("lane_blur")
 
 [sub_resource type="FontVariation" id="count_type"]
 base_font = ExtResource("round")
@@ -82,6 +86,11 @@ mouse_filter = 2
 [node name="PlayArea" type="Control" parent="."]
 show_behind_parent = true
 clip_contents = true
+mouse_filter = 2
+
+[node name="LaneBackdrop" type="ColorRect" parent="PlayArea"]
+visible = false
+material = SubResource("lane_blur")
 mouse_filter = 2
 
 [node name="Lanes" type="Control" parent="PlayArea"]

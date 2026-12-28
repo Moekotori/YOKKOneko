@@ -1,5 +1,6 @@
 extends RefCounted
-## Range choices belong to one launch and never write the player's preferences.
+## Only an explicit save copies the current time bounds to the StartPos list.
+signal save_requested(span: Vector2i, title: String)
 signal launch(index: int, chart: Dictionary)
 
 const Rail := preload("res://pages/song_select/chart_rail.gd")
@@ -7,6 +8,7 @@ const UI := preload("res://pages/song_select/palette.gd")
 const Controls := preload("res://pages/settings/drawer_panel.tres")
 const Switch := preload("res://pages/settings/switch.gd")
 var _sheet: Control
+var _name: LineEdit
 var _start: SpinBox
 var _stop: SpinBox
 var _loop: Switch
@@ -14,11 +16,14 @@ var _rail: Rail
 var _caption: Label
 var _index := -1
 
+static func end_exclusive(chart: Dictionary) -> int:
+	return clampi(int(chart.get("end_ms", chart.get("length", 0) * 1000)) + 1, 1, 86400001)
+
 func open(sheet: Control, chart: Dictionary, motion: bool, profile: Dictionary = {},
-		first := -1.0, last := -1.0, loop := false) -> void:
+		first := -1.0, last := -1.0, loop := false, can_save := false) -> void:
 	_sheet = sheet
-	var end := clampi(int(chart.get("end_ms", chart.length * 1000)) + 1, 1, 86400001)
-	sheet.present("studio.practice", "studio.practice_tip", Vector2(920, 644), motion)
+	var end := end_exclusive(chart)
+	sheet.present("studio.practice", "studio.practice_tip", Vector2(920, 708 if can_save else 644), motion)
 	_index = chart.index
 	_rail = Rail.new()
 	_rail.name = "PracticeGraph"
@@ -36,8 +41,8 @@ func open(sheet: Control, chart: Dictionary, motion: bool, profile: Dictionary =
 	_start.value_changed.connect(_highlight)
 	_stop.value_changed.connect(_highlight)
 	load_progress(_index, profile)
-	if first >= 0 and last > first:
-		_range(first, last)
+	if first >= 0:
+		_range(first, last if last > first else _stop.max_value)
 	var row: HBoxContainer = sheet.row()
 	sheet.label(row, "studio.loop")
 	_loop = Switch.new()
@@ -49,6 +54,17 @@ func open(sheet: Control, chart: Dictionary, motion: bool, profile: Dictionary =
 	_loop.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	row.add_child(_loop)
 	sheet.action("studio.full", _full)
+	if can_save:
+		var names: HBoxContainer = sheet.row()
+		sheet.label(names, "startpos.label")
+		_name = LineEdit.new()
+		_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_name.placeholder_text = "startpos.name"
+		_name.max_length = 64
+		_name.text_changed.connect(func(_text: String) -> void: _sheet.status(""))
+		_name.text_submitted.connect(func(_text: String) -> void: _save())
+		names.add_child(_name)
+		sheet.action("startpos.save_range", _save)
 	sheet.action("studio.start", _launch.bind(chart), true).grab_focus()
 
 func load_progress(index: int, profile: Dictionary) -> void:
@@ -60,6 +76,7 @@ func load_progress(index: int, profile: Dictionary) -> void:
 	_highlight(0)
 
 func _highlight(_value: float) -> void:
+	_sheet.status("")
 	_rail.highlight(_start.value, _stop.value)
 
 func _inspect(fraction: float) -> void:
@@ -99,7 +116,7 @@ func _full() -> void:
 	_stop.value = _stop.max_value
 	_sheet.status("")
 
-func _launch(chart: Dictionary) -> void:
+func _read_range() -> Vector2i:
 	for field: SpinBox in [_start, _stop]:
 		if field.get_line_edit().has_focus():
 			field.apply()
@@ -107,7 +124,22 @@ func _launch(chart: Dictionary) -> void:
 	var last := roundi(_stop.value * 1000)
 	if first >= last:
 		_sheet.status("studio.range_error")
+		return Vector2i(-1, -1)
+	return Vector2i(first, last)
+
+func _save() -> void:
+	var span := _read_range()
+	if span.x >= 0:
+		save_requested.emit(span, _name.text.strip_edges())
+		_sheet.status("startpos.saved")
+
+func _launch(chart: Dictionary) -> void:
+	var span := _read_range()
+	if span.x < 0:
 		return
-	var args := chart.merged({"from": first, "to": last, "loop": _loop.button_pressed}, true)
+	var loop := _loop.button_pressed
 	_sheet.close()
-	launch.emit(chart.index, args)
+	start_range(span.x, span.y, chart, loop)
+
+func start_range(first: int, last: int, chart: Dictionary, loop: bool) -> void:
+	launch.emit(chart.index, chart.merged({"from": first, "to": last, "loop": loop}, true))

@@ -68,6 +68,21 @@ func _travel() -> void:
 func _preview() -> void:
 	var bars := preload("res://pages/song_select/bars.tscn").instantiate()
 	root.add_child(bars)
+	bars.listed(1)
+	var start := bars.get_node("Footer/Start")
+	await process_frame
+	await process_frame
+	_check(start.material is ShaderMaterial, "launch surface animates without playback")
+	start.set_caption("select.enter_group")
+	await process_frame
+	_check(start.material == null, "group labels keep their original surface")
+	start.set_caption("select.launch")
+	start.motion = false
+	await process_frame
+	_check(start.material == null, "disabled motion keeps the launch surface still")
+	start.motion = true
+	await process_frame
+	_check(start.material is ShaderMaterial, "motion resumes without pointer input")
 	var player := bars.get_node("Footer/Player")
 	var preview := Preview.new()
 	player.add_child(preview)

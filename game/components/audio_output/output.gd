@@ -5,7 +5,7 @@ const RATES := [44100, 48000, 88200, 96000, 176400, 192000]
 const BUFFERS := [0, 32, 64, 128, 256, 512, 1024, 2048]
 const HINTS := ["audio.shared_hint", "audio.exclusive_output_hint", "audio.asio_hint"]
 @onready var backend := %Mode
-@onready var device: OptionButton = %Device
+@onready var device := %Device
 @onready var rate: OptionButton = %Rate
 @onready var frames: OptionButton = %Frames
 var _devices: Array = []
@@ -85,10 +85,7 @@ func open(settings: Dictionary, status: String, motion := true, over_settings :=
 	%PlayExclusive.motion_enabled = motion
 	%PlayExclusive.sync(settings.get("play_exclusive", false))
 	_update_gameplay()
-	device.clear()
-	device.disabled = true
-	device.text = tr("audio.loading")
-	device.tooltip_text = ""
+	device.loading()
 	%Warning.hide()
 	_devices = []
 	%Apply.disabled = true
@@ -117,31 +114,9 @@ func show_devices(devices: Array, error: String) -> void:
 func _filter(index: int) -> void:
 	if _loading or _error:
 		return
-	device.clear()
-	var selected := _asio_id if index == 2 else _wasapi_id
-	if index != 2:
-		device.add_item(tr("audio.default"))
-		device.set_item_metadata(0, "")
-	for info in _devices:
-		if info.mode != index:
-			continue
-		if index != 2 and info.get("is_default", false):
-			device.set_item_text(0, "%s  ·  %s" % [tr("audio.default"), info.name])
-		device.add_item(info.name)
-		device.set_item_metadata(device.item_count - 1, info.id)
-		if info.id == selected:
-			device.select(device.item_count - 1)
-	device.disabled = device.item_count == 0
-	%Apply.disabled = device.disabled
-	%Warning.hide()
-	if device.item_count == 0:
-		device.add_item(tr("audio.missing"))
-	elif selected != "" and device.get_selected_metadata() != selected:
-		device.select(-1)
-		device.text = tr("audio.choose")
-		%Apply.disabled = true
-		%Warning.show()
-	device.tooltip_text = device.text
+	device.populate(_devices, index, _asio_id if index == 2 else _wasapi_id)
+	%Apply.disabled = device.disabled or device.selected < 0
+	%Warning.visible = device.selected < 0
 
 func _apply() -> void:
 	if %Apply.disabled or device.selected < 0:

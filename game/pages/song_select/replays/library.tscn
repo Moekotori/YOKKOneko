@@ -1,21 +1,13 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://components/formatted_label.gd" id="formatted"]
 [ext_resource type="PackedScene" path="res://components/issue_dialog.tscn" id="issues"]
 [ext_resource type="Script" path="res://pages/song_select/replays/library.gd" id="library"]
 [ext_resource type="Script" path="res://bridge/ReplayBridge.cs" id="bridge"]
 [ext_resource type="Script" path="res://pages/song_select/replays/sync.gd" id="sync"]
 [ext_resource type="PackedScene" path="res://components/studio_sheet.tscn" id="sheet"]
 [ext_resource type="Script" path="res://pages/song_select/replays/folders.gd" id="folders"]
-[ext_resource type="Theme" path="res://pages/song_select/theme.tres" id="theme"]
 
-[node name="Replays" type="ColorRect"]
-visible = false
-z_index = 8
-anchor_right = 1.0
-anchor_bottom = 1.0
-color = Color(0.017, 0.02, 0.061, 0.66)
-theme = ExtResource("theme")
+[node name="Replays" type="Node"]
 script = ExtResource("library")
 
 [node name="Sync" type="Node" parent="."]
@@ -29,204 +21,9 @@ script = ExtResource("bridge")
 one_shot = true
 wait_time = 0.45
 
-[node name="SearchDelay" type="Timer" parent="."]
-one_shot = true
-wait_time = 0.1
-
 [node name="ImportDelay" type="Timer" parent="."]
 one_shot = true
 wait_time = 0.22
-
-[node name="Panel" type="Panel" parent="."]
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -614
-offset_top = -427
-offset_right = 614
-offset_bottom = 427
-mouse_filter = 0
-
-[node name="Column" type="VBoxContainer" parent="Panel"]
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = 37
-offset_top = 30
-offset_right = -37
-offset_bottom = -26
-theme_override_constants/separation = 16
-
-[node name="Heading" type="HBoxContainer" parent="Panel/Column"]
-theme_override_constants/separation = 12
-
-[node name="Title" type="Label" parent="Panel/Column/Heading"]
-theme_type_variation = &"Hero"
-theme_override_font_sizes/font_size = 40
-text = "replays.library"
-
-[node name="Summary" type="Label" parent="Panel/Column/Heading"]
-script = ExtResource("formatted")
-unique_name_in_owner = true
-size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.79, 0.81, 0.93, 1)
-theme_override_font_sizes/font_size = 18
-text_overrun_behavior = 3
-
-[node name="Files" type="Button" parent="Panel/Column/Heading"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 52)
-theme_override_font_sizes/font_size = 20
-text = "replays.files"
-
-[node name="Directory" type="Button" parent="Panel/Column/Heading"]
-unique_name_in_owner = true
-theme_override_font_sizes/font_size = 20
-text = "replays.folder"
-
-[node name="Scan" type="Button" parent="Panel/Column/Heading"]
-unique_name_in_owner = true
-theme_override_colors/font_color = Color(1, 0.61, 0.75, 1)
-theme_override_font_sizes/font_size = 20
-text = "replays.scan"
-
-[node name="Close" type="Button" parent="Panel/Column/Heading"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(56, 52)
-theme_override_font_sizes/font_size = 32
-text = "×"
-tooltip_text = "studio.close"
-
-[node name="Filters" type="HBoxContainer" parent="Panel/Column"]
-theme_override_constants/separation = 18
-
-[node name="Tabs" type="HBoxContainer" parent="Panel/Column/Filters"]
-unique_name_in_owner = true
-theme_override_constants/separation = 6
-
-[node name="All" type="Button" parent="Panel/Column/Filters/Tabs"]
-custom_minimum_size = Vector2(86, 48)
-theme_override_font_sizes/font_size = 19
-text = "replays.all"
-
-[node name="Current" type="Button" parent="Panel/Column/Filters/Tabs"]
-custom_minimum_size = Vector2(86, 48)
-theme_override_font_sizes/font_size = 19
-text = "replays.current"
-
-[node name="Ready" type="Button" parent="Panel/Column/Filters/Tabs"]
-custom_minimum_size = Vector2(86, 48)
-theme_override_font_sizes/font_size = 19
-text = "replays.ready"
-
-[node name="Pending" type="Button" parent="Panel/Column/Filters/Tabs"]
-custom_minimum_size = Vector2(86, 48)
-theme_override_font_sizes/font_size = 19
-text = "replays.pending"
-
-[node name="Local" type="Button" parent="Panel/Column/Filters/Tabs"]
-custom_minimum_size = Vector2(86, 48)
-theme_override_font_sizes/font_size = 19
-text = "replays.local"
-
-[node name="Search" type="LineEdit" parent="Panel/Column/Filters"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(128, 48)
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 19
-placeholder_text = "replays.search"
-max_length = 160
-clear_button_enabled = true
-
-[node name="Results" type="ScrollContainer" parent="Panel/Column"]
-unique_name_in_owner = true
-size_flags_vertical = 3
-horizontal_scroll_mode = 0
-follow_focus = true
-
-[node name="Rows" type="VBoxContainer" parent="Panel/Column/Results"]
-unique_name_in_owner = true
-size_flags_horizontal = 3
-theme_override_constants/separation = 8
-
-[node name="Empty" type="VBoxContainer" parent="Panel/Column/Results"]
-unique_name_in_owner = true
-size_flags_horizontal = 3
-size_flags_vertical = 3
-alignment = 1
-theme_override_constants/separation = 12
-
-[node name="EmptyTitle" type="Label" parent="Panel/Column/Results/Empty"]
-unique_name_in_owner = true
-theme_type_variation = &"Heading"
-theme_override_font_sizes/font_size = 27
-horizontal_alignment = 1
-text = "replays.empty"
-
-[node name="EmptyHint" type="Label" parent="Panel/Column/Results/Empty"]
-unique_name_in_owner = true
-theme_override_colors/font_color = Color(0.73, 0.76, 0.88, 1)
-theme_override_font_sizes/font_size = 19
-horizontal_alignment = 1
-autowrap_mode = 2
-text = "replays.hint"
-
-[node name="Bottom" type="HBoxContainer" parent="Panel/Column"]
-theme_override_constants/separation = 12
-
-[node name="Auto" type="Button" parent="Panel/Column/Bottom"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 48)
-theme_override_font_sizes/font_size = 19
-tooltip_text = "replays.auto_hint"
-
-[node name="Sources" type="Button" parent="Panel/Column/Bottom"]
-unique_name_in_owner = true
-theme_override_font_sizes/font_size = 19
-text = "replays.folders"
-
-[node name="Status" type="Label" parent="Panel/Column/Bottom"]
-script = ExtResource("formatted")
-mirror_tooltip = true
-unique_name_in_owner = true
-size_flags_horizontal = 3
-mouse_filter = 1
-theme_override_font_sizes/font_size = 18
-theme_override_colors/font_color = Color(0.77, 0.8, 0.91, 1)
-text_overrun_behavior = 3
-
-[node name="Issues" type="Button" parent="Panel/Column/Bottom"]
-unique_name_in_owner = true
-visible = false
-theme_override_font_sizes/font_size = 18
-text = "replays.issues"
-
-[node name="Prev" type="Button" parent="Panel/Column/Bottom"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(54, 48)
-theme_override_font_sizes/font_size = 28
-text = "‹"
-tooltip_text = "select.prev"
-
-[node name="Counter" type="Label" parent="Panel/Column/Bottom"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(80, 0)
-horizontal_alignment = 1
-theme_override_font_sizes/font_size = 19
-
-[node name="Next" type="Button" parent="Panel/Column/Bottom"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(54, 48)
-theme_override_font_sizes/font_size = 28
-text = "›"
-tooltip_text = "select.next"
-
-[node name="Tip" type="Label" parent="Panel/Column"]
-unique_name_in_owner = true
-theme_override_colors/font_color = Color(0.68, 0.7, 0.82, 1)
-theme_override_font_sizes/font_size = 17
-autowrap_mode = 2
-text = "replays.tip"
 
 [node name="IssuesDialog" parent="." instance=ExtResource("issues")]
 title = "replays.issues"

@@ -9,6 +9,7 @@ internal readonly record struct SongTerm(string Text, string Field, string Op, d
 {
     public bool Plain => Field.Length == 0;
     public bool Visual => Field is "storyboard" or "video";
+    public static bool IsFlag(string field) => field is "sv" or "storyboard" or "video" or "dan";
     public string QueryText => Text.Contains('"') || Text.Any(char.IsWhiteSpace)
         ? "\"" + Text.Replace("\"", "\"\"") + "\"" : Text;
 
@@ -83,6 +84,7 @@ internal readonly record struct SongTerm(string Text, string Field, string Op, d
                 "dr" => "hp", "creator" or "author" => "mapper", "tags" => "tag", "key" => "keys", "star" or "sr" => "stars",
                 "sb" or "osb" or "hasstoryboard" or "故事板" => "storyboard",
                 "hasvideo" or "视频" => "video",
+                "段位" => "dan",
                 _ => field
             };
             int end = start + (text[start + 1] is '=' or ':' ? 2 : 1);
@@ -90,11 +92,11 @@ internal readonly record struct SongTerm(string Text, string Field, string Op, d
             if (field is "has" or "-has" && op == "=")
             {
                 string media = text[end..].ToLowerInvariant();
-                if (media is "storyboard" or "video") return new(text, media, "=", field == "has" ? 1 : 0);
+                if (IsFlag(media)) return new(text, media, "=", field == "has" ? 1 : 0);
             }
             if (field is "pattern" or "skill" or "键型" && op is "=" or "==" or "!=")
                 return new(text, "pattern", op, PatternTags.Parse(text[end..]));
-            if (field is "sv" or "storyboard" or "video" && op is "=" or "==" or "!=")
+            if (IsFlag(field) && op is "=" or "==" or "!=")
             {
                 switch (text[end..].ToLowerInvariant())
                 {

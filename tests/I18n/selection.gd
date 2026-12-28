@@ -34,7 +34,6 @@ func _run() -> void:
 	page.bind(demo)
 	await process_frame
 	var initial := demo.requests
-	page.info.show_replay_count(3)
 	var raw := page.info.get_node("Info/Title") as Label
 	raw.text = "Today"
 	var bpm: Node = page.popups.get_node("Scroll/Bpm")
@@ -57,7 +56,7 @@ func _run() -> void:
 				"Open hint " + locale)
 		_check(page.bars.get_node("Footer/Speed").tooltip_text == tr("select.speed") % ["Ctrl+↑", "Ctrl+↓"],
 				"Speed hint " + locale)
-		_check(page.info.get_node("Scores/Replays").caption == tr("replays.count") % 3, "Replays " + locale)
+		_check(page.popups.get_node("Sources/Replay").caption == "select.replay" and tr("select.replay") != "select.replay", "Replay import " + locale)
 		var scratch: BaseButton = page.bars.search.scratch_button
 		var font := scratch.get_theme_font("body", "Song")
 		# The disc and disclosure arrow reserve 43 and 38 units on the compact button.

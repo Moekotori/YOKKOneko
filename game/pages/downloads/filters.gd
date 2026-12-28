@@ -22,6 +22,7 @@ func _ready() -> void:
 	%Rating.toggled.connect(_toggle)
 	%Rating.draw.connect(_arrows)
 	%Modes.chosen.connect(_key)
+	%ManiaKeys.chosen.connect(_key)
 	%Category.chosen.connect(_category)
 	%HideInstalled.toggled.connect(_hide_installed)
 	%HideInstalled.draw.connect(_draw_check)
@@ -49,7 +50,7 @@ func reset_filters() -> void:
 	_set_query(_value.word)
 
 func rules_visible() -> bool:
-	return %Rules.is_open()
+	return %Rules.is_open() or %ManiaKeys.is_open()
 
 func _insert_rule(example: String) -> void:
 	if _busy or not is_visible_in_tree():
@@ -165,6 +166,7 @@ func _present() -> void:
 	_value = _parser.Read(_game, query.text)
 	$SearchRow/Query/Shortcut.visible = query.text.is_empty() and not OS.has_feature("mobile")
 	%Modes.present(str(_value.keys), _busy)
+	%ManiaKeys.present(_value.keys, _busy)
 	%Category.present(_value.category, _busy)
 	var low: float = _value.minimum
 	var high: float = _value.maximum

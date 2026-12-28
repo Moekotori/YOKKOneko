@@ -28,11 +28,6 @@ atlas = ExtResource("icons")
 region = Rect2(119, 56, 54, 30)
 filter_clip = true
 
-[sub_resource type="AtlasTexture" id="down"]
-atlas = ExtResource("icons")
-region = Rect2(56, 16, 32, 16)
-filter_clip = true
-
 [sub_resource type="Gradient" id="grip_rings"]
 offsets = PackedFloat32Array(0, 0.49, 0.55, 0.83, 0.87)
 colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 1, 1, 0.51, 0.667, 1, 1, 0.51, 0.667, 1, 1, 0.51, 0.667, 0)
@@ -53,26 +48,6 @@ colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 1, 1, 0.671, 0.773, 1, 1, 0.671, 
 gradient = SubResource("grip_hot_rings")
 width = 28
 height = 28
-fill = 1
-fill_from = Vector2(0.5, 0.5)
-fill_to = Vector2(1, 0.5)
-
-[sub_resource type="Gradient" id="radio_off"]
-offsets = PackedFloat32Array(0, 0.58, 0.68, 0.8, 0.91)
-colors = PackedColorArray(0.667, 0.651, 0.725, 0, 0.667, 0.651, 0.725, 0, 0.667, 0.651, 0.725, 1, 0.667, 0.651, 0.725, 1, 0.667, 0.651, 0.725, 0)
-
-[sub_resource type="GradientTexture2D" id="radio"]
-gradient = SubResource("radio_off")
-width = 20
-height = 20
-fill = 1
-fill_from = Vector2(0.5, 0.5)
-fill_to = Vector2(1, 0.5)
-
-[sub_resource type="GradientTexture2D" id="radio_on"]
-gradient = SubResource("grip_rings")
-width = 20
-height = 20
 fill = 1
 fill_from = Vector2(0.5, 0.5)
 fill_to = Vector2(1, 0.5)
@@ -254,43 +229,6 @@ corner_radius_top_right = 3
 corner_radius_bottom_left = 3
 corner_radius_bottom_right = 3
 
-[sub_resource type="StyleBoxFlat" id="menu"]
-content_margin_left = 9
-content_margin_top = 9
-content_margin_right = 9
-content_margin_bottom = 9
-bg_color = Color(0.173, 0.169, 0.216, 1)
-corner_radius_top_left = 15
-corner_radius_top_right = 15
-corner_radius_bottom_left = 15
-corner_radius_bottom_right = 15
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.294, 0.282, 0.353, 1)
-shadow_color = Color(0.027, 0.024, 0.051, 0.40)
-shadow_size = 10
-shadow_offset = Vector2(0, 4)
-
-[sub_resource type="StyleBoxFlat" id="menu_selected"]
-bg_color = Color(0.286, 0.204, 0.255, 1)
-corner_radius_top_left = 9
-corner_radius_top_right = 9
-corner_radius_bottom_left = 9
-corner_radius_bottom_right = 9
-
-[sub_resource type="StyleBoxFlat" id="tooltip"]
-content_margin_left = 12
-content_margin_top = 7
-content_margin_right = 12
-content_margin_bottom = 7
-bg_color = Color(0.075, 0.071, 0.098, 1)
-corner_radius_top_left = 10
-corner_radius_top_right = 10
-corner_radius_bottom_left = 10
-corner_radius_bottom_right = 10
-
 [sub_resource type="StyleBoxFlat" id="hint"]
 content_margin_left = 8
 content_margin_top = 1
@@ -446,43 +384,6 @@ CheckButton/icons/checked = SubResource("space")
 CheckButton/icons/unchecked = SubResource("space")
 OptionButton/fonts/font = SubResource("strong")
 OptionButton/font_sizes/font_size = 19
-OptionButton/styles/normal = SubResource("field")
-OptionButton/styles/hover = SubResource("field_hot")
-OptionButton/styles/pressed = SubResource("field_hot")
-OptionButton/styles/hover_pressed = SubResource("field_hot")
-OptionButton/styles/focus = SubResource("focus")
-OptionButton/styles/disabled = SubResource("field")
-OptionButton/colors/font_color = Color(0.953, 0.945, 0.973, 1)
-OptionButton/colors/font_hover_color = Color(1, 1, 1, 1)
-OptionButton/colors/font_focus_color = Color(1, 1, 1, 1)
-OptionButton/colors/font_pressed_color = Color(1, 1, 1, 1)
-OptionButton/colors/font_hover_pressed_color = Color(1, 1, 1, 1)
-OptionButton/colors/font_disabled_color = Color(0.639, 0.627, 0.694, 1)
-OptionButton/colors/icon_normal_color = Color(0.725, 0.71, 0.788, 1)
-OptionButton/colors/icon_hover_color = Color(1, 1, 1, 1)
-OptionButton/colors/icon_focus_color = Color(1, 1, 1, 1)
-OptionButton/colors/icon_pressed_color = Color(1, 1, 1, 1)
-OptionButton/colors/icon_hover_pressed_color = Color(1, 1, 1, 1)
-OptionButton/colors/icon_disabled_color = Color(0.639, 0.627, 0.694, 1)
-OptionButton/icons/arrow = SubResource("down")
-OptionButton/constants/arrow_margin = 11
-OptionButton/constants/modulate_arrow = 1
-PopupMenu/fonts/font = SubResource("reading")
-PopupMenu/font_sizes/font_size = 20
-PopupMenu/icons/radio_checked = SubResource("radio_on")
-PopupMenu/icons/radio_unchecked = SubResource("radio")
-PopupMenu/styles/panel = SubResource("menu")
-PopupMenu/styles/hover = SubResource("menu_selected")
-PopupMenu/colors/font_color = Color(0.929, 0.922, 0.961, 1)
-PopupMenu/colors/font_hover_color = Color(1, 1, 1, 1)
-PopupMenu/colors/font_accelerator_color = Color(0.745, 0.722, 0.824, 1)
-PopupMenu/constants/v_separation = 18
-PopupMenu/constants/item_start_padding = 12
-PopupMenu/constants/item_end_padding = 12
-TooltipPanel/styles/panel = SubResource("tooltip")
-TooltipLabel/fonts/font = SubResource("reading")
-TooltipLabel/font_sizes/font_size = 17
-TooltipLabel/colors/font_color = Color(0.973, 0.969, 0.984, 1)
 Link/base_type = &"Button"
 Link/fonts/font = SubResource("strong")
 Link/font_sizes/font_size = 18

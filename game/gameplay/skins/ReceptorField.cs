@@ -52,11 +52,12 @@ internal sealed class ReceptorField
             time, tint: new Color(mode.Lanes[i].LightColor));
     }
 
-    public void Background(float x, float width, double time, bool plain)
+    public void Background(float x, float width, double time, bool plain, float laneOpacity)
     {
         float h = canvas.Size.Y;
         var rect = new Rect2(x, 0, width, h);
         var color = new Color(mode.Lanes[0].Color);
+        color.A *= laneOpacity;
         if (stage.Mask is { } mask)
         {
             float size = Math.Max(width * textures.Aspect(mask), h);

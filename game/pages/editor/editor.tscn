@@ -4,7 +4,9 @@
 [ext_resource type="Script" path="res://pages/editor/editor.gd" id="code"]
 [ext_resource type="Script" path="res://bridge/DraftBridge.cs" id="model"]
 [ext_resource type="Script" path="res://pages/editor/grid.gd" id="grid"]
+[ext_resource type="Script" path="res://pages/editor/edit_pulse.gd" id="pulse"]
 [ext_resource type="Theme" path="res://pages/song_select/theme.tres" id="theme"]
+[ext_resource type="Theme" path="res://components/dropdown/menu.tres" id="dropdown"]
 [ext_resource type="Texture2D" path="res://assets/home/seaside.png" id="art"]
 
 [node name="Editor" type="Control"]
@@ -79,6 +81,12 @@ size_flags_horizontal = 3
 mouse_default_cursor_shape = 3
 script = ExtResource("grid")
 
+[node name="Pulse" type="Control" parent="Workspace/Body/Grid"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("pulse")
+
 [node name="Footer" type="HBoxContainer" parent="Workspace"]
 layout_mode = 2
 theme_override_constants/separation = 12
@@ -92,6 +100,7 @@ text_overrun_behavior = 3
 theme_override_colors/font_color = Color(0.87,0.86,0.97,1)
 
 [node name="OpenAudio" type="FileDialog" parent="."]
+theme = ExtResource("dropdown")
 title = "edit.open"
 file_mode = 0
 access = 2
@@ -99,6 +108,7 @@ filters = PackedStringArray("*.wav,*.mp3,*.ogg ; Audio")
 size = Vector2i(980,660)
 
 [node name="SaveTo" type="FileDialog" parent="."]
+theme = ExtResource("dropdown")
 title = "edit.export_to"
 file_mode = 2
 access = 2

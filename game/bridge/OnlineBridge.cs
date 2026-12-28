@@ -48,7 +48,7 @@ public partial class OnlineBridge : Node
         var chart = selected.Metadata;
         var active = mods.Active;
         string id = SongHistory.Identity(selected);
-        var judge = rules.Request.Resolve(new(chart.Osu?.OverallDifficulty, chart.BmsRank, chart.Keys ?? 0), active)
+        var judge = rules.Request.Resolve(YokkoNeko.Core.Play.JudgementSource.From(chart), active)
             .ForChart(catalog.Stars.HasMines(index) != false);
         setup = new(id, ManiaModConfigurationCodec.Capture(active), judge);
         string fingerprint = active.Fingerprint;
@@ -135,6 +135,16 @@ public partial class OnlineBridge : Node
         ["name"] = row.Name, ["score"] = row.Score, ["accuracy"] = row.Accuracy * 100, ["combo"] = row.Combo
     };
 
+    internal OnlineClient? Client => connection;
+
+    private static Array<Dictionary> QueueRows(RoomSong[] songs)
+    {
+        Array<Dictionary> rows = [];
+        foreach (var song in songs)
+            rows.Add(new() { ["chart"] = song.Chart, ["title"] = song.Title, ["rules"] = song.Rules, ["by"] = song.AddedBy });
+        return rows;
+    }
+
     public Dictionary RoomState()
     {
         if (connection?.Room is not { } room) return new();
@@ -147,6 +157,7 @@ public partial class OnlineBridge : Node
         }
         return new()
         {
+            ["queue"] = QueueRows(room.Queue), ["history"] = QueueRows(room.History),
             ["code"] = room.Code, ["host"] = room.Host, ["title"] = room.Title, ["rules"] = room.Rules,
             ["round"] = room.Round, ["started"] = room.StartUtc > 0, ["chart"] = room.Chart, ["players"] = rows
         };

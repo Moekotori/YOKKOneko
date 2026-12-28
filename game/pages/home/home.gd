@@ -241,6 +241,7 @@ func _exit_tree() -> void:
 
 func _set_motion(enabled: bool, save := true) -> void:
 	_motion = enabled
+	preload("res://components/motion/preference.gd").apply(get_viewport(), enabled)
 	if not enabled:
 		PageTurn.finish(self)
 	if not enabled and _mascot_fade:
@@ -289,7 +290,7 @@ func _show_shortcuts() -> void:
 	var profile = settings.shortcuts
 	$Tools/Library.tooltip_text = tr("home.library_hint") % profile.label("library")
 	var settings_key: String = profile.label("options")
-	$Tools/Settings.tooltip_text = tr("home.settings_hint") % (settings_key if settings_key == "Ctrl+O" else settings_key + " / Ctrl+O")
+	$Tools/Settings.tooltip_text = tr("home.settings_hint") % ("Ctrl+O" if settings_key in ["", "Ctrl+O"] else settings_key + " / Ctrl+O")
 	$Player/Toggle.tooltip_text = tr("home.play_pause") % profile.caption(profile.values.playback[0])
 
 func menu_preferences() -> Dictionary:

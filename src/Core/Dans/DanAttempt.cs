@@ -4,7 +4,8 @@ using YokkoNeko.Core.Play;
 namespace YokkoNeko.Core.Dans;
 
 public sealed record DanChallenge(string Name, DanRules Rules, ManiaModSet Mods, DanSong[] Songs,
-    int PassedOthers = 0, bool Prerequisite = true, int Track = 0, bool PreviouslyPassed = false);
+    int PassedOthers = 0, bool Prerequisite = true, int Track = 0, bool PreviouslyPassed = false,
+    BmsCourseRun? Run = null);
 
 // Only a manual challenge can receive a verdict.
 public sealed class DanAttempt(DanChallenge challenge)
@@ -13,6 +14,9 @@ public sealed class DanAttempt(DanChallenge challenge)
     public DanSongScores Breakdown { get; } = new(challenge.Songs);
     public ReadOnlySpan<Result> Scores => Breakdown.Scores;
     public bool Disqualified { get; private set; }
+
+    public bool StageCleared(Judgement judge) => !Disqualified && !judge.Failed &&
+        judge.Result.Count == judge.Total && judge.Result.Judged > 0 && judge.Health.Value > 0;
 
     // Keep the upcoming song on screen after the rest, including its lead-in.
     public int DisplayAt(double timeMs)
@@ -35,6 +39,9 @@ public sealed class DanAttempt(DanChallenge challenge)
         if (judge.Failed) return DanVerdict.Failed;
         if (Disqualified) return DanVerdict.Paused;
         if (judge.Result.Count != judge.Total || judge.Result.Judged == 0) return DanVerdict.Incomplete;
+        if (challenge.Rules.Sequential)
+            return challenge.Run is { } run && run.Stage == run.Total && StageCleared(judge)
+                ? DanVerdict.Clear : DanVerdict.Incomplete;
         return challenge.Rules.Evaluate(judge.Result.Accuracy, challenge.Prerequisite);
     }
 

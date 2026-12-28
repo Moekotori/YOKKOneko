@@ -16,7 +16,7 @@ func _run() -> void:
 	# A nested skin picker does not open a library, start imports or read any user skins.
 	var skins := preload("res://pages/skins/skins.tscn").instantiate()
 	var offset := preload("res://pages/play/offset/offset.tscn").instantiate()
-	var replays := preload("res://pages/song_select/replays/library.tscn").instantiate()
+	var replays := preload("res://pages/song_select/replays/import_options.tscn").instantiate()
 	var sheet := preload("res://components/studio_sheet.tscn").instantiate()
 	for panel in [skins, offset, replays, sheet]:
 		host.add_child(panel)
@@ -35,10 +35,9 @@ func _run() -> void:
 	var total: String = offset.get_node("%Total").text
 	editor.entry.text = "-"
 	editor.commit()
-	replays.show()
-	replays._fit()
-	replays._update_auto()
-	replays._report({"ready": 12385, "total": 24365, "added": 12, "duplicates": 53,
+	replays.size.x = 820
+	replays.show_auto(true)
+	replays.report({"ready": 12385, "total": 24365, "added": 12, "duplicates": 53,
 		"skipped": 7, "limited": true, "issues": ["sample"]})
 	sheet.present("studio.report", "", Vector2(1060, 850), false)
 	var early: Label = sheet.label(sheet.row(), "studio.early", Color.WHITE, 26, [326])
@@ -49,6 +48,7 @@ func _run() -> void:
 		await process_frame
 		await process_frame
 		var variants := skins.display.get_node("Variants") as OptionButton
+		_check(replays.get_node("%Auto").atr(replays.get_node("%Auto").text) == tr("replays.auto_on"), "Replay import translation")
 		_check(skins.display.values() == original, "Skin settings changed")
 		_check(skins.status.tooltip_text == "Today · Blue.osk · " + tr("skins.decode_error") + "\n" + tr("issue.system.fallback"),
 			"Skin filename or error changed")

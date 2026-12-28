@@ -13,6 +13,7 @@ public readonly record struct TransferProgress(long Received, long Total, bool C
 public sealed class DownloadException(string code, bool retryable = false) : Exception(code)
 {
     public bool Retryable { get; } = retryable;
+    public Uri? BrowserPage { get; init; }
 
     public static string Code(Exception exception) => exception switch
     {
@@ -36,7 +37,8 @@ public interface IChartFeed
     Task<Dictionary<Uri, Uri>> CoversAsync(Uri index, CancellationToken token);
     Task<byte[]> ThumbnailAsync(Uri address, CancellationToken token);
     Task<ChartOffer> ContentsAsync(ChartOffer item, CancellationToken token);
-    Task<ChartSource[]> ResolveAsync(string id, CancellationToken token);
+    Task<ChartOffer?> ResolveBmsAsync(ChartOffer item, CancellationToken token);
+    Task<ChartSource[]> EventSourcesAsync(Uri page, CancellationToken token);
     Task CopyAsync(Uri address, Stream output, Action<TransferProgress> progress, CancellationToken token);
 }
 
@@ -87,7 +89,7 @@ public sealed class ChartDownloads(IChartFeed feed, IChartStore store, IChartBro
     internal bool BrowserRetry(DownloadJob job) => browser != null && job.Item is
         { Format: ChartFormat.Bms, Page: not null, ViaBrowser: false } &&
         (job.Item.Difficulties.Length == 0 || job.Item.HasChartDigest) &&
-        job.Problem is "webpage" or "no_link" or "unavailable" or "archive";
+        job.Problem is "webpage" or "no_link" or "unavailable" or "archive" or "bms_difference" or "no_bms";
 
     public Task<byte[]> ThumbnailAsync(Uri address, CancellationToken token) =>
         feed.ThumbnailAsync(address, token);

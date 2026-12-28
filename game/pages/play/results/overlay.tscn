@@ -8,6 +8,12 @@
 [ext_resource type="PackedScene" path="res://pages/play/rotation/rotation.tscn" id="rotation"]
 [ext_resource type="PackedScene" path="res://pages/dan/report.tscn" id="dan"]
 [ext_resource type="PackedScene" path="res://pages/play/results/failure.tscn" id="failure"]
+[ext_resource type="Script" path="res://pages/play/results/fall.gd" id="fall"]
+[ext_resource type="Shader" path="res://pages/play/results/fall.gdshader" id="impact"]
+
+[sub_resource type="ShaderMaterial" id="impact"]
+resource_local_to_scene = true
+shader = ExtResource("impact")
 
 [sub_resource type="ShaderMaterial" id="backdrop"]
 resource_local_to_scene = true
@@ -36,6 +42,13 @@ script = ExtResource("sequence")
 [node name="Rotation" parent="." instance=ExtResource("rotation")]
 
 [node name="DanReport" parent="." instance=ExtResource("dan")]
+
+[node name="Fall" type="ColorRect" parent="."]
+visible = false
+material = SubResource("impact")
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("fall")
 
 [node name="Failure" parent="." instance=ExtResource("failure")]
 visible = false

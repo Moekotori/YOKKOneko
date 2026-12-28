@@ -5,10 +5,14 @@ const Profile := preload("res://app/shortcuts.gd")
 const Tuning := preload("res://app/play_tuning.gd")
 const Table := preload("res://pages/settings/key_test/key_table.gd")
 const Mode := Table.Mode
+const BMS_ID := 100
 var profile: Profile
 var _mode := Mode.FREE
 var _keys := 4
 var _active := false
+const Reveal := preload("res://components/motion/reveal.gd")
+@onready var _table_in := Reveal.new(%Table)
+@onready var _travel_in := Reveal.new(%Hardware)
 var _captions := PackedStringArray()
 var _bindings := PackedInt32Array()
 
@@ -34,7 +38,9 @@ func _ready() -> void:
 	for width: int in Profile.WIDTHS:
 		if width != 4 and width != 7:
 			%More.add_item("%dK" % width, width)
-	%More.item_selected.connect(func(_index: int) -> void: _start(%More.get_selected_id()))
+	for width: int in Profile.BMS_WIDTHS:
+		%More.add_item("BMS · %dK" % width, BMS_ID + width)
+	%More.item_selected.connect(func(_index: int) -> void: _start(%More.get_selected_id() % BMS_ID))
 	var modes := [%Free, %Rapid, %Steady, %Depth]
 	for index in modes.size():
 		modes[index].toggled.connect(_select.bind(modes[index], index))
@@ -70,15 +76,17 @@ func _start(count: int) -> void:
 		%Seven.set_pressed_no_signal(false)
 	%Four.theme_type_variation = &"Primary" if count == 4 else &"Link"
 	%Seven.theme_type_variation = &"Primary" if count == 7 else &"Link"
-	_bindings = profile.lanes(count)
+	var mania: bool = %More.get_selected_id() < BMS_ID
+	_bindings = profile.lanes(count, mania)
 	_captions.clear()
 	for i in count:
-		_captions.append(profile.lane_caption(count, i, _bindings[i]))
+		_captions.append(profile.lane_caption(count, i, _bindings[i], mania))
 	var travel := _mode == Mode.TRAVEL
 	%Hardware.stop()
 	%Hardware.visible = travel
 	%Summary.visible = not travel
 	%Table.visible = not travel
+	(_travel_in if travel else _table_in).play(0.42, 0.14)
 	_active = true
 	%Threshold.visible = _mode == Mode.RAPID
 	%Limit.visible = _mode == Mode.RAPID
@@ -92,7 +100,7 @@ func _start(count: int) -> void:
 		return
 	var raw := OS.has_feature("windows") and Tuning.new().value("raw") == 1
 	$Probe.GapLimitMs = %Limit.get_selected_id()
-	var mask: int = $Probe.BeginLayout(_bindings, raw, profile.center_alt(count), profile.additional(count))
+	var mask: int = $Probe.BeginLayout(_bindings, raw, profile.center_alt(count), profile.additional(count, mania))
 	%Table.configure(_mode, _captions, mask)
 	%Max.text = "probe.peak" if _mode == Mode.FREE else "probe.completed"
 	%Total.text = ["probe.total", "probe.repeats", "probe.chord"][_mode]

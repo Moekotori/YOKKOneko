@@ -1,0 +1,27 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/song_select/chart_filters.gd" id="filters"]
+[ext_resource type="Theme" path="res://components/dropdown/menu.tres" id="menu"]
+
+[node name="Filters" type="PanelContainer"]
+theme = ExtResource("menu")
+theme_type_variation = &"ChoiceMenu"
+script = ExtResource("filters")
+
+[node name="Rows" type="VBoxContainer" parent="."]
+theme_override_constants/separation = 2
+
+[node name="All" type="Button" parent="Rows"]
+text = "select.filter_all"
+
+[node name="Storyboard" type="Button" parent="Rows"]
+text = "select.storyboard"
+
+[node name="SV" type="Button" parent="Rows"]
+text = "SV"
+
+[node name="Video" type="Button" parent="Rows"]
+text = "select.background_video"
+
+[node name="Dan" type="Button" parent="Rows"]
+text = "dan.short"

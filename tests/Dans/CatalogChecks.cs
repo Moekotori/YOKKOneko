@@ -56,9 +56,11 @@ static class CatalogChecks
             Write("Moon Dan", "Stage 2 - Sky", audio: "s2.wav");
             Write("Same Dan", "Stage 1 - Easy");
             Write("Same Dan", "Stage 2 - Hard");
-            var charts = new SongIndex(await ChartScanner.ScanAsync(temp.FullName)).Charts;
+            var index = new SongIndex(await ChartScanner.ScanAsync(temp.FullName));
+            var charts = index.Charts;
             var cache = new DanDirectoryCache();
-            var directory = await cache.OpenAsync(charts, JudgeStyle.OsuStable, false, default);
+            var directory = await cache.OpenAsync(charts, JudgeStyle.OsuStable, false, default,
+                cacheDirectory: temp.FullName);
             Check(ReferenceEquals(directory, await cache.OpenAsync(charts, JudgeStyle.OsuStable, false, default)),
                 "unchanged library reuses the completed directory");
             Check(!ReferenceEquals(directory, await cache.OpenAsync([.. charts], JudgeStyle.OsuStable, false, default)),
@@ -75,9 +77,16 @@ static class CatalogChecks
             var unknown = entries.Single(e => e.Keys == 7);
             Check(unknown.Rules.Target == 9300 && unknown.Songs.Length == 3 && unknown.Songs[2].Title == "冬夜" &&
                 unknown.Songs[0].Rest.StartMs == 8300 && unknown.Songs[1].Rest.StartMs == 18300, "authored breaks after background");
+            await CheckDiskCache(temp.FullName, charts, unknown);
             Check(entries.Single(e => e.Name == "Moon Dan").Songs.Select(s => s.Title).SequenceEqual(["Sea", "Sky"]),
                 "numbered independent songs in order");
             var history = new SongHistory(temp.FullName);
+            var expected = entries.SelectMany(e => e.Tracks).Select(t => t.Index).ToHashSet();
+            int[] Filter(string text) => index.Query(text, 0, 0, 0, history).SelectMany(g => g.Charts).ToArray();
+            Check(expected.SetEquals(Filter("dan=yes")) && expected.SetEquals(Filter("段位!=no")),
+                "the picker uses the verified course tracks, not practice or mapper names");
+            Check(Filter("dan=no").Length == charts.Length - expected.Count && Filter("dan=no has:dan").Length == 0,
+                "exclude course tracks");
             var progress = new DanProgress(directory, history);
             var range = progress.Start(unknown, 1, true, ManiaModSet.Empty).Practice!;
             var notes = PlayFiles.ReadNotes(charts[unknown.Tracks[0].Index], default);
@@ -88,6 +97,19 @@ static class CatalogChecks
                     "ordinary multi-break chart and practice pack stay out of dan results");
             var slice = range.Slice(notes);
             Check(slice.Count == 71 && slice.StartMs == 11000 && slice.EndMs == 18000, "single practice slice");
+            var stars = new SongStars(index, new StarCache(temp.FullName), StarAlgorithm.Osu, ManiaModSet.Empty, false);
+            var ratings = DanRatings.Calculate(unknown, stars, ManiaModSet.Empty, default);
+            Check(ratings[1] == ChartDifficulty.Calculate(slice, ManiaModSet.Empty, algorithm: StarAlgorithm.Osu)
+                && stars.Pending(unknown.Tracks[0].Index), "include final head without caching slice as whole chart");
+            var msd = stars.WithOptions(StarAlgorithm.Etterna, ManiaModSet.Empty, false,
+                (rows, _) => [rows.Rows.Length, 1, 1, 1, 1, 1, 1, 1]);
+            Check(DanRatings.Calculate(unknown, msd, ManiaModSet.Empty, default)
+                .All(d => d is { Algorithm: StarAlgorithm.Etterna, Stars: 71 }), "MSD uses only each song's rows");
+            Check(DanRatings.Overall(unknown, msd, default) is { Algorithm: StarAlgorithm.Etterna, Stars: 213 },
+                "course card measures the whole marathon");
+            Check(DanRatings.Overall(unknown, stars, default)?.Stars ==
+                ChartDifficulty.Calculate(notes, ManiaModSet.Empty, algorithm: StarAlgorithm.Osu).Stars,
+                "course card matches the catalog's full chart difficulty");
             Check(unknown.PreviewRange(1, 23000) == (11000, 18000), "marathon preview follows the selected song");
             var cel = entries.Single(e => e.Rules.Family == DanFamily.Celestial);
             Check(cel.PreviewRange(1, 2500) == (2500, 8000) && cel.PreviewRange(1, 9000) == (0, 8000),
@@ -110,5 +132,27 @@ static class CatalogChecks
             Check(reloaded.Read(cel).Passed == 1, "eligible completion survives restart");
         }
         finally { temp.Delete(true); }
+    }
+
+    private static async Task CheckDiskCache(string folder, IndexedChart[] charts, DanEntry course)
+    {
+        Task<DanDirectory> Reopen(IndexedChart[] snapshot) => new DanDirectoryCache().OpenAsync(
+            snapshot, JudgeStyle.OsuLazer, false, default, cacheDirectory: folder);
+        var chart = charts[course.Tracks[0].Index];
+        using (File.Open(chart.File.Path, FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            var restored = await Reopen([.. charts]);
+            var entry = restored.Entries.Single(e => e.Keys == 7);
+            Check(course.Songs.SequenceEqual(entry.Songs) && course.Tracks[0].Density.SequenceEqual(entry.Tracks[0].Density)
+                && restored.Entries.Single(e => e.Rules.Family == DanFamily.Celestial).Rules.Target == 9600,
+                "restart restores segments without opening the chart and applies the current judge");
+            var reordered = await Reopen([chart, .. charts.Where(c => c != chart)]);
+            Check(reordered.Entries.Single(e => e.Keys == 7).Tracks[0].Index == 0,
+                "reused analysis follows the chart to its new index");
+        }
+        var practice = chart with { Metadata = chart.Metadata with { Difficulty = "practice" } };
+        Check((await Reopen([practice])).Entries.Length == 0, "changed metadata invalidates recognition");
+        File.WriteAllText(Path.Combine(folder, "dan-analysis.cache"), "truncated");
+        Check((await Reopen(charts)).Entries.Length == 5, "damaged analysis cache falls back to recognition");
     }
 }

@@ -27,6 +27,10 @@ var _selected := ""
 @onready var _sliders := {"scale": $Edit/Scale, "width": $Edit/Width, "height": $Edit/Height, "opacity": $Edit/Opacity}
 @onready var _axes := [$Edit/X, $Edit/Y]
 
+const Reveal := preload("res://components/motion/reveal.gd")
+@onready var _list_in := Reveal.new($List)
+@onready var _tokens_in := Reveal.new($Tokens)
+
 func _ready() -> void:
 	for id: String in Profiles.ITEMS:
 		_add(id)
@@ -119,8 +123,11 @@ func _insert(field: String) -> void:
 	$Appearance.insert(field)
 
 func _tokens(open: bool) -> void:
+	var changed: bool = $Tokens.visible != open
 	$List.visible = not open
 	$Tokens.visible = open
+	if changed:
+		(_tokens_in if open else _list_in).play()
 	$Appearance.set_tokens(open)
 
 func dismiss_tokens() -> bool:
@@ -130,6 +137,8 @@ func dismiss_tokens() -> bool:
 	return true
 
 func _tab(page: int) -> void:
+	if _page != page:
+		_list_in.play(0.36, 0.14)
 	_tokens(false)
 	_page = page
 	for i in $Tabs.get_child_count():

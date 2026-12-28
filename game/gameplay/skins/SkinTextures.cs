@@ -126,13 +126,13 @@ internal sealed class SkinTextures : IDisposable
     public void Draw(CanvasItem canvas, Sprite sprite, Rect2 rect, double time, int beat = 0,
         float start = 0, float end = 1, Color? tint = null, int? cell = null, float endX = 1,
         bool loop = true, bool mirror = false, bool flipY = false,
-        ActorEvent trigger = ActorEvent.Init, double age = 0)
+        ActorEvent trigger = ActorEvent.Init, double age = 0, float rotation = 0)
     {
         if (endX <= 0 || rect.Size.X <= 0) return;
         if (sprite.Layers != null || sprite.Commands != null || sprite.Model != null || sprite.ScriptSlot != null || sprite.Quad)
             new ActorPainter(this, models, canvas, time, beat, start, end, endX, loop, trigger, age)
                 .Draw(sprite, rect, tint, cell, mirror, flipY);
-        else DrawImage(canvas, sprite, rect, time, beat, start, end, tint, cell, endX, loop, mirror, flipY, sprite.Rotation);
+        else DrawImage(canvas, sprite, rect, time, beat, start, end, tint, cell, endX, loop, mirror, flipY, sprite.Rotation + rotation);
     }
 
     // Source interval is relative to one atlas cell. Split only where a GPU texture ends.

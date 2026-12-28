@@ -1,26 +1,14 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://components/dropdown/field.tscn" id="choice"]
 [ext_resource type="Script" path="res://pages/settings/osu_sync/panel.gd" id="script"]
 [ext_resource type="Theme" path="res://pages/settings/panel.tres" id="theme"]
 [ext_resource type="Script" path="res://pages/settings/switch.gd" id="switch"]
 
-[sub_resource type="StyleBoxFlat" id="paper"]
-bg_color = Color(1, 1, 1, 1)
-shadow_color = Color(0.08, 0.15, 0.36, 0.18)
-shadow_size = 24
-corner_radius_top_left = 26
-corner_radius_top_right = 26
-corner_radius_bottom_left = 26
-corner_radius_bottom_right = 26
-content_margin_left = 42
-content_margin_top = 32
-content_margin_right = 42
-content_margin_bottom = 30
-
 [node name="OsuSyncPanel" type="ColorRect"]
 anchor_right = 1.0
 anchor_bottom = 1.0
-color = Color(0.045, 0.12, 0.29, 0.36)
+color = Color(0.024, 0.02, 0.047, 0.58)
 theme = ExtResource("theme")
 script = ExtResource("script")
 
@@ -33,7 +21,7 @@ offset_left = -530.0
 offset_right = 530.0
 offset_top = -470.0
 offset_bottom = 470.0
-theme_override_styles/panel = SubResource("paper")
+theme_type_variation = &"SettingsDialog"
 
 [node name="Body" type="VBoxContainer" parent="Card"]
 theme_override_constants/separation = 13
@@ -70,14 +58,13 @@ text = "sync.guide"
 [node name="Source" type="HBoxContainer" parent="Card/Body"]
 theme_override_constants/separation = 14
 
-[node name="Path" type="OptionButton" parent="Card/Body/Source"]
+[node name="Path" parent="Card/Body/Source" instance=ExtResource("choice")]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 56)
 size_flags_horizontal = 3
 fit_to_longest_item = false
 clip_text = true
 text_overrun_behavior = 3
-mouse_default_cursor_shape = 2
 auto_translate_mode = 2
 
 [node name="Browse" type="Button" parent="Card/Body/Source"]
@@ -92,9 +79,7 @@ theme_type_variation = &"Link"
 text = "sync.refresh"
 mouse_default_cursor_shape = 2
 
-[node name="Line" type="ColorRect" parent="Card/Body"]
-custom_minimum_size = Vector2(0, 2)
-color = Color(0.88, 0.92, 0.99, 1)
+[node name="Line" type="HSeparator" parent="Card/Body"]
 
 [node name="Scroll" type="ScrollContainer" parent="Card/Body"]
 size_flags_vertical = 3
@@ -106,9 +91,7 @@ unique_name_in_owner = true
 size_flags_horizontal = 3
 theme_override_constants/separation = 6
 
-[node name="Rule" type="ColorRect" parent="Card/Body"]
-custom_minimum_size = Vector2(0, 2)
-color = Color(0.88, 0.92, 0.99, 1)
+[node name="Rule" type="HSeparator" parent="Card/Body"]
 
 [node name="Follow" type="HBoxContainer" parent="Card/Body"]
 theme_override_constants/separation = 26

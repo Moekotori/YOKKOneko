@@ -1,0 +1,67 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/dan/pack_row.gd" id="row"]
+
+[node name="Pack" type="Control"]
+custom_minimum_size = Vector2(0, 94)
+script = ExtResource("row")
+
+[node name="Keys" type="Label" parent="."]
+offset_left = 12.0
+offset_right = 99.0
+anchor_bottom = 1.0
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 29
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Title" type="Label" parent="."]
+auto_translate_mode = 2
+offset_left = 122.0
+offset_top = 10.0
+anchor_right = 1.0
+offset_right = -206.0
+offset_bottom = 48.0
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 27
+vertical_alignment = 1
+text_overrun_behavior = 3
+clip_text = true
+
+[node name="Ranks" type="Label" parent="."]
+auto_translate_mode = 2
+offset_left = 122.0
+offset_top = 48.0
+anchor_right = 1.0
+offset_right = -206.0
+offset_bottom = 82.0
+theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(0.77,0.8,0.92,1)
+vertical_alignment = 1
+text_overrun_behavior = 3
+clip_text = true
+
+[node name="Contents" type="Button" parent="."]
+visible = false
+anchor_right = 1.0
+offset_right = -194.0
+anchor_bottom = 1.0
+mouse_default_cursor_shape = 2
+focus_mode = 0
+flat = true
+alignment = 2
+theme_override_font_sizes/font_size = 26
+theme_override_colors/font_color = Color(0.76,0.82,1,1)
+text = "›"
+
+[node name="Get" type="Button" parent="."]
+anchor_left = 1.0
+anchor_right = 1.0
+offset_top = 17.0
+offset_left = -183.0
+offset_right = -28.0
+offset_bottom = 77.0
+theme_override_font_sizes/font_size = 20
+mouse_default_cursor_shape = 2
+focus_mode = 0
+text = "download.get"

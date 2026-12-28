@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://components/dropdown/field.tscn" id="choice"]
 [ext_resource type="Script" path="res://components/formatted_label.gd" id="formatted"]
 [ext_resource type="PackedScene" path="res://pages/skins/reference.tscn" id="reference"]
 
@@ -150,7 +151,7 @@ clip_contents = true
 accessibility_name = "skins.preview"
 script = ExtResource("preview")
 
-[node name="View" type="OptionButton" parent="Panel"]
+[node name="View" parent="Panel" instance=ExtResource("choice")]
 anchor_left = 1.0
 anchor_right = 1.0
 unique_name_in_owner = true
@@ -161,7 +162,6 @@ offset_top = -76
 offset_right = -592
 offset_bottom = -26
 fit_to_longest_item = false
-mouse_default_cursor_shape = 2
 
 [node name="Pause" type="Button" parent="Panel"]
 anchor_left = 1.0

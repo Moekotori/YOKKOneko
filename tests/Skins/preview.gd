@@ -188,7 +188,7 @@ func _run() -> void:
 	print("Skin source labels ", labels, ", 7K filter and pause picker ", valid)
 	if valid:
 		valid = await _check_picker(panel)
-		print("Skin search, keyboard, inline covers and shared trim ", valid)
+		print("Skin search, keyboard, independent covers and trim ", valid)
 	quit(0 if valid and checked_model and checked_menu else 1)
 
 func _key(code: Key, ctrl := false, unicode := 0) -> void:
@@ -238,10 +238,10 @@ func _check_picker(panel: Control) -> bool:
 	valid = valid and display.values().top == 20 and search.text == "Yokko"
 	_key(KEY_ESCAPE)
 	valid = valid and display.is_visible_in_tree() and search.text.is_empty() and list.is_selected(0)
-	# Change mode before the delayed save. Covers belong to 7K, trim is shared.
+	# Switching before the delayed save must commit both covers and trim to 7K.
 	await panel._mode(4)
 	await panel.library.Finished
-	valid = valid and display.values().top == 0 and display.values().bottom == 0 and is_equal_approx(display.values().cut, 0.4)
+	valid = valid and display.values().top == 0 and display.values().bottom == 0 and is_zero_approx(display.values().cut)
 	panel.get_node("%Seven").pressed.emit()
 	await panel.library.Finished
 	await panel._close()

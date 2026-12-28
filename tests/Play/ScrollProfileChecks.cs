@@ -46,6 +46,7 @@ internal static class ScrollProfileChecks
 
     public static async Task Run()
     {
+        CatalogThresholds();
         static PlayChart Read(string text) => ChartReader.ReadPlayable(Encoding.UTF8.GetBytes(text), ".qua");
         Check(!Read(Steady).ScrollProfile.HasSv, "unused, overridden and post-release events");
         Check(Read(Steady.Replace("StartTime: 300,", "StartTime: 800,")).ScrollProfile.HasSv,
@@ -110,6 +111,50 @@ internal static class ScrollProfileChecks
             "interrupted duration ramp, followed by plateau");
         await Catalog(cs);
         Console.WriteLine("SV labels, cache, filters and preview projection passed");
+    }
+
+    private static void CatalogThresholds()
+    {
+        static ScrollProfile Profile(params ScrollChange[] changes) =>
+            new PlayChart(4, [new(0, 0, 100_000)], new ChartTiming([], [new ScrollTrack(1, changes)])).ScrollProfile;
+
+        // Sixteen 25 ms alternations in a single accent, as in BAD ACCESS.
+        var accent = Profile([.. Enumerable.Range(0, 16).Select(i =>
+            new ScrollChange(77_220 + 25 * i, i % 2 == 0 ? .02 : 1.98)), new(77_620, 1)]);
+        Check(!accent.HasSv && accent.SuppressedBy(new([ManiaModId.ConstantSpeed])),
+            "a short accent stays out of the catalog without changing CS eligibility");
+        Check(!Profile(new(0, 1.5), new(5000, 1.5), new(9000, 1.5)).HasSv,
+            "a fixed multiplier is not a speed pattern");
+        Check(!Profile(new(0, 1.5), new(5000, 2), new(5025, 1.5), new(20000, 2),
+            new(20025, 1.5), new(30000, 2), new(30025, 1.5)).HasSv,
+            "short accents on a non-unit baseline cannot borrow the whole song as coverage");
+        Check(!Profile(new(5000, .5), new(10000, .5), new(15000, .5), new(22000, 1),
+            new(50000, 2), new(50010, 1), new(70000, 2), new(70010, 1)).HasSv,
+            "one sustained tempo shift with duplicate controls and tiny accents");
+        Check(Profile(new(0, 1.5), new(5000, 2), new(8000, 1.5), new(20000, 2),
+            new(23000, 1.5), new(30000, 2), new(33000, 1.5)).HasSv,
+            "sustained changes away from a non-unit baseline");
+        var fixedZoom = new ChartTiming([], [new ScrollTrack(1, [], [new(0, 1.5)])]);
+        Check(!new PlayChart(4, [new(0, 0, 100_000)], fixedZoom).ScrollProfile.HasSv,
+            "fixed field scale");
+        static ScrollProfile Tempo(int count, int spacing, double period) =>
+            new PlayChart(4, [new(0, 0, 100_000)], new ChartTiming(Enumerable.Range(0, count + 1)
+                .Select(i => new TimingChange(i * spacing, i % 2 == 0 ? 500 : period)))).ScrollProfile;
+        Check(!Tempo(10, 8000, 250).HasSv && !Tempo(80, 1000, 420).HasSv,
+            "ordinary BPM sections or frequent minor beat corrections");
+        Check(Tempo(80, 1000, 250).HasSv, "dense high-contrast BPM tricks still change reading");
+        Check(!Profile(new(5000, .95), new(20000, 1.05), new(30000, .95), new(40000, 1.05)).HasSv,
+            "minor tempo corrections");
+        Check(!Profile(new(10000, .5), new(11000, .5), new(12000, .5), new(30000, 1)).HasSv,
+            "duplicate controls cannot turn one tempo change into a pattern");
+        Check(!Profile(new(5000, .9), new(10000, 1), new(20000, 1.1), new(25000, 1)).HasSv,
+            "two isolated tempo shifts do not qualify even with enough coverage");
+        Check(!Profile(new(5000, .9), new(7500, 1), new(20000, 1.1), new(22500, 1),
+            new(30000, .9), new(31999, 1)).HasSv, "just below seven percent coverage");
+        Check(Profile(new(5000, .9), new(7500, 1), new(20000, 1.1), new(22500, 1),
+            new(30000, .9), new(32000, 1)).HasSv,
+            "repeated changes at the contrast and coverage thresholds");
+        Check(Profile(new(5000, 0), new(5300, 1)).HasSv, "a distinct stop remains searchable");
     }
 
     private static async Task NsvPractice(PlayChart chart, PlayChart steady)

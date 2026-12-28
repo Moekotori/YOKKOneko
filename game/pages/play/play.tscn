@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://pages/online/online.tscn" id="community"]
 [ext_resource type="Script" path="res://components/formatted_label.gd" id="formatted_label"]
 
 [ext_resource type="Script" path="res://pages/play/play.gd" id="page"]
@@ -351,3 +352,5 @@ visible = false
 
 [node name="Controllers" type="Node" parent="."]
 script = ExtResource("controllers")
+
+[node name="Online" parent="." instance=ExtResource("community")]

@@ -2,15 +2,22 @@ extends ColorRect
 ## Keep the centre of the artwork above the song title. The detailed board
 ## and error page use only the subdued background colours.
 
+signal failure_skipped
+
 const FALLBACK := preload("res://assets/home/seaside.png")
 const PageTurn := preload("res://components/transitions/page_turn.gd")
 var _first := Vector2.ZERO
 var _last := Vector2.ZERO
+@onready var card := $Card
 
 func _ready() -> void:
 	resized.connect(_layout)
 	hidden.connect(func() -> void: $Art.texture = null)
-	$Failure.skip_requested.connect(_finish_failure)
+	$Failure.gui_input.connect(_skip_pressed)
+	$Fall.gui_input.connect(_skip_pressed)
+	$Fall.coverage_changed.connect(func(opacity: float) -> void:
+		self_modulate.a = 1.0 if opacity >= 1.0 else 0.0
+		$Art.modulate.a = opacity)
 	$Card.summary_changed.connect(func(active: bool) -> void:
 		$Art.material.set_shader_parameter("summary", active))
 	$Rotation.visibility_changed.connect(_layout)
@@ -26,20 +33,31 @@ func fit_safe_area(first: Vector2, last: Vector2) -> void:
 func set_cover(texture: Texture2D) -> void:
 	$Art.texture = texture if texture else FALLBACK
 
-func present(result: Dictionary, retry_key: String, message: String, texture: Texture2D, motion: bool) -> void:
+func present(result: Dictionary, retry_key: String, message: String, texture: Texture2D, motion: bool,
+		frozen_field: Control = null) -> void:
 	$Entrance.finish()
 	set_cover(texture)
+	preload("res://components/motion/preference.gd").apply(self, motion)
 	$Card.present(result, result.get("from_replay", false), retry_key, message, motion)
 	$DanReport.present(result.get("dan", {}), result.get("dan_songs", []))
 	_layout()
-	if $Card.failed and motion:
+	if motion and frozen_field:
+		$Fall.field = frozen_field
+		$Entrance.reveal(true, &"fall")
+	elif motion and $Card.failure_heading:
 		$Failure.present($Card.failure_heading)
 		$Entrance.reveal(true, &"failure")
 	elif not result.is_empty():
 		$Entrance.reveal(motion)
 
+func _skip_pressed(event: InputEvent) -> void:
+	if event.is_pressed() and (event is InputEventScreenTouch or
+			(event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT)):
+		accept_event()
+		_finish_failure()
+
 func skip_failure(event: InputEventKey) -> bool:
-	if not $Failure.visible or event.echo or event.get_modifiers_mask() != 0:
+	if not ($Fall.visible or $Failure.visible) or event.echo or event.get_modifiers_mask() != 0:
 		return false
 	# A stray 7K space press must not open the report under the notice.
 	if event.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
@@ -50,6 +68,7 @@ func skip_failure(event: InputEventKey) -> bool:
 	return false
 
 func _finish_failure() -> void:
+	failure_skipped.emit()
 	$Entrance.finish()
 	PageTurn.finish(self)
 

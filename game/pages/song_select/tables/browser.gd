@@ -4,6 +4,7 @@ signal selected(index: int)
 
 const UI := preload("res://pages/song_select/palette.gd")
 const FormattedLabel := preload("res://components/formatted_label.gd")
+const Choice := preload("res://components/dropdown/field.tscn")
 const PAGE := 7
 var _sheet: Control
 var _catalog: Node
@@ -14,7 +15,9 @@ var _offset := 0
 var _levels: OptionButton
 var _summary: FormattedLabel
 var _filter: Button
+const Reveal := preload("res://components/motion/reveal.gd")
 var _songs: VBoxContainer
+var _songs_in: Reveal
 var _before: Button
 var _after: Button
 var _pages: Label
@@ -40,7 +43,7 @@ func open(sheet: Control, catalog: Node, motion: bool) -> void:
 	_summary = sheet.paragraph(sheet.items, "tables.choose", UI.MUTED, 21)
 	_summary.name = "TableSummary"
 	var line: HBoxContainer = sheet.row()
-	_levels = OptionButton.new()
+	_levels = Choice.instantiate()
 	_levels.name = "Levels"
 	_levels.fit_to_longest_item = false
 	_levels.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -48,6 +51,7 @@ func open(sheet: Control, catalog: Node, motion: bool) -> void:
 	line.add_child(_levels)
 	_filter = sheet.button(line, "tables.only_missing", _toggle)
 	_songs = VBoxContainer.new()
+	_songs_in = Reveal.new(_songs)
 	_songs.name = "Songs"
 	_songs.add_theme_constant_override("separation", 6)
 	sheet.items.add_child(_songs)
@@ -126,6 +130,7 @@ func _list() -> void:
 	var data: Dictionary = $Source.ReadPage(_level, _missing, _offset, PAGE)
 	if data.is_empty():
 		return
+	_songs_in.play(0.40, 0.145)
 	var line := HBoxContainer.new()
 	_songs.add_child(line)
 	_sheet.label(line, "tables.level", UI.MUTED, 20, [data.total - data.missing, data.missing])

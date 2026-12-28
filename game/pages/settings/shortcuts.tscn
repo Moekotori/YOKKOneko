@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://components/dropdown/field.tscn" id="choice"]
 [ext_resource type="Script" path="res://pages/settings/shortcuts.gd" id="script"]
 [ext_resource type="Theme" path="res://pages/settings/panel.tres" id="theme"]
 [ext_resource type="Script" path="res://pages/settings/switch.gd" id="switch"]
@@ -7,24 +8,13 @@
 [ext_resource type="Script" path="res://pages/settings/shortcut_motion.gd" id="motion"]
 [ext_resource type="PackedScene" path="res://pages/settings/device_keys.tscn" id="devices"]
 
-[sub_resource type="StyleBoxFlat" id="card"]
-bg_color = Color(1, 1, 1, 1)
-shadow_color = Color(0.08, 0.15, 0.36, 0.18)
-corner_radius_top_left = 22
-corner_radius_top_right = 22
-corner_radius_bottom_left = 22
-corner_radius_bottom_right = 22
-content_margin_left = 38
-content_margin_top = 30
-content_margin_right = 38
-content_margin_bottom = 28
-shadow_size = 28
+[ext_resource type="Script" path="res://pages/settings/mania_rows.gd" id="mania"]
 
 [node name="Shortcuts" type="ColorRect"]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-color = Color(0.045, 0.12, 0.29, 0.40)
+color = Color(0.024, 0.02, 0.047, 0.58)
 theme = ExtResource("theme")
 script = ExtResource("script")
 
@@ -37,7 +27,7 @@ offset_left = -560.0
 offset_top = -426.0
 offset_right = 560.0
 offset_bottom = 426.0
-theme_override_styles/panel = SubResource("card")
+theme_type_variation = &"SettingsDialog"
 script = ExtResource("motion")
 
 [node name="Rows" type="VBoxContainer" parent="Card"]
@@ -89,10 +79,12 @@ autowrap_mode = 2
 unique_name_in_owner = true
 theme_override_constants/separation = 10
 
-[node name="Divider" type="ColorRect" parent="Card/Rows"]
+[node name="Mania" type="HBoxContainer" parent="Card/Rows"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 2)
-color = Color(0.88, 0.92, 0.99, 1)
+script = ExtResource("mania")
+
+[node name="Divider" type="HSeparator" parent="Card/Rows"]
+unique_name_in_owner = true
 
 [node name="Groups" type="ScrollContainer" parent="Card/Rows"]
 unique_name_in_owner = true
@@ -123,10 +115,9 @@ script = ExtResource("switch")
 [node name="AxisLabel" type="Label" parent="Card/Rows/Decks/Settings"]
 text = "keys.axis"
 
-[node name="Axis" type="OptionButton" parent="Card/Rows/Decks/Settings"]
+[node name="Axis" parent="Card/Rows/Decks/Settings" instance=ExtResource("choice")]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(172, 48)
-mouse_default_cursor_shape = 2
 
 [node name="Help" type="Label" parent="Card/Rows/Decks"]
 theme_type_variation = &"Caption"

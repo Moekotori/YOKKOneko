@@ -13,6 +13,7 @@ var _lines: Array[PackedFloat32Array] = []
 var _peaks := PackedInt32Array()
 var _labels: Array[String] = []
 var _bin := 0
+@onready var _plot_in := preload("res://components/motion/reveal.gd").new($Plot)
 
 func present(data: Dictionary, hands: bool) -> void:
 	_profile = data
@@ -66,6 +67,7 @@ func _show_metric(index: int) -> void:
 		button.tooltip_text = tr("sections.peak_tip") % [
 				UI.clock_ms(roundi(_profile.origin + peak * _profile.step)), _lines[side][peak]] if peak >= 0 else ""
 	$Plot.set_lines(_profile, _lines)
+	_plot_in.play(0.32, 0.19, 0.0 if _hands else 0.025)
 	_values()
 	activated.emit()
 

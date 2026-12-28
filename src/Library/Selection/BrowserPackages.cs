@@ -14,6 +14,8 @@ public sealed class BrowserPackages(string folder, Func<Uri, CancellationToken, 
         Uri address = quaver ? new($"https://quavergame.com/download/mapset/{item.SetId}") :
             item.Format == ChartFormat.Bms && item.Page is { Scheme: "https", Host: "bmssearch.net" } page
                 ? page : throw new DownloadException("link");
+        if (!quaver && item.BrowserPage is { Scheme: "https", Host: "drive.google.com", AbsolutePath: "/uc",
+            IsDefaultPort: true, UserInfo.Length: 0 } drive) address = drive;
         if (!quaver && !item.HasChartDigest) throw new DownloadException("no_link");
         if (!Directory.Exists(folder)) throw new DownloadException("browser_folder");
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);

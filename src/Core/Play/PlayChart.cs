@@ -2,20 +2,7 @@ using YokkoNeko.Core.Storyboards;
 
 namespace YokkoNeko.Core.Play;
 
-public enum NoteKind : byte { Normal, Roll, Lift, Mine }
-
 public readonly record struct ChartBreak(int StartMs, int EndMs);
-
-public readonly record struct Note(int Lane, int StartMs, int EndMs)
-{
-    public byte BeatColor { get; init; }
-    // BMS D/E values in half-percent units. Zero keeps the selected gauge's default damage.
-    public byte MineDamage { get; init; }
-    public HitSample Sample { get; init; }
-    public NoteKind Kind { get; init; }
-    public int ScrollGroup { get; init; }
-    public bool IsHold => EndMs > StartMs;
-}
 
 public readonly record struct HitSample(byte Flags, byte Normal, byte Addition, byte Volume)
 {
@@ -42,7 +29,7 @@ public sealed record ChartSamples(string[] Files, SampleLayer[] Layers, SampleCu
 // Lanes stay in judgement order even when their visual positions cross.
 public sealed class PlayChart
 {
-    public const int MaxLanes = 16;
+    public const int MaxLanes = ChartMetadata.MaxManiaKeys;
     // Sparse legacy charts can place the last note days away. Leave room for
     // adding two timestamps when computing the midpoint between notes.
     public const int MaxNoteTimeMs = int.MaxValue / 2;
@@ -86,7 +73,7 @@ public sealed class PlayChart
         Bms = bms;
         if ((uint)minimumEndMs > 86_400_000) throw new InvalidDataException("issue.chart.duration");
         EndMs = minimumEndMs;
-        if (bms == default ? keys is not (4 or 6 or 7 or 8 or 10) :
+        if (bms == default ? !ChartMetadata.PlayableManiaKeys(keys) :
             bms.Keys is not (4 or 5 or 7 or 9 or 10 or 14) || bms.Keys == 9 && bms.HasScratch || keys != bms.Lanes)
             throw new ArgumentOutOfRangeException(nameof(keys), "issue.chart.lanes");
         // Importers supply lists or arrays. Count lanes during validation so
@@ -94,8 +81,9 @@ public sealed class PlayChart
         List<Note>? buffered = notes is List<Note> or Note[] ? null : [];
         Span<int> counts = stackalloc int[keys];
         counts.Clear();
-        var groupEnds = new int[Timing.ScrollGroupCount];
-        Array.Fill(groupEnds, int.MinValue);
+        var groupEnds = new double[Timing.ScrollGroupCount];
+        Array.Fill(groupEnds, double.NegativeInfinity);
+        double firstScroll = double.PositiveInfinity;
         foreach (var note in notes)
         {
             if ((uint)note.Lane >= keys || (uint)note.ScrollGroup >= Timing.ScrollGroupCount ||
@@ -104,7 +92,8 @@ public sealed class PlayChart
                 throw new InvalidDataException("issue.chart.limits");
             counts[note.Lane]++;
             buffered?.Add(note);
-            groupEnds[note.ScrollGroup] = Math.Max(groupEnds[note.ScrollGroup], note.EndMs);
+            firstScroll = Math.Min(firstScroll, note.ScrollStartMs);
+            groupEnds[note.ScrollGroup] = Math.Max(groupEnds[note.ScrollGroup], note.ScrollEndMs);
             if (note.Kind == NoteKind.Mine) MineCount++;
             if (note.Kind == NoteKind.Normal && note.IsHold) NormalHolds++;
             StartMs = Math.Min(StartMs, note.StartMs);
@@ -112,7 +101,7 @@ public sealed class PlayChart
         }
         if (HasLongNotes) spans = new(() => new HoldSpans(this));
         if (Count == 0) throw new InvalidDataException("issue.chart.empty");
-        ScrollProfile = new(Timing, groupEnds, StartMs);
+        ScrollProfile = new(Timing, groupEnds, firstScroll);
         lanes = new Note[keys][];
         for (int i = 0; i < keys; i++) lanes[i] = new Note[counts[i]];
         counts.Clear();

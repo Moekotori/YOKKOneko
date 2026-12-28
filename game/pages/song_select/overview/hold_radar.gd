@@ -6,12 +6,14 @@ const NAMES := ["ln.ratio", "ln.held", "ln.overlap", "ln.length", "ln.density", 
 const MINT := Color("77f1d5")
 var _values := PackedFloat32Array()
 var _labels := PackedStringArray()
+@onready var _shape_in := preload("res://components/motion/reveal.gd").new(self, queue_redraw)
 
 func present(data: Dictionary) -> void:
 	_values = PackedFloat32Array([data.ratio, float(data.held) / data.lanes, data.overlap,
 		minf(data.p90 / 2000.0, 1.0), minf(data.tails / 16.0, 1.0), float(data.chord) / data.lanes])
 	_labels = PackedStringArray(["%.1f%%" % (data.ratio * 100), "%dK" % data.held, "%.1f%%" % (data.overlap * 100),
 		"%.2f s" % (data.p90 / 1000.0), "%d/s" % data.tails, "%dK" % data.chord])
+	_shape_in.play(0.32, 0.28)
 	queue_redraw()
 
 func _notification(what: int) -> void:
@@ -34,7 +36,7 @@ func _draw() -> void:
 	for i in 6:
 		var axis := Vector2.UP.rotated(i * TAU / 6.0)
 		draw_line(center, center + axis * r, color, 1.4, true)
-		shape.append(center + axis * r * _values[i])
+		shape.append(center + axis * r * _values[i] * _shape_in.amount)
 		var at := center + axis * (r + 45.0) - Vector2(62, 0)
 		draw_string(font, at, tr(NAMES[i]), HORIZONTAL_ALIGNMENT_CENTER, 124, 17, Color("b7b6ca"))
 		draw_string(font, at + Vector2(0, 26), _labels[i], HORIZONTAL_ALIGNMENT_CENTER, 124, 21, Color.WHITE)

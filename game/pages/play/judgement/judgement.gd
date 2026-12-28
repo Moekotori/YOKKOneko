@@ -9,8 +9,8 @@ const Row := preload("res://pages/play/judgement/window_row.tscn")
 const Ruler := preload("res://pages/play/judgement/ruler.gd")
 const TABS := {"Neko":"Neko", "Bms":"BMS", "Osu":"osu!mania", "Malody":"Malody", "Etterna":"Etterna", "Quaver":"Quaver", "Ez2Ac":"EZ2AC", "O2Jam":"O2Jam"}
 const VERSIONS := {
-	"Bms": {"Bms7":"7KEY", "Bms5":"5KEY"},
-	"Osu": {"OsuStable":"stable", "OsuLazer":"lazer"},
+	"Bms": {"Bms7":"7KEY", "Bms5":"5KEY", "BmsAuto":"AUTO"},
+	"Osu": {"OsuStable":"stable", "OsuScoreV2":"ScoreV2", "OsuLazer":"lazer"},
 	"Malody": {"MalodyPc":"4 PC", "MalodyV":"V", "MalodyPro":"V Pro"},
 	"O2Jam": {"O2JamEasy":"Easy", "O2Jam":"Normal", "O2JamHard":"Hard"}
 }
@@ -25,7 +25,7 @@ var _motion := true
 @onready var _entrance := preload("res://components/panel_entrance.gd").new(self, body)
 var _chips := UI.panel(Color("0c0f2388"), 14)
 var _pick := UI.panel(Color("ff82aa28"), 12, Color("ff82aa66"))
-var _line := UI.panel(UI.PINK, 3, Color.TRANSPARENT, 0, Color("ff82aa45"), 8)
+var _line := UI.panel(UI.PINK, 2)
 
 func _ready() -> void:
 	if not shared_model and not preview and get_tree().current_scene != self:
@@ -37,13 +37,15 @@ func _ready() -> void:
 	model.ContextChanged.connect(_context_changed)
 	for family: String in TABS:
 		_button($Body/Tabs, TABS[family], _family.bind(family))
-	for box in [$Body/Tabs, $Body/Variants]:
+	for box in [$Body/Tabs, $Body/Variants, $Body/Levels]:
 		box.draw.connect(_draw_buttons.bind(box))
 		box.sort_children.connect(box.queue_redraw)
 	for i in 5:
 		var row := Row.instantiate()
 		$Body/Rows.add_child(row)
 		row.get_node("Name").self_modulate = Ruler.COLORS[i]
+	$Body/Od/Slider.value_changed.connect(_od)
+	$Body/Reset.pressed.connect(_reset_level)
 	$Body/Ruler.inspected.connect(_probe)
 	$Body/Tails.toggled.connect(_tails)
 	$Body/Mines.toggled.connect(_mines)
@@ -71,8 +73,8 @@ func quick_od(value: float, automatic: bool) -> void:
 		push_warning(tr("judge.save_error"))
 
 func for_chart(chart: Dictionary, mods: Node) -> String:
-	model.SetContext(chart.get("od", -1.0), chart.get("bms_rank", -1), chart.get("source_keys", 0),
-		mods, chart.get("has_mines", chart.is_empty()), chart.get("bpm", 120.0))
+	model.SetContext(chart.get("od", -1.0), chart.get("bms_rank", -2), chart.get("source_keys", 0),
+		mods, chart.get("bpm", 120.0), chart.get("bms_percent", -1))
 	return caption()
 
 func _context_changed() -> void:
@@ -102,7 +104,7 @@ func _button(box: Control, text: String, action: Callable) -> void:
 	var b := Action.new()
 	b.caption = text
 	b.accessibility_name = text
-	b.kind = "segment"
+	b.kind = "choice"
 	b.motion = _motion
 	b.font_size = 24 if box == $Body/Tabs else 20
 	b.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -121,11 +123,7 @@ func _draw_buttons(box: Control) -> void:
 		if not r.has_area():
 			continue
 		if tabs:
-			var a := r.position.x
-			var b := r.end.x
-			box.draw_colored_polygon(PackedVector2Array([Vector2(a+15,0), Vector2(b+12,0),
-				Vector2(b-10,r.size.y), Vector2(a-7,r.size.y)]), Color("ff82aa15"))
-			box.draw_style_box(_line, Rect2(a+16, r.size.y-5, r.size.x-32, 5))
+			box.draw_style_box(_line, Rect2(r.get_center().x - 28, r.end.y - 4, 56, 4))
 		else:
 			box.draw_style_box(_pick, r.grow(-2))
 
@@ -135,9 +133,16 @@ func _mark(box: Control, selected: int) -> void:
 	box.queue_redraw()
 
 func _rebuild() -> void:
-	for b in $Body/Variants.get_children():
-		$Body/Variants.remove_child(b)
-		b.queue_free()
+	for box in [$Body/Variants, $Body/Levels]:
+		for b in box.get_children():
+			box.remove_child(b)
+			b.queue_free()
+	for level: Dictionary in _data.levels:
+		_button($Body/Levels, level.label, _level.bind(level.value))
+	$Body/Levels.visible = not _data.levels.is_empty()
+	$Body/Od.visible = _data.family == "Osu"
+	$Body/Reset.visible = $Body/Od.visible or $Body/Levels.visible
+	$Body/Ruler.position.y = 240 if $Body/Reset.visible else 194
 	var variants: Dictionary = VERSIONS.get(_data.family, {})
 	for style: String in variants:
 		_button($Body/Variants, variants[style], _variant.bind(style))
@@ -151,25 +156,25 @@ func _sync() -> void:
 	_data = model.Summary()
 	if last != _data.family:
 		_rebuild()
-	$Body/Preset.text = _data.label
+	$Body/Preset.text = _data.label.replace("BMS ", "beatoraja ") if _data.family == "Bms" else _data.label
+	$Body/Reset.disabled = _data.automatic
+	if $Body/Od.visible:
+		$Body/Od/Slider.set_value_no_signal(_data.od)
+		$Body/Od/Value.text = _ms(_data.od)
+	elif $Body/Levels.visible:
+		_mark($Body/Levels, _data.levels.find_custom(func(level: Dictionary) -> bool:
+			return level.label == _data.difficulty))
 	if _data.family == "O2Jam":
 		$Body/Description.text = "judge.desc.O2Jam" if _data.pills else "judge.desc.O2Override"
 	else:
 		$Body/Description.text = "judge.desc." + _data.style
 	_mark($Body/Tabs, TABS.keys().find(_data.family))
 	if $Body/Variants.visible:
-		_mark($Body/Variants, VERSIONS[_data.family].keys().find(_data.style))
+		_mark($Body/Variants, VERSIONS[_data.family].keys().find("BmsAuto" if _data.auto_keys else _data.style))
 	$Body/Tails.visible = _data.tail_toggle
 	$Body/TailLabel.text = "judge.tails" if _data.tail_toggle else "judge.hold_combo"
-	$Body/Tails.set_pressed_no_signal(_data.judge_tails)
-	$Body/Tails.queue_redraw()
-	$Body/Mines.disabled = not _data.mines_available
-	$Body/Mines.set_pressed_no_signal(_data.mines_available and _data.mines_enabled)
-	$Body/Mines.queue_redraw()
-	$Body/Mines.mouse_default_cursor_shape = CURSOR_POINTING_HAND if _data.mines_available else CURSOR_ARROW
-	for node in [$Body/Mines, $Body/MineLabel]:
-		node.modulate.a = 1.0 if _data.mines_available else 0.45
-	$Body/MineHint.text = "judge.mine_hint" if _data.mines_available else "judge.no_mines"
+	$Body/Tails.sync(_data.judge_tails)
+	$Body/Mines.sync(_data.mines_enabled)
 	_translate()
 	$Body/Ruler.display(_data)
 	$Body/Status.self_modulate = Color.WHITE
@@ -214,7 +219,7 @@ func _matching() -> String:
 	if _data.fixed_timing:
 		return tr("judge.fixed_timing")
 	if not _data.automatic:
-		return tr("judge.preset_od") % _ms(_data.od)
+		return tr("judge.pinned") % _data.difficulty
 	if _data.native_rank:
 		return tr("judge.follow_rank")
 	if _data.source_rank >= 0:
@@ -252,6 +257,18 @@ func _tails(enabled: bool) -> void:
 
 func _mines(enabled: bool) -> void:
 	model.SetMinesEnabled(enabled)
+	_sync()
+
+func _od(value: float) -> void:
+	if model.SetOd(roundi(value * 10)):
+		_sync()
+
+func _level(value: int) -> void:
+	if model.SetLevel(value):
+		_sync()
+
+func _reset_level() -> void:
+	model.ClearOd()
 	_sync()
 
 func _apply() -> void:

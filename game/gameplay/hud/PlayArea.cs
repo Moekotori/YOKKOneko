@@ -9,6 +9,17 @@ namespace YokkoNeko.Gameplay;
 internal sealed class PlayArea(Control clip)
 {
     public Control Surface { get; } = clip.GetNode<Control>("Lanes");
+    private readonly ColorRect backdrop = clip.GetNode<ColorRect>("LaneBackdrop");
+    public float LaneOpacity { get; private set; } = 1;
+
+    public void ShowBackdrop(bool enabled)
+    {
+        if (backdrop.Visible == enabled) return;
+        backdrop.Visible = enabled;
+        LaneOpacity = enabled ? .22f : 1;
+        Surface.QueueRedraw();
+    }
+
     public Rect2 Bounds { get; private set; }
     private Vector2? center;
     private Vector2 stretch = Vector2.One;
@@ -43,6 +54,9 @@ internal sealed class PlayArea(Control clip)
         Bounds = new(corner, span);
         clip.Position = new(0, corner.Y);
         clip.Size = new(size.X, span.Y);
+        // Use the visible span, even when zoom crops the scrolling surface.
+        backdrop.Position = corner - clip.Position;
+        backdrop.Size = span;
         origin = corner - new Vector2(left * zoom.X, reverse ? 0 : size.Y * zoom.Y - span.Y);
         Surface.Scale = zoom;
         Surface.Position = origin - clip.Position;

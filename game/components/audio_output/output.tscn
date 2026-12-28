@@ -1,8 +1,10 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://components/dropdown/field.tscn" id="choice"]
 [ext_resource type="Script" path="res://components/formatted_label.gd" id="formatted"]
 
 [ext_resource type="Script" path="res://components/audio_output/output.gd" id="output"]
+[ext_resource type="Script" path="res://components/audio_output/device_picker.gd" id="picker"]
 [ext_resource type="Script" path="res://components/audio_output/sheet.gd" id="sheet"]
 [ext_resource type="PackedScene" path="res://components/audio_output/modes.tscn" id="modes"]
 [ext_resource type="Theme" path="res://pages/settings/drawer_panel.tres" id="theme"]
@@ -204,11 +206,11 @@ theme_override_constants/separation = 12
 [node name="Label" type="Label" parent="Sheet/Drawer/Content/Scroll/Body/Fields/Options/OutputDevice"]
 text = "audio.device"
 
-[node name="Device" type="OptionButton" parent="Sheet/Drawer/Content/Scroll/Body/Fields/Options/OutputDevice"]
+[node name="Device" parent="Sheet/Drawer/Content/Scroll/Body/Fields/Options/OutputDevice" instance=ExtResource("choice")]
+script = ExtResource("picker")
 unique_name_in_owner = true
 auto_translate_mode = 2
 custom_minimum_size = Vector2(0, 62)
-mouse_default_cursor_shape = 2
 fit_to_longest_item = false
 clip_text = true
 text_overrun_behavior = 3
@@ -232,10 +234,9 @@ theme_override_constants/separation = 12
 [node name="Label" type="Label" parent="Sheet/Drawer/Content/Scroll/Body/Fields/Options/Format/Sample"]
 text = "audio.rate"
 
-[node name="Rate" type="OptionButton" parent="Sheet/Drawer/Content/Scroll/Body/Fields/Options/Format/Sample"]
+[node name="Rate" parent="Sheet/Drawer/Content/Scroll/Body/Fields/Options/Format/Sample" instance=ExtResource("choice")]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 62)
-mouse_default_cursor_shape = 2
 accessibility_name = "audio.rate"
 
 [node name="Buffer" type="VBoxContainer" parent="Sheet/Drawer/Content/Scroll/Body/Fields/Options/Format"]
@@ -245,10 +246,9 @@ theme_override_constants/separation = 12
 [node name="Label" type="Label" parent="Sheet/Drawer/Content/Scroll/Body/Fields/Options/Format/Buffer"]
 text = "audio.buffer_size"
 
-[node name="Frames" type="OptionButton" parent="Sheet/Drawer/Content/Scroll/Body/Fields/Options/Format/Buffer"]
+[node name="Frames" parent="Sheet/Drawer/Content/Scroll/Body/Fields/Options/Format/Buffer" instance=ExtResource("choice")]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 62)
-mouse_default_cursor_shape = 2
 accessibility_name = "audio.buffer_size"
 
 [node name="Rule" type="ColorRect" parent="Sheet/Drawer/Content/Scroll/Body/Fields/Options"]

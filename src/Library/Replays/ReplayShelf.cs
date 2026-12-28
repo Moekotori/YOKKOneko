@@ -30,11 +30,12 @@ public sealed record ReplayRow(string File, string Name, ReplayHeader Header, lo
 // SongHistory: source scoring rules, player identities and local PBs differ.
 public sealed class ReplayShelf
 {
-    private readonly Dictionary<int, int> counts = [];
+    private readonly Dictionary<int, ChartRecordings> byChart = [];
     private readonly ReplayRow[] rows;
     public int Count => rows.Length;
     public int Ready { get; }
-    public int ForChart(int index) => counts.GetValueOrDefault(index);
+    public ChartRecordings? Recordings(int index) => byChart.GetValueOrDefault(index);
+    public int ForChart(int index) => Recordings(index)?.Count ?? 0;
     internal ReplayRow? Find(string path) => Array.Find(rows, row => row.File == path);
 
     internal ReplayShelf(ReplayArchive archive, IndexedChart[] charts, CancellationToken token)
@@ -50,15 +51,16 @@ public sealed class ReplayShelf
             var chart = index < 0 ? null : charts[index].Metadata;
             var status = chart == null ? ReplayStatus.Missing :
                 ReplayMatches.Fits(header, chart) ? ReplayStatus.Ready : ReplayStatus.Incompatible;
-            if (status == ReplayStatus.Ready)
-            {
-                counts[index] = ForChart(index) + 1;
-                Ready++;
-            }
+            if (status == ReplayStatus.Ready) Ready++;
             var title = string.IsNullOrWhiteSpace(chart?.TitleUnicode) ? chart?.Title : chart.TitleUnicode;
             rows[at++] = new(archive.Location(item), item.Name, header, item.Played, item.Local, index,
                 title ?? header.Summary?.Title ?? "", chart?.Difficulty ?? header.Summary?.Difficulty ?? "",
                 header.Keys ?? chart?.LaneCount ?? 0, status);
+        }
+        foreach (var group in rows.Where(row => row.Status == ReplayStatus.Ready).GroupBy(row => row.Chart))
+        {
+            token.ThrowIfCancellationRequested();
+            byChart.Add(group.Key, new(group.ToArray()));
         }
     }
 

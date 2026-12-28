@@ -54,7 +54,8 @@ func _ready() -> void:
 func bind(model: Node) -> void:
 	_connected = true
 	%Catalog.bind(model)
-	%Transfer.bind(model)
+	if visible:
+		%Transfer.bind(model)
 	%Details.bind(model)
 	bind_mirrors(model)
 
@@ -73,8 +74,11 @@ func _choose_mirror(name: String) -> void:
 		view.mirror_picker.present(name)
 
 func open(motion: bool) -> void:
+	preload("res://components/motion/preference.gd").apply(self, motion)
 	_motion = motion
 	_identity = ""
+	if _connected:
+		%Transfer.bind(_mirror_source)
 	_library_action("download.library")
 	_show_source(%Games.game)
 	show()
@@ -214,6 +218,8 @@ func _close(browse: bool) -> void:
 	%Catalog.clear()
 	%Filters.clear()
 	%Transfer.clear()
+	if _connected:
+		%Transfer.unbind()
 	closed.emit(_connected and (browse or not _identity.is_empty()), _identity)
 
 func _input(event: InputEvent) -> void:

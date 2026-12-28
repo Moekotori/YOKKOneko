@@ -18,7 +18,7 @@ internal struct KeyCounts
             case 8: Eight++; break;
             case 9: Nine++; break;
             case 10 when !chart.Bms().Double: Ten++; break;
-            case 10 or 14: Double++; break;
+            case 10 or 14 when chart.Bms().Double: Double++; break;
         }
     }
 }

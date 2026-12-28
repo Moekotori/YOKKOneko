@@ -26,7 +26,7 @@ public sealed record IndexedChart(
     internal string Extension => Source == ChartSource.Lazer ? ".osu" : Path.GetExtension(File.Entry ?? File.Path);
     internal string? LazerDatabase { get; init; }
     internal string? SelectedStoryboard { get; init; }
-    internal bool NeedsBmsRefresh { get; init; }
+    internal bool NeedsFormatRefresh { get; init; }
     internal bool UsesSampleTrack => Metadata.Format == ChartFormat.Bms ||
         Metadata.Format == ChartFormat.Djmax && Metadata.AudioName != null;
     public string FormatName => Metadata.Format switch

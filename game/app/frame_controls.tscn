@@ -3,6 +3,12 @@
 [ext_resource type="Script" path="res://app/frame_controls.gd" id="controls"]
 [ext_resource type="Script" path="res://components/frame_counter.gd" id="counter"]
 [ext_resource type="Font" path="res://themes/fonts/semibold.tres" id="font"]
+[ext_resource type="FontFile" path="res://assets/fonts/outfit.ttf" id="latin"]
+
+[sub_resource type="FontVariation" id="digits"]
+base_font = ExtResource("latin")
+variation_opentype = {2003265652: 540.0}
+opentype_features = {1953396077: 1}
 
 [sub_resource type="StyleBoxFlat" id="plate"]
 content_margin_left = 10.0
@@ -26,17 +32,17 @@ anchor_left = 1.0
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -128.0
-offset_top = -72.0
+offset_left = -196.0
+offset_top = -25.0
 offset_right = -16.0
-offset_bottom = -16.0
+offset_bottom = -8.0
 grow_horizontal = 0
 grow_vertical = 0
 mouse_filter = 2
-theme_override_styles/normal = SubResource("plate")
-theme_override_fonts/font = ExtResource("font")
-theme_override_font_sizes/font_size = 16
-theme_override_constants/line_spacing = 0
+theme_override_colors/font_outline_color = Color(0.04, 0.04, 0.12, 0.55)
+theme_override_constants/outline_size = 2
+theme_override_fonts/font = SubResource("digits")
+theme_override_font_sizes/font_size = 12
 horizontal_alignment = 2
 vertical_alignment = 1
 script = ExtResource("counter")
@@ -47,9 +53,9 @@ anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = 16.0
-offset_top = -124.0
+offset_top = -156.0
 offset_right = -16.0
-offset_bottom = -84.0
+offset_bottom = -116.0
 grow_vertical = 0
 mouse_filter = 2
 alignment = 2

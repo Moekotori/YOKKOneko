@@ -32,6 +32,9 @@ public sealed record ChartMetadata(
     // Physical chart block within a multi-difficulty file, including skipped blocks.
     int DifficultyIndex = 0)
 {
+    public const int MaxManiaKeys = 20;
+    public static bool PlayableManiaKeys(int keys) => keys is >= 1 and <= MaxManiaKeys;
+
     public bool IsEmpty => NoteCount == 0;
     // BMS #RANK is independent of PLAYLEVEL. -1 records a missing or invalid header.
     public int? BmsRank { get; init; }
@@ -52,7 +55,15 @@ public sealed record ChartMetadata(
     public string? ReplayKey { get; init; }
 }
 
-public sealed record BmsDifficulty(double? Rank, double? Total, bool RankIsPercent = false);
+public sealed record BmsDifficulty(double? Rank, double? Total, bool RankIsPercent = false, bool Bmson = false)
+{
+    // DEFEXRANK is relative to NORMAL. BMSON percentages already use the full table.
+    public int? WindowPercent => RankIsPercent && Rank is > 0 and var rank
+        ? (int)Math.Clamp(Math.Floor(rank * (Bmson ? 1 : .75)), 1, Play.BmsTiming.MaxPercent)
+        : null;
+    public int? NearestRank => WindowPercent is int percent
+        ? (int)Math.Clamp(Math.Round(percent / 25d) - 1, 0, 4) : null;
+}
 
 public sealed record OsuDifficulty(string Source, string Tags, double CircleSize, double OverallDifficulty,
     double ApproachRate, double DrainRate, double? StarRating = null, StableBeatmap? Stable = null)

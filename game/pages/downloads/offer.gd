@@ -21,6 +21,10 @@ var _art: Texture2D
 var _touch := OS.has_feature("mobile") or DisplayServer.is_touchscreen_available()
 var _fade: Tween
 var _revealed := false
+@onready var _arrival := preload("res://components/motion/reveal.gd").new(self)
+
+func reveal(delay: float) -> void:
+	_arrival.play(0.28, 0.175, delay)
 
 func _ready() -> void:
 	pressed.connect(func() -> void: inspect.emit(get_index()))
@@ -83,6 +87,8 @@ func _draw() -> void:
 
 func present(data: Dictionary, motion: bool) -> void:
 	_motion = motion
+	if not motion:
+		_arrival.finish()
 	_data = data
 	_banner = data.get("game", "") in ["StepMania", "Etterna", "OsuPacks"]
 	$Fetch.motion = motion
@@ -116,7 +122,7 @@ func _describe() -> void:
 	if timing:
 		tooltip_text += "\n" + timing
 	accessibility_name = "  ".join([tooltip_text, tr($Stats/Status.text),
-		$Stats/Keys.text, $Stats/Summary.text])
+		_data.keys, $Stats/Summary.text])
 
 func _get_tooltip(at_position: Vector2) -> String:
 	if disabled:

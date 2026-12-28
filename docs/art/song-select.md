@@ -8,7 +8,9 @@
 
 正式场景使用[选曲目录](../../game/pages/song_select/)内的 SVG、[按钮绘制](../../game/pages/song_select/action.gd)、[曲绘裁切](../../game/pages/song_select/wallpaper.gdshader)和[边缘遮罩](../../game/pages/song_select/vignette.gdshader)。内置 Blue Signal 和 Waterfall 按原图尺寸导入，供背景与歌曲卡片共享。下方图集只供 HTML 和开发样例读取，正式游戏从曲库加载封面。
 
-[MODS 面板](../maps/mods.md)的[标题标志](../../game/pages/play/mods/art/mark.svg)和四组图标均为手绘 SVG 线稿。[速度与声音](../../game/pages/play/mods/art/tempo.svg)、[判定与血条](../../game/pages/play/mods/art/difficulty.svg)、[谱面与演奏](../../game/pages/play/mods/art/chart.svg)和[视野与挑战](../../game/pages/play/mods/art/challenge.svg)每张从左到右排列 8 个 256×256 图标，顺序对应 [GROUPS](../../game/pages/play/mods/mods.gd)。每格使用 32×32 的绘图坐标、2.1 宽的白色描边、圆头和圆角连接。默认单色，只有启用的图标使用[分组颜色](../../game/pages/play/mods/board.gd)。[按键](../../game/pages/play/mods/tile.tscn)与[已启用栏](../../game/pages/play/mods/active_strip.gd)复用同一份切片，名称、缩写与勾号由界面绘制。
+[MODS 面板](../maps/mods.md)的标题和完成按钮复用选曲页的[双层卡片](../../game/pages/song_select/footer_icons.svg)与[底栏底图](../../game/pages/song_select/footer_start.svg)。[预设标志](../../game/pages/play/mods/art/mark.svg)、[六角键帽](../../game/pages/play/mods/art/keycap.svg)和四组图标都是手绘 SVG。
+
+[速度与声音](../../game/pages/play/mods/art/tempo.svg)、[判定与血条](../../game/pages/play/mods/art/difficulty.svg)、[谱面与演奏](../../game/pages/play/mods/art/chart.svg)和[视野与挑战](../../game/pages/play/mods/art/challenge.svg)每张从左到右排列 8 个 256×256 图标，顺序对应 [GROUPS](../../game/pages/play/mods/mods.gd)。每格使用 32×32 的绘图坐标、2.1 宽的白色描边、圆头和圆角连接。[按键](../../game/pages/play/mods/tile.tscn)与[已启用栏](../../game/pages/play/mods/active_strip.gd)复用同一份切片和[分组颜色](../../game/pages/play/mods/board.gd)。名称、缩写与勾号由界面绘制。
 
 另外六张预览曲绘共用[一张图集](../previews/song-select/covers.png)，使用内置 image_gen 生成。HTML 用 CSS 定位每个格子，不需要额外切图。以下为生成提示词。
 

@@ -5,6 +5,7 @@
 [ext_resource type="Theme" path="res://pages/song_select/theme.tres" id="theme"]
 [ext_resource type="Script" path="res://pages/song_select/action.gd" id="action"]
 [ext_resource type="Shader" path="res://pages/play/mods/shade.gdshader" id="shade"]
+[ext_resource type="PackedScene" path="res://pages/play/speed_rail.tscn" id="rail"]
 [ext_resource type="Script" path="res://pages/play/judgement/ruler.gd" id="ruler"]
 [ext_resource type="Script" path="res://pages/play/mods/switch.gd" id="switch"]
 [ext_resource type="Texture2D" path="res://pages/song_select/facets.svg" id="facets"]
@@ -217,6 +218,7 @@ offset_bottom = 636
 script = ExtResource("switch")
 
 [node name="MineHint" type="Label" parent="Body"]
+text = "judge.mine_hint"
 offset_left = 44
 offset_top = 646
 offset_right = 448
@@ -227,9 +229,9 @@ autowrap_mode = 3
 
 [node name="Heading" type="Label" parent="Body"]
 offset_left = 535
-offset_top = 124
+offset_top = 109
 offset_right = 809
-offset_bottom = 184
+offset_bottom = 169
 text = "judge.windows"
 theme_override_font_sizes/font_size = 26
 theme_type_variation = &"Heading"
@@ -238,20 +240,74 @@ vertical_alignment = 1
 
 [node name="Readout" type="Label" parent="Body"]
 offset_left = 804
-offset_top = 124
+offset_top = 109
 offset_right = 1373
-offset_bottom = 184
+offset_bottom = 169
 theme_override_font_sizes/font_size = 22
 theme_override_colors/font_color = Color(1,0.51,0.67,1)
 theme_type_variation = &"Heading"
 horizontal_alignment = 2
 vertical_alignment = 1
 
+[node name="Levels" type="HBoxContainer" parent="Body"]
+offset_left = 535
+offset_top = 173
+offset_right = 1174
+offset_bottom = 225
+theme_override_constants/separation = 4
+mouse_filter = 2
+
+[node name="Od" type="Control" parent="Body"]
+offset_left = 535
+offset_top = 173
+offset_right = 1174
+offset_bottom = 225
+mouse_filter = 2
+
+[node name="Title" type="Label" parent="Body/Od"]
+anchor_bottom = 1.0
+offset_right = 48
+text = "OD"
+theme_type_variation = &"Heading"
+vertical_alignment = 1
+
+[node name="Slider" parent="Body/Od" instance=ExtResource("rail")]
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 58
+offset_right = -108
+max_value = 10.0
+step = 0.1
+accessibility_name = "select.od"
+
+[node name="Value" type="Label" parent="Body/Od"]
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -90
+theme_type_variation = &"Heading"
+theme_override_colors/font_color = Color(1,0.51,0.67,1)
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Reset" type="BaseButton" parent="Body"]
+offset_left = 1190
+offset_top = 173
+offset_right = 1373
+offset_bottom = 225
+script = ExtResource("action")
+mouse_default_cursor_shape = 2
+caption = "judge.reset_level"
+glyph = "history"
+pixels = 21
+font_size = 19
+accessibility_name = "judge.reset_level"
+
 [node name="Ruler" type="Control" parent="Body"]
 offset_left = 535
-offset_top = 194
+offset_top = 240
 offset_right = 1373
-offset_bottom = 312
+offset_bottom = 358
 script = ExtResource("ruler")
 focus_mode = 2
 mouse_default_cursor_shape = 2
@@ -259,9 +315,9 @@ tooltip_text = "judge.probe_hint"
 
 [node name="Grade" type="Label" parent="Body"]
 offset_left = 541
-offset_top = 327
+offset_top = 364
 offset_right = 698
-offset_bottom = 370
+offset_bottom = 407
 text = "judge.grade"
 theme_override_font_sizes/font_size = 19
 theme_override_colors/font_color = Color(0.686,0.706,0.812,1)
@@ -270,9 +326,9 @@ vertical_alignment = 1
 
 [node name="Early" type="Label" parent="Body"]
 offset_left = 700
-offset_top = 327
+offset_top = 364
 offset_right = 905
-offset_bottom = 370
+offset_bottom = 407
 text = "judge.early"
 theme_override_font_sizes/font_size = 19
 theme_override_colors/font_color = Color(0.686,0.706,0.812,1)
@@ -281,37 +337,26 @@ vertical_alignment = 1
 
 [node name="Late" type="Label" parent="Body"]
 offset_left = 930
-offset_top = 327
+offset_top = 364
 offset_right = 1135
-offset_bottom = 370
+offset_bottom = 407
 text = "judge.late"
 theme_override_font_sizes/font_size = 19
 theme_override_colors/font_color = Color(0.686,0.706,0.812,1)
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Effective" type="Label" parent="Body"]
-offset_left = 1141
-offset_top = 327
-offset_right = 1373
-offset_bottom = 370
-text = "judge.effective"
-theme_override_font_sizes/font_size = 19
-theme_override_colors/font_color = Color(0.686,0.706,0.812,1)
-horizontal_alignment = 2
-vertical_alignment = 1
-
 [node name="TableLine" type="ColorRect" parent="Body"]
 offset_left = 535
-offset_top = 370
+offset_top = 407
 offset_right = 1373
-offset_bottom = 371
+offset_bottom = 408
 mouse_filter = 2
 color = Color(0.77,0.8,1,0.16)
 
 [node name="Rows" type="VBoxContainer" parent="Body"]
 offset_left = 535
-offset_top = 376
+offset_top = 411
 offset_right = 1375
 offset_bottom = 696
 mouse_filter = 2

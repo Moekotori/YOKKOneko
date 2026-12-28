@@ -19,6 +19,8 @@ var track: Dictionary = TRACKS[0]
 var muted := false
 var gain := DEFAULT_GAIN
 @onready var audio: Node = $Audio
+@onready var _transition := preload("res://pages/home/track_motion.gd").new(
+	$Pick/Title, $Pick/Tempo, $Pick/Art/Cover, $Pick/Art/PreviousCover, $Toggle/Icon)
 
 func stop_preview() -> void:
 	$Timer.stop()
@@ -44,6 +46,7 @@ func _ready() -> void:
 	$Toggle.pressed.connect(toggle)
 	audio.finished.connect(change.bind(1))
 	$Seek.seek_requested.connect(seek)
+	$Seek.preview_changed.connect(_scrub)
 	$Timer.timeout.connect(_progress)
 	select(0, false)
 	# The app binds its native transport after children are ready.
@@ -92,17 +95,18 @@ func library_track(song: Dictionary, start := false) -> void:
 
 func set_cover(cover: Texture2D) -> void:
 	if index < 0:
-		$Pick/Art/Cover.texture = cover
+		_transition.cover(cover)
 
 func _present(start: bool) -> void:
 	$Seek.cancel_scrub()
 	audio.stream = track.get("stream")
+	if $Pick/Title.text != track.title:
+		_transition.change_title()
 	$Pick/Title.text = track.title
 	$Pick.tooltip_text = track.title if index < 0 else "home.jukebox"
 	$Pick/Tempo.text = "%d BPM" % roundi(track.bpm) if track.bpm > 0 else ""
-	$Pick/Art/Cover.texture = track.get("cover", preload("res://assets/home/avatar.png"))
+	_transition.cover(track.get("cover", preload("res://assets/home/avatar.png")))
 	$Seek.progress = 0
-	$Seek.tooltip_text = ""
 	if start:
 		audio.play()
 	_sync()
@@ -121,7 +125,7 @@ func _sync() -> void:
 	if audio == $Audio:
 		$Audio.reset_spectrum()
 	playback_changed.emit(active)
-	$Toggle/Icon.texture = PAUSE if active else PLAY
+	_transition.playback(PAUSE if active else PLAY)
 	_progress()
 	if active:
 		$Timer.start()
@@ -139,16 +143,22 @@ func seek(fraction: float) -> void:
 		audio.seek_track(seconds)
 
 func _length() -> float:
-	return audio.stream.get_length() if audio.stream else audio.duration_seconds()
+	if audio.stream:
+		return audio.stream.get_length()
+	return 0.0 if audio == $Audio else audio.duration_seconds()
 
 func _progress() -> void:
 	var length := _length()
 	if length <= 0:
 		return
-	var seconds: float = audio.get_playback_position()
-	if $Seek.tooltip_text.is_empty() or int(seconds) != int($Seek.progress * length):
-		$Seek.tooltip_text = $Seek.time_text(seconds, length)
-	$Seek.progress = seconds / length
+	$Seek.progress = audio.get_playback_position() / length
+
+func _scrub(fraction: float) -> void:
+	var length := _length() if fraction >= 0.0 else 0.0
+	if length > 0:
+		$Seek/Cue.present(fraction, $Seek.time_text(fraction * length, length))
+	else:
+		$Seek/Cue.hide()
 
 func visual_beat() -> float:
 	return visual_seconds() * (track.bpm / 60.0 if track.bpm > 0 else 1.0)

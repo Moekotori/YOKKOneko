@@ -10,6 +10,7 @@ const Plot := preload("res://components/performance_plot.gd")
 const UI := preload("res://pages/song_select/palette.gd")
 const Skills := preload("res://pages/profile/skills.gd")
 const Rating := preload("res://components/difficulty/rating_sheet.gd")
+@onready var _records_in := preload("res://components/motion/reveal.gd").new($View.items)
 const RECORDS_SIZE := Vector2(1150, 926)
 
 func _ready() -> void:
@@ -39,6 +40,7 @@ func _show(data: Dictionary, warning: String) -> void:
 	$View.status(warning)
 	if data.is_empty():
 		return
+	_records_in.play(0.42, 0.18)
 	var heading: HBoxContainer = $View.row()
 	$View.label(heading, "stats.rounds", UI.PINK, 25, [data.plays])
 	$View.label(heading, "stats.total", UI.LIGHT, 25, [data.points])

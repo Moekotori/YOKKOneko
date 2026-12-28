@@ -88,24 +88,20 @@ func _run() -> void:
 	_check(not keys.get_node("Heading/Unplayed").visible, "Hide the empty score message while previewing")
 	_check(compact.size.x >= 540 and compact.size.y >= 500, "Fill the available score area")
 	_check(field.visible and compact.end.y - field.get_global_rect().end.y < 24, "No keyboard row beneath the notes")
-	var replay := details.get_node("Scores/Replays") as BaseButton
-	details.show_replay_count(1)
+	_check(not details.has_node("Scores/Replays"), "Preview has no second replay list")
 	keys.set_timeline({"duration": 93.0, "press": PackedFloat32Array([16.3]),
 		"release": PackedFloat32Array([0]), "bpm": PackedFloat32Array([195])}, 93.0, false)
 	var readout := keys.get_node("Heading/Readout") as Label
-	_check(replay.visible and readout.visible and not replay.get_global_rect().intersects(compact),
-		"Keep replays clear of the preview readout and controls")
+	_check(readout.visible, "Preview readout remains visible")
 	_click(compact.get_center())
 	var large := keys.get_global_rect()
 	_check(keys.button_pressed and not info.visible and large.size.y > compact.size.y and
 		large.size.x > compact.size.x and large.end.y == compact.end.y, "Expand without covering transport")
-	_check(not replay.get_global_rect().intersects(large) and details.get_global_rect().encloses(replay.get_global_rect()),
-		"Replays stay beside the enlarged preview within the details area")
+	_check(large.position.x == compact.position.x and large.end.x <= details.get_global_rect().end.x
+		and root.get_visible_rect().encloses(large), "Zoom preserves the moving left edge and stays clear of song cards")
 	_click(Vector2(large.end.x - 20, large.position.y + 23))
 	_check(not keys.button_pressed and info.visible, "Click the expanded header to restore details")
-	_check(not replay.get_global_rect().intersects(compact) and replay.position.y == keys.position.y,
-		"Restore the replay entry alongside the compact preview")
-	details.show_replay_count(0)
+	_check(keys.get_global_rect() == compact, "Restore the compact preview geometry")
 	_click(compact.get_center())
 	_check(keys.button_pressed, "Reopen the preview before Escape")
 	var escape := InputEventKey.new()

@@ -5,15 +5,27 @@ const MINT := Color("7df1db")
 var _best := false
 
 func present(result: Dictionary, watching: bool, failed: bool) -> void:
-	$Accuracy.text = "—" if result.get("judged", -1) == 0 else "%.2f%%" % result.accuracy
-	$Combo.text = "%d×" % result.combo
-	$Breaks.text = str(result.get("miss", 0))
+	$Accuracy.text = "—" if result.get("judged", -1) == 0 or not result.has("accuracy") else "%.2f%%" % result.accuracy
+	$Combo.text = "%d×" % result.combo if result.combo >= 0 else "—"
+	$Breaks.text = str(result.get("miss", "—"))
 	$Breaks.modulate = UI.PINK if result.get("miss", 0) else Color.WHITE
 	var notice: Label = $Comparison
 	_best = false
 	queue_redraw()
 	notice.modulate = UI.MUTED
-	if result.score_warning or result.warning:
+	if result.get("history", false):
+		var parts := PackedStringArray()
+		if result.get("game", ""):
+			parts.append(result.game)
+		elif result.best:
+			parts.append(tr("select.personal_best"))
+		if result.get("recomputed", false):
+			parts.append(tr("replays.recomputed"))
+		if result.played > 0:
+			var local: int = result.played + Time.get_time_zone_from_system().bias * 60
+			parts.append(Time.get_datetime_string_from_unix_time(local, true))
+		notice.text = "   ·   ".join(parts)
+	elif result.score_warning or result.warning:
 		notice.modulate = UI.PINK
 		var issues := PackedStringArray()
 		if result.score_warning:

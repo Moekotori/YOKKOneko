@@ -71,14 +71,14 @@ internal sealed class ChartHttp : IDisposable
     }
 
     public async Task ReadAsync(Uri address, Stream output, Action<TransferProgress>? progress, CancellationToken token,
-        int metadataLimit = MetadataLimit)
+        int metadataLimit = MetadataLimit, bool eventPage = false)
     {
         bool package = progress != null;
         var cap = package ? PackageLimit : metadataLimit;
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
         // The mirror and its storage host may each need a new DNS lookup and TLS handshake.
         timeout.CancelAfter(package ? PackageRouteTimeout : HeaderTimeout);
-        using var response = await GetAsync(address, timeout.Token).ConfigureAwait(false);
+        using var response = await GetAsync(address, timeout.Token, !eventPage).ConfigureAwait(false);
         if (package) timeout.CancelAfter(PackageIdleTimeout);
         if (response.StatusCode != HttpStatusCode.OK)
         {
@@ -88,7 +88,8 @@ internal sealed class ChartHttp : IDisposable
         }
 
         var content = response.Content;
-        if (content.Headers.ContentType?.MediaType is "text/html" or "application/xhtml+xml")
+        bool html = content.Headers.ContentType?.MediaType is "text/html" or "application/xhtml+xml";
+        if (html != eventPage || eventPage && package)
             throw new DownloadException(package ? "webpage" : "service");
         long length = content.Headers.ContentLength ?? -1;
         if (length > cap) throw new DownloadException(package ? "size" : "service");
@@ -121,7 +122,7 @@ internal sealed class ChartHttp : IDisposable
         finally { ArrayPool<byte>.Shared.Return(buffer); }
     }
 
-    private async Task<HttpResponseMessage> GetAsync(Uri address, CancellationToken token)
+    private async Task<HttpResponseMessage> GetAsync(Uri address, CancellationToken token, bool redirects)
     {
         using var hopTimeout = CancellationTokenSource.CreateLinkedTokenSource(token);
         for (int hop = 0; hop <= 5; hop++)
@@ -133,7 +134,7 @@ internal sealed class ChartHttp : IDisposable
             if ((int)response.StatusCode is not (301 or 302 or 303 or 307 or 308)) return response;
             using (response)
             {
-                if (response.Headers.Location is not { } location || !Uri.TryCreate(address, location, out var next))
+                if (!redirects || response.Headers.Location is not { } location || !Uri.TryCreate(address, location, out var next))
                     throw new DownloadException("link");
                 address = next;
             }

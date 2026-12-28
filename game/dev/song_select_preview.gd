@@ -27,6 +27,7 @@ const CHART_FORMATS := {
 	62: "PMS", 70: "BMSON", 71: "BMSON"
 }
 const SV_CHARTS := [11, 21, 30, 32, 41, 42, 50, 52, 62, 71]
+const FLAGS := {"sv": SV_CHARTS, "storyboard": [30, 31, 50, 81], "video": [31, 32, 42, 50], "dan": [50, 82]}
 const SCRATCH_CHARTS := [1, 52, 71]
 const PACKS := [
 	["Afterglow", 3, [21, 22, 31, 51, 61, 70, 81]],
@@ -47,6 +48,8 @@ var _first := true
 var _skins := preload("res://dev/chart_skins.gd").new()
 
 func _ready() -> void:
+	if OS.has_feature("windows"):
+		_bind_sample_output()
 	var atlas := Image.load_from_file(ProjectSettings.globalize_path("res://../docs/previews/song-select/covers.png"))
 	if atlas:
 		for i in 6:
@@ -76,6 +79,21 @@ func _ready() -> void:
 		await get_tree().create_timer(0.4).timeout
 		$Mods.applied.connect(func(_data: Dictionary) -> void: get_tree().quit())
 		_open_mods()
+
+func _bind_sample_output() -> void:
+	var quick: Control = $Select.popups.quick_output
+	var output := {"mode": 0, "id": "", "hz": 0, "frames": 0, "play_exclusive": false}
+	var devices := []
+	for mode in [0, 1]:
+		devices.append({"mode": mode, "id": "speakers", "name": "Speakers", "is_default": true})
+		devices.append({"mode": mode, "id": "usb", "name": "USB DAC"})
+	devices.append({"mode": 2, "id": "asio", "name": "USB DAC"})
+	quick.bind(output)
+	quick.refresh_requested.connect(func() -> void: quick.show_devices(devices, ""))
+	quick.apply_requested.connect(func(choice: Dictionary) -> void:
+		output.merge(preload("res://app/output_preferences.gd").resolve(output, choice), true)
+		quick.complete()
+	)
 
 func _open_mods(motion := true) -> void:
 	if not $Mods.visible:
@@ -175,8 +193,8 @@ func _songs(text: String, keys: int, shelf: int, pack: int) -> Array:
 			for word in terms:
 				if word.begins_with("format="):
 					matches = matches and word.substr(7).nocasecmp_to(source) == 0
-				elif word in ["sv=yes", "sv=no"]:
-					matches = matches and ((index in SV_CHARTS) == (word == "sv=yes"))
+				elif word.contains("=") and FLAGS.has(word.get_slice("=", 0)):
+					matches = matches and ((index in FLAGS[word.get_slice("=", 0)]) == word.ends_with("=yes"))
 				elif word in ["scratch=yes", "scratch=no"]:
 					matches = matches and source in ["BMS", "BMSON"] and ((index in SCRATCH_CHARTS) == (word == "scratch=yes"))
 				elif word.begins_with("sr>=") and word.substr(4).is_valid_float():
@@ -237,6 +255,9 @@ func RequestDetails(_index: int) -> void:
 
 func KeepCovers(_thumbnails: PackedInt32Array, _active: int) -> void:
 	pass
+
+func ThumbnailPending(_index: int) -> bool:
+	return false
 
 func Cover(index: int, _full: bool) -> Texture2D:
 	var tile: int = SONGS[floori(index / 10.0)][3]

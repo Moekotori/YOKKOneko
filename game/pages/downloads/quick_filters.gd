@@ -2,7 +2,7 @@ extends HBoxContainer
 ## Catalog terms in this row stay in English even when the rest of the UI is translated.
 const Style := preload("res://pages/downloads/style.gd")
 const BMS_KEYS := {"0": "download.all", "5": "5K", "7": "7K", "9": "9K", "10": "10K", "14": "14K"}
-const OSU_KEYS := {"0": "download.all", "4": "4K", "7": "7K"}
+const QUICK_KEYS := {"0": "download.all", "4": "4K", "7": "7K"}
 const EXTENSIONS := {"": "download.all", "bms": ".bms", "bme": ".bme", "bml": ".bml", "bmson": ".bmson", "pms": ".pms"}
 const PMS_EXTENSIONS := {"": "download.all", "pms": ".pms", "bmson": ".bmson"}
 const QUAVER_STATUS := {"ranked": "Ranked", "unranked": "Unranked"}
@@ -36,12 +36,14 @@ func configure(game: String) -> void:
 		return
 	var bms := game in ["Bms", "Pms"]
 	var pack := game in ["Etterna", "StepMania"]
+	%ManiaKeys.visible = game == "OsuMania"
+	add_theme_constant_override("separation", 52 if %ManiaKeys.visible else 100)
 	$Keys.visible = not pack and game != "Pms"
 	$Status.visible = game != "Etterna"
 	$Status/StatusLabel.text = "Format" if bms else ("Pack type" if pack else "Status")
 	$RatingBounds.visible = RATINGS.has(game)
 	$PackHint.visible = game == "StepMania"
-	%Modes.configure(_labels(BMS_KEYS if bms else OSU_KEYS), 48 if bms else 58)
+	%Modes.configure(_labels(BMS_KEYS if bms else QUICK_KEYS), 48 if bms else 58)
 	%Category.configure(_labels(CATEGORIES.get(game, STATUS)), 54)
 	%Caption.text = RATINGS.get(game, "")
 

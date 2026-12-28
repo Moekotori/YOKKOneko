@@ -55,7 +55,9 @@ public static class ChartReader
             ResolveBga = resolveBga, SharedStoryboard = sharedStoryboard,
             SampleLimit = IsBms(extension) || IsDjmax(extension) ? 4096 : 512, AutoScratch = autoScratch };
         var data = Parse(bytes, extension, token, body, difficultyIndex, null, fileName).FirstOrDefault();
-        if (data == null || data.Format is not (ChartFormat.Bms or ChartFormat.Djmax) && (data.PlayKeys is not (4 or 7) || data.HasScratch))
+        // OsuReader checks the mania layout when building the note body.
+        if (data == null || data.Format is not (ChartFormat.Bms or ChartFormat.Djmax or ChartFormat.OsuMania) &&
+            (data.PlayKeys is not (4 or 7) || data.HasScratch))
             throw new InvalidDataException("issue.chart.keys");
         var bms = data.Bms(autoScratch);
         if (body.ReadVideo && BackgroundMovie(data) is { } movie)
@@ -87,7 +89,8 @@ public static class ChartReader
         CancellationToken token, ChartBody? body, int? selected, Action<string>? warning, string? fileName)
     {
         token.ThrowIfCancellationRequested();
-        if (IsSimfile(extension)) return SimfileReader.Read(LegacyText(bytes), selected, body, token, warning);
+        if (IsSimfile(extension)) return SimfileReader.Read(LegacyText(bytes), selected, body, token, warning,
+            extension.Equals(".ssc", StringComparison.OrdinalIgnoreCase));
         if (selected is not (null or 0)) throw new InvalidDataException("issue.chart.difficulty");
         ChartMetadata? metadata;
         if (extension.Equals(".osu", StringComparison.OrdinalIgnoreCase))

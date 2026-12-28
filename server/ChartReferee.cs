@@ -16,6 +16,8 @@ internal sealed class ChartReferee
 {
     private readonly Dictionary<string,(PlayChart Chart, string Title)> charts = new(StringComparer.Ordinal);
     public int Count => charts.Count;
+    internal string[] EventCharts(int keys) => charts.Where(pair => pair.Value.Chart.Keys == keys &&
+        !pair.Value.Chart.Bms.Manual).Select(pair => pair.Key).Order(StringComparer.Ordinal).ToArray();
 
     public ChartReferee(string root)
     {

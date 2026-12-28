@@ -16,7 +16,7 @@ func _ready() -> void:
 func present(chart: Dictionary, compact: bool) -> void:
 	var width := 659.0 if compact else 860.0
 	var suffix: String = chart.get("format", "")
-	if suffix and chart.get("source_keys", 0) == 5 and not chart.get("scratch", false):
+	if suffix and chart.get("lanes", 0) == 7 and chart.get("source_keys", 0) == 5 and not chart.get("scratch", false):
 		suffix += "  5K → 7K"
 	if artist.text == chart.artist and mapper.text == chart.creator and size.x == width and _format == suffix:
 		return

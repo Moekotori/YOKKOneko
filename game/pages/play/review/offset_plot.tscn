@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://components/dropdown/field.tscn" id="choice"]
 [ext_resource type="Script" path="res://pages/play/review/offset_plot.gd" id="plot"]
 [ext_resource type="Script" path="res://pages/play/review/offset_graph.gd" id="graph"]
 
@@ -17,15 +18,13 @@ theme_override_font_sizes/font_size = 22
 vertical_alignment = 1
 auto_translate_mode = 2
 
-[node name="Kind" type="OptionButton" parent="Controls"]
+[node name="Kind" parent="Controls" instance=ExtResource("choice")]
 custom_minimum_size = Vector2(210, 52)
 theme_override_font_sizes/font_size = 20
-mouse_default_cursor_shape = 2
 
-[node name="Lane" type="OptionButton" parent="Controls"]
+[node name="Lane" parent="Controls" instance=ExtResource("choice")]
 custom_minimum_size = Vector2(178, 52)
 theme_override_font_sizes/font_size = 20
-mouse_default_cursor_shape = 2
 
 [node name="Reset" type="Button" parent="Controls"]
 custom_minimum_size = Vector2(138, 52)

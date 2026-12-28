@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://pages/song_select/song_card.tscn" id="card"]
+[ext_resource type="Script" path="res://pages/dan/course_card.gd" id="script"]
+[ext_resource type="FontVariation" path="res://themes/fonts/round_display.tres" id="round"]
+
+[node name="CourseCard" instance=ExtResource("card")]
+script = ExtResource("script")
+
+[node name="Title" parent="." index="3"]
+theme_override_fonts/font = ExtResource("round")
+
+[node name="Artist" parent="." index="5"]
+offset_left = 316.0
+
+[node name="Rating" type="Control" parent="."]
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = 210.0
+offset_top = 4.0
+offset_right = 302.0
+offset_bottom = 37.0
+mouse_filter = 2

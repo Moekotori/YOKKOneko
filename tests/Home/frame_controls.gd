@@ -61,6 +61,21 @@ func _run() -> void:
 		_check(meter.visible and meter.text.contains("FPS") and meter.text.contains("ms"), "compact readout")
 	meter._present(2200, 23000)
 	_check(meter.text.contains("MAX 23.0 ms"), "one long frame stays visible")
+	_check(meter.get_line_count() == 1 and meter.mouse_filter == Control.MOUSE_FILTER_IGNORE,
+		"long frame readout stays on one line and passes clicks through")
+	var corner := meter.position
+	var list := Control.new()
+	root.add_child(list)
+	list.size = meter.get_viewport_rect().size - Vector2(0, 107)
+	controls.align_below(list)
+	_check(meter.position.y == list.size.y and meter.size.y <= 17, "readout fits above the launch button")
+	list.hide()
+	_check(meter.position == corner, "return to corner outside selection")
+	list.show()
+	list.size.y -= 20
+	_check(meter.position.y == list.size.y, "follow the resized list")
+	list.free()
+	_check(meter.position == corner, "release the selection anchor")
 	_press(KEY_F7)
 	_check(tuning.value("frame_mode") == Mode.CUSTOM and tuning.value("custom_fps") == 1600,
 		"custom follows unlimited without changing its stored number")

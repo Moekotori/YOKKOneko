@@ -20,6 +20,7 @@ const GROUPS := [
 ]
 var _group := 0
 @onready var _grid := $Scroll/Grid
+@onready var _grid_in := preload("res://components/motion/reveal.gd").new(_grid)
 
 func _ready() -> void:
 	for i in GROUPS.size():
@@ -33,6 +34,8 @@ func _ready() -> void:
 	_show_group(0)
 
 func _show_group(index: int) -> void:
+	if index != _group:
+		_grid_in.play(0.36, 0.14)
 	_group = index
 	for i in GROUPS.size():
 		$Groups.get_child(i).set_pressed_no_signal(i == index)

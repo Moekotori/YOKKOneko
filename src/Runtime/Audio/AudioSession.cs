@@ -9,6 +9,8 @@ public sealed class AudioSession(IAudioEngine engine) : IAsyncDisposable
     internal IAudioMixControl? Mix => engine as IAudioMixControl;
     internal IPreparedAudioSamplePlayback? Samples => engine as IPreparedAudioSamplePlayback;
     internal IAudioRateControl? Rate => engine as IAudioRateControl;
+    internal bool TryBrake(int milliseconds) =>
+        HasTrack && !IsPaused && engine is IAudioBrake effect && effect.TryBrake(milliseconds);
     internal ITimestampedAudioClock? Timeline => engine as ITimestampedAudioClock;
     private AudioEngineStartRequest? current;
     internal bool HasTrack => current != null;

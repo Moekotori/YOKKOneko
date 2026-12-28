@@ -34,6 +34,7 @@ internal static class EtternaRatingChecks
             int four = Array.FindIndex(index.Charts, c => c.Metadata.Keys == 4);
             int seven = Array.FindIndex(index.Charts, c => c.Metadata.Keys == 7);
             Check(four >= 0 && seven >= 0, "SM and SSC indexed");
+            await RatingBatchChecks.Run(index.Charts[four], index.Charts[seven], Path.Combine(root, "batch"), native);
             await SkillRatingChecks.Run(index, four, seven, root, native);
             int calls = 0;
             float[] Rate(PatternRows rows, CancellationToken token)

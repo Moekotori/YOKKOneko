@@ -32,13 +32,20 @@ internal static class BrowserPackageMatch
             token.ThrowIfCancellationRequested();
             if (entry.Length is <= 0 or > ChartIndexer.MaxChartBytes ||
                 !ChartReader.IsBms(Path.GetExtension(entry.Name)) || !item.Difficulties.Any(d =>
-                    d.Sha256 is { Length: 64 } && d.Name.Equals(entry.Name, StringComparison.OrdinalIgnoreCase))) continue;
+                    (d.Sha256 is { Length: 64 } || d.Md5 is { Length: 32 }) &&
+                    (d.Name.Length == 0 || d.Name.Equals(entry.Name, StringComparison.OrdinalIgnoreCase)))) continue;
             if ((remaining -= entry.Length) < 0) return false;
             using var file = entry.Open();
             byte[] bytes = new byte[(int)entry.Length];
             await file.ReadExactlyAsync(bytes, token);
             string digest = Convert.ToHexString(SHA256.HashData(bytes));
             if (item.Difficulties.Any(d => digest.Equals(d.Sha256, StringComparison.OrdinalIgnoreCase))) return true;
+            if (item.Difficulties.Any(d => d.Sha256 is not { Length: 64 } && d.Md5 is { Length: 32 }))
+            {
+                string md5 = Convert.ToHexString(MD5.HashData(bytes));
+                if (item.Difficulties.Any(d => d.Sha256 is not { Length: 64 } &&
+                    md5.Equals(d.Md5, StringComparison.OrdinalIgnoreCase))) return true;
+            }
         }
         return false;
     }

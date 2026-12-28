@@ -9,6 +9,15 @@
 resource_local_to_scene = true
 shader = ExtResource("surface")
 
+[sub_resource type="Gradient" id="pending_colors"]
+colors = PackedColorArray(0.22, 0.24, 0.34, 1, 0.14, 0.15, 0.25, 1)
+
+[sub_resource type="GradientTexture2D" id="pending"]
+gradient = SubResource("pending_colors")
+width = 16
+height = 9
+fill_to = Vector2(1, 0.5)
+
 [node name="SongCard" type="BaseButton"]
 offset_right = 798.0
 offset_bottom = 112.0
@@ -27,6 +36,7 @@ offset_top = 0
 offset_right = 0
 offset_bottom = 0
 material = SubResource("jacket")
+texture = SubResource("pending")
 mouse_filter = 2
 expand_mode = 1
 

@@ -84,9 +84,9 @@ internal sealed class ChartSoundBank
 
     public void Mine() => Trigger(samples.MineLayer, 100, false);
 
-    public void EmptyPress(int lane, double ms, in SampleCapture capture)
+    private KeyChange? LastChange(int lane, double ms)
     {
-        if (changes?[lane] is not { } keys) return;
+        if (changes?[lane] is not { } keys) return null;
         int left = 0, right = keys.Length;
         while (left < right)
         {
@@ -94,11 +94,25 @@ internal sealed class ChartSoundBank
             if (keys[mid].At <= ms) left = mid + 1;
             else right = mid;
         }
-        if (left > 0) Trigger(keys[left - 1].Layer, 100, false, capture);
+        return left > 0 ? keys[left - 1] : null;
+    }
+
+    public void EmptyPress(int lane, double ms, in SampleCapture capture, PlayChart? bms, HitSample? target)
+    {
+        if (bms == null)
+        {
+            if (LastChange(lane, ms) is { } change) Trigger(change.Layer, 100, false, capture);
+            return;
+        }
+        // Empty POOR uses the judged note. Outside the window the last visible
+        // or invisible key sound wins, with the first note available before play.
+        int layer = target is { } hit ? (hit.Muted ? 0 : hit.Layer)
+            : BmsKeySound.Layer(bms.Lane(lane), ms, LastChange(lane, ms));
+        if (layer > 0) Trigger(layer, 100, false, capture, preview: true);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
-    private int Trigger(int layer, int inherited, bool music, in SampleCapture capture = default)
+    private int Trigger(int layer, int inherited, bool music, in SampleCapture capture = default, bool preview = false)
     {
         int replaced = 0;
         while (layer > 0)
@@ -106,7 +120,9 @@ internal sealed class ChartSoundBank
             ref readonly var current = ref samples.Layers[layer - 1];
             layer = current.Next;
             var prepared = handles[current.File];
-            if (current.Slice > 0 && !slices!.Take(current.Slice, out prepared))
+            // An empty press must never steal a later BMSON hit or its chord's shared slice.
+            if (current.Slice > 0 && preview) prepared = slices!.Peek(current.Slice);
+            else if (current.Slice > 0 && !slices!.Take(current.Slice, out prepared))
             {
                 if (prepared.HasValue) replaced |= current.Replaces;
                 continue;

@@ -30,7 +30,7 @@ internal static class ReplayChecks
         return data.ToArray();
     }
 
-    private static byte[] Osr(string hash, bool lazer, string? metadata = null, bool heldFrames = false)
+    private static byte[] Osr(string hash, bool lazer, string? metadata = null, bool heldFrames = false, bool scoreV2 = false)
     {
         using var data = new MemoryStream();
         using var w = new BinaryWriter(data);
@@ -46,7 +46,7 @@ internal static class ReplayChecks
         w.Write(987654);
         w.Write((ushort)1234);
         w.Write(false);
-        w.Write(lazer ? 64 : 0);
+        w.Write(scoreV2 ? 1 << 29 : lazer ? 64 : 0);
         w.Write((byte)0);
         w.Write(0L);
         var body = heldFrames ? "75|1|0|0,100|1|0|0,100|1|0|0,100|1|0|0,100|1|0|0,100|0|0|0," : "575|0|0|0,";
@@ -152,6 +152,11 @@ internal static class ReplayChecks
                 stable.Inputs[0] == new PlayInput(100, 0, true) && stable.Inputs[3] == new PlayInput(700, 0, false),
                 "stable intro, seed and key mask");
             Check(lazer.Profile.Style == JudgeStyle.OsuLazer && lazer.Mods.PlaybackRate == 1.25, "lazer settings");
+            var v2 = Open("v2.osr", Osr(Md5("a.osu"), false, scoreV2: true));
+            var classicV2 = Open("classic-v2.osr", Osr(Md5("a.osu"), true,
+                """{"mods":[{"acronym":"CL"},{"acronym":"V2"}]}"""));
+            Check(v2.Profile.Style == JudgeStyle.OsuScoreV2 && v2.RecordedResult?.Style == v2.Profile.Style &&
+                classicV2.Profile == v2.Profile, "ScoreV2 flags and metadata override classic judgement");
             Check(stable.RecordedResult is { Perfect: 4, Great: 1, Good: 5, Ok: 2, Meh: 3, Miss: 6, MaxCombo: 1234 },
                 "osu header order, for display only");
             var quaver = Open("test.qr", Qr(Md5("a.qua")));

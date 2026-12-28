@@ -12,6 +12,9 @@ var _board := false
 var _peek := false
 var _bound := PackedInt32Array()
 var _keys := Profile.new()
+const Reveal := preload("res://components/motion/reveal.gd")
+@onready var _board_in := Reveal.new($Board)
+@onready var _notice_in := Reveal.new($Notice)
 
 func setup(bridge: Node, offsets: Node, field: Control) -> void:
 	_bridge = bridge
@@ -20,9 +23,9 @@ func setup(bridge: Node, offsets: Node, field: Control) -> void:
 	$NoticeTime.timeout.connect($Notice.hide)
 	$IntroSkip.pressed.connect(_skip_intro)
 
-func prepare(keys: Profile, solo: bool, scores: Array, lanes: int) -> void:
+func prepare(keys: Profile, solo: bool, scores: Array, lanes: int, mania := false) -> void:
 	_keys = keys
-	_bound = keys.bound_keys(lanes) if lanes in Profile.WIDTHS else PackedInt32Array()
+	_bound = keys.bound_keys(lanes, mania) if lanes in Profile.WIDTHS else PackedInt32Array()
 	for action: String in Profile.ROUND:
 		_bound.append_array(PackedInt32Array(keys.values[action]))
 	_solo = solo
@@ -36,6 +39,7 @@ func prepare(keys: Profile, solo: bool, scores: Array, lanes: int) -> void:
 		$Board.display("%s\n%s", [&"select.scores", "\n".join(lines)])
 
 func running(active: bool, motion := true, watching := false, dan: Dictionary = {}) -> void:
+	preload("res://components/motion/preference.gd").apply(self, motion)
 	_watching = watching
 	cancel()
 	visible = active
@@ -60,7 +64,10 @@ func _skip_intro() -> bool:
 func _sync() -> void:
 	var shown := _hud or _peek
 	_field.ShowHud(shown)
+	var opening: bool = shown and _board and not $Board.visible
 	$Board.visible = shown and _board
+	if opening:
+		_board_in.play(0.12, 0.14)
 	$DanHud.visible = shown and $DanHud.active()
 	if $IntroSkip.is_processing():
 		$IntroSkip.visible = shown
@@ -106,6 +113,7 @@ func _input(event: InputEvent) -> void:
 			return
 		$Notice.display("select.round_offset", [value])
 		$Notice.show()
+		_notice_in.play(0.56, 0.115)
 		$NoticeTime.start()
 	else:
 		return

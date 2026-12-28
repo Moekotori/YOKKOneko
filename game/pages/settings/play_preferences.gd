@@ -1,15 +1,18 @@
 extends Node
 ## Connect the drawer's gameplay controls to the same preferences used at launch.
+signal equalizer_changed(bass_db: int, mid_db: int, treble_db: int)
 const Tuning := preload("res://app/play_tuning.gd")
 const Pacing := preload("res://app/frame_pacing.gd")
 var _tuning: Tuning
-@onready var _levels := {"music": %PlayMusic, "hits": %PlayHits, "line": %HitLine, "width": %LaneWidth}
+@onready var _levels := {"music": %PlayMusic, "hits": %PlayHits, "line": %HitLine, "width": %LaneWidth,
+	"eq_bass": %EqBass, "eq_mid": %EqMid, "eq_treble": %EqTreble}
 @onready var _switches := {"fps_counter": %FpsCounter, "timing": %Timing, "race": %Race}
 @onready var _mode: OptionButton = %FrameMode
 @onready var _fps: SpinBox = %CustomFPS
 
 func bind() -> void:
-	var captions := {"music": "studio.music", "hits": "studio.hits", "line": "studio.line", "width": "studio.width"}
+	var captions := {"music": "studio.music", "hits": "studio.hits", "line": "studio.line", "width": "studio.width",
+		"eq_bass": "audio.eq_bass", "eq_mid": "audio.eq_mid", "eq_treble": "audio.eq_treble"}
 	for key: String in _levels:
 		var row: Control = _levels[key]
 		var slider := row.get_node("Slider")
@@ -21,8 +24,8 @@ func bind() -> void:
 		slider.min_value = Tuning.LIMITS[key][0]
 		slider.max_value = Tuning.LIMITS[key][1]
 		slider.baseline = Tuning.LIMITS[key][2]
-		if key == "line":
-			slider.suffix = ""
+		if key == "line" or key.begins_with("eq_"):
+			slider.suffix = "" if key == "line" else " dB"
 			field.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER
 		slider.value_changed.connect(_level_changed.bind(key))
 		slider.drag_ended.connect(_commit_level.bind(key).unbind(1))
@@ -60,10 +63,10 @@ func _save(values: Dictionary) -> void:
 		push_warning(tr("studio.save_error"))
 
 func _reset(key: String) -> void:
-	_save({key: Tuning.LIMITS[key][2]})
 	if key in _levels:
-		_sync_level(key)
+		_levels[key].get_node("Slider").value = Tuning.LIMITS[key][2]
 	else:
+		_save({key: Tuning.LIMITS[key][2]})
 		_sync_toggle(key)
 
 func _sync_level(key: String) -> void:
@@ -77,6 +80,8 @@ func _level_changed(_value: float, key: String) -> void:
 	var row: Control = _levels[key]
 	if row.get_node("Slider").dragging:
 		row.get_node("Value").sync()
+		if key.begins_with("eq_"):
+			_publish_equalizer()
 	else:
 		_commit_level(key)
 
@@ -85,6 +90,12 @@ func _commit_level(key: String) -> void:
 	if _tuning.value(key) != value:
 		_save({key: value})
 	_sync_level(key)
+	if key.begins_with("eq_"):
+		_publish_equalizer()
+
+func _publish_equalizer() -> void:
+	equalizer_changed.emit(roundi(%EqBass.get_node("Slider").value),
+		roundi(%EqMid.get_node("Slider").value), roundi(%EqTreble.get_node("Slider").value))
 
 func _toggle(enabled: bool, key: String) -> void:
 	_save({key: int(enabled)})
@@ -108,7 +119,7 @@ func _refresh_targets() -> void:
 	var hz := Pacing.screen_rate(get_window())
 	for index in _mode.item_count:
 		_mode.set_item_text(index, Pacing.caption(_mode.get_item_id(index), hz))
-	_mode.tooltip_text = "%d Hz   ·   Ctrl+F7" % roundi(hz)
+	_mode.tooltip_text = "%d Hz\tCtrl+F7" % roundi(hz)
 
 func _frames_changed() -> void:
 	if not %Scroll.is_visible_in_tree():

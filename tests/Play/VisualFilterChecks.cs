@@ -64,9 +64,10 @@ internal static class VisualFilterChecks
             Check(One("sb=true video=0 sr>=0") == "Draw", "combine with calculated stars");
             Check(query.Run("sb=yes", 4, SongShelf.Packs, 0, history, -1, PackKind.Artist, default)
                 .Packs.Single().ChartCount == 2, "grouped search");
-            var edited = RatedSongQuery.WithVisualFilter("\"Same Song\" sb!=false video=1", "storyboard", 0);
-            Check(RatedSongQuery.VisualFilter(edited, "storyboard") == 0 && One(edited) == "Movie" &&
-                RatedSongQuery.WithVisualFilter(edited, "storyboard", -1) == "\"Same Song\" video=1", "edit one field");
+            var edited = RatedSongQuery.WithFlag("\"Same Song\" sb!=false video=1", "storyboard", 0);
+            Check(RatedSongQuery.Flags(edited).Single(p => p.Key == "storyboard").Value == 0 && One(edited) == "Movie" &&
+                RatedSongQuery.WithFlag(edited, "storyboard", -1) == "\"Same Song\" video=1", "edit one field");
+            Check(RatedSongQuery.ClearFlags(edited + " sv=1 -has:dan keys=4") == "\"Same Song\" keys=4", "clear chart filters");
             var quaver = index.Charts[Search("format=Quaver video=yes").Single()];
             using var video = PlayFiles.Open(quaver, default, storyboard: false, video: true);
             Check(video.Videos is [{ StartMs: 0 }] && quaver.Background == null, "direct movie background");

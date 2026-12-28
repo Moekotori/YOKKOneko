@@ -1,0 +1,43 @@
+shader_type canvas_item;
+render_mode unshaded;
+
+// Coordinates match the 310 x 90 button artwork.
+varying vec2 point;
+varying float paper_layer;
+
+void vertex() {
+	point = VERTEX;
+	paper_layer = 0.0;
+	// The dark lettering is the only ink draw. Keep its original scale and spacing.
+	if (COLOR.r < 0.5) {
+		VERTEX.y += 1.6 * sin(TAU * (TIME / 4.0 - point.x / 185.0));
+	}
+	// Only the two arrow quads have corners inside the middle of the pink tab.
+	else if (point.x > 240.0 && point.y > 24.0 && point.y < 66.0) {
+		float wave = TAU * (TIME / 2.0 - (point.x - UV.x * 26.0) / 82.0);
+		VERTEX.x += 1.5 * sin(wave);
+		COLOR.a *= 0.86 + 0.14 * cos(wave);
+	} else {
+		paper_layer = 1.0;
+	}
+}
+
+float sparkle(vec2 p, float radius) {
+	vec2 d = abs(p);
+	return 1.0 - smoothstep(radius - 0.8, radius + 0.8, d.x + d.y + 0.85 * d.x * d.y);
+}
+
+void fragment() {
+	if (paper_layer > 0.5) {
+		float phase = TIME / 4.0;
+		float blush = 0.08 + 0.045 * cos(TAU * phase);
+		vec3 paper = mix(COLOR.rgb, vec3(1.0, 0.49, 0.72), blush);
+		float flash = 0.5 + 0.5 * sin(TAU * phase * 2.0);
+		float pink = sparkle(point - vec2(61.0, 22.0), 3.0 + 4.0 * flash) * flash;
+		pink += sparkle(point - vec2(207.0, 68.0), 6.0 - 3.0 * flash) * (1.0 - flash);
+		paper = mix(paper, vec3(1.0, 0.48, 0.69), pink * 0.78);
+		float white = sparkle(point - vec2(296.0, 17.0), 9.0 + 4.0 * flash);
+		white += sparkle(point - vec2(241.0, 72.0), 10.0 - 4.0 * flash);
+		COLOR.rgb = mix(paper, vec3(1.0), min(white, 1.0));
+	}
+}

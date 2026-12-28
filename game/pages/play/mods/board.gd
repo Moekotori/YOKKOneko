@@ -1,11 +1,10 @@
 extends HBoxContainer
-## Reuse each column and key when changing views or narrowing the search.
+## All Mods stay on the board. Search only changes which rows take up space.
 signal requested(key: String)
 signal inspected(code: String)
 
 const COLUMN := preload("res://pages/play/mods/group.tscn")
 const TILE := preload("res://pages/play/mods/tile.tscn")
-const COMMON := ["HT", "DT", "NC", "EZ", "DA", "NF", "RD", "MR", "AD", "FI", "HD", "FL"]
 const ART := {
 	"tempo": preload("res://pages/play/mods/art/tempo.svg"),
 	"difficulty": preload("res://pages/play/mods/art/difficulty.svg"),
@@ -13,14 +12,12 @@ const ART := {
 	"challenge": preload("res://pages/play/mods/art/challenge.svg")
 }
 const ACCENTS := {
-	"tempo": Color("70dfc0"), "difficulty": Color("ff91a6"),
-	"chart": Color("85c6ff"), "challenge": Color("c1a4fc")
+	"tempo": Color("67e8c1"), "difficulty": Color("ff88ae"),
+	"chart": Color("82caff"), "challenge": Color("c4a2ff")
 }
 var buttons := {}
-var show_all := false
-
-func is_common(code: String) -> bool:
-	return code in COMMON
+var _filtering := false
+@onready var _reveal := preload("res://components/motion/reveal.gd").new(self)
 
 func bind(groups: Dictionary, items: Dictionary) -> void:
 	for group: String in groups:
@@ -46,18 +43,17 @@ func reveal(motion: bool) -> void:
 	for column in get_children():
 		column.reveal(motion)
 
-func filter(active: bool, matches: Array[String], first: String) -> bool:
-	var expanded := show_all or active
+func filter(active: bool, matches: Array[String], first: String) -> void:
+	if _filtering != active:
+		_filtering = active
+		_reveal.play(0.58, 0.14)
 	for column in get_children():
 		var any := false
-		column.set_spacious(not expanded or (active and matches.size() <= 3))
 		for tile in column.get_node("Keys").get_children():
 			var matched: bool = not active or tile.code in matches
-			tile.visible = matched and (expanded or is_common(tile.code))
-			tile.show_match(matched, tile.code == first, active)
-			any = any or tile.visible
+			tile.show_match(matched, tile.code == first)
+			any = any or matched
 		column.visible = any
-	return expanded
 
 func _visible_keys(group: int) -> Array:
 	return get_child(group).get_node("Keys").get_children().filter(

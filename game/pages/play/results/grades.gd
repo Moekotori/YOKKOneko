@@ -5,6 +5,8 @@ const Row := preload("res://pages/play/results/grade_row.tscn")
 
 func present(result: Dictionary) -> void:
 	$Rule.text = result.judgement
+	$Message.text = result.get("history_status", "")
+	$Message.visible = not $Message.text.is_empty()
 	var summary := PackedStringArray()
 	if result.get("holds", 0) > 0 and result.get("no_release", false):
 		summary.append(tr("results.no_release"))

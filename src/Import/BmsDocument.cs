@@ -33,6 +33,13 @@ internal sealed class BmsDocument
         {
             token.ThrowIfCancellationRequested();
             var line = raw.Trim();
+            // Bemuse extension lines hide non-numeric channels from older readers.
+            if (line.Length > 5 && line.StartsWith("#EXT", StringComparison.OrdinalIgnoreCase) && char.IsWhiteSpace(line[4]))
+            {
+                var extension = line[5..].TrimStart();
+                if (extension.Length > 6 && extension[0] == '#' && extension[6] == ':' &&
+                    ScrollChannel(extension.Slice(4, 2)) != 0) line = extension;
+            }
             if (line.Length < 2 || line[0] != '#') continue;
             if (line.Length > 6 && line[6] == ':' && char.IsAsciiDigit(line[1]))
             {
@@ -58,7 +65,7 @@ internal sealed class BmsDocument
                     {
                         if (visuals) definitions[(key[..^2], Pack(command[^2..]))] = value;
                     }
-                    else if (key.Length >= 5 && key[..^2] is "WAV" or "BPM" or "EXBPM" or "STOP" or "SCROLL")
+                    else if (key.Length >= 5 && key[..^2] is "WAV" or "BPM" or "EXBPM" or "STOP" or "SCROLL" or "SPEED")
                         definitions[(key[..^2], Pack(command[^2..]))] = value;
                     else Headers[key] = value;
                     break;
@@ -88,9 +95,14 @@ internal sealed class BmsDocument
         Events.RemoveRange(count, Events.Count - count);
     }
 
-    // Numeric channels keep their decimal spelling. 101-119 are landmines, 120 is SC.
+    // Numeric channels keep their decimal spelling. 101-119 are landmines.
     public const int Scroll = 120;
     public const int MillisecondStop = 130;
+    public const int Speed = 132;
+
+    private static int ScrollChannel(ReadOnlySpan<char> channel) =>
+        channel.Equals("SC", StringComparison.OrdinalIgnoreCase) ? Scroll :
+        channel.Equals("SP", StringComparison.OrdinalIgnoreCase) ? Speed : 0;
 
     private void ParseStop(ReadOnlySpan<char> value)
     {
@@ -114,7 +126,7 @@ internal sealed class BmsDocument
         if (!int.TryParse(line.Slice(1, 3), NumberStyles.None, CultureInfo.InvariantCulture, out int measure)) return;
         int channel;
         if (BmsBga.ExtendedChannel(line[4], line[5]) is > 0 and var extended) channel = extended;
-        else if (line.Slice(4, 2).Equals("SC", StringComparison.OrdinalIgnoreCase)) channel = Scroll;
+        else if (ScrollChannel(line.Slice(4, 2)) is > 0 and var scroll) channel = scroll;
         else if (char.ToUpperInvariant(line[4]) is 'D' or 'E' && char.IsAsciiDigit(line[5]))
             channel = (char.ToUpperInvariant(line[4]) == 'D' ? 100 : 110) + line[5] - '0';
         else if (!int.TryParse(line.Slice(4, 2), NumberStyles.None, CultureInfo.InvariantCulture, out channel)) return;
@@ -129,7 +141,7 @@ internal sealed class BmsDocument
         }
         bool visual = BmsBga.IsChannel(channel);
         if (visual && !visuals) return;
-        if (!visual && channel is not (1 or 3 or 8 or 9 or Scroll) &&
+        if (!visual && channel is not (1 or 3 or 8 or 9 or Scroll or Speed) &&
             (channel / 10 is not (1 or 2 or 3 or 4 or 5 or 6 or 10 or 11) ||
              channel % 10 == 0 || !pms && channel % 10 == 7)) return;
 

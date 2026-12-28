@@ -1,8 +1,8 @@
 extends "res://pages/song_select/action.gd"
 ## The label and value share a single button and a matching slanted hit area.
 
-const SURFACE := Color("20243b")
-const LABEL := Color("303652")
+const SURFACE := Color("2a2d42")
+const LABEL := Color("393d54")
 var items: Dictionary
 var compact_items: Dictionary = {}
 var selected := 0
@@ -21,8 +21,13 @@ static func face(color: Color, border := Color.TRANSPARENT) -> StyleBoxFlat:
 
 func select(value: int) -> void:
 	selected = value
-	accessibility_description = items[value]
+	accessibility_description = _value() if kind == "filters" else items[value]
 	queue_redraw()
+
+func _value() -> String:
+	if kind == "filters":
+		return tr("select.filters") + ("  %d" % selected if selected else "")
+	return tr(compact_items.get(selected, items[selected]))
 
 static func face_point(point: Vector2, height: float) -> Vector2:
 	point.x += (point.y - height * 0.5) * SLOPE
@@ -36,7 +41,7 @@ func _draw() -> void:
 	var y := size.y * 0.5 + (1.0 if is_pressed() else 0.0)
 	_face.bg_color = Color("423146") if expanded else SURFACE.lerp(Color("40445b"), hover)
 	draw_style_box(_face, Rect2(Vector2.ZERO, size))
-	var ink := UI.PINK if expanded else Color("c2c9e4").lerp(Color.WHITE, hover)
+	var ink := UI.PINK if expanded else UI.LIGHT.lerp(Color.WHITE, hover)
 	if kind == "options":
 		for i in 3:
 			draw_circle(Vector2(size.x * 0.5 + (i - 1) * 8, y), 2.2, Color(ink, 0.35) if disabled else ink, true, -1, true)
@@ -55,7 +60,7 @@ func _draw() -> void:
 		UI.icon(self, glyph, Vector2(24, y), 21, ink)
 		start = 43
 	var font := get_theme_font("body", "Song")
-	var value := tr(compact_items.get(selected, items[selected]))
+	var value := _value()
 	var room := size.x - start - 38
 	var px := 17
 	while px > 14 and font.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > room:

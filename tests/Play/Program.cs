@@ -9,6 +9,12 @@ static void Check(bool pass, string label)
     if (!pass) throw new Exception(label);
 }
 
+if (args is [] or ["--mania-keys"]) ManiaKeyChecks.Run();
+if (args is ["--mania-keys"]) return;
+if (args is [] or ["--transfer"]) ReplayTransferChecks.Run();
+if (args is ["--transfer"]) return;
+if (args is [] or ["--suggestions"]) await SuggestionChecks.Run();
+if (args is ["--suggestions"]) return;
 if (args is [] or ["--issues"]) IssueChecks.Run();
 if (args is [] or ["--live"]) await LiveTrainingChecks.Run();
 if (args is ["--live"]) return;
@@ -17,6 +23,8 @@ if (args is [] or ["--scroll"])
 {
     ScrollScaleChecks.Run();
     DenseScrollChecks.Run();
+    BeatScrollChecks.Run();
+    await SimfileScrollIndexChecks.Run();
     await ScrollProfileChecks.Run();
     await QuaverScrollChecks.Run();
     await OsuScrollChecks.Run();
@@ -38,6 +46,8 @@ if (args is ["--mods"])
 }
 if (args is [] or ["--bms"])
 {
+    BeatorajaJudgementChecks.Run();
+    await BeatorajaFeedbackChecks.Run();
     await BmsChecks.Run();
     await BmsLegacyChecks.Run();
     await BmsonChecks.Run();

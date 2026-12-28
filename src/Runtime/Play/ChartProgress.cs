@@ -10,6 +10,10 @@ public sealed record ChartProgress(double DurationMs, float[] Press, float[] Rel
     float[] LowSpeed, float[] HighSpeed)
 {
     public bool IncludesZoom { get; init; }
+    // Instantaneous position changes have no finite velocity. Count them
+    // separately so opposite jumps in one bin cannot cancel each other.
+    public int[] JumpCounts { get; init; } = [];
+    public double[] FirstJumpMs { get; init; } = [];
     // Subset of Press: heads that share their exact timestamp with another key.
     public float[] ChordPress { get; init; } = [];
     public float[] Bpm { get; init; } = [];
@@ -71,12 +75,21 @@ public sealed record ChartProgress(double DurationMs, float[] Press, float[] Rel
         Array.Fill(low, float.PositiveInfinity);
         Array.Fill(high, float.NegativeInfinity);
         bool variable = false, zoomed = false;
+        int[]? jumps = null;
+        double[]? firstJump = null;
         int steps = 0;
         foreach (var section in chart.ScrollProfile.Sections())
         {
             if ((steps++ & 511) == 0) token.ThrowIfCancellationRequested();
             variable |= section.Modified;
             zoomed |= section.Zoomed;
+            if (section.JumpAtEnd != 0)
+            {
+                int i = Bin(section.End);
+                jumps ??= new int[count];
+                firstJump ??= new double[count];
+                if (jumps[i]++ == 0 || section.End < firstJump[i]) firstJump[i] = section.End;
+            }
             int last = Bin(Math.BitDecrement(section.End));
             // Include both sides of jumps, even for a sub-millisecond reversal.
             // Sample each linear ramp at the bin edges, not just its midpoint.
@@ -91,7 +104,11 @@ public sealed record ChartProgress(double DurationMs, float[] Press, float[] Rel
         if (!variable) return profile;
         for (int b = 0; b < count; b++)
             if (low[b] > high[b]) low[b] = high[b] = 1;
-        return profile with { LowSpeed = low, HighSpeed = high, IncludesZoom = zoomed };
+        return profile with
+        {
+            LowSpeed = low, HighSpeed = high, IncludesZoom = zoomed,
+            JumpCounts = jumps ?? [], FirstJumpMs = firstJump ?? []
+        };
 
         static float Finite(double speed) => (float)Math.Clamp(speed, -float.MaxValue, float.MaxValue);
     }

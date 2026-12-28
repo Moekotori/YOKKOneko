@@ -3,6 +3,12 @@ extends Node
 signal closed
 signal launch(index: int, details: Dictionary)
 signal profile
+signal located(index: int)
+var _live := preload("res://pages/online/live_panel.gd").new()
+var _catalog: Node
+var _mods: Node
+var _rules: Node
+var _post_status := ""
 
 const UI := preload("res://pages/song_select/palette.gd")
 const SETTINGS := "user://community.cfg"
@@ -25,6 +31,10 @@ var _leaving := false
 var _screen := ""
 
 func _ready() -> void:
+	_live.bind(view, $Live, model, _main)
+	$Events.back.connect(_main)
+	$Events.launch.connect(launch.emit)
+	$Events.located.connect(located.emit)
 	_settings.load(SETTINGS)
 	model.Completed.connect(_completed)
 	view.dismissed.connect(_dismiss)
@@ -34,6 +44,10 @@ func active() -> bool:
 	return view.visible
 
 func open(catalog: Node, song: Dictionary, mods: Node, rules: Node, motion: bool, result := false) -> void:
+	_catalog = catalog
+	_mods = mods
+	_rules = rules
+	$Events.bind(view, model, catalog, song)
 	_song = song
 	_motion = motion
 	_from_results = result
@@ -53,10 +67,19 @@ func _main() -> void:
 	if _song.has("version"):
 		hint += "   /   " + str(_song.version)
 	_screen = "main"
-	view.present("net.title", hint, Vector2(1050, 692), _motion)
+	view.present("net.title", hint, Vector2(1130, 806), _motion)
+	var tools: HBoxContainer = view.row()
+	view.button(tools, "event.title", _events, true).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	view.button(tools, "live.title", _watch).size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var notice: String = $Events.notice()
+	if notice or _post_status:
+		view.status(notice if notice else _post_status)
+		_post_status = ""
 	view.heading.display("%s    /    %s", [&"net.title", model.Account()])
 	if model.InRoom():
-		view.action("net.room", _room.bind(model.RoomState()), true)
+		view.action("net.room", _command.bind("poll"), true)
+		if model.HasChart():
+			view.action("queue.add", _command.bind("enqueue"))
 	if model.HasChart():
 		var board: HBoxContainer = view.row()
 		view.label(board, "net.board_hint", SKY, 20)
@@ -74,6 +97,16 @@ func _main() -> void:
 		view.action("stats.title",_profile)
 	if model.Busy():
 		view.status("net.pending")
+
+func _watch() -> void:
+	if not model.Busy():
+		_screen = "live"
+		_live.open()
+
+func _events() -> void:
+	if not model.Busy():
+		_screen = "events"
+		$Events.show_list()
 
 func _can_post() -> bool:
 	return model.CanPost() and not _sent and (not _from_results or not str(_song.get("replay","")).is_empty())
@@ -125,6 +158,7 @@ func _auth(register: bool) -> void:
 func _logout() -> void:
 	if not model.Busy():
 		view.status("net.pending")
+		$Live.StopStream()
 		model.Logout()
 
 func _board() -> void:
@@ -195,9 +229,14 @@ func _room(data: Dictionary) -> void:
 	if data.is_empty():
 		_main()
 		return
+	if not data.started and _armed:
+		for player: Dictionary in data.players:
+			if player.name == model.Account() and not player.ready:
+				_armed = false
 	if _armed and data.started and not _from_results and data.chart == _song.get("identity",""):
 		_armed = false
 		if model.StartDelay() < 1500:
+			_present_room(data)
 			view.status("net.late")
 			return
 		_match = true
@@ -207,6 +246,9 @@ func _room(data: Dictionary) -> void:
 		view.close()
 		launch.emit(details.index, details)
 		return
+	_present_room(data)
+
+func _present_room(data: Dictionary) -> void:
 	if _last == data and _screen == "room":
 		return
 	_last = data
@@ -221,22 +263,59 @@ func _room(data: Dictionary) -> void:
 		_standing(player)
 		if player.name == model.Account():
 			ready = player.ready
-	if not data.started and not _from_results:
+	if data.chart != _song.get("identity", ""):
+		view.button(view.row(), "queue.find", _locate.bind(data.chart), true)
+	if not data.started and not _from_results and data.chart == _song.get("identity", ""):
 		view.action("net.cancel" if ready else "net.ready",_command.bind("unready" if ready else "ready"),true)
-		view.status("net.auto")
+		view.status("queue.auto")
 	elif data.started:
 		if _from_results and _match and _can_post():
 			_share_row()
 		if data.host == model.Account():
 			view.action("net.reset", _command.bind("reset"))
+	preload("res://pages/online/room_queue.gd").present(view, data, data.host == model.Account(), _command)
 	view.action("net.leave",_command.bind("leave"))
 	$Refresh.start()
 
+func _locate(chart: String) -> void:
+	$Refresh.stop()
+	$Events.locate(chart)
+
+func bind_round(round_source: Node) -> void:
+	$Live.Bind(round_source)
+
+func prepare(round_source: Node, details: Dictionary) -> void:
+	if not details.get("match", false):
+		solo()
+	if not details.get("event_round", false):
+		$Events.abandon()
+	round_source.EventRound = details.get("event_round", false)
+	round_source.Schedule(model.StartDelay() if _match else 0)
+	$Live.Song(details.get("title", ""))
+
+func finish(result: Dictionary) -> void:
+	$Events.finish(result)
+	if _match and model.InRoom() and result.get("replay", ""):
+		model.SelectGame(_catalog, result.index, _mods, _rules, result.replay)
+		if model.CanPost():
+			model.Share(true)
+	solo()
+
+func abandon() -> void:
+	$Events.abandon()
+	solo()
+
+func end_stream() -> void:
+	if $Live.Sharing():
+		$Live.StopStream()
+
 func _dismiss() -> void:
+	_live.dismiss()
+	$Events.dismiss()
 	$Refresh.stop()
 	if is_instance_valid(_password):
 		_password.clear()
-	_leaving = _armed or (_screen == "room" and model.Busy() and not _match)
+	_leaving = _armed
 	_armed = false
 	if _leaving and not model.Busy():
 		_command("leave")
@@ -248,10 +327,14 @@ func solo() -> void:
 
 func _completed(action: String, data: Dictionary, problem: String) -> void:
 	if not view.visible:
+		if action == "submit":
+			_post_status = "net.err." + problem if problem else "event.posted"
 		if _leaving and model.InRoom() and action != "leave":
 			_command("leave")
 		return
 	if problem:
+		if action == "ready":
+			_armed = false
 		$Refresh.stop()
 		if not model.Account() and _screen != "login":
 			_login()

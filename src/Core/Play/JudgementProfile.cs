@@ -4,7 +4,7 @@ namespace YokkoNeko.Core.Play;
 
 // A profile is a value snapshot. No arrays owned by the settings editor enter a round.
 public enum JudgeStyle { Neko, Bms7, Bms5, OsuStable, OsuLazer, MalodyPc, MalodyV, MalodyPro, Etterna, Quaver, Ez2Ac,
-    O2Jam, O2JamEasy, O2JamHard }
+    O2Jam, O2JamEasy, O2JamHard, OsuScoreV2 }
 public enum JudgeFamily { Neko, Bms, Osu, Malody, Etterna, Quaver, Ez2Ac, O2Jam }
 
 [method: JsonConstructor]
@@ -67,7 +67,7 @@ public readonly record struct HitWindows(HitWindow Perfect, HitWindow Great, Hit
                 continue;
             }
             if (!(w.Early > previous.Early && w.Early <= 500)) return false;
-            if (i == 4 && style == JudgeStyle.OsuStable)
+            if (i == 4 && style is JudgeStyle.OsuStable or JudgeStyle.OsuScoreV2)
             {
                 if (w.Late != 0) return false;
             }
@@ -89,6 +89,9 @@ public sealed record JudgementProfile(JudgeStyle Style = JudgeStyle.Neko, int Le
     [JsonIgnore] public bool FixedTiming => Style == JudgeStyle.Ez2Ac;
     [JsonIgnore] public bool UsesOd => !FixedTiming && Family != JudgeFamily.O2Jam;
     public bool MinesEnabled { get; init; } = true;
+    // Exact beatoraja window percentage, when the chart uses a non-preset rank.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? BmsPercent { get; init; }
 
     public JudgementProfile ForChart(bool hasMines) =>
         MinesEnabled || hasMines ? this : this with { MinesEnabled = true };
@@ -104,7 +107,7 @@ public sealed record JudgementProfile(JudgeStyle Style = JudgeStyle.Neko, int Le
     public static JudgeFamily FamilyOf(JudgeStyle style) => style switch
     {
         JudgeStyle.Bms7 or JudgeStyle.Bms5 => JudgeFamily.Bms,
-        JudgeStyle.OsuStable or JudgeStyle.OsuLazer => JudgeFamily.Osu,
+        JudgeStyle.OsuStable or JudgeStyle.OsuScoreV2 or JudgeStyle.OsuLazer => JudgeFamily.Osu,
         JudgeStyle.MalodyPc or JudgeStyle.MalodyV or JudgeStyle.MalodyPro => JudgeFamily.Malody,
         JudgeStyle.Etterna => JudgeFamily.Etterna,
         JudgeStyle.Quaver => JudgeFamily.Quaver,
@@ -126,6 +129,8 @@ public sealed record JudgementProfile(JudgeStyle Style = JudgeStyle.Neko, int Le
     public bool IsValid()
     {
         if (!Enum.IsDefined(Style) || ReleasePercent is < 50 or > 200 ||
+            BmsPercent.HasValue && (Style is not (JudgeStyle.Bms7 or JudgeStyle.Bms5) ||
+                BmsPercent is < 1 or > BmsTiming.MaxPercent) ||
             Custom is { } custom && !custom.Valid(Style, GradeCount)) return false;
         return Family switch
         {
@@ -139,7 +144,7 @@ public sealed record JudgementProfile(JudgeStyle Style = JudgeStyle.Neko, int Le
 
     public string DifficultyLabel() => Family switch
     {
-        JudgeFamily.Bms => $"R{Level}",
+        JudgeFamily.Bms => BmsPercent is int percent ? $"{percent}%" : $"R{Level}",
         JudgeFamily.Ez2Ac => "FNEX",
         JudgeFamily.O2Jam => "BPM",
         JudgeFamily.Malody => ((char)('A' + Level)).ToString(),
@@ -152,10 +157,15 @@ public sealed record JudgementProfile(JudgeStyle Style = JudgeStyle.Neko, int Le
     {
         string name = Style switch
         {
-            JudgeStyle.Bms7 => $"BMS 7K R{Level}",
-            JudgeStyle.Bms5 => $"BMS 5K R{Level}",
-            JudgeStyle.OsuStable or JudgeStyle.OsuLazer =>
-                (Style == JudgeStyle.OsuStable ? "osu!stable" : "osu!lazer") +
+            JudgeStyle.Bms7 => $"BMS 7K {DifficultyLabel()}",
+            JudgeStyle.Bms5 => $"BMS 5K {DifficultyLabel()}",
+            JudgeStyle.OsuStable or JudgeStyle.OsuScoreV2 or JudgeStyle.OsuLazer =>
+                (Style switch
+                {
+                    JudgeStyle.OsuStable => "osu!stable",
+                    JudgeStyle.OsuScoreV2 => "osu!ScoreV2",
+                    _ => "osu!lazer"
+                }) +
                 (Level < 0 && chartOd == null ? "" :
                     FormattableString.Invariant($" OD{(Level < 0 ? chartOd : Level / 10d):0.##}")),
             JudgeStyle.MalodyPc => $"Malody PC {(char)('A' + Level)}",

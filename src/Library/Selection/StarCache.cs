@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 
 namespace YokkoNeko.Library.Selection;
@@ -12,42 +13,77 @@ public sealed class StarCache(string directory)
     private Dictionary<string, SongRating> entries = new(StringComparer.Ordinal);
     private StarCacheReader? reader = new();
     private bool writable = true;
-    internal readonly SemaphoreSlim Worker = new(1);
-    internal readonly record struct Entry(string Key, SongRating Value);
+    private readonly SemaphoreSlim access = new(1, 1);
+    private readonly StringBuilder pending = new();
+    private int buffered;
+    internal RatingBatch Batch { get; } = new();
+    public void Navigated() => Batch.Defer();
+    // The stricter filter can only remove labels. Reuse old negative rows
+    // without reloading their charts or recalculating their difficulty.
+    internal const int SvRevision = 3;
+    internal readonly record struct Entry(string Key, SongRating Value, int SvRevision);
 
     // The picker has expired. Let an in-flight write finish without blocking
     // the UI, then drop both the ratings and the dictionary's backing arrays.
     public async Task ReleaseAsync()
     {
-        await Worker.WaitAsync().ConfigureAwait(false);
+        await access.WaitAsync().ConfigureAwait(false);
         try
         {
+            if (buffered != 0) await Task.Run(FlushLocked).ConfigureAwait(false);
             entries = new(StringComparer.Ordinal);
             reader = new();
         }
-        finally { Worker.Release(); }
+        finally { access.Release(); }
     }
 
     // Called on the rating worker, never from card rendering.
     internal SongRating? Find(string key, CancellationToken token)
     {
-        if (reader != null)
+        access.Wait(token);
+        try
         {
-            try { writable = reader.Read(path, entries, Limit, token); }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { writable = false; }
-            reader = null;
+            if (reader != null)
+            {
+                try { writable = reader.Read(path, entries, Limit, token); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { writable = false; }
+                reader = null;
+            }
+            return entries.GetValueOrDefault(key);
         }
-        return entries.GetValueOrDefault(key);
+        finally { access.Release(); }
     }
 
-    internal void Store(string key, SongRating rating)
+    internal void Store(string key, SongRating rating, bool batch)
     {
-        if (entries.Count >= Limit || !entries.TryAdd(key, rating) || !writable) return;
+        access.Wait();
+        try
+        {
+            // A released snapshot must not repopulate the next reader.
+            if (reader != null || entries.Count >= Limit || !entries.TryAdd(key, rating) || !writable) return;
+            pending.Append('\n').Append(JsonSerializer.Serialize(new Entry(key, rating, SvRevision)));
+            if (++buffered >= 32 || !batch) FlushLocked();
+        }
+        finally { access.Release(); }
+    }
+
+    internal void Flush()
+    {
+        access.Wait();
+        try { FlushLocked(); }
+        finally { access.Release(); }
+    }
+
+    private void FlushLocked()
+    {
+        if (buffered == 0) return;
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            File.AppendAllText(path, "\n" + JsonSerializer.Serialize(new Entry(key, rating)));
+            File.AppendAllText(path, pending.ToString());
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { writable = false; }
+        pending.Clear();
+        buffered = 0;
     }
 }

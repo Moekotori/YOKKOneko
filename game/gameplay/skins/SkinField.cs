@@ -156,21 +156,23 @@ public partial class SkinField : Control
         return Mode.Keys - 1;
     }
 
-    internal void BeginField(double seconds, double? beats = null)
+    internal void BeginField(double seconds, double? beats = null, float laneOpacity = 1)
     {
         time = seconds;
         textures.Beats = beats ?? seconds * 2;
         LayoutLanes();
-        Deck?.Frame(origin, total);
+        Deck?.Frame(origin, total, laneOpacity < 1);
         if (receptors != null)
         {
-            receptors.Background(origin, total, time, Layout.Plain);
+            receptors.Background(origin, total, time, Layout.Plain, laneOpacity);
             return;
         }
         float x = origin;
         foreach (var lane in Mode.Lanes)
         {
-            Surface.DrawRect(new Rect2(x, 0, lane.Width * scale, laneArea.Y), new Color(lane.Color));
+            var fill = new Color(lane.Color);
+            fill.A *= laneOpacity;
+            Surface.DrawRect(new Rect2(x, 0, lane.Width * scale, laneArea.Y), fill);
             x += (lane.Width + lane.Gap) * scale;
         }
         if (Mode.Lines != null)
@@ -265,10 +267,11 @@ public partial class SkinField : Control
             textures.Draw(Surface, b, new(x, height - bottom, width, bottom), time, end: Layout.Bottom / 100f);
     }
 
-    private void ImageAt(Sprite sprite, float x, float y, float w, float height = 0, int beat = 0, bool flipY = false)
+    private void ImageAt(Sprite sprite, float x, float y, float w, float height = 0, int beat = 0,
+        bool flipY = false, float rotation = 0)
     {
         float h = height > 0 ? height : textures.Aspect(sprite) * w;
-        textures.Draw(Surface, sprite, new(x - w / 2, y - h / 2, w, h), time, beat, flipY: flipY);
+        textures.Draw(Surface, sprite, new(x - w / 2, y - h / 2, w, h), time, beat, flipY: flipY, rotation: rotation);
     }
 
     internal float ReceptorLine(int lane) => receptors?.Edge(lane) ?? hit;
@@ -469,10 +472,11 @@ public partial class SkinField : Control
             beat, tailDistance.HasValue, active);
     }
 
-    internal void DrawNote(int i, in NotePlacement path, int beat, bool hold, bool active, NoteKind kind = NoteKind.Normal)
+    internal void DrawNote(int i, in NotePlacement path, int beat, bool hold, bool active,
+        NoteKind kind = NoteKind.Normal, float shift = 0, float rotation = 0)
     {
         var lane = Mode.Lanes[i];
-        float x = LaneCenter(i), w = lane.Width * scale;
+        float x = LaneCenter(i) + shift, w = lane.Width * scale;
         float hit = receptors?.Edge(i) ?? this.hit;
         var roll = kind == NoteKind.Roll ? lane.Special : null;
         var special = kind switch
@@ -508,7 +512,7 @@ public partial class SkinField : Control
         if (center < -h || center > laneArea.Y + h) return;
         if (kind != NoteKind.Mine || special != null)
         {
-            if (sprite != null) ImageAt(sprite, x, center, w, h, beat);
+            if (sprite != null) ImageAt(sprite, x, center, w, h, beat, rotation: rotation);
             else Bar(x, center, w, h, accent);
         }
         if (kind != NoteKind.Normal && special == null) DrawMarker(kind, x, center, w);

@@ -7,6 +7,7 @@ uniform vec4 grade : source_color = vec4(1.0);
 uniform vec2 rect_size = vec2(624.0, 62.0);
 uniform vec4 mint : source_color = vec4(0.47, 1.0, 0.83, 1.0);
 uniform bool best = false;
+uniform bool guest = false;
 uniform float hover : hint_range(0.0, 1.0) = 0.0;
 
 float rounded(vec2 p, vec2 half_size, float radius, float aa) {
@@ -48,7 +49,9 @@ void fragment() {
 		vec4 art = texture(portrait, centre / 46.0 + 0.5);
 		float ring = 1.0 - smoothstep(24.5 - aa, 24.5 + aa, length(centre));
 		ink = mix(ink, best ? mint.rgb : vec3(0.46, 0.50, 0.67), ring);
-		ink = mix(ink, mix(vec3(0.85, 0.88, 1.0), art.rgb, art.a), avatar);
+		vec3 face = guest ? mix(vec3(0.13, 0.16, 0.27), grade.rgb, 0.23 - 0.16 * UV.y)
+			: mix(vec3(0.85, 0.88, 1.0), art.rgb, art.a);
+		ink = mix(ink, face, avatar);
 	}
 	COLOR *= vec4(ink, mask * mix(best ? 0.98 : 0.92, 1.0, max(avatar, hover)));
 }

@@ -48,8 +48,8 @@ public sealed class ScrollView
                 for (int i = 0; i < notes.Length; i++)
                 {
                     ref readonly var note = ref notes[i];
-                    double head = Point(note.StartMs).Linear;
-                    row[i] = new(head, note.IsHold ? Point(note.EndMs).Linear : head);
+                    double head = Point(note.ScrollStartMs).Linear;
+                    row[i] = new(head, note.IsHold ? Point(note.ScrollEndMs).Linear : head);
                 }
             }
         }
@@ -75,6 +75,8 @@ public sealed class ScrollView
     }
 
     public double Position(double ms, int group = 0) => Point(ms, group).Value;
+    public double StartTime(in Note note) => constant ? note.StartMs : note.ScrollStartMs;
+    public double EndTime(in Note note) => constant ? note.EndMs : note.ScrollEndMs;
     private ScrollPoint Point(double ms, int group = 0) => constant ? new(ms) : chart.Timing.Point(ms, group);
 
     public void BeginFrame(double ms, double pixelsPerMs, double minDistance, double maxDistance)
@@ -104,7 +106,7 @@ public sealed class ScrollView
         // A shorter nested hold or tap may have finished before the first hold.
         // Only pin covered heads whose tails have not yet been consumed.
         for (; first < heldEnd; first++)
-            if (notes[first].IsHold && notes[first].EndMs > now) visible[count++] = first;
+            if (notes[first].IsHold && EndTime(notes[first]) > now) visible[count++] = first;
         if (indices == null)
         {
             var row = linearNotes?[lane];
@@ -142,7 +144,17 @@ public sealed class ScrollView
 
     public NotePlacement Project(in Note note, bool holding)
     {
-        return ProjectSpan(note.StartMs, note.EndMs, note.ScrollGroup, holding, note.IsHold);
+        return ProjectSpan(StartTime(note), EndTime(note), note.ScrollGroup, holding, note.IsHold);
+    }
+
+    // Draw measured error relative to the visible edge. A zero-error mark
+    // must stay on the note even at a fractional discontinuity.
+    public (float Target, float Hit) ProjectOffset(in OffsetPoint mark)
+    {
+        int group = constant ? 0 : mark.ScrollGroup;
+        double target = constant ? mark.TargetMs : mark.TargetMs + (double)mark.ScrollFraction;
+        ref readonly var axis = ref axes[group];
+        return (axis.Distance(Point(target, group)), axis.Distance(Point(target + mark.ErrorMs, group)));
     }
 
     // Replay edges share the chart's SV, reverse sections and zoom without

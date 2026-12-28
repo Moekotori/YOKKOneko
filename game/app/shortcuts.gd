@@ -3,7 +3,8 @@ extends RefCounted
 const Devices := preload("res://app/device_bindings.gd")
 const Slots := preload("res://app/binding_slots.gd")
 const FILE := "user://shortcuts.cfg"
-const DEFAULTS := {
+const Mania := preload("res://app/mania_bindings.gd")
+const BASE := {
 	"4K": [KEY_D, KEY_F, KEY_J, KEY_K],
 	"7K": [KEY_S, KEY_D, KEY_F, KEY_SPACE, KEY_J, KEY_K, KEY_L],
 	"center_alt": [KEY_NONE],
@@ -13,7 +14,7 @@ const DEFAULTS := {
 	"dp_right": [KEY_M, KEY_K, KEY_COMMA, KEY_L, KEY_PERIOD, KEY_SEMICOLON, KEY_SLASH, KEY_APOSTROPHE],
 	"pause": [KEY_ESCAPE], "retry": [KEY_QUOTELEFT], "slower": [KEY_F3], "faster": [KEY_F4],
 	"mods": [KEY_F1], "random": [KEY_F2], "like": [KEY_F], "art": [KEY_V], "sources": [KEY_O],
-	"judgement": [KEY_F6], "offset": [KEY_F7],
+	"judgement": [KEY_F6], "offset": [KEY_F7], "startpos": [KEY_F8],
 	"playback": [KEY_S], "mute": [KEY_M],
 	"select": [KEY_P], "editor": [KEY_E], "download": [KEY_D], "library": [KEY_B], "options": [KEY_O],
 	"previous": [0], "next": [0], "music_play": [0], "profile": [0],
@@ -24,6 +25,7 @@ const DEFAULTS := {
 	"replay_pause": [0], "replay_menu": [0], "step_forward": [0], "step_back": [0],
 	"seek_forward": [0], "seek_back": [0], "nav_back": [0],
 }
+static var DEFAULTS := Mania.defaults(BASE)
 const HOME_EXTRA := ["previous", "next", "music_play", "profile", "volume_up", "volume_down"]
 const SELECT_EXTRA := ["beatmap_options", "undo_random", "clear_mods", "rate_up", "rate_down", "profile",
 	"options", "download", "volume_up", "volume_down", "prev_set", "next_set", "go_home", "nav_back"]
@@ -35,11 +37,12 @@ const MODIFIERS := KEY_MASK_CTRL | KEY_MASK_SHIFT | KEY_MASK_ALT
 const HOME := ["select", "editor", "download", "library", "options", "playback", "mute"]
 const HOME_MUSIC := {KEY_F1: "previous", KEY_F3: "playback", KEY_F5: "next"}
 const MEDIA := {KEY_MEDIAPREVIOUS: "previous", KEY_MEDIAPLAY: "playback", KEY_MEDIANEXT: "next"}
-const SELECT := ["mods", "random", "like", "art", "sources", "playback", "mute", "judgement", "offset"]
+const SELECT := ["mods", "random", "like", "art", "sources", "playback", "mute", "judgement", "offset", "startpos"]
 const HOME_BINDINGS := HOME + HOME_EXTRA
 const SELECT_BINDINGS := SELECT + SELECT_EXTRA
 const ROUND := ["pause", "retry", "slower", "faster", "offset"]
-const BANKS := ["4K", "7K", "9K", "scratch", "dp_left", "dp_right"]
+const STANDARD := ["4K", "7K", "9K", "scratch", "dp_left", "dp_right"]
+const BANKS := STANDARD + Mania.EXTRA
 const LAYOUTS := [["4K", "scratch"], ["7K", "scratch"], ["9K"], ["dp_left", "dp_right"]]
 const MENUS := [KEY_SPACE, KEY_ENTER, KEY_KP_ENTER, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_F11, KEY_TAB]
 var values := DEFAULTS.duplicate(true)
@@ -48,7 +51,8 @@ var source := ""
 var auto_scratch := false
 var scratch_axis := -1
 var persist := true
-const WIDTHS := [4, 5, 6, 7, 8, 9, 10, 12, 14, 16]
+const WIDTHS := Mania.WIDTHS
+const BMS_WIDTHS := [5, 6, 8, 10, 12, 14, 16]
 
 static func physical(event: InputEventKey) -> int:
 	return event.physical_keycode if event.physical_keycode else event.keycode
@@ -135,19 +139,20 @@ func action(event: InputEvent, context: Array) -> String:
 			return id
 	return ""
 
-func lanes(count: int) -> PackedInt32Array:
-	return PackedInt32Array(lane_row(count, values))
+func lanes(count: int, mania := false) -> PackedInt32Array:
+	return PackedInt32Array(lane_row(count, values, mania))
 
 func center_alt(count: int) -> int:
 	return values.center_alt[0] if count == 7 else KEY_NONE
 
-func additional(count: int) -> PackedInt32Array:
+func additional(count: int, mania := false) -> PackedInt32Array:
 	var banks := {}
-	for bank: String in BANKS:
+	var id := "%dK" % count
+	for bank: String in ([id] if mania or count not in BMS_WIDTHS else STANDARD):
 		banks[bank] = []
 		for index in values[bank].size():
 			banks[bank].append(values.get(Slots.extra_id(bank, index), []))
-	var layout := lane_row(count, banks)
+	var layout := lane_row(count, banks, mania)
 	var pairs := PackedInt32Array()
 	for i in layout.size():
 		for code: int in layout[i]:
@@ -155,27 +160,29 @@ func additional(count: int) -> PackedInt32Array:
 			pairs.append(code)
 	return pairs
 
-func bound_keys(count: int) -> PackedInt32Array:
-	var keys := lanes(count)
+func bound_keys(count: int, mania := false) -> PackedInt32Array:
+	var keys := lanes(count, mania)
 	if center_alt(count):
 		keys.append(center_alt(count))
-	var pairs := additional(count)
+	var pairs := additional(count, mania)
 	for i in range(1, pairs.size(), 2):
 		keys.append(pairs[i])
 	return keys
 
-func lane_caption(count: int, index: int, code: int) -> String:
+func lane_caption(count: int, index: int, code: int, mania := false) -> String:
 	var alt := center_alt(count)
 	var names := [code]
 	if alt and index == 3:
 		names.append(alt)
-	var pairs := additional(count)
+	var pairs := additional(count, mania)
 	for i in range(0, pairs.size(), 2):
 		if pairs[i] == index:
 			names.append(pairs[i + 1])
 	return caption_list(names).replace(" / ", "/")
 
-static func lane_row(count: int, rows: Dictionary) -> Array:
+static func lane_row(count: int, rows: Dictionary, mania := false) -> Array:
+	if mania:
+		return rows["%dK" % count]
 	match count:
 		5: return rows.scratch + rows["4K"]
 		6: return rows.scratch + rows["7K"].slice(1, 6)
@@ -189,8 +196,8 @@ static func lane_row(count: int, rows: Dictionary) -> Array:
 			return inner
 		_: return rows["%dK" % count]
 
-func device_row(kind: String, count: int, actions: Array) -> PackedStringArray:
-	var row := PackedStringArray(lane_row(count, devices[kind])) if count else PackedStringArray()
+func device_row(kind: String, count: int, actions: Array, mania := false) -> PackedStringArray:
+	var row := PackedStringArray(lane_row(count, devices[kind], mania)) if count else PackedStringArray()
 	for id: String in actions:
 		row.append(devices[kind][id][0])
 	return row
@@ -263,6 +270,8 @@ static func conflict(draft: Dictionary) -> String:
 			contexts[1].erase(id)
 	for layout: Array in LAYOUTS:
 		contexts.append(ROUND + ROUND_EXTRA + layout)
+	for id: String in Mania.EXTRA:
+		contexts.append(ROUND + ROUND_EXTRA + [id])
 	return duplicate_binding(expanded, contexts)
 
 static func duplicate_binding(draft: Dictionary, contexts: Array) -> String:
@@ -282,6 +291,9 @@ static func device_problem(rows: Dictionary, axis: int) -> String:
 		var id := duplicate_binding(rows, [ROUND + layout])
 		if id:
 			return id
+	for bank: String in Mania.EXTRA:
+		if duplicate_binding(rows, [ROUND + [bank]]):
+			return bank
 	return Devices.axis_conflict(rows, axis, ROUND)
 
 func restore(path := FILE) -> void:
@@ -319,19 +331,22 @@ func restore(path := FILE) -> void:
 				draft.download = [code]
 				break
 	# Resolve missing bindings independently, even if both F6 and F7 were taken.
-	for id in ["judgement", "offset"]:
+	for id in ["judgement", "offset", "startpos"]:
 		if prefs.has_section_key("bindings", id):
 			continue
-		var context := SELECT.duplicate()
+		var context := SELECT_BINDINGS.duplicate()
+		if id != "startpos" and not prefs.has_section_key("bindings", "startpos"):
+			context.erase("startpos")
 		if id == "offset":
 			context += ROUND + BANKS
-		elif not prefs.has_section_key("bindings", "offset"):
+		elif id == "judgement" and not prefs.has_section_key("bindings", "offset"):
 			# Preserve the earlier judgement fallback before allocating the new shortcut.
 			context.erase("offset")
 		for code in range(DEFAULTS[id][0], KEY_F24 + 1) + range(KEY_A, KEY_Z + 1):
 			if code not in MENUS and not context.any(func(other): return other != id and code in draft[other]):
 				draft[id] = [code]
 				break
+	Mania.fill_missing(draft, prefs, ROUND + ROUND_EXTRA)
 	if conflict(draft).is_empty():
 		values = draft
 		auto_scratch = prefs.get_value("bms", "auto", false) == true

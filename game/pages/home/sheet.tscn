@@ -8,19 +8,11 @@
 [ext_resource type="Texture2D" path="res://assets/icons/play.svg" id="5"]
 [ext_resource type="Texture2D" path="res://assets/home/waterfall-cute.png" id="6"]
 
-[sub_resource type="StyleBoxFlat" id="paper"]
-bg_color = Color(0.985,0.996,1,1)
-corner_radius_top_left = 38
-corner_radius_top_right = 38
-corner_radius_bottom_left = 38
-corner_radius_bottom_right = 38
-corner_detail = 14
-shadow_color = Color(0.02,0.13,0.43,0.23)
-shadow_size = 20
-shadow_offset = Vector2(0,5)
+[ext_resource type="PackedScene" path="res://pages/home/quit_dialog.tscn" id="quit"]
+[ext_resource type="Theme" path="res://themes/overlay.tres" id="overlay"]
 
 [sub_resource type="StyleBoxFlat" id="line"]
-bg_color = Color(0.89,0.955,1,1)
+bg_color = Color(0.2, 0.192, 0.247, 1)
 corner_radius_top_left = 20
 corner_radius_top_right = 20
 corner_radius_bottom_left = 20
@@ -28,7 +20,12 @@ corner_radius_bottom_right = 20
 corner_detail = 14
 
 [sub_resource type="StyleBoxFlat" id="active"]
-bg_color = Color(0.99,0.846,0.23,1)
+bg_color = Color(0.39, 0.185, 0.283, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.51, 0.667, 1)
 corner_radius_top_left = 20
 corner_radius_top_right = 20
 corner_radius_bottom_left = 20
@@ -42,8 +39,14 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.018, 0.058, 0.22, 0.52)
+color = Color(0.024, 0.02, 0.047, 0.58)
+theme = ExtResource("overlay")
 script = ExtResource("1")
+song_idle = SubResource("line")
+song_selected = SubResource("active")
+
+[node name="Quit" parent="." instance=ExtResource("quit")]
+visible = false
 
 [node name="Sheet" type="Panel" parent="."]
 offset_left = -404
@@ -51,7 +54,7 @@ offset_top = -242
 offset_right = 404
 offset_bottom = 242
 mouse_filter = 2
-theme_override_styles/panel = SubResource("paper")
+theme_type_variation = &"OverlayPanel"
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
@@ -105,74 +108,6 @@ offset_right = 756
 offset_bottom = 445
 mouse_filter = 2
 visible = false
-
-[node name="quit" type="Control" parent="Sheet"]
-offset_left = 52
-offset_top = 135
-offset_right = 756
-offset_bottom = 445
-mouse_filter = 2
-visible = false
-
-[node name="Confirm" type="Button" parent="Sheet/quit"]
-offset_left = 365
-offset_top = 165
-offset_right = 704
-offset_bottom = 267
-mouse_default_cursor_shape = 2
-script = ExtResource("2")
-
-
-[node name="Bg" type="Panel" parent="Sheet/quit/Confirm"]
-offset_left = 0
-offset_top = 0
-offset_right = 339
-offset_bottom = 102
-mouse_filter = 2
-theme_override_styles/panel = SubResource("active")
-
-
-[node name="Text" type="Label" parent="Sheet/quit/Confirm"]
-offset_left = 0
-offset_top = 0
-offset_right = 339
-offset_bottom = 102
-mouse_filter = 2
-text = "home.quit"
-vertical_alignment = 1
-horizontal_alignment = 1
-theme_override_font_sizes/font_size = 32
-
-
-[node name="Cancel" type="Button" parent="Sheet/quit"]
-offset_left = 0
-offset_top = 165
-offset_right = 339
-offset_bottom = 267
-mouse_default_cursor_shape = 2
-script = ExtResource("2")
-
-
-[node name="Bg" type="Panel" parent="Sheet/quit/Cancel"]
-offset_left = 0
-offset_top = 0
-offset_right = 339
-offset_bottom = 102
-mouse_filter = 2
-theme_override_styles/panel = SubResource("line")
-
-
-[node name="Text" type="Label" parent="Sheet/quit/Cancel"]
-offset_left = 0
-offset_top = 0
-offset_right = 339
-offset_bottom = 102
-mouse_filter = 2
-text = "common.cancel"
-vertical_alignment = 1
-horizontal_alignment = 1
-theme_override_font_sizes/font_size = 32
-
 
 [node name="First" type="Button" parent="Sheet/songs"]
 offset_left = 0
@@ -272,18 +207,6 @@ offset_bottom = 80
 mouse_filter = 2
 expand_mode = 1
 texture = ExtResource("5")
-
-
-[node name="Message" type="Label" parent="Sheet/quit"]
-offset_left = 0
-offset_top = 0
-offset_right = 700
-offset_bottom = 130
-mouse_filter = 2
-text = "home.confirm_exit"
-vertical_alignment = 1
-horizontal_alignment = 1
-theme_override_font_sizes/font_size = 36
 
 
 [node name="profile" type="Control" parent="Sheet"]

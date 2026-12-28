@@ -8,6 +8,8 @@
 [ext_resource type="PackedScene" path="res://pages/downloads/bounds.tscn" id="bounds"]
 [ext_resource type="PackedScene" path="res://pages/downloads/query_rules.tscn" id="rules"]
 
+[ext_resource type="PackedScene" path="res://pages/downloads/mania_keys.tscn" id="mania"]
+
 [node name="Filters" type="VBoxContainer"]
 theme_override_constants/separation = 0
 script = ExtResource("filter")
@@ -116,6 +118,10 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_override_constants/separation = 2
 script = ExtResource("choices")
+
+[node name="ManiaKeys" parent="Quick/Keys" instance=ExtResource("mania")]
+unique_name_in_owner = true
+layout_mode = 2
 
 [node name="Status" type="HBoxContainer" parent="Quick"]
 auto_translate_mode = 2

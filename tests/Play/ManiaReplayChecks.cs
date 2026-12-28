@@ -62,6 +62,9 @@ internal static class ManiaReplayChecks
         var weight = new Result(1, 1, 0, 0, 0, 2) { Style = OsuStable };
         Require(weight.Accuracy == 1 && weight.LazerAccuracy == 605d / 610, "native and imported accuracy");
 
+        var regrip = Run(OsuScoreV2, [new(0, 1000, 1800)],
+            new(1000, 0, true), new(1200, 0, false), new(1500, 0, true), new(1800, 0, false));
+        Require(regrip.Result is { Perfect: 1, Meh: 1, Combo: 1, MaxCombo: 1 }, "ScoreV2 re-grip caps tail at 50");
         var advanced = Run(OsuLazer, [new(0, 1000, 1000), new(0, 1080, 1080)],
             new PlayInput(1080, 0, true));
         Require(advanced.Result is { Perfect: 1, Miss: 1, Combo: 0, MaxCombo: 1 }, "hit before forced earlier miss");

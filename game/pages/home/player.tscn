@@ -7,6 +7,7 @@
 [ext_resource type="Texture2D" path="res://assets/icons/play.svg" id="5"]
 [ext_resource type="Texture2D" path="res://assets/icons/next.svg" id="6"]
 [ext_resource type="Script" path="res://pages/home/waveform.gd" id="7"]
+[ext_resource type="PackedScene" path="res://components/tooltip/seek.tscn" id="cue"]
 [ext_resource type="Script" path="res://app/home_preview_audio.gd" id="preview_audio"]
 [ext_resource type="FontVariation" path="res://themes/fonts/bold.tres" id="title"]
 
@@ -73,6 +74,13 @@ anchor_bottom = 1.0
 mouse_filter = 2
 expand_mode = 1
 texture = ExtResource("2")
+stretch_mode = 6
+
+[node name="PreviousCover" type="TextureRect" parent="Pick/Art"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+expand_mode = 1
 stretch_mode = 6
 
 [node name="Title" type="Label" parent="Pick"]
@@ -179,6 +187,9 @@ played_color = Color(0.04, 0.60, 0.93, 1)
 remaining_color = Color(0.57, 0.70, 0.85, 1)
 spacing = 5.5
 amplitude = 0.20
+
+[node name="Cue" parent="Seek" instance=ExtResource("cue")]
+below = true
 
 [node name="Timer" type="Timer" parent="."]
 wait_time = 0.1

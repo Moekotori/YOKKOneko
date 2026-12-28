@@ -19,7 +19,7 @@ public readonly record struct Result(int Perfect, int Great, int Good, int Miss,
     // Both zero-point FNEX grades count as mistakes for review. Only FAIL breaks combo.
     public int Mistakes => Miss + (Style switch
     {
-        JudgeStyle.Ez2Ac => Ok,
+        JudgeStyle.Ez2Ac or JudgeStyle.Bms7 or JudgeStyle.Bms5 => Ok,
         JudgeStyle.O2Jam or JudgeStyle.O2JamEasy or JudgeStyle.O2JamHard => Good,
         _ => 0
     });
@@ -38,7 +38,7 @@ public readonly record struct Result(int Perfect, int Great, int Good, int Miss,
     private (double Earned, int Unit) Points => Style switch
     {
         JudgeStyle.Bms7 or JudgeStyle.Bms5 => (Perfect * 2 + Great, 2),
-        JudgeStyle.OsuStable or JudgeStyle.OsuLazer =>
+        JudgeStyle.OsuStable or JudgeStyle.OsuScoreV2 or JudgeStyle.OsuLazer =>
             (Perfect * OsuMax + Great * 300 + Good * 200 + Ok * 100 + Meh * 50, OsuMax),
         JudgeStyle.MalodyPc or JudgeStyle.MalodyV or JudgeStyle.MalodyPro =>
             (Perfect * 4 + Great * 3 + Good, 4),
@@ -48,7 +48,7 @@ public readonly record struct Result(int Perfect, int Great, int Good, int Miss,
         JudgeStyle.Quaver => (Perfect * 400 + Great * 393 + Good * 260 + Ok * 100 - Meh * 400 - Miss * 200, 400),
         _ => (Perfect * 10 + Great * 7 + Good * 3, 10)
     };
-    private int OsuMax => Style == JudgeStyle.OsuLazer ? 305 : 300;
+    private int OsuMax => Style == JudgeStyle.OsuStable ? 300 : 305;
 
     internal double MaximumAccuracy(int total)
     {
@@ -76,6 +76,8 @@ public readonly record struct Result(int Perfect, int Great, int Good, int Miss,
 
     internal Result Add(Grade grade, JudgementRules rules, double error, bool hitMine)
     {
+        if (hitMine && rules.Family == JudgeFamily.Bms)
+            return this with { Style = rules.Style, MineHits = MineHits + 1 };
         // Wife3 subtracts mine points without adding a scorable tap or breaking combo.
         if (hitMine && rules.Style == JudgeStyle.Etterna)
             return this with { Style = rules.Style, MineHits = MineHits + 1, WifePoints = WifePoints - 3.5 };

@@ -20,8 +20,9 @@ func _click(button: Control) -> void:
 	event.pressed = false
 	root.push_input(event, true)
 
-func _press(code: Key, character := 0) -> void:
+func _press(code: Key, character := 0, ctrl := false) -> void:
 	var key := InputEventKey.new()
+	key.ctrl_pressed = ctrl
 	key.keycode = code
 	key.physical_keycode = code
 	key.unicode = character
@@ -40,29 +41,30 @@ func _choose_keys(page: Control, keys: int) -> void:
 			return
 	_check(false, "Missing key choice %d" % keys)
 
-func _check_common(mods: Control) -> void:
-	var codes: Array[String] = []
+func _check_full_board(mods: Control) -> void:
+	_check(not mods.has_node("Body/Scope"), "there is no mode switch before the Mod list")
+	var visible := 0
 	for tile in mods._buttons.values():
-		if tile.is_visible_in_tree():
-			codes.append(tile.code)
-	_check(codes == ["HT", "DT", "NC", "EZ", "DA", "NF", "RD", "MR", "AD", "FI", "HD", "FL"],
-		"the picker opens with three common Mods from each group")
-	_check(mods.get_node("Body/Scope/Common").button_pressed, "common tab reflects the visible keys")
+		if tile.is_visible_in_tree() and not tile.disabled:
+			visible += 1
+	_check(visible == 32, "all 32 Mods are available without switching views")
 
-func _check_expansion(mods: Control) -> void:
-	_check_common(mods)
+func _check_search(mods: Control) -> void:
+	_check_full_board(mods)
 	mods.search.grab_focus()
 	_press(KEY_W, 119)
 	_press(KEY_U, 117)
 	await process_frame
 	var ramp: BaseButton = mods._buttons["wind-up"]
-	_check(ramp.is_visible_in_tree() and not ramp.disabled and mods.get_node("Body/Scope/All").button_pressed,
-		"search includes Mods outside the common set")
+	_check(ramp.is_visible_in_tree() and not ramp.disabled and mods.search.first == "WU",
+		"search finds Wind Up directly")
+	_press(KEY_TAB, 0, true)
+	_check(mods.search.first == "WU" and mods.search.has_focus(), "Ctrl+Tab cannot switch lists or discard the query")
 	_press(KEY_ENTER)
-	mods._clear_search()
+	_press(KEY_BACKSPACE)
 	await process_frame
-	_check_common(mods)
-	_check(ramp.button_pressed and mods.summary().codes == "WU", "clearing search preserves hidden selections")
+	_check_full_board(mods)
+	_check(ramp.button_pressed and mods.summary().codes == "WU", "clearing search preserves the selection")
 	_click(mods.get_node("Body/Footer/Tags").get_child(0))
 	await process_frame
 	_check(ramp.is_visible_in_tree() and mods.editor.sections.has("wind-up") and mods.editor.visible,
@@ -73,11 +75,8 @@ func _check_expansion(mods: Control) -> void:
 	_check(ramp.get_focus_mode_with_override() == Control.FOCUS_NONE, "covered Mods cannot take focus")
 	_press(KEY_ESCAPE)
 	_check(ramp.has_focus() and not mods.editor.visible, "Escape returns to the selected Mod")
-	_click(mods.get_node("Body/Scope/Common"))
-	await process_frame
-	_check(not ramp.is_visible_in_tree() and ramp.button_pressed, "switching tabs preserves the combination")
+	_check_full_board(mods)
 	_click(mods.get_node("Body/Reset"))
-	_click(mods.get_node("Body/Scope/All"))
 	await process_frame
 
 func _check_board(mods: Control) -> void:
@@ -92,12 +91,13 @@ func _check_board(mods: Control) -> void:
 		not mods.board.get_child(3).visible and mods._buttons["double-time"].is_visible_in_tree(),
 		"search hides unmatched rows and columns")
 	var match_code := mods._buttons["double-time"].get_node("Code") as Label
-	_check(match_code.visible and not hidden.get_node("Code").visible,
-		"only search matches show their abbreviation on the board")
+	_check(match_code.is_visible_in_tree() and not hidden.get_node("Code").is_visible_in_tree(),
+		"search keeps the matching symbol and acronym together")
 	_check(mods.visible and mods.summary().codes == "HD", "search preserves an enabled non-match")
 	_click(mods.get_node("Body/Footer/Tags").get_child(0))
-	_check(not mods.search.active() and not match_code.visible and not slower.disabled and hidden.button_pressed,
+	_check(not mods.search.active() and match_code.is_visible_in_tree() and not slower.disabled and hidden.button_pressed,
 		"the active strip brings a filtered Mod back")
+	_check_full_board(mods)
 	hidden.grab_focus()
 	_press(KEY_PAGEDOWN)
 	_check(root.gui_get_focus_owner() == mods._buttons["daycore"], "group navigation wraps in the same row")
@@ -180,9 +180,7 @@ func _run() -> void:
 		_check(mods.rate.source_bpm == page._chart.bpm, "BPM follows the current difficulty")
 		await process_frame
 		_check(board.get_child_count() == 4, "all four Mod groups share the board")
-		_check_common(mods)
-		_click(mods.get_node("Body/Scope/All"))
-		await process_frame
+		_check_full_board(mods)
 		var seen := {}
 		for group in board.get_children():
 			var cells := group.get_node("Keys")
@@ -190,15 +188,15 @@ func _run() -> void:
 			for tile in cells.get_children():
 				var code: String = tile.get_node("Code").text
 				var icon := tile.get_node("Art") as TextureRect
-				_check(icon.texture != null and not tile.get_node("Code").visible and icon.modulate in [tile.IDLE, Color.WHITE],
-					"%s has a neutral symbol before selection" % code)
+				_check(icon.texture != null and tile.get_node("Code").is_visible_in_tree() and icon.modulate == tile.IDLE,
+					"%s shows its symbol and acronym before selection" % code)
 				_check(tile.is_visible_in_tree() and not tile.disabled and board.get_global_rect().encloses(tile.get_global_rect()),
 					"%s reachable without scrolling or switching groups" % code)
 				for id in ["mods." + code, "mods.desc." + code, "mods.brief." + code]:
 					_check(not tile.tr(id).is_empty() and tile.tr(id) != id, "missing translation " + id)
 				_click(tile)
 				_check(tile.button_pressed and mods.summary().codes == code, "%dK enable %s" % [keys, code])
-				_check(icon.modulate.s > tile.IDLE.s and
+				_check(icon.modulate == tile.accent and
 					mods.get_node("Body/Footer/Tags").get_child(0).stamp == icon.texture,
 					"%s selection lights up and reuses the same symbol in the footer" % code)
 				seen[code] = true
@@ -208,7 +206,7 @@ func _run() -> void:
 					_press(KEY_ESCAPE)
 				_click(tile)
 				_check(not tile.button_pressed and mods.summary().keys.is_empty(), "%dK disable %s" % [keys, code])
-				_check(icon.modulate in [tile.IDLE, Color.WHITE], "%s returns to neutral" % code)
+				_check(icon.modulate == tile.IDLE, "%s returns to neutral" % code)
 		_check(seen.size() == 32, "%dK all 32 tiles reachable" % keys)
 		_click(mods._buttons["hidden"])
 		_click(mods.get_node("Body/Done"))
@@ -224,7 +222,7 @@ func _run() -> void:
 	await _choose_keys(page, 0)
 	_check(page._count == 9 and page.navigation.mode == 0 and page._chart.keys == 7, "all keys keeps current difficulty")
 	_click(bars.get_node("Footer/Mods"))
-	await _check_expansion(mods)
+	await _check_search(mods)
 	await _check_board(mods)
 	_click(mods._buttons["flashlight"])
 	_click(mods.get_node("Body/Customize"))

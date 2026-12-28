@@ -8,8 +8,8 @@ internal sealed class LaneFeedback
 {
     internal struct Lane
     {
-        internal double PressMs, ReleaseAt, HitMs, HitAt;
-        internal Grade Grade;
+        internal double PressMs, PressAt, ReleaseAt, HitMs, HitAt, FlashAt;
+        internal Grade Grade, FlashGrade;
         internal TimingEdge Edge;
     }
 
@@ -23,6 +23,7 @@ internal sealed class LaneFeedback
         Array.Fill(lanes, new Lane
         {
             PressMs = double.NegativeInfinity, ReleaseAt = double.NegativeInfinity,
+            PressAt = double.NegativeInfinity, FlashAt = double.NegativeInfinity,
             HitMs = double.NegativeInfinity, HitAt = double.NegativeInfinity
         });
     }
@@ -36,6 +37,7 @@ internal sealed class LaneFeedback
         {
             presses |= 1 << input.Lane;
             state.PressMs = input.TimeMs;
+            state.PressAt = at;
         }
         else state.ReleaseAt = at;
         if (timings.Total == before || !timings.TryGetHitSince(before, out var hit)) return;
@@ -43,6 +45,12 @@ internal sealed class LaneFeedback
         state.HitAt = at;
         state.Grade = hit.Grade;
         state.Edge = hit.Edge;
+    }
+
+    internal void Flash(int lane, Grade grade, double at)
+    {
+        lanes[lane].FlashAt = at;
+        lanes[lane].FlashGrade = grade;
     }
 
     internal int TakePresses()

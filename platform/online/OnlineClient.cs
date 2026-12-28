@@ -37,6 +37,8 @@ public sealed class OnlineClient : IDisposable
         Room = null;
     }
 
+    public Task<LiveReply> Live(LiveRequest request, CancellationToken token) => Post<LiveReply>("live", request, token);
+    public Task<EventPage> Events(EventRequest request, CancellationToken token) => Post<EventPage>("events", request, token);
     public Task<Board> ReadBoard(MatchRules rules, CancellationToken token) => Post<Board>("board", rules, token);
     public Task<Board> Submit(Submission play, CancellationToken token) => Post<Board>("submit", play, token);
     public async Task UpdateRoom(string action, MatchRules? rules, CancellationToken token, string? code = null)

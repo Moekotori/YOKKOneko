@@ -18,10 +18,10 @@ internal sealed class ArchiveSeed
             if (charts[start].File.Entry == null) continue;
             // ScanBuilder orders all difficulties by their physical file first.
             string path = charts[start].File.Path;
-            bool current = !ChartIndexer.NeedsBmsScan(charts[start]);
+            bool current = !ChartIndexer.NeedsFormatScan(charts[start]);
             while (i < charts.Count && charts[i].File.Path == path)
             {
-                if (ChartIndexer.NeedsBmsScan(charts[i])) current = false;
+                if (ChartIndexer.NeedsFormatScan(charts[i])) current = false;
                 i++;
             }
             if (previous.RefreshZipMembers && path.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) continue;

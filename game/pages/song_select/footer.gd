@@ -2,7 +2,6 @@ extends Control
 ## Keep both ends of the footer attached to the screen and fit the preview between them.
 
 signal clear_mods_requested
-signal shuffle_requested(undo: bool)
 
 const UI := preload("res://pages/song_select/palette.gd")
 const ButtonFace := preload("res://pages/song_select/footer_button.gd")
@@ -10,7 +9,6 @@ const Profile := preload("res://app/shortcuts.gd")
 var _first := Vector2.ZERO
 var _last := Vector2.ZERO
 var _speed_hint: Tween
-var _rewind := false
 var _mod_details := ""
 
 func _notification(what: int) -> void:
@@ -19,8 +17,6 @@ func _notification(what: int) -> void:
 
 func _ready() -> void:
 	$Mods.gui_input.connect(_mods_input)
-	$Shuffle.gui_input.connect(_shuffle_input)
-	$Shuffle.pressed.connect(func() -> void: shuffle_requested.emit(_rewind))
 	$NSV.resized.connect(_fit)
 	resized.connect(_fit)
 	_fit()
@@ -31,18 +27,9 @@ func _mods_input(event: InputEvent) -> void:
 		$Mods.accept_event()
 		clear_mods_requested.emit()
 
-func _shuffle_input(event: InputEvent) -> void:
-	# BaseButton owns click cancellation, including releasing outside the button.
-	if event is InputEventMouseButton and event.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
-		_rewind = event.button_index == MOUSE_BUTTON_RIGHT or event.shift_pressed
-
 func _fit() -> void:
-	# Shorten the waveform before giving up space for the rule name or the buttons.
-	var shift := maxf(0.0, $NSV.offset_right + 182.0 - size.x * 0.5)
-	$Shuffle.offset_left = shift - 178.0
-	$Shuffle.offset_right = shift - 116.0
-	$Player.offset_left = shift - 99.0
-	$Player.offset_right = minf($Start.offset_left - 17.0, $Player.offset_left + 840.0 - size.x * 0.5)
+	$Player.offset_left = $NSV.offset_right + 20.0
+	$Player.offset_right = $Start.offset_left - 17.0
 	queue_redraw()
 
 func extend_background(first: Vector2, last: Vector2) -> void:

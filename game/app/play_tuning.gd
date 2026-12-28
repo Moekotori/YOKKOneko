@@ -16,6 +16,7 @@ const LIMITS := {
 	"pause_on_focus_loss": [0, 1, 0],
 	"global": [-500, 500, 0], "visual": [-500, 500, 0], "line": [-120, 60, 0],
 	"width": [60, 145, 100], "music": [0, 100, 100], "hits": [0, 100, 100],
+	"eq_bass": [-12, 12, 0], "eq_mid": [-12, 12, 0], "eq_treble": [-12, 12, 0],
 	"raw": [0, 1, 1], "stable": [0, 1, 0], "song": [-1000, 1000, 0],
 	"frame_mode": [0, Pacing.Mode.UNLIMITED, Pacing.Mode.AUTO],
 	"custom_fps": [60, Pacing.MAX_CUSTOM_FPS, 480], "fps_counter": [0, 1, 0],

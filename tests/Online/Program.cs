@@ -72,6 +72,8 @@ try
     var different = setup with { Mods = ManiaModConfigurationCodec.Capture(new ManiaModSet([ManiaModId.Mirror])) };
     await Reject(() => two.UpdateRoom("join", different, default, code), "mismatch");
     await two.UpdateRoom("join", setup, default, code);
+    await two.UpdateRoom("enqueue", different, default);
+    await Reject(() => two.UpdateRoom("next", null, default), "locked");
     await one.UpdateRoom("ready", setup, default);
     await two.UpdateRoom("ready", setup, default);
     await one.UpdateRoom("poll", null, default);
@@ -89,7 +91,14 @@ try
     Check(ranked.Rows.Length == 2 && ranked.Rows.First() == best.Result,"best retained");
     Check((await one.ReadBoard(different,default)).Rows.Length == 0, "separate rule boards");
     await one.UpdateRoom("reset",setup,default);
+    Check(one.Room is { Queue.Length: 1, History.Length: 1 }, "queue persists and history advances");
+    await one.UpdateRoom("next",null,default);
+    Check(one.Room is { Queue.Length: 0, History.Length: 1 }, "host advances");
+    await Reject(() => two.UpdateRoom("ready", setup, default), "mismatch");
+    await CommunityChecks.Run(one, two, setup, trace, fixtures);
+    var lastFeed = await one.Live(new("open"), default);
     await one.Logout(default);
+    await Reject(() => two.Live(new("watch", lastFeed.Code), default), "no_room");
     await two.UpdateRoom("poll",null,default);
     Check(two.Room!.Host == two.Player && two.Room.Players.Length == 1,"host transfer");
     await guest.Login(acc,false,default);

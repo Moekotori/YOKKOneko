@@ -69,6 +69,17 @@ func _run() -> void:
 	_page.bind(catalog, null, dir)
 	await _settle()
 	_page.bars.query.text = '"Motion Study"'
+	var filters := _page.popups.get_node("Filters") as Control
+	_page.bars.search.filter_button.pressed.emit()
+	var option := filters.get_node("Rows/Storyboard") as Button
+	option.button_pressed = true
+	option.pressed.emit()
+	await _settle()
+	_check(_page._chart.version == "Overlay" and _page.bars.query.text == '"Motion Study"', "one click requires storyboard")
+	filters.get_node("Rows/All").pressed.emit()
+	await _settle()
+	_check(_page._group.count == 2 and _page.bars.query.text == '"Motion Study"', "all leaves typed query intact")
+	_page.popups.close()
 	await _choose("storyboard", 2, 1)
 	_check(_page._group.count == 1 and _page._chart.version == "Overlay", "only storyboard")
 	await _choose("video", 2, 1)

@@ -2,8 +2,17 @@ namespace YokkoNeko.Core.Play;
 
 // Scroll velocity integrates into a position. A speed factor instead zooms the entire
 // field at the current instant. Neither changes the timestamp of a judgement.
-public readonly record struct ScrollChange(double At, double Velocity);
-public readonly record struct ScrollFactor(double At, double Scale, double DurationMs = 0);
+public readonly record struct ScrollChange(double At, double Velocity)
+{
+    // Signed distance in units of one millisecond at normal speed. Applied at At.
+    public double Jump { get; init; }
+}
+public readonly record struct ScrollFactor(double At, double Scale, double DurationMs = 0)
+{
+    // Explicit ramp source, also the lead-in scale for the first factor.
+    // Some formats restart at the previous target even if interrupted.
+    public double? From { get; init; }
+}
 public readonly record struct ScrollBounds(double Min, double Max)
 {
     public static ScrollBounds Between(double a, double b) => new(Math.Min(a, b), Math.Max(a, b));
@@ -36,7 +45,8 @@ internal readonly record struct ScrollExtent(ScrollPoint Min, ScrollPoint Max)
 
 public sealed class ScrollTrack
 {
-    private readonly record struct Segment(double At, ScrollPoint Position, double Velocity, bool Reverse);
+    private readonly record struct Segment(double At, ScrollPoint Position, double Velocity, bool Reverse,
+        bool BeforeJump = false);
     private readonly record struct Extremes(int MinIndex, int MaxIndex);
 
     private readonly record struct Zoom(double At, double From, double To, double Duration)
@@ -56,6 +66,7 @@ public sealed class ScrollTrack
 
     private readonly Segment[] segments;
     private readonly Zoom[] zooms;
+    private readonly double initialScale;
     private readonly bool quantized;
     private readonly Extremes[] extrema;
     internal bool NeedsIndex { get; }
@@ -73,10 +84,13 @@ public sealed class ScrollTrack
     {
         quantized = keyframes;
         var ordered = changes.OrderBy(v => v.At).ToArray();
-        segments = new Segment[ordered.Length + 1];
+        int jumps = ordered.Count(c => c.Jump != 0);
+        if (keyframes && jumps != 0) throw new InvalidDataException("issue.chart.scroll");
+        segments = new Segment[ordered.Length + jumps + 1];
         var last = segments[0] = new(0, default, CheckedSpeed(initial, quantized), initial < 0);
-        NeedsIndex = initial <= 0 || keyframes;
-        bool turns = false;
+        NeedsIndex = initial <= 0 || keyframes || jumps != 0;
+        bool turns = jumps != 0;
+        int count = 0;
         for (int i = 0; i < ordered.Length; i++)
         {
             var (at, velocity) = ordered[i];
@@ -94,16 +108,25 @@ public sealed class ScrollTrack
                 catch (OverflowException ex) { throw new InvalidDataException("issue.chart.distance", ex); }
             }
             else position = new(last.Position.Linear + (at - last.At) * last.Velocity);
-            last = segments[i + 1] = new(at, position, CheckedSpeed(velocity, quantized), reverse);
+            if (ordered[i].Jump is not 0 and var jump)
+            {
+                if (!double.IsFinite(jump) || Math.Abs(jump) > 1e12)
+                    throw new InvalidDataException("issue.chart.distance");
+                // Include both limits in folded holds. Binary search always lands
+                // on the outgoing side, even when seeking exactly to the jump.
+                segments[++count] = new(at, position, last.Velocity, last.Reverse, true);
+                position = new(position.Linear + jump);
+            }
+            last = segments[++count] = new(at, position, CheckedSpeed(velocity, quantized), reverse);
         }
         // Dense Quaver maps can have 100k changes. Keep segment indices instead of
         // copying two positions into every node of the folded-hold range tree.
-        extrema = turns ? new Extremes[2 * ordered.Length] : [];
+        extrema = turns ? new Extremes[2 * count] : [];
         if (turns)
         {
-            for (int i = 0; i < ordered.Length; i++)
-                extrema[ordered.Length + i] = new(i + 1, i + 1);
-            for (int i = ordered.Length - 1; i > 0; i--)
+            for (int i = 0; i < count; i++)
+                extrema[count + i] = new(i + 1, i + 1);
+            for (int i = count - 1; i > 0; i--)
             {
                 var (a, b) = extrema[2 * i];
                 var (c, d) = extrema[2 * i + 1];
@@ -112,6 +135,8 @@ public sealed class ScrollTrack
             }
         }
         var sorted = factors?.OrderBy(f => f.At).ToArray() ?? [];
+        initialScale = keyframes || sorted.Length == 0 ? 1 : sorted[0].From ?? 1;
+        NeedsIndex |= initialScale <= 0;
         zooms = new Zoom[sorted.Length];
         for (int i = 0; i < sorted.Length; i++)
         {
@@ -126,7 +151,12 @@ public sealed class ScrollTrack
                 var next = i + 1 < sorted.Length ? sorted[i + 1] : sorted[i];
                 zooms[i] = new(at, scale, next.Scale, next.At - at);
             }
-            else zooms[i] = new(at, i == 0 ? 1 : zooms[i - 1].AtTime(at), scale, duration);
+            else
+            {
+                double from = sorted[i].From ?? (i == 0 ? 1 : zooms[i - 1].AtTime(at));
+                zooms[i] = new(at, CheckedSpeed(from), scale, duration);
+                NeedsIndex |= duration > 0 && from <= 0;
+            }
             NeedsIndex |= scale <= 0;
         }
     }
@@ -210,7 +240,7 @@ public sealed class ScrollTrack
         {
             double next = i + 1 < segments.Length ? Math.Min(end, segments[i + 1].At) : end;
             if (z + 1 < zooms.Length) next = Math.Min(next, zooms[z + 1].At);
-            double from = 1, to = 1;
+            double from = initialScale, to = initialScale;
             if (z >= 0)
             {
                 var zoom = zooms[z];
@@ -219,9 +249,14 @@ public sealed class ScrollTrack
                 from = zoom.AtTime(start, quantized);
                 to = zoom.AtTime(next, quantized);
             }
-            yield return new(start, next, segments[i].Velocity, from, to);
+            double velocity = segments[i].Velocity;
+            double jump = 0;
+            while (i + 1 < segments.Length && segments[i + 1].At <= next)
+            {
+                if (segments[++i].BeforeJump) jump += segments[i + 1].Position - segments[i].Position;
+            }
+            yield return new(start, next, velocity, from, to) { JumpAtEnd = jump };
             start = next;
-            while (i + 1 < segments.Length && segments[i + 1].At <= start) i++;
             while (z + 1 < zooms.Length && zooms[z + 1].At <= start) z++;
         }
     }
@@ -241,6 +276,6 @@ public sealed class ScrollTrack
     public double Scale(double ms)
     {
         int i = ZoomIndex(ms);
-        return i < 0 ? 1 : zooms[i].AtTime(ms, quantized);
+        return i < 0 ? initialScale : zooms[i].AtTime(ms, quantized);
     }
 }

@@ -129,12 +129,13 @@ public static class ReplayReader
     {
         var events = new List<PlayInput>();
         List<int>? samples = keepSamples ? [] : null;
+        int maxMask = (1 << (osu ? ChartMetadata.MaxManiaKeys : 7)) - 1;
         int pressed = 0;
         double last = double.NegativeInfinity;
         void Change(double at, int mask)
         {
             if (at < last && osu) return;
-            if (at < last || mask is < 0 or > 127) throw new InvalidDataException("issue.replay.frame");
+            if (at < last || mask < 0 || mask > maxMask) throw new InvalidDataException("issue.replay.frame");
             if (samples != null && at != last)
             {
                 if (samples.Count == MaxEvents) throw new InvalidDataException("issue.replay.samples");
@@ -178,7 +179,7 @@ public static class ReplayReader
             double stamp = Number(frame[fields[0]]);
             time = osu ? time + Math.Round(stamp) : stamp;
             double state = Number(frame[fields[1]]);
-            if (state < 0 || state != Math.Truncate(state) || state > 256)
+            if (state < 0 || state != Math.Truncate(state) || state > maxMask)
                 throw new InvalidDataException("issue.replay.unsupported");
             int mask = (int)state;
             if (osu && frames < 3)

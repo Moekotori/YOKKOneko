@@ -8,11 +8,21 @@ public sealed class TableStore(string directory,
 {
     private static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web);
 
+    internal static string LocalPath(string root) => Path.Combine(root, "table-0.json");
+
+    internal static Core.Dans.BmsCourse[] LocalCourses(string path, CancellationToken token)
+    {
+        // A malformed optional table must not prevent opening other courses.
+        try { return BmsTableReader.Read(Read(path), "BMS", token).Courses; }
+        catch (Exception e) when (e is IOException or InvalidDataException or JsonException or UnauthorizedAccessException)
+        { return []; }
+    }
+
     // One slot per built-in table and one for the most recently imported file.
     public async Task<TableMatches> Open(int source, string path, bool refresh, IndexedChart[] charts, CancellationToken token)
     {
         if (source is < 0 or > 2) throw new ArgumentOutOfRangeException(nameof(source), "issue.table.source");
-        string cache = Path.Combine(directory, $"table-{source}.json");
+        string cache = source == 0 ? LocalPath(directory) : Path.Combine(directory, $"table-{source}.json");
         BmsTable table;
         bool save = true;
         if (source == 0 && path != "")

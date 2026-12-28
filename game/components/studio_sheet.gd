@@ -10,6 +10,8 @@ const FormattedButton := preload("res://components/formatted_button.gd")
 @onready var note: FormattedLabel = $Panel/Column/Note
 var _origin: Control
 var _desired := Vector2(970,716)
+var _section := ""
+@onready var _content := preload("res://components/motion/reveal.gd").new($Panel/Column)
 @onready var _entrance := preload("res://components/panel_entrance.gd").new(self, $Panel)
 
 func _ready() -> void:
@@ -40,8 +42,13 @@ func present(title: String, hint := "", dimensions := Vector2(970,716), motion :
 		_origin = get_viewport().gui_get_focus_owner()
 	show()
 	_fit()
-	if opening or not motion:
+	# Subpages reuse the sheet. A refresh of the current section (e.g. a room poll)
+	# must not restart its entrance or discard the opening motion preference.
+	if opening:
 		_entrance.play(motion)
+	elif _section != title:
+		_content.play(0.28)
+	_section = title
 	$Panel/Column/Top/Close.grab_focus()
 
 func _fit() -> void:

@@ -19,7 +19,7 @@ public sealed class SongStars(SongIndex index, StarCache cache, StarAlgorithm al
     public MsdCalculator? Calculator => calculator;
     private sealed record LastPattern(int Id, ChartPattern Value);
     private LastPattern? recentPattern;
-    private PlayableCache Playables { get; init; } = new(index, mods, autoScratch);
+    internal PlayableCache Playables { get; private init; } = new(index, mods, autoScratch);
     private SkillProjection? skills;
     internal SkillProjection Skills => LazyInitializer.EnsureInitialized(ref skills,
         () => new SkillProjection(this, Playables, mods));
@@ -35,6 +35,8 @@ public sealed class SongStars(SongIndex index, StarCache cache, StarAlgorithm al
             new SongStars(index, cache, StarAlgorithm.Etterna, mods, autoScratch, calculator)
             { Playables = Playables, AutomaticSv = AutomaticSv, tags = Tags });
     private readonly SongRating?[] rows = new SongRating?[index.Charts.Length];
+    private readonly Lazy<SemaphoreSlim?[]> loading = new(() => new SemaphoreSlim?[index.Charts.Length]);
+    internal StarCache Cache => cache;
     private double[]? importedValues;
     internal StarOrder Order { get; } = new(index);
     // The label belongs to the source difficulty. CS, rate and star changes
@@ -187,10 +189,11 @@ public sealed class SongStars(SongIndex index, StarCache cache, StarAlgorithm al
         }
     }
 
-    // The upstream calculator is synchronous. Serialize expensive calls across
-    // rapid changes, and let a cancelled waiter leave without reading a file.
     public void Resolve(int id, CancellationToken token, PlayChart? notes = null) =>
         ResolveRating(id, token, notes, null);
+
+    internal void ResolveFilter(int id, CancellationToken token, bool cachedOnly = false) =>
+        ResolveRating(id, token, null, null, cachedOnly: cachedOnly, batch: true);
 
     public PlayChart Prepare(int id, CancellationToken token, PlayChart? loaded = null)
     {
@@ -228,15 +231,14 @@ public sealed class SongStars(SongIndex index, StarCache cache, StarAlgorithm al
     }
 
     private (PatternRows Rows, ChartPattern Pattern)? ResolveRating(int id, CancellationToken token, PlayChart? notes,
-        PlayChart? playable, bool analyze = false, bool cachedOnly = false)
+        PlayChart? playable, bool analyze = false, bool cachedOnly = false, bool batch = false)
     {
         (PatternRows Rows, ChartPattern Pattern)? stream = null;
         token.ThrowIfCancellationRequested();
         if (!Pending(id)) return null;
-        cache.Worker.Wait(token);
+        SemaphoreSlim? gate = null;
         try
         {
-            if (!Pending(id)) return null;
             var chart = index.Charts[id];
             double? source = ImportedStars(id);
             string version = algorithm == StarAlgorithm.Osu
@@ -244,16 +246,25 @@ public sealed class SongStars(SongIndex index, StarCache cache, StarAlgorithm al
             if (algorithm == StarAlgorithm.Etterna)
                 version = chart.Metadata.PlayKeys == 7 ? $"v515-thumb{LocalScore.SharedThumbRevision}-" : "v515-";
             if (SupportsMines(id)) version += "mines-";
+            // Older entries may have missed native jumps, SPEEDS ramps or SP.
+            if (chart.Metadata.Format is Core.ChartFormat.Malody or Core.ChartFormat.Etterna or Core.ChartFormat.Bms)
+                version += "scroll2-";
             string? key = mods.IsEmpty
                 ? $"{algorithm}-{version}{chart.Metadata.Format}-{chart.Metadata.Bms(autoScratch).Automatic}-{SongHistory.Identity(chart)}"
                 : null;
             if (key != null && cache.Find(key, token) is { } saved)
             {
-                Publish(id, saved);
+                if (Pending(id)) Publish(id, saved);
                 return null;
             }
             if (cachedOnly) return null;
-            var transformed = playable ?? Playables.Get(id, token, notes);
+            // Only cold reads of the same chart wait on each other. A cache
+            // sweep must not allocate a semaphore for every saved rating.
+            var slot = LazyInitializer.EnsureInitialized(ref loading.Value[id], static () => new SemaphoreSlim(1, 1));
+            slot.Wait(token);
+            gate = slot;
+            if (!Pending(id)) return null;
+            var transformed = playable ?? (batch ? Playables.ForFilter(id, token) : Playables.Get(id, token, notes));
             ChartDifficulty difficulty;
             if (analyze || algorithm == StarAlgorithm.Etterna)
             {
@@ -273,7 +284,7 @@ public sealed class SongStars(SongIndex index, StarCache cache, StarAlgorithm al
                 rating = rating with { Difficulty = rating.Difficulty with { Stars = imported } };
             token.ThrowIfCancellationRequested();
             Publish(id, rating);
-            if (key != null && (algorithm != StarAlgorithm.Etterna || rating.Msd != null)) cache.Store(key, rating);
+            if (key != null && (algorithm != StarAlgorithm.Etterna || rating.Msd != null)) cache.Store(key, rating, batch);
         }
         catch (Exception ex) when (ScanBuilder.FileError(ex) || ex is InvalidOperationException or FormatException or OverflowException)
         {
@@ -281,7 +292,14 @@ public sealed class SongStars(SongIndex index, StarCache cache, StarAlgorithm al
             Volatile.Write(ref rows[id], unavailable);
             if (ImportedStars(id).HasValue) Order.Invalidate();
         }
-        finally { cache.Worker.Release(); }
+        finally
+        {
+            if (gate != null)
+            {
+                if (!Pending(id)) Volatile.Write(ref loading.Value[id], null);
+                gate.Release();
+            }
+        }
         return stream;
     }
 }

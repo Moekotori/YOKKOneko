@@ -1,6 +1,7 @@
 extends VBoxContainer
 
 signal seek(seconds: float)
+signal loop_requested(first_ms: int, last_ms: int)
 signal practice(first: float, last: float, end_ms: int)
 const UI := preload("res://pages/song_select/palette.gd")
 var _sheet: Control
@@ -50,6 +51,17 @@ func _present(data: Dictionary) -> void:
 		$Footer/Misses.text = tr("sections.history") % total
 		$Footer/Misses.disabled = total == 0
 		$Footer/Misses.show()
+	if data.get("heat_error", false):
+		_sheet.status("heat.error")
+	elif not data.get("heat", []).is_empty():
+		$Hands/Plot.custom_minimum_size.y -= 48
+		$Lanes/Plot.custom_minimum_size.y -= 48
+		if not $Hands.visible:
+			_sheet.fit_height(826)
+		$Heat.practice.connect(_heat_practice)
+		$Heat.present(data)
+	else:
+		$HeatHint.show()
 	$Footer.show()
 	$Guide.show()
 	$Guide.text = tr("sections.hint") % [data.step / data.rate / 1000.0, data.rate]
@@ -100,6 +112,12 @@ func _next_miss() -> void:
 	var last := clampi(floori((section.y - _data.origin) / _data.step), at, _data.bins - 1)
 	_show_range(at, maxi(0, at - pad), mini(_data.bins - 1, last + pad))
 	seek.emit(_start / 1000.0)
+
+func _heat_practice(bin: int) -> void:
+	_point(bin, bin, false)
+	if _stop > _start:
+		_sheet.close()
+		loop_requested.emit(_start, _stop)
 
 func _practice() -> void:
 	_sheet.close()

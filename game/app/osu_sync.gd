@@ -181,7 +181,7 @@ func apply(data: Dictionary, choices: Array, follow: bool, manual := true) -> vo
 			_busy = false
 			return
 		if not problem:
-			problem = source.ApplySkin(_skins)
+			problem = source.ApplySkin(_skins, manual)
 		if problem:
 			errors.append(problem)
 			pending.erase("skin")

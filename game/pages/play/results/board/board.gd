@@ -8,13 +8,16 @@ const NAMES := ["board.score", "board.accuracy", "board.combo", "board.grades", 
 var layout: Layout
 var editing := false
 
+const Reveal := preload("res://components/motion/reveal.gd")
+@onready var _tools_in := Reveal.new($Toolbar)
+@onready var _heading_in := Reveal.new($Header)
+
 func _ready() -> void:
 	layout = Layout.new($Canvas)
 	$Handles.layout = layout
 	$Handles.selection_changed.connect(_inspector)
 	for caption: String in NAMES:
 		%Pick.add_item(caption)
-	%Pick.get_popup().add_theme_constant_override("v_separation", 16)
 	%Pick.item_selected.connect($Handles.choose)
 	$Header/Edit.pressed.connect(edit)
 	%Smaller.pressed.connect($Handles.adjust.bind(-0.05))
@@ -28,15 +31,15 @@ func _ready() -> void:
 	%Save.pressed.connect(save)
 	$Canvas/History.moment_requested.connect(moment_requested.emit)
 
-func present(result: Dictionary, performer: String) -> void:
+func present(result: Dictionary, performer: String, failure_heading: String) -> void:
 	$Header/Title.text = str(result.get("title", "")).replace("\n", " ")
 	$Header/Context.text = "     /     ".join([str(result.get("layout", "")), str(result.get("version", "")),
 		performer, result.judgement])
 	var message := ""
 	if result.get("score_warning", "") or result.get("warning", ""):
 		message = "studio.score_failed" if result.get("score_warning", "") else "studio.trace_failed"
-	elif result.failure != "None" and not result.get("watched", false):
-		message = "mods.fail." + result.failure
+	elif failure_heading and not result.get("watched", false):
+		message = failure_heading
 	elif result.get("rival_unavailable", false):
 		message = "race.skipped"
 	elif result.get("goal_reached", 0.0) > 0.0:
@@ -63,10 +66,13 @@ func save() -> void:
 
 func _set_editing(active: bool) -> void:
 	editing = active
+	var changed: bool = $Toolbar.visible != active
 	$Header.visible = not active
 	$Handles.visible = active
 	$Toolbar.visible = active
 	$Help.visible = active
+	if changed:
+		(_tools_in if active else _heading_in).play()
 	$Help.text = "board.drag_hint"
 	$Canvas.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED if active else Control.FOCUS_BEHAVIOR_INHERITED
 	editing_changed.emit(active)

@@ -14,10 +14,10 @@ internal sealed class BmsStage(Control canvas, SkinTextures textures, GenericArt
     private static readonly Color Rail = new("222326"), Panel = new("08090d");
     private float Unit => canvas.Size.Y / 1080;
 
-    public void Frame(float left, float width)
+    public void Frame(float left, float width, bool translucent)
     {
         float edge = 5 * Unit;
-        canvas.DrawRect(new(left, 0, width, canvas.Size.Y), Rail);
+        if (!translucent) canvas.DrawRect(new(left, 0, width, canvas.Size.Y), Rail);
         textures.Draw(canvas, art.Frame, new(left - edge, 0, edge, canvas.Size.Y), 0);
         textures.Draw(canvas, art.Frame, new(left + width, 0, edge, canvas.Size.Y), 0);
     }
@@ -40,7 +40,7 @@ internal sealed class BmsStage(Control canvas, SkinTextures textures, GenericArt
     {
         bool pressed = key.Down;
         double age = key.AgeMs;
-        float strength = pressed ? 1 : Math.Clamp(1 - (float)age / 110, 0, 1);
+        float strength = key.Light(110);
         float x = center - width / 2;
         if (strength > 0)
         {

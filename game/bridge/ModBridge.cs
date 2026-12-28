@@ -16,6 +16,8 @@ public partial class ModBridge : Node
     public bool ToggleNsv() => selection.ToggleNsv();
     public bool Restore(string json) => selection.Load(json);
     public string SerializePreferences() => selection.Save();
+    public string CapturePreset() => selection.CapturePreset();
+    public bool ApplyPreset(string value) => selection.ApplyPreset(value);
     public void ResetMods() => selection.Clear();
     public void SetPlaybackRate(double rate) => selection.SetPlaybackRate(rate);
     public bool SetExactRate(double rate) => selection.SetExactRate(rate);

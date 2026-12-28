@@ -13,6 +13,7 @@ internal static class StarCacheChecks
         string Row(int end) => JsonSerializer.Serialize(new
         {
             Key = key,
+            SvRevision = 3,
             Value = new SongRating(new(3.42, 1, 2, 3, 4, 5), end, true, true) { Msd = [1, 2, 3] }
         });
         void VerifyEnd(int end)
@@ -31,5 +32,19 @@ internal static class StarCacheChecks
         VerifyEnd(123);
         await cache.ReleaseAsync();
         VerifyEnd(456);
+
+        // Cover unversioned v2 rows and both previous classifiers.
+        foreach (bool oldSv in new[] { true, false })
+        foreach (int revision in new[] { 0, 1, 2 })
+        {
+            var legacy = new SongRating(new(3.42, 1, 2, 3, 4, 5), 12345, false, oldSv);
+            File.WriteAllText(file, revision != 0
+                ? JsonSerializer.Serialize(new { Key = key, Value = legacy, SvRevision = revision })
+                : JsonSerializer.Serialize(new { Key = key, Value = legacy }));
+            var stars = new SongStars(index, new StarCache(folder), StarAlgorithm.Sunny, ManiaModSet.Empty, false);
+            stars.Resolve(id, default, fallback);
+            if (stars.Get(id) is not { HasSv: false } row || row.EndMs != (oldSv ? fallback.EndMs : legacy.EndMs))
+                throw new Exception("Only legacy automatic SV labels should require reanalysis");
+        }
     }
 }

@@ -34,6 +34,9 @@ if ($Platform -eq "Android") {
     & (Join-Path $PSScriptRoot "build-minacalc.ps1")
     & (Join-Path $PSScriptRoot "build-audio.ps1") -WasapiOnly:$WasapiOnly
     if ($LASTEXITCODE) { throw "Windows audio build failed." }
+    # Godot .NET loads the editor assembly for both export and the packed layout check.
+    dotnet build (Join-Path $project "YokkoNeko.csproj") -c Debug "-p:AudioNativeConfiguration=Release"
+    if ($LASTEXITCODE) { throw "Godot editor assembly build failed." }
     $file = Join-Path $destination "YOKKO Neko.exe"
     $mode = "--export-release"
 }
@@ -81,6 +84,15 @@ if ($Platform -eq "Windows") {
         if (!$proc.WaitForExit(12000) -or $proc.ExitCode -ne 0 -or
             !(Test-Path -LiteralPath $check) -or
             (Select-String -LiteralPath $check -Pattern '^(SCRIPT ERROR|ERROR):')) { throw "Launch check failed, see $check" }
+        # A successful launch can still leave nested controls with a zero-sized rect.
+        $layout = Join-Path $qa "layout.log"
+        $proc = Start-Process -FilePath $Engine -WorkingDirectory $project -WindowStyle Hidden -PassThru -ArgumentList @(
+            "--headless", "--audio-driver", "Dummy", "--quit-after", "30", "--log-file", ('"' + $layout + '"'),
+            "--script", "../tests/Package/layout.gd", "--", ('"' + $pck + '"'))
+        if (!$proc.WaitForExit(12000) -or $proc.ExitCode -ne 0 -or
+            !(Test-Path -LiteralPath $layout) -or
+            !(Select-String -LiteralPath $layout -SimpleMatch "Packed layout OK") -or
+            (Select-String -LiteralPath $layout -Pattern '^(SCRIPT ERROR|ERROR):')) { throw "Layout check failed, see $layout" }
     } finally {
         $env:APPDATA = $oldAppData
         $env:LOCALAPPDATA = $oldLocal

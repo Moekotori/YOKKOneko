@@ -64,7 +64,12 @@ public sealed record LocalScore(string Chart, int Score, double Accuracy, int Co
 // can be read by a concurrent search. Serialize disk writes away from the game thread.
 public sealed class SongHistory
 {
+    public AttemptHeat Attempts { get; }
+    public void RecordAttempt(string identity, int keys, int timeMs, bool failed) =>
+        Write(() => Attempts.Append(identity, keys, timeMs, failed));
+
     private readonly string shelfFile, scoreFile;
+    internal string Root => Path.GetDirectoryName(shelfFile)!;
     private SongShelves shelves = new([], []);
     internal SongShelves Shelves => shelves;
     private readonly Dictionary<string, List<LocalScore>> scores = [];
@@ -78,6 +83,7 @@ public sealed class SongHistory
 
     public SongHistory(string directory, CancellationToken token = default)
     {
+        Attempts = new(directory);
         shelfFile = Path.Combine(directory, "shelves.json");
         scoreFile = Path.Combine(directory, "scores.jsonl");
         try
@@ -92,6 +98,7 @@ public sealed class SongHistory
                         Osu = saved.Osu?.WithComparers(StringComparer.OrdinalIgnoreCase) ?? shelves.Osu,
                         RaceReplays = saved.RaceReplays ?? shelves.RaceReplays,
                         SvOverrides = saved.SvOverrides ?? shelves.SvOverrides,
+                        Practice = SavedPracticeRange.Restore(saved.Practice),
                         Goals = saved.Goals?.RemoveAll(g => g is not { Valid: true }) ?? []
                     };
             }
@@ -126,7 +133,7 @@ public sealed class SongHistory
 
     // Restoration needs one lookup per snapshot. Parse once instead of constructing
     // and uppercasing an identity string for every difficulty along the way.
-    internal static int Find(IndexedChart[] charts, string? identity, CancellationToken token)
+    public static int Find(IndexedChart[] charts, string? identity, CancellationToken token)
     {
         int dash = identity?.LastIndexOf('-') ?? -1;
         if (dash <= 0 || !int.TryParse(identity.AsSpan(dash + 1), out int difficulty)) return -1;
@@ -142,6 +149,31 @@ public sealed class SongHistory
     }
 
     public IEnumerable<string> CollectionNames => shelves.Collections.Keys.Order(StringComparer.OrdinalIgnoreCase);
+
+    public System.Collections.Immutable.ImmutableList<SavedPracticeRange> PracticeFor(string identity) =>
+        shelves.Practice.GetValueOrDefault(identity) ?? [];
+
+    public bool EditPractice(string identity, SavedPracticeRange range, bool remove)
+    {
+        if (!range.Valid || string.IsNullOrEmpty(identity)) return false;
+        var ranges = PracticeFor(identity);
+        range = range.Normalize();
+        int index = ranges.FindIndex(item => item.From == range.From && item.To == range.To);
+        if (remove)
+        {
+            if (index < 0) return false;
+            ranges = ranges.RemoveAt(index);
+        }
+        else if (index < 0) ranges = ranges.Insert(0, range);
+        else
+        {
+            if (ranges[index] == range) return false;
+            ranges = ranges.SetItem(index, range);
+        }
+        Save(shelves with { Practice = ranges.IsEmpty ? shelves.Practice.Remove(identity)
+            : shelves.Practice.SetItem(identity, ranges) });
+        return true;
+    }
 
     internal void SaveGoals(System.Collections.Immutable.ImmutableList<TrainingGoal> goals) =>
         Save(shelves with { Goals = goals });

@@ -19,6 +19,16 @@ internal static class LibraryChecks
             both.Save(profile.FullName);
             var state = LibrarySources.Read(profile.FullName);
             Check(state.Roots.Length == 2 && state.Active == LibrarySources.All, "remember multiple sources");
+            var single = state.Select(first) with { Focus = "external" };
+            var builtin = single.Select(LibrarySources.BuiltIn) with { Focus = "demo" };
+            builtin.Save(profile.FullName);
+            var restored = LibrarySources.Read(profile.FullName).Select(LibrarySources.ReturnToLibrary);
+            Check(restored.Active == first && restored.Focus == "external", "restore source and focus across restart");
+            Check(builtin.Remove(0).Select(LibrarySources.ReturnToLibrary).Active == LibrarySources.All,
+                "do not re-add a removed source");
+            Check(new LibrarySources(state.Roots, LibrarySources.BuiltIn).Select(LibrarySources.ReturnToLibrary).Active
+                == LibrarySources.All, "older built-in profiles return to all mounts");
+            state.Save(profile.FullName);
             string focus;
             using (var library = await MountedSongs.OpenAsync(profile.FullName, state, demos))
             {

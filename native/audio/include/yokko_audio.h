@@ -204,6 +204,15 @@ extern "C"
         float hit_sound_volume,
         float metronome_volume);
 
+    /* Update the final mix in integer dB (-12..12 per band). Zero bypasses EQ. */
+    YOKKO_AUDIO_API yokko_audio_result YOKKO_AUDIO_CALL yokko_audio_set_equalizer(
+        yokko_audio_engine* engine, int32_t bass_db, int32_t mid_db, int32_t treble_db);
+
+    /* Optional control-thread command. Slow the final mono/stereo mix to
+       silence once, then remain silent until stop. Does not retime the clock. */
+    YOKKO_AUDIO_API yokko_audio_result YOKKO_AUDIO_CALL yokko_audio_brake(
+        yokko_audio_engine* engine, uint32_t milliseconds);
+
     YOKKO_AUDIO_API yokko_audio_result YOKKO_AUDIO_CALL yokko_audio_set_sample_playback_rate(
         yokko_audio_engine* engine,
         float playback_rate);

@@ -9,6 +9,11 @@ var _draft: Dictionary
 var _all: Array = []
 var _page := 0
 
+const Reveal := preload("res://components/motion/reveal.gd")
+@onready var _rows_in := Reveal.new($Rows)
+@onready var _editor_in := Reveal.new($Editor)
+@onready var _empty_in := Reveal.new($Empty)
+
 func open(sheet: Control, catalog: Node, index: int, motion: bool) -> void:
 	_sheet = sheet
 	sheet.present("goals.title", "goals.hint", Vector2(1280, 652), motion)
@@ -45,6 +50,7 @@ func _loaded(rows: Array, error: String) -> void:
 func _edit(goal: Dictionary) -> void:
 	_sheet.status("")
 	$Editor.edit(goal)
+	_editor_in.play(0.50, 0.14)
 	_sheet.reveal_item($Editor)
 
 func _save(id: String, rate: float, target: float, priority: int) -> void:
@@ -103,6 +109,7 @@ func _display() -> void:
 		$Rows.remove_child(old)
 		old.queue_free()
 	$Empty.visible = rows.is_empty()
+	(_empty_in if rows.is_empty() else _rows_in).play(0.32)
 	$Empty.text = "goals.empty" if _all.is_empty() else "goals.no_match"
 	for i in range(_page * PAGE_SIZE, mini(rows.size(), (_page + 1) * PAGE_SIZE)):
 		var row := Row.instantiate()

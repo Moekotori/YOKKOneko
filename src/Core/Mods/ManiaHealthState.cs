@@ -1,3 +1,4 @@
+using YokkoNeko.Core.Dans;
 using YokkoNeko.Core.Play;
 
 namespace YokkoNeko.Core.Mods;
@@ -8,16 +9,16 @@ public enum Failure { None, Health, SuddenDeath, Perfect, Accuracy }
 // Gauge tables from SK-la/Ez2Lazer ecb85832fca6f7d3731079fa474df2f44bd34101 (MIT).
 // Default deltas from ppy/osu 9f227ed28b6c8ba46dfea1f000f778d8b2827ad0 (MIT).
 public sealed class ManiaHealthState(PlayChart chart, ManiaModSet mods, int extraTails = 0,
-    JudgeFamily family = JudgeFamily.Neko)
+    JudgeFamily family = JudgeFamily.Neko, double? bmsGauge = null)
 {
     private readonly double drain = mods.EffectiveDrainRate(chart.DrainRate);
     private readonly ManiaGaugeMode gauge = mods.GaugeMode;
     // A mine can only add a miss. Avoiding one never earns a point.
     private int scorable = chart.Count + extraTails - chart.MineCount;
-    public double Value { get; private set; } = 1;
+    public double Value { get; private set; } = bmsGauge ?? 1;
     public int Lives { get; private set; } = mods.Contains(ManiaModId.Easy) ? 2 : 0;
     public Failure Failed { get; private set; }
-    public bool Enabled { get; } = family is JudgeFamily.Osu or JudgeFamily.Ez2Ac or JudgeFamily.O2Jam || mods.GaugeMode != ManiaGaugeMode.Yokko ||
+    public bool Enabled { get; } = bmsGauge.HasValue || family is JudgeFamily.Osu or JudgeFamily.Ez2Ac or JudgeFamily.O2Jam || mods.GaugeMode != ManiaGaugeMode.Yokko ||
         mods.Contains(ManiaModId.Easy) || mods.Contains(ManiaModId.HardRock) ||
         mods.Contains(ManiaModId.DifficultyAdjust) || mods.Contains(ManiaModId.NoFail);
 
@@ -25,10 +26,11 @@ public sealed class ManiaHealthState(PlayChart chart, ManiaModSet mods, int extr
 
     public void Apply(Grade grade, Result result, bool hitMine = false, byte mineDamage = 0)
     {
-        if (hitMine && result.Style != JudgeStyle.Etterna) scorable++;
+        if (hitMine && family is not (JudgeFamily.Etterna or JudgeFamily.Bms)) scorable++;
         var gaugeGrade = grade is Grade.Ok or Grade.Meh ?
-            (result.Style is JudgeStyle.OsuStable or JudgeStyle.OsuLazer ? Grade.Good : Grade.Miss) : grade;
+            (family == JudgeFamily.Osu ? Grade.Good : Grade.Miss) : grade;
         double change = hitMine && mineDamage != 0 ? -mineDamage / 200d :
+            bmsGauge.HasValue ? BmsGradeGauge.Change(grade, Value) :
             family == JudgeFamily.O2Jam && gauge == ManiaGaugeMode.Yokko ? O2Delta(result.Style, grade) :
             family == JudgeFamily.Ez2Ac && gauge == ManiaGaugeMode.Yokko ? Ez2AcDelta(grade) : Delta(gaugeGrade);
         Value = Math.Clamp(Value + change, 0, 1);
@@ -43,10 +45,18 @@ public sealed class ManiaHealthState(PlayChart chart, ManiaModSet mods, int extr
         CheckFailure();
     }
 
+    internal void EmptyPress()
+    {
+        if (!bmsGauge.HasValue) return;
+        Value = Math.Max(0, Value + BmsGradeGauge.Change(Grade.Ok, Value));
+        CheckFailure();
+    }
+
     // A hell charge changes only the gauge, never the combo, EX or accuracy.
     internal void ChargeTick(bool held)
     {
-        Value = Math.Clamp(Value + Delta(held ? Grade.Great : Grade.Miss) * .5, 0, 1);
+        var grade = held ? Grade.Great : Grade.Miss;
+        Value = Math.Clamp(Value + (bmsGauge.HasValue ? BmsGradeGauge.Change(grade, Value) : Delta(grade)) * .5, 0, 1);
         CheckFailure();
     }
 

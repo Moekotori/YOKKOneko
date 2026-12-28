@@ -23,6 +23,8 @@ static class AttemptChecks
         rest.Pause(9700);
         Check(rest.Disqualified, "outside rest");
         var perfect = Create(ln);
+        Check(ln.Profile.Style == JudgeStyle.OsuScoreV2 && ln.ClearKey == "LongNoteV2/0/9700/OsuLazer/Never",
+            "ScoreV2 judgement retains existing course clears");
         var judge = new Judgement(chart, perfect.Challenge.Mods, ln.Profile)
             { Analysis = new(chart.StartMs, chart.EndMs) { DanSongs = perfect.Breakdown } };
         Check(perfect.Verdict(judge) == DanVerdict.Incomplete, "partial attempt");

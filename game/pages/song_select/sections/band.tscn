@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://components/dropdown/field.tscn" id="choice"]
 [ext_resource type="Script" path="res://pages/song_select/sections/band.gd" id="band"]
 [ext_resource type="Script" path="res://pages/song_select/sections/plot.gd" id="plot"]
 
@@ -17,10 +18,9 @@ theme_type_variation = &"Heading"
 theme_override_font_sizes/font_size = 22
 vertical_alignment = 1
 
-[node name="Metric" type="OptionButton" parent="Head"]
+[node name="Metric" parent="Head" instance=ExtResource("choice")]
 custom_minimum_size = Vector2(212, 46)
 theme_override_font_sizes/font_size = 20
-mouse_default_cursor_shape = 2
 
 [node name="Unit" type="Label" parent="Head"]
 size_flags_horizontal = 3

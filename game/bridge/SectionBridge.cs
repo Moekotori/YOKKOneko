@@ -25,9 +25,19 @@ public partial class SectionBridge : Node
         var store = new ReplayStore(ProjectSettings.GlobalizePath("user://song-select"));
         try
         {
-            var study = await Task.Run(() => source.Study(index, calculator, history, store, request.Token), request.Token);
+            var identity = SongHistory.Identity(catalog.Selected(index));
+            await history.FlushAsync();
+            var (study, heat) = await Task.Run(() =>
+            {
+                var result = source.Study(index, calculator, history, store, request.Token);
+                try { return (result, history.Attempts.Project(identity, result.Chart)); }
+                catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+                {
+                    return (result, (AttemptHeat.Counts[]?)null);
+                }
+            }, request.Token);
             if (pending != request || request.IsCancellationRequested) return;
-            EmitSignal(SignalName.Loaded, source == catalog.Stars ? Pack(study.Chart, study.Misses) : new Dictionary());
+            EmitSignal(SignalName.Loaded, source == catalog.Stars ? Pack(study.Chart, study.Misses, heat) : new Dictionary());
         }
         catch (OperationCanceledException) { }
         catch (Exception e) when (e is not OutOfMemoryException)
@@ -41,8 +51,12 @@ public partial class SectionBridge : Node
         finally { if (pending == request) pending = null; }
     }
 
-    private static Dictionary Pack(SectionStudy study, MissMap.Section[]? misses)
+    private static Dictionary Pack(SectionStudy study, MissMap.Section[]? misses, AttemptHeat.Counts[]? heat)
     {
+        var hotspots = new Array<Vector3I>();
+        if (heat != null)
+            for (int i = 0; i < heat.Length; i++)
+                if (heat[i] != default) hotspots.Add(new(i, heat[i].Failures, heat[i].Retries));
         var marks = new Array<Vector3I>();
         if (misses != null)
             foreach (var section in misses) marks.Add(new(section.FirstMs, section.LastMs, section.Count));
@@ -51,6 +65,7 @@ public partial class SectionBridge : Node
             foreach (var trace in study.Pressure.Axes) axes.Add(Pack(trace));
         return new()
         {
+            ["heat"] = hotspots, ["heat_error"] = heat == null,
             ["keys"] = study.Keys, ["rate"] = study.Rate, ["unscaled"] = study.Unscaled,
             ["origin"] = study.OriginMs, ["end"] = study.EndMs, ["step"] = study.StepMs,
             ["bins"] = study.Bins, ["axes"] = axes,

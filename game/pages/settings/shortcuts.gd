@@ -38,6 +38,11 @@ func _ready() -> void:
 			label.custom_minimum_size.x = 190
 			row.add_child(label)
 			_key(row, "center_alt", 0)
+	%Mania.setup(_key)
+	%Mania.switched.connect(func() -> void:
+		_target = ""
+		_refresh()
+	)
 	_group("keys.home", Profile.HOME_BINDINGS.filter(func(id): return id not in ["playback", "mute"]))
 	_group("keys.selection", Profile.SELECT_BINDINGS.filter(func(id): return id not in Profile.HOME_BINDINGS))
 	_group("keys.controls", ["playback", "mute", "pause", "retry", "slower", "faster", "skip"] + Profile.ROUND_EXTRA + Profile.REPLAY)
@@ -89,6 +94,7 @@ func _show_devices(active: bool) -> void:
 	%AddBinding.visible = not active
 	%Sync.visible = not active and OS.has_feature("windows")
 	%Lanes.visible = not active
+	%Mania.visible = not active
 	%Divider.visible = not active
 	%Decks.visible = not active and %Bms.button_pressed
 	%Groups.visible = not active and not %Bms.button_pressed
@@ -150,6 +156,7 @@ func _key(row: Control, id: String, i: int) -> void:
 
 func capture_binding(id: String, index: int) -> void:
 	%Bms.button_pressed = id == "9K"
+	%Mania.select(id)
 	_capture(id, index)
 
 func _capture(id: String, i: int) -> void:

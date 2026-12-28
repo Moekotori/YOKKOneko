@@ -101,13 +101,14 @@ internal static class OsuReplay
             if (Has(29)) mods.Add(ManiaModId.ScoreV2);
             if (Has(30)) mods.Add(ManiaModId.Mirror);
         }
-        var profile = JudgementProfile.Preset(stable ? JudgeStyle.OsuStable : JudgeStyle.OsuLazer);
+        var profile = JudgementProfile.Preset(mods.Contains(ManiaModId.ScoreV2) ? JudgeStyle.OsuScoreV2 :
+            stable ? JudgeStyle.OsuStable : JudgeStyle.OsuLazer);
         var recorded = new Result(perfect, great, good, miss, 0, summary.Combo)
             { Ok = ok, Meh = meh, Style = profile.Style };
         var replay = Frames(frames, true, hash, player, null, profile,
             new(mods, randomSeed: seed, fixedRateSpeedChange: rate, fixedRateAdjustPitch: pitch,
                 difficultyAdjustOverallDifficulty: od), token, played, recorded: recorded.Count == 0 ? null : recorded,
-            keepSamples: version < 30000000 && !mods.Contains(ManiaModId.ScoreV2));
+            keepSamples: version < 30000000 && profile.Style == JudgeStyle.OsuStable);
         return ReplayRecording.Direct(ReplaySource.Osu, replay, summary);
     }
 }

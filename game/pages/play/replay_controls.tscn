@@ -197,7 +197,7 @@ custom_minimum_size = Vector2(46, 48)
 focus_mode = 0
 mouse_default_cursor_shape = 2
 text = "−"
-tooltip_text = "−0.05×  ·  ↓"
+tooltip_text = "−0.05×\t↓"
 theme_override_font_sizes/font_size = 26
 
 [node name="Speed" parent="Panel/Body/RateRow" instance=ExtResource("rail")]
@@ -213,7 +213,7 @@ custom_minimum_size = Vector2(46, 48)
 focus_mode = 0
 mouse_default_cursor_shape = 2
 text = "+"
-tooltip_text = "+0.05×  ·  ↑"
+tooltip_text = "+0.05×\t↑"
 theme_override_font_sizes/font_size = 26
 
 [node name="Study" type="HBoxContainer" parent="Panel/Body"]

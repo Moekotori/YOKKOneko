@@ -149,7 +149,8 @@ public partial class DownloadBridge : Node
         ["game"] = item.Game, ["tag"] = item.PackTag ?? "",
         ["file"] = item.File?.IdnHost ?? "", ["installed"] = item.Installed, ["mirrored"] = item.HasOsuMirrors,
         ["songs"] = item.SongCount, ["pack_type"] = item.PackType, ["oversized"] = item.Oversized,
-        ["pending"] = item.PendingBmsId != null, ["keys"] = item.KeyLabel, ["rating"] = item.RatingLabel,
+        ["pending"] = item.PendingBmsId != null || item.PendingBmsHash != null || item.BmsEvent != null && item.File == null,
+        ["keys"] = item.KeyLabel, ["rating"] = item.RatingLabel,
         ["browser"] = item.ViaBrowser,
         ["maps"] = Maps(item)
     };
@@ -171,6 +172,13 @@ public partial class DownloadBridge : Node
     public bool Install(int index, int difficulty = -1)
     {
         if (Target(index) is not { } item || difficulty < -1 || difficulty >= item.Difficulties.Length) return false;
+        return Enqueue(item.SelectDifficulty(difficulty));
+    }
+
+    protected bool Enqueue(ChartOffer item) => EnqueueBatch([item]);
+
+    protected bool EnqueueBatch(ChartOffer[] items)
+    {
         if (queue == null)
         {
             queue = new(Downloads);
@@ -178,7 +186,7 @@ public partial class DownloadBridge : Node
             queue.Saved += OnSaved;
             queue.Progressed += OnProgress;
         }
-        return queue.Enqueue(item.SelectDifficulty(difficulty), PreferredMirror);
+        return queue.EnqueueBatch(items, PreferredMirror);
     }
 
     public void RetryTransfer(string key) => queue?.Retry(key, PreferredMirror);

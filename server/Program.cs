@@ -56,6 +56,8 @@ public static class Program
         var referee = new ChartReferee(builder.Configuration["charts"] ?? Path.Combine(AppContext.BaseDirectory, "charts"));
         var accounts = new Accounts(db, time);
         var rooms = new Rooms(time);
+        var events = new Events(db, referee, time);
+        var streams = new Spectators(time);
 
         app.Use(async (context, next) =>
         {
@@ -85,7 +87,9 @@ public static class Program
         api.MapPost("/login", (Credentials body) => accounts.Enter(body, false)).RequireRateLimiting("entry");
         api.MapPost("/logout", (HttpContext ctx) =>
         {
-            rooms.Leave(accounts.Require(ctx, true));
+            string player = accounts.Require(ctx, true);
+            rooms.Leave(player);
+            streams.Stop(player);
             return Results.Ok();
         });
         var signed = api.MapGroup("");
@@ -109,9 +113,13 @@ public static class Program
             rooms.Finish(name, contest, play, result);
             return new Board(contest.Title, contest.Label, db.Ranking(contest.BoardKey, result), result);
         }).RequireRateLimiting("score");
+        signed.MapPost("/live", (HttpContext ctx, LiveRequest request) =>
+            streams.Handle((string)ctx.Items["player"]!, request));
+        signed.MapPost("/events", (HttpContext ctx, EventRequest request, CancellationToken token) =>
+            events.Handle((string)ctx.Items["player"]!, request, token)).RequireRateLimiting("score");
         signed.MapPost("/room", (HttpContext context, RoomCommand body) =>
         {
-            var contest = body.Action is "create" or "join" or "ready" or "unready" ? referee.Resolve(body.Rules) : null;
+            var contest = body.Action is "create" or "join" or "ready" or "unready" or "enqueue" ? referee.Resolve(body.Rules) : null;
             return Results.Json(new { lobby = rooms.Update((string)context.Items["player"]!, body, contest) });
         });
         return app;

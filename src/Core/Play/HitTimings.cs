@@ -41,14 +41,14 @@ public sealed class HitTimings(PlayChart? chart = null)
         return false;
     }
 
-    internal void Add(double at, int target, int lane, Grade grade, TimingEdge edge, bool scratch,
-        double dynamicLimit = 0, int scrollGroup = 0)
+    internal void Add(double at, in Note note, Grade grade, TimingEdge edge, bool scratch, double dynamicLimit)
     {
+        int target = edge == TimingEdge.Tail ? note.EndMs : note.StartMs;
         ref var hit = ref entries[Total % Capacity];
         hit = new(at, at - target, grade, edge, scratch)
-            { DynamicLimitMs = dynamicLimit, Lane = lane, PlaybackErrorMs = (at - target) / PlaybackRate };
+            { DynamicLimitMs = dynamicLimit, Lane = note.Lane, PlaybackErrorMs = (at - target) / PlaybackRate };
         if (grade != Grade.Miss) playback.Sample(hit.PlaybackErrorMs);
-        Offsets?.Add(target, lane, hit, scrollGroup);
+        Offsets?.Add(target, note, hit);
         Total++;
     }
 

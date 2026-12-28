@@ -28,6 +28,8 @@
 
 ## 计算和缓存
 
+- [批量分析](../../src/Library/Selection/RatingBatch.cs)在 Windows 有至少 16 张待处理谱时使用最多一半逻辑处理器，通常上限 4 个低优先级线程，Sunny 上限 2 个。媒体检查、移动端、小批次和只有一个可用工作线程时顺序执行。每个曲库同时只运行一批。切歌或切难度后 220 ms 暂停领取新谱，已开始的读取和计算可完成。前台预览和开局独立于批量队列，后台读谱不淘汰预览缓存。
+- [选曲页](../../game/pages/song_select/song_select.gd)离开时通过 [CancelFilter](../../game/bridge/SongCatalog.cs) 取消批量任务，不在主线程等待读盘或原生计算返回。已进入的同步调用返回后检查取消标记。无 Mod 大库单独筛选或排序星级时优先恢复缓存，进度只统计剩余任务。批量评级每 32 项合并追加，结束或取消时写完余项。
 - 大范围无 Mod 的 osu!mania 查询按需建立来源星级列。[星级排序](../../src/Library/Selection/StarOrder.cs)只保留当前算法与 Mod 下的一份完整顺序，筛选可复用其中的单难度行。收藏夹和最近游玩保留各自的同分顺序。已知星级不匹配时跳过该难度的 SV、视频和键型读取。按星级排序还有至少 128 张谱待计算时，先发布临时列表，未评级项靠后。临时顺序不进入缓存。
 - [可见星级](../../src/Library/Selection/SongStars.cs)等待 85 ms 后优先处理当前难度。替换未完成的请求时，仍按时读取已有缓存，未命中则再等 225 ms 才读谱计算。周围未缓存的难度在当前难度之后再等 240 ms，替换请求时改为 400 ms。新选择会取消上一批。
 - [转谱缓存](../../src/Library/Selection/PlayableCache.cs)属于单个曲库快照、星数算法、Mod 参数与种子、自动盘组合。选曲预览和可见星级共享已排列的列，按最近使用顺序保留最多 6 张、合计 80,000 个音符。首个预览计算星级时也复用同一份起键行。
@@ -37,11 +39,13 @@
 - 固定倍速对头尾分别除以播放倍率并向下取整，渐变速按头尾间隔换算，自适应速度取初速。使用谱面 OD 或 DA 指定的 OD。地雷跳过，滚条按长条、抬键按单点估算。判定预设、显示流速和画面偏移不参与星数计算。
 - 谱面超过 10 轨、超出 Sunny 计算预算（非地雷音符数与普通长条数之和乘轨数超过 240000）或 Sunny 无法给出有效结果时，该谱面改用本地 osu!mania 计算，并按实际算法显示和保存。[星数缓存](../../src/Library/Selection/StarCache.cs)会跳过旧版的 Neko 估算，保留其余有效结果。文件读失败显示短横线，星数筛选跳过该难度。
 - [SongStars](../../src/Library/Selection/SongStars.cs)在 osu!mania 无 Mod 时直接读取索引中有效的来源星数，供筛选、排序、分组和卡片共用。SV、密度等详情继续按需计算。[RatedSongQuery](../../src/Library/Selection/RatedSongQuery.cs)先按文本、键数等缩小候选，星级筛选先显示已有评级的匹配项。缺少评级时在后台补算，计算期间显示进度，结果数可能继续增加。切换查询、谱库、算法或 Mod 时丢弃旧任务结果，离开选曲停止后续计算。
-- [缓存](../../src/Library/Selection/StarCache.cs)仅将无 Mod 结果写入 `user://song-select/stars-v2.jsonl`，按算法、格式、自动盘、内容摘要和难度编号区分，最多 125000 项。v2 保存[自动识别的 SV 标记](song-select.md#sv-标记)，缺少该字段的 v1 缓存按需重算。转谱规则或算法变化时需更新缓存版本。带 Mod 的结果只保留在当前选曲快照。
+- [缓存](../../src/Library/Selection/StarCache.cs)仅将无 Mod 结果写入 `user://song-select/stars-v2.jsonl`，按算法、格式、自动盘、内容摘要和难度编号区分，最多 125000 项。v2 保存[自动识别的 SV 标记](song-select.md#sv-标记)，缺少该字段的 v1 缓存按需重算。当前分类版本为 `SvRevision = 3`。[读取时](../../src/Library/Selection/StarCacheReader.cs)跳过旧版自动标为 SV 的记录，按需重算并写入 `SvRevision`，旧版非 SV 记录继续复用。转谱规则或算法变化时需更新缓存版本。带 Mod 的结果只保留在当前选曲快照。
 
 - [星级缓存读取](../../src/Library/Selection/StarCacheReader.cs)按 64 KiB 分块处理 UTF-8。快速切歌取消后，文件长度和修改时间不变时从未完成的行继续。选曲缓存到期后释放字典，下一次按需重读。[星级筛选](../../src/Library/Selection/RatedGroups.cs)复用整组命中的难度列表，部分命中时只复制匹配项。
 
 ## 快速验证
+
+下方原生测试包含[批量分析短测](../../tests/Play/RatingBatchChecks.cs)，覆盖并行、后台繁忙时准备另一张谱、取消、顺序和缓存重开。Windows x64、Ryzen 9 9950X3D、Release，用 4K / 7K 各 64 张实谱预热文件、清空临时评级缓存。逐张读取并按次装卸 DLL、单项追加约 717 ms，复用 DLL 后逐张处理约 400 ms，四线程 MSD 筛选两次分别为 122 和 97 ms。总分与七轴逐项相同。未测整库冷盘、实机游玩帧时间和移动端。
 
 Windows x64 用 17,857 条评级的缓存副本做中断续读，结果与完整读取逐条一致。[曲库性能短测](library.md#快速验证)包含大库星级滑杆使用的范围查询。
 

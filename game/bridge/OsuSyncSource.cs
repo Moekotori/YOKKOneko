@@ -125,12 +125,12 @@ public partial class OsuSyncSource : Node
     }
 
     // The caller checks menu state again after background decoding.
-    public string ApplySkin(SkinBridge library)
+    public string ApplySkin(SkinBridge library, bool manual)
     {
         try
         {
             if (staged == null || library.IsBusy) return "issue.system.locked";
-            library.Session.ChooseActive(staged);
+            library.Session.ChooseActive(staged, manual);
             return "";
         }
         catch (Exception e) { return Runtime.FailureReason.Describe(e); }

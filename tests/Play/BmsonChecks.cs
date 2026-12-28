@@ -46,7 +46,8 @@ internal static class BmsonChecks
         Check(chart.HoldMode == BmsHoldMode.HellCharge && chart.Lane(15)[0].EndMs == 1000 &&
             chart.Lane(2)[0].MineDamage == 20 && samples.KeyChanges is [{ Lane: 15, At: 1250 }] &&
             chart.ScrollProfile.HasSv && chart.Timing.NextBar(0) == 1250 &&
-            chart.Timing.ScrollPosition(1150) < chart.Timing.ScrollPosition(1000),
+            chart.Timing.ScrollPosition(500) == 500 && chart.Timing.ScrollPosition(750) == 500 &&
+            chart.Timing.ScrollPosition(1000) == 1000 && chart.Timing.ScrollPosition(1250) == 500,
             "DP, STOP, bar lines, mine and scroll");
         int first = chart.Lane(1)[0].Sample.Layer;
         var layer = samples.Layers[first - 1];

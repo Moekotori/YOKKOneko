@@ -12,6 +12,20 @@ internal sealed class PlayableCache(SongIndex index, ManiaModSet mods, bool auto
     private int notes;
     private readonly SemaphoreSlim[] slots = Enumerable.Range(0, 8).Select(_ => new SemaphoreSlim(1, 1)).ToArray();
 
+    // Bulk reads may reuse a preview, but must not evict it or hold a
+    // foreground slot while opening an unrelated file on a slow drive.
+    internal PlayChart ForFilter(int id, CancellationToken token) =>
+        Find(id) ?? Arrange(id, token, null);
+
+    private PlayChart Arrange(int id, CancellationToken token, PlayChart? loaded)
+    {
+        var raw = loaded ?? PlayFiles.ReadNotes(index.Charts[id], token, autoScratch);
+        token.ThrowIfCancellationRequested();
+        var arranged = ManiaBeatmapModTransformer.Apply(raw, mods);
+        token.ThrowIfCancellationRequested();
+        return arranged;
+    }
+
     // Called on the background loader. Serialize misses for the same selection
     // so the preview and the star worker don't parse/transform it twice.
     public PlayChart Get(int id, CancellationToken token, PlayChart? loaded = null)
@@ -22,9 +36,7 @@ internal sealed class PlayableCache(SongIndex index, ManiaModSet mods, bool auto
         {
             var cached = Find(id);
             if (cached != null) return loaded == null ? cached : cached.WithMediaFrom(loaded);
-            var raw = loaded ?? PlayFiles.ReadNotes(index.Charts[id], token, autoScratch);
-            var arranged = ManiaBeatmapModTransformer.Apply(raw, mods);
-            token.ThrowIfCancellationRequested();
+            var arranged = Arrange(id, token, loaded);
             // Never retain a round's full storyboard or other play-only media.
             if (loaded == null && arranged.Count <= MaxNotes) Store(id, arranged);
             return arranged;

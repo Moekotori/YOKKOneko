@@ -1,3 +1,5 @@
+using YokkoNeko.Core;
+using YokkoNeko.Core.Dans;
 using YokkoNeko.Runtime.Downloads;
 
 namespace YokkoNeko.Online.Downloads;
@@ -15,6 +17,13 @@ public static class OsuMirrors
     ];
 
     public static string[] Names => Sites.Select(site => site.Name).ToArray();
+
+    public static ChartOffer Course(DanPack pack) => new(ChartFormat.OsuMania, pack.Title, "", "", pack.Ranks,
+        ForSet(pack.SetId), new($"https://osu.ppy.sh/beatmapsets/{pack.SetId}"), pack.SetId)
+    {
+        Filtered = true, RequireAllDifficulties = true,
+        Difficulties = pack.Maps.Select(map => new ChartDifficulty(pack.Keys, 0, map.Id, map.Version)).ToArray()
+    };
     internal static ChartSource[] ForSet(int setId) => Sites
         .Select(site => new ChartSource(site.Name, new Uri(site.Prefix + setId))).ToArray();
 }

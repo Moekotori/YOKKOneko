@@ -31,12 +31,17 @@ func _pointer(slider: Control, fraction: float, pressed: bool) -> void:
 	event.pressed = pressed
 	root.push_input(event, true)
 
+func _click(target: Control) -> void:
+	for pressed in [true, false]:
+		_pointer(target, 0.5, pressed)
+
 func _controls(page: Node) -> bool:
 	# A windowed preview may open behind another app. Drive focus explicitly.
 	page.notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
 	var bridge := page.get_node("Round")
 	var field := page.get_node("Field")
 	var controls := page.get_node("ReplayControls")
+	_check(not bridge.ShowPresses and not bridge.ShowReplayOffsets, "Normal playback starts without analysis overlays")
 	_check(controls.visible and controls.get_node("%Mini").visible, "Compact replay controls")
 	_check(is_equal_approx(bridge.ReplaySpeed, 1.0), "Opening controls must preserve the initial speed")
 	_tap(KEY_DOWN)
@@ -60,6 +65,9 @@ func _controls(page: Node) -> bool:
 	_check(not controls.visible, "Hide replay controls")
 	_tap(KEY_H, true)
 	_check(controls.visible, "Restore replay controls")
+	controls.get_node("%Trace").button_pressed = true
+	controls.get_node("%Offsets").button_pressed = true
+	_check(bridge.ShowPresses and bridge.ShowReplayOffsets, "Opt in to analysis while paused")
 	_tap(KEY_RIGHT)
 	_tap(KEY_LEFT)
 	_tap(KEY_PERIOD)
@@ -176,14 +184,19 @@ func _run() -> void:
 	var page := app.get_node("Play")
 	var selection := page.get_node("Select")
 	selection.get_node("Listen").paused = true
-	var panel := selection.get_node("Replays")
-	var sync := panel.get_node("Sync")
-	if not await _until(func(): return panel.visible and panel._total == 2, "Paired batch didn't reach replay library"):
-		print(page._state, " ", panel.visible, " ", sync.report)
+	var imports := selection.get_node("Replays")
+	var sync := imports.get_node("Sync")
+	var scores := selection.get_node("Surface/Details/Scores")
+	var tools := selection.get_node("Tools")
+	if not await _until(func(): return scores._total == 2, "Paired batch did not reach the standings"):
+		print(page._state, " ", scores.visible, " ", sync.report)
 		return
+	_check(scores.visible and not tools.visible and not scores.has_node("Replays"), "No second list or replay entry")
 	_check(not sync.preferences.automatic, "Device preference ignored")
-	var folders := panel.get_node("Folders")
-	panel.get_node("%Sources").pressed.emit()
+	selection._browse(3)
+	var folders := imports.get_node("Folders")
+	_check(tools.visible and imports.editing(), "The folder menu offers import controls")
+	imports._options.get_node("%Sources").pressed.emit()
 	_check(folders.visible, "Open replay folder settings")
 	folders.get_node("Choose").dir_selected.emit(folder)
 	folders.get_node("Choose").dir_selected.emit(folder)
@@ -191,29 +204,28 @@ func _run() -> void:
 	_check(preferences.folders.size() == 1 and not preferences.automatic, "Persist and deduplicate a custom folder")
 	folders.items.get_child(0).get_child(1).pressed.emit()
 	preferences.load_device()
-	_check(preferences.folders.is_empty() and panel._total == 2, "Forget source without dropping copies")
+	_check(preferences.folders.is_empty() and scores._total == 2, "Forget source without dropping copies")
 	folders.close()
+	imports.close()
 	root.files_dropped.emit(PackedStringArray([folder]))
-	if not await _until(func(): return panel._total == 8, "Folder drop lost replays"):
+	if not await _until(func(): return scores._total == 7, "Folder drop lost replays"):
 		print(sync.report)
 		return
 	_check(sync.report.ready == 7 and sync.report.duplicates == 3 and sync.report.skipped == 1, "Bad import counts")
-	_check(panel.get_node("%Rows").get_child_count() == 6, "Expected only one page of controls")
-	panel.get_node("%Next").pressed.emit()
-	if not await _until(func(): return panel.get_node("%Next").disabled, "Next replay page"):
+	_check(not imports.editing() and not tools.visible and scores.visible, "A mixed drop never covers playable rows")
+	_check(selection.status.visible and selection.status.text == "replays.partial", "Mixed import notice under the rankings")
+	for i in scores._rows.size():
+		_check(scores._row_at(Vector2(310, (i + 0.5) * scores.STEP)) == i,
+			"An incoming batch never covers another rank during its reveal")
+	selection._browse(3)
+	var problems: VBoxContainer = imports._options.get_node("%Rows")
+	if not await _until(func(): return problems.get_child_count() == 1, "Unmatched file diagnostic"):
 		return
-	panel.get_node("%Tabs/Pending").pressed.emit()
-	if not await _until(func(): return panel._total == 1, "Pending chart filter"):
-		return
-	_check(panel.get_node("%Rows").get_child(0).disabled, "Unmatched replay must stay disabled")
-	panel.close()
-	var button := selection.get_node("Surface/Details/Scores/Replays")
-	_check(button.visible, "Missing per-chart replay entry")
-	button.pressed.emit()
-	if not await _until(func(): return panel.visible and panel._total == 7, "Chart replay filter"):
-		return
-	panel.get_node("%Search").text = "Sundial Malody"
-	panel._reset()
+	_check(problems.get_child(0).get_node("Missing").text == "replays.missing", "Pending file cannot be played")
+	imports.close()
+	await process_frame
+	_check(not selection._busy() and scores.visible and not tools.visible, "Rankings stay in the original score area")
+	_check(scores._views.size() == 7 and scores._rows[0].game == "Malody", "Only matched rows use score cards")
 	if DisplayServer.get_name() != "headless":
 		await create_timer(.32).timeout
 		await RenderingServer.frame_post_draw
@@ -221,23 +233,46 @@ func _run() -> void:
 		if "--preview" in OS.get_cmdline_user_args():
 			quit(_errors)
 			return
-	var first := panel.get_node("%Rows").get_child(0)
-	_check(not first.disabled and first.get_node("%Song").text == "Sundial", "Wrong chart in first row")
-	_check(first.get_node("%Score").text == "937218", "Missing source score")
-	_check(not first._file.begins_with(folder) and FileAccess.file_exists(first._file), "Import did not preserve a private copy")
-	var opponent: Button = first.get_node("%Rival")
-	_check(opponent.visible and opponent.text == "race.choose", "Imported rival action")
-	for label in ["race.selected", "race.choose"]:
-		opponent.pressed.emit()
-		if not await _until(func(): return opponent.text == label, "Toggle imported rival"):
+	var first: Control = scores._views[0]
+	var recording: Dictionary = scores._rows[0]
+	_check(first.display_name().begins_with("take-"), "Show a filename for an unsigned recording")
+	_check(recording.score == 937218 and not recording.best, "Show the source score without creating a personal best")
+	_check(not recording.file.begins_with(folder) and FileAccess.file_exists(recording.file), "Private replay copy")
+	var report := selection.get_node("ScoreReport")
+	for selected in [true, false]:
+		_click(first)
+		await process_frame
+		_check(report.visible and not tools.visible, "Open full results from the standings")
+		var card := report.get_node("Overlay/Card")
+		if not await _until(func(): return card.get_node("BoardSwitch").visible, "Read historical breakdown"):
+			return
+		_check(card.get_node("Score").text == "0937218" and card.get_node("Grades/Rows").get_child_count() > 0,
+				"Keep original points and compute the breakdown")
+		_check(card.get_node("Continue").text == "studio.watch" and card.get_node("Timing/Early").visible,
+				"Show replay action and timing for the selected recording")
+		if DisplayServer.get_name() != "headless" and selected:
+			await create_timer(.45).timeout
+			await RenderingServer.frame_post_draw
+			root.get_texture().get_image().save_png(profile.path_join("score-report.png"))
+		_click(card.get_node("Analysis"))
+		await process_frame
+		_check(tools.visible, "Open other score actions")
+		var opponent: Button
+		var expected := "race.choose" if selected else "race.selected"
+		for action in tools.actions.get_children():
+			if action.text == expected:
+				opponent = action
+		_check(opponent != null, "Rival action reflects selection")
+		if not opponent:
+			quit(1)
+			return
+		_click(opponent)
+		if not await _until(func(): return scores._rows[0].rival == selected, "Toggle imported rival"):
 			return
 	await process_frame
-	for pressed in [true, false]:
-		var click := InputEventMouseButton.new()
-		click.position = first.get_global_rect().get_center()
-		click.button_index = MOUSE_BUTTON_LEFT
-		click.pressed = pressed
-		root.push_input(click, true)
+	_click(first)
+	await process_frame
+	_click(report.get_node("Overlay/Card/Continue"))
 	if not await _until(func(): return page._state == "playing", "Replay did not start"):
 		return
 	if not await _controls(page):
@@ -274,9 +309,9 @@ func _run() -> void:
 	_tap(KEY_ESCAPE)
 	if not await _until(func(): return page._state == "select" and not selection._busy(), "Return from replay"):
 		return
-	selection._browse(3)
-	if not await _until(func(): return panel.visible and panel._total == 8, "Replay library not restored"):
+	if not await _until(func(): return scores.visible and scores._total == 7, "Standings not restored"):
 		return
+	_check(not tools.visible and not imports.editing(), "Return to rankings, not import controls")
 	print("Replay selection, import, watch and return: %d errors" % _errors)
 	quit(0 if _errors == 0 else 1)
 

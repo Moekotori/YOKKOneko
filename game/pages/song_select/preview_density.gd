@@ -99,6 +99,9 @@ func _draw() -> void:
 		draw_rect(Rect2(x, bottom - h, w, h), SINGLE)
 		if chord > 0:
 			draw_rect(Rect2(x, bottom - h, w, chord), UI.PINK)
+	_draw_jumps()
+	if selection.x >= 0:
+		draw_marks(selection)
 	if _hover >= 0:
 		var cursor := _hover * size.x
 		if _anchor >= 0:

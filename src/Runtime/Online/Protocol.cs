@@ -13,5 +13,10 @@ public sealed record Board(string Title, string Rules, Standing[] Rows, Standing
 public sealed record RoomCommand(string Action, string Code, MatchRules? Rules = null);
 public sealed record Participant(string Name, bool Ready, Standing? Result);
 public sealed record RoomResponse(Lobby? Lobby);
+public sealed record RoomSong(string Chart, string Title, string Rules, string AddedBy);
 public sealed record Lobby(string Code, string Host, string Title, string Chart, string Rules, Participant[] Players,
-    int Round, long StartUtc, long ServerUtc);
+    int Round, long StartUtc, long ServerUtc)
+{
+    public RoomSong[] Queue { get; init; } = [];
+    public RoomSong[] History { get; init; } = [];
+}

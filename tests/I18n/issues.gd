@@ -33,9 +33,10 @@ func _run() -> void:
 	var replays := preload("res://pages/song_select/replays/library.tscn").instantiate()
 	var result := preload("res://pages/play/result_card.tscn").instantiate()
 	var output := preload("res://components/audio_output/output.tscn").instantiate()
-	for node in [catalog, result, output, replays]:
+	var tools := preload("res://components/studio_sheet.tscn").instantiate()
+	for node in [catalog, result, output, tools, replays]:
 		root.add_child(node)
-	replays.bind(catalog)
+	replays.bind(catalog, tools)
 	replays.schedule()
 	var files := PackedStringArray([_fixture(WRONG_MODE, 0), _fixture(TRUNCATED, 3)])
 	replays.import_files(files, false)
@@ -47,8 +48,9 @@ func _run() -> void:
 	var report: Dictionary = replays.get_node("Sync").report
 	_check(report.get("skipped", 0) == 2 and report.get("issues", []).size() == 2, "Replay report " + str(report))
 	var dialog: AcceptDialog = replays.get_node("IssuesDialog")
-	_check(replays.get_node("%Issues").visible, "Missing details button")
-	replays.get_node("%Issues").pressed.emit()
+	var issues: Button = replays._options.get_node("%Issues")
+	_check(tools.visible and issues.visible, "Missing import failure details")
+	issues.pressed.emit()
 	var line := JSON.stringify(["issue.quaver.yaml", "87"])
 	var nested := JSON.stringify(["issue.file", "青 · 50% {0} \"mix\".qua", line])
 	result.present({}, false, "", nested)
@@ -73,7 +75,7 @@ func _run() -> void:
 		_check(output.get_node("%Status").text == sound, "Backend details")
 		_check_messages()
 	replays._started()
-	_check(not dialog.visible and not replays.get_node("%Issues").visible, "Stale report after restart")
+	_check(not dialog.visible and not issues.visible, "Stale report after restart")
 	replays.release()
 	var details := result.get_node("Details")
 	var tap := InputEventScreenTouch.new()

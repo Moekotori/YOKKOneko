@@ -17,8 +17,11 @@ static func make() -> String:
 	audio.mix_rate = 8000
 	audio.data = pcm
 	audio.save_to_wav(folder.path_join("probe.wav"))
-	for part in ["INTRO-1st", "INTRO-2nd", "INTRO-3rd", "1st", "2nd", "3rd", "4th", "5th"]:
-		_write(folder, "4K Dan ~ REFORM ~", part, 4, "Rainfall, Moonlit Garden, Afterimage, Morning Star")
+	# Distinct densities make a stale or duplicated course badge observable.
+	var intervals := {"INTRO-1st": 251, "INTRO-2nd": 201, "INTRO-3rd": 161, "1st": 125,
+		"2nd": 101, "3rd": 81, "4th": 65, "5th": 51}
+	for part in intervals:
+		_write(folder, "4K Dan ~ REFORM ~", part, 4, "Rainfall, Moonlit Garden, Afterimage, Morning Star", false, intervals[part])
 	_write(folder, "4K LN Dan Courses v2", "1st", 4)
 	_write(folder, "Malody 4K Regular Dans v3", "Regular-3", 4)
 	_write(folder, "Jinjin 7K Dan Course", "Regular-1", 7)
@@ -27,10 +30,10 @@ static func make() -> String:
 	_write(folder, "Just a Song", "Marathon", 4)
 	_write(folder, "5K 段位", "二段", 5)
 	_write(folder, "Dan: Celestial -Intermediate I-", "Play #Short", 4, "", true)
-	_write(folder, "Dan: Celestial -Intermediate I-", "Play #Extra", 4, "", true)
+	_write(folder, "Dan: Celestial -Intermediate I-", "Play #Extra", 4, "", true, 250)
 	return folder
 
-static func _write(folder: String, title: String, version: String, keys: int, tags := "", short := false) -> void:
+static func _write(folder: String, title: String, version: String, keys: int, tags := "", short := false, interval := 125) -> void:
 	var path := folder.path_join((title + " " + version).validate_filename() + ".osu")
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	var cover := ["blue-signal.png", "waterfall-cute.png", "seaside.png"][version.hash() % 3] as String
@@ -61,6 +64,6 @@ HPDrainRate: 5
 	if short:
 		spans = [Vector2i(100,600)]
 	for span: Vector2i in spans:
-		for t in range(span.x, span.y + 1, 125):
+		for t in range(span.x, span.y + 1, interval):
 			file.store_line("%d,192,%d,1,0,0:0:0:0:" % [32 + (t % 4) * 128, t])
 	file.close()

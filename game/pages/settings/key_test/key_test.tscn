@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://components/dropdown/field.tscn" id="choice"]
 [ext_resource type="Script" path="res://components/formatted_label.gd" id="formatted"]
 [ext_resource type="Script" path="res://pages/settings/key_test/key_test.gd" id="script"]
 [ext_resource type="Theme" path="res://pages/settings/panel.tres" id="theme"]
@@ -9,21 +10,8 @@
 [ext_resource type="Script" path="res://bridge/KeyTravelBridge.cs" id="sensor"]
 [ext_resource type="PackedScene" path="res://pages/settings/key_test/travel_panel.tscn" id="travel"]
 
-[sub_resource type="StyleBoxFlat" id="card"]
-bg_color = Color(1, 1, 1, 1)
-corner_radius_top_left = 24
-corner_radius_top_right = 24
-corner_radius_bottom_left = 24
-corner_radius_bottom_right = 24
-content_margin_left = 40
-content_margin_top = 34
-content_margin_right = 40
-content_margin_bottom = 32
-shadow_color = Color(0.08, 0.15, 0.36, 0.18)
-shadow_size = 28
-
 [sub_resource type="StyleBoxFlat" id="bar"]
-bg_color = Color(0.934, 0.956, 1, 1)
+bg_color = Color(0.173, 0.169, 0.216, 1)
 corner_radius_top_left = 14
 corner_radius_top_right = 14
 corner_radius_bottom_left = 14
@@ -43,7 +31,7 @@ resource_local_to_scene = true
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-color = Color(0.045, 0.12, 0.29, 0.4)
+color = Color(0.024, 0.02, 0.047, 0.58)
 theme = ExtResource("theme")
 script = ExtResource("script")
 
@@ -59,7 +47,7 @@ anchor_bottom = 1.0
 
 [node name="Card" type="PanelContainer" parent="Center"]
 custom_minimum_size = Vector2(1210, 0)
-theme_override_styles/panel = SubResource("card")
+theme_type_variation = &"SettingsDialog"
 
 [node name="Body" type="VBoxContainer" parent="Center/Card"]
 theme_override_constants/separation = 16
@@ -91,10 +79,9 @@ toggle_mode = true
 button_group = SubResource("modes")
 text = "7K"
 
-[node name="More" type="OptionButton" parent="Center/Card/Body/Header"]
+[node name="More" parent="Center/Card/Body/Header" instance=ExtResource("choice")]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(128, 50)
-mouse_default_cursor_shape = 2
 
 [node name="Modes" type="HBoxContainer" parent="Center/Card/Body"]
 unique_name_in_owner = true
@@ -146,10 +133,9 @@ unique_name_in_owner = true
 theme_type_variation = &"Caption"
 text = "probe.threshold"
 
-[node name="Limit" type="OptionButton" parent="Center/Card/Body/Modes"]
+[node name="Limit" parent="Center/Card/Body/Modes" instance=ExtResource("choice")]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(148, 48)
-mouse_default_cursor_shape = 2
 
 [node name="Guide" type="Label" parent="Center/Card/Body"]
 script = ExtResource("formatted")
@@ -213,12 +199,11 @@ custom_minimum_size = Vector2(112, 32)
 horizontal_alignment = 1
 text = "probe.key"
 
-[node name="History" type="OptionButton" parent="Center/Card/Body/Table/Columns"]
+[node name="History" parent="Center/Card/Body/Table/Columns" instance=ExtResource("choice")]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 42)
 theme_override_font_sizes/font_size = 17
 size_flags_horizontal = 3
-mouse_default_cursor_shape = 2
 
 [node name="Presses" type="Label" parent="Center/Card/Body/Table/Columns"]
 theme_type_variation = &"Caption"
@@ -276,9 +261,7 @@ horizontal_alignment = 1
 custom_minimum_size = Vector2(154, 0)
 horizontal_alignment = 1
 
-[node name="Divider" type="ColorRect" parent="Center/Card/Body"]
-custom_minimum_size = Vector2(0, 2)
-color = Color(0.88, 0.92, 0.99, 1)
+[node name="Divider" type="HSeparator" parent="Center/Card/Body"]
 
 [node name="Advice" type="HBoxContainer" parent="Center/Card/Body"]
 theme_override_constants/separation = 20

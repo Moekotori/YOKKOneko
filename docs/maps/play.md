@@ -1,4 +1,4 @@
-# 4K / 7K 谱面游玩
+# 谱面游玩
 
 [返回项目地图](../../MAP.md) · [Windows 音频](audio.md) · [曲库](library.md) · [皮肤与投皮](skins.md) · [UI 预览](ui.md)
 
@@ -9,7 +9,7 @@
 - **内置曲目**提供 Blue Signal、Waterfall 的 4K 和 7K 难度。**打开谱面或图包**可选 [osu!mania、Malody Key、Quaver、Etterna、BMS 单谱和曲包](charts.md)。**打开曲库**选择谱面目录、stable 安装目录、Songs 或含 client.realm 的 lazer 数据目录。也可[批量拖入文件或目录](library.md#拖拽导入)。
 - [BMS 转盘](charts.md#bms)默认手动，单盘按 **Z**，双盘按 **A** 和 **单引号**。支持键盘、触摸、滚轮和控制器轴。
 - osu!mania 可自动加载[故事板和背景视频](storyboard.md)，也可拖入 `.osb` 选择同目录的难度。右上角显示菜单可切换画面，**影院** Mod 可隐藏轨道观看。
-- [选曲页](song-select.md)直接输入搜索，点击键数切换全部、4K、7K。点歌曲展开难度，点顶栏[收藏夹](song-select.md#收藏夹)查看本地与 osu! 收藏夹。上下键切难度，左右键切歌，滚轮只浏览。按 Enter、点击已选难度或点 **PLAY** 开局，Ctrl+Enter 临时自动演示。
+- [选曲页](song-select.md)直接输入搜索，点击键数选择全部或 1K–20K。点歌曲展开难度，点顶栏[收藏夹](song-select.md#收藏夹)查看本地与 osu! 收藏夹。上下键切难度，左右键切歌，滚轮只浏览。按 Enter、点击已选难度或点 **PLAY** 开局，Ctrl+Enter 临时自动演示。
 - 单人开局和重试直接显示轨道，不显示 3、2、1。自动演示和回放也一样。首个音符前预留两秒，歌曲自带的前奏计入这两秒。前奏够长时直接播放音乐，短前奏只补足缺少的时间。谱面指定的更长开场仍会播放。
 - 4K 默认为 **D F J K**，7K 默认为 **S D F 空格 J K L**。可在[快捷键设置](ui.md#快捷键)改绑或从 osu! 同步。按物理键位映射，也可在轨道内按下并保持触点。手动游玩按 Esc 暂停。[自动演奏与观看回放](replays.md#回放操作)时按空格或鼠标中键原地暂停，Esc 返回选曲。打歌画面默认隐藏曲名和难度，可在[游玩界面布局](#游玩界面布局)中开启。不显示判定规则、Mod 文字、流速控件、快捷键提示或暂停按钮。继续时在倒数结束前重新按住尚未结束的长条。单人游玩支持[快速重试与退出](#重试与结算)。
 - 单人长前奏时，点击或触摸右下角[跳过前奏](../../game/pages/play/intro_skip.tscn)，也可按空格或鼠标前进键，跳到首个音符前两秒。按钮下方的进度线跟随播放时钟，离首键只剩三秒时自动收起。此后空格照常操作 7K 中间轨。自动演奏和回放用按钮或鼠标前进键跳过，空格仍控制暂停。区间练习和影院模式没有跳过入口。
@@ -35,7 +35,9 @@
 
 [长按确认](../../game/pages/play/quick_actions.gd)显示动作和进度，提前松开按键、切窗、切换页面或打开暂停子面板都会取消。点击重试按钮或确认选中的重试项立即生效。HID 和 MIDI 的重试命令仍按一次触发。
 
-开启界面动效时，失败后先显示[失败原因](ui.md#界面动效)。提示期间，点击、轻触、按回车或空格可直接看结算，不会误开演奏分析。按方向键可跳过并直接选择操作。重试和返回快捷键照常生效。
+手动游玩血量耗尽会立即锁定判定和成绩。开启动效时，[音符散落并直接过渡到结算](ui.md#界面动效)，同时[减速淡出声音](audio.md#模块与时间)。演出期间，点击、轻触、按回车或空格可直接看结算，不会误开演奏分析。按方向键可跳过并直接选择操作。重试和返回快捷键照常生效。关闭动效时直接结算。
+
+Windows 可在临时 APPDATA 下设置 `NEKO_ISOLATED_ROUND=1`，运行 `godot --headless --audio-driver Dummy --path game --script ../tests/SongSelect/health_failure.gd`。该[短测](../../tests/SongSelect/health_failure.gd)使用原生共享输出和静音 7K 谱，检查成绩冻结、动画中重试、空格跳过及退出。
 
 [结算页](../../game/pages/play/result_card.tscn)用 ← / → 选择返回、[详细面板](../../game/pages/play/results/board/board.tscn)、演奏分析和再玩一次。详细面板显示逐键统计、长条分析和演奏曲线，点「标准结算」切回。失败时 ↑ / ↓ 可在返回和重试间切换。Enter、小键盘回车或空格确认，未选择时打开[演奏分析](studio.md#结算和个人数据)。标准结算也可点分数或判定统计打开分析。分析打开后默认焦点在关闭按钮，再次确认或按 Esc、鼠标后退键回到这次结算。焦点移到其他按钮后，确认键执行该按钮的操作。
 
@@ -137,23 +139,31 @@ Windows 已用 4K / 7K 的本地 osu!lazer 谱面检查 2K 暂停场景，覆盖
 | BMS（beatoraja） | 11485–287.125 ms | 10 ms | 1 ms |
 | IIDX 绿数字 | GN6891–GN172.275 | 5 | 1 |
 
-4K 和 7K 共用[本地偏好](../../game/app/play_speed.gd)，初始为 Mania 8。选曲和暂停控件与打歌轨道通过 [ScrollSpeedBridge](../../game/bridge/ScrollSpeedBridge.cs) 共用当前流速。收起面板后用快捷键调节时，选曲底栏会短暂显示新值。流速和所选单位保存到 `user://mania-scroll.cfg`，切换单位只改变显示，保留未舍入的实际速度。微调开关仅在当前游玩页面有效。
+[流速偏好](../../game/app/play_speed.gd)分为普通、7K、BMS 三组。BMS、BMSON、PMS 优先用 BMS 组，自动转盘和双盘也一样。其余谱面按实际轨道数选择，七轨用 7K 组，4K 和其他键数用普通组。旧配置的速度与单位作为三组初值，新配置默认 Mania 8。同步 osu! 的流速仅更新普通组。
+
+选曲和暂停控件与打歌轨道通过 [ScrollSpeedBridge](../../game/bridge/ScrollSpeedBridge.cs) 共用当前流速。选曲时按 Shift+F3 / Shift+F4 减速或加速，面板收起时底栏会短暂显示新值。流速和所选单位保存到 `user://mania-scroll.cfg`，切换单位只改变显示，保留未舍入的实际速度。微调开关仅在当前游玩页面有效。
 
 「≈」只表示显示值经过舍入。配置以可还原双精度的字符串保存，兼容旧数字。[单位换算与步长](../../src/Core/Play/ScrollScale.cs)以 [Mania 1–40](../../src/Core/Play/ManiaScroll.cs) 为基准。对照使用默认判定线、无遮挡、原速且无谱面变速的条件。主题缩放和挡板会影响实际观感。只改变音符显示，不影响音频、输入或计分。
 
 - [Etterna 恒速](https://github.com/etternagame/etterna/blob/master/src/Etterna/Actor/Gameplay/ArrowEffects.cpp)采用[默认主题](https://github.com/etternagame/etterna/blob/master/Themes/_fallback/metrics.ini)的 480 高度、64 间距和 100% 缩放。[Quaver](https://github.com/Quaver/Quaver/blob/770b534d995f7568acfa73ed792fb7f5f910d12a/Quaver.Shared/Screens/Gameplay/Rulesets/Keys/HitObjects/TimingGroupControllerKeys.cs#L56-L70)按 [1366 到 1920 的缩放](https://github.com/Quaver/Quaver/blob/770b534d995f7568acfa73ed792fb7f5f910d12a/Quaver.Shared/QuaverGame.cs)对齐。[Interlude](https://github.com/YAVSRG/YAVSRG/blob/54cb7f0f5c38b0bd3fbef4edede218666a4b35d4/interlude/src/Features/Options/Gameplay/GameplayPage.fs)的 100% 对应 1080 高度下每毫秒移动 1 像素。
 - [beatoraja 毫秒和 IIDX 绿数字](https://iidx.org/misc/iidx_lr2_beatoraja_diff)表示可见时长，数字越小越快。450 ms 对应 GN270。
 
+Windows 下将 APPDATA 和 NEKO_ISOLATED_SETTINGS 指向同一空临时目录，运行 [scroll_profiles.gd](../../tests/SongSelect/scroll_profiles.gd) 检查旧值迁移、切歌、暂停、精度和重启恢复。普通 7K 与无转盘 7 键 BMS 已用静音短局验证选曲、开局和暂停调速，移动端待验。
+
 快速验证用 `dotnet run --project tests/Play -- --scroll` 检查[全部单位间的往返、倍速与步长](../../tests/Play/ScrollScaleChecks.cs)。构建游戏后按[选曲短测](song-select.md#快速验证)运行 [adjustment.gd](../../tests/SongSelect/adjustment.gd) 和 [pause.gd](../../tests/SongSelect/pause.gd)。Windows 已验证菜单、拖动、跨单位输入、切换、步长和 450 ms 保存恢复，移动端及外部游戏实机对照待测。
 
 ## osu!mania 变速与叠键
 
-打开 4K / 7K 的 `.osu`、`.osz` 或曲库中的 mania 难度。关闭 **CS（恒速）** 可跟随谱面变速，F3 / F4 修改基础流速。开启 CS 后小节线和音符一起按恒速移动。改变滚动速度不会移动判定时间。
+osu!mania 使用原谱轨数和[对应键位](ui.md#快捷键)。本地回放在 17K–20K 使用 [YNR3](../../src/Import/Replays/NekoReplay.cs)，1K–16K 沿用原编码。其他格式的可用键数见[谱面地图](charts.md)。
+
+Windows 用 `dotnet run --project tests/Play -- --mania-keys` 检查[二十种键数](../../tests/Play/ManiaKeyChecks.cs)的解析、全押、长条判定和回放。另用隔离配置运行[静音开局](../../tests/SongSelect/mania_keys.gd)，覆盖 1K 和 20K 选曲、开局和模拟按下抬起。未验证实体键盘全键无冲和移动端多指。
+
+打开 1K–20K 的 `.osu`、`.osz` 或曲库中的 mania 难度。关闭 **CS（恒速）** 可跟随谱面变速，F3 / F4 修改基础流速。开启 CS 后小节线和音符一起按恒速移动。改变滚动速度不会移动判定时间。
 
 - [OsuTiming](../../src/Import/OsuTiming.cs) 把红线的节拍、拍号与绿线的继承倍率及采样分开处理。同一连续时间块采用第一条红线和最后一条绿线。新红线重置倍率，首段倍率同时用于前导。按持续时间选取主拍长，继承倍率限制在 0.01–10，再乘主拍长与当前拍长之比。小节线保留上一段恰好落在下一条红线上的末线，跳过标记隐藏的首线。
 - [PlayChart](../../src/Core/Play/PlayChart.cs) 保留同轨、同刻的全部物件与文件顺序。结束时间早于或等于头部的长条保留为单音。同刻共用一次按下，重叠长条连续按到最晚的尾，每个物件单独计分。头部恰好落在整组最后一个尾点时需重新按下。每组最多 4,096 个普通物件。
 - [StackedLane](../../src/Core/Play/StackedLane.cs) 只在有叠键的轨道预留尾点队列。提前松键或暂停后未续按时只结算已经开始的物件，后续音符仍可打。自动演奏和镜像共用同一判定路径。[PlaySession](../../src/Runtime/Play/PlaySession.cs) 同轨同刻的相同键音只触发一次，保留不同的采样层和长条中途到达的音符。主音轨结束后仍能暂停和续打。
-- [变速和叠键短测](../../tests/Play/OsuScrollChecks.cs) 随 `dotnet run --project tests/Play` 运行，不依赖外部谱库。覆盖乱序和同刻红绿线、极端拍长、密集小节线、跨帧叠键、提前松开、暂停续按和分层键音。
+- [变速和叠键短测](../../tests/Play/OsuScrollChecks.cs) 可用 `dotnet run --project tests/Play -- --scroll` 运行，不依赖外部谱库。覆盖乱序和同刻红绿线、极端拍长、密集小节线、跨帧叠键、提前松开、暂停续按和分层键音。
 
 2026-12-22 抽测本地 4K、7K 各 120 张。以本机 osu!lazer 解码器、Mania 转换器、小节线生成器及[滚动算法](https://github.com/ppy/osu/blob/master/osu.Game/Rulesets/UI/Scrolling/Algorithms/SequentialScrollAlgorithm.cs)作对照。1,215,607 个物件的轨道与起止时间、主 BPM、分段位移及末物件前去重的小节线均吻合。每谱各跑自动演奏、自动演奏加镜像、自动演奏加 CS 与 DT，共 720 局离线全 Perfect。判定窗和分数采用本项目规则。
 
@@ -181,7 +191,7 @@ Windows Debug 在 2560×1440 下用默认轨道静音跳段检查了 7 张实谱
 1. [Windows 装配](../../game/app/windows.gd)连接首页和[游玩页](../../game/pages/play/play.tscn)。[SongCatalog](../../game/bridge/SongCatalog.cs)接收后台扫描结果，取消过期扫描。列出可玩难度，包括使用分层伴奏或纯键音的 [BMS](charts.md#bms)。
 2. [PlayFiles](../../src/Library/PlayFiles.cs)核验谱面内容，[ChartReader](../../src/Import/ChartReader.cs)读取选定难度。普通文件直接播放，压缩包或 lazer 的所选主音轨临时文件上限 256 MiB。各格式的时间换算、特殊音符、采样和限制见[格式地图](charts.md)。
 3. [PlayBridge](../../game/bridge/PlayBridge.cs)串行处理资源准备、开局和停止。[RoundDriver](../../src/Runtime/Play/RoundDriver.cs)在播放期间独占推进[单局会话](../../src/Runtime/Play/PlaySession.cs)。开局按首个音符、谱面偏移和倍速计算所需前导。默认预留两秒实际时间，`AudioLeadIn` 按首个音符前的谱面毫秒数计算。[故事板开场与采样](storyboard.md#资源与时钟)可进一步提前起点。[Windows 音频引擎](../../platform/windows/Audio/NativeAudioEngine.cs)在 PCM 生产端按需补静音，负时间本身不触发倒数。暂停释放输出，恢复时从冻结位置重建流，重试重置判定。固定或动态变速使用设备时钟映射。轨道默认应用 BPM 和 SV，CS 可关闭这些视觉变化。[偏移面板](studio.md#偏移调节)可按需启用 stable 偏移。
-4. [PlayField](../../game/gameplay/PlayField.cs)按触点 ID 和物理键处理 Godot 输入，读取[本帧快照](../../src/Runtime/Play/PlayFrame.cs)集中绘制。[ScrollView](../../src/Core/Play/ScrollView.cs)在开局时缓存单调连续滚动的音符头尾位置，恒速模式直接使用时间，停速、反向和多组滚动沿用可见区间索引。Windows 前台键盘独立采集与判定、同轨触点合并、暂停及量测边界见[帧率与输入](pacing.md)。
+4. [PlayField](../../game/gameplay/PlayField.cs)按触点 ID 和物理键处理 Godot 输入，读取[本帧快照](../../src/Runtime/Play/PlayFrame.cs)集中绘制。[ScrollView](../../src/Core/Play/ScrollView.cs)在开局时缓存单调连续滚动的音符头尾位置，恒速模式直接使用时间，停速、反向、[瞬移](charts.md#跨格式变速)和多组滚动使用可见区间索引。Windows 前台键盘独立采集与判定、同轨触点合并、暂停及量测边界见[帧率与输入](pacing.md)。
 5. 默认轨道复用[键名绘制命令](../../game/gameplay/LaneCaptions.cs)，遮罩和反向滚动保留原叠放顺序。[HUD 计数器](../../game/gameplay/PlayCounters.cs)按变化更新。[长条平铺](../../game/gameplay/skins/HoldTiles.cs)把边缘可衔接的整张纹理交给 GPU 重复采样，裁剪的首尾分开绘制。图集、特殊效果和边缘不匹配的纹理沿用逐片绘制。[背景](../../game/pages/play/backdrop.gd)在不透明全屏静图上直接调暗，透明图、局部背景和故事板保留独立遮罩。
 6. [Judgement](../../src/Core/Play/Judgement.cs) 按输入时间与跨轨截止时间处理判定。默认 osu!mania lazer，其他预设、长条尾判定、炸弹和难度换算见[判定地图](judgement.md)。[结算页](studio.md#结算和个人数据)分别显示所玩谱面和本局规则，列出各档判定窗、数量、占比、时间误差和成绩。
 

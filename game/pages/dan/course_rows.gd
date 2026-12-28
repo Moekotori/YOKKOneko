@@ -5,7 +5,7 @@ signal picked(row: int)
 signal window_requested(first: int, limit: int)
 signal page_changed(page: int)
 
-const Entry := preload("res://pages/song_select/song_card.tscn")
+const Entry := preload("res://pages/dan/course_card.tscn")
 const UI := preload("res://pages/song_select/palette.gd")
 const PAGE_SIZE := 7
 const POOL := PAGE_SIZE + 2
@@ -125,11 +125,20 @@ func _update() -> void:
 	var first := clampi(roundi(_scroll.cursor) - 1, 0, maxi(0, _last_top - 2))
 	if first != _first:
 		_first = first
-		window_requested.emit(first, POOL)
+		refresh_window()
 		return
 	for card in _cards:
 		if card.visible:
 			card.position.y = (card.row - _scroll.cursor) * PITCH
+
+func refresh_window() -> void:
+	if _first >= 0:
+		window_requested.emit(_first, POOL)
+
+func show_rating(index: int, rating: Dictionary) -> void:
+	for item in _cards:
+		if item.visible and item.group == index:
+			item.show_rating(rating)
 
 func show_window(items: Array, selected: int) -> void:
 	for item in _cards:
@@ -140,6 +149,7 @@ func show_window(items: Array, selected: int) -> void:
 		# A row keeps the same button when its neighbours are recycled.
 		var item := _cards[data.row % POOL]
 		item.configure(data.row, _card(data), data.row == selected, data.art, _motion, false)
+		item.show_rating(data.get("rating", {}))
 		item.place(Vector2(0, (data.row - _scroll.cursor) * PITCH), HEIGHT, 1.0, false, 0, false, true)
 		item.show()
 
@@ -151,11 +161,17 @@ func jacket(index: int, art: Texture2D) -> void:
 func _card(data: Dictionary) -> Dictionary:
 	var title: String = data.rank if data.series == data.rank else data.series + "  ·  " + data.rank
 	var sub := PackedStringArray(["%dK" % data.keys, UI.clock(data.duration / 1000.0)])
+	if data.get("msd", false):
+		sub.insert(0, "MSD")
+	if data.get("average", false):
+		sub.insert(0, "AVG")
 	if data.required > 1:
 		sub.append(tr("dan.progress") % [data.count, data.required])
 	elif data.count:
 		sub.append(tr("dan.verdict." + data.status))
+	elif data.get("songs", 0) > 1:
+		sub.append(tr("download.songs") % data.songs)
 	var edition: String = data.edition.trim_prefix("%dK " % data.keys).trim_prefix("Dan ~ REFORM ~ ")
-	if edition and edition != data.series and edition != data.rank and not edition.contains(data.rank):
+	if edition and edition != "Dan ~ %s ~" % data.series and edition != data.series and not edition.contains(data.rank):
 		sub.append(edition)
-	return {"id": data.index, "index": data.index, "title": title, "artist": "   ·   ".join(sub), "count": 0}
+	return {"id": data.get("course", data.index), "index": data.index, "title": title, "artist": "   ·   ".join(sub), "count": 0}

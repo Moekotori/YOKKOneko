@@ -49,7 +49,7 @@ internal sealed class PatternTags(int count, PlayableCache playables, ManiaModSe
         if (!Pending(id)) return;
         try
         {
-            var chart = playables.Get(id, token);
+            var chart = playables.ForFilter(id, token);
             var pattern = PatternHistory.Measure(chart, mods, calculator, token);
             token.ThrowIfCancellationRequested();
             Remember(id, pattern);

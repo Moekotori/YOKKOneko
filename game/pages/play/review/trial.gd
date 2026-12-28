@@ -7,6 +7,11 @@ const UI := preload("res://pages/song_select/palette.gd")
 @onready var rail: HSlider = %Rail
 var _options: Dictionary
 var _result: Dictionary
+var _pending := false
+
+const Reveal := preload("res://components/motion/reveal.gd")
+@onready var _plots_in := Reveal.new(%Plots)
+@onready var _summary_in := Reveal.new(%Summary)
 
 func present(source: Node, result: Dictionary) -> void:
 	_result = result
@@ -60,8 +65,11 @@ func _request() -> void:
 		$Review.CancelTrial()
 		_present_trial(_result)
 		return
+	_pending = true
 	%Change.display("trial.busy")
 	%Change.modulate = UI.MUTED
+	_summary_in.finish()
+	_plots_in.finish()
 	%Summary.modulate.a = 0.45
 	%Plots.modulate.a = 0.45
 	$Review.Recalculate(rules.selected, tails.button_pressed, roundi(offset.value))
@@ -70,8 +78,12 @@ func _present_trial(data: Dictionary) -> void:
 	if data.is_empty():
 		%Change.display("trial.error")
 		return
-	%Summary.modulate.a = 1
-	%Plots.modulate.a = 1
+	if _pending:
+		_pending = false
+		%Summary.modulate.a = 1.0
+		%Plots.modulate.a = 1.0
+		_summary_in.play(0.45, 0.15)
+		_plots_in.play(0.45, 0.18)
 	%Simulated.present(data)
 	var delta: int = data.score - _result.score
 	%Change.modulate = UI.MUTED if delta == 0 else (UI.PINK if delta < 0 else Color("77efcb"))

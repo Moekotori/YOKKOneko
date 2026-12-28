@@ -10,7 +10,7 @@ func present(snapshot: Dictionary, profile: RefCounted, message: String) -> void
 	var manual: bool = not snapshot.watch and not snapshot.get("automatic", false)
 	$Regrip.visible = manual and mask != 0 and count in Profile.WIDTHS
 	if $Regrip.visible:
-		_show_keys(profile if profile else Profile.new(), count, mask)
+		_show_keys(profile if profile else Profile.new(), count, mask, snapshot.get("format", "") == "osu!mania")
 	else:
 		$Regrip.accessibility_name = ""
 	if message:
@@ -23,12 +23,12 @@ func present(snapshot: Dictionary, profile: RefCounted, message: String) -> void
 	else:
 		$Hint.display("play.regrip" if $Regrip.visible else "play.resume_hint")
 
-func _show_keys(profile: RefCounted, count: int, mask: int) -> void:
+func _show_keys(profile: RefCounted, count: int, mask: int, mania: bool) -> void:
 	var names := PackedStringArray()
 	var required := PackedStringArray()
-	var bindings: PackedInt32Array = profile.lanes(count)
+	var bindings: PackedInt32Array = profile.lanes(count, mania)
 	for i in count:
-		names.append(str(i + 1) if OS.has_feature("mobile") else profile.lane_caption(count, i, bindings[i]))
+		names.append(str(i + 1) if OS.has_feature("mobile") else profile.lane_caption(count, i, bindings[i], mania))
 		if mask & (1 << i):
 			required.append(names[i])
 	$Regrip.Bind(names, mask)

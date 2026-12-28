@@ -5,14 +5,14 @@
 ## 打开与操作
 
 - 点顶栏奖杯或按 **Alt+D** 打开[段位模式](dans.md)。段位目录单独搜索和筛选，只收录验证过的 4K / 7K 段位。返回后恢复原来的普通选曲和 Mod。
-- Windows 正式入口为[启动游戏](../../启动游戏.bat) → 首页 **PLAY**。首次列出两首内置歌曲，每首都有 4K、7K。再次进入时恢复上次来源和难度。首页 **B** 或选曲的来源管理可以添加、合并、刷新和移除曲库。按 **Alt+O** 或点左上角文件夹可打开单谱、曲包、目录或切回内置曲目。首页、选曲页和曲库管理都支持[批量拖拽导入](library.md#拖拽导入)。
+- Windows 正式入口为[启动游戏](../../启动游戏.bat) → 首页 **PLAY**。首次列出两首内置歌曲，每首都有 4K、7K。再次进入时恢复上次来源和难度。首页 **B** 或选曲的来源管理可以添加、合并、刷新和移除曲库。按 **Alt+O** 或点左上角文件夹可打开单谱、曲包、目录或切到内置曲目。已有挂载时，同一菜单项变成「返回曲库」。在内置曲目列表按 Esc 或点左下角返回也能恢复原来源与难度。搜索、弹窗和收藏夹仍优先逐层退出。首页、选曲页和曲库管理都支持[批量拖拽导入](library.md#拖拽导入)。
 - [我的曲库](../../game/pages/song_select/sources.gd)显示当前曲库的歌曲数、谱面数和键数分布。Windows 打开时[后台查找](../../game/bridge/OsuLocations.cs)本机 osu!stable 和 osu!lazer。选「挂载」或「全部挂载」加入合并列表，找不到时可手动添加安装目录或数据目录。只读挂载保留原文件，移除只解除引用。
 - 选「浏览全部」同时接收各个来源的新歌。只看一个来源时只监听该来源。状态「只读 · 自动同步」表示监听正在运行。大库首次扫描时可先玩首批曲目，重开时先显示上次完整索引。后台核对完成后在选曲空闲时更新并保留所选难度。手动「重新扫描」会重读本地谱面和压缩包，耗时更长。
 - [预览选曲](../../预览选曲.bat) 或 `./scripts/preview.ps1 -SongSelect` 打开 2560×1440 独立样例。在 Godot 4.6.3 .NET 里可选中[开发场景](../../game/dev/song_select_preview.tscn)按 F6。样例将九首歌、二十五张谱和模拟成绩传给[正式场景](../../game/pages/song_select/song_select.tscn)，不扫描曲库、启用原生音频或写入玩家记录。预览可按 F1 打开[MODS 面板](mods.md)，调整后返回同一首歌。首次缺少托管程序集时启动脚本会构建 Debug。试听、开局和真实成绩走 Windows 正式入口。
 
 | 操作 | 默认方式 |
 | --- | --- |
-| 选曲 | ↑ / ↓ 逐个难度移动，跨过末尾进入相邻歌曲。← / → 或媒体键上一首、下一首切歌，优先同键数和接近的星数。PgUp / PgDn 翻页。点击已选难度、按 Enter 或点 PLAY 开局。按住 Ctrl 再确认，只为本局开启[自动演奏](replays.md#回放操作) |
+| 选曲 | ↑ / ↓ 逐个难度移动，跨过末尾进入相邻歌曲。← / → 或媒体键上一首、下一首切歌，优先同键数和接近的星数。PgUp / PgDn 翻页。点击已选难度、按 Enter 或点右下角的 [YOKKO!](../../game/pages/song_select/launch_button.gd) 开局。[按钮动效](../../game/pages/song_select/launch_surface.gdshader)让字母在四秒内依次轻微起伏，底色、星芒和双箭头缓慢变化。字标不跟拍，悬停无扫光，动效可在设置中关闭。按住 Ctrl 再确认，只为本局开启[自动演奏](replays.md#回放操作) |
 | 歌曲卡片 | 只有一个可选难度时（包括筛选后），[卡片](../../game/pages/song_select/song_card.gd)直接显示星级、键数和难度名，不显示折叠箭头。点击选中，再点开局。有多个难度时，点当前歌名展开或收起难度列表。 |
 | 快速浏览 | 滚轮和左键拖动只移动列表，试听继续。滚轮保留当前曲目的难度展开或收起状态，来回滚动时难度和歌名一起移动。右键点空白处按光标高度定位，按住右键上下拖动可快速浏览整份列表。在歌曲或难度上也能起拖，原地右击仍打开谱面选项。切窗或打开弹窗会取消[拖动](../../game/pages/song_select/carousel_drag.gd) |
 | 找歌 | 直接输入、Ctrl+F 或 Ctrl+V。Enter 会等当前筛选完成再开局，改筛选或切出窗口会取消这次开局。在空搜索框按 Esc 只退出输入。搜索无结果时按 Esc 清空搜索，恢复之前选中的难度。可组合 `artist=`、`title="Blue Signal"`、`mapper=`、`creator=`、`diff=`、`tag=`、`source=`、`status=ranked`、`played=no` 和 `lastplayed<7d` |
@@ -20,29 +20,29 @@
 | 跳转 | 方向键在首尾循环，Home / End 跳到首张或末张谱面。鼠标后退键逐层返回，Alt+Home 回首页。Ctrl+B 打开下载，Ctrl+P 打开个人资料 |
 | [排序](../../src/Library/Selection/SongOrdering.cs) | 可按谱师、来源、添加日期、上榜日期、提交日期和上次游玩排序。日期降序，缺失的上榜或提交日期排在最后。整组按最大 BPM、最长时长或最近游玩时间排序 |
 | [星级区间](stars.md#使用) | 拖动搜索框下方的两个滑块设置最低和最高星级，拖动中间彩条可保持宽度平移区间。右端拖到 ∞ 不限最高星级。点「星级」旁的回转箭头单独清除区间，保留搜索词和键数。 |
-| 模式和键数 | 点「模式」选 osu!mania、BMS、BMSON、Malody、Quaver、Etterna、[PMS](charts.md#pms) 或 [DJMAX](charts.md#djmax)。StepMania 的 SM / SSC 归入 Etterna。用琴键图标旁的菜单选择「全部」、4K、5K、6K、7K、8K、9K、10K 或 14K。BMS 不计转盘，DJMAX RESPECT 按转换后的轨数筛选。模式与星级在各列表间共用。 |
-| [故事板和背景视频](storyboard.md#选曲筛选) | 按 F3 或点搜索框右侧省略号，按难度筛选有无故事板和视频。可直接组合搜索 `storyboard=yes video=no`。 |
+| 模式和键数 | 点「模式」选 osu!mania、BMS、BMSON、Malody、Quaver、Etterna、[PMS](charts.md#pms) 或 [DJMAX](charts.md#djmax)。StepMania 的 SM / SSC 归入 Etterna。用琴键图标旁的菜单选择「全部」或 1K–20K。BMS 不计转盘，DJMAX RESPECT 按转换后的轨数筛选。模式与星级在各列表间共用。 |
+| [筛选](../../game/pages/song_select/chart_filters.tscn) | 点星级条右侧的「筛选」，勾选[故事板、背景视频](storyboard.md#选曲筛选)、SV 或段位。每个难度须满足全部勾选项。再点取消，点「全部」清除这四项，保留曲名、星级、键数和谱面格式。段位按[段位目录](../../src/Library/Dans/DanDirectoryCache.cs)收录的难度匹配，含分曲和已齐谱的 BMS 课程。可输入 `dan=yes` 或 `dan=no`。 |
 | [SV 标记](#sv-标记) | 在「模式」菜单里选 osu!mania 下方的「SV」，跨格式筛选带金色 SV 标记的难度，等同于搜索 `sv=yes`。用 `sv=no` 排除变速谱。点「谱面选项」或按 F3 可手动标记。 |
-| 转盘 | 仅在 BMS 和 BMSON 模式下显示「转盘」，可筛选带盘或无盘的谱面。切到「全部」或其他模式时，清除转盘条件，星级滑杆自动延伸至键数菜单旁。自动盘设置不影响筛选。 |
+| 转盘 | 仅在 BMS 和 BMSON 模式下显示「转盘」，可筛选带盘或无盘的谱面。切到「全部」或其他模式时，清除转盘条件，星级滑杆自动延伸至筛选菜单旁。自动盘设置不影响筛选。 |
 | 分组 | 点星级下方的「分组」，可按艺术家、谱师、标题首字母，日期、星数、排名状态、成绩、键数、时长、BPM、来源和收藏分组。Shift+Enter 展开或收起。Shift+左右键换组，组内筛选无结果时也可换组。重选已勾选的筛选项只收起菜单。按难度排序时单独列出每张谱面 |
-| [下载谱面](downloads.md) | 点顶栏文件夹右侧的下载图标，或按 **Ctrl+B**。也可在 **Alt+O** 来源菜单中选 **下载谱面**。标题旁切换 osu!mania 单曲与图包、BMS、PMS 9K、Quaver、Etterna、StepMania 或 Malody Key 直链。StepMania 可筛 ITG / DDR 分类。各来源分别记住搜索条件。搜索框旁 **?** 可插入当前来源支持的字段和组合规则。拖动双端滑杆选难度，点卡片进详情。详情按 ← / → 切歌，↑ / ↓ 选难度。图包内可点曲目或按左右键切歌，点返回或按 Esc 逐层回到原位置。在 osu! 单曲列表上方工具栏右侧或详情中选择镜像。悬停或键盘聚焦后可快捷下载，触屏常显。每包校验通过后自动入库。点 **去选曲** 或关闭下载页定位到最后成功导入的难度。独立预览使用离线示例 |
+| [下载谱面](downloads.md) | 点顶栏文件夹右侧的下载图标，或按 **Ctrl+B**。也可在 **Alt+O** 来源菜单中选 **下载谱面**。标题旁切换 osu!mania 单曲与图包、BMS、PMS 9K、Quaver、Etterna、StepMania 或 Malody Key 直链。StepMania 可筛 ITG / DDR 分类。各来源分别记住搜索条件。搜索框旁 **?** 可插入当前来源支持的字段和组合规则。拖动双端滑杆选难度，点卡片进详情。详情按 ← / → 切歌，↑ / ↓ 选难度。图包内可点曲目或按左右键切歌，点返回或按 Esc 逐层回到原位置。在 osu! 单曲列表上方工具栏右侧或详情中选择镜像。悬停或键盘聚焦后可快捷下载，触屏常显。[可玩谱包](downloads.md)校验通过后自动入库，osu!mania 支持 1K–20K。点 **去选曲** 或关闭下载页定位到最后成功导入的难度。独立预览使用离线示例 |
 | 搜索 osu! | 粘贴谱面或谱集链接，或输入 `id=129`、`set=43`、裸编号。普通列表和收藏夹均支持[组合查询](../../src/Library/Selection/SongTerm.cs)，如 `key=4 bpm>=150 stars<6 length>=1:30`。键数可写 `key` 或 `keys`，星级可写 `stars`、`star` 或 `sr`。另可比较 `cs`、`ar`、`od`、`hp`。时长可写秒数，缺失字段不参与数值匹配 |
 | 设置 | **Ctrl+O** 或右上角齿轮打开与首页相同的[设置抽屉](ui.md#设置抽屉)。搜索框中也可按 Ctrl+O。关闭后继续选曲 |
 | [皮肤](skins.md#选曲时切换皮肤) | 点顶栏全屏与显示选项之间的衣服图标，或点底栏判定规则右侧的「皮肤」，按当前谱面布局选皮肤、调挡板和投皮。点「应用皮肤」保存，取消则放弃修改。关闭后保留当前歌曲、难度和筛选 |
-| 背景显示 | 点齿轮左侧的滑杆按钮，切换[故事板与背景视频](storyboard.md#如何使用)，分别调节游玩和选曲背景暗度 |
+| [背景显示](../../game/pages/song_select/display_panel.tscn) | 点齿轮左侧的滑杆按钮，分别调节游玩和选曲背景暗度。点击整行切换[故事板、背景视频](storyboard.md#如何使用)或界面动效。底部「欣赏曲绘」预览当前背景，点击查看全图 |
 | [收藏夹](#收藏夹) | 点顶栏「收藏夹」查看本地与 osu! 收藏夹。点击收藏夹或按 Enter 展开。点左侧曲目可直达相应难度 |
-| 收藏和随机 | 点搜索框右侧的[谱面选项](../../game/pages/song_select/selection_tools.gd)管理本地收藏夹，也可按 F3 或右键点曲目打开。Alt+F 收藏整首歌。F2 或点底栏随机按钮切歌。Shift+F2、右击随机按钮或 Shift+左击该按钮恢复之前的歌和难度，打完回到相同列表后仍可用 |
-| 看成绩 | 左侧[成绩列表](../../game/pages/song_select/scores.gd)默认按分数排名，用滚轮或上下拖动翻看历史。有多条记录时，打开「谱面选项」（F3）可切换「分数」和「最近」。薄荷绿标出个人最佳，右端颜色对应评级。点成绩查看详情，带播放图标的记录可选择[观看本局](replays.md) |
-| 看回放 | 顶栏文件夹或 **Alt+O** → [回放库](replays.md)。点成绩列表下方或谱面预览旁的回放数量，可直接按当前难度筛选。这里可以管理扫描目录、批量导入、查看待匹配项和点播。外部回放不会挤进本机成绩排名 |
-| 谱面预览 | 当前难度没有本地成绩时，左侧显示[黑白谱面预览](../../game/pages/song_select/chart_preview.tscn)。点 **Chart preview** 标题或右侧箭头折叠、展开。点轨道或放大图标临时放大，再点轨道、按 Esc 或切换难度退出放大。关闭动效或使用无试听的独立样例时只显示暂无记录提示 |
-| 预览选段 | [顶部密度图](../../game/pages/song_select/preview_density.gd)的柱高表示每秒按键数（NPS），粉色部分表示同时按下的音符。悬停查看时间、NPS 和 BPM。点击或拖动定位，松开才跳转音频，保持原播放或暂停状态。左侧按钮切换播放，Shift 拖选打开练习段 |
+| 收藏和随机 | 点搜索框右侧的[谱面选项](../../game/pages/song_select/selection_tools.gd)管理本地收藏夹，也可按 F3 或右键点曲目打开。Alt+F 收藏整首歌。F2 随机切歌，Shift+F2 恢复之前的歌和难度，打完回到相同列表后仍可用 |
+| 看成绩 | 左侧[排名](../../game/pages/song_select/scores.gd)同时显示当前难度的本机成绩和已匹配的回放。滚轮或上下拖动翻页，按 F3 在「分数」和「最近」间切换。默认按原始分排序，各来源计分规则不同。薄荷绿和奖杯标出本机个人最佳 |
+| 看回放 | 点排名卡片主体查看[完整结算](replays.md#本地记录)，在底部观看回放，或点卡片播放键直接观看。导入的回放显示玩家和来源，可在「更多操作」设为对手。顶栏文件夹或 **Alt+O** → **导入回放** 可选文件、设置扫描目录和排查未匹配的文件 |
+| 谱面预览 | 当前难度的排名为空时，左侧显示[黑白谱面预览](../../game/pages/song_select/chart_preview.tscn)。点 **Chart preview** 标题或右侧箭头折叠、展开。点轨道或放大图标临时放大，再点轨道、按 Esc 或切换难度退出放大。关闭动效或使用无试听的独立样例时只显示暂无记录提示 |
+| 预览选段 | [顶部密度图](../../game/pages/song_select/preview_density.gd)的柱高表示每秒按键数（NPS），粉色部分表示同时按下的音符。悬停查看时间、NPS 和 BPM。点击或拖动定位，松开才跳转音频，保持原播放或暂停状态。左侧按钮切换播放，Shift 拖选打开练习段。也可按两次 **F8** 选段，点底栏「练习模式」或在 [StartPos 栏](studio.md#区间练习)保存。点铅笔改名，点区间直接循环练习。无成绩时该栏位于 Chart preview 下方，有成绩时位于成绩列表上方 |
 | 练习与编辑 | 选定难度后按 **F5** 直接进入[区间练习](studio.md#区间练习)。点搜索框右侧的「谱面选项」或按 **F3**，可选择练习或[编辑本谱](studio.md#编辑与导出) |
 | 判定与画面偏移 | 点顶栏偏移值或按 **F7** 打开[偏移调节](studio.md#偏移调节)。默认调整当前难度，切换难度时顶栏同步显示实际判定偏移。可随时进入[跟拍测量](studio.md#跟拍测量)校准全局值 |
 | 个人数据 | 点右上角头像或按 **Ctrl+P** [查看本机统计、改昵称或换头像](studio.md#结算和个人数据)。所有本地成绩都显示当前昵称，奖杯标出个人最佳 |
-| 曲绘和试听 | 桌面端用鼠标左键按住列表外的空白处 0.2 秒可[临时看曲绘](../../game/pages/song_select/artwork.gd)，松开返回。要持续看图，可在背景显示面板点「欣赏曲绘」或按 Alt+V，点全图或按 Esc 返回。空格、Alt+S 或媒体播放键暂停和继续试听，编辑搜索时空格用于输入。悬停底栏查看时间，拖动跳转 |
-| 音量 | 点顶栏扬声器打开[混音面板](../../game/pages/play/mixer.tscn)。总音量影响试听和游玩，局内音乐与打击音单独设置，与[暂停页](play.md#暂停与准备时间)和设置抽屉同步。拖动滑杆或在滑杆上滚轮微调，左侧图标静音或恢复该路，右侧箭头还原默认值。Ctrl+F4 或 Alt+M 切换总静音，Alt+↑ / ↓ 调总音量 |
-| 速度 | 点底栏倍速打开[调节面板](../../game/pages/song_select/speed_panel.tscn)。上方长刻度条调[音符流速](play.md#流速)，点游戏名查看六种等效值并切换单位，可直接输入其他游戏的流速，勾选「微调」后使用小步长。左下的歌曲倍速可拖动或输入，范围 0.1×–3.0×，每格 0.05×，Ctrl+↑ / ↓ 同步调节。改动后点回转箭头恢复 1.0×。下方[目标 BPM](../../game/pages/song_select/target_bpm.gd)按主速或起始速度精确换算。与 F1 的 [Mod](mods.md) 共用设置。右击底栏 Mod 可清空组合，未输入搜索时也可按 Backspace。局内和暂停时 F3 / F4 调流速 |
-| 判定 | 倍速面板右下方的 OD 用于匹配内置档位，点回转箭头恢复跟谱。[EZ2AC FNEX](judgement.md#ez2ac-fnex) 固定判定窗，不调 OD 和尾判。F6 或底栏的[判定规则](judgement.md)只可选择游戏与版本、开关 LN 尾判定和炸弹。时间窗只读，Esc 取消 |
+| 曲绘和试听 | 桌面端用鼠标左键按住列表外的空白处 0.2 秒可[临时看曲绘](../../game/pages/song_select/artwork.gd)，松开返回。要持续看图，可在背景显示面板点「欣赏曲绘」或按 Alt+V，点全图或按 Esc 返回。按空格、Alt+S、媒体播放键或点底栏时间暂停和继续试听，编辑搜索时空格用于输入。悬停波形查看时间，拖动跳转 |
+| 音量与输出 | 点顶栏扬声器打开[混音面板](../../game/pages/play/mixer.tscn)。Windows 可在下方[直接选择 WASAPI、Exclusive 或 ASIO 设备](audio.md#启动与选择输出)。总音量影响试听和游玩，局内音乐与打击音单独设置，与[暂停页](play.md#暂停与准备时间)和设置抽屉同步。拖动滑杆或在滑杆上滚轮微调，左侧图标静音或恢复该路，右侧箭头还原默认值。Ctrl+F4 或 Alt+M 切换总静音，Alt+↑ / ↓ 调总音量 |
+| 速度 | 点底栏倍速打开[调节面板](../../game/pages/song_select/speed_panel.tscn)。上方长刻度条调[音符流速](play.md#流速)，点游戏名查看六种等效值并切换单位，可直接输入其他游戏的流速，勾选「微调」后使用小步长。左下的歌曲倍速可拖动或输入，范围 0.1×–3.0×，每格 0.05×，Ctrl+↑ / ↓ 同步调节。改动后点回转箭头恢复 1.0×。下方[目标 BPM](../../game/pages/song_select/target_bpm.gd)按主速或起始速度精确换算。与 F1 的 [Mod](mods.md) 共用设置。右击底栏 Mod 可清空组合，未输入搜索时也可按 Backspace。普通、7K 和 BMS 分别记忆流速和单位。选曲按 Shift+F3 / Shift+F4，局内和暂停时按 F3 / F4 调流速 |
+| 判定 | 倍速面板右下方的 OD 用于匹配内置档位，点回转箭头恢复跟谱。[EZ2AC FNEX](judgement.md#ez2ac-fnex) 固定判定窗，不调 OD 和尾判。F6 或底栏的[判定规则](judgement.md)可选择游戏与版本、调节 OD、J 等游戏原生档位、还原跟谱设置，开关 Long note 和炸弹。点应用保存，Esc 取消 |
 
 可改绑项跟随[快捷键设置](ui.md#快捷键)。歌曲详情常驻左上角，TAP 与 HOLD 分别表示单键和长条。正式选曲的[星数](stars.md)默认按 osu!mania 计算，跟随转谱和播放倍速。点顶栏星数直接切换算法。
 
@@ -50,6 +50,7 @@
 
 - Alt+O → [BMS 难度表](../../game/pages/song_select/tables/browser.gd)。可选 [★ 发狂 BMS](https://miraiscarlet.github.io/bms/table/genocide_insane/insane_bms.html)、[▼ 第二发狂](https://rattoto10.jounin.jp/table_insane.html)或导入本地表。选择等级后可只看缺谱，每页最多七条。「定位」会清除筛选并选中对应难度，不会开局。
 - [在线源](../../platform/online/Downloads/BmsTableFeed.cs)仅在首次选择或手动更新时取表头和数据，不下载歌曲。两张内置表和最近一次成功导入的本地表分别保存在 `user://song-select/tables/`。[缓存](../../src/Library/Tables/TableStore.cs)更新失败时保留上一份。
+- 本地表的 [course / courses](../../src/Import/Tables/TableCourses.cs) 支持分组段位、MD5 或 SHA-256 列表及逐曲对象。每段 2–12 曲，最多 256 段。缺少摘要或带有不支持的限制时跳过整段。只有段位的表也能按段位浏览缺谱。重新打开 [Alt+D → BMS](dans.md#bms-段位) 即可查看最近导入的兼容段位，游戏不会请求表中任意下载地址。
 - [解析器](../../src/Import/Tables/BmsTableReader.cs)读取 UTF-8 JSON 数组、引用同目录 JSON 的表头以及普通或 gzip 压缩的 .bmt 分组表。上限 16 MiB、50,000 条、512 级。只统计带有效摘要的条目。[匹配](../../src/Library/Tables/TableMatches.cs)按 SHA-256 或 MD5 对照当前曲库里的可选 BMS / BMSON 难度。旧索引后台核对后补齐 MD5。
 - Windows 已用[隔离曲库](../../tests/SongSelect/tables.gd)验证分级、缺谱、分页和清除筛选后定位。Godot 脚本参数 `-- --online` 另查两张在线表。移动端选文件和联网待验。
 
@@ -57,6 +58,7 @@
 
 左上角的[难度信息行](../../game/pages/song_select/chart_stats.gd)从 [SongCatalog.Level](../../game/bridge/SongCatalog.cs) 读取当前谱面。切换歌曲、难度或收到星数结果时更新。长难度名优先省略，悬停可看全名。
 
+- **判定调整**直接显示在参数行。手动调整 osu!mania 判定后，原始 OD 与指定 OD 用箭头连接，例如「OD 9 → 7.3」。在其他格式上选用 Etterna 等规则时，参数行也会显示手动档位，例如「Etterna J7」。还原后恢复跟谱显示。
 - **osu!mania** 显示谱面的 OD 和 HP。固定判定、Mod 和倍速不会覆盖这里的原值。
 - **BMS / BMSON / PMS** 显示谱面声明的 RANK、TOTAL 和 LV，缺项省略。BMSON 保留百分比与旧版档位的区别。[曲库索引](../../src/Library/Index/IndexChart.cs)单独保存原始参数，旧索引在核对时补读缺少参数的 BMS 散谱和曲包。
 - **Etterna / StepMania** 显示 METER。**Malody / Quaver** 在星数结果可用时显示峰值 NPS。使用对应游戏的判定规则时，另显示[当前判定](../../game/bridge/JudgementBridge.cs)的 J 档、Malody 档位或 Quaver 窗口比例。没有可显示的参数时，按已知音符数显示长条占比。
@@ -77,10 +79,13 @@
 - [ModSelection](../../src/Runtime/Play/ModSelection.cs) 将底栏 NSV 作为当前难度临时启用的 CS，切换难度、取消标记或清空 Mod 时解除，不写入偏好。F1 面板里的 CS 与底栏同步，单独在面板启用的 CS 仍按原有偏好跨谱保留。段位挑战独立按段规选取 Mod。
 - [PlaySession](../../src/Runtime/Play/PlaySession.cs) 在开局时确定资格。普通游玩中，只要 CS 屏蔽了原谱的显著变速，或通过已标记的 SV 难度启用 NSV，本局就按练习处理。可看结算和复盘，不写成绩、个人最佳或计分回放。手动隐藏原谱 SV 标记不会恢复恒速局的计分资格。
 - [金色 SV](../../game/pages/song_select/sv_badge.tscn)显示在左上角和对应难度行，单张谱面的折叠卡片也会显示。点搜索框右侧的「谱面选项」或按 **F3**，在「变速标记」里选择「标为 SV」「非 SV」或「自动识别」。手动选择按谱面摘要和难度编号保存在本机 `user://song-select/shelves.json`，不修改谱面、滚动效果或成绩。
-- [自动识别](../../src/Core/Play/ScrollProfile.cs)检查各音符组实际使用的滚动区间，算到该组最后一次松键。倍率或缩放低于 0.99 或高于 1.01 时标记，参考 [Quaver 的显著变速范围](https://github.com/Quaver/Quaver/blob/develop/Quaver.Shared/Screens/Gameplay/Rulesets/Keys/HitObjects/HitObjectManagerKeys.cs#L260-L275)。同刻覆盖、互相抵消的 BPM 和 SV、未使用的组不会单独触发。启用 CS 恒速仍保留原谱标记。
+- [自动识别](../../src/Core/Play/SvClassification.cs)按原谱各音符组的实际滚速估算，通常从首键前最多 1 秒检查到各组最后一次松键。单排音符只看入场。常规变速要求滚速变化至少 0.1 倍，扣除 BPM 自然带来的变化后仍达到 0.1 倍。全谱需满足 6 次，短谱按每 10 秒一次向上取整，最多要求 6 次。若次数不足，只有幅度至少 0.25 倍的变化平均达到每 3 秒一次，才继续检查覆盖时长。
+- 两种情况都要求偏离 1 倍至少 0.1 倍的时长达到全谱的 7%。再按时长估算该组的主要滚速，偏离主要滚速至少 10% 且差值至少 0.1 倍的时长也要达到全谱的 7%，每段稳定滚速最多计 3 秒。固定倍率、重复控制点和短暂点缀很难凑足覆盖时长。
+- 不同组持续以不同速度入场、明显停速、反向和动态缩放另行识别。瞬移按绝对位移计入特殊效果，累计达到正常滚速下 150 毫秒的距离即可标记。固定缩放不单独触发标签。局部效果可用 F3 手动标记。
+- [恒速计分资格](../../src/Core/Play/ScrollProfile.cs)检查原谱滚速、缩放和瞬移。任何非零瞬移，或任一区间滚速或缩放低于 0.99 或高于 1.01，都会影响资格。即使没有自动标签，CS 屏蔽局部变速时仍不记成绩。手动标记和自动分类都不改变原谱滚动。
 - [筛选](../../src/Library/Selection/RatedSongQuery.cs)优先使用手动选择，其余随星级在后台分析。首次筛选大量未缓存谱面可能需要等待。只看 Quaver 变速谱时，选「模式 → SV」并搜索 `format=Quaver`，或选「模式 → Quaver」并搜索 `sv=yes`。两种方式都可以再按键数和星级筛选。
 - 普通和放大[预览](../../src/Runtime/Play/PreviewScroll.cs)与实战共用 [ScrollView](../../src/Core/Play/ScrollView.cs)。[轨道绘制](../../game/pages/song_select/PreviewNotePainter.cs)为反向音符留出判定线下方的空间，跳转后从当前试听时间还原折返长条和叠键。CS 模式保持相同的判定线位置，忽略滚动组和缩放，关闭后恢复原谱变速。
-- [试听播放器](../../game/pages/song_select/transport.gd)接收当前难度的[投影](../../game/bridge/PreviewProjection.cs)，恢复同一首歌的预览时一起重用，切歌或更改 Mod 时释放。带时间轴的谱面无需再复制一套音符时间数组。手动标记和[进度条](../../game/pages/song_select/chart_rail.gd)不参与位置计算。进度条显示区间内各组的倍率范围，有缩放时显示判定线附近的 `SV × SSF`，开启 CS 时隐藏曲线。
+- [试听播放器](../../game/pages/song_select/transport.gd)接收当前难度的[投影](../../game/bridge/PreviewProjection.cs)，恢复同一首歌的预览时一起重用，切歌或更改 Mod 时释放。带时间轴的谱面无需再复制一套音符时间数组。手动标记和[进度条](../../game/pages/song_select/chart_rail.gd)不参与位置计算。进度条显示区间内各组的倍率范围，有缩放时显示判定线附近的 `SV × SSF`，[瞬移](charts.md#跨格式变速)在每个区间的首次跳变处显示金色尖角，悬停时的 `JUMP ×N` 表示该区间的跳变次数。开启 CS 时隐藏曲线和瞬移标记。
 
 ## 键型分析
 
@@ -126,23 +131,24 @@
 | 更新界面 | [工具栏](../../game/pages/song_select/bars.gd)管理按钮和提示。[曲绘](../../game/pages/song_select/artwork.gd)选择封面、内置波形和全图模式。[详情](../../game/pages/song_select/details.gd)转发成绩区操作。 |
 | [选曲顶栏](../../game/pages/song_select/header.tscn) | [顶栏](../../game/pages/song_select/header.gd)左侧依次为全部曲目、我的收藏、最近玩过和收藏夹，常驻[图标](../../game/pages/song_select/header_tabs.svg)，悬停显示名称。[标签按钮](../../game/pages/song_select/header_button.gd)沿斜边划分点击范围。文件夹与下载入口紧随其后，[来源菜单](../../game/pages/song_select/popovers.gd)跟随打开按钮。 |
 | [选曲筛选栏](../../game/pages/song_select/search_strip.tscn) | [搜索框](../../game/pages/song_select/search_strip.gd)内显示结果数，右侧省略号打开谱面选项。中间是[星级滑杆](../../game/pages/song_select/star_range.tscn)、转盘和键数菜单，下排为排序、分组和模式。[筛选按钮](../../game/pages/song_select/filter_button.gd)标出当前值，[下拉菜单](../../game/pages/song_select/filter_menu.gd)跟随按钮，方向键选择，Enter 确定，Esc 收起。浏览分组和收藏夹列表时隐藏排序和谱面选项，扩大搜索框。 |
-| [选曲底栏](../../game/pages/song_select/footer.tscn) | 左侧为返回、模组、倍速、判定、皮肤和按谱面显示的 NSV。[底栏按钮](../../game/pages/song_select/footer_button.gd)按斜边划分点击区域。[图标动效](../../game/pages/song_select/footer_icon.gd)使用[分层图标](../../game/pages/song_select/footer_icons.svg)和[返回底图](../../game/pages/song_select/footer_back.svg)。[布局脚本](../../game/pages/song_select/footer.gd)按可用宽度调整波形，模组缩写放不下时显示剩余数量。右侧的 [PLAY / OPEN](../../game/pages/song_select/launch_button.gd) 使用[开局底图](../../game/pages/song_select/footer_start.svg)和[双箭头](../../game/pages/song_select/launch.svg)，在按钮上方显示快捷键提示。 |
-| [底栏试听](../../game/pages/song_select/transport.gd) | [随机和试听按钮](../../game/pages/song_select/transport_button.gd)使用[播放图标](../../game/pages/song_select/footer_transport.svg)，保留矩形点击区。内置波形和谱面密度图共用[播放指针](../../game/pages/song_select/chart_rail.gd)，指针按试听位置移动，跨过下一条柱时才重绘进度。当前时间和总时长分开更新。 |
-| 歌曲和难度排版 | [卡片封面](../../game/pages/song_select/jacket.gdshader)在左侧等比裁切，缺图时显示按歌名配色的[黑胶唱片](../../game/pages/song_select/record.svg)。单难度卡片把键数和难度名放在艺术家前面。[难度行](../../game/pages/song_select/level_card.gd)与歌曲标题对齐，[选中行](../../game/pages/song_select/level_surface.gdshader)沿用星级颜色。Windows 2K 和 720p 独立样例已检查，移动端待验证。 |
+| [选曲底栏](../../game/pages/song_select/footer.tscn) | 左侧为返回、模组、倍速、判定、皮肤和按谱面显示的 NSV。[底栏按钮](../../game/pages/song_select/footer_button.gd)按斜边划分点击区域。[图标动效](../../game/pages/song_select/footer_icon.gd)使用[分层图标](../../game/pages/song_select/footer_icons.svg)和[返回底图](../../game/pages/song_select/footer_back.svg)。[布局脚本](../../game/pages/song_select/footer.gd)按可用宽度调整波形，模组缩写放不下时显示剩余数量。右侧的 [YOKKO! / OPEN](../../game/pages/song_select/launch_button.gd) 使用[开局底图](../../game/pages/song_select/footer_start.svg)和[双箭头](../../game/pages/song_select/launch.svg)，在按钮上方显示快捷键提示。 |
+| [底栏试听](../../game/pages/song_select/transport.gd) | 底栏隐藏随机、上一首、播放暂停和下一首图标，波形填满皮肤或 NSV 到时间读数之间的空间。内置波形和谱面密度图共用[播放指针](../../game/pages/song_select/chart_rail.gd)，指针按试听位置移动，跨过下一条柱时才重绘进度。当前时间和总时长分开更新。[切歌过渡](../../game/pages/song_select/transport_transition.gd)复用两层[波形控件](../../game/pages/song_select/transport_wave.tscn)，旧图只负责淡出，等待新图时保留定位线。关闭动效直接切换。 |
+| 歌曲和难度排版 | [卡片封面](../../game/pages/song_select/jacket.gdshader)在左侧等比裁切。缩略图加载时，[歌曲卡片](../../game/pages/song_select/song_card.gd)保留同一首歌的封面，换歌后先显示暗色底。确认缺图或读取失败才显示[黑胶唱片](../../game/pages/song_select/record.svg)。单难度卡片把键数和难度名放在艺术家前面。[难度行](../../game/pages/song_select/level_card.gd)与歌曲标题对齐，[选中行](../../game/pages/song_select/level_surface.gdshader)沿用星级颜色。Windows 2K 和 720p 独立样例已检查，移动端待验证。 |
 
 1. [游玩页](../../game/pages/play/play.gd)连接 [SongSelect](../../game/pages/song_select/song_select.gd)、曲库、试听、Mod 和开局。[SongCatalog](../../game/bridge/SongCatalog.cs)异步[挂载多来源](library.md#正式选曲)、接收文件变动，通过 [SongIndex](../../src/Library/Selection/SongIndex.cs)按曲组查询。搜索保留仍可见的当前难度。替换曲库时取消旧查询并清空旧索引。
 2. [歌曲列表](../../game/pages/song_select/carousel.gd)复用九张歌曲卡，含上下各一张滚动缓冲。[难度列表](../../game/pages/song_select/difficulty_window.gd)在当前歌名卡与下一张卡之间展开，每屏最多五行，另留五行复用滑出中的难度。切换可见难度保留行位置、相邻歌曲与当前星数请求。跨出窗口才滚动，连续输入或反向时从当前显示位置继续。[SongCovers](../../game/bridge/SongCovers.cs)并行解码最多两张图，保留 24 张缩略图和 2 张背景的缓存。曲绘读取支持普通文件和曲包内 PNG、JPEG、WebP，体积与尺寸上限见 [SongArtwork](../../src/Library/Selection/SongArtwork.cs)。[背景](../../game/pages/song_select/wallpaper.gd)只接受当前谱面的加载结果，缺图时回退到皮肤或默认背景。两张图还在混合时，快速完成当前过渡，只接上最后选中的曲绘。
-3. [底栏播放器](../../game/pages/song_select/transport.gd)在选择稳定后请求 [SongPreview](../../game/bridge/SongPreview.cs)。[PreviewSession](../../src/Runtime/Audio/PreviewSession.cs)串行交接共用音频设备和[临时音轨](../../src/Library/TrackFiles.cs)，切换同一音轨的难度时可保留位置。开局或进入编辑器先等试听停止。进入选曲时由试听队列异步停止首页曲目。返回[首页](ui.md#首页音乐)时由 `TakeForHome` 交还同一条流，保持播放位置。内置曲目使用已有波形，外部曲目使用[音符密度](../../src/Runtime/Play/ChartPreview.cs)。没有成绩时，[预览控件](../../game/pages/song_select/keys.gd)负责放大和收起，[轨道](../../game/pages/song_select/preview_lanes.gd)跟随试听时钟显示该难度的音符，不产生判定。[预览轨道](../../game/pages/song_select/preview_lanes.gd)与实战共用[基础流速和歌曲倍速换算](play.md#流速)，缩放保持相同的下落时长。预览跟随[谱面变速](#sv-标记)，不加载玩家皮肤，也不应用挡板和投皮截尾。
-4. [PlayBridge](../../game/bridge/PlayBridge.cs)在实际开局时更新最近游玩，在正常通过并结算后追加成绩。练习、观看回放、自动演奏、失败和中途退出不计入。[SongHistory](../../src/Library/Selection/SongHistory.cs)把收藏和最近 500 个曲组保存在 `user://song-select/shelves.json`，成绩按谱面内容摘要和难度编号写入 `scores.jsonl`。[成绩区](../../game/pages/song_select/scores.gd)每屏最多八条，记录包含分数、准确率、最大连击、时间、完整 Mod 参数、判定规则、时长、难度和回放编号。当前仅展示本机游戏成绩。
+3. [底栏播放器](../../game/pages/song_select/transport.gd)在单次选曲 70 ms 后请求 [SongPreview](../../game/bridge/SongPreview.cs)。连续选择间隔小于 130 ms 时，等最后一次选择稳定 130 ms。等待期间可以按暂停，只作用于最后选中的谱面。[PreviewSession](../../src/Runtime/Audio/PreviewSession.cs)在旧歌播放时准备下一首的[临时音轨](../../src/Library/TrackFiles.cs)，就绪后串行交接共用音频设备，切换同一音轨的难度时可保留位置。开局或进入编辑器先等试听停止。进入选曲时由试听队列异步停止首页曲目。返回[首页](ui.md#首页音乐)时由 `TakeForHome` 交还同一条流，保持播放位置。内置曲目使用已有波形，外部曲目使用[音符密度](../../src/Runtime/Play/ChartPreview.cs)。没有成绩时，[预览控件](../../game/pages/song_select/keys.gd)负责放大和收起，[轨道](../../game/pages/song_select/preview_lanes.gd)跟随试听时钟显示该难度的音符，不产生判定。[预览轨道](../../game/pages/song_select/preview_lanes.gd)与实战共用[基础流速和歌曲倍速换算](play.md#流速)，缩放保持相同的下落时长。预览跟随[谱面变速](#sv-标记)，不加载玩家皮肤，也不应用挡板和投皮截尾。
+4. [PlayBridge](../../game/bridge/PlayBridge.cs)在实际开局时更新最近游玩，在正常通过并结算后追加成绩。练习、观看回放、自动演奏、失败和中途退出不计入。[SongHistory](../../src/Library/Selection/SongHistory.cs)把收藏和最近 500 个曲组保存在 `user://song-select/shelves.json`，成绩按谱面内容摘要和难度编号写入 `scores.jsonl`。[成绩区](../../game/pages/song_select/scores.gd)每屏最多八条，记录包含分数、准确率、最大连击、时间、完整 Mod 参数、判定规则、时长、难度和回放编号。[合并排名](../../src/Library/Replays/ChartRecordings.cs)在展示时加入匹配的回放，成绩自带的录像只显示一次。导入记录不写入个人成绩。启用按当前 Mod 精确筛选时，只展示能核对完整配置的本机成绩。
 
 [谱面详情](../../src/Library/Selection/RecentChartDetails.cs)在索引可用时先显示摘要。相邻切换间隔小于 100 ms 时，等 55 ms 再读取尚未校验的原谱，新选择会取消旧请求。选曲和全图共用最多 16 张已校验谱面的详情，换库或离开选曲时清空。[可见星级](../../src/Library/Selection/SongStars.cs)只为尚未计算的难度安排刷新批次。
 
 ## 快速验证
 
-- [曲绘缓存](../../game/bridge/CoverTextures.cs)由首页、选曲和下载各自持有。淘汰或清空时释放托管引用，正在显示的控件可继续使用原贴图。在独立 PowerShell 7 窗口设置 `$env:APPDATA = $env:NEKO_ISOLATED_LIBRARY = [System.IO.Directory]::CreateTempSubdirectory().FullName`，运行 `godot --headless --path game --audio-driver Dummy --script ../tests/SongSelect/cover_lifetime.gd`。[Windows 短测](../../tests/SongSelect/cover_lifetime.gd)用弱引用检查选曲缩略图、背景上限、退回首页和最后一个控件释放，未测驱动显存或移动端。
+- `godot --headless --path game --audio-driver Dummy --script ../tests/SongSelect/jacket.gd` 运行[封面短测](../../tests/SongSelect/jacket.gd)。Windows 离线样例模拟延迟返回，检查列表刷新、切难度、卡片复用、旧请求晚到和缺图回退。另在 2K 实窗抽查了等待、切难度和缺图时的封面像素。
+- [曲绘缓存](../../game/bridge/CoverTextures.cs)由首页、选曲和下载各自持有。淘汰或清空时释放托管引用，正在显示的控件可继续使用原贴图。在独立 PowerShell 7 窗口设置 `$env:APPDATA = $env:NEKO_ISOLATED_LIBRARY = [System.IO.Directory]::CreateTempSubdirectory().FullName`，运行 `godot --headless --path game --audio-driver Dummy --script ../tests/SongSelect/cover_lifetime.gd`。[Windows 短测](../../tests/SongSelect/cover_lifetime.gd)检查缩略图读取失败、离屏取消和重试，并用弱引用检查选曲缩略图、背景上限、退回首页和最后一个控件释放，未测驱动显存或移动端。
 
-- `godot --headless --path game --audio-driver Dummy --script ../tests/SongSelect/mixer.gd` 运行[选曲调音短测](../../tests/SongSelect/mixer.gd)。Windows 2K 离线样例已验证四语布局、分路调节、静音恢复、快捷键和设置同步。实际出声和移动端触控待验。
-- `godot --headless --path game --audio-driver Dummy --fixed-fps 60 --script ../tests/SongSelect/pointer_shortcuts.gd` 运行[选曲鼠标短测](../../tests/SongSelect/pointer_shortcuts.gd)。Windows 2560×1440 已用模拟输入检查右键定位和菜单、撤回随机、清空 Mod、临时看图、失焦取消和 Ctrl 点击开局意图。未连接真实音频或移动设备。
+- `godot --headless --path game --audio-driver Dummy --fixed-fps 60 --script ../tests/SongSelect/mixer.gd` 运行[选曲调音短测](../../tests/SongSelect/mixer.gd)。Windows 2K 离线样例已验证四语布局、分路调节、静音恢复、快捷键、设置同步、设备列表滚动、展开中途反向、关闭动效及模拟设备的共享、独占和 ASIO 切换。正式入口另用静音试听验证从系统默认切到同一指定端点，并在暂停时切换和保存独占模式。快捷入口的独占和 ASIO 实播、移动端触控待验。
+- `godot --headless --path game --audio-driver Dummy --fixed-fps 60 --script ../tests/SongSelect/pointer_shortcuts.gd` 运行[选曲鼠标短测](../../tests/SongSelect/pointer_shortcuts.gd)。Windows 2560×1440 已用模拟输入检查右键定位和菜单、底栏波形布局、清空 Mod、临时看图、失焦取消和 Ctrl 点击开局意图。未连接真实音频或移动设备。
 - 在独立 PowerShell 7 窗口设置 `$env:APPDATA = $env:NEKO_ISOLATED_LIBRARY = [System.IO.Directory]::CreateTempSubdirectory().FullName`，运行 `godot --path game --audio-driver Dummy --resolution 2560x1440 --script ../tests/SongSelect/chart_stats.gd`。Windows 2K 已用[谱面参数样例](../../tests/SongSelect/chart_stats.gd)检查六种格式、切换难度和长难度名。移动端待测。
 - `godot --headless --path game --audio-driver Dummy --script ../tests/SongSelect/key_preview.gd` 运行[谱面预览短测](../../tests/SongSelect/key_preview.gd)，检查跳转、折叠中途反向、切歌和切难度保留收放状态、临时放大、Esc、轨道高度和关闭动效后的空状态。Windows 2K 已用样例检查折叠和展开布局，用内置谱静音试听检查 4K 和 7K 预览，以及换肤、调整挡板和投皮后预览画面保持不变。移动端真机待测。
 - Windows 用临时 `APPDATA`、`LOCALAPPDATA` 和 `NEKO_ISOLATED_ROUND=1`，将上条命令的脚本换成 [sv.gd](../../tests/SongSelect/sv.gd)。用两张临时 Quaver 难度验证自动标记、手动覆盖、筛选联动和变速预览。已在 2560×1440 静音窗口验证，未连接真实音频设备。
@@ -150,12 +156,13 @@
 - `godot --headless --path game --audio-driver Dummy --fixed-fps 160 --script ../tests/SongSelect/carousel_scroll.gd` 运行[自由滚动短测](../../tests/SongSelect/carousel_scroll.gd)。Windows 2K 离线样例用模拟输入检查了滚轮反向、卡片间距、小幅滚动、跨行拖动和手动收放。五行难度窗口另检查了滚动后原位点选、计数器跟随和滚出屏幕后返回。真实大曲库和移动端触控待验。
 - 同一命令换用 [carousel_batches.gd](../../tests/SongSelect/carousel_batches.gd)。Windows 2K 离线样例模拟星级筛选分批返回，已检查试听曲滚出屏幕后在上方插入结果、滚动中刷新、按住拖动和重新搜索。
 - 同一命令换用 [motion.gd](../../tests/SongSelect/motion.gd) 检查切歌反向、卡片回收、试听跳转、暂停、失焦和关闭动效。
-- 同一命令换用 [rapid_selection.gd](../../tests/SongSelect/rapid_selection.gd) 检查快速切歌、难度区边界和连续换背景。Windows 2K 独立样例已检查切歌中间帧。Ryzen 9 9950X3D、Godot 4.6.3 .NET 调试环境下，Blue Signal 三个难度连续切换 48 次，歌曲行读取从 240 次降到 0 次，难度读取从 192 次降到 48 次，星数请求从 48 次降到 0 次。脚本输出的 P95 / P99 只计同步切换耗时。另用 [difficulty_window.gd](../../tests/SongSelect/difficulty_window.gd) 检查八难度谱包连续跨行和反向。
+- 同一命令换用 [rapid_selection.gd](../../tests/SongSelect/rapid_selection.gd) 检查快速切歌、难度区边界和连续换背景。Windows 2K 独立样例在 `--fixed-fps 60` 通过，160 FPS 下详情和难度行的中间帧透明度检查仍失败。Ryzen 9 9950X3D、Godot 4.6.3 .NET 调试环境下，Blue Signal 三个难度连续切换 48 次，歌曲行读取从 240 次降到 0 次，难度读取从 192 次降到 48 次，星数请求从 48 次降到 0 次。脚本输出的 P95 / P99 只计同步切换耗时。另用 [difficulty_window.gd](../../tests/SongSelect/difficulty_window.gd) 检查八难度谱包连续跨行和反向。
 - [真实曲库短测](../../tests/SongSelect/library_motion.gd)使用独立的临时 `APPDATA` 和同路径的 `NEKO_ISOLATED_LIBRARY`。先复制原配置下的 `Godot/app_userdata/YOKKO Neko/song-select` 索引、挂载配置与记录到临时配置同一位置，再运行 `godot --path game --audio-driver Dummy --windowed --resolution 2560x1440 --script ../tests/SongSelect/library_motion.gd`。保留窗口焦点。使用正式页面、原曲库文件、静音试听和方向键事件，统计主循环帧间隔。
 - Windows Debug、Godot 4.6.3 .NET、9950X3D、RTX 5070 Ti、2560×1440、159.975 Hz，三个来源共 10,535 首、34,696 张谱。从 FORViDDEN ENERZY 开始每 8 帧切歌，18 次向右、6 次反向，192 帧 P95 / P99 / 最大值由 7.46 / 31.70 / 56.71 ms 降至 6.48 / 12.89 / 14.91 ms。Fractured Heaven 十难度每 5 帧切换，往返 36 次，180 帧为 6.45 / 7.00 / 7.05 ms。另测每 25 帧切歌，225 帧中仍有一帧 21.32 ms。未测显示器端到端延迟、真机触控或长期运行。
 - 同机同库用[静音连切脚本](../../tests/SongSelect/library_motion.gd)复测，进入选曲到列表可操作约 651 ms。每 25 帧和 42 帧切歌各触发 9 次试听，帧间隔 P95 / P99 / 最大值分别为 6.82 / 9.03 / 11.09 ms 和 7.02 / 10.86 / 36.57 ms。后者 378 帧中有 2 帧超过 12.5 ms，带诊断的同类短测记录到约 31 ms 的托管回收暂停。每 8 帧切歌和每 5 帧切难度的最大值分别为 17.97 和 7.11 ms。这里只检查了输入、试听触发与最终播放状态，未验听。
-- 后续在同机同库上复测。[试听](../../game/bridge/SongPreview.cs)仍在选中 130 ms 后触发，连续换音轨间隔小于 450 ms 时，谱面和键型分析最早在本次试听请求后 220 ms 启动，换歌可取消等待。同音轨切难度沿用原时机。[长标题](../../game/pages/song_select/details.gd)使用同一字号的字形，按可用宽度缩放。两组各 9 次试听均触发，25 帧组 P95 / P99 / 最大值为 6.60 / 7.88 / 8.23 ms，42 帧组为 6.59 / 7.15 / 7.79 ms。每 8 帧快速切歌的首帧仍有 16.19 ms。只统计前台有效分段，失焦限帧的样本不纳入对比。另一次运行验证停下后预览和最后选择一致。
-- `godot --headless --path game --audio-driver Dummy --script ../tests/SongSelect/preview_controls.gd` 运行[试听操作短测](../../tests/SongSelect/preview_controls.gd)。模拟加载和跳转期间连续按空格、反复拖动，检查[进度条](../../game/pages/song_select/chart_rail.gd)切歌、失焦、区间选择和触点释放，以及预览密度图的分段读数、拖动看谱和松开定位。Windows 已通过模拟输入，真实音频设备和移动端触控待验证。
+- 此前同机同库固定等待 130 ms 的复测中，连续换音轨间隔小于 450 ms 时，谱面和键型分析最早在本次试听请求后 220 ms 启动，换歌可取消等待。同音轨切难度沿用原时机。[长标题](../../game/pages/song_select/details.gd)使用同一字号的字形，按可用宽度缩放。两组各 9 次试听均触发，25 帧组 P95 / P99 / 最大值为 6.60 / 7.88 / 8.23 ms，42 帧组为 6.59 / 7.15 / 7.79 ms。每 8 帧快速切歌的首帧仍有 16.19 ms。只统计前台有效分段，失焦限帧的样本不纳入对比。另一次运行验证停下后预览和最后选择一致。
+- Windows 2K、Godot 4.6.3 .NET Debug、9950X3D、RTX 5070 Ti、160 Hz，隔离索引 10,527 首、34,768 张谱。从 2008 开始，用 300 Nuts Per Minute 切难度。调整试听等待后，[实库静音短测](../../tests/SongSelect/library_motion.gd)每 25 帧与 42 帧切歌各触发 9 次试听，帧间隔 P95 / P99 / 最大值分别为 6.88 / 8.47 / 37.29 ms 和 6.78 / 8.48 / 9.31 ms。后组从按键到观察到试听请求最长 76.11 ms。每 8 帧连切 24 次没有启动中间试听。统计的是软件时间，未验证听感和移动端。
+- `godot --headless --path game --audio-driver Dummy --fixed-fps 160 --script ../tests/SongSelect/preview_controls.gd` 运行[试听操作短测](../../tests/SongSelect/preview_controls.gd)。模拟空格暂停与继续、点击时间、切歌时暂停、连续跳过、旧图淡出、关闭动效和跳转期间反复拖动，检查[进度条](../../game/pages/song_select/chart_rail.gd)切歌、失焦、区间选择和触点释放，以及预览密度图的分段读数、拖动看谱和松开定位。Windows 已通过模拟输入，真实音频设备和移动端触控待验证。
 - Windows PowerShell 7 下设置 `$env:APPDATA = $env:NEKO_ISOLATED_LIBRARY = [System.IO.Directory]::CreateTempSubdirectory().FullName`，将上条命令的脚本换为 [difficulty_window.gd](../../tests/SongSelect/difficulty_window.gd)。Windows 2K 已用八难度临时谱集验证原位连点、连续跨行、反向滚动和关闭动效。移动端真机待测。
 - Windows Debug、Godot 4.6.3 .NET GL Compatibility、RTX 5070 Ti、2560×1440、159.975 Hz 垂直同步。在九首歌的离线预览中预热后，每 10 帧切换一次，各采 160 个主循环帧。滚轮切歌、方向键切歌、切换难度的帧间隔 P95 / P99 分别为 6.47 / 6.80、6.63 / 6.80、6.55 / 6.81 ms。模拟 4K 键型试听为 6.60 / 6.87 ms。另在无窗口固定 160 FPS 的 320 帧连续切难度对照中，难度行重绘从 518 次降至 71 次。未计入大曲库读图、真机触控或显示器呈现延迟。
 - Windows 下用 `godot --headless --path game --audio-driver Dummy --script ../tests/SongSelect/carousel_input.gd` 检查[悬停、漏松键、失焦、滚动与点击、模拟触摸](../../tests/SongSelect/carousel_input.gd)，覆盖单难度歌曲、筛选后只剩一首歌和收藏夹滚动中松键。在独立 PowerShell 7 窗口设置 `$env:APPDATA = $env:NEKO_ISOLATED_SETTINGS = [System.IO.Directory]::CreateTempSubdirectory().FullName`，将脚本换成 [settings.gd](../../tests/SongSelect/settings.gd) 检查正式入口、Ctrl+O、齿轮、改键和回到原难度。[独立预览](../../game/dev/song_settings.gd)只在内存中修改偏好。移动端真机待测。
@@ -166,7 +173,7 @@
 - `godot --headless --path game --script ../tests/SongSelect/catalog_browser.gd` 运行[异步选曲短测](../../tests/SongSelect/catalog_browser.gd)，覆盖启动时打开回放、搜索期间替换回放和空列表。
 - `godot --headless --path game --audio-driver Dummy --script ../tests/SongSelect/selection_intent.gd` 运行[选曲误触短测](../../tests/SongSelect/selection_intent.gd)，检查按住时切难度、滚动成绩和收藏夹、重复确认筛选项、搜索中确认与取消、空结果换组和逐层返回。
 - `dotnet run --project tests/Play -- --selection` 运行[数据和试听短测](../../tests/Play/SelectionChecks.cs)及[目录、stable 收藏夹、ZIP 内 OSZ 读图和开局测试](../../tests/Play/PackChecks.cs)。`dotnet run --project tests/Scan` 包含 [lazer 临时库与收藏夹](../../tests/Scan/LazerFixture.cs)。
-- `godot --headless --path game --audio-driver Dummy --script ../tests/SongSelect/filters.gd` 运行[筛选栏短测](../../tests/SongSelect/filters.gd)，检查菜单切换、键盘选项、鼠标和模拟触摸拖动星级、单独重置、键数与模式组合筛选、转盘显隐与重置、收藏夹返回。Windows 已检查 2560×1440 中文和 1366×768 英文样例，移动端触控待验证。
+- `godot --headless --path game --audio-driver Dummy --script ../tests/SongSelect/filters.gd` 运行[筛选栏短测](../../tests/SongSelect/filters.gd)，检查菜单切换、键盘选项、鼠标和模拟触摸拖动星级、单独重置、键数与模式组合筛选、转盘显隐与重置、收藏夹返回。Windows 2560×1440 中文预览已检查四项勾选、取消和零结果时点「全部」保留曲名与键数。另有 1366×768 英文样例检查，移动端触控待验证。
 - [独立预览](../../game/dev/song_select_preview.gd)包含八种格式的样例。Windows 已用临时曲库验证八种格式筛选、跨格式 SV 和 Quaver 单谱与曲包，移动端待验证。
 - `godot --headless --path game --script ../tests/SongSelect/page.gd` 运行[页面短测](../../tests/SongSelect/page.gd)，覆盖切歌、难度收放、成绩排序和个人最佳、收藏夹筛选与翻页、选曲与返回、随机撤销、空列表恢复、全图模式和倍速面板。Windows 2560×1440 中文和 1366×768 英文已检查[成绩行](../../game/pages/song_select/score_row.gd)样例，移动端真机待测。
 - [快捷调节短测](../../tests/SongSelect/adjustment.gd)用上述命令换成 `adjustment.gd`，检查[滑杆](../../game/pages/song_select/adjustment.tscn)的拖动、输入、撤销和复位。[选曲预览](../../game/dev/song_select_preview.tscn)和正式选曲共用[设置绑定](../../game/app/play_options.gd)。拖动时预览数值，松手才应用倍速或 OD，独立预览不保存配置。

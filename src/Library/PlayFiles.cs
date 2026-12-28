@@ -73,7 +73,9 @@ public sealed class PlayFiles : IDisposable
     internal static bool SupportsLayout(IndexedChart chart) =>
         chart.Metadata is { Format: ChartFormat.Djmax, Keys: 4 or 5 or 6 or 7 or 8 or 10, NoteCount: > 0 } ||
         chart.Metadata is { Format: ChartFormat.Bms, Keys: 4 or 5 or 7 or 9 or 10 or 14, NoteCount: > 0, HasBmsSamples: true } ||
-        chart.Metadata is { Format: ChartFormat.OsuMania or ChartFormat.Malody or ChartFormat.Quaver or ChartFormat.Etterna,
+        chart.Metadata is { Format: ChartFormat.OsuMania, Keys: int keys, HasScratch: false, NoteCount: not 0 } &&
+            ChartMetadata.PlayableManiaKeys(keys) ||
+        chart.Metadata is { Format: ChartFormat.Malody or ChartFormat.Quaver or ChartFormat.Etterna,
             Keys: 4 or 7, HasScratch: false, NoteCount: not 0 };
 
     public static bool Supported(IndexedChart chart) => SupportsLayout(chart) &&
@@ -89,28 +91,35 @@ public sealed class PlayFiles : IDisposable
     }
 
     // Check one downloaded difficulty without extracting a soundtrack or mixing BMS on disk.
-    internal static bool HasPackedMusic(IndexedChart chart, CancellationToken token)
+    internal static bool HasPackedMusic(IndexedChart chart, CancellationToken token) =>
+        ReadWithMusic(chart, token) != null;
+
+    internal static PlayChart? ReadWithMusic(IndexedChart chart, CancellationToken token)
     {
         using var file = File.OpenRead(chart.File.Path);
         using var archive = ChartArchive.Open(file, chart.File, token);
         var notes = ReadNotes(chart, file, archive, token);
-        if (IsVirtual(chart)) return true;
-        if (!chart.UsesSampleTrack) return Readable(Find(archive, chart.Audio!));
+        if (IsVirtual(chart)) return notes;
+        if (!chart.UsesSampleTrack) return Readable(Find(archive, chart.Audio!)) ? notes : null;
         var assets = new PlayAssets(chart, archive, token);
         foreach (string raw in notes.Samples.Files)
         {
             token.ThrowIfCancellationRequested();
             foreach (string name in SampleNames(raw, true))
-                if (Readable(assets.Resolve(name).Member)) return true;
+            {
+                var asset = assets.Resolve(name);
+                if (Readable(asset.Member) || asset.Path is { } path && new FileInfo(path) is { Exists: true, Length: > 0 })
+                    return notes;
+            }
         }
-        return false;
+        return null;
+    }
 
-        static bool Readable(ZipArchiveEntry? entry)
-        {
-            if (entry is not { Length: > 0 and <= 256 * 1024 * 1024 }) return false;
-            using var input = entry.Open();
-            return input.ReadByte() >= 0;
-        }
+    private static bool Readable(ZipArchiveEntry? entry)
+    {
+        if (entry is not { Length: > 0 and <= 256 * 1024 * 1024 }) return false;
+        using var input = entry.Open();
+        return input.ReadByte() >= 0;
     }
 
     private static ZipArchiveEntry? Find(ZipArchive? archive, LibraryFile source) =>

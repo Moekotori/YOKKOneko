@@ -65,12 +65,15 @@ internal static class OsuCatalog
             ? StatusNames[code + 2] : "";
     }
 
+    private static bool ValidKeys(double cs) =>
+        cs is >= 1 and <= ChartMetadata.MaxManiaKeys && cs == Math.Truncate(cs);
+
     private static bool Matches(ChartQuery query, ChartDifficulty map) =>
         query.Matches(map.Keys, map.Rating, map.Bpm, map.Seconds, map.Notes, name: map.Name, holds: map.Holds);
 
     private static ChartDifficulty[] Difficulties(JsonElement set, ChartQuery query, int beatmapId = 0) =>
         set.Field("beatmaps").Rows().Where(m => m.Text("mode") == "mania" &&
-            m.Field("convert").ValueKind != JsonValueKind.True && m.Number("cs") is 4 or 7 &&
+            m.Field("convert").ValueKind != JsonValueKind.True && ValidKeys(m.Number("cs")) &&
             (beatmapId == 0 || m.Integer("id") == beatmapId))
             .Select(m => Difficulty(m, false, set.Number("bpm"))).Where(m => Matches(query, m)).ToArray();
 
@@ -99,7 +102,7 @@ internal static class OsuCatalog
         if (id <= 0 || setId > 0 && id != setId) return new([]);
         if (StatusId(query.Status) is int status && set.Number("approved") != status) return new([]);
         var maps = set.Field("bid_data").Rows().Where(m => m.Integer("mode") == 3 &&
-            m.Number("CS") is 4 or 7 && (beatmapId <= 0 || m.Integer("bid") == beatmapId))
+            ValidKeys(m.Number("CS")) && (beatmapId <= 0 || m.Integer("bid") == beatmapId))
             .Select(m => Difficulty(m, true, set.Number("bpm"))).ToArray();
         if (maps.Length == 0) throw new DownloadException("no_mania");
         maps = Array.FindAll(maps, m => Matches(query, m));

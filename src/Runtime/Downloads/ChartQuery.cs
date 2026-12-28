@@ -24,7 +24,7 @@ public sealed record ChartQuery(ChartFormat Format, string Text, int Keys = 0, d
     public ChartListing Listing { get; init; }
     public string PackType { get; init; } = "";
     public bool OsuPacks => Listing == ChartListing.OsuPacks;
-    public bool NineKeys => Listing == ChartListing.Pms || Keys == 9 || Extension == "pms";
+    public bool NineKeys => Format == ChartFormat.Bms && (Listing == ChartListing.Pms || Keys == 9 || Extension == "pms");
     public bool DifficultyFiltered => Keys != 0 || Minimum != null || Maximum != null || Tempo.Active ||
         Length.Active || Notes.Active || Extension.Length != 0 || LongNotePercent.Active || Fields.HasDifficulty;
     public bool Filtered => DifficultyFiltered || Status.Length != 0 || PackType.Length != 0 || HideInstalled ||

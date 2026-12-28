@@ -5,11 +5,16 @@ signal mix_changed(music: int, hits: int)
 const Volume := preload("res://app/play_volume.gd")
 const Tuning := preload("res://app/play_tuning.gd")
 const Channel := preload("res://pages/play/mixer_row.gd")
+@export var compact := false
 var _volume: Volume
 var _tuning: Tuning
 var _motion := false
 
 func _ready() -> void:
+	if compact:
+		add_theme_constant_override("separation", 1)
+		for row: Channel in get_children():
+			row.use_compact_layout()
 	$Master.configure(roundi(Volume.DEFAULT_GAIN * 100), true)
 	$Master.mute_requested.connect(func() -> void: _volume.toggle())
 	$Master.edited.connect(func(level: int) -> void: _volume.set_percent(level))
@@ -45,7 +50,7 @@ func _notification(what: int) -> void:
 		_align_titles.call_deferred()
 
 func _align_titles() -> void:
-	var width := 94.0
+	var width := 60.0 if compact else 94.0
 	for row: Channel in get_children():
 		width = maxf(width, row.title.get_minimum_size().x)
 	for row: Channel in get_children():

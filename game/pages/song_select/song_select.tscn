@@ -1,9 +1,10 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://components/issue_label.gd" id="formatted"]
+[ext_resource type="Script" path="res://pages/song_select/selection_status.gd" id="formatted"]
 [ext_resource type="PackedScene" path="res://pages/song_select/tables/browser.tscn" id="tables"]
 
 [ext_resource type="Script" path="res://pages/song_select/song_select.gd" id="page"]
+[ext_resource type="Script" path="res://pages/song_select/score_report.gd" id="score_report"]
 [ext_resource type="Script" path="res://pages/song_select/launch.gd" id="launch"]
 [ext_resource type="AnimationLibrary" path="res://pages/song_select/launch.tres" id="departure"]
 [ext_resource type="Script" path="res://pages/song_select/artwork.gd" id="viewer"]
@@ -167,6 +168,10 @@ horizontal_alignment = 0
 theme_override_font_sizes/font_size = 20
 visible = false
 
+[node name="Dismiss" type="Timer" parent="Surface/Status"]
+wait_time = 3.5
+one_shot = true
+
 [node name="Popovers" parent="." instance=ExtResource("popovers")]
 
 [node name="Launch" type="AnimationPlayer" parent="." node_paths=PackedStringArray("surface")]
@@ -196,6 +201,13 @@ script = ExtResource("osu_locations")
 script = ExtResource("drop")
 
 [node name="Tables" parent="." instance=ExtResource("tables")]
+
+[node name="ScoreReport" type="Control" parent="."]
+visible = false
+z_index = 4
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("score_report")
 
 [node name="Tools" parent="." instance=ExtResource("sheet")]
 

@@ -1,0 +1,97 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/song_select/start_pos.gd" id="shelf"]
+[ext_resource type="Script" path="res://pages/song_select/action.gd" id="action"]
+
+[node name="StartPos" type="Control"]
+offset_right = 560.0
+offset_bottom = 46.0
+mouse_filter = 2
+script = ExtResource("shelf")
+
+[node name="Heading" type="BaseButton" parent="."]
+anchor_right = 1.0
+offset_bottom = 46.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+toggle_mode = true
+accessibility_name = "StartPos"
+
+[node name="Title" type="Label" parent="Heading"]
+offset_left = 45.0
+offset_right = 187.0
+anchor_bottom = 1.0
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 21
+text = "StartPos"
+vertical_alignment = 1
+mouse_filter = 2
+
+[node name="Range" type="Label" parent="Heading"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 178.0
+offset_right = -142.0
+theme_override_font_sizes/font_size = 17
+horizontal_alignment = 2
+vertical_alignment = 1
+clip_text = true
+mouse_filter = 2
+
+[node name="Save" type="BaseButton" parent="."]
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -137.0
+offset_right = -44.0
+offset_bottom = 46.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+font_size = 16
+pixels = 17
+glyph = "plus"
+caption = "startpos.save"
+tooltip_text = "startpos.save"
+
+[node name="Body" type="VBoxContainer" parent="."]
+visible = false
+anchor_right = 1.0
+offset_top = 52.0
+offset_bottom = 52.0
+theme_override_constants/separation = 6
+mouse_filter = 2
+
+[node name="Hint" type="Label" parent="Body"]
+custom_minimum_size = Vector2(0, 70)
+theme_override_font_sizes/font_size = 17
+theme_override_colors/font_color = Color(0.77, 0.79, 0.91, 1)
+vertical_alignment = 1
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="Rows" type="VBoxContainer" parent="Body"]
+theme_override_constants/separation = 6
+
+[node name="Pages" type="HBoxContainer" parent="Body"]
+alignment = 1
+theme_override_constants/separation = 14
+
+[node name="Prev" type="BaseButton" parent="Body/Pages"]
+custom_minimum_size = Vector2(54, 46)
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+glyph = "up"
+pixels = 21
+
+[node name="Count" type="Label" parent="Body/Pages"]
+theme_override_font_sizes/font_size = 18
+vertical_alignment = 1
+
+[node name="Next" type="BaseButton" parent="Body/Pages"]
+custom_minimum_size = Vector2(54, 46)
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+glyph = "down"
+pixels = 21

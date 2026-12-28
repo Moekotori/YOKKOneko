@@ -69,8 +69,8 @@ public abstract partial class SkinBridge : Node
                 withoutView?.Invoke();
                 return;
             }
-            var layout = view.OnDeckPage ? (view.Selection with { Keys = view.Skin.Mode.Keys }).Layout : view.Selection.Layout;
-            Preview.Apply(view.Skin, view.Selection.Cut, layout);
+            var layout = view.Layout;
+            Preview.Apply(view.Skin, view.Cut, layout);
             var notice = view.Notice switch
             {
                 SkinNotice.RestoredDefault => "skins.restored",
@@ -82,7 +82,7 @@ public abstract partial class SkinBridge : Node
             Guid id = view.OnDeckPage ? view.Skin.Id : view.Selection.Selected;
             EmitSignal(SignalName.Loaded, SkinPresentation.Items(view.Installed), view.OnDeckPage ? 0 : view.Selection.Keys,
                 id == Guid.Empty ? "" : id.ToString(),
-                view.Selection.Cut, notice, SkinPresentation.Display(view.Skin.Mode, layout),
+                view.Cut, notice, SkinPresentation.Display(view.Skin.Mode, layout),
                 SkinPresentation.Variants(view.Skin.Mode));
             if (view.ImportReport is { } report)
                 EmitSignal(SignalName.LocalImported, report.Added, report.Duplicates, report.Errors);

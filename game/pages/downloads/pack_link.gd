@@ -8,6 +8,8 @@ var _progress := 0.0
 var _pending := false
 var _over := UI.panel(Color("ffffff0d"), 10)
 
+@onready var _feedback := preload("res://components/motion/control_feedback.gd").new(self)
+
 func _ready() -> void:
 	for event in [mouse_entered, mouse_exited, focus_entered, focus_exited]:
 		event.connect(queue_redraw)

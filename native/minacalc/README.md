@@ -22,4 +22,4 @@ YOKKO 在 v515 上加入[拇指分配](shared_thumb.h)。保留七列起键、7K
 
 ## 构建
 
-在仓库根目录运行 [构建脚本](../../scripts/build-minacalc.ps1) 后再构建游戏。[启动脚本](../../scripts/preview.ps1)在 DLL 缺失或早于源码、头文件、构建配置时执行增量构建。[Windows 适配器](../../platform/windows/Difficulty/MinaCalc.cs)从应用目录加载 DLL，结束计算即释放。[项目配置](../../platform/windows/Difficulty/MinaCalc.props)将许可随 DLL 一同分发。更新上游快照时保留上述四处接入，复核[4K 基准](../../tests/Play/PatternChecks.cs)和[中键对照](../../tests/Play/SevenKeyThumbChecks.cs)。
+在仓库根目录运行 [构建脚本](../../scripts/build-minacalc.ps1) 后再构建游戏。[启动脚本](../../scripts/preview.ps1)在 DLL 缺失或早于源码、头文件、构建配置时执行增量构建。[Windows 适配器](../../platform/windows/Difficulty/MinaCalc.cs)首次调用时从应用目录加载 DLL，托管程序集存活期间由 SafeHandle 持有。各次调用独立创建 Calc 和工作缓冲，允许[限量并行分析](../../docs/maps/stars.md#计算和缓存)。[项目配置](../../platform/windows/Difficulty/MinaCalc.props)将许可随 DLL 一同分发。更新上游快照时保留上述四处接入，复核[4K 基准](../../tests/Play/PatternChecks.cs)和[中键对照](../../tests/Play/SevenKeyThumbChecks.cs)。

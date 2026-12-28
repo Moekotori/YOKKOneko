@@ -53,11 +53,11 @@ func _process(_delta: float) -> void:
 func _present(fps: float, peak_us: int) -> void:
 	var spike := peak_us >= SPIKE_US and (_target == 0 or peak_us * _target > 1_500_000)
 	var timing := "MAX %.1f ms" % (peak_us / 1000.0) if spike else "%.2f ms" % (1000.0 / fps)
-	text = "%d FPS\n%s" % [roundi(fps), timing]
+	text = "%d FPS  ·  %s" % [roundi(fps), timing]
 	if spike or fps < _target * 0.5:
-		self_modulate = Color("ff9985")
+		self_modulate = Color("ffb3a4e6")
 	elif fps < _target * 0.8:
-		self_modulate = Color("ffd784")
+		self_modulate = Color("ffe0a6d9")
 	else:
-		self_modulate = Color("b5f5e2")
+		self_modulate = Color("e1ecfbd1")
 	show()

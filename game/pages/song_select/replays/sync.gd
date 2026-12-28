@@ -44,12 +44,13 @@ func navigated() -> void:
 	if preferences.automatic and not $Discover.is_stopped() and Time.get_ticks_msec() + 1500 <= _discover_by:
 		$Discover.start()
 
-func release() -> void:
+func park() -> void:
 	_active = false
-	$Discover.stop()
+	cancel()
+
+func release() -> void:
+	park()
 	$Records.Reset()
-	_manual = false
-	_watch_single = false
 	report = {}
 
 func _notification(what: int) -> void:

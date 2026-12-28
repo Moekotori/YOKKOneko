@@ -17,7 +17,7 @@ msgid "dan.mode"
 msgstr "단위인정"
 
 msgid "dan.count"
-msgstr "총 %d개 코스"
+msgstr "도전 가능 %d개"
 
 msgid "dan.series"
 msgstr "모든 시리즈"
@@ -35,7 +35,67 @@ msgid "dan.scanning"
 msgstr "라이브러리에서 단위를 찾는 중…"
 
 msgid "dan.empty"
-msgstr "단위 코스가 없습니다. 선곡 화면으로 돌아가 4K 또는 7K 단위 채보를 추가하세요."
+msgstr "라이브러리에 단위 코스가 없습니다."
+
+msgid "dan.pack_toggle"
+msgstr "단위 다운로드"
+
+msgid "dan.pack_title"
+msgstr "다운로드 가능한 팩"
+
+msgid "dan.pack_hint"
+msgstr "없는 채보를 다운로드하면 여기서 바로 도전할 수 있어요."
+
+msgid "dan.bms_title"
+msgstr "BMS 단위인정"
+
+msgid "dan.bms_hint"
+msgstr "단위명을 누르면 곡과 출처가 표시돼요. 일부 차분은 직접 설치해야 해요."
+
+msgid "dan.bms_sources"
+msgstr "직접 링크가 없으면 작품 페이지를 확인하세요. 차분은 차분 페이지에서 받아 원본과 같은 폴더에 넣고 가져오세요."
+
+msgid "dan.bms_diff"
+msgstr "차분 페이지"
+
+msgid "dan.bms_copy_link"
+msgstr "차분 링크 복사 · %s"
+
+msgid "dan.bms_diff_count"
+msgstr "별도 차분 %d개"
+
+msgid "dan.bms_get"
+msgstr "%d곡 받기"
+
+msgid "dan.bms_partial"
+msgstr "일부 곡을 가져왔어요. 남은 채보와 음원을 설치하면 도전할 수 있어요."
+
+msgid "dan.bms_continuous"
+msgstr "게이지 유지"
+
+msgid "dan.bms_gauge"
+msgstr "단위 게이지"
+
+msgid "dan.bms_rank"
+msgstr "BMS · 곡별 #RANK"
+
+msgid "dan.bms_rule"
+msgstr "첫 곡부터 수동 스크래치로 시작해요. 게이지가 이어지며 0% 또는 일시 정지 시 실격돼요."
+
+msgid "download.bms_difference"
+msgstr "별도 차분 채보가 필요해요. 작품 페이지에서 받아 본체와 함께 가져와 주세요."
+
+msgid "dan.pack_all"
+msgstr "모두 받기  ·  %d개"
+
+msgid "dan.pack_owned"
+msgstr "%d/%d 설치됨"
+
+msgid "dan.pack_empty"
+msgstr "일치하는 로컬 코스가 없어요.\n왼쪽에서 팩을 받으면 여기에 코스가 표시됩니다."
+
+msgid "dan.pack_invalid"
+msgstr "가져온 팩에서 플레이 가능한 코스를 찾지 못했어요. 팩 버전을 확인해 주세요."
 
 msgid "dan.no_matches"
 msgstr "일치하는 단위가 없습니다. 키 수 또는 시리즈를 바꿔 보세요."
@@ -90,6 +150,9 @@ msgstr "한 곡 연습"
 
 msgid "dan.practice_hint"
 msgstr "선택한 곡만 연습할 수 있습니다. 연습 기록은 단위에 반영되지 않습니다."
+
+msgid "dan.track_hint"
+msgstr "클릭하면 곡을 선택하고 미리 듣습니다. 더블 클릭하면 한 곡 연습을 시작합니다."
 
 msgid "dan.start"
 msgstr "도전 시작"
@@ -221,10 +284,10 @@ msgid "home.exiting"
 msgstr "종료 중 · 놓으면 취소"
 
 msgid "home.library_hint"
-msgstr "라이브러리 · %s"
+msgstr "라이브러리\t%s"
 
 msgid "home.settings_hint"
-msgstr "설정 · %s"
+msgstr "설정\t%s"
 
 msgid "home.mute_hint"
 msgstr "음소거 · %s"
@@ -239,28 +302,25 @@ msgid "home.window_hint"
 msgstr "창 모드 · F11"
 
 msgid "home.quit_hint"
-msgstr "종료 · Esc"
+msgstr "길게 눌러 게임 종료\tEsc"
 
 msgid "home.jukebox"
 msgstr "주크박스"
 
 msgid "home.previous"
-msgstr "이전 곡"
+msgstr "이전 곡\t←"
 
 msgid "home.play_pause"
-msgstr "재생 / 일시 정지 · %s"
+msgstr "재생 / 일시 정지\t%s"
 
 msgid "home.next"
-msgstr "다음 곡"
-
-msgid "home.quit_title"
-msgstr "게임 종료"
+msgstr "다음 곡\t→"
 
 msgid "home.quit"
 msgstr "종료"
 
 msgid "home.confirm_exit"
-msgstr "이제 바닷가를 떠날까요?"
+msgstr "게임을 종료할까요?"
 
 msgid "home.local"
 msgstr "Neko   /   로컬 플레이어"
@@ -496,6 +556,15 @@ msgstr "모든 설정 보기"
 msgid "settings.unavailable"
 msgstr "게임 실행 시에만 사용 가능"
 
+msgid "audio.eq_bass"
+msgstr "EQ · 저음"
+
+msgid "audio.eq_mid"
+msgstr "EQ · 중음"
+
+msgid "audio.eq_treble"
+msgstr "EQ · 고음"
+
 msgid "audio.output"
 msgstr "오디오 출력"
 
@@ -637,11 +706,11 @@ msgstr "{0}  ·  {1} Hz  ·  {2}\n콜백 주기 {3:F2} ms  ·  {4}"
 msgid "select.demos"
 msgstr "기본 곡"
 
+msgid "select.return_library"
+msgstr "곡 목록으로"
+
 msgid "select.file"
 msgstr "채보 또는 곡 팩 열기"
-
-msgid "replays.library"
-msgstr "리플레이 보관함"
 
 msgid "replays.files"
 msgstr "파일 가져오기"
@@ -676,20 +745,8 @@ msgstr "검색 중지"
 msgid "replays.stopped"
 msgstr "검색을 중지했습니다"
 
-msgid "replays.all"
-msgstr "전체"
-
-msgid "replays.current"
-msgstr "현재 난이도"
-
-msgid "replays.ready"
-msgstr "재생 가능"
-
 msgid "replays.pending"
 msgstr "매칭 대기"
-
-msgid "replays.local"
-msgstr "로컬 기록"
 
 msgid "replays.search"
 msgstr "곡명, 플레이어, 게임 또는 Mod 검색"
@@ -700,17 +757,11 @@ msgstr "원본 채보 없음"
 msgid "replays.incompatible"
 msgstr "키 수 불일치"
 
-msgid "replays.events"
-msgstr "입력 %d회"
-
-msgid "replays.empty"
-msgstr "리플레이를 찾을 수 없습니다"
-
 msgid "replays.hint"
-msgstr "리플레이나 폴더를 끌어 놓거나 기기에 설치된 리듬 게임 폴더를 검색하세요."
+msgstr "채보와 일치하는 리플레이는 곡 선택 화면의 순위에 표시됩니다."
 
 msgid "replays.no_matches"
-msgstr "필터를 바꾸거나 원본 채보가 있는 라이브러리를 여세요."
+msgstr "다른 검색어를 입력하거나 원본 채보가 있는 라이브러리를 여세요."
 
 msgid "replays.auto_on"
 msgstr "자동 가져오기 켜짐"
@@ -725,7 +776,7 @@ msgid "replays.issues"
 msgstr "이유 보기"
 
 msgid "replays.tip"
-msgstr "목록에는 원본 점수가 표시됩니다. 재생 시 입력에 따라 다시 판정하며 결과는 개인 기록에 반영되지 않습니다."
+msgstr "순위에는 원본 점수가 표시됩니다. 재생 시 입력에 따라 다시 판정하며 결과는 개인 기록에 반영되지 않습니다."
 
 msgid "replays.combo"
 msgstr "최대 %d콤보"
@@ -760,11 +811,11 @@ msgstr "%d / %d개 재생 가능"
 msgid "replays.result"
 msgstr "추가 %d    중복 %d    건너뜀 %d"
 
+msgid "replays.partial"
+msgstr "채보를 찾지 못했거나 건너뛴 리플레이가 있습니다. 리플레이 가져오기에서 확인하세요."
+
 msgid "replays.limit"
 msgstr "검색 한도에 도달했습니다"
-
-msgid "replays.count"
-msgstr "리플레이 %d"
 
 msgid "select.replay"
 msgstr "리플레이 가져오기"
@@ -791,7 +842,7 @@ msgid "review.trace"
 msgstr "키 입력 기록 표시"
 
 msgid "replays.shortcuts"
-msgstr "스페이스  일시 정지 / 재생　← / →  이동　Shift 길게  빨리 감기\n쉼표 / 마침표  프레임 이동　↑ / ↓  속도　Ctrl+H  컨트롤 표시 / 숨기기\nEsc  곡 선택으로"
+msgstr "재생 / 일시 정지\tSpace\n이동\t← / →\n길게 눌러 빨리 감기\tShift\n프레임 이동\t, / .\n속도 조절\t↑ / ↓\n컨트롤 표시 / 숨기기\tCtrl+H\n곡 선택으로\tEsc"
 
 msgid "replays.previous_frame"
 msgstr "이전 프레임"
@@ -803,13 +854,13 @@ msgid "select.folder"
 msgstr "라이브러리 열기"
 
 msgid "select.home"
-msgstr "홈으로   Esc"
+msgstr "홈으로\tEsc"
 
 msgid "select.start"
-msgstr "Enter로 시작 · Ctrl+클릭으로 자동 플레이"
+msgstr "게임 시작\tEnter\n자동 플레이\tCtrl+클릭"
 
 msgid "select.search"
-msgstr "artist=, mapper=, diff=, stars>, played=, status=, sv=yes, storyboard=yes, video=no로 검색"
+msgstr "검색 조건\nartist=   mapper=   diff=   stars>   played=\nstatus=   sv=yes   storyboard=yes   video=no"
 
 msgid "select.all"
 msgstr "모든 키"
@@ -923,13 +974,13 @@ msgid "hud.duplicate"
 msgstr "복제"
 
 msgid "hud.duplicate_hint"
-msgstr "복제하여 개별 조정    Ctrl+D"
+msgstr "복제하여 개별 조정\tCtrl+D"
 
 msgid "hud.copy_limit"
 msgstr "이 레이아웃의 복제 한도에 도달했습니다"
 
 msgid "hud.remove"
-msgstr "이 사본 삭제    Delete"
+msgstr "이 사본 삭제\tDelete"
 
 msgid "hud.look_original"
 msgstr "기본"
@@ -1109,10 +1160,10 @@ msgid "hud.reset_all_hint"
 msgstr "모든 스킨과 키 모드의 배치를 초기화합니다. 적용을 누르면 저장됩니다."
 
 msgid "hud.undo"
-msgstr "실행 취소  Ctrl+Z"
+msgstr "실행 취소\tCtrl+Z"
 
 msgid "hud.redo"
-msgstr "다시 실행  Ctrl+Y"
+msgstr "다시 실행\tCtrl+Y"
 
 msgid "hud.animate"
 msgstr "예시 재생"
@@ -1400,13 +1451,13 @@ msgid "speed.input"
 msgstr "숫자나 다른 게임의 배속(C600, Quaver 32.5, 450 ms, GN270 등)을 입력하고 Enter로 변환"
 
 msgid "speed.less"
-msgstr "배속 낮추기  %s"
+msgstr "배속 낮추기\t%s"
 
 msgid "speed.drag"
 msgstr "오른쪽으로 끌어 가속"
 
 msgid "speed.more"
-msgstr "배속 높이기  %s"
+msgstr "배속 높이기\t%s"
 
 msgid "speed.fine"
 msgstr "미세 조정"
@@ -1538,7 +1589,7 @@ msgid "skins.plain"
 msgstr "기본 HUD 사용"
 
 msgid "skins.layout_hint"
-msgstr "가림막은 따로, 길이는 4K·7K 공통"
+msgstr "스킨, 가림막, 길이는 4K와 7K에 따로 저장됩니다."
 
 msgid "skins.cover_default"
 msgstr "가림막 이미지   /   스킨 기본값"
@@ -1849,12 +1900,6 @@ msgstr "목표 정확도 미만이면 실패"
 msgid "mods.brief.NP"
 msgstr "수동 일시 정지 횟수 제한"
 
-msgid "mods.show_all"
-msgstr "전체"
-
-msgid "mods.show_common"
-msgstr "자주 쓰는"
-
 msgid "mods.find"
 msgstr "Mod 검색"
 
@@ -1862,7 +1907,7 @@ msgid "mods.no_matches"
 msgstr "일치하는 Mod가 없습니다"
 
 msgid "mods.hint"
-msgstr "원하는 Mod를 눌러 켜세요. 함께 쓸 수 없는 Mod는 자동으로 꺼집니다."
+msgstr "여러 Mod를 조합할 수 있습니다. 함께 쓸 수 없는 Mod는 자동으로 교체됩니다."
 
 msgid "mods.active"
 msgstr "사용 중"
@@ -1991,10 +2036,10 @@ msgid "mods.none"
 msgstr "사용 중인 Mod 없음"
 
 msgid "mods.close"
-msgstr "닫기    Esc"
+msgstr "닫기\tEsc"
 
 msgid "select.like"
-msgstr "즐겨찾기   %s"
+msgstr "즐겨찾기\t%s"
 
 msgid "select.score_sort"
 msgstr "기록 정렬 변경"
@@ -2021,7 +2066,7 @@ msgid "select.unplayed"
 msgstr "아직 플레이 기록이 없습니다"
 
 msgid "select.art"
-msgstr "곡 이미지 보기   %s"
+msgstr "곡 이미지 보기\t%s"
 
 msgid "select.library"
 msgstr "모든 곡"
@@ -2033,13 +2078,13 @@ msgid "select.recent"
 msgstr "최근 플레이한 곡"
 
 msgid "select.sources"
-msgstr "채보 또는 라이브러리 열기   %s"
+msgstr "채보 또는 라이브러리 열기\t%s"
 
 msgid "select.volume"
-msgstr "볼륨   %s"
+msgstr "볼륨\t%s"
 
 msgid "select.fullscreen"
-msgstr "전체 화면 전환   F11"
+msgstr "전체 화면 전환\tF11"
 
 msgid "select.display_options"
 msgstr "화면 설정"
@@ -2055,6 +2100,9 @@ msgstr "그룹"
 
 msgid "select.format_label"
 msgstr "모드"
+
+msgid "select.filters"
+msgstr "필터"
 
 msgid "select.filter_all"
 msgstr "전체"
@@ -2096,19 +2144,19 @@ msgid "select.sort"
 msgstr "곡 정렬"
 
 msgid "select.mods"
-msgstr "Mods   %s"
+msgstr "Mods\t%s"
 
 msgid "select.clear_mods"
-msgstr "우클릭 또는 Backspace로 Mod 초기화"
+msgstr "Mod 초기화\t우클릭 / Backspace"
 
 msgid "select.shuffle"
-msgstr "무작위   %s    /    되돌리기   우클릭 또는 Shift + %s"
+msgstr "무작위 선택\t%s\n선택 취소\t우클릭 / Shift+%s"
 
 msgid "select.speed"
-msgstr "곡 재생 속도 조정   %s / %s"
+msgstr "곡 재생 속도 조정\t%s / %s"
 
 msgid "select.listen"
-msgstr "미리 듣기   %s"
+msgstr "미리 듣기\t%s"
 
 msgid "select.silent"
 msgstr "미리 듣기 없음"
@@ -2612,13 +2660,13 @@ msgid "select.pack_charts"
 msgstr "%d개"
 
 msgid "select.open_collection"
-msgstr "컬렉션 열기   Enter"
+msgstr "컬렉션 열기\tEnter"
 
 msgid "select.back_collections"
-msgstr "컬렉션으로   Esc"
+msgstr "컬렉션으로\tEsc"
 
 msgid "select.back_songs"
-msgstr "곡 목록으로   Esc"
+msgstr "곡 목록으로\tEsc"
 
 msgid "select.source_order"
 msgstr "기본 순서"
@@ -2720,16 +2768,13 @@ msgid "judge.probe_hint"
 msgstr "방향키로 1 ms씩, Shift를 누른 채로 0.1 ms씩 이동합니다. Home으로 중앙에 돌아갑니다."
 
 msgid "judge.grade"
-msgstr "판정"
+msgstr "Judge"
 
 msgid "judge.early"
-msgstr "빠름"
+msgstr "Fast"
 
 msgid "judge.late"
-msgstr "늦음"
-
-msgid "judge.effective"
-msgstr "실제 적용"
+msgstr "Late"
 
 msgid "judge.combo"
 msgstr "콤보 유지"
@@ -2746,20 +2791,17 @@ msgstr "채보 OD 따르기"
 msgid "judge.follow_rank"
 msgstr "채보 RANK 따르기"
 
-msgid "judge.preset_od"
-msgstr "속도 패널에서 OD %s 지정됨"
+msgid "judge.pinned"
+msgstr "%s 고정"
 
 msgid "judge.tails"
-msgstr "롱 노트 끝 판정(LN)"
+msgstr "Long note"
 
 msgid "judge.mines"
 msgstr "지뢰"
 
 msgid "judge.mine_hint"
-msgstr "지뢰가 있는 채보에만 적용됩니다. 끄면 지뢰가 사라지고 감점도 없습니다."
-
-msgid "judge.no_mines"
-msgstr "지뢰가 있는 채보에서만 사용할 수 있습니다."
+msgstr "켜면 채보에 있는 지뢰를 표시하고 판정합니다. 끄면 지뢰를 무시합니다."
 
 msgid "judge.grace"
 msgstr "도중에 떼도 %s ms 안에 다시 누르면 롱 노트가 유지됩니다."
@@ -2803,11 +2845,14 @@ msgstr "취소"
 msgid "judge.apply"
 msgstr "적용"
 
+msgid "judge.reset_level"
+msgstr "판정 초기화"
+
 msgid "judge.tip"
 msgstr "PgUp / PgDn으로 게임별 판정을 전환합니다."
 
 msgid "judge.adjusted"
-msgstr "Mod로 인해 판정이 달라졌습니다. ‘실제 적용’ 열을 확인하세요."
+msgstr "맨 오른쪽 열에 Mod 적용 후의 판정 범위가 표시됩니다."
 
 msgid "judge.save_error"
 msgstr "판정 설정을 저장할 수 없습니다. 여유 공간과 쓰기 권한을 확인하세요."
@@ -2824,8 +2869,11 @@ msgstr "5KEY는 빠른 판정과 늦은 판정의 범위가 같습니다. PGREAT
 msgid "judge.desc.OsuStable"
 msgstr "50은 일찍 눌렀을 때만 나옵니다. MAX와 300은 같은 점수이며 롱 노트는 최대 한 번만 계산합니다."
 
+msgid "judge.desc.OsuScoreV2"
+msgstr "MAX는 305점입니다. 끝 판정을 켜면 시작과 끝을 따로 채점합니다. 늦게 누르면 50이 나오지 않습니다."
+
 msgid "judge.desc.OsuLazer"
-msgstr "MAX는 305점입니다. 끝 판정을 켜면 롱 노트의 시작과 끝을 따로 채점합니다."
+msgstr "MAX는 305점입니다. 끝 판정을 켜면 시작과 끝을 따로 채점합니다. 일찍 눌러도 늦게 눌러도 50이 나옵니다."
 
 msgid "judge.desc.MalodyPc"
 msgstr "4 PC는 좁은 3단계 판정을 씁니다. 속도가 바뀌어도 채보 시간을 기준으로 하며 롱 노트는 시작점으로 채점합니다."
@@ -2852,7 +2900,7 @@ msgid "judge.scoring.Quaver"
 msgstr "Standard    /    6단계 판정"
 
 msgid "judge.open"
-msgstr "판정 규칙    %s"
+msgstr "판정 규칙\t%s"
 
 msgid "judge.result"
 msgstr "정확도   %.2f%%         최대 콤보   %d"
@@ -3044,7 +3092,7 @@ msgid "offset.settings"
 msgstr "판정 / 화면 오프셋"
 
 msgid "offset.hint"
-msgstr "판정과 화면 오프셋 조정  ·  %s"
+msgstr "판정과 화면 오프셋 조정\t%s"
 
 msgid "offset.entry"
 msgstr "보정  %s ms"
@@ -3056,7 +3104,7 @@ msgid "offset.measure"
 msgstr "박자에 맞춰 측정"
 
 msgid "offset.intro"
-msgstr "처음 %d박을 듣고 %d번 박자에 맞춰 눌러\n전체 오프셋을 측정하세요"
+msgstr "%d박을 듣고 %d번 박자에 맞춰 눌러 전체 오프셋을 측정하세요"
 
 msgid "offset.start"
 msgstr "측정 시작"
@@ -3887,7 +3935,7 @@ msgid "download.apply_example"
 msgstr "현재 검색에 예시 조건 적용"
 
 msgid "download.shortcut"
-msgstr "Ctrl + F 검색창 이동, Alt + ← / → 페이지 이동"
+msgstr "검색창 이동\tCtrl+F\n페이지 이동\tAlt+← / Alt+→"
 
 msgid "download.recent"
 msgstr "최근 등록"
@@ -3908,6 +3956,9 @@ msgid "download.resolve"
 msgstr "다운로드할 때 제작자가 제공한 곡 팩 링크를 찾습니다"
 
 msgid "download.osu_keys"
+msgstr "1K~20K 중 하나를 선택하세요. 예시 key=6"
+
+msgid "download.quaver_keys"
 msgstr "4K 또는 7K를 선택하세요. 예시 key=4"
 
 msgid "download.bms_keys"
@@ -4034,7 +4085,7 @@ msgid "download.archive"
 msgstr "팩이 잘못되었거나 불완전합니다. 해당 게임의 전체 팩을 사용하세요."
 
 msgid "download.no_mania"
-msgstr "팩에 일치하는 osu!mania 4K / 7K 채보와 주 음원이 없습니다."
+msgstr "일치하는 osu!mania 채보와 음원이 없습니다."
 
 msgid "download.no_bms"
 msgstr "샘플이 포함된 BMS 채보가 없습니다. 전체 팩을 다운로드하세요."
@@ -4118,10 +4169,10 @@ msgid "select.find_group"
 msgstr "그룹 또는 곡 검색"
 
 msgid "select.open_group"
-msgstr "그룹 열기   Enter"
+msgstr "그룹 열기\tEnter"
 
 msgid "select.back_groups"
-msgstr "그룹으로   Esc"
+msgstr "그룹으로\tEsc"
 
 msgid "select.options"
 msgstr "채보 옵션"
@@ -4188,6 +4239,18 @@ msgstr "취소"
 
 msgid "select.score_details"
 msgstr "기록 상세"
+
+msgid "select.score_actions"
+msgstr "추가 작업"
+
+msgid "select.score_loading"
+msgstr "리플레이를 읽는 중…"
+
+msgid "select.score_no_replay"
+msgstr "저장된 리플레이가 없어 판정 내역을 볼 수 없습니다."
+
+msgid "select.score_unavailable"
+msgstr "리플레이 또는 채보를 읽을 수 없어 저장된 기록만 표시합니다."
 
 msgid "select.round_offset"
 msgstr "채보 오프셋  %+d ms"
@@ -4256,7 +4319,7 @@ msgid "Locally modified"
 msgstr "로컬에서 수정됨"
 
 msgid "select.options_hint"
-msgstr "채보 옵션   F3"
+msgstr "채보 옵션\tF3"
 
 msgid "trial.title"
 msgstr "결과 시뮬레이션"
@@ -4661,7 +4724,7 @@ msgid "download.brief.archive"
 msgstr "잘못된 패키지"
 
 msgid "download.brief.no_mania"
-msgstr "플레이 가능한 4K / 7K 채보 없음"
+msgstr "일치하는 osu!mania 채보 없음"
 
 msgid "download.brief.no_bms"
 msgstr "플레이 가능한 BMS 채보 없음"
@@ -4781,7 +4844,7 @@ msgid "issue.chart.format"
 msgstr "지원되지 않는 채보 형식입니다."
 
 msgid "issue.chart.keys"
-msgstr "4K 또는 7K 키보드 채보를 선택하세요."
+msgstr "이 형식에서 지원하는 키보드 채보를 선택하세요."
 
 msgid "issue.chart.difficulty"
 msgstr "해당 난이도가 없습니다."
@@ -4832,10 +4895,10 @@ msgid "issue.osu.mode"
 msgstr "osu! 모드가 잘못되었습니다."
 
 msgid "issue.osu.key_count"
-msgstr "osu!mania 키 수가 잘못되었습니다."
+msgstr "osu!mania 1K~20K 채보를 선택하세요."
 
 msgid "issue.osu.keys"
-msgstr "osu!mania 4K 또는 7K 채보를 선택하세요."
+msgstr "osu!mania 1K~20K 채보를 선택하세요."
 
 msgid "issue.osu.timing"
 msgstr "osu! 타이밍 포인트가 잘못되었거나 너무 많습니다."
@@ -7032,3 +7095,255 @@ msgstr "WS 주소 복사"
 
 msgid "broadcast.copied"
 msgstr "주소를 복사했습니다"
+
+msgid "presets.title"
+msgstr "모드 프리셋"
+
+msgid "presets.hint"
+msgstr "현재 모드와 설정을 저장합니다. 이름을 누르면 해당 프리셋이 적용됩니다."
+
+msgid "presets.none"
+msgstr "모드 없음"
+
+msgid "presets.name"
+msgstr "프리셋 이름 입력"
+
+msgid "presets.save"
+msgstr "현재 조합 저장"
+
+msgid "presets.delete"
+msgstr "삭제"
+
+msgid "presets.replace"
+msgstr "덮어쓰기"
+
+msgid "suggest.title"
+msgstr "추천"
+
+msgid "suggest.hint"
+msgstr "현재 목록에서 같은 키 수의 곡을 최근 성적과 취약 패턴에 맞춰 추천합니다. 배속을 누르면 선곡과 함께 적용됩니다."
+
+msgid "suggest.empty"
+msgstr "추천할 곡이 없습니다. 필터 범위를 넓혀 보세요."
+
+msgid "suggest.refresh"
+msgstr "새로 고침"
+
+msgid "suggest.weak"
+msgstr "훈련 · %s"
+
+msgid "suggest.level"
+msgstr "실력에 맞는 곡"
+
+msgid "suggest.discover"
+msgstr "새 곡"
+
+msgid "suggest.revisit"
+msgstr "재도전"
+
+msgid "suggest.last"
+msgstr "최근 %s×  %.2f%%"
+
+msgid "suggest.choose"
+msgstr "선택  %s×"
+
+msgid "heat.failed"
+msgstr "실패  %d"
+
+msgid "heat.retry"
+msgstr "중도 재시작  %d"
+
+msgid "heat.practice"
+msgstr "%s   ·   실패 %d   재시작 %d   ·   눌러서 연습"
+
+msgid "heat.empty"
+msgstr "실패나 중도 재시작이 기록되면 히트맵이 표시됩니다."
+
+msgid "heat.error"
+msgstr "실패 및 재시작 기록을 불러올 수 없습니다."
+
+msgid "take.export"
+msgstr "리플레이 내보내기"
+
+msgid "take.mods"
+msgstr "이 모드 적용"
+
+msgid "take.all"
+msgstr "모든 기록 보기"
+
+msgid "take.filter"
+msgstr "현재 모드 기록만"
+
+msgid "take.partial"
+msgstr "실패한 플레이"
+
+msgid "take.failed"
+msgstr "실패 리플레이 저장"
+
+msgid "take.ready"
+msgstr "실패 리플레이를 저장했습니다. 클리어에 포함되지 않습니다."
+
+msgid "take.saved"
+msgstr "저장 위치 %s"
+
+msgid "event.title"
+msgstr "일일 도전 및 플레이리스트"
+
+msgid "event.hint"
+msgstr "매일 UTC 0시에 갱신합니다. 각 채보의 최고점을 합산합니다."
+
+msgid "event.streak"
+msgstr "일일 도전 연속 %d일"
+
+msgid "event.daily"
+msgstr "일일 도전"
+
+msgid "event.open"
+msgstr "보기"
+
+msgid "event.build"
+msgstr "플레이리스트 만들기"
+
+msgid "event.rules"
+msgstr "원속, 모드 없음, osu!lazer 판정. 시작하면 기회가 차감되고 클리어 시 입력 기록이 자동 전송됩니다. 재시작은 오프라인입니다."
+
+msgid "event.ends"
+msgstr "마감 %s   ·   정원 %s"
+
+msgid "event.used"
+msgstr "사용 %d/%s   ·   최고 %s"
+
+msgid "event.start"
+msgstr "도전"
+
+msgid "event.edit_hint"
+msgstr "현재 난이도를 추가하고 선곡으로 돌아가 다른 곡도 추가하세요. 서버 채보 최대 16개."
+
+msgid "event.name"
+msgstr "이름 입력"
+
+msgid "event.add"
+msgstr "현재 채보 추가"
+
+msgid "event.hours"
+msgstr "시간"
+
+msgid "event.players"
+msgstr "정원"
+
+msgid "event.tries"
+msgstr "채보당 횟수"
+
+msgid "event.remove"
+msgstr "제거"
+
+msgid "event.more"
+msgstr "선곡으로"
+
+msgid "event.publish"
+msgstr "게시"
+
+msgid "event.posted"
+msgstr "기록을 전송했습니다."
+
+msgid "event.no_score"
+msgstr "미클리어 또는 리플레이 없음으로 전송되지 않았습니다."
+
+msgid "queue.add"
+msgstr "현재 채보 예약"
+
+msgid "queue.title"
+msgstr "다음 채보"
+
+msgid "queue.drop"
+msgstr "첫 곡 제거"
+
+msgid "queue.next"
+msgstr "다음 곡으로"
+
+msgid "queue.history"
+msgstr "플레이 기록"
+
+msgid "queue.find"
+msgstr "로컬 채보 찾기"
+
+msgid "queue.auto"
+msgstr "모두 준비하면 시작합니다. 클리어 시 입력을 전송하며 재시작은 오프라인입니다."
+
+msgid "live.title"
+msgstr "관전"
+
+msgid "live.hint"
+msgstr "코드가 있는 사람에게 다음 4K / 7K 판의 레인, 입력 및 점수를 종료 시까지 공유합니다."
+
+msgid "live.stop"
+msgstr "공유 중지"
+
+msgid "live.select"
+msgstr "선곡으로"
+
+msgid "live.code"
+msgstr "관전 코드 12자리"
+
+msgid "live.watch"
+msgstr "관전 시작"
+
+msgid "live.host"
+msgstr "관전 허용"
+
+msgid "live.silent"
+msgstr "실시간 레인 미리보기 · 무음, 네트워크 지연 있음"
+
+msgid "live.wait"
+msgstr "플레이 대기 중…"
+
+msgid "net.err.full"
+msgstr "정원이 찼습니다."
+
+msgid "net.err.attempts"
+msgstr "남은 도전 횟수가 없습니다."
+
+msgid "net.err.missing"
+msgstr "이 버전의 채보가 없습니다."
+
+msgid "keys.startpos"
+msgstr "연습 구간 표시"
+
+msgid "startpos.mode"
+msgstr "연습 모드"
+
+msgid "startpos.mark"
+msgstr "%s  구간 표시"
+
+msgid "startpos.hint"
+msgstr "클릭하여 이동 · %s 시작점 · Shift 드래그"
+
+msgid "startpos.end"
+msgstr "%s 종료점 · Esc 취소"
+
+msgid "startpos.help"
+msgstr "진행 막대에서 %s 키를 두 번 누르거나 연습 모드에서 드래그하여 저장하세요."
+
+msgid "startpos.save"
+msgstr "저장"
+
+msgid "startpos.saved"
+msgstr "저장됨"
+
+msgid "startpos.save_range"
+msgstr "구간 저장"
+
+msgid "startpos.remove"
+msgstr "삭제"
+
+msgid "startpos.name"
+msgstr "선택 사항, 비우면 시간 표시"
+
+msgid "startpos.label"
+msgstr "구간 이름"
+
+msgid "startpos.rename"
+msgstr "구간 이름 변경"
+
+msgid "startpos.cancel"
+msgstr "이름 변경 취소"

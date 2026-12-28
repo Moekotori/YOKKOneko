@@ -1,9 +1,10 @@
 extends Control
 
-signal move_requested(step: int)
 signal pattern_loaded(lanes: Array, projection: RefCounted)
 signal progress_loaded(index: int, profile: Dictionary)
 signal timeline_changed(profile: Dictionary, duration: float, paused: bool)
+signal practice_requested
+signal marks_changed(first: float, last: float)
 signal practice_region(start: float, end: float)
 signal skills_invalidated
 signal skills_loaded(profile: Dictionary)
@@ -16,7 +17,12 @@ var listen_hint := "":
 		listen_hint = value
 		if is_node_ready() and not _error:
 			$Listen.tooltip_text = value
+var _timeline_view: Control
+var mark_key := "F8"
 var _preview: Node
+@onready var _transition := preload("res://pages/song_select/transport_transition.gd").new(
+		$Seek, $Outgoing, $Stamp, $Seek/Guide)
+var _preparing := -1
 var _chart := -1
 var _paused := false
 var _last_second := -1
@@ -31,6 +37,7 @@ var _duration := 0.0
 var _activity := preload("res://app/window_activity.gd").new()
 var _restart := false
 var _exclusive_background := false
+var _switching_output := false
 var _start_on_click := false
 var _queued_toggle := false
 var _queued_seek := -1.0
@@ -44,6 +51,8 @@ var motion := true:
 		motion = value
 		if not value:
 			set_process(false)
+			if is_node_ready():
+				_transition.reset()
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready() and _error:
@@ -55,19 +64,8 @@ func _notification(what: int) -> void:
 		return
 	if not _animate:
 		set_process(false)
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and _preview and _preview.ExclusivePreview():
-		_exclusive_background = true
-		# The measurement owns the endpoint transition and cancels on focus loss.
-		if _preview.get("Measuring"):
-			return
-		# A load that has not reached playback must not take the endpoint in the background.
-		if _chart < 0 or _preview.Busy() or _preview.Duration() <= 0:
-			_preview.StopPreview()
-			if _chart >= 0:
-				_defer_preview()
-		elif not _preview.Paused():
-			_preview.Toggle()
-			$Sample.start()
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and not _switching_output:
+		_release_exclusive()
 	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
 		_exclusive_background = false
 	elif what == NOTIFICATION_APPLICATION_PAUSED:
@@ -82,15 +80,37 @@ func _notification(what: int) -> void:
 			$Sample.start()
 		_restart = false
 
+func switching_output(busy: bool) -> void:
+	_switching_output = busy
+	if not busy and not _activity.focused:
+		_release_exclusive()
+
+func _release_exclusive() -> void:
+	if not _preview or not _preview.ExclusivePreview():
+		return
+	_exclusive_background = true
+	# The measurement owns the endpoint transition and cancels on focus loss.
+	if _preview.get("Measuring"):
+		return
+	# A load that has not reached playback must not take the endpoint in the background.
+	if _chart < 0 or _preview.Busy() or _preview.Duration() <= 0:
+		_preview.StopPreview()
+		if _chart >= 0:
+			_defer_preview()
+	elif not _preview.Paused():
+		_preview.Toggle()
+		$Sample.start()
+
 func _ready() -> void:
 	set_process(false)
 	visibility_changed.connect(func() -> void:
 		if not is_visible_in_tree():
 			set_process(false)
+			_transition.reset()
 	)
-	$Prev.pressed.connect(move_requested.emit.bind(-1))
-	$Next.pressed.connect(move_requested.emit.bind(1))
 	$Listen.pressed.connect(toggle)
+	$Practice.pressed.connect(practice_requested.emit)
+	$Practice.active = true
 	$Seek.seek_requested.connect(_seek)
 	$Seek.region_selected.connect(practice_region.emit)
 	$Seek.preview_changed.connect(_scrub)
@@ -98,6 +118,7 @@ func _ready() -> void:
 
 func bind(preview: Node) -> void:
 	_preview = preview
+	$Practice.visible = preview != null
 	if preview:
 		preview.PatternReady.connect(_pattern)
 		if preview.has_signal("ProgressReady"):
@@ -114,6 +135,8 @@ func refresh_scroll(index: int) -> void:
 		_preview.RequestPattern(index, _duration)
 
 func bind_timeline(view: Control) -> void:
+	_timeline_view = view
+	marks_changed.connect(view.highlight)
 	timeline_changed.connect(view.set_timeline)
 	view.seek_requested.connect(_seek)
 	view.toggle_requested.connect(toggle)
@@ -126,7 +149,8 @@ func _progress(index: int, profile: Dictionary) -> void:
 	if index != _chart:
 		return
 	$Seek.configure(profile, _duration if _duration > 0 else profile.duration)
-	$Seek.tooltip_text = "progress.hint"
+	_transition.show_wave()
+	$Seek.accessibility_description = "progress.hint"
 	_timeline()
 	progress_loaded.emit(index, profile)
 
@@ -139,27 +163,45 @@ func _pattern(index: int, lanes: Array, density: PackedByteArray, projection: Re
 		return
 	if _use_density:
 		$Seek.peaks = density
+		if $Seek.data.is_empty():
+			_transition.show_wave()
 	_lanes = lanes
 	_projection = projection
 	pattern_loaded.emit(_lanes, _projection)
 
-func _scrub(fraction: float) -> void:
-	$Cue.visible = _chart >= 0 and _duration > 0.0 and fraction >= 0.0 and $Seek.visible
-	if $Cue.visible:
-		var stats: String = $Seek.readout(fraction)
-		$Cue.text = UI.clock(fraction * _duration) + ("" if stats.is_empty() else "     " + stats)
-		$Cue.size.x = maxf(85, $Cue.get_minimum_size().x + 26)
-		$Cue.position.x = clampf($Seek.position.x + fraction * $Seek.size.x - $Cue.size.x / 2, 0, maxf(0, size.x - $Cue.size.x))
+func mark_time(index: int) -> int:
+	if not is_selected(index) or $Seek.data.is_empty() or not $Seek.is_visible_in_tree():
+		return -1
+	var seconds: float = $Seek.hover_seconds()
+	if seconds < 0 and _timeline_view:
+		seconds = _timeline_view.hover_seconds()
+	if seconds < 0:
+		if not _preview or _preview.Busy():
+			return -1
+		seconds = _preview.Position()
+	return roundi(seconds * 1000)
 
-func set_song_count(count: int) -> void:
-	$Prev.disabled = count < 2
-	$Next.disabled = count < 2
+func show_marks(span: Vector2i) -> void:
+	var first := span.x / 1000.0 if span.x >= 0 else -1.0
+	var last := span.y / 1000.0 if span.y >= 0 else -1.0
+	$Seek.highlight(first, last)
+	marks_changed.emit(first, last)
+	_scrub($Seek.hover_seconds() / _duration if _duration > 0 else -1.0)
+
+func _scrub(fraction: float) -> void:
+	if _chart >= 0 and _duration > 0.0 and fraction >= 0.0 and $Seek.visible:
+		var guide: String = $Seek.accessibility_description if _preview else ""
+		if _preview and not $Seek.data.is_empty():
+			var pending: bool = $Seek.selection.x >= 0 and $Seek.selection.y < 0
+			guide = tr("startpos.end" if pending else "startpos.hint") % mark_key
+		$Seek/Cue.present(fraction, UI.clock(snappedf(fraction * _duration, 0.001)), $Seek.readout(fraction), guide)
+	else:
+		$Seek/Cue.hide()
 
 func is_selected(index: int) -> bool:
 	return index >= 0 and _chart == index
 
-func prepare(index: int, count: int) -> bool:
-	set_song_count(count)
+func prepare(index: int) -> bool:
 	if is_selected(index):
 		# Leaving the pack overview can reveal a freshly reset lane display for the same audio.
 		if _has_pattern:
@@ -169,14 +211,21 @@ func prepare(index: int, count: int) -> bool:
 			set_process(false)
 			_tick()
 		return false
-	# Ignore notes from the previous song during the switch debounce.
-	suspend()
-	$Listen.disabled = true
+	if _animate and index >= 0 and _preview:
+		_transition.begin()
+	else:
+		_transition.reset()
+	_clear_selection()
+	_preparing = index
+	$Listen.disabled = not _preview or index < 0
 	return true
 
 func select(index: int, wave: int, sample_duration: float) -> void:
 	set_process(false)
-	_clear_requests()
+	if index != _preparing:
+		_clear_requests()
+		_transition.reset()
+	_preparing = -1
 	_duration = 0.0
 	_position = -1.0
 	_chart = index
@@ -185,23 +234,26 @@ func select(index: int, wave: int, sample_duration: float) -> void:
 	_start_on_click = false
 	_pending_pattern = true
 	_use_density = wave < 0
-	$Seek.tooltip_text = "select.density" if _use_density else "select.wave"
+	$Seek.accessibility_description = "select.density" if _use_density else "select.wave"
 	_error = ""
 	_last_second = -1
-	$Seek.peaks = PackedByteArray(WAVES.SAMPLES[wave]) if wave >= 0 else PackedByteArray([0])
+	$Seek.peaks = PackedByteArray(WAVES.SAMPLES[wave]) if wave >= 0 else PackedByteArray()
+	if wave >= 0:
+		_transition.show_wave()
 	$Seek.set_playback(0.0)
 	$Seek.visible = index >= 0
+	$Practice.visible = index >= 0
 	$Stamp.visible = index >= 0
 	$Stamp/Elapsed.text = UI.clock(0)
 	$Stamp/Total.text = UI.clock(sample_duration)
 	$Unavailable.hide()
 	if not _preview or index < 0:
 		$Listen.disabled = true
-		$Listen.set_icon("play")
 		if wave < 0:
 			_unavailable("")
 		else:
-			$Stamp/Total.text = UI.clock(30.0 if wave == 0 else 35.0)
+			_duration = 30.0 if wave == 0 else 35.0
+			$Stamp/Total.text = UI.clock(_duration)
 		return
 	if _exclusive_background:
 		_defer_preview()
@@ -215,19 +267,20 @@ func select(index: int, wave: int, sample_duration: float) -> void:
 	_tick()
 
 func _defer_preview() -> void:
+	_transition.reset()
 	set_process(false)
 	_pending_pattern = not _has_pattern
 	_start_on_click = true
 	_timeline()
 	$Sample.stop()
 	$Listen.disabled = false
-	$Listen.set_icon("play")
 	$Seek.hide()
 
 func _unavailable(message: String) -> void:
+	_transition.reset()
 	_timeline()
-	$Listen.set_icon("play")
 	$Stamp.hide()
+	$Practice.hide()
 	$Seek.hide()
 	$Unavailable.show()
 	$Listen.disabled = not _preview or _chart < 0
@@ -302,9 +355,10 @@ func _tick() -> void:
 	$Unavailable.hide()
 	$Seek.show()
 	$Stamp.show()
-	if $Listen.glyph != ("play" if _paused else "pause"):
-		$Listen.set_icon("play" if _paused else "pause")
+	$Practice.show()
 	if _last_second != int(current):
+		if _last_second < 0:
+			_transition.show_time()
 		_last_second = int(current)
 		$Stamp/Elapsed.text = UI.clock(current)
 	$Seek.set_playback(current / duration)
@@ -312,6 +366,9 @@ func _tick() -> void:
 		$Sample.stop()
 
 func toggle() -> void:
+	if _preview and _preparing >= 0 and _activity.accepts_input and not _exclusive_background:
+		_queued_toggle = not _queued_toggle
+		return
 	if _preview and _chart >= 0 and _activity.accepts_input and not _exclusive_background:
 		set_process(false)
 		if _error or _start_on_click:
@@ -350,19 +407,26 @@ func _clear_requests() -> void:
 	_queued_seek = -1.0
 
 func suspend() -> void:
+	_transition.reset()
+	_clear_selection()
+
+func _clear_selection() -> void:
 	set_process(false)
+	_preparing = -1
 	_clear_requests()
 	if _chart >= 0 and _preview and _preview.has_method("InvalidateSelection"):
 		_preview.InvalidateSelection()
 	skills_invalidated.emit()
 	_restart = false
 	$Sample.stop()
-	$Cue.hide()
+	$Seek/Cue.hide()
 	if _has_pattern:
 		_lanes = []
 		_projection = null
 		pattern_loaded.emit(_lanes, null)
 	$Seek.configure({}, 0)
+	$Seek.peaks = PackedByteArray()
+	$Seek.set_playback(0.0)
 	_duration = 0.0
 	_chart = -1
 	_timeline()

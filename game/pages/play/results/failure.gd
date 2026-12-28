@@ -1,6 +1,5 @@
 extends Control
 ## The last pulse settles into a line above the localized reason.
-signal skip_requested
 
 const PINK := Color("ff88ad")
 var pulse := 0.0:
@@ -10,12 +9,6 @@ var pulse := 0.0:
 
 func present(reason: String) -> void:
 	$Reason.text = reason
-
-func _gui_input(event: InputEvent) -> void:
-	if event.is_pressed() and (event is InputEventScreenTouch or
-			(event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT)):
-		accept_event()
-		skip_requested.emit()
 
 func _draw() -> void:
 	var reach := lerpf(38.0, 170.0, ease(pulse, 0.38))

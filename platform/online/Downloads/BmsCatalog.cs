@@ -1,5 +1,4 @@
 using System.Text.Json;
-using System.Web;
 using YokkoNeko.Core;
 using YokkoNeko.Runtime.Downloads;
 
@@ -80,24 +79,16 @@ internal static class BmsCatalog
 
     private static ChartOffer Offer(JsonElement row)
     {
-        var addresses = new List<Uri>();
-        if (row.Field("downloads") is { ValueKind: JsonValueKind.Array } links)
-        {
-            foreach (var link in links.Rows())
-            {
-                if (!Uri.TryCreate(link.Text("url"), UriKind.Absolute, out var url) || !ChartHttp.Allowed(url)) continue;
-                if (PackageLink(url) is not { } candidate) continue;
-                if (ChartHttp.Allowed(candidate)) addresses.Add(candidate);
-            }
-        }
-        // Keep the author's order within each group. A cloud share may need a web confirmation.
-        var sources = addresses.Distinct()
-            .OrderBy(u => !u.AbsolutePath.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
-            .Take(4).Select(u => new ChartSource(u.IdnHost, u)).ToArray();
+        IEnumerable<string> Links(string key) => row.Field(key) is { ValueKind: JsonValueKind.Array } links
+            ? links.Rows().Select(link => link.Text("url")) : [];
+        var downloads = Links("downloads").ToArray();
+        var sources = BmsSources.Packages(downloads);
+        var entry = downloads.Concat(Links("relatedLinks"))
+            .Select(BmsEventPage.Parse).FirstOrDefault(url => url != null);
         return new(ChartFormat.Bms, row.Text("title"), row.Text("artist"), row.Text("genre"),
             sources.FirstOrDefault()?.Name ?? "BMS SEARCH", sources, new Uri("https://bmssearch.net/bmses/" + row.Text("id")))
         {
-            Thumbnail = Thumbnail(row)
+            Thumbnail = Thumbnail(row), BmsEvent = entry
         };
     }
 
@@ -122,25 +113,5 @@ internal static class BmsCatalog
                 return new Uri($"https://i.ytimg.com/vi/{id}/mqdefault.jpg");
         }
         return null;
-    }
-
-    internal static Uri? PackageLink(Uri url)
-    {
-        if (url.Host is "drive.google.com" or "drive.usercontent.google.com")
-        {
-            var query = HttpUtility.ParseQueryString(url.Query);
-            string? id = url.AbsolutePath.Trim('/').Split('/') is ["file", "d", var key, ..] ? key : query["id"];
-            if (id == null || !ValidId(id)) return null;
-            string resource = query["resourcekey"] is { } value && ValidId(value) ? "&resourcekey=" + value : "";
-            return new Uri($"https://drive.google.com/uc?export=download&id={id}{resource}");
-        }
-        if (!url.AbsolutePath.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) return null;
-        if (url.Host is "www.dropbox.com" or "dropbox.com")
-        {
-            var query = HttpUtility.ParseQueryString(url.Query);
-            query["dl"] = "1";
-            return new UriBuilder(url) { Query = query.ToString(), Fragment = "" }.Uri;
-        }
-        return url;
     }
 }

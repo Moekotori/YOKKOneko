@@ -8,6 +8,7 @@ const Choice := preload("res://pages/play/rotation/choice.tscn")
 const PatternNames := preload("res://components/difficulty/pattern_names.gd")
 const COLORS := {"near": Color("83e7e3"), "weak": Color("ffabbd"), "fresh": Color("ffdc91"), "random": UI.LIGHT}
 var _rows: Array = []
+@onready var _choices_in := preload("res://components/motion/reveal.gd").new($Choices)
 
 func _ready() -> void:
 	$Source.Offered.connect(_present)
@@ -38,6 +39,8 @@ func offer(catalog: Node) -> bool:
 
 func _present(rows: Array) -> void:
 	_rows = rows
+	if not rows.is_empty():
+		_choices_in.play(0.18, 0.19)
 	$Title.text = "rotation.empty" if rows.is_empty() else "rotation.next"
 	for i in rows.size():
 		var song: Dictionary = rows[i]

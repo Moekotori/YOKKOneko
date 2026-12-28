@@ -28,7 +28,7 @@ func drag(pixels: float, count: int) -> void:
 	target = cursor
 	_velocity = 0.0
 
-func seek(row: int) -> void:
+func seek(row: float) -> void:
 	target = row
 	snap()
 

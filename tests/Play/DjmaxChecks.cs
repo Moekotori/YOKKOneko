@@ -27,6 +27,8 @@ internal static class DjmaxChecks
                 Check(chart.Keys == 7 && chart.Count == 7 && chart.Bms == default &&
                     chart.Lane(3)[0] is { StartMs: 500, EndMs: 1250 } &&
                     chart.Lane(0)[0] is { StartMs: 1250, IsHold: false } && chart.Lane(6).Length == 1, "lanes and tempo");
+                Check(chart.Timing.ScrollPosition(1000) == 1000 && chart.Timing.ScrollPosition(1250) == 1500 &&
+                    chart.ScrollProfile.HasSv, ext + " tempo scroll through a hold");
                 var audio = chart.Samples;
                 int layer = chart.Lane(3)[0].Sample.Layer;
                 Check(audio.Files[audio.Layers[layer - 1].File] == "hit.ogg" && audio.Layers[layer - 1].Volume == 50 &&

@@ -20,7 +20,7 @@ internal sealed class ChartIndexer(ScanBuilder scan, CancellationToken token,
 
     public bool ReusePackage(FileInfo file) => archives?.TryReuse(file, scan, token) == true;
 
-    internal static bool NeedsBmsScan(IndexedChart chart) => chart.NeedsBmsRefresh ||
+    internal static bool NeedsFormatScan(IndexedChart chart) => chart.NeedsFormatRefresh ||
         chart.Metadata is { Format: ChartFormat.Bms } m &&
         (m.BmsRank == null || m.HasBmsSamples == null || m.BmsDifficulty == null || m.BmsMd5 == null);
 
@@ -36,7 +36,7 @@ internal sealed class ChartIndexer(ScanBuilder scan, CancellationToken token,
         // Database summaries belong to the current stable/Realm reader. In particular,
         // don't let a disappeared osu!.db leave a cached MD5-only row in a local scan.
         if (chart.Sha256 == null || chart.Source == ChartSource.Lazer) return;
-        if (NeedsBmsScan(chart)) return;
+        if (NeedsFormatScan(chart)) return;
         // Older cached summaries lack the replay lookup key. Reparse these files once.
         if (chart.Metadata is { ReplayKey: null, Format: ChartFormat.Malody or ChartFormat.Quaver or ChartFormat.Etterna })
             return;

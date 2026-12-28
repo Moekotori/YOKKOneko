@@ -7,11 +7,14 @@ config/quit_on_go_back=false
 run/main_scene="res://pages/home/home.tscn"
 run/main_scene.neko_player="res://app/windows.tscn"
 config/features=PackedStringArray("4.6", "C#", "GL Compatibility")
-config/icon="res://assets/home/avatar.png"
+config/icon="res://assets/brand/yokko.png"
+boot_splash/show_image=false
 boot_splash/bg_color=Color(0.89, 0.97, 1, 1)
 
 [autoload]
 Language="*res://app/language.gd"
+TooltipStyle="res://components/tooltip/popup.gd"
+ControlStyle="res://components/motion/control_style.gd"
 
 [audio]
 driver/driver.neko_player="Dummy"
@@ -30,7 +33,12 @@ window/handheld/orientation=0
 [dotnet]
 project/assembly_name="YokkoNeko"
 
+[editor]
+; Godot 4.6.3 resets inherited Control anchors when repacking nested scenes.
+export/convert_text_resources_to_binary=false
+
 [gui]
+timers/tooltip_delay_sec=0.34
 theme/custom_font="res://themes/fonts/body.tres"
 
 [internationalization]

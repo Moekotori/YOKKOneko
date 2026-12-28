@@ -2,10 +2,10 @@ extends Control
 ## Filtering and explicit selection are independent of the visible window.
 
 signal filter_changed(query: String, keys: int, series: String)
+signal width_changed(keys: int)
 signal selected(row: int)
 signal window_requested(first: int, limit: int)
 
-const Filter := preload("res://pages/song_select/filter_button.gd")
 const UI := preload("res://pages/song_select/palette.gd")
 const PAGE_SIZE := preload("res://pages/dan/course_rows.gd").PAGE_SIZE
 var motion := true
@@ -14,7 +14,7 @@ var _row := -1
 var _keys := 0
 var _series := PackedStringArray()
 @onready var _menu: OptionButton = $Filters/Series
-@onready var _buttons := [$Filters/All, $Filters/Four, $Filters/Seven]
+@onready var _buttons := [$Filters/All, $Filters/Four, $Filters/Seven, $Filters/Bms]
 
 func _ready() -> void:
 	$Rows.picked.connect(_pick)
@@ -22,22 +22,17 @@ func _ready() -> void:
 	$Rows.window_requested.connect(window_requested.emit)
 	for i in _buttons.size():
 		var button: Button = _buttons[i]
-		button.add_theme_font_override("font", get_theme_font("strong", "Song"))
-		button.add_theme_color_override("font_color", UI.MUTED)
-		button.add_theme_color_override("font_pressed_color", UI.PINK)
-		button.add_theme_color_override("font_hover_pressed_color", UI.PINK)
-		button.pressed.connect(_by_width.bind([0, 4, 7][i]))
-	var popup := _menu.get_popup()
-	popup.max_size = Vector2i(800, 650)
-	popup.add_theme_constant_override("v_separation", 20)
-	popup.add_theme_stylebox_override("panel", UI.panel(Color("202238"), 7, Color("ffffff1e")))
+		button.pressed.connect(_by_width.bind([0, 4, 7, -1][i]))
 	_menu.item_selected.connect(_filter.unbind(1))
-	var search := Filter.face(Filter.SURFACE)
-	search.content_margin_left = 29
-	search.content_margin_right = 22
-	search.content_margin_bottom = 19
-	for state in ["normal", "read_only", "focus"]:
+	var search := UI.panel(Color("191b36ed"), 15, Color("c4caff3b"))
+	search.content_margin_left = 62
+	search.content_margin_right = 196
+	for state in ["normal", "read_only"]:
 		$Search.add_theme_stylebox_override(state, search)
+	var focused := search.duplicate() as StyleBoxFlat
+	focused.border_color = UI.PINK
+	focused.set_border_width_all(2)
+	$Search.add_theme_stylebox_override("focus", focused)
 	$Search.text_changed.connect(_filter.unbind(1))
 	$Previous.pressed.connect($Rows.turn.bind(-1))
 	$Next.pressed.connect($Rows.turn.bind(1))
@@ -48,21 +43,30 @@ func reset() -> void:
 	_keys = 0
 	$Filters/All.button_pressed = true
 	_menu.clear()
-	_menu.add_item("dan.series")
+	_menu.add_item("select.filter_all")
 	$Search.text = ""
-	$Search.editable = false
-	for item in $Filters.get_children():
-		item.disabled = true
+	set_locked(true)
 	populate(0, -1)
 
 func enable(series: PackedStringArray) -> void:
+	var current := selected_series()
+	_menu.clear()
+	_menu.add_item("select.filter_all")
 	_series = series
 	for name_text in series:
-		_menu.add_item(name_text.left(55))
-		_menu.get_popup().set_item_tooltip(_menu.item_count - 1, name_text)
-	$Search.editable = true
+		var label := name_text.trim_prefix("BMS · ") if _keys == -1 else name_text
+		if label.length() > 55:
+			_menu.add_item(label.left(54) + "…")
+			_menu.set_item_tooltip(_menu.item_count - 1, name_text)
+		else:
+			_menu.add_item(label)
+	_menu.select(_series.find(current) + 1)
+	set_locked(false)
+
+func set_locked(locked: bool) -> void:
+	$Search.editable = not locked
 	for item in $Filters.get_children():
-		item.disabled = false
+		item.disabled = locked
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
@@ -73,16 +77,22 @@ func drop_down_open() -> bool:
 
 func _by_width(keys: int) -> void:
 	_keys = keys
+	width_changed.emit(keys)
+	_filter()
+
+func selected_series() -> String:
+	return _series[_menu.selected - 1] if _menu.selected > 0 else ""
+
+func reload() -> void:
+	width_changed.emit(_keys)
 	_filter()
 
 func _filter() -> void:
-	var series := _series[_menu.selected - 1] if _menu.selected > 0 else ""
-	filter_changed.emit($Search.text.strip_edges(), _keys, series)
+	filter_changed.emit($Search.text.strip_edges(), _keys, selected_series())
 
 func populate(count: int, focus: int) -> void:
 	_count = count
 	$Count.text = tr("dan.count") % count
-	$Search/Icon.visible = $Search.text.is_empty()
 	_row = clampi(focus, 0, count - 1) if count else -1
 	if not count:
 		_show_page_number(0)
@@ -95,6 +105,15 @@ func refresh() -> void:
 
 func show_window(items: Array) -> void:
 	$Rows.show_window(items, _row)
+
+func selected_row() -> int:
+	return _row
+
+func refresh_window() -> void:
+	$Rows.refresh_window()
+
+func show_rating(index: int, rating: Dictionary) -> void:
+	$Rows.show_rating(index, rating)
 
 func _show_page_number(page: int) -> void:
 	var pages := ceili(float(_count) / PAGE_SIZE)
@@ -113,6 +132,9 @@ func release() -> void:
 
 func _pick(row: int) -> void:
 	$Search.release_focus()
+	if row == _row:
+		selected.emit(row)
+		return
 	_choose(row, false)
 
 func _choose(row: int, by_page: bool) -> void:

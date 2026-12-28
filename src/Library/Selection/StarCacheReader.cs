@@ -77,6 +77,7 @@ internal sealed class StarCacheReader
             // Older Sunny entries can contain a retired Neko fallback.
             if (JsonSerializer.Deserialize<StarCache.Entry>(line) is { Key.Length: > 0, Value.EndMs: >= 0,
                 Value.Difficulty.Stars: >= 0 and < double.PositiveInfinity } row &&
+                (!row.Value.HasSv || row.SvRevision == StarCache.SvRevision) &&
                 ChartDifficulty.Select(row.Value.Difficulty.Algorithm) == row.Value.Difficulty.Algorithm)
                 entries[row.Key] = row.Value;
         }

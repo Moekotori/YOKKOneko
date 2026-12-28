@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://components/dropdown/field.tscn" id="choice"]
 [ext_resource type="Script" path="res://pages/play/results/board/board.gd" id="board"]
 [ext_resource type="Script" path="res://pages/play/results/board/handles.gd" id="handles"]
 [ext_resource type="Script" path="res://pages/play/results/board/grades.gd" id="grades"]
@@ -64,11 +65,10 @@ offset_right = 1664
 offset_bottom = 79
 theme_override_constants/separation = 15
 
-[node name="Pick" type="OptionButton" parent="Toolbar"]
+[node name="Pick" parent="Toolbar" instance=ExtResource("choice")]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(295, 60)
 theme_override_font_sizes/font_size = 22
-mouse_default_cursor_shape = 2
 clip_text = true
 fit_to_longest_item = false
 

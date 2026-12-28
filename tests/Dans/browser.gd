@@ -22,12 +22,13 @@ func _key(key: Key, alt := false, shift := false) -> void:
 		event.shift_pressed = shift
 		root.push_input(event, true)
 
-func _click(button: Control) -> void:
+func _click(button: Control, double := false) -> void:
 	for pressed in [true, false]:
 		var event := InputEventMouseButton.new()
 		event.position = button.get_global_rect().get_center()
 		event.button_index = MOUSE_BUTTON_LEFT
 		event.pressed = pressed
+		event.double_click = double and pressed
 		root.push_input(event, true)
 
 func _signal_at(audio: Node, preview: Node, seconds: float) -> bool:
@@ -108,6 +109,43 @@ func _run() -> void:
 	if not await _wait(func(): return detail.visible, "inspect REFORM"):
 		return
 	_check(detail.get_node("Tracks")._count == 4, "All four songs")
+	if not await _wait(func(): return songs.get_child(3)._rating.unit == "star", "marathon ratings"):
+		return
+	var normal: float = songs.get_child(0)._rating.level
+	_check(normal > 0 and songs.get_child(1)._rating.level != normal, "Rate each song separately")
+	var cards := list.get_node("Rows").get_children()
+	var rounded := preload("res://themes/fonts/round_display.tres")
+	_check(detail.get_node("Name").get_theme_font("font") == rounded and
+		cards[3].get_node("Title").get_theme_font("font") == rounded, "Use settings font for both course names")
+	_check(not detail.has_node("Crest") and detail.get_node("Edition").text.begins_with("4K"),
+		"Show keys in the edition line without a crest")
+	if not await _wait(func(): return cards.all(func(c): return c._rating.unit == "star"), "course ratings"):
+		return
+	var whole: float = cards[3]._rating.level
+	var intro: float = cards[0]._rating.level
+	_check(whole > normal and intro > 0 and intro < whole, "Full chart rating on selected and other ranks")
+	for card in cards:
+		_check(card.get_node("Rating").get_rect().end.x < card.get_node("Artist").position.x, "Space for course stars")
+	var strip := detail.get_node("Mods")
+	var speed: Button = strip._speed
+	_check(strip.get_node("Buttons").get_child_count() == strip._codes.size() - 1 and
+		speed.text == "DT" and not speed.button_pressed, "DT and NC share one inactive button")
+	_click(speed)
+	_check(speed.button_pressed and speed.text == "DT" and strip.get_node("Rate").caption == "1.5×", "Enable DT")
+	if not await _wait(func(): return songs.get_child(0)._rating.level > normal and cards[3]._rating.level > whole, "DT ratings"):
+		return
+	_check(cards[0]._rating.level == intro, "Course mods only affect the selected rank")
+	var fast: float = cards[3]._rating.level
+	_click(speed)
+	_check(speed.button_pressed and speed.text == "NC" and strip.get_node("Rate").caption == "1.5×", "DT to NC")
+	if not await _wait(func(): return cards[3]._rating.level == fast and songs.get_child(0)._rating.level > normal, "NC ratings"):
+		return
+	if not await _wait(func(): return browser.get_node("Audition")._span.y > 0 and _signal_at(audio, preview, 2.0), "NC preview"):
+		return
+	_click(speed)
+	_check(not speed.button_pressed and speed.text == "DT" and strip.get_node("Rate").caption == "1.0×", "NC to off")
+	if not await _wait(func(): return songs.get_child(0)._rating.level == normal and cards[3]._rating.level == whole, "normal ratings"):
+		return
 	_check(detail.get_node("Target").text.begins_with("96"), "REFORM target")
 	_check(not detail.has_node("Rule") and not detail.get_node("Master").visible, "No pause badge")
 	if not await _wait(func(): return _signal_at(audio, preview, 2.0), "decoded first song preview"):
@@ -146,8 +184,10 @@ func _run() -> void:
 	if not await _wait(func(): return _signal_at(audio, preview, 2.0), "preview on return"):
 		return
 	_click(songs.get_child(1))
+	_check(not browser.returning and detail.get_node("Tracks").selected == 1, "Click only selects the song")
+	_click(songs.get_child(1), true)
 	_check(browser.returning and browser.visible and songs.get_child(1).scale.x < 1.0,
-		"Direct practice click gives feedback before fading")
+		"Double click gives feedback before fading")
 	_click(songs.get_child(2))
 	if "--capture" in OS.get_cmdline_user_args() and DisplayServer.get_name() != "headless":
 		await create_timer(0.065).timeout
@@ -182,8 +222,18 @@ func _run() -> void:
 	list.get_node("Search").text = "Celestial"
 	list.get_node("Search").text_changed.emit("Celestial")
 	_check(list._count == 1 and detail.get_node("Tracks")._count == 2, "Independent songs")
+	if not await _wait(func(): return songs.get_child(1)._rating.unit == "star", "independent ratings"):
+		return
+	_check(songs.get_child(1)._rating.level > 0 and songs.get_child(1)._rating.level < normal,
+		"Recycled row shows the short independent chart's stars")
+	if not await _wait(func(): return cards[0]._rating.unit == "star", "independent course rating"):
+		return
+	_check(cards[0].get_node("Artist").text.begins_with("AVG") and cards[0]._rating.level ==
+		(songs.get_child(0)._rating.level + songs.get_child(1)._rating.level) / 2, "Label independent course average")
 	await process_frame
 	_click(songs.get_child(1))
+	_check(not browser.returning and detail.get_node("Tracks").selected == 1, "Select independent song")
+	_click(songs.get_child(1), true)
 	if not await _wait(func(): return _page._state == "playing", "independent practice"):
 		return
 	run = model.Position()
@@ -193,6 +243,8 @@ func _run() -> void:
 	if not await _wait(func(): return not browser.returning and detail.is_visible_in_tree(), "leave independent practice"):
 		return
 	await process_frame
+	_click(strip._speed)
+	_click(strip._speed)
 	_click(songs.get_child(0).get_node("Challenge"))
 	if not await _wait(func(): return _page._state == "results", "short manual result"):
 		return
@@ -200,9 +252,11 @@ func _run() -> void:
 	_check(report.is_visible_in_tree() and report._songs.size() == 1 and report._songs[0].miss > 0,
 		"Ordinary result board includes per-song breakdown")
 	_check(not model.Results().dan.passed, "Missed song cannot clear")
+	_check(model.Results().rate == 1.5 and model.Results().fingerprint == "nightcore", "Launch with NC alone")
 	model.Leave()
 	if not await _wait(func(): return detail.is_visible_in_tree(), "leave results"):
 		return
+	_check(strip._speed.button_pressed and strip._speed.text == "NC", "Restore NC after challenge")
 	_key(KEY_ESCAPE)
 	if not await _wait(func(): return picker.visible and not picker._busy() and preview.Duration() > 0, "restore picker and music"):
 		return

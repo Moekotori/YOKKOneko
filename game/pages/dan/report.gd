@@ -5,6 +5,7 @@ const Song := preload("res://pages/dan/report_song.tscn")
 const PAGE_SIZE := 4
 var _songs: Array
 var _first := 0
+@onready var _songs_in := preload("res://components/motion/reveal.gd").new($Songs)
 
 func _ready() -> void:
 	$Previous.pressed.connect(_page.bind(-PAGE_SIZE))
@@ -34,8 +35,10 @@ func _challenge(data: Dictionary) -> void:
 	$Course.text = data.name
 	$Verdict.text = tr("dan.verdict." + data.verdict)
 	$Verdict.modulate = UI.RANKS.A if data.passed else UI.PINK
-	var goal := "%s%%" % String.num(data.target, 2).trim_suffix(".0")
-	if data.independent:
+	var goal := (">" if data.get("strict", false) else "") + "%s%%" % String.num(data.target, 2).trim_suffix(".0")
+	if data.get("sequential", false):
+		goal = "%s   %.1f%%    ·    %02d / %02d" % [tr("dan.bms_gauge"), data.gauge, _songs.size(), data.stages]
+	elif data.independent:
 		goal += "    ·    " + tr("dan.progress") % [data.count, data.required]
 		if data.completion != "Incomplete":
 			goal += "    ·    " + tr("dan.verdict." + data.completion)
@@ -44,6 +47,8 @@ func _challenge(data: Dictionary) -> void:
 	$Rule.text = goal
 
 func _page(step: int) -> void:
+	if step:
+		_songs_in.play()
 	_first += step
 	$Previous.visible = _first > 0
 	$Next.visible = _first + PAGE_SIZE < _songs.size()

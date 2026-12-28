@@ -34,8 +34,8 @@ HitObjects: [{StartTime: 1000, Lane: 2}, {StartTime: 2000, Lane: 7}]
 """
 }
 const EXPECTED := {
-	"osu!mania": ["OD 8.75", "HP 6"], "BMS": ["RANK 0", "TOTAL 312.5", "LV 12"],
-	"BMSON": ["RANK 83%", "TOTAL 115%", "LV 8"], "Etterna": ["METER 13", "J5"],
+	"osu!mania": ["OD 8.75 → 9.5", "HP 6"], "BMS": ["RANK 0", "TOTAL 312.5", "LV 12"],
+	"BMSON": ["RANK 83%", "TOTAL 115%", "LV 8"], "Etterna": ["METER 13", "J7"],
 	"Malody": ["JUDGE C"], "Quaver": ["JUDGE 100%"]
 }
 var errors := 0
@@ -93,16 +93,18 @@ func _run() -> void:
 			break
 		var chart: Dictionary = catalog.Level(slot.x, slot.y)
 		var format: String = chart.format
+		# Select the chart's preference group before editing its rule.
+		page.chart_changed.emit(chart)
 		model.SelectStyle("OsuLazer")
 		match format:
 			"osu!mania":
 				model.SetOd(95)
 			"Etterna":
 				model.SelectStyle("Etterna")
-				model.SetOd(90)
+				model.SetLevel(7)
 			"Quaver", "Malody":
 				model.SelectFamily(format)
-		page.chart_changed.emit(chart)
+		page.set_judgement(model.Selection())
 		chart.version = "Long difficulty name ".repeat(4)
 		page.info.update_stars(chart)
 		await process_frame
@@ -110,6 +112,10 @@ func _run() -> void:
 		_check(params.is_visible_in_tree() and Array(params.text.split("   ")) == EXPECTED[format], format)
 		_check(row.get_node("Version").get_rect().end.x < params.position.x and
 				params.get_rect().end.x < row._metrics_x and row._metrics_x < row.size.x, "Layout " + format)
+		if format == "osu!mania":
+			model.ClearOd()
+			page.set_judgement(model.Selection())
+			_check(params.text == "OD 8.75   HP 6", "OD reset leaves chart values intact")
 		if format in ["Quaver", "Malody"]:
 			model.SelectStyle("OsuLazer")
 			page.set_judgement(model.Selection())

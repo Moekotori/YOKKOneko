@@ -12,9 +12,12 @@ public partial class JudgementBridge : Node
     private readonly JudgementSelection selection = new();
     internal JudgementRequest Request => selection.Request;
     private JudgementProfile Active => selection.Active;
-    public void SetContext(double chartOd, int bmsRank, int sourceKeys, ModBridge? mods, bool minesAvailable, double bpm = 120)
+    public void SetContext(double chartOd, int bmsRank, int sourceKeys, ModBridge? mods,
+        double bpm = 120, int bmsPercent = -1)
     {
-        selection.Context(new(chartOd < 0 ? null : chartOd, bmsRank, sourceKeys), mods?.Active, minesAvailable, bpm);
+        selection.Context(new(chartOd < 0 ? null : chartOd, bmsRank < -1 ? null : bmsRank, sourceKeys,
+            bmsPercent > 0 ? bmsPercent : null),
+            mods?.Active, bpm);
         EmitSignal(SignalName.ContextChanged);
     }
     public bool Restore(string json) => selection.Load(json);
@@ -28,10 +31,12 @@ public partial class JudgementBridge : Node
     }
     public void SelectStyle(string style)
     {
-        if (Enum.TryParse<JudgeStyle>(style, out var id)) selection.SelectStyle(id);
+        if (style == "BmsAuto") selection.FollowBmsKeys();
+        else if (Enum.TryParse<JudgeStyle>(style, out var id)) selection.SelectStyle(id);
     }
     public void ClearOd() => selection.SetOd(null);
     public bool SetOd(int tenths) => selection.SetOd(tenths);
+    public bool SetLevel(int level) => selection.SetLevel(level);
     public Dictionary Selection() => new()
     {
         ["label"] = Caption(), ["automatic"] = selection.Automatic, ["od"] = selection.DisplayOd ?? -1,
@@ -61,18 +66,25 @@ public partial class JudgementBridge : Node
                 ["breaks"] = rules.BreaksCombo((Grade)i)
             });
         }
+        Array<Dictionary> levels = [];
+        foreach (int value in JudgementConversion.Levels(Active.Family))
+        {
+            var option = JudgementConversion.AtLevel(Active.Style, value);
+            levels.Add(new() { ["value"] = value, ["label"] = option.DifficultyLabel() });
+        }
         return new()
         {
             ["family"] = Active.Family.ToString(), ["style"] = Active.Style.ToString(),
             ["level"] = Active.Level, ["label"] = rules.Label, ["od"] = selection.DisplayOd ?? -1,
             ["automatic"] = selection.Automatic, ["source_od"] = selection.Reference.Od ?? -1,
             ["source_rank"] = selection.Reference.HasBmsRank ? selection.Reference.BmsRank!.Value : -1,
-            ["native_rank"] = selection.Reference.HasBmsRank && selection.Reference.BmsStyle == Active.Style,
-            ["difficulty"] = Active.DifficultyLabel(), ["rows"] = rows,
+            ["native_rank"] = selection.Reference.HasBmsRank && Active.Family == JudgeFamily.Bms,
+            ["auto_keys"] = selection.FollowsBmsKeys,
+            ["difficulty"] = Active.DifficultyLabel(), ["rows"] = rows, ["levels"] = levels,
             ["bpm"] = rules.PreviewBpm, ["pills"] = rules.O2Pills,
             ["fixed_timing"] = Active.FixedTiming, ["tail_toggle"] = Active.SupportsTailToggle,
             ["judge_tails"] = Active.JudgeTails, ["mines_enabled"] = selection.MinesEnabled,
-            ["mines_available"] = selection.MinesAvailable, ["tail_early"] = rules.Release.Early,
+            ["tail_early"] = rules.Release.Early,
             ["tail_late"] = rules.Release.Late, ["timed"] = rules.TimedRelease,
             ["grace"] = rules.HoldGraceMs, ["nr"] = rules.NoRelease,
             ["miss"] = rules.GradeName(Grade.Miss), ["timeout"] = rules.LateTimeout,

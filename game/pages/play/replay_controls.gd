@@ -15,6 +15,9 @@ var _cinema := false
 var _caption := "studio.speed"
 var _last_time := INF
 var _duration := ""
+const Reveal := preload("res://components/motion/reveal.gd")
+@onready var _panel_in := Reveal.new(%Panel)
+@onready var _mini_in := Reveal.new(%Mini)
 
 func _ready() -> void:
 	%Mini.pressed.connect(_expand.bind(true))
@@ -44,7 +47,8 @@ func begin(review := false) -> void:
 	_expanded = review
 	_hidden = false
 
-func present(bridge: Node, position: Dictionary, deck := Rect2()) -> void:
+func present(bridge: Node, position: Dictionary, deck := Rect2(), motion := true) -> void:
+	preload("res://components/motion/preference.gd").apply(self, motion)
 	_round = bridge
 	_cinema = position.cinema
 	_caption = "mods.CN" if _cinema else ("mods.AD" if position.automatic else "studio.speed")
@@ -79,9 +83,9 @@ func _translate() -> void:
 	%Mini.tooltip_text = tr("replays.shortcuts")
 	%Time.tooltip_text = %Mini.tooltip_text
 	%Rate.tooltip_text = tr("studio.reset")
-	%Fold.tooltip_text = tr("studio.close") + "  ·  Ctrl+H"
-	%Previous.tooltip_text = tr("replays.previous_frame") + "  ·  ,"
-	%Next.tooltip_text = tr("replays.next_frame") + "  ·  ."
+	%Fold.tooltip_text = tr("studio.close") + "\tCtrl+H"
+	%Previous.tooltip_text = tr("replays.previous_frame") + "\t,"
+	%Next.tooltip_text = tr("replays.next_frame") + "\t."
 
 func dismiss() -> void:
 	if _active and _cinema:
@@ -121,9 +125,12 @@ func _expand(value: bool) -> void:
 func _sync() -> void:
 	if not _active:
 		return
+	var changed: bool = not visible or %Panel.visible != _expanded
 	visible = not _hidden and (_expanded or not _cinema)
 	%Mini.visible = not _expanded
 	%Panel.visible = _expanded
+	if visible and changed:
+		(_panel_in if _expanded else _mini_in).play(0.12, 0.14)
 	var speed: float = _round.ReplaySpeed
 	var current := "%.2f×" % _round.ReplayRate
 	%Mini.text = tr(_caption) + "    " + current

@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://components/dropdown/field.tscn" id="choice"]
 [ext_resource type="Theme" path="res://pages/song_select/tuning.tres" id="theme"]
 [ext_resource type="Script" path="res://pages/song_select/target_bpm.gd" id="bpm"]
 [ext_resource type="Script" path="res://pages/song_select/speed_panel.gd" id="art"]
@@ -65,12 +66,13 @@ layout_mode = 2
 size_flags_vertical = 3
 theme_override_constants/separation = 8
 
-[node name="Title" type="Label" parent="Speed/Rows/Header"]
+[node name="SpeedTitle" type="Label" parent="Speed/Rows/Header"]
+unique_name_in_owner = true
 layout_mode = 2
 custom_minimum_size = Vector2(82, 0)
 horizontal_alignment = 1
 text = "speed.label"
-theme_override_font_sizes/font_size = 24
+theme_override_font_sizes/font_size = 20
 
 [node name="Value" type="LineEdit" parent="Speed/Rows/Header"]
 unique_name_in_owner = true
@@ -89,16 +91,16 @@ layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 2
 
-[node name="Unit" type="OptionButton" parent="Speed/Rows/Header"]
+[node name="Unit" parent="Speed/Rows/Header" instance=ExtResource("choice")]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(170,50)
 layout_mode = 2
 size_flags_vertical = 4
 alignment = 1
 focus_mode = 0
-mouse_default_cursor_shape = 2
 tooltip_text = "speed.unit"
-theme = ExtResource("controls")
+fit_to_longest_item = false
+prefer_above = true
 theme_override_fonts/font = ExtResource("digits")
 theme_override_font_sizes/font_size = 22
 theme_override_constants/arrow_margin = 9

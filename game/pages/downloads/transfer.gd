@@ -5,7 +5,11 @@ signal queue_toggled(opened: bool)
 signal saved(key: String, identity: String, visit_library: bool)
 const Style := preload("res://pages/downloads/style.gd")
 const UI := preload("res://pages/song_select/palette.gd")
-var motion := true
+var motion := true:
+	set(value):
+		motion = value
+		preload("res://components/motion/preference.gd").apply(self, value)
+@onready var _arrival := preload("res://components/motion/reveal.gd").new(self)
 var _model: Node
 var _jobs: Array = []
 var _last_title := ""
@@ -32,22 +36,29 @@ func _ready() -> void:
 	$Timer.timeout.connect(clear_notice)
 
 func bind(model: Node) -> void:
-	_unbind()
+	if _model == model:
+		return
+	unbind()
 	_model = model
 	_model.Progressed.connect(_progress)
 	_model.Saved.connect(_saved)
 	_model.TransfersChanged.connect(_changed)
 
-func _unbind() -> void:
+func unbind() -> void:
 	if is_instance_valid(_model):
 		_model.Progressed.disconnect(_progress)
 		_model.Saved.disconnect(_saved)
 		_model.TransfersChanged.disconnect(_changed)
-		_model.ClearTransfers()
+		if _jobs:
+			_model.ClearTransfers()
+	_jobs = []
 	_model = null
 
 func _exit_tree() -> void:
-	_unbind()
+	unbind()
+
+func has_jobs() -> bool:
+	return not _jobs.is_empty()
 
 func active() -> bool:
 	return not _jobs.is_empty() and _jobs[0].problem == ""
@@ -106,6 +117,8 @@ func _changed(jobs: Array) -> void:
 		return
 	$Timer.stop()
 	show()
+	if jobs[0].key != previous:
+		_arrival.play(0.34, 0.16)
 	_icon = "stack"
 	%Open.queue_redraw()
 	%Open.accessibility_name = "download.queue"
@@ -205,6 +218,7 @@ func _queue_progress(message: String) -> void:
 
 func _notice(message: String, color := Style.SECONDARY, argument: Variant = null) -> void:
 	show()
+	_arrival.play(0.4, 0.15)
 	%Retry.hide()
 	%Meter.indeterminate = false
 	%Meter.hide()

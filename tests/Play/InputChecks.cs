@@ -22,7 +22,7 @@ internal static class InputChecks
         await RapidTrigger();
         await WithoutFrames();
         await BeforeDraw();
-        foreach (int keys in new[] { 4, 7 }) await Cadence(keys);
+        foreach (int keys in new[] { 4, 7, 20 }) await Cadence(keys);
         await Sources();
         await BackgroundPlay();
         await OutputLoss(AudioBackendKind.WasapiExclusive, true);
@@ -32,7 +32,7 @@ internal static class InputChecks
         await ScrollClockChecks.Run();
         await HitTimingChecks.Run();
         await Timing();
-        Console.WriteLine("4K/7K input, sound before rendering, snapshots, timing and replay checks passed");
+        Console.WriteLine("4K/7K/20K input, sound before rendering, snapshots, timing and replay checks passed");
     }
 
     private static void Probe()

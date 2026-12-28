@@ -1,6 +1,7 @@
 extends RefCounted
 
 const UI := preload("res://pages/song_select/palette.gd")
+const Menu := preload("res://components/dropdown/menu.gd")
 const Difficulty := preload("res://themes/difficulty_colors.gd")
 const BASE := Color("14131e")
 const SURFACE := Color("262433")
@@ -60,28 +61,25 @@ static func chevron(button: BaseButton, direction: int) -> void:
 	button.draw_polyline(PackedVector2Array([middle + Vector2(-dx, -8), middle + Vector2(dx, 0),
 		middle + Vector2(-dx, 8)]), color, 2.5, true)
 
-static func dropdown(button: MenuButton) -> void:
+static func dropdown(button: MenuButton, above := false) -> void:
 	var menu := button.get_popup()
-	var panel := UI.panel(Color("2a2739"), 12, Color("ffffff1a"), 1)
-	panel.set_content_margin_all(10)
-	menu.add_theme_stylebox_override("panel", panel)
-	menu.add_theme_stylebox_override("hover", UI.panel(Color("ffffff12"), 7))
-	menu.add_theme_font_override("font", button.get_theme_font("strong", "Song"))
-	menu.add_theme_font_size_override("font_size", 21)
-	menu.add_theme_constant_override("v_separation", 26)
-	menu.add_theme_constant_override("h_separation", 13)
-	menu.add_theme_constant_override("item_start_padding", 14)
-	menu.add_theme_constant_override("item_end_padding", 18)
-	menu.add_theme_color_override("font_color", TEXT)
-	menu.add_theme_color_override("font_hover_color", ACCENT)
+	Menu.attach(button, menu, above, above)
+	menu.about_to_popup.connect(_focus_current.bind(menu), CONNECT_DEFERRED)
 	button.add_theme_stylebox_override("pressed", StyleBoxEmpty.new())
 	button.add_theme_stylebox_override("hover_pressed", StyleBoxEmpty.new())
 	menu.popup_hide.connect(button.queue_redraw)
 	button.about_to_popup.connect(button.queue_redraw)
 
+static func _focus_current(menu: PopupMenu) -> void:
+	if is_instance_valid(menu) and menu.visible:
+		for i in menu.item_count:
+			if menu.is_item_checked(i):
+				menu.set_focused_item(i)
+				break
+
 static func select_item(menu: PopupMenu, index: int) -> void:
 	for i in menu.item_count:
-		menu.set_item_as_checkable(i, i == index)
+		menu.set_item_as_radio_checkable(i, true)
 		menu.set_item_checked(i, i == index)
 
 static func browser(base: Theme) -> Theme:
@@ -104,10 +102,6 @@ static func browser(base: Theme) -> Theme:
 	theme.set_color("font_placeholder_color", "LineEdit", DIM)
 	theme.set_color("caret_color", "LineEdit", ACCENT)
 	theme.set_color("selection_color", "LineEdit", Color(ACCENT, 0.35))
-	var tip := UI.panel(Color("1c1929fc"), 9, Color("f3dffd38"), 1)
-	tip.set_content_margin_all(15)
-	theme.set_stylebox("panel", "TooltipPanel", tip)
-	theme.set_font_size("font_size", "TooltipLabel", 17)
 	for state in ["normal", "focus", "read_only"]:
 		var box := UI.panel(Color("191725"), 12)
 		box.content_margin_left = 9

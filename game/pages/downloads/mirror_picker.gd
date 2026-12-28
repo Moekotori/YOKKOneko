@@ -7,17 +7,8 @@ const Style := preload("res://pages/downloads/style.gd")
 var _names := PackedStringArray()
 
 func _ready() -> void:
-	Style.dropdown(self)
-	if open_up:
-		get_popup().visibility_changed.connect(_place_above)
+	Style.dropdown(self, open_up)
 	get_popup().index_pressed.connect(func(index: int) -> void: chosen.emit(_names[index]))
-
-func _place_above() -> void:
-	var menu := get_popup()
-	if menu.visible:
-		# A popup clamped against the bottom edge would select its last item on mouse-up.
-		var origin := get_screen_position()
-		menu.position = Vector2i(origin + Vector2(size.x - menu.size.x, -menu.size.y - 6))
 
 func configure(names: PackedStringArray, current: String) -> void:
 	_names = PackedStringArray([""])

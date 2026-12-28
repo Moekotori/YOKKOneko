@@ -86,7 +86,15 @@ try
     Check(ChartQuery.Parse(osu, "cs=4 stars=2..4.1").Matches(4, 4.1) &&
         ChartQuery.Parse(bms, "5k level=3").Matches(5, 3) &&
         !ChartQuery.Parse(bms, "key=5 lv=3").Matches(5, 4), "BMS levels and osu ranges");
-    await Reject(() => Search(osu, "key=5"), "osu_keys");
+    for (int k = 1; k <= 20; k++)
+    {
+        var rule = ChartQuery.Parse(osu, $"{k}K");
+        Check(rule.Problem == "" && rule.Keys == k && !rule.NineKeys && rule.Compose() == $"key={k}",
+            "mania key range and stars");
+    }
+    await Reject(() => Search(osu, "key=21"), "osu_keys");
+    await Reject(() => Search(osu, "key=0"), "osu_keys");
+    await Reject(() => Search(ChartFormat.Quaver, "key=6"), "quaver_keys");
     await Reject(() => Search(osu, "key=4 keys=7"), "osu_keys");
     await Reject(() => Search(bms, "key=4"), "bms_keys");
     await Reject(() => Search(bms, "star=3"), "bms_level");
@@ -106,20 +114,25 @@ try
             {"mode":"mania","id":765,"cs":4,"version":"Normal","difficulty_rating":2.4},
             {"mode":"mania","id":766,"cs":7,"version":"Hard","difficulty_rating":4.103},
             {"mode":"mania","id":767,"cs":4,"convert":true,"difficulty_rating":4.11}]},
-         {"id":104,"beatmaps":[{"mode":"osu","cs":4},{"mode":"mania","cs":6}]},
+         {"id":104,"beatmaps":[{"mode":"osu","cs":4},{"mode":"mania","cs":6,"id":1040,"version":"Normal"},{"mode":"mania","cs":21},{"mode":"mania","cs":3.5}]},
          {"id":105,"availability":{"download_disabled":true},"beatmaps":[{"mode":"mania","cs":4}]}]
         """);
-    var listing = (await Search(osu, "A & B")).Items.Single();
+    var results = (await Search(osu, "A & B")).Items;
+    Check(results.Length == 2 && results[1].KeyLabel == "6K", "all includes extra mania layouts only");
+    var listing = results[0];
     Check(listing.SetId == 103 && !listing.Installed && listing.Summary.Contains("4K / 7K") &&
         mock.Last.Query.Contains("A%20%26%20B"), "mania search and encoding");
     Check((await Search(osu, "key=4 stars=4")).Items.Length == 0, "one difficulty must meet every filter");
     var filtered = (await Search(osu, "Local keys=7 stars>=4.1 stars<5")).Items.Single();
     Check(filtered.Difficulties is [{ Id: 766, Rating: 4.1, Keys: 7 }] && filtered.KeyLabel == "7K" &&
         Uri.UnescapeDataString(mock.Last.Query).Contains("q=Local cs=7 stars>4.09 stars<5"), "remote and local filtering");
+    var six = (await Search(osu, "6K")).Items.Single();
+    Check(six.SetId == 104 && Uri.UnescapeDataString(mock.Last.Query).Contains("cs=6"),
+        "6K local and remote search");
     await BrowserChecks.Run(service, mock);
     await QueueChecks.Run(feed, listing);
     mock.Content = () => new StringContent("""
-        {"data":{"sid":103,"title":"Local","bid_data":[{"mode":3,"CS":4,"bid":765,"star":2.4}]}}
+        {"data":{"sid":103,"title":"Local","bid_data":[{"mode":3,"CS":4,"bid":765,"star":2.4},{"mode":3,"CS":9,"bid":9999,"star":3.5}]}}
         """);
     var set = (await Search(osu, "https://osu.ppy.sh/beatmapsets/103#mania/765")).Items.Single();
     Check(set.SetId == 103 && set.BeatmapId == 765 && mock.Last.Query == "?K=103&T=0", "osu! set fragment");
@@ -128,6 +141,7 @@ try
     Check((await Search(osu, "103")).Items.Single().File == set.File, "bare set ID");
     Check((await Search(osu, "set=103 key=7")).Items.Length == 0 &&
         (await Search(osu, "key=4 id=765 stars=2")).Items.Single().BeatmapId == 765, "lookup filters");
+    Check((await Search(osu, "id=9999 cs=9 stars=3")).Items.Single().KeyLabel == "9K", "9K by ID");
     await Reject(() => Search(osu, "id=999"), "no_mania");
     var progress = new List<TransferProgress>();
     mock.Redirect = new("https://cdn.sayobot.cn:25225/files/103");
@@ -193,7 +207,11 @@ try
     mock.Content = () => new ByteArrayContent("not a zip"u8.ToArray());
     await Reject(() => Install(direct), "archive");
     mock.Content = () => new ByteArrayContent(Package(false, keys: 6));
-    await Reject(() => Install(direct), "no_mania");
+    await Reject(() => Install(six), "no_mania");
+    mock.Content = () => new ByteArrayContent(Package(false, keys: 6, setId: 104));
+    var savedSix = await Install(six);
+    Check(savedSix.Identity.Length > 0 && store.Contains(six) && (await Install(six)).Existing &&
+        LibrarySources.Read(root.FullName).Focus == savedSix.Identity, "6K archive joins library and becomes selection");
     foreach (var (game, file, data) in new[]
     {
         (ChartFormat.Malody, "preview.mc", GameChecks.Malody),
@@ -221,7 +239,7 @@ try
     }
     catch (OperationCanceledException) when (cancel.IsCancellationRequested) { }
     Check(!Directory.EnumerateFiles(Path.Combine(root.FullName, "incoming")).Any() &&
-        Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories).Count() == 2, "failure/cancel cleanup");
+        Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories).Count() == 3, "failure/cancel cleanup");
     var separate = new ChartDownloads(feed, new DownloadedCharts(Path.Combine(root.FullName, "filtered")));
     mock.Content = () => new ByteArrayContent(Package(false, sound: false));
     var silent = await separate.InstallAsync(direct, _ => { }, default);
@@ -258,6 +276,10 @@ try
     Check((await Install(sample.SelectDifficulty(0))).Title == two.Title, "filtered BMS resolves and opens");
     await Reject(() => Install(sample.SelectDifficulty(1)), "no_bms");
     await MirrorChecks.Run(root.FullName, listing, sample.SelectDifficulty(0), Package(false), Package(true));
+    await DanDownloadChecks.Run(Path.Combine(root.FullName, "dan"), text => Package(false, chart: text));
+    await BmsSourceChecks.Run(Path.Combine(root.FullName, "bms-sources"), Package(true));
+    await BmsGradeChecks.Run(Path.Combine(root.FullName, "bms-dan"),
+        (text, sound) => Package(true, sound: sound, chart: text));
     await GameChecks.Run(service, mock, folder, (file, text) => Package(false, file: file, chart: text));
     await StepManiaChecks.Run(service, mock, folder, (file, text) => Package(false, file: file, chart: text));
     await PmsChecks.Run(service, mock, folder, (file, text) => Package(false, file: file, chart: text));

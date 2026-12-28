@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [node name="Window" type="Control"]
-custom_minimum_size = Vector2(840, 62)
+custom_minimum_size = Vector2(840, 54)
 size_flags_vertical = 3
 mouse_filter = 2
 

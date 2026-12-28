@@ -16,8 +16,10 @@ var _track := UI.panel(Color("0d1124ca"), 18)
 var _head := -1.0
 var span := 0
 var erasing := false
+@onready var _page_in := preload("res://components/motion/reveal.gd").new(self)
 
 func _ready() -> void:
+	resized.connect($Pulse.clear)
 	mouse_exited.connect(func() -> void:
 		if not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
 			_column = -1
@@ -25,9 +27,18 @@ func _ready() -> void:
 	)
 
 func present(page: Dictionary) -> void:
+	$Pulse.clear()
+	if not _page.is_empty() and (_page.bar != page.bar or _page.keys != page.keys or _page.snap != page.snap):
+		_page_in.play(0.62, 0.13)
 	_page = page
 	_column = -1
 	queue_redraw()
+
+func confirm(lane: int, first: int, last: int, erase: bool) -> void:
+	var cell := _cell()
+	var head := _note_head(cell, lane, mini(first, last))
+	var tail := _note_head(cell, lane, maxi(first, last))
+	$Pulse.confirm(head.merge(tail), UI.PINK if erase else SKY)
 
 func playhead(at: float) -> void:
 	if at != _head:
@@ -99,15 +110,17 @@ func _draw() -> void:
 		draw_line(Vector2(LEFT - 9, y), Vector2(LEFT + w + 9, y), UI.PINK, 4.0, true)
 		draw_circle(Vector2(LEFT - 10, y), 6, UI.PINK)
 
-func _draw_note(cell: Vector2, lane: int, first: float, last: float, color: Color) -> void:
-	var x := LEFT + lane * cell.x
-	var y := TOP + clampf(first,0,_page.rows) * cell.y
-	var end := TOP + clampf(last,0,_page.rows) * cell.y
+func _note_head(cell: Vector2, lane: int, row: float) -> Rect2:
 	var height := minf(15, cell.y * 0.64)
-	var left := x + cell.x * 0.11
-	var width := cell.x * 0.78
+	var y := TOP + clampf(row, 0, _page.rows) * cell.y
+	return Rect2(LEFT + (lane + 0.11) * cell.x, y - height * 0.5, cell.x * 0.78, height)
+
+func _draw_note(cell: Vector2, lane: int, first: float, last: float, color: Color) -> void:
+	var head := _note_head(cell, lane, first)
 	if last > first:
-		draw_rect(Rect2(left, y, width, end-y), Color(color, 0.38))
-		draw_rect(Rect2(left,end - 2,width,4), color)
+		var y := head.get_center().y
+		var end := TOP + clampf(last, 0, _page.rows) * cell.y
+		draw_rect(Rect2(head.position.x, y, head.size.x, end - y), Color(color, 0.38))
+		draw_rect(Rect2(head.position.x, end - 2, head.size.x, 4), color)
 	_note.bg_color = color
-	draw_style_box(_note, Rect2(left,y-height*0.5,width,height))
+	draw_style_box(_note, head)

@@ -57,8 +57,7 @@ func display(data: Dictionary, options: Array) -> void:
 	for item in options:
 		if item.name == "pitch":
 			$Pitch.visible = true
-			_pitch.set_pressed_no_signal(item.value > 0)
-			_pitch.queue_redraw()
+			_pitch.sync(item.value > 0)
 	custom_minimum_size.y = $Pitch.offset_bottom if $Pitch.visible else $Presets.offset_bottom
 	sync(data.rate)
 

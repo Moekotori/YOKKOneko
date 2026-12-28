@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://components/dropdown/field.tscn" id="choice"]
 [ext_resource type="Script" path="res://pages/settings/drawer.gd" id="script"]
 [ext_resource type="PackedScene" path="res://pages/settings/broadcast.tscn" id="broadcast"]
 [ext_resource type="Script" path="res://pages/settings/play_preferences.gd" id="play_preferences"]
@@ -19,7 +20,6 @@
 [ext_resource type="Script" path="res://pages/settings/percentage.gd" id="percent"]
 [ext_resource type="Script" path="res://pages/settings/slider.gd" id="slider"]
 [ext_resource type="Texture2D" path="res://assets/icons/gear.svg" id="gear"]
-[ext_resource type="Texture2D" path="res://pages/settings/headphones.svg" id="headphones"]
 [ext_resource type="AnimationLibrary" path="res://pages/settings/entrance.tres" id="reveal"]
 [ext_resource type="Script" path="res://pages/settings/entrance.gd" id="pose"]
 [ext_resource type="Script" path="res://pages/settings/grip.gd" id="grip"]
@@ -37,16 +37,6 @@ fill_to = Vector2(0, 1)
 resource_local_to_scene = true
 shader = ExtResource("scrim")
 shader_parameter/preview = 0.0
-
-[sub_resource type="AtlasTexture" id="cat"]
-atlas = ExtResource("headphones")
-region = Rect2(0, 0, 1280, 212)
-filter_clip = true
-
-[sub_resource type="AtlasTexture" id="paws"]
-atlas = ExtResource("headphones")
-region = Rect2(768, 260, 200, 60)
-filter_clip = true
 
 [sub_resource type="AtlasTexture" id="back"]
 atlas = ExtResource("icons")
@@ -300,6 +290,18 @@ metadata/keywords = "游玩 局内 演奏 音乐 伴奏 音量 gameplay music mi
 unique_name_in_owner = true
 metadata/keywords = "游玩 局内 音量 按键 音效 键音 打击音 gameplay hitsounds keysounds mix キー音 ヒット音 効果音 音量 키음 타격음 효과음 볼륨"
 
+[node name="EqBass" parent="Drawer/Scroll/Inset/Sections/Audio/Fields/Rows" instance=ExtResource("play_value")]
+unique_name_in_owner = true
+metadata/keywords = "EQ 均衡器 低音 低频 equalizer bass low イコライザー 低音 이퀄라이저 저음"
+
+[node name="EqMid" parent="Drawer/Scroll/Inset/Sections/Audio/Fields/Rows" instance=ExtResource("play_value")]
+unique_name_in_owner = true
+metadata/keywords = "EQ 均衡器 中音 中频 equalizer mids イコライザー 中音 이퀄라이저 중음"
+
+[node name="EqTreble" parent="Drawer/Scroll/Inset/Sections/Audio/Fields/Rows" instance=ExtResource("play_value")]
+unique_name_in_owner = true
+metadata/keywords = "EQ 均衡器 高音 高频 equalizer treble high イコライザー 高音 이퀄라이저 고음"
+
 [node name="Video" type="PanelContainer" parent="Drawer/Scroll/Inset/Sections"]
 script = ExtResource("section")
 theme_type_variation = &"Section"
@@ -328,11 +330,10 @@ offset_right = -328.0
 text = "settings.language"
 vertical_alignment = 1
 
-[node name="LanguageChoice" type="OptionButton" parent="Drawer/Scroll/Inset/Sections/Video/Fields/Rows/LanguageRow"]
+[node name="LanguageChoice" parent="Drawer/Scroll/Inset/Sections/Video/Fields/Rows/LanguageRow" instance=ExtResource("choice")]
 unique_name_in_owner = true
 accessibility_name = "settings.language"
 mouse_filter = 1
-mouse_default_cursor_shape = 2
 anchor_left = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -353,10 +354,9 @@ offset_right = -328.0
 text = "settings.window_mode"
 vertical_alignment = 1
 
-[node name="WindowMode" type="OptionButton" parent="Drawer/Scroll/Inset/Sections/Video/Fields/Rows/WindowModeRow"]
+[node name="WindowMode" parent="Drawer/Scroll/Inset/Sections/Video/Fields/Rows/WindowModeRow" instance=ExtResource("choice")]
 unique_name_in_owner = true
 mouse_filter = 1
-mouse_default_cursor_shape = 2
 anchor_left = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -378,10 +378,9 @@ offset_right = -328.0
 text = "settings.resolution"
 vertical_alignment = 1
 
-[node name="ResolutionChoice" type="OptionButton" parent="Drawer/Scroll/Inset/Sections/Video/Fields/Rows/ResolutionRow"]
+[node name="ResolutionChoice" parent="Drawer/Scroll/Inset/Sections/Video/Fields/Rows/ResolutionRow" instance=ExtResource("choice")]
 unique_name_in_owner = true
 mouse_filter = 1
-mouse_default_cursor_shape = 2
 anchor_left = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -402,14 +401,13 @@ offset_right = -328.0
 vertical_alignment = 1
 text = "studio.fps"
 
-[node name="FrameMode" type="OptionButton" parent="Drawer/Scroll/Inset/Sections/Video/Fields/Rows/FrameRow"]
+[node name="FrameMode" parent="Drawer/Scroll/Inset/Sections/Video/Fields/Rows/FrameRow" instance=ExtResource("choice")]
 unique_name_in_owner = true
 anchor_left = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = -320.0
 mouse_filter = 1
-mouse_default_cursor_shape = 2
 alignment = 0
 fit_to_longest_item = false
 text_overrun_behavior = 3
@@ -851,13 +849,6 @@ anchor_bottom = 1.0
 mouse_filter = 2
 theme_type_variation = &"DrawerHeader"
 
-[node name="Neko" type="TextureRect" parent="Drawer/Header"]
-anchor_right = 1.0
-offset_bottom = 106.0
-mouse_filter = 2
-texture = SubResource("cat")
-expand_mode = 1
-
 [node name="Shadow" type="TextureRect" parent="Drawer/Header"]
 modulate = Color(1, 1, 1, 0)
 anchor_top = 1.0
@@ -874,7 +865,7 @@ expand_mode = 1
 anchor_right = 1.0
 offset_left = 42.0
 offset_top = 23.0
-offset_right = -348.0
+offset_right = -36.0
 offset_bottom = 93.0
 mouse_filter = 2
 theme_override_constants/separation = 12
@@ -890,9 +881,30 @@ self_modulate = Color(1, 0.51, 0.667, 1)
 
 [node name="Title" type="Label" parent="Drawer/Header/Heading"]
 unique_name_in_owner = true
+size_flags_horizontal = 3
 theme_type_variation = &"DrawerTitle"
 text = "settings.title"
 mouse_filter = 2
+
+[node name="OsuSync" type="Button" parent="Drawer/Header/Heading"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(112, 42)
+size_flags_vertical = 4
+mouse_default_cursor_shape = 2
+theme_type_variation = &"Binding"
+theme_override_font_sizes/font_size = 17
+theme_override_colors/font_color = Color(1, 0.64, 0.77, 1)
+text = "sync.title"
+
+[node name="Close" type="Button" parent="Drawer/Header/Heading"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(50, 50)
+size_flags_vertical = 4
+mouse_default_cursor_shape = 2
+text = "×"
+theme_type_variation = &"DrawerClose"
+tooltip_text = "common.close"
+accessibility_name = "common.close"
 
 [node name="Search" type="LineEdit" parent="Drawer/Header"]
 unique_name_in_owner = true
@@ -929,39 +941,6 @@ text = "Ctrl+F"
 horizontal_alignment = 1
 vertical_alignment = 1
 mouse_filter = 2
-
-[node name="Paws" type="TextureRect" parent="Drawer/Header/Search"]
-offset_left = 348.0
-offset_top = -14.0
-offset_right = 448.0
-offset_bottom = 16.0
-mouse_filter = 2
-texture = SubResource("paws")
-expand_mode = 1
-
-[node name="OsuSync" type="Button" parent="Drawer/Header/Heading"]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(112, 42)
-size_flags_vertical = 4
-mouse_default_cursor_shape = 2
-theme_type_variation = &"Binding"
-theme_override_font_sizes/font_size = 17
-theme_override_colors/font_color = Color(1, 0.64, 0.77, 1)
-text = "sync.title"
-
-[node name="Close" type="Button" parent="Drawer/Header"]
-unique_name_in_owner = true
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -82.0
-offset_right = -32.0
-offset_top = 32.0
-offset_bottom = 82.0
-mouse_default_cursor_shape = 2
-text = "×"
-theme_type_variation = &"DrawerClose"
-tooltip_text = "common.close"
-accessibility_name = "common.close"
 
 [node name="Categories" type="Control" parent="Drawer/Header"]
 anchor_right = 1.0

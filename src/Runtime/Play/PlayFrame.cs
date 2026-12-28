@@ -11,6 +11,9 @@ public readonly record struct LaneFrame(int First, int HeldEnd, bool Down, bool 
     public bool Roll { get; init; }
     public TimingEdge HitEdge { get; init; }
     public double HitAgeMs { get; init; }
+    public double PressAgeMs { get; init; }
+    public double FlashAgeMs { get; init; }
+    public Grade FlashGrade { get; init; }
     public double ReleaseAgeMs { get; init; }
 }
 
@@ -156,7 +159,7 @@ public sealed class PlayFrame
             if (down) lit |= 1 << lane;
             ref readonly var feedback = ref play.Feedback[lane];
             bool holding = judge.Holding(lane);
-            bool roll = holding && !judge.NeedsRegrip(lane);
+            bool roll = holding && judge.Rolling(lane);
             lanes[lane] = new(Chart.Lane(lane).Length - judge.Remaining(lane).Length, judge.HeldEndIndex(lane),
                 down, holding, feedback.PressMs, feedback.HitMs, judge.Visibility(lane), feedback.Grade)
             {
@@ -165,6 +168,9 @@ public sealed class PlayFrame
                     ? down : judge.Sustaining(lane),
                 HitEdge = feedback.Edge,
                 HitAgeMs = Keys.NowMs - feedback.HitAt,
+                PressAgeMs = Keys.NowMs - feedback.PressAt,
+                FlashAgeMs = Keys.NowMs - feedback.FlashAt,
+                FlashGrade = feedback.FlashGrade,
                 ReleaseAgeMs = Keys.NowMs - feedback.ReleaseAt
             };
         }

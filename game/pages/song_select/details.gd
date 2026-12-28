@@ -3,16 +3,18 @@ extends Control
 signal like_requested
 signal credit_requested(field: String, value: String)
 signal score_requested(score: Dictionary)
-signal replays_requested
+signal watch_requested(path: String)
 signal overview_requested
 signal match_rate_requested(rate: float)
 const UI := preload("res://pages/song_select/palette.gd")
+@onready var start_pos := $StartPos
+var _restore_preview := false
+var _covered := false
 var _level: Dictionary
 var _rate := 1.0
 var _scroll: Node
 var _reveal: Tween
 var _id := -1
-var _replay_count := 0
 var _heart: Tween
 var _burst := 1.0:
 	set(value):
@@ -21,7 +23,7 @@ var _burst := 1.0:
 
 func _ready() -> void:
 	$Scores.score_requested.connect(score_requested.emit)
-	$Scores/Replays.pressed.connect(replays_requested.emit)
+	$Scores.watch_requested.connect(watch_requested.emit)
 	$Info.draw.connect(_metadata)
 	$Info/Credits.filter_requested.connect(credit_requested.emit)
 	$Info/Love.pressed.connect(like_requested.emit)
@@ -31,14 +33,19 @@ func _ready() -> void:
 	match_button.add_theme_stylebox_override("disabled", UI.panel(Color("152235e0"), 13))
 	match_button.add_theme_color_override("font_disabled_color", UI.LIGHT)
 	$Info/MatchRate.pressed.connect(func() -> void: match_rate_requested.emit(_level.matched_rate))
-	$Info/Pattern.expansion_changed.connect($Scores.cover)
+	$Info/Pattern.expansion_changed.connect(_cover)
+	$Scores/Keys.resized.connect(_layout_shelf)
+	$Scores/Keys.visibility_changed.connect(_layout_shelf)
+	start_pos.expanded.connect(_expand_shelf)
+	$Scores/Keys/Heading.toggled.connect(func(folded: bool) -> void:
+		if not folded:
+			start_pos.collapse()
+	)
 	$Scores/Keys.toggled.connect(_zoom_preview)
 	$Scores/Keys/Heading/Overview.pressed.connect(overview_requested.emit)
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
-		if _replay_count > 0:
-			show_replay_count(_replay_count)
 		_match_rate()
 
 func _match_rate() -> void:
@@ -48,13 +55,41 @@ func _match_rate() -> void:
 		$Info/MatchRate.disabled = absf(target - _rate) < 1e-8
 		$Info/MatchRate.text = tr("ranges.match") % String.num(target, 8)
 
-func show_replay_count(count: int) -> void:
-	_replay_count = count
-	$Scores/Replays.visible = count > 0
-	if count:
-		$Scores/Replays.set_caption(tr("replays.count") % count)
+func bind_rankings(read_page: Callable) -> void:
+	$Scores.read_rankings = read_page
+
+func refresh_rankings() -> void:
+	if visible:
+		$Scores.refresh_rankings()
+
+func _cover(progress: float) -> void:
+	_covered = progress > 0
+	$Scores.cover(progress)
+	_layout_shelf()
+
+func _expand_shelf(open: bool) -> void:
+	var heading := $Scores/Keys/Heading
+	if open:
+		_restore_preview = not heading.button_pressed
+		heading.button_pressed = true
+	elif _restore_preview:
+		heading.button_pressed = false
+	_layout_shelf()
+
+func _layout_shelf() -> void:
+	var preview: bool = $Scores/Keys.visible
+	start_pos.visible = not _covered and not $Scores/Keys.button_pressed
+	start_pos.position.y = 250.0 + ($Scores/Keys.size.y + 12.0 if preview else 0.0)
+	$Scores.position.y = 250.0 if preview else 308.0
+	if not _covered:
+		$Scores.visible = preview or not start_pos.is_expanded()
+	elif not preview and start_pos.is_expanded():
+		$Scores.hide()
 
 func _zoom_preview(expanded: bool) -> void:
+	if expanded:
+		start_pos.collapse()
+	_layout_shelf()
 	$Info.visible = not expanded
 	$Scores.zoom_preview(expanded)
 
@@ -71,17 +106,20 @@ func set_player_name(value: String) -> void:
 	$Scores.set_player_name(value)
 
 func scroll_scores(at: Vector2, step: int) -> bool:
-	if not visible or $Scores/Keys.visible or $Scores.mouse_behavior_recursive == MOUSE_BEHAVIOR_DISABLED \
+	if start_pos.scroll(at, step):
+		return true
+	if not visible or not $Scores.visible or $Scores/Keys.visible or $Scores.mouse_behavior_recursive == MOUSE_BEHAVIOR_DISABLED \
 			or not $Scores.get_global_rect().has_point(at):
 		return false
 	$Scores.scroll(step)
 	return true
 
 func bind_keys(profile: RefCounted) -> void:
+	start_pos.shortcut = profile.label("startpos")
 	$Info/Love.tooltip_text = tr("select.like") % profile.label("like")
 
 func enable_motion(enabled: bool) -> void:
-	$Scores/Keys.enable(enabled)
+	$Scores.enable_motion(enabled)
 	$Info/Pattern.motion = enabled
 
 func bind_scroll(scroll: Node) -> void:
@@ -126,12 +164,14 @@ func collapse_panel() -> bool:
 	return true
 
 func tick(seconds: float) -> void:
-	$Scores/Keys.tick(seconds)
+	if $Scores.visible:
+		$Scores/Keys.tick(seconds)
 
 func clear() -> void:
 	hide()
 	_id = -1
 	_level = {}
+	start_pos.present(null, {})
 	$Scores.clear()
 
 func liked(value: bool, animate := false) -> void:
@@ -169,7 +209,9 @@ func present(catalog: Node, group: Dictionary, data: Dictionary, rate: float, mo
 	title.tooltip_text = "%s · %s" % [data.title, data.format] if data.has("format") else data.title
 	liked(group.liked)
 	$Info.queue_redraw()
+	start_pos.present(catalog, data)
 	$Scores.present(catalog, data, motion)
+	_layout_shelf()
 	if not motion:
 		if _reveal:
 			_reveal.kill()

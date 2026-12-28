@@ -8,20 +8,6 @@ var _reveal: Tween
 func _ready() -> void:
 	_host.size_changed.connect(_fit)
 	_window.visibility_changed.connect(_visibility)
-	for field: OptionButton in [%Device, %Rate, %Frames]:
-		field.get_popup().visibility_changed.connect(_position_menu.bind(field))
-
-func _position_menu(field: OptionButton) -> void:
-	var menu := field.get_popup()
-	if not menu.visible:
-		return
-	# Leave the release point outside the menu even when the default placement
-	# would push the first row back over the button.
-	var bounds := field.get_global_rect()
-	var above := floori(bounds.position.y)
-	var below := _window.size.y - ceili(bounds.end.y)
-	menu.size.y = mini(menu.size.y, maxi(above, below))
-	menu.position.y = ceili(bounds.end.y) if below >= menu.size.y else above - menu.size.y
 
 func present(motion: bool, over_settings: bool) -> void:
 	self_modulate.a = 0.0 if over_settings else 1.0

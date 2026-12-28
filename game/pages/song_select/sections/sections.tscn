@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="Script" path="res://pages/song_select/sections/heat.gd" id="heat"]
 [ext_resource type="Script" path="res://pages/song_select/sections/sections.gd" id="sections"]
 [ext_resource type="PackedScene" path="res://pages/song_select/sections/band.tscn" id="band"]
 [ext_resource type="Script" path="res://bridge/SectionBridge.cs" id="source"]
@@ -23,6 +24,19 @@ visible = false
 
 [node name="Lanes" parent="." instance=ExtResource("band")]
 visible = false
+
+[node name="Heat" type="Control" parent="."]
+visible = false
+custom_minimum_size = Vector2(0, 83)
+focus_mode = 2
+mouse_default_cursor_shape = 2
+script = ExtResource("heat")
+
+[node name="HeatHint" type="Label" parent="."]
+visible = false
+theme_override_font_sizes/font_size = 17
+theme_override_colors/font_color = Color(0.7, 0.73, 0.84, 1)
+text = "heat.empty"
 
 [node name="Footer" type="HFlowContainer" parent="."]
 visible = false

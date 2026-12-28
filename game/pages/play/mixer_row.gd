@@ -19,6 +19,19 @@ func _ready() -> void:
 	$Reset.pressed.connect(func() -> void: slider.value = _baseline)
 	slider.value_changed.connect(_changed)
 
+func use_compact_layout() -> void:
+	var target := Vector2(44, 48) if OS.has_feature("mobile") else Vector2(30, 36)
+	add_theme_constant_override("separation", 3)
+	$Mute.custom_minimum_size = target
+	$Mute.pixels = 20
+	title.add_theme_font_size_override("font_size", 15)
+	slider.custom_minimum_size.y = target.y
+	$Value.custom_minimum_size.x = 44
+	$Value.add_theme_font_size_override("font_size", 16)
+	$Reset.custom_minimum_size = target
+	$Reset.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
+	$Reset.add_theme_constant_override("icon_max_width", 18)
+
 func configure(baseline: int, live := false) -> void:
 	_baseline = baseline
 	if not live:
@@ -43,7 +56,7 @@ func _notification(what: int) -> void:
 func _hints() -> void:
 	var prefix := tr(caption) + " · "
 	$Mute.accessibility_name = prefix + tr("settings.unmute" if $Mute.active else "settings.mute")
-	$Mute.tooltip_text = $Mute.accessibility_name + ("   " + _shortcut if _shortcut else "")
+	$Mute.tooltip_text = $Mute.accessibility_name + ("\t" + _shortcut if _shortcut else "")
 	$Reset.accessibility_name = prefix + tr("studio.reset")
 	$Reset.tooltip_text = $Reset.accessibility_name + "  %d%%" % _baseline
 

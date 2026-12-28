@@ -162,6 +162,36 @@ func _pages(pane: Node, list: Node, rows: GridContainer) -> void:
 	_check(feed.offset == 82, "continue after empty page")
 	feed.Results.emit(sample, -1, "")
 
+func _wheel(scroll: ScrollContainer, direction: MouseButton, factor := 1.0) -> void:
+	var event := InputEventMouseButton.new()
+	event.button_index = direction
+	event.position = scroll.get_global_rect().get_center()
+	event.pressed = true
+	event.factor = factor
+	root.push_input(event, true)
+	event.pressed = false
+	root.push_input(event, true)
+
+func _scroll_cards(scroll: ScrollContainer) -> void:
+	var surface := scroll.get_node("Gutter")
+	var motion: bool = surface.motion
+	surface.motion = true
+	scroll.scroll_vertical = 0
+	_wheel(scroll, MOUSE_BUTTON_WHEEL_DOWN)
+	_check(scroll.scroll_vertical == 0 and surface.is_processing(), "wheel avoids a direct jump")
+	surface._process(0.016)
+	var first := scroll.scroll_vertical
+	_check(first > 0 and first < scroll.size.y / 8, "intermediate scroll position")
+	_wheel(scroll, MOUSE_BUTTON_WHEEL_DOWN, 0.5)
+	surface._process(0.016)
+	var second := scroll.scroll_vertical
+	_wheel(scroll, MOUSE_BUTTON_WHEEL_UP)
+	surface._process(0.016)
+	_check(second > first and scroll.scroll_vertical < second, "immediate direction reversal")
+	scroll.scroll_vertical = 0
+	_check(not surface.is_processing(), "manual position cancels travel")
+	surface.motion = motion
+
 func _resize_grid(rows: GridContainer, scroll: ScrollContainer) -> void:
 	var previous := root.size
 	var first := rows.get_child(0)
@@ -339,7 +369,25 @@ func _controls(filters: Node, list: Node, rows: GridContainer) -> void:
 		filters.get_node("%Tempo/Lower").text == "", "clear extended filters")
 	_press(KEY_ESCAPE)
 	_check(not filters.get_node("%Tray").visible and filters.is_visible_in_tree(), "escape collapses filters first")
-	_submit(query, "key=6")
+	var picker := filters.get_node("%ManiaKeys")
+	_submit(query, "stars>=1")
+	_click(picker)
+	await process_frame
+	var grid := picker.get_node("%Grid")
+	var sheet := picker.get_node("Sheet") as PopupPanel
+	_check(sheet.visible and sheet.size.y < 340 and grid.get_child_count() == 20, "all mania key counts fit")
+	var nine := grid.get_child(8) as Button
+	_click_at(Vector2(sheet.position) + nine.get_global_rect().get_center())
+	await process_frame
+	_check(not sheet.visible and query.text == "key=9 stars>=1" and picker.text == "9K" and
+		slider.ceiling() == 10 and rows.get_child(0).get_node("Stats/Keys").text == "9K",
+		"pick 9K and keep osu! stars")
+	_submit(query, "20K")
+	_check(picker.text == "20K" and grid.get_child(19).button_pressed and
+		rows.get_child(0).get_node("Stats/Keys").text == "20K", "20K text and choice agree")
+	_click(keys.get_child(0))
+	_check(query.text == "" and picker.text == "More", "clear extra key filter")
+	_submit(query, "key=21")
 	_check(list.get_node("%Message").text == "download.osu_keys", "invalid filter feedback")
 	await process_frame
 	_click(list.get_node("%Recover"))
@@ -880,6 +928,7 @@ func _run() -> void:
 		_check(first.size.y >= 128 and first.get_node("Text/Title").get_global_rect().end.x <=
 			first.get_node("Sleeve").global_position.x + 1, "separate artwork and copy")
 		if not live:
+			_scroll_cards(scroll)
 			await _density(list, rows, scroll)
 		if not live or "--sizes" in OS.get_cmdline_user_args():
 			await _resize_grid(rows, scroll)

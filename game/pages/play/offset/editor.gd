@@ -1,13 +1,16 @@
 extends Control
 ## Signed millisecond entry, pointer scale and repeatable step buttons.
 
+signal selected(key: String)
 signal adjusted(ms: int)
 signal validity_changed(valid: bool)
 
+const Scope := preload("res://pages/play/offset/scope.gd")
 const Ruler := preload("res://pages/play/offset/ruler.gd")
 @export var zoom_in: Texture2D
-@onready var entry: LineEdit = $Value
-@onready var ruler: Ruler = $Ruler
+var entry: LineEdit
+var ruler: Ruler
+var _rows: Dictionary
 @onready var zoom_out: Texture2D = $Zoom.icon
 var _limits: Array
 var _ms := 0
@@ -16,10 +19,6 @@ var _held: Button
 var _delta := 0
 
 func _ready() -> void:
-	$Unit.pressed.connect(func() -> void:
-		entry.grab_focus()
-		entry.select_all()
-	)
 	for button: Button in [$Earlier, $Less, $More, $Later]:
 		button.button_down.connect(_start_step.bind(button))
 		button.button_up.connect(_stop_step)
@@ -27,27 +26,49 @@ func _ready() -> void:
 	$Repeat.timeout.connect(_repeat)
 	visibility_changed.connect(_stop_step)
 	$Zoom.pressed.connect(_zoom)
-	ruler.value_changed.connect(func(value: float) -> void: _set_ms(roundi(value)))
-	entry.text_changed.connect(func(_text: String) -> void:
-		if entry.has_focus() and is_visible_in_tree():
-			_read_entry()
-	)
-	entry.focus_exited.connect(commit)
-	entry.focus_entered.connect(_place_unit)
-	entry.focus_exited.connect(_place_unit)
-	entry.text_submitted.connect(func(_text: String) -> void:
-		if _valid:
-			entry.release_focus()
-	)
 
-func edit(ms: int, limits: Array, visual: bool) -> void:
+func bind(rows: Dictionary) -> void:
+	_rows = rows
+	entry = rows.song.entry
+	ruler = rows.song.ruler
+	for key: String in rows:
+		var row: Scope = rows[key]
+		row.configure(key)
+		row.selected.connect(_select.bind(key))
+		row.stepped.connect(func(ms: int) -> void:
+			if row.ruler == ruler:
+				_set_ms(ms)
+		)
+		row.typed.connect(func() -> void:
+			if row.entry == entry:
+				_read_entry()
+		)
+		row.committed.connect(func() -> void:
+			if row.entry == entry:
+				commit()
+		)
+		row.entry.text_submitted.connect(func(_text: String) -> void:
+			if _valid and row.entry == entry:
+				entry.release_focus()
+		)
+
+func _select(key: String) -> void:
+	if ruler != _rows[key].ruler:
+		selected.emit(key)
+
+func edit(key: String, draft: Dictionary, limits: Dictionary) -> void:
 	_stop_step()
-	_limits = limits
+	_limits = limits[key]
+	entry = _rows[key].entry
+	ruler = _rows[key].ruler
+	for id: String in _rows:
+		_rows[id].display(draft[id], limits[id], key == id)
+	for button: Button in [$Earlier, $Less]:
+		button.tooltip_text = "offset.visual_earlier" if key == "visual" else "offset.earlier"
+	for button: Button in [$More, $Later]:
+		button.tooltip_text = "offset.visual_later" if key == "visual" else "offset.later"
 	$Zoom.set_pressed_no_signal(false)
-	ruler.frame(ms, limits, false)
-	$Left.text = "offset.visual_earlier" if visual else "offset.earlier"
-	$Right.text = "offset.visual_later" if visual else "offset.later"
-	_set_ms(ms, false)
+	_set_ms(draft[key], false)
 
 func _zoom() -> void:
 	ruler.frame(_ms, _limits, $Zoom.button_pressed)
@@ -94,19 +115,9 @@ func _set_ms(ms: int, notify := true, typing := false) -> void:
 	$Later.disabled = $More.disabled
 	if not typing:
 		_normalize()
-	entry.add_theme_color_override("font_color", Ruler.tone(_ms))
-	_place_unit()
+	entry.add_theme_color_override("font_color", Ruler.ACCENT)
 	if notify:
 		adjusted.emit(_ms)
-
-func _place_unit() -> void:
-	# Keep the number centered over zero. Leave the full field clear when typing.
-	var width := entry.size.x
-	if _valid and not entry.has_focus():
-		var font := entry.get_theme_font("font")
-		width = minf(width, font.get_string_size(entry.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
-				entry.get_theme_font_size("font_size")).x + 12)
-	$Unit.position.x = entry.position.x + (entry.size.x + width) * 0.5
 
 func _normalize() -> void:
 	if _valid:
@@ -133,6 +144,8 @@ func _validity(valid: bool) -> void:
 	_valid = valid
 	if not valid:
 		entry.add_theme_color_override("font_color", get_theme_color("font_color", "Warning"))
+	for row: Scope in _rows.values():
+		row.set_blocked(not valid and row.entry != entry)
 	validity_changed.emit(valid)
 
 func handle(event: InputEvent) -> bool:
@@ -140,8 +153,18 @@ func handle(event: InputEvent) -> bool:
 	if event is InputEventKey and not entry.has_focus():
 		if event.keycode in [KEY_LEFT, KEY_RIGHT]:
 			direction = 1 if event.keycode == KEY_RIGHT else -1
-	elif event is InputEventMouseButton and get_global_rect().has_point(event.position):
-		if event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+	elif event is InputEventMouseButton and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		var over := get_global_rect().has_point(event.position)
+		for key: String in _rows:
+			var row: Scope = _rows[key]
+			if row.visible and row.get_global_rect().has_point(event.position):
+				_select(key)
+				if ruler != row.ruler:
+					return true
+				ruler.grab_focus()
+				over = true
+				break
+		if over:
 			direction = 1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else -1
 	if direction == 0:
 		return false

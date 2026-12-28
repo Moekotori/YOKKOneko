@@ -191,8 +191,13 @@ func _failure_motion(overlay: Control, data: Dictionary) -> void:
 	_check(not notice.visible and not player.is_playing() and card.modulate.a == 1.0, "Motion off skips the notice")
 	data.practice = true
 	overlay.present(data, "R", "", ART, true)
+	_check(not notice.visible and player.current_animation == "reveal" and
+			card.failed and card.get_node("Heading").text == "play.results" and
+			card.get_node("Board/Header/Notice").text != "mods.fail.Health", "Health goes straight to results")
+	data.failure = "SuddenDeath"
+	overlay.present(data, "R", "", ART, true)
 	player.advance(0.32)
-	_check(notice.visible and notice.get_node("Reason").text == "mods.fail.Health" and
+	_check(notice.visible and notice.get_node("Reason").text == "mods.fail.SuddenDeath" and
 			card.modulate.a == 0.0 and art.get_shader_parameter("settle") == 0.0, "Cause precedes practice results")
 	var key := InputEventKey.new()
 	key.pressed = true
@@ -200,10 +205,10 @@ func _failure_motion(overlay: Control, data: Dictionary) -> void:
 	_check(overlay.skip_failure(key) and not notice.visible and not player.is_playing() and
 			not overlay.skip_failure(key), "Only the first confirm skips the notice")
 	_check(card.modulate.a == 1.0 and art.get_shader_parameter("settle") == 1.0, "Skipping restores the sheet")
-	data.failure = "SuddenDeath"
+	data.failure = "Perfect"
 	overlay.present(data, "R", "", ART, true)
 	player.advance(0.28)
-	_check(notice.get_node("Reason").text == "mods.fail.SuddenDeath", "Each failure uses its own reason")
+	_check(notice.get_node("Reason").text == "mods.fail.Perfect", "Each failure uses its own reason")
 	var actions := []
 	card.analysis_requested.connect(func() -> void: actions.append("report"), CONNECT_ONE_SHOT)
 	for down in [true, false]:

@@ -20,23 +20,32 @@ public sealed class DownloadedCharts(string directory) : IChartStore
         _ => ".zip"
     };
 
-    private string? Existing(ChartOffer item)
+    private IEnumerable<string> Existing(ChartOffer item)
     {
         string folder = Target(item);
-        return Directory.Exists(folder) ? Directory.EnumerateFiles(folder, "*" + Extension(item)).FirstOrDefault() : null;
+        return Directory.Exists(folder) ? Directory.EnumerateFiles(folder, "*" + Extension(item)) : [];
     }
 
-    public bool Contains(ChartOffer item) => Existing(item) != null;
+    public bool Contains(ChartOffer item) => Existing(item).Any();
 
     public async Task<SavedChart> InstallAsync(ChartOffer item, Func<Stream, Task> write,
         Action checking, CancellationToken token)
     {
         token.ThrowIfCancellationRequested();
         DownloadImport.CheckSource(directory);
-        if (Existing(item) is { } existing)
+        foreach (var existing in Existing(item))
         {
             checking();
-            return DownloadImport.Publish(directory, existing, Inspect(existing, item, true, token), token);
+            SavedChart local;
+            try { local = Inspect(existing, item, true, token); }
+            catch (DownloadException e) when (item.RequireAllDifficulties &&
+                e.Message is "pack_incomplete" or "archive" or "no_mania" or "no_bms" or "missing_audio")
+            {
+                // An older managed archive may predate a new rank. Preserve the original
+                // and fetch a complete edition only if no other copy satisfies it.
+                continue;
+            }
+            return DownloadImport.Publish(directory, existing, local, token);
         }
 
         var staging = Directory.CreateDirectory(Path.Combine(directory, "incoming"));
@@ -59,6 +68,8 @@ public sealed class DownloadedCharts(string directory) : IChartStore
             };
             if (item.SetId > 0) prefix += $" {item.SetId}";
             string path = Path.Combine(folder.FullName, $"{prefix} - {title.TrimEnd(' ', '.')}{Extension(item)}");
+            if (item.RequireAllDifficulties && File.Exists(path))
+                path = Path.Combine(folder.FullName, $"{prefix} - {Guid.NewGuid():N}{Extension(item)}");
             token.ThrowIfCancellationRequested();
             try { File.Move(temp, path); }
             catch (IOException) when (File.Exists(path)) { result = Inspect(path, item, true, token); }
@@ -77,6 +88,8 @@ public sealed class DownloadedCharts(string directory) : IChartStore
             throw new DownloadException("pack_incomplete", retryable: true);
         bool missingTrack = false;
         SavedChart? virtualTrack = null;
+        var required = item.RequireAllDifficulties ? item.Difficulties.ToHashSet() : null;
+        SavedChart? verified = null;
         foreach (var chart in scan.Charts)
         {
             token.ThrowIfCancellationRequested();
@@ -86,7 +99,8 @@ public sealed class DownloadedCharts(string directory) : IChartStore
             // Some old OSZ files have no online IDs. Never use a conflicting positive ID.
             if (item.SetId > 0 && m.BeatmapSetId > 0 && item.SetId != m.BeatmapSetId ||
                 item.BeatmapId > 0 && m.BeatmapId != item.BeatmapId) continue;
-            if (item.Filtered && !item.Difficulties.Any(d => Matches(chart, d))) continue;
+            if (required != null ? !required.Any(d => Matches(chart, d)) :
+                item.Filtered && !item.Difficulties.Any(d => Matches(chart, d))) continue;
             if (!PlayFiles.Supported(chart))
             {
                 missingTrack |= chart.Audio == null;
@@ -101,6 +115,13 @@ public sealed class DownloadedCharts(string directory) : IChartStore
                     string song = string.IsNullOrWhiteSpace(m.TitleUnicode) ? m.Title : m.TitleUnicode;
                     string title = item.IsOsuPack || item.SongCount > 1 ? item.Title : song;
                     var saved = new SavedChart(SongHistory.Identity(chart), title, existing);
+                    if (required != null)
+                    {
+                        verified ??= saved;
+                        required.RemoveWhere(d => Matches(chart, d));
+                        if (required.Count == 0) return verified;
+                        continue;
+                    }
                     if (!silent) return saved;
                     virtualTrack = saved;
                 }
@@ -112,6 +133,7 @@ public sealed class DownloadedCharts(string directory) : IChartStore
         }
         if (virtualTrack != null) return virtualTrack;
         if (missingTrack) throw new DownloadException("missing_audio", retryable: true);
+        if (verified != null) throw new DownloadException("pack_incomplete", retryable: true);
         throw new DownloadException(item.Format switch
         {
             ChartFormat.Bms when item.Listing == ChartListing.Pms => "no_pms",
@@ -135,7 +157,7 @@ public sealed class DownloadedCharts(string directory) : IChartStore
     private static bool Matches(IndexedChart chart, ChartDifficulty difficulty)
     {
         var m = chart.Metadata;
-        if (m.Keys != difficulty.Keys) return false;
+        if (m.Keys != difficulty.Keys && !(m.Format == ChartFormat.Bms && difficulty.Keys == 0)) return false;
         if (m.Format is ChartFormat.OsuMania or ChartFormat.Quaver)
         {
             if (m.BeatmapId > 0 && difficulty.Id > 0) return m.BeatmapId == difficulty.Id;
@@ -143,6 +165,8 @@ public sealed class DownloadedCharts(string directory) : IChartStore
         }
         if (difficulty.Sha256 is { Length: 64 })
             return difficulty.Sha256.Equals(chart.Sha256, StringComparison.OrdinalIgnoreCase);
+        if (m.Format == ChartFormat.Bms && difficulty.Md5 is { Length: 32 })
+            return difficulty.Md5.Equals(m.BmsMd5, StringComparison.OrdinalIgnoreCase);
         if (difficulty.Rating > 0 && double.TryParse(m.PlayLevel, NumberStyles.Float, CultureInfo.InvariantCulture,
             out double level) && level != difficulty.Rating) return false;
         return Path.GetFileName(chart.File.Entry)?.Equals(difficulty.Name, StringComparison.OrdinalIgnoreCase) == true;

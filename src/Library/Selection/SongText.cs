@@ -3,10 +3,9 @@ namespace YokkoNeko.Library.Selection;
 // Search and candidate indexing must see exactly the same fields, without an iterator per chart.
 internal struct SongText(IndexedChart chart)
 {
-    public static string Width(int keys) => keys switch
-    {
-        4 => "4k", 5 => "5k", 6 => "6k", 7 => "7k", 8 => "8k", 9 => "9k", 10 => "10k", 14 => "14k", _ => ""
-    };
+    private static readonly string[] widths = Enumerable.Range(0, Core.ChartMetadata.MaxManiaKeys + 1)
+        .Select(k => k == 0 ? "" : $"{k}k").ToArray();
+    public static string Width(int keys) => (uint)keys < widths.Length ? widths[keys] : "";
 
     private int position = -1;
     public readonly SongText GetEnumerator() => this;

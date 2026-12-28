@@ -13,7 +13,7 @@ Windows 正式游戏首次启动默认最大化，后续恢复[显示模式与�
 - **F1** 开关可拖动的调试面板，调整看板娘、菜单比例和入场时间。只影响本次预览。满意后在 [Home](../../game/pages/home/home.tscn) 根节点保存对应导出属性。
 - **F2** 触发看板娘互动，**F3** 隐藏或显示看板娘，**F4** 重播入场。正式首页不加载该面板。
 - **F8** 在预览中切换 Audiowide、中文衬线标题和 Outfit。也可用 F1 面板切换。正式首页默认横排，英文主标题使用全大写 Audiowide，右侧简中标题使用 MiSans VF，日文和韩文标题使用[共用强调字体](../../game/themes/fonts/semibold.tres)，选中线随标题宽度伸缩。英语界面仅显示英文标题。默认样式见[导航脚本](../../game/pages/home/navigation.gd)的 `type_style`，字体搭配和字号见[菜单排版](../../game/pages/home/navigation_type.gd)。
-- **↑ / ↓** 或悬停切换主菜单选项，**Enter** 打开当前项。**空格** 或默认的 **S** 播放或暂停，**← / →** 切歌，**M** 静音，**F11** 切换全屏。Esc 关闭弹窗，在主页按住 2 秒退出。
+- **↑ / ↓** 或悬停切换主菜单选项，**Enter** 打开当前项。**空格** 或默认的 **S** 播放或暂停，**← / →** 切歌，**M** 静音，**F11** 切换全屏。Esc 优先关闭弹窗。在桌面端首页按住 Esc 0.5 秒退出，提前松开或窗口失焦会取消。
 - **P** 选中 PLAY，再按一次进入选曲。**E** 编辑器，**B** 曲库，**O** 设置，**D** [下载谱面](downloads.md)。点字标收起菜单，再点或按 Esc 恢复。播放时[字标](../../game/pages/home/rhythm_logo.gd)依据当前曲目 BPM 和播放位置轻跳，暂停或关闭界面动效时停用。
 
 | 调整内容 | 负责位置 | 范围 |
@@ -22,7 +22,7 @@ Windows 正式游戏首次启动默认最大化，后续恢复[显示模式与�
 | 首页背景 | [青白舞台](../../game/assets/home/stage.svg) · [浅色字标](../../game/assets/home/stage-mark.svg) | 背景与字标独立缩放，始终使用内置素材 |
 | 主菜单 | [导航脚本](../../game/pages/home/navigation.gd) | 键鼠共享同一个选中项。菜单行隐藏按键提示，方向键、回车和自定义快捷键仍可使用 |
 | 右下角工具 | [工具栏场景](../../game/pages/home/tools.tscn) | 仅显示曲库、设置和退出，移动端隐藏退出。默认用深蓝图标，自定义背景用白色。每项点击区域为 68×80。音量和全屏可在设置中调整 |
-| 选曲、下载、退出 | [正式装配](../../game/app/windows.gd) · [入口弹窗](../../game/pages/home/sheet.gd) | PLAY 进入[选曲](song-select.md)，DOWNLOAD 打开[下载页](downloads.md)。独立首页用弹窗预览选曲 |
+| 选曲、下载、退出 | [正式装配](../../game/app/windows.gd) · [入口弹窗](../../game/pages/home/sheet.gd) | PLAY 进入[选曲](song-select.md)，DOWNLOAD 打开[下载页](downloads.md)。音乐盒、[退出确认](../../game/pages/home/quit_dialog.tscn)、[更新提示](../../game/components/update/update.tscn)和 F1 调试面板共用深色弹窗主题。退出时默认选中「取消」。独立首页用弹窗预览选曲 |
 | 谱面管理、编辑器 | [多来源](../../game/pages/song_select/sources.gd) · [编辑页面](../../game/pages/editor/editor.tscn) | 正式首页 B 管理曲库，E 编辑当前音乐并保存导出。旧[单小节草稿](../../game/pages/home/draft.gd)仅用于首页预览 |
 | 歌曲和看板娘 | [播放器](../../game/pages/home/player.gd) · [波形](../../game/pages/home/waveform.gd) · [互动](../../game/pages/home/mascot.gd) · [素材说明](../art/home.md) | 右上角显示歌名和 BPM，点封面或歌名进入音乐盒，拖动波形定位。更换样曲时更新对应的[波形数据](../../game/pages/home/envelopes.gd) |
 
@@ -61,18 +61,35 @@ Windows 在空的临时目录中将 `APPDATA` 和 `NEKO_ISOLATED_LIBRARY` 指向
 
 ## 界面动效
 
+- [动效偏好](../../game/components/motion/preference.gd)沿界面树生效，关闭时通知正在播放的控件直接复位。[原生控件反馈](../../game/components/motion/control_style.gd)在第一次悬停、聚焦或按下时按需创建，保留自绘按钮的反馈。内嵌[弹出菜单](../../game/components/motion/popup_fade.gd)在原位淡入，关闭时只淡出菜单所在区域。系统文件对话框沿用平台行为。
+- 首页[切歌](../../game/pages/home/track_motion.gd)衔接曲绘、标题和播放按钮。手动切换排名顺序时从卡片当前位置移动。新导入的回放在各自行内滑入，避免旧的点击区域越过其他名次。Mod 标签刷新保留焦点，下载列表只在切换内容时做入场。[段位曲包](../../game/pages/dan/packs.gd)和 [BMS 曲目](../../game/pages/dan/bms_songs.gd)切换时短暂淡入。[短淡入](../../game/components/motion/reveal.gd)用于状态提示、表格和分析结果。[编辑器](../../game/pages/editor/edit_pulse.gd)在落键或擦除成功后短暂标记对应区域。
+- Windows 已用[控件短测](../../tests/Home/control_motion.gd)、[弹窗实窗短测](../../tests/Home/popup_motion.gd)和[内容动效短测](../../tests/SongSelect/content_motion.gd)检查关闭动效、中断、控件复用和换序。移动端真机待验。
 - [页面转场](../../game/components/transitions/page_turn.gd)负责首页、选曲、下载详情、段位和编辑器的前进与返回。前进从右侧展开，耗时 265 毫秒，返回从左侧展开，耗时 225 毫秒。[斜向边缘](../../game/components/transitions/previous_frame.gdshader)只混合交界处。[上一帧](../../game/components/transitions/previous_frame.gd)由子视口在 GPU 上采样一次，快速反向时接续当前画面。画面最多保留 2560×1440 个像素，结束后可复用 0.6 秒。桌面切窗时按[后台帧率](pacing.md#选择帧率)完成转场。调整窗口大小、应用挂起、移动端失焦或关闭动效时立即移除。
 - 从选曲页确认开局时，[退场动画](../../game/pages/song_select/launch.tres)和停止试听同时开始。菜单向外展开并在 220 毫秒内淡出，曲绘轻推后在 360 毫秒内淡出。[开局衔接](../../game/pages/play/chart_entry.gd)让轨道就绪后立即在原位淡入，耗时 190 毫秒。加载快时菜单在轨道下方完成退场，加载慢时保留局内曲绘。重试和继续不重播入场。Windows 2K 已用内置谱静音检查切歌、开局与返回，移动端待验。
 - [对局状态切换](../../game/pages/play/round_transition.gd)在暂停和结算准备时最多停留 120 毫秒后淡出。进入暂停页时曲绘与菜单分层淡入。继续时若有[准备倒数](play.md#暂停与准备时间)，暂停画面在第一拍内淡出，最长 160 毫秒。没有倒数时首帧移除转场，输入、音频和判定都不等待动画。
 - [首页菜单](../../game/pages/home/menu_motion.gd)统一控制开场、返回和收起菜单。设置、选曲和 Mod 通过[分类标记](../../game/components/tab_motion.gd)从当前两端位置滑向新目标。首页对话框、通用工具面板、Mod、皮肤、判定和偏移共用[弹窗进出场](../../game/components/panel_entrance.gd)。关闭时立即归还焦点，画面淡出 135 毫秒。选曲小菜单仅在菜单附近淡出 105 毫秒。
 - [选曲曲绘](../../game/pages/song_select/artwork.gd)用同一进度控制画幅、遮罩和菜单。[背景](../../game/pages/song_select/wallpaper.gd)在切回上一张时保留两图混合比例。点选或键盘切歌时，[曲目信息](../../game/pages/song_select/details.gd)从左滑入，[难度列表](../../game/pages/song_select/carousel.gd)逐行展开。滚轮浏览时整列一起移动。同曲切难度时箭头从当前位置滑向新行，曲名保持原位。
 - [暂停](../../game/pages/play/pause/entrance.tres)和[结算](../../game/pages/play/results_entrance.tres)可在各自的 Entrance 节点调整。关闭动效或中途隐藏时，[播放器](../../game/components/panel_sequence.gd)直接定位到末帧。暂停和结算的按钮不随入场移动。[结算预览](../../game/dev/results_preview.tscn)展示分数轻微放大、评级与统计淡入，↑ / ↓ 切换判定预设。
-- [失败转场](../../game/pages/play/results/failure.tres)复用最后一帧，480 毫秒内淡出轨道。[失败提示](../../game/pages/play/results/failure.tscn)沿用本局的失败原因，脉冲收平后，曲绘、分数、评级和统计依次出现，全程约 1.08 秒。[跳过、重试与返回](play.md#重试与结算)均不等待动画。Windows 2K 样例已检查区间练习失败，[结算短测](../../tests/SongSelect/results.gd)覆盖关闭动效、跳过、中断和回放，移动端待验。
+- [血量耗尽转场](../../game/pages/play/results/fall.tres)保留最后一次判定。[舞台](../../game/pages/play/results/fall.gd)短暂泛红、缩小倾斜，[可见音符](../../game/gameplay/FailureFall.cs)沿各自轨迹下落，长条整体移动。分数和评级直接淡入，全程约 0.94 秒，不显示心跳线或血量耗尽提示。其他失败原因沿用约 1.08 秒的[提示动画](../../game/pages/play/results/failure.tres)。[跳过、重试与返回](play.md#重试与结算)均不等待动画。Windows 2K 已检查 [7K 静音短局](../../tests/SongSelect/health_failure.gd)，[结算短测](../../tests/SongSelect/results.gd)覆盖关闭动效、跳过、中断和回放，移动端待验。
 - Windows 上运行 `godot --headless --path game --audio-driver Dummy --fixed-fps 60 --script ../tests/SongSelect/transitions.gd` 做[切换短测](../../tests/SongSelect/transitions.gd)，覆盖连续反向、关闭动效、空列表提示、暂停按钮和结算中断。换用 `--windowed` 和 [page_turn.gd](../../tests/SongSelect/page_turn.gd) 检查实际像素、点击、窗口变化和首个可玩帧。Windows 兼容渲染器已通过，移动端待验。
+
+## 下拉选择框
+
+单选下拉框使用[共用场景](../../game/components/dropdown/field.tscn)。各页面保留选项、ID、翻译和选择回调。[按钮](../../game/components/dropdown/field.gd)在展开时翻转箭头，粉色对勾表示当前值，移动焦点不改值。底栏可设 `prefer_above`。[弹窗定位](../../game/components/dropdown/menu.gd)按上下空间限制列表高度，避开打开按钮，长列表沿用 Godot 原生滚动。
+
+[下载页](../../game/pages/downloads/style.gd)与 HUD 分享菜单通过 `Menu.attach` 接入相同的[菜单主题](../../game/components/dropdown/menu.tres)。[选曲筛选菜单](../../game/pages/song_select/filter_menu.gd)共用面板、对勾和行样式，保留双列分组和顶栏连续切换。
+
+Windows 用 Godot .NET 运行 `--headless --path game --audio-driver Dummy --script ../tests/Home/dropdown.gd`。[短测](../../tests/Home/dropdown.gd)覆盖段位选项、禁用行、键盘确认和取消、2K 与 720p 的长列表边界和下载镜像。已检查 2K 段位、设置、分组、流速和 Mod 画面，移动端触控待真机验证。
+
+## 悬停提示
+
+- 控件继续提供 `tooltip_text` 或 `_get_tooltip()`。[工程设置](../../game/project.godot)统一等待 340 毫秒，由 Godot 处理离开和点击取消。[样式入口](../../game/components/tooltip/popup.gd)只接入 `TooltipPanel`，不保存悬停状态。主窗口的[提示层](../../game/components/tooltip/layer.gd)跟随弹窗创建和释放，直接在页面画布上绘制，避开控件和窗口边缘。绘制多行的列表可用 `tooltip_anchor()` 返回当前行的局部矩形。
+- [内容布局](../../game/components/tooltip/content.gd)按首行标题、后续说明排版。带快捷键的词条用 `操作\t快捷键`，多个按键用 ` / ` 分隔，多项操作用 `\n` 分行。外观统一改[提示主题](../../game/components/tooltip/theme.tres)。[下载难度表](../../game/pages/downloads/difficulty_tip.tscn)保留自定义内容。首页和选曲的波形共用[即时读数](../../game/components/tooltip/seek.tscn)，由进度条事件驱动。
+- Windows 2K 实窗已检查首页、设置和选曲样例。用 Godot .NET 运行 `--headless --path game --audio-driver Dummy --fixed-fps 60 --script ../tests/Home/tooltips.gd` 做[悬停短测](../../tests/Home/tooltips.gd)。移动端和独立原生弹窗待验。
 
 ## 界面字体
 
-[首页主题](../../game/themes/home.tres)保留原有英文字体和中文字形，并接入日韩字体。[工程默认字体](../../game/project.godot)、[浅色主题](../../game/themes/light.tres)、选曲和游玩共用[字体资源](../../game/themes/fonts/)。英文和数字用 Outfit，中文用 MiSans。日文界面优先使用 Noto Sans JP 的日文字形，韩文音节使用 Noto Sans KR。随包字体都没有的字符再交给系统。正文用 [body](../../game/themes/fonts/body.tres)，强调文字用 semibold 或 bold，大号标题和数字用 display，斜体用 italic。选曲左上角的曲名和设置页标题共用[圆体标题字体](../../game/themes/fonts/round_display.tres)，评级仍沿用[选曲主题](../../game/pages/song_select/theme.tres)的斜体。
+[首页主题](../../game/themes/home.tres)保留原有英文字体和中文字形，并接入日韩字体。[工程默认字体](../../game/project.godot)、[首页弹窗和通知主题](../../game/themes/overlay.tres)、选曲和游玩共用[字体资源](../../game/themes/fonts/)。英文和数字用 Outfit，中文用 MiSans。日文界面优先使用 Noto Sans JP 的日文字形，韩文音节使用 Noto Sans KR。随包字体都没有的字符再交给系统。正文用 [body](../../game/themes/fonts/body.tres)，强调文字用 semibold 或 bold，大号标题和数字用 display，斜体用 italic。选曲左上角的曲名和设置页标题共用[圆体标题字体](../../game/themes/fonts/round_display.tres)，评级仍沿用[选曲主题](../../game/pages/song_select/theme.tres)的斜体。
 
 设置抽屉和快捷键面板用 [Yokko Round](../../game/assets/fonts/yokko-round.ttf) 排印常用中、英、日文与数字，韩文通过共用字体回退。预览时按 **O** 搜索 `Noto`、`MiSans` 或 `Yokko Round` 可查看字体署名。来源、许可和生成方式见[素材说明](../art/home.md)。
 
@@ -88,12 +105,12 @@ Windows 在空的临时目录中将 `APPDATA` 和 `NEKO_ISOLATED_LIBRARY` 指向
 
 直接输入文字即可搜索，空格分隔的多个词需同时匹配，例如 `音频 ASIO`。在搜索框按 **回车**、**Tab** 或 **↓** 进入当前分类的首个可用设置。用 **↑ / ↓** 跨行移动，**← / →** 微调滑条，**/** 或 **Ctrl+F** 返回搜索框。清空搜索或退出「已修改」会回到筛选前的位置。**Esc** 先取消数字编辑，再退出筛选，最后关闭抽屉。
 
-- [抽屉场景](../../game/pages/settings/drawer.tscn)可按 F6 单独预览。[抽屉脚本](../../game/pages/settings/drawer.gd)连接控件与首页，[分类列表](../../game/pages/settings/sections.gd)处理滚动、搜索和还原按钮。抽屉全高贴左，使用独立的[抽屉主题](../../game/pages/settings/drawer_panel.tres)和[开关](../../game/pages/settings/switch.gd)。改键和按键测试沿用[浅色主题](../../game/pages/settings/panel.tres)，选曲、流速、判定和 Mod 使用[深色控件主题](../../game/pages/settings/drawer.tres)。新增选项时把搜索别名写入行节点的 `metadata/keywords`。
+- [抽屉场景](../../game/pages/settings/drawer.tscn)可按 F6 单独预览。[抽屉脚本](../../game/pages/settings/drawer.gd)连接控件与首页，[分类列表](../../game/pages/settings/sections.gd)处理滚动、搜索和还原按钮。抽屉全高贴左，使用独立的[抽屉主题](../../game/pages/settings/drawer_panel.tres)和[开关](../../game/pages/settings/switch.gd)。改键、按键测试和 osu! 同步共用[深色弹窗主题](../../game/pages/settings/panel.tres)，选曲、流速、判定和 Mod 使用[深色控件主题](../../game/pages/settings/drawer.tres)。新增选项时把搜索别名写入行节点的 `metadata/keywords`。
 - [行光标](../../game/pages/settings/row_cursor.gd)跟随鼠标、键盘和拖动目标。新增行请把主控件放在行本身或第一级子节点，让导航能跳过隐藏、禁用的选项。[蓝粉下划线](../../game/pages/settings/selection.gd)跟随最后一次分类选择，根据当前语言的标签宽度伸缩。[分区标题](../../game/pages/settings/section.gd)旁的箭头复用首页光标，正文亮度固定。[搜索框](../../game/pages/settings/search.gd)负责焦点描边和按键提示。
 - 在抽屉场景的 `Drawer/Entrance` 编辑[开合动画](../../game/pages/settings/entrance.tres)。[位移脚本](../../game/pages/settings/entrance.gd)控制抽屉和遮罩，展开用 0.34 秒，收起用 0.20 秒。展开中途按 Esc 从当前进度收回。[拉手](../../game/pages/settings/grip.gd)单独识别点击和横向拖动，松手后从当前位置继续开合。首页菜单、播放器、工具栏和背景保留当前布局。
-- 标题旁的设置齿轮随抽屉转入，停稳后不循环播放。搜索框独占一行，上沿的[耳机猫](../../game/pages/settings/headphones.svg)不拦截点击。关闭「界面动效」直接显示控件终态。切换看板娘显隐时只做淡入淡出。
+- 标题旁的设置齿轮随抽屉转入，停稳后不循环播放。搜索框在标题栏下方独占一行。关闭「界面动效」直接显示控件终态。切换看板娘显隐时只做淡入淡出。
 - [键位预览](../../game/pages/settings/bindings.gd)展示已保存的 4K、7K、9K 键位及播放、静音、局内暂停、重试和流速键。点键帽可直接进入对应位置录入，按一次 Esc 取消录入，再按一次退回设置。[改键转场](../../game/pages/settings/shortcut_motion.gd)支持中途返回。键位只在应用草稿后更新。
-- 「音频」中可搜索「偏移」或 `offset`，调整[全局判定与画面偏移](studio.md#偏移调节)，也可点耳机猫下方的「开始测量」进入[跟拍测量](studio.md#跟拍测量)。此处还原保留各难度自己的设置。
+- 「音频」中可搜索「偏移」或 `offset`，调整[全局判定与画面偏移](studio.md#偏移调节)，也可点偏移面板左下角的「[跟拍测量](studio.md#跟拍测量)」校准全局偏移。此处还原保留各难度自己的设置。
 - [游玩偏好](../../game/pages/settings/play_preferences.gd)沿用 `user://play-tuning.cfg`。「音频」分别调节局内音乐和键音占当前音量的比例。「外观」调判定线位置和轨道宽度，不改变判定窗。「显示」调整[游玩帧率、右下角读数和局内统计](pacing.md#选择帧率)，Windows 在「快捷键」切换原始键盘输入。可逐项还原。桌面帧率和右下角读数也可在局内切换。[控件短测](../../tests/Home/play_preferences.gd)需隔离 APPDATA 并设置 `NEKO_ISOLATED_ROUND=1`。
 - 「外观」里的[游玩界面布局](play.md#游玩界面布局)与暂停页共用，搜索 HUD 也能找到。打开后先选中游玩区域。可拖动轨道、等比缩放或单独调节宽高，在「分数与判定」「游玩信息」「实时与素材」「训练」中编辑 30 种组件。可点「复制」或按 Ctrl+D 增加副本，独立调整[样式、文字和图片](../../game/pages/play/hud/appearance.tscn)。选择「套用布局 → 实时数据」可预览 PP、UR、CPS 和按键轨迹。画布上方可按皮肤和键数切换编辑对象。点皮肤旁的[复制按钮](../../game/pages/play/hud/copy_layout.tscn)可预览其他皮肤的布局，按住「对比」查看原布局。点「应用」才保存所有已改布局，当前游戏选皮保持不变。
 - 选「套用布局 → 训练统计」启用[训练 HUD](live.md#训练-hud)，顶部「导入 / 导出」支持 .ynhud 文件。Windows 的「外观」中搜索 OBS 打开[直播设置](live.md#windows-直播)，默认关闭。
@@ -117,10 +134,10 @@ Windows 已用实窗检查模式切换、F11、实际渲染尺寸、单项还原
 
 ## 同步 osu!
 
-Windows 首次发现本机配置时，[首页提示](../../game/pages/settings/osu_sync/offer.tscn)可直接进入[同步面板](../../game/pages/settings/osu_sync/panel.tscn)，也可稍后在首页或选曲按 **Ctrl+O**，点标题旁的「同步 osu!」或搜索 `osu! sync`。选择目录、stable 的 `osu!.用户名.cfg` 或 lazer 的 `client.realm`，展开快捷键核对后勾选需要的项目。确认前不会应用改动。
+Windows 首次发现本机配置时，[首页提示](../../game/pages/settings/osu_sync/offer.tscn)可直接进入[同步面板](../../game/pages/settings/osu_sync/panel.tscn)，也可稍后在首页或选曲按 **Ctrl+O**，点右上角关闭按钮左侧的「同步 osu!」或搜索 `osu! sync`。选择目录、stable 的 `osu!.用户名.cfg` 或 lazer 的 `client.realm`，展开快捷键核对后勾选需要的项目。确认前不会应用改动。
 
 - [来源发现](../../src/Library/OsuProfileLocations.cs)优先使用上次选择，其次检查已挂载目录和常见安装位置。找不到已选文件时不会自动切换来源。[读取桥](../../game/bridge/OsuSyncSource.cs)在后台读取[支持的配置项](../../src/Library/OsuProfile.cs)，包括 lazer 同目录的 `game.ini`、`framework.ini`。只读本地来源，不导入账号或云端数据。
-- [同步流程](../../game/app/osu_sync.gd)用 `user://osu-sync.cfg` 保存一个来源、勾选项和各组上次的值。自动同步在启动、回到前台以及菜单中每 15 秒检查一次，仅应用变化的组。打歌和编辑设置时暂缓。停止后保留已有设置。[曲库及收藏夹](library.md)只读挂载，独立更新，需在曲库管理中移除。[回放库](replays.md)仍独立导入。
+- [同步流程](../../game/app/osu_sync.gd)用 `user://osu-sync.cfg` 保存一个来源、勾选项和各组上次的值。自动同步在启动、回到前台以及菜单中每 15 秒检查一次，仅应用变化的组。打歌和编辑设置时暂缓。停止后保留已有设置。[曲库及收藏夹](library.md)只读挂载，独立更新，需在曲库管理中移除。[回放](replays.md)有独立的自动导入开关，匹配后显示在选曲排名里。
 - [分组与合并](../../game/app/osu_profile.gd)分别处理轨道和操作，冲突或无法识别时保留该项原键位。导入轨道占用单盘转盘键时，按已有 BMS 规则给转盘换一个空闲键。下落流速按 osu!mania 单位导入，背景包括暗度、故事板和视频。局内音乐、键音音量和全局判定偏移默认不选，偏移按 1× 换算，换设备后建议重新校准。
 - 「全部打歌皮肤」和「跟随当前皮肤」可以分别开启。只想导入并自己挑选时，保留第一项并取消第二项。来源范围、预设和去重见[自动同步 osu! 皮肤](skins.md#自动同步-osu-皮肤)。
 
@@ -135,6 +152,8 @@ Windows .NET 增量构建后，给每次测试单独建一个空临时目录，�
 在设置中搜索「判定规则」打开[判定面板](judgement.md)。选曲页默认用 **F6** 打开判定规则，用 **F7** 调节偏移，均可在选曲快捷键组内改绑。偏移键同时用于局内，不能与轨道键冲突。
 
 首页设置按 **Ctrl+4**，打开[快捷键面板](../../game/pages/settings/shortcuts.tscn)。点键帽后按新键，同排轨道键可互换。Esc 取消录入，再按一次放弃草稿。恢复默认也要点「应用」才保存。不同页面可复用相同键，局内暂停、重试、流速不能与任一键数的轨道冲突。Esc 始终可暂停或返回，Shift 配合随机撤回上次选择。[流速微调](play.md#流速)由速度面板的开关控制。文档列出的快捷键均为默认值。
+
+osu!mania 支持 1K–20K 独立改键。4K、7K 常显，9K 与 PMS 共用原有 9K 行，其余键数用[下拉框](../../game/pages/settings/mania_rows.gd)切换。超过十键分两排显示。[默认键位](../../game/app/mania_bindings.gd)按左右手排列，奇数键中轨用空格。磁轴测试可单独切换 BMS 同轨数布局。[改键短测](../../tests/Home/mania_keys.gd)检查旧设置兼容及 20K 保存、重载。
 
 向下滚动操作列表可以调整同步来的附加键位，包括切换曲组、快速退出、HUD、回放逐帧和快进。点 `+` 录入，录入时按 Delete 清除可选绑定。
 

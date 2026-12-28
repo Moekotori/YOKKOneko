@@ -69,6 +69,15 @@ internal static partial class NativeAudioInterop
         uint frameCount,
         out uint sampleId);
 
+    [LibraryImport(LibraryName, EntryPoint = "yokko_audio_brake")]
+    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    internal static partial NativeAudioResult Brake(NativeAudioSafeHandle engine, uint milliseconds);
+
+    [LibraryImport(LibraryName, EntryPoint = "yokko_audio_set_equalizer")]
+    [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
+    internal static partial NativeAudioResult SetEqualizer(
+        NativeAudioSafeHandle engine, int bassDb, int midDb, int trebleDb);
+
     [LibraryImport(LibraryName, EntryPoint = "yokko_audio_set_mix_volumes")]
     [UnmanagedCallConv(CallConvs = [typeof(System.Runtime.CompilerServices.CallConvCdecl)])]
     internal static partial NativeAudioResult SetMixVolumes(

@@ -8,7 +8,29 @@ namespace YokkoNeko.Windows.Difficulty;
 
 public static class MinaCalc
 {
-    private static readonly SemaphoreSlim Worker = new(1, 1);
+    // The adapter constructs a private Calc per invocation. Keep just the
+    // module shared until the managed assembly unloads, including editor reloads.
+    private sealed class Module : SafeHandle
+    {
+        public Module() : base(IntPtr.Zero, true)
+        {
+            var path = Path.Combine(AppContext.BaseDirectory, "neko_minacalc.dll");
+            if (NativeLibrary.TryLoad(path, out var library)) SetHandle(library);
+        }
+
+        public override bool IsInvalid => handle == IntPtr.Zero;
+
+        protected override bool ReleaseHandle()
+        {
+            NativeLibrary.Free(handle);
+            return true;
+        }
+
+        public float[]? Invoke(string entry, Func<nint, float[]?> run) =>
+            !IsInvalid && NativeLibrary.TryGetExport(handle, entry, out var address) ? run(address) : null;
+    }
+
+    private static readonly Lazy<Module> Library = new(() => new Module());
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     private delegate int Calculate(in PatternRow first, int count, int keys, float rate, [Out] float[] scores);
@@ -75,20 +97,9 @@ public static class MinaCalc
 
     private static float[]? Invoke(string entry, CancellationToken token, Func<nint, float[]?> run)
     {
-        nint library = 0;
-        Worker.Wait(token);
-        try
-        {
-            token.ThrowIfCancellationRequested();
-            // Godot can load the managed assembly from memory, leaving Assembly.Location empty.
-            var path = Path.Combine(AppContext.BaseDirectory, "neko_minacalc.dll");
-            return NativeLibrary.TryLoad(path, out library) &&
-                NativeLibrary.TryGetExport(library, entry, out var address) ? run(address) : null;
-        }
-        finally
-        {
-            if (library != 0) NativeLibrary.Free(library);
-            Worker.Release();
-        }
+        token.ThrowIfCancellationRequested();
+        var result = Library.Value.Invoke(entry, run);
+        token.ThrowIfCancellationRequested();
+        return result;
     }
 }

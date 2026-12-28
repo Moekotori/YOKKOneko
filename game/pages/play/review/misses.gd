@@ -9,6 +9,7 @@ var _end := 1
 var _index := 0
 var _hover := -1
 @onready var _rail: Control = $Rail
+@onready var _ring := preload("res://components/motion/reveal.gd").new(_rail, _rail.queue_redraw)
 
 func _ready() -> void:
 	_rail.draw.connect(_render)
@@ -34,6 +35,7 @@ func present(items: PackedInt32Array, last: int, can_watch: bool) -> void:
 
 func _select(index: int) -> void:
 	_index = wrapi(index, 0, _sections.size() / 3)
+	_ring.play(0.0, 0.16)
 	_show_time(_index)
 	_rail.queue_redraw()
 
@@ -82,4 +84,4 @@ func _render() -> void:
 		var bar := Rect2(x - 2, mid - h, width, 2 * h)
 		_rail.draw_rect(bar, Color("ff5c7d"))
 		if i == (_hover if _hover >= 0 else _index) * 3:
-			_rail.draw_rect(bar.grow(4), Color.WHITE, false, 2)
+			_rail.draw_rect(bar.grow(lerpf(9, 4, _ring.amount)), Color.WHITE, false, 2)

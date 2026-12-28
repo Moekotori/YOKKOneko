@@ -4,7 +4,7 @@ using YokkoNeko.Core.Play;
 namespace YokkoNeko.Library.Selection;
 
 // Every numerical axis, optional pattern and PB must agree at ONE rate.
-// Resolve on the query worker only. Partial pages expose completed matches.
+// Each difficulty has one writer. Partial pages expose completed matches.
 internal sealed class SkillQuery
 {
     private readonly SongIndex index;
@@ -13,7 +13,7 @@ internal sealed class SkillQuery
     private readonly SongTerm[] speeds, accuracy, patterns;
     private readonly (SongTerm Limit, int Axis)[] axes;
     private readonly double[] rates;
-    private readonly Dictionary<int, double> matches = [];
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<int, double> matches = new();
     private readonly double current;
 
     internal static bool Handles(SongTerm term) => term.Field == "pattern" || SkillRanges.Index(term.Field) >= 0;
@@ -67,7 +67,7 @@ internal sealed class SkillQuery
                     var pattern = stars.Skills.Analyze(id, rate, ref rows, token);
                     if (!Matches(pattern)) continue;
                 }
-                matches.Add(id, rate);
+                matches.TryAdd(id, rate);
                 return;
             }
         }
@@ -85,5 +85,5 @@ internal sealed class SkillQuery
     }
 
     public bool Accepted(int id) => matches.ContainsKey(id);
-    public IReadOnlyDictionary<int, double>? Snapshot() => speeds.Length == 0 ? null : new Dictionary<int, double>(matches);
+    public IReadOnlyDictionary<int, double>? Snapshot() => speeds.Length == 0 ? null : new Dictionary<int, double>(matches.ToArray());
 }

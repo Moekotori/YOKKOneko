@@ -96,7 +96,7 @@ internal static class ChartLinks
                 ".rar" or ".7z" or ".lzh" => throw new DownloadException("archive"),
                 _ => format
             };
-            var address = BmsCatalog.PackageLink(url) ?? url;
+            var address = BmsSources.PackageLink(url) ?? url;
             string name = Uri.UnescapeDataString(url.Segments[^1]).Trim('/');
             if (name.Length == 0 || !Path.HasExtension(name)) name = url.IdnHost;
             var listing = format == query.Format && !query.OsuPacks ? query.Listing : ChartListing.Default;

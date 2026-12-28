@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://pages/song_select/start_pos.tscn" id="startpos"]
 [ext_resource type="Script" path="res://pages/song_select/details.gd" id="details"]
 [ext_resource type="FontVariation" path="res://themes/fonts/round_display.tres" id="title"]
 [ext_resource type="Script" path="res://pages/song_select/credits.gd" id="credits"]
@@ -9,13 +10,6 @@
 [ext_resource type="Script" path="res://pages/song_select/scores.gd" id="scores"]
 [ext_resource type="PackedScene" path="res://pages/song_select/chart_preview.tscn" id="keys"]
 [ext_resource type="PackedScene" path="res://pages/song_select/pattern.tscn" id="pattern"]
-
-[sub_resource type="StyleBoxFlat" id="replay_panel"]
-bg_color = Color(0.065, 0.07, 0.113, 0.94)
-corner_radius_top_left = 10
-corner_radius_top_right = 10
-corner_radius_bottom_right = 10
-corner_radius_bottom_left = 10
 
 [node name="Details" type="Control"]
 offset_right = 930.0
@@ -144,6 +138,7 @@ theme_type_variation = &"Heading"
 theme_override_colors/font_color = Color(1, 0.72, 0.82, 1)
 theme_override_font_sizes/font_size = 20
 
+
 [node name="Pattern" parent="Info" instance=ExtResource("pattern")]
 offset_top = 192
 offset_bottom = 238
@@ -156,21 +151,8 @@ offset_bottom = 826
 script = ExtResource("scores")
 
 [node name="Keys" parent="Scores" instance=ExtResource("keys")]
+offset_bottom = 510
 
-[node name="Replays" type="BaseButton" parent="Scores"]
-visible = false
-offset_right = 160
-offset_bottom = 46
-mouse_default_cursor_shape = 2
-script = ExtResource("action")
-glyph = "play"
-pixels = 19
-font_size = 19
-tooltip_text = "replays.library"
-
-[node name="Panel" type="Panel" parent="Scores/Replays"]
-show_behind_parent = true
-anchor_right = 1.0
-anchor_bottom = 1.0
-mouse_filter = 2
-theme_override_styles/panel = SubResource("replay_panel")
+[node name="StartPos" parent="." instance=ExtResource("startpos")]
+offset_top = 772
+offset_bottom = 818

@@ -38,6 +38,9 @@ func _loaded(index: int, full: bool, art: Texture2D) -> void:
 
 func clear() -> void:
 	_page.clear()
+	clear_focus()
+
+func clear_focus() -> void:
 	_focus = -1
 	if is_instance_valid(_catalog):
 		_catalog.KeepCovers(_page, -1)

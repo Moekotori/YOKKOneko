@@ -4,14 +4,17 @@ signal like_requested
 signal autoplay_requested
 signal practice_requested
 signal overview_requested
+signal suggestions_requested
+signal score_filter_changed
+signal online_requested
 signal goals_requested
 signal sections_requested
 signal rotation_requested
 signal pattern_requested(label: String)
 signal ranges_requested(query: String)
+signal chart_filter_requested(field: String, state: int)
 signal score_order_requested(recent: bool)
 signal edit_requested(index: int)
-signal watch_requested(id: String)
 signal collection_changed
 signal sv_changed
 
@@ -38,7 +41,7 @@ func _dismissed() -> void:
 		collection_changed.emit()
 
 func options(catalog: Node, chart: Dictionary, liked: bool, motion: bool, can_edit: bool,
-		score_order := "", query := "") -> void:
+		score_order := "", query := "", flags := {}) -> void:
 	_catalog = catalog
 	_index = chart.index
 	_motion = motion
@@ -47,8 +50,7 @@ func options(catalog: Node, chart: Dictionary, liked: bool, motion: bool, can_ed
 	if score_order:
 		height += 72
 	var patterns := _catalog.has_method("WithPattern")
-	if catalog.has_method("VisualFilter"):
-		height += 128
+	height += 128
 	_sheet.present("select.options", "", Vector2(770, height + (144 if patterns else 0)), motion)
 	_sheet.label(_sheet.row(), "%s   ·   %s" % [chart.title, chart.version])
 	if catalog.has_method("ReadSkillRanges"):
@@ -57,6 +59,8 @@ func options(catalog: Node, chart: Dictionary, liked: bool, motion: bool, can_ed
 			var sections: Button = _sheet.button(training, "sections.title", _choose.bind(sections_requested))
 			sections.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			sections.tooltip_text = "Ctrl+J"
+			var picks: Button = _sheet.button(training, "suggest.title", _choose.bind(suggestions_requested), true)
+			picks.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var goals: Button = _sheet.button(training, "goals.title", _choose.bind(goals_requested))
 		goals.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		goals.tooltip_text = "Ctrl+G"
@@ -72,13 +76,18 @@ func options(catalog: Node, chart: Dictionary, liked: bool, motion: bool, can_ed
 			button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			button.toggle_mode = true
 			button.button_pressed = choice == current
+	if catalog.has_method("DisplayScores"):
+		var actions: HBoxContainer = _sheet.row()
+		var filter: Button = _sheet.button(actions, "take.all" if catalog.FilterScoreMods else "take.filter", _toggle_filter, catalog.FilterScoreMods)
+		filter.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_sheet.button(actions, "net.title", _choose.bind(online_requested), true)
 	if score_order:
 		var order_row: HBoxContainer = _sheet.row()
 		_sheet.label(order_row, "select.scores")
 		for caption in ["select.by_score", "select.by_time"]:
 			var button: Button = _sheet.button(order_row, caption, _order_scores.bind(caption == "select.by_time"), caption == score_order)
 			button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_visual_filters(catalog, query)
+	_visual_filters(flags)
 	if patterns:
 		var study: HBoxContainer = _sheet.row()
 		var patterns_button: Button = _sheet.button(study, "patterns.filter",
@@ -92,32 +101,31 @@ func options(catalog: Node, chart: Dictionary, liked: bool, motion: bool, can_ed
 		_sheet.button(_sheet.items, "edit.selected", _edit)
 	_sheet.button(_sheet.items, "select.autoplay", _choose.bind(autoplay_requested), true)
 
-func _visual_filters(catalog: Node, query: String) -> void:
-	if not catalog.has_method("VisualFilter"):
-		return
+func _visual_filters(flags: Dictionary) -> void:
 	for field: String in VISUAL_FIELDS:
-		var current: int = catalog.VisualFilter(query, field)
+		var current: int = flags.get(field, -1)
 		var row: HBoxContainer = _sheet.row()
 		row.name = field
 		_sheet.label(row, VISUAL_FIELDS[field], UI.LIGHT, 20)
 		for state: int in VISUAL_CHOICES:
-			var choose := _apply_visual.bind(catalog, query, field, state)
+			var choose := _apply_visual.bind(field, state)
 			var button: Button = _sheet.button(row, VISUAL_CHOICES[state], choose, state == current)
 			button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			button.toggle_mode = true
 			button.button_pressed = state == current
 
-func _apply_visual(catalog: Node, query: String, field: String, state: int) -> void:
-	_filter_ranges(catalog.WithVisualFilter(query, field, state))
+func _apply_visual(field: String, state: int) -> void:
+	_sheet.close()
+	chart_filter_requested.emit(field, state)
 
-func patterns_menu(catalog: Node, query: String, keys: int, motion: bool, empty := false) -> void:
+func patterns_menu(catalog: Node, query: String, keys: int, motion: bool, empty := false, flags := {}) -> void:
 	var advanced := catalog.has_method("ReadSkillRanges")
 	_sheet.present("select.options" if empty else "patterns.filter", "select.empty" if empty else "patterns.hint",
 			Vector2(1120, 890) if advanced else Vector2(760, 550), motion)
 	var form := Ranges.instantiate() if advanced else null
 	if empty:
 		_sheet.action("goals.title", _choose.bind(goals_requested))
-		_visual_filters(catalog, query)
+		_visual_filters(flags)
 	for group in [["Stream", "Chordstream" if keys == 7 else "Jumpstream", "Bracketing" if keys == 7 else "Handstream"],
 			["Jack", "Chordjack", "Technical"], ["Stamina", "LN"]]:
 		var line: HBoxContainer = _sheet.row()
@@ -199,20 +207,7 @@ func _change(key: String, name: String) -> void:
 	_changed = true
 	_collections()
 
-func score(row: Dictionary, title: String, motion: bool) -> void:
-	_sheet.present("select.score_details", "", Vector2(690, 540), motion)
-	_sheet.label(_sheet.row(), title)
-	var local: int = row.played + Time.get_time_zone_from_system().bias * 60
-	_sheet.label(_sheet.row(), Time.get_datetime_string_from_unix_time(local, true))
-	_sheet.label(_sheet.row(), "%s     %d     %.2f%%     %d×" % [row.grade, row.score, row.accuracy, row.combo])
-	var rating := UI.score_rating(row)
-	_sheet.label(_sheet.row(), "%s   %s%s    ·    %s" % [row.get("star_system", ""), UI.rating_text(rating),
-		" ★" if rating.unit == "star" else "", row.get("judgement", "Neko")])
-	if row.mods:
-		_sheet.label(_sheet.row(), row.mods)
-	if row.get("replay", ""):
-		_sheet.action("studio.watch", _watch.bind(row.replay), true)
-
-func _watch(id: String) -> void:
+func _toggle_filter() -> void:
+	_catalog.FilterScoreMods = not _catalog.FilterScoreMods
 	_sheet.close()
-	watch_requested.emit(id)
+	score_filter_changed.emit()

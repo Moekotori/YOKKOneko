@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://components/dropdown/field.tscn" id="choice"]
 [ext_resource type="PackedScene" path="res://pages/play/hud/tokens.tscn" id="tokens"]
 [ext_resource type="PackedScene" path="res://pages/play/hud/appearance.tscn" id="appearance"]
 [ext_resource type="Script" path="res://pages/play/hud/inspector.gd" id="script"]
@@ -328,13 +329,12 @@ text = "hud.show_hit_ms"
 tooltip_text = "hud.hit_error_hint"
 script = ExtResource("switch")
 
-[node name="Metric" type="OptionButton" parent="Edit"]
+[node name="Metric" parent="Edit" instance=ExtResource("choice")]
 visible = false
 anchor_right = 1.0
 offset_top = 307
 offset_bottom = 355
 focus_mode = 0
-mouse_default_cursor_shape = 2
 theme_override_font_sizes/font_size = 19
 accessibility_name = "hud.curve"
 

@@ -143,7 +143,8 @@ public partial class SongPreview : Node
                 {
                     ["duration"] = progress.DurationMs / 1000, ["press"] = progress.Press, ["release"] = progress.Release,
                     ["chords"] = progress.ChordPress, ["bpm"] = progress.Bpm,
-                    ["low"] = progress.LowSpeed, ["high"] = progress.HighSpeed, ["zoom"] = progress.IncludesZoom
+                    ["low"] = progress.LowSpeed, ["high"] = progress.HighSpeed, ["zoom"] = progress.IncludesZoom,
+                    ["jumps"] = progress.JumpCounts, ["first_jump_ms"] = progress.FirstJumpMs
                 });
             if (request.IsCancellationRequested) return;
             var lanes = new Godot.Collections.Array<int[]>();

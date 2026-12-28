@@ -1,4 +1,4 @@
-extends OptionButton
+extends "res://components/dropdown/field.gd"
 ## A session-only conversion. The bridge owns exclusivity with IN / HO.
 signal changed(key: String)
 
@@ -12,10 +12,6 @@ func bind(rows: Array) -> void:
 	for item: Dictionary in rows:
 		add_item("drill." + item.code)
 	item_selected.connect(_picked)
-	var popup := get_popup()
-	popup.add_theme_font_size_override("font_size", 23)
-	popup.add_theme_constant_override("v_separation", 20)
-	popup.add_theme_constant_override("h_separation", 15)
 	_translate()
 
 func _picked(index: int) -> void:

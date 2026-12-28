@@ -166,6 +166,15 @@ internal static class HitTimingChecks
                         double ms = sign * windows[i].Side(sign);
                         if (ms == 0) continue; // stable's 50 is early only.
                         double x = sign * rules.Windows[i].Side(sign) / limit;
+                        if (style == JudgeStyle.Bms5 && scratch && edge == TimingEdge.Tail && i == (int)Grade.Good)
+                        {
+                            Check(ms == previous && windows.Rate(ms) == Grade.Great && Position(ms) == previousX &&
+                                windows.Rate(ms + sign * .001) == Grade.Ok &&
+                                Math.Abs(Position(ms + sign * .001)) > Math.Abs(x),
+                                "5KEY long scratch jumps directly from GREAT to BAD on the rail");
+                            previousX = x;
+                            continue;
+                        }
                         Check(windows.Rate(ms) == (Grade)i && axis.Boundary(i, sign < 0) == x &&
                             Position(ms) == x, $"{style} {edge} band {i} boundary at {ms}");
                         Check(Math.Abs(Position((previous + ms) / 2) - (previousX + x) / 2) < 1e-12,

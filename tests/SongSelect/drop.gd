@@ -79,12 +79,28 @@ func _run() -> void:
 	await catalog.Scanned
 	await catalog.Listed
 	_check(page._count == 1 and page._chart.get("keys") == 7, "Single chart should open directly")
+	var builtin: BaseButton = page.popups.get_node("Sources/BuiltIn")
+	var single: String = catalog.ActiveSource()
+	builtin.pressed.emit()
+	await catalog.Listed
+	_check(catalog.ActiveSource() == "@builtin" and builtin.caption == "select.return_library",
+		"Built-in songs offer a direct return to the mounted library")
+	builtin.pressed.emit()
+	await catalog.Listed
+	_check(catalog.ActiveSource() == single and page._count == 1 and builtin.caption == "select.demos",
+		"Return to the previous source without opening a picker")
 	page.manage_library()
 	root.files_dropped.emit(PackedStringArray([pack]))
 	await catalog.Scanned
 	await catalog.Listed
 	_check(not page.get_node("LibraryPanel").visible and catalog.ActiveSource() == "@all"
 		and page._count == 2 and catalog.Folders().size() == 3, "Panel drop should combine, with no repeated charts")
+	var selected: String = page._chart.title
+	builtin.pressed.emit()
+	await catalog.Listed
+	page.bars.get_node("Footer/Back").pressed.emit()
+	await catalog.Listed
+	_check(catalog.ActiveSource() == "@all" and page._chart.title == selected, "Back restores combined selection")
 	var skin := profile.path_join("皮肤.zip")
 	var pixel := Image.create(4, 4, false, Image.FORMAT_RGBA8)
 	pixel.fill(Color.WHITE)

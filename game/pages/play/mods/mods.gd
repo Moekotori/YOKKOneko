@@ -15,6 +15,7 @@ const GROUPS := {
 const Board := preload("res://pages/play/mods/board.gd")
 const ModSearch := preload("res://pages/play/mods/mod_search.gd")
 @export var preview := false
+var _presets := preload("res://pages/play/mods/presets.gd").new()
 var _items := {}
 var _selected := ""
 var _rate_key := ""
@@ -49,9 +50,10 @@ func _ready() -> void:
 	board.inspected.connect(_hint)
 	search.bind(_items)
 	search.filtered.connect(_filter_mods)
-	$Body/Scope.chosen.connect(_set_scope)
 	_filter_mods()
 	$Body/Footer.selected.connect(_inspect)
+	$Body/Presets.pressed.connect(_open_presets)
+	_presets.applied.connect(_preset_applied)
 	$Body/Reset.pressed.connect(_reset)
 	$Body/Close.pressed.connect(_close)
 	$Body/Done.pressed.connect(_close)
@@ -69,7 +71,7 @@ func summary() -> Dictionary:
 func open(song := "", cover: Texture2D = null, motion := true, bpm := 0.0) -> void:
 	if motion != _motion:
 		_motion = motion
-		for control in [$Body/Close, $Body/Scope, $Body/Tempo] + _buttons.values():
+		for control in [$Body/Close, $Body/Tempo] + _buttons.values():
 			control.motion = motion
 	$Body/Jacket.texture = cover
 	rate.source_bpm = bpm
@@ -80,22 +82,29 @@ func open(song := "", cover: Texture2D = null, motion := true, bpm := 0.0) -> vo
 	show()
 	if not OS.has_feature("mobile"):
 		search.grab_focus()
-	_refresh()
 	_entrance.play(motion)
+	_refresh()
 	board.reveal(motion)
 
 func _close() -> void:
 	if not visible:
 		return
+	$PresetSheet.close()
 	var focus := get_viewport().gui_get_focus_owner()
 	if focus and is_ancestor_of(focus):
 		focus.release_focus()
 	editor.collapse()
 	hide()
-	board.show_all = false
 	_clear_search()
 	$Body/Jacket.texture = null
 	_apply_selection()
+
+func use_score(preset: String) -> void:
+	if model.ApplyPreset(preset):
+		_preset_applied()
+		_apply_selection()
+	else:
+		push_warning(tr("issue.settings.mods"))
 
 func clear_mods() -> void:
 	model.ResetMods()
@@ -132,6 +141,15 @@ func _apply_selection() -> void:
 			push_warning(tr("issue.settings.save_mods"))
 	applied.emit(summary())
 
+func _open_presets() -> void:
+	editor.collapse()
+	_presets.open($PresetSheet, model, preview, _motion)
+
+func _preset_applied() -> void:
+	_selected = ""
+	_clear_search()
+	_refresh()
+
 func _customise() -> void:
 	if editor.visible:
 		editor.collapse()
@@ -159,12 +177,19 @@ func _back(from_keyboard := false) -> void:
 		_close()
 
 func _gui_input(event: InputEvent) -> void:
+	if $PresetSheet.visible:
+		return
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
 		accept_event()
 		_back()
 
 func _input(event: InputEvent) -> void:
 	if not is_visible_in_tree() or not event.is_pressed():
+		return
+	if $PresetSheet.visible:
+		if shortcuts.action(event, ["nav_back"]):
+			get_viewport().set_input_as_handled()
+			$PresetSheet.close()
 		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and get_viewport().gui_get_hovered_control() is BaseButton:
 		return
@@ -194,9 +219,8 @@ func _input(event: InputEvent) -> void:
 		return
 	elif event.is_command_or_control_pressed() and code in [KEY_UP, KEY_DOWN]:
 		_change_rate(snappedf(summary().rate + (0.05 if code == KEY_UP else -0.05), 0.05))
-	elif event.is_command_or_control_pressed() and code == KEY_TAB:
-		if not event.echo:
-			_switch_scope()
+	elif code == KEY_TAB and event.is_command_or_control_pressed():
+		return
 	elif editor.visible and code == KEY_TAB and not focus:
 		editor.focus_first()
 	elif editor.visible:
@@ -235,21 +259,12 @@ func _input(event: InputEvent) -> void:
 		return
 	get_viewport().set_input_as_handled()
 
-func _switch_scope() -> void:
-	_set_scope(not (board.show_all or search.active()))
-
-func _set_scope(expanded: bool) -> void:
-	editor.collapse()
-	board.show_all = expanded
-	_clear_search()
-
 func _clear_search() -> void:
 	search.reset()
 	_filter_mods()
 
 func _filter_mods() -> void:
-	var expanded := board.filter(search.active(), search.matches, search.first)
-	$Body/Scope.present(expanded)
+	board.filter(search.active(), search.matches, search.first)
 	$Body/Empty.visible = search.active() and search.matches.is_empty()
 	$Body/Hint.visible = not $Body/Empty.visible
 	_hint(search.first)
@@ -264,7 +279,7 @@ func _hint(code: String) -> void:
 	$Body/Hint/Replace.hide()
 	if code:
 		var tile = _buttons[_items[code].key]
-		$Body/Hint/Code.modulate = tile.accent if tile.button_pressed else Color.WHITE
+		$Body/Hint/Code.modulate = tile.accent
 		$Body/Hint/Description.text = "mods.desc." + code
 		if not tile.replaces.is_empty():
 			$Body/Hint/Replace/Names.text = tile.replaces
@@ -289,10 +304,7 @@ func _toggle(key: String) -> void:
 
 func _inspect(key: String) -> void:
 	_selected = key
-	if key in _buttons and not board.is_common(_buttons[key].code):
-		board.show_all = true
-		_clear_search()
-	elif search.active():
+	if search.active():
 		_clear_search()
 	_refresh()
 	if editor.sections.has(key) or key == _rate_key:

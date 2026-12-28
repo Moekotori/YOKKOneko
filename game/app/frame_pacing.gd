@@ -88,9 +88,11 @@ func _visible_rate() -> float:
 	return screen_rate(window) if window.visible and window.mode != Window.MODE_MINIMIZED else 0.0
 
 func _check_display() -> void:
-	# Minimize can follow focus loss, and restoring need not give focus back.
+	# Recover from missed focus notifications during a window mode change.
 	var hz := _visible_rate()
-	if hz != _refresh:
+	var focused := get_window().has_focus()
+	if hz != _refresh or focused != _focused:
+		_focused = focused
 		_apply(hz)
 
 func set_mode(mode: int, custom: int) -> void:
@@ -98,7 +100,7 @@ func set_mode(mode: int, custom: int) -> void:
 		return
 	_mode = mode
 	_custom = custom
-	if _active and playing:
+	if _active:
 		_apply()
 
 func round_activity(running: bool, manual: bool) -> void:
@@ -132,7 +134,7 @@ func _apply(hz := -1.0) -> void:
 	elif not _focused:
 		limit = background_limit(sync, _refresh) if desktop else 30
 	elif desktop:
-		if in_round:
+		if in_round or _mode == Mode.UNLIMITED:
 			limit = play_limit(_mode, _refresh, _custom, _manual)
 			sync = DisplayServer.VSYNC_ENABLED if _mode in [Mode.VSYNC, Mode.VRR] else DisplayServer.VSYNC_DISABLED
 		else:

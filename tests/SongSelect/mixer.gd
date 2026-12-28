@@ -31,6 +31,19 @@ func _key(code: Key, alt := false, ctrl := false) -> void:
 		event.ctrl_pressed = ctrl
 		root.push_input(event)
 
+func _choose_output(quick: Control, mode: int, index: int, id: String) -> void:
+	var previous: Dictionary = quick._settings.duplicate()
+	_click(quick.device)
+	await process_frame
+	if quick.list.mode.selected != mode:
+		_click(quick.list.mode.get_node("Tabs").get_child(mode))
+		await process_frame
+	_check(quick._settings == previous, "Browsing must not switch outputs")
+	_click(quick.list.rows.get_child(index))
+	await process_frame
+	_check(quick._settings.mode == mode and quick._settings.id == id and not quick.list.visible,
+		"Apply output %d %s" % [mode, id])
+
 func _run() -> void:
 	root.size = Vector2i(2560, 1440)
 	TranslationServer.set_locale("zh_CN")
@@ -56,6 +69,63 @@ func _run() -> void:
 	if DisplayServer.get_name() != "headless":
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("user://song-mixer.png")
+	if OS.has_feature("windows"):
+		var quick: Control = page.popups.quick_output
+		var picker: Button = quick.device
+		var panel: Control = page.popups.get_node("Sound")
+		_check(panel.size.x <= 352 and panel.size.y <= 180 and panel.get_global_rect().encloses(quick.get_global_rect()),
+			"Compact mixer includes output controls")
+		_check(picker.text.contains(TranslationServer.translate("audio.default")) and
+			picker.tooltip_text.contains("Speakers"), "Follow default in shared mode")
+		quick._devices = quick._devices.duplicate()
+		for i in 8:
+			quick._devices.append({"mode": 0, "id": str(i), "name": "Monitor %d (High Definition Audio Device)" % i})
+		_click(picker)
+		await process_frame
+		await process_frame
+		var full_height: float = quick.list.size.y
+		_check(quick.list.get_global_rect().encloses(quick.list.mode.get_global_rect()), "All output tabs fit in the list")
+		_check(quick.list.visible and panel.size.x <= 352 and panel.size.y <= 405 and
+			quick.list.scroll.get_v_scroll_bar().visible, "Bound long lists within the mixer")
+		if DisplayServer.get_name() != "headless":
+			await RenderingServer.frame_post_draw
+			root.get_texture().get_image().save_png("user://song-outputs.png")
+		_click(quick.list.scroll, 0.5, MOUSE_BUTTON_WHEEL_DOWN)
+		await process_frame
+		_check(quick.list.scroll.scroll_vertical > 0, "Scroll inside the device list")
+		_key(KEY_ESCAPE)
+		await process_frame
+		_check(not quick.list.visible and mixer.is_visible_in_tree(), "Close only the device list")
+		var motion := preload("res://components/motion/preference.gd").of(quick)
+		motion.configure(null, true)
+		_click(picker)
+		await process_frame
+		await process_frame
+		var partial: float = quick.list.custom_minimum_size.y
+		_check(partial > 0 and partial < full_height and quick.list.modulate.a < 1, "Reveal devices gradually")
+		_click(picker)
+		await process_frame
+		_check(quick.list.visible and quick.list.custom_minimum_size.y < partial, "Reverse while opening")
+		_click(picker)
+		motion.configure(null, false)
+		await process_frame
+		_check(quick.list.size.y == full_height and quick.list.modulate.a == 1, "Disabling motion settles an interrupted reveal")
+		motion.configure(null, true)
+		_key(KEY_ESCAPE)
+		await create_timer(0.19).timeout
+		_check(not quick.list.visible and panel.size.y <= 180, "Collapse back to the compact mixer")
+		motion.configure(null, false)
+		await _choose_output(quick, 0, 2, "usb")
+		await _choose_output(quick, 1, 2, "usb")
+		_check(picker.text.contains("Exclusive"), "Exclusive on the same DAC")
+		_key(KEY_ESCAPE)
+		_click(speaker)
+		await process_frame
+		_check(picker.text.contains("Exclusive") and picker.text.contains("USB DAC"), "Reopen with applied settings")
+		await _choose_output(quick, 2, 0, "asio")
+		_check(picker.text.contains("ASIO") and quick._settings.hz == 48000, "ASIO needs a fixed sample rate")
+		await _choose_output(quick, 1, 0, "")
+		await _choose_output(quick, 0, 0, "")
 	var chart: int = page._chart.index
 	_mouse(hits, MOUSE_BUTTON_LEFT, true)
 	_check(mixer.get_node("Hits/Value").text == "50%" and tuning.value("hits") == 36,
@@ -87,6 +157,8 @@ func _run() -> void:
 	drawer.get_node("%PlayMusic/Slider").value = 63
 	drawer.close()
 	await process_frame
+	# Closing the drawer restores its motion preference. Compare settled layout bounds.
+	page.popups.motion = false
 	_click(speaker)
 	await process_frame
 	_check(mixer.is_visible_in_tree() and music.value == 63 and hits.value == 49,
@@ -96,7 +168,7 @@ func _run() -> void:
 		await process_frame
 		await process_frame
 		_check(master.global_position.x == hits.global_position.x and hits.global_position.x == music.global_position.x
-			and hits.size.x >= 190 and mixer.get_global_rect().encloses(mixer.get_node("Hits/Reset").get_global_rect()),
+			and hits.size.x >= 110 and mixer.get_global_rect().encloses(mixer.get_node("Hits/Reset").get_global_rect()),
 			"Aligned controls in %s, slider width %.1f" % [locale, hits.size.x])
 	_mouse(music, MOUSE_BUTTON_LEFT, true)
 	_key(KEY_ESCAPE)

@@ -9,7 +9,7 @@ namespace YokkoNeko.Library.Dans;
 // practice pack of the same rank are all common in ordinary libraries.
 internal static class DanRecognition
 {
-    private const RegexOptions Flags = RegexOptions.CultureInvariant | RegexOptions.IgnoreCase;
+    private const RegexOptions Flags = RegexOptions.CultureInvariant | RegexOptions.IgnoreCase | RegexOptions.Compiled;
     private static readonly Regex Explicit = new(
         @"段位|段考|段認定|段认定|단위인정|단위 인정|단위 코스|(?:^|[^\p{L}])단위(?:$|[^\p{L}])|" +
         @"(?:第?[一二三四五六七八九十百初皆零〇0-9]+段|[中皆][伝传傳])(?:$|[\s・\]\-~認认])|" +
@@ -33,9 +33,14 @@ internal static class DanRecognition
     {
         var m = chart.Metadata;
         if (m.Keys is not (4 or 7) || m.HasScratch || m.NoteCount is <= 1 ||
-            m.Format is ChartFormat.OsuStandard or ChartFormat.OsuTaiko or ChartFormat.OsuCatch) return false;
-        if (Practice.IsMatch(m.Title) || Practice.IsMatch(m.Difficulty) ||
-            m.TitleUnicode is { } translated && Practice.IsMatch(translated)) return false;
+            m.Format is ChartFormat.Bms or ChartFormat.OsuStandard or ChartFormat.OsuTaiko or ChartFormat.OsuCatch) return false;
+        return HasCourseMarker(chart) && !Practice.IsMatch(m.Title) && !Practice.IsMatch(m.Difficulty) &&
+            (m.TitleUnicode == null || !Practice.IsMatch(m.TitleUnicode));
+    }
+
+    private static bool HasCourseMarker(IndexedChart chart)
+    {
+        var m = chart.Metadata;
         if (DanRuleBook.KnownSet(m) || Explicit.IsMatch(m.Title) || Explicit.IsMatch(m.Difficulty)
             || m.TitleUnicode is { } title && Explicit.IsMatch(title) || Explicit.IsMatch(m.Artist)) return true;
 

@@ -15,7 +15,7 @@ var motion_enabled: bool:
 	set(value): %Chain.motion_enabled = value
 
 func _ready() -> void:
-	for id: String in Profile.BANKS:
+	for id: String in Profile.STANDARD:
 		var row := HBoxContainer.new()
 		row.size_flags_vertical = SIZE_EXPAND_FILL
 		row.add_theme_constant_override("separation", 9)
@@ -34,6 +34,8 @@ func _ready() -> void:
 			help.text = "keys.device_scratch"
 			help.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 			row.add_child(help)
+	%Mania.setup(_add_cap)
+	%Mania.switched.connect(cancel)
 	for id: String in Profile.ROUND:
 		var col := VBoxContainer.new()
 		col.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -117,6 +119,7 @@ func select(layer: String) -> void:
 	cancel()
 
 func capture(id: String, i: int) -> void:
+	%Mania.select(id)
 	target = "" if target == id and index == i else id
 	index = i
 	_display()

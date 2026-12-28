@@ -5,6 +5,9 @@ const Profile := preload("res://app/osu_profile.gd")
 const Issues := preload("res://components/issue_text.gd")
 const Choice := preload("res://pages/settings/osu_sync/choice.tscn")
 const FIELDS := ["library", "lanes", "actions", "catalog", "skin", "speed", "visuals", "mix", "offset"]
+@onready var _entrance := preload("res://components/panel_entrance.gd").new(self, $Card)
+const Reveal := preload("res://components/motion/reveal.gd")
+var _actions_in: Reveal
 var _model: Node
 var _profile := {}
 var _paths := PackedStringArray()
@@ -23,6 +26,7 @@ func _ready() -> void:
 		if id == "actions":
 			row.get_node("Expand").toggled.connect(_expand_actions)
 			%Rows.add_child(preload("res://pages/settings/osu_sync/actions.tscn").instantiate())
+			_actions_in = Reveal.new(%Rows.get_node("ActionList"))
 	%Path.item_selected.connect(func(i: int): choose_source(_paths[i]))
 	%Browse.pressed.connect(func(): $File.popup_centered())
 	$File.file_selected.connect(choose_source)
@@ -37,9 +41,10 @@ func _ready() -> void:
 	if get_tree().current_scene == self:
 		open(null)
 
-func open(model: Node) -> void:
+func open(model: Node, motion := true) -> void:
 	_model = model
 	show()
+	_entrance.play(motion)
 	if not _model:
 		_status(tr("settings.unavailable"))
 		%Browse.disabled = true
@@ -186,6 +191,8 @@ func _detail(id: String, value: Variant) -> String:
 func _expand_actions(expanded: bool) -> void:
 	_rows.actions.get_node("Expand").text = "sync.collapse" if expanded else "sync.expand"
 	%Rows.get_node("ActionList").visible = expanded
+	if expanded:
+		_actions_in.play()
 
 func _choices() -> Array:
 	var selected := []

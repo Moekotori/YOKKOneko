@@ -17,10 +17,15 @@ internal sealed class OrbitStage(Control canvas, SkinTextures textures, OrbitArt
     private float HeightUnit(float hit) => Math.Min(Unit, (canvas.Size.Y - hit) / 179);
     public float KeyBottom(float hit) => hit + 133 * HeightUnit(hit);
 
-    public void Frame(float left, float width)
+    public void Frame(float left, float width, bool translucent)
     {
         float u = Unit, h = canvas.Size.Y;
-        canvas.DrawRect(new(left - 13 * u, 0, width + 26 * u, h), Black);
+        if (translucent)
+        {
+            canvas.DrawRect(new(left - 13 * u, 0, 13 * u, h), Black);
+            canvas.DrawRect(new(left + width, 0, 13 * u, h), Black);
+        }
+        else canvas.DrawRect(new(left - 13 * u, 0, width + 26 * u, h), Black);
         if (Double) canvas.DrawRect(new(left + width / 2 - 6 * u, 0, 12 * u, h), Deck);
         for (int side = -1; side <= 1; side += 2)
         {
@@ -50,15 +55,18 @@ internal sealed class OrbitStage(Control canvas, SkinTextures textures, OrbitArt
     public void Key(StageKey key, int i, float center, float width, float hit, Color accent, Font font, string caption)
     {
         float u = HeightUnit(hit), x = center - width * .5f;
-        float power = key.Down ? 1 : Math.Clamp(1 - (float)key.AgeMs / 156, 0, 1);
+        float power = key.Light(156), flash = key.Flash(power);
         if (power > 0)
         {
             float beam = hit * (.21f + .21f * power);
             textures.Draw(canvas, art.Beams[i], new(x, hit - beam, width, beam), 0, tint: new Color(1, 1, 1, power));
+        }
+        if (flash > 0)
+        {
             textures.Draw(canvas, art.Flare, new(center - width * 1.4f, hit - 70 * u, width * 2.8f, 140 * u),
-                0, tint: new Color(accent, power));
+                0, tint: new Color(accent, flash));
             textures.Draw(canvas, art.Flare, new(x - width / 2, hit - 38 * u, width * 2, 76 * u),
-                0, tint: new Color(Ice, power));
+                0, tint: new Color(Ice, flash));
         }
         float cy = hit + 69 * u;
         if (key.Scratch)
@@ -74,7 +82,7 @@ internal sealed class OrbitStage(Control canvas, SkinTextures textures, OrbitArt
         {
             bool raised = accent.R < .6f;
             float h = (raised ? 74 : 88) * u;
-            cy += (raised ? -12 : 7) * u + 4 * u * power;
+            cy += (raised ? -12 : 7) * u + 4 * u * key.Depth(power);
             var box = new Rect2(x + width * .055f, cy - h / 2, width * .89f, h);
             textures.Draw(canvas, art.Keycaps[i], box, 0);
             if (power > 0) canvas.DrawRect(box.Grow(-2 * u), new Color(accent, .67f * power));

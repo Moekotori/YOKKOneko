@@ -27,7 +27,7 @@ internal sealed class ScoreDatabase
         cmd.ExecuteNonQuery();
     }
 
-    private SqliteConnection Open()
+    internal SqliteConnection Open()
     {
         var db = new SqliteConnection(connectionString);
         db.Open();

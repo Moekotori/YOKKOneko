@@ -43,6 +43,7 @@ internal static class MalodyReader
             var point = changes.At(Beat(Field(item, "beat")));
             if (Has(item, "scroll")) point.Scroll = Number(Field(item, "scroll"));
             else if (Has(item, "sv")) point.Scroll = Number(Field(item, "sv"));
+            if (Has(item, "jump")) point.Jump += Number(Field(item, "jump"));
             if (Has(item, "sign") && Number(Field(item, "sign")) is > 0 and var sign)
                 point.BarBeats = 4 * sign;
         }

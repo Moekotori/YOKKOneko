@@ -9,7 +9,7 @@ internal sealed class BeatEvents
     internal sealed class Change
     {
         public double? Bpm, Scroll, BarBeats;
-        public double StopMs, DelayMs;
+        public double StopMs, DelayMs, Jump;
         public double WarpEnd = double.NegativeInfinity, FakeEnd = double.NegativeInfinity;
     }
 
@@ -36,10 +36,10 @@ internal sealed class BeatEvents
         point.WarpEnd = Math.Max(end, point.WarpEnd);
     }
 
-    public BeatTimeline Build(CancellationToken token)
+    public BeatTimeline Build(CancellationToken token, double initialScroll = 1)
     {
         double bpm = events.Values.FirstOrDefault(e => e.Bpm.HasValue)?.Bpm ?? 120;
-        double after = 0, previous = 0, period = 0, scroll = 1, bar = 4;
+        double after = 0, previous = 0, period = 0, scroll = initialScroll, bar = 4;
         double warpEnd = double.NegativeInfinity, fakeEnd = double.NegativeInfinity;
         var entries = new BeatTimeline.Part[events.Count];
         int i = 0;
@@ -62,7 +62,7 @@ internal sealed class BeatEvents
             double row = before + point.DelayMs;
             after = row + point.StopMs;
             if (!double.IsFinite(after)) throw new InvalidDataException("issue.chart.time");
-            entries[i++] = new(beat, before, row, after, period, scroll, bar, warpEnd > beat, fakeEnd);
+            entries[i++] = new(beat, before, row, after, period, scroll, bar, warpEnd > beat, fakeEnd, point.Jump);
             previous = beat;
         }
         return new(entries, origin);
@@ -72,7 +72,7 @@ internal sealed class BeatEvents
 internal sealed class BeatTimeline(BeatTimeline.Part[] parts, double origin)
 {
     internal readonly record struct Part(double Beat, double Before, double Row, double After,
-        double Period, double Scroll, double BarBeats, bool Warped, double FakeEnd);
+        double Period, double Scroll, double BarBeats, bool Warped, double FakeEnd, double Jump);
 
     public double InitialBpm => 60_000 / parts[0].Period;
     public double BpmAt(double beat) => 60_000 / At(beat).Period;
@@ -97,6 +97,13 @@ internal sealed class BeatTimeline(BeatTimeline.Part[] parts, double origin)
         return p.After + (p.Warped ? 0 : (beat - p.Beat) * p.Period) - origin;
     }
 
+    // SPEEDS ramps use the instant the row is reached, before a same-row DELAY.
+    public double Arrival(double beat)
+    {
+        var p = At(beat);
+        return beat == p.Beat ? p.Before - origin : Time(beat);
+    }
+
     public bool Judged(double beat)
     {
         var p = At(beat);
@@ -104,15 +111,12 @@ internal sealed class BeatTimeline(BeatTimeline.Part[] parts, double origin)
     }
 
     public ChartTiming Timing(double offset, double lastBeat, IEnumerable<ScrollFactor>? factors = null,
-        double[]? explicitBars = null)
+        double[]? explicitBars = null, double? referenceBpm = null)
     {
         var points = new List<TimingChange>();
-        var changes = new List<ScrollChange>();
         var bars = new List<double>();
         int barCount = 0;
-        double adjustment = offset - origin;
         double bar = 0, barBeats = 4;
-        double initial = parts[0].Period;
         foreach (var p in parts)
         {
             while (explicitBars == null && bar < p.Beat - .000001 && bar <= lastBeat)
@@ -124,19 +128,19 @@ internal sealed class BeatTimeline(BeatTimeline.Part[] parts, double origin)
             double phase = (p.Beat - Math.Floor(p.Beat)) * p.Period;
             if (p.Before < p.After)
             {
-                points.Add(new(p.Before + adjustment, p.Period)
-                    { BeatOrigin = p.Before + adjustment - phase, BeatAtChange = p.Beat, Paused = true });
-                changes.Add(new(p.Before + adjustment, 0));
+                double before = p.Before - origin + offset;
+                points.Add(new(before, p.Period)
+                    { BeatOrigin = before - phase, BeatAtChange = p.Beat, Paused = true });
             }
-            points.Add(new(p.After + adjustment, p.Period) { BeatOrigin = p.After + adjustment - phase, BeatAtChange = p.Beat });
-            changes.Add(new(p.After + adjustment, p.Scroll * initial / p.Period));
+            double after = p.After - origin + offset;
+            points.Add(new(after, p.Period) { BeatOrigin = after - phase, BeatAtChange = p.Beat });
         }
         while (explicitBars == null && bar <= lastBeat)
         {
             AddBar(bar);
             bar += barBeats;
         }
-        return new(points, [new ScrollTrack(changes[0].Velocity, changes, factors)], explicitBars ?? bars.ToArray());
+        return new(points, [BeatScroll.Build(parts, origin, offset, factors, referenceBpm)], explicitBars ?? bars.ToArray());
 
         void AddBar(double beat)
         {

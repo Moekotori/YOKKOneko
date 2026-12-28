@@ -180,9 +180,15 @@ func select_difficulty(catalog: Node, difficulty: int, info: Dictionary, chart: 
 		return false
 	_covers[slot] = chart.index
 	catalog.KeepCovers(_covers, chart.index)
-	_active.configure(_active.row, info, true, resolve.call(info), _motion, true)
+	_bind_card(_active, catalog, _active.row, info, true, true, resolve)
 	_show_count(difficulty, info.count)
 	return true
+
+func _bind_card(card: BaseButton, catalog: Node, row: int, data: Dictionary,
+		selected: bool, expanded: bool, resolve: Callable) -> void:
+	var art: Texture2D = resolve.call(data)
+	var pending: bool = not art and catalog.ThumbnailPending(data.index)
+	card.configure(row, data, selected, art, _motion, expanded, pending)
 
 func _fit_levels(card: BaseButton) -> void:
 	if not _active or not _marked or (card != _active and card != _following):
@@ -279,8 +285,7 @@ func present(catalog: Node, count: int, position_index: int, difficulty: int, in
 			_active = card
 		elif spec[0] == position_index + 1:
 			_following = card
-		var banner: Texture2D = resolve.call(spec[3])
-		card.configure(spec[0], spec[3], selected, banner, motion, selected and total > 0)
+		_bind_card(card, catalog, spec[0], spec[3], selected, selected and total > 0, resolve)
 		card.z_index = 1 if distance == 0 else 0
 		card.place(target, row_height if selected else pitch - GAP, opacity, fresh, spec[1], _last == -1, browsing)
 	# Only a recycled header during free scrolling brings its rows in already open.

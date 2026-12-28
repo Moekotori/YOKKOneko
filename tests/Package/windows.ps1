@@ -96,7 +96,10 @@ function Wait-NekoCheckFile([string]$path,[int]$limit){
 try{
   [void](Wait-NekoCheckFile "$profileDir/originals" 3200)
   Start-Sleep -Milliseconds 600
-  Send-NekoCheckKey 83 31
+  # The first P focuses Play, the second opens song selection.
+  Send-NekoCheckKey 80 25
+  Start-Sleep -Milliseconds 200
+  Send-NekoCheckKey 80 25
   if(!(Wait-NekoCheckFile "$selectDir/index" 2300)){throw 'Selection did not restore the isolated song'}
   Start-Sleep -Milliseconds 900
   Send-NekoCheckKey 13 28

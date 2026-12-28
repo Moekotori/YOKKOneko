@@ -48,14 +48,28 @@ public sealed class ChartFeed : IChartFeed, IDisposable
         return buffer.ToArray();
     }
 
-    public async Task<ChartSource[]> ResolveAsync(string id, CancellationToken token)
+    public Task<ChartOffer?> ResolveBmsAsync(ChartOffer item, CancellationToken token)
     {
-        if (!BmsCatalog.ValidId(id)) throw new DownloadException("link");
-        return (await BmsCatalog.Work(http, id, token))?.Sources ?? [];
+        if (item.PendingBmsId is { } id && BmsCatalog.ValidId(id))
+            return BmsCatalog.Work(http, id, token);
+        if (item.PendingBmsHash is { } hash)
+            return BmsGradeDownloads.Resolve(http, hash, token);
+        throw new DownloadException("link");
     }
 
-    public Task CopyAsync(Uri address, Stream output, Action<TransferProgress> progress, CancellationToken token) =>
-        http.ReadAsync(address, output, progress, token);
+    public Task<ChartSource[]> EventSourcesAsync(Uri page, CancellationToken token) =>
+        BmsEventPage.Read(http, page, token);
+
+    public async Task CopyAsync(Uri address, Stream output, Action<TransferProgress> progress, CancellationToken token)
+    {
+        try { await http.ReadAsync(address, output, progress, token); }
+        catch (DownloadException e) when (address is { Host: "drive.google.com", AbsolutePath: "/uc" } &&
+            e.Message is "webpage" or "unavailable" or "archive")
+        {
+            // Confirmation stays in the user's browser. Do not replay form tokens or cookies.
+            throw new DownloadException(e.Message, e.Retryable) { BrowserPage = address };
+        }
+    }
 
     public Task<ChartPage> SearchAsync(ChartQuery query, int offset, CancellationToken token)
     {

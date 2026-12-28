@@ -3,6 +3,12 @@ extends Node
 signal speed_changed
 
 const PREFS := "user://mania-scroll.cfg"
+const PROFILES := {"mania": "", "7k": "7K", "bms": "BMS"}
+var _prefs := ConfigFile.new()
+var _profile := "mania"
+var _selection := "mania"
+var _in_round := false
+var _default_speed: float
 var _model: RefCounted
 var _persist := true
 var _controls: Array
@@ -16,15 +22,15 @@ func bind(model: RefCounted, controls: Array, persist := true) -> void:
 	_persist = persist
 	_controls = controls
 	_units = model.SpeedUnits()
+	_default_speed = model.ScrollSpeed()
 	if _persist:
-		var prefs := ConfigFile.new()
-		prefs.load(PREFS)
-		var value: Variant = prefs.get_value("mania", "speed", model.ScrollSpeed())
-		if value is float or value is int:
-			model.RestoreScrollSpeed(float(value))
-		elif value is String:
-			model.RestoreSpeedText(value)
-		_unit = maxi(0, _units.find(str(prefs.get_value("mania", "unit", "mania"))))
+		_prefs.load(PREFS)
+	# Snapshot legacy settings before the first edit, even for unvisited modes.
+	for group: String in PROFILES:
+		if not _prefs.has_section_key(group, "speed"):
+			_prefs.set_value(group, "speed", _prefs.get_value("mania", "speed", model.SpeedText()))
+		if not _prefs.has_section_key(group, "unit"):
+			_prefs.set_value(group, "unit", _prefs.get_value("mania", "unit", "mania"))
 	for widget in _controls:
 		widget.set_units(_units)
 		widget.adjusted.connect(_adjust)
@@ -32,12 +38,50 @@ func bind(model: RefCounted, controls: Array, persist := true) -> void:
 		widget.unit_changed.connect(_change_unit)
 		widget.fine_changed.connect(_change_fine)
 		widget.nudged.connect(nudge)
+	_restore()
+
+func _group(chart: Dictionary) -> String:
+	if chart.get("format", "") in ["BMS", "BMSON", "PMS"]:
+		return "bms"
+	return "7k" if chart.get("lanes", chart.get("keys", 0)) == 7 else "mania"
+
+func select_chart(chart: Dictionary) -> void:
+	_selection = _group(chart)
+	if not _in_round:
+		_switch(_selection)
+
+func enter_round(chart: Dictionary) -> void:
+	_in_round = true
+	_switch(_group(chart))
+
+func leave_round() -> void:
+	_in_round = false
+	_switch(_selection)
+
+func _switch(group: String) -> void:
+	if group == _profile:
+		return
+	_remember()
+	_profile = group
+	_restore()
+	speed_changed.emit()
+
+func _remember() -> void:
+	_prefs.set_value(_profile, "speed", _model.SpeedText())
+	_prefs.set_value(_profile, "unit", _units[_unit])
+
+func _restore() -> void:
+	var value: Variant = _prefs.get_value(_profile, "speed")
+	_model.RestoreScrollSpeed(float(value) if value is float or value is int else _default_speed)
+	if value is String:
+		_model.RestoreSpeedText(value)
+	_unit = maxi(0, _units.find(str(_prefs.get_value(_profile, "unit"))))
 	_configure()
 
 func _configure() -> void:
 	var limits: PackedFloat64Array = _model.SpeedRange(_unit)
 	for widget in _controls:
-		widget.configure(limits, _unit, _fine)
+		widget.configure(limits, _unit, _fine, PROFILES[_profile])
 	_display()
 
 func _change_unit(index: int) -> void:
@@ -82,17 +126,22 @@ func nudge(direction: int) -> void:
 	_edited()
 
 func import_mania(speed: float) -> bool:
+	# osu! supplies one global Mania value. Never overwrite the active 7K or BMS speed.
+	var active: float = _model.ScrollSpeed()
 	_model.RestoreScrollSpeed(speed)
-	_edited()
+	if _profile == "mania":
+		_edited()
+	else:
+		_prefs.set_value("mania", "speed", _model.SpeedText())
+		_model.RestoreScrollSpeed(active)
+		_dirty = true
 	save()
 	return not _persist or not _dirty
 
 func save() -> void:
 	if _persist and _dirty:
-		var prefs := ConfigFile.new()
-		prefs.set_value("mania", "speed", _model.SpeedText())
-		prefs.set_value("mania", "unit", _units[_unit])
-		_dirty = prefs.save(PREFS) != OK
+		_remember()
+		_dirty = _prefs.save(PREFS) != OK
 		if _dirty:
 			push_warning(tr("speed.save_error"))
 

@@ -15,7 +15,6 @@ func _ready() -> void:
 	for source: String in NAMES:
 		menu.add_item(CAPTIONS.get(source, NAMES[source]))
 		menu.set_item_metadata(menu.item_count - 1, source)
-	menu.about_to_popup.connect(_focus_current, CONNECT_DEFERRED)
 	menu.index_pressed.connect(func(i: int) -> void: chosen.emit(menu.get_item_metadata(i)))
 	for state in ["normal", "pressed", "hover", "hover_pressed", "disabled"]:
 		var hot: bool = state in ["pressed", "hover", "hover_pressed"]
@@ -28,11 +27,6 @@ func _ready() -> void:
 
 static func display_name(value: String) -> String:
 	return NAMES.get("OsuMania" if value == "OsuPacks" else value, value)
-
-func _focus_current() -> void:
-	var menu := get_popup()
-	if menu.visible:
-		menu.set_focused_item(_index())
 
 func _index() -> int:
 	return NAMES.keys().find("OsuMania" if game == "OsuPacks" else game)

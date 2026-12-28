@@ -88,6 +88,19 @@ func _run() -> void:
 	_model.Leave()
 	if not await _until(func(): return _page._state == "select", "close race"):
 		return
+	var scores := selection.get_node("Surface/Details/Scores")
+	if not await _until(func(): return not selection._busy() and scores._total == 1, "missing local take"):
+		return
+	scores.score_requested.emit(scores._rows[0])
+	var card := selection.get_node("ScoreReport/Overlay/Card")
+	if not await _until(func(): return card.get_node("BoardSwitch").visible, "missing local breakdown"):
+		return
+	if card.get_node("Score").text != "%07d" % result.score or card.get_node("Timing/Plot").histogram != result.histogram \
+			or not card.get_node("Continue").visible:
+		push_error("Stored local replay does not match the completed take")
+		quit(1)
+		return
+	card.get_node("Return").pressed.emit()
 	var records := _page.get_node("Profile")
 	var model := records.get_node("Model")
 	_page._open_profile(false)

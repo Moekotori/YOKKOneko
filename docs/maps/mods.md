@@ -8,11 +8,11 @@ Windows 双击[预览 MODS](../../预览MODS.bat) 或运行 `./scripts/preview.p
 
 正式选曲和[预览选曲](../../预览选曲.bat)中，按 **F1**（默认）或点底栏的「模组」打开 [MODS 面板](../../game/pages/play/mods/mods.tscn)。面板覆盖选曲页，背景虚化，选曲暂停接收输入。[面板](../../game/pages/play/mods/mods.gd)只对 32 个 Mod 的名称使用[英文词条](../../game/i18n/en.po)，包括[各列](../../game/pages/play/mods/group.tscn)中图标旁的名称、参数区标题和底栏悬停提示。分组、练习菜单、说明、参数和按钮均跟随游戏语言，曲名保留原文。选曲预览只记住本次窗口内的组合。
 
-- [四列列表](../../game/pages/play/mods/board.gd)每次打开时显示 12 个常用项。速度与声音有 HT、DT、NC，判定与血条有 EZ、DA、NF，谱面与演奏有 RD、MR、AD，视野与挑战有 FI、HD、FL。点击顶部[常用或全部](../../game/pages/play/mods/scope.gd)，或按 **Ctrl+Tab** 切换。全部视图每组八个，切换时保留已选组合。
-- [每一行](../../game/pages/play/mods/tile.tscn)显示[单色线稿图标](../art/song-select.md)、英文名和简短效果。光标移到某行时顶部显示完整说明，若有[互斥项](../../src/Core/Mods/ManiaModCompatibility.cs)，同时列出将被替换的缩写。点击整行启用，开关滑动，整行按分组着色。左右方向键或 **Page Up / Page Down** 在各列相同的可见行之间循环。
-- 在顶部[搜索框](../../game/pages/play/mods/mod_search.gd)输入缩写、英文名或当前游戏语言的名称，例如中文环境下的 `DT`、`Double Time` 和「倍速」均可搜到 Double Time。搜索会查找全部 32 个 Mod，只保留匹配行及其所在的列，显示匹配项缩写，清空搜索恢复之前的视图。Enter 切换白框标出的匹配项并选中搜索文字，空查询时 Enter 关闭。Tab 切换搜索焦点，离开输入框后 Backspace 清空 Mod。Ctrl+↑ / ↓ 每次调速 0.05×。
+- [四列列表](../../game/pages/play/mods/board.gd)每次打开都显示全部 32 个 Mod。速度与声音、判定与血条、谱面与演奏、视野与挑战各八项，同屏可选。
+- [每一行](../../game/pages/play/mods/tile.tscn)常显[图标和缩写](../art/song-select.md)、英文名和简短效果。悬停或键盘聚焦时顶部显示完整说明。与当前组合[互斥](../../src/Core/Mods/ManiaModCompatibility.cs)的行变暗，聚焦时会列出将被替换的缩写。点击整行切换，启用时键帽滑动，整行按分组着色并显示勾号。左右方向键或 **Page Up / Page Down** 在各列相同的可见行之间循环。
+- 在顶部[搜索框](../../game/pages/play/mods/mod_search.gd)输入缩写、英文名或当前游戏语言的名称，例如中文环境下的 `DT`、`Double Time` 和「倍速」均可搜到 Double Time。搜索只保留匹配行及其所在的列，清空搜索恢复全部 32 项并保留组合。Enter 切换描边标出的匹配项并选中搜索文字，空查询时 Enter 关闭。Tab 切换搜索焦点，离开输入框后 Backspace 清空 Mod。Ctrl+↑ / ↓ 每次调速 0.05×。
 - 底栏显示已启用项、分数倍率、播放速度和当前 BPM。点击右上角「自定义」或底栏速度展开[参数区](../../game/pages/play/mods/editor.tscn)，可滚动调整多个已启用项。选中 DA 时自动展开。**Tab** 进入参数控件，手输数值会对齐滑杆刻度。
-- 点击[已启用栏](../../game/pages/play/mods/active_strip.gd)中的图标可以退出筛选并回到对应参数，非常用项会自动展开到全部视图。顶部的[键型练习](../../game/pages/play/mods/drills.gd)可用 Shift+Tab 聚焦，启用后点底栏的键盘图标可重新展开练习选项。
+- 点击[已启用栏](../../game/pages/play/mods/active_strip.gd)中的图标可以退出筛选并回到对应参数。顶部的[键型练习](../../game/pages/play/mods/drills.gd)可用 Shift+Tab 聚焦，启用后点底栏的键盘图标可重新展开练习选项。
 - [固定速度](../../src/Runtime/Play/ModSelection.cs)与选曲底栏共用 0.1×–3.0×、每格 0.05× 的滑杆，回到 1.0× 取消固定变速。保留 HT / DC 的默认 0.75× 和旧配置、回放里的两位小数。低于 0.5× 时，减速这一项的分数倍率最低为 0.1。选择没有参数的 Mod 后仍可从底栏调速。[调速区](../../game/pages/play/mods/rate.gd)显示当前谱面的原始 BPM 与变速后的 BPM，原速只显示一个数值，缺少 BPM 时隐藏该行。
 - 选曲底栏可[直接填写目标 BPM](training.md#选曲与长条)。使用精确比值，允许距 1× 不足 0.01 的变速。拖动滑杆仍按原步长吸附。
 - 渐快、渐慢和自适应速度仍用 0.50×–2.00×、每格 0.01×。启用这些 Mod 时，底栏倍速只读，流速和 OD 仍可调节。
@@ -25,6 +25,12 @@ Windows 双击[预览 MODS](../../预览MODS.bat) 或运行 `./scripts/preview.p
 | 判定与血条 | EZ、HR、DA、CL、NF、IG、LG、BG | EZ 额外两条命。DA 可单独覆盖 HP 和 OD。CL 使用经典窗口。三种 Hard 血条互斥，NF 允许零血继续。 |
 | 谱面与演奏 | RD、MR、HO、IN、NR、CS、AD、CN | 随机换轨后镜像。HO 去长条。IN 按同轨相邻起点与节拍生成长条，整张谱都没有可用间隔时保留原音符。NR 在尾窗内松键不降档。CS 忽略 BPM 和 SV 的显示变化，普通游玩中屏蔽变速按 [NSV 练习](song-select.md#sv-标记)处理。[AD 自动演奏与 CN 影院](replays.md#回放操作)均可暂停、跳转和调速。CN 额外隐藏舞台与 HUD。 |
 | 视野与挑战 | FI、HD、CO、FL、SD、PF、AC、NP | 视野遮罩互斥。SD 漏击失败，PF 默认接受 Great 及以上，可只接受 Perfect。AC 比较当前或最高可达准确率，达到门槛即通过该次检查。预估最高准确率时先剔除全部地雷。避雷不增加可得分数，触雷按所选规则扣分。NP 只限制手动游玩，次数用尽后仍可退出，[失焦时自动暂停](play.md#失焦与后台运行)不消耗次数。 |
+
+## 模组预设
+
+按 **F1 → 模组预设**，输入名称保存当前组合。点击名称切换，重复名称覆盖和删除都需确认。允许保存无模组组合。[面板](../../game/pages/play/mods/presets.gd)使用独立的 `user://mania-presets.cfg`，预览只在内存中保存。
+
+[显式快照](../../src/Runtime/Play/ModSelection.cs)包含当前生效的模组参数、精确倍率、RD 种子、键型练习和挑战。临时 NSV 在快照里按 CS 保存。应用时先完整校验，再替换组合。判定预设、流速和皮肤不随之切换。重启自动恢复仍使用原有的普通偏好，挑战和练习需要手动选取。
 
 ## 键型练习
 
@@ -44,8 +50,8 @@ F1 顶部的[键型练习](../../game/pages/play/mods/drills.gd)一次选一种�
 
 ## 验证和范围
 
-- `dotnet run --project tests/Play -- --mods` 单独运行 [Mod 短测](../../tests/Play/ModChecks.cs)。两种键数的特殊音符短谱分别覆盖 32 个 Mod 与 14 套判定预设的交叉组合，以及默认判定下 443 对可共存的 Mod。另测互斥、混音、变速、血条、遮罩、暂停、IN 稀疏谱、AC 临界值及 AD / CN 处理相邻抬键和连续地雷。运行 `dotnet run --project tests/Play` 还会对 4K、7K 各两张内置谱逐项开局、结算和重试，共 128 局。
-- `godot --headless --path game --script ../tests/SongSelect/modes.gd` 运行[键数与 Mod 交互短测](../../tests/SongSelect/modes.gd)。在 2560×1440 下分别选择 4K 和 7K，检查默认常用项，展开后逐项点击 32 个 Mod，覆盖选中着色、底栏找回非常用项、过滤空列、跨列循环、互斥提示与替换、参数区焦点、变速预设、BPM 更新、应用、清空、参数提交及开局谱面。换用 [page.gd](../../tests/SongSelect/page.gd) 可测快捷键、已选项返回、HP 覆盖和变速边界。
+- `dotnet run --project tests/Play -- --mods` 单独运行 [Mod 短测](../../tests/Play/ModChecks.cs)。两种键数的特殊音符短谱分别覆盖 32 个 Mod 与 各套判定预设的交叉组合，以及默认判定下 443 对可共存的 Mod。另测互斥、混音、变速、血条、遮罩、暂停、IN 稀疏谱、AC 临界值及 AD / CN 处理相邻抬键和连续地雷。运行 `dotnet run --project tests/Play` 还会对 4K、7K 各两张内置谱逐项开局、结算和重试，共 128 局。
+- `godot --headless --path game --script ../tests/SongSelect/modes.gd` 运行[键数与 Mod 交互短测](../../tests/SongSelect/modes.gd)。在 2560×1440 下分别选择 4K 和 7K，打开后逐项点击 32 个 Mod，覆盖图标和缩写、选中着色、清空搜索恢复完整列表、底栏找回已选项、过滤空列、跨列循环、互斥提示与替换、参数区焦点、变速预设、BPM 更新、应用、清空、参数提交及开局谱面。换用 [page.gd](../../tests/SongSelect/page.gd) 可测快捷键、已选项返回、HP 覆盖和变速边界。
 - Windows 已检查 2560×1440 和 1280×720 面板，以及无曲绘、长曲名和练习入口。[语言短测](../../tests/I18n/mods.gd)覆盖中、英、日、韩四种游戏语言下的英文 Mod 名称、本地化控件、搜索和选中状态。规则另有 4K、7K 组合静音短局验证，覆盖结算倍率、CN 隐藏和[本机成绩](song-select.md)记录。
 
 只开放原生 4K / 7K Mania。依赖 standard 转谱的 DS 和 1K–10K 以及导入标记 SV2 不在选择器中。未验证所有组合、实际变速听感、移动端或导出包。

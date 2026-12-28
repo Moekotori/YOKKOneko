@@ -13,6 +13,8 @@ var selection := Vector2(-1, -1)
 var _anchor := -1.0
 var _peak := 1.0
 var _held := false
+var _jumps := PackedInt32Array()
+var _first_jump_ms := PackedFloat64Array()
 var _touch := -1
 
 func set_playback(fraction: float) -> void:
@@ -35,6 +37,8 @@ func configure(profile: Dictionary, visible_seconds: float) -> void:
 	if profile.is_empty() or not data.is_empty() or not _drag:
 		cancel_scrub()
 	data = profile
+	_jumps = profile.get("jumps", PackedInt32Array())
+	_first_jump_ms = profile.get("first_jump_ms", PackedFloat64Array())
 	duration = visible_seconds
 	if not profile.is_empty():
 		_peak = 1.0
@@ -45,6 +49,9 @@ func configure(profile: Dictionary, visible_seconds: float) -> void:
 			_peak = maxf(_peak, value)
 			_held = _held or value > 0.0
 	queue_redraw()
+
+func hover_seconds() -> float:
+	return _hover * duration if _hover >= 0 and is_visible_in_tree() else -1.0
 
 func highlight(start: float, end: float) -> void:
 	selection = Vector2(start, end)
@@ -63,6 +70,8 @@ func readout(fraction: float) -> String:
 		var high: float = data.high[i]
 		text += "    SV × SSF " if data.get("zoom", false) else "    SV "
 		text += _multiplier(low) if is_equal_approx(low, high) else _multiplier(low) + "…" + _multiplier(high)
+	if i < _jumps.size() and _jumps[i] > 0:
+		text += "    JUMP ×%d" % _jumps[i]
 	return text
 
 func _multiplier(value: float) -> String:
@@ -129,7 +138,9 @@ func _draw() -> void:
 	if _anchor >= 0 and _hover >= 0:
 		selected = Vector2(minf(_anchor, _hover), maxf(_anchor, _hover)) * duration
 	if selected.x >= 0:
-		var edges := selected / duration * size.x
+		var edges := selected.clampf(0.0, duration) / duration * size.x
+		if selected.y < 0:
+			edges.y = edges.x
 		draw_rect(Rect2(edges.x, 0, edges.y - edges.x, size.y), Color(UP, 0.12))
 		for edge: float in [edges.x, edges.y]:
 			draw_line(Vector2(edge, 0), Vector2(edge, size.y), UP, 2.5)
@@ -150,7 +161,7 @@ func _draw() -> void:
 				high = maxf(high, data.high[j])
 		var x := step * i
 		var weight := 1.0 if practice or t < played else 0.55
-		if selected.x >= 0 and (t * duration < selected.x or t * duration > selected.y):
+		if selected.y >= 0 and (t * duration < selected.x or t * duration > selected.y):
 			weight = 0.3
 		var h := 2.0 + (base - top - 2.0) * down / _peak
 		_draw_peak(Rect2(x, base - h, step * 0.68, h), Color(UP, weight))
@@ -168,10 +179,38 @@ func _draw() -> void:
 			if low <= 0:
 				draw_circle(bottom, 1.8, color)
 			last = point
+	_draw_jumps()
+	if not practice and selected.x >= 0:
+		draw_marks(selected)
 	if not practice and not playhead:
 		draw_line(Vector2(played * size.x, 0), Vector2(played * size.x, size.y), Color.WHITE, 2.0)
 	if _hover >= 0:
 		_draw_hover(_hover * size.x)
+
+func draw_marks(selected: Vector2) -> void:
+	for edge: float in [selected.x, selected.y]:
+		if edge < 0:
+			continue
+		var x := clampf(edge / duration, 0, 1) * size.x
+		draw_line(Vector2(x, 0), Vector2(x, size.y), SPEED, 2.5)
+		draw_circle(Vector2(x, 4), 4.0, SPEED, true, -1, true)
+
+func _draw_jumps() -> void:
+	if _jumps.is_empty() or duration <= 0.0:
+		return
+	var scale_x := size.x / (1000.0 * duration)
+	var last_x := -INF
+	for i in mini(_jumps.size(), _first_jump_ms.size()):
+		if _jumps[i] == 0:
+			continue
+		var x := maxf(0.0, _first_jump_ms[i] * scale_x)
+		if x > size.x:
+			break
+		if x - last_x < 4.0:
+			continue
+		last_x = x
+		draw_line(Vector2(x - 2, 6), Vector2(x, 2), SPEED, 2.0, true)
+		draw_line(Vector2(x, 2), Vector2(x + 2, 6), SPEED, 2.0, true)
 
 func _draw_peak(box: Rect2, tone: Color) -> void:
 	if not playhead:

@@ -20,7 +20,8 @@ func fit(compact: bool, pixels: int) -> void:
 func present(data: Dictionary) -> void:
 	$Timing.present(data)
 	$Status.present(data.get("status", ""))
-	$Keys.text = data.keys
+	var counts: PackedStringArray = data.keys.split(" / ")
+	$Keys.text = data.keys if counts.size() <= 3 else "%s … %s" % [counts[0], counts[-1]]
 	$Keys.visible = not data.keys.is_empty()
 	_bands.clear()
 	for map: Dictionary in data.maps:

@@ -161,6 +161,21 @@ internal static class ReplayLibraryChecks
         var withLocal = await library.RefreshAsync(charts, [], [local], false, false, null, default);
         Check(withLocal.Single is { Local: true } && withLocal.Shelf.ForChart(index) == 2 &&
             withLocal.Shelf.Page(ReplayFilter.Local, -1, "", 0, 6).Total == 1, "local without duplicate copy");
+        var recordings = withLocal.Shelf.Recordings(index)!;
+        var saved = new LocalScore("demo", 980000, 0.98, 11, 1711111111, "") { ReplayId = localId };
+        var latest = new LocalScore("demo", 960000, 0.96, 18, 2100000000, "");
+        var combined = recordings.Page([saved, latest], false, 0, 8);
+        Check(combined.Total == 3 && combined.Rows[0].Recording?.Game == "osu!mania" &&
+            combined.Rows[0].Score == 987654 && !combined.Rows[0].Best &&
+            combined.Rows[1].Local == saved && combined.Rows[1].Best &&
+            combined.Rows[2].Local == latest, "ranked imports, linked YNR shown once and local PB retained");
+        Check(recordings.Page([saved, latest], true, 0, 1).Rows.Single().Local == latest &&
+            recordings.Page([saved, latest], false, 1, 1).Rows.Single().Best, "combined recent and paged standings");
+        var importedOnly = recordings.Page([], false, 1, 1);
+        Check(importedOnly.Total == 2 && importedOnly.Rows.Single().Recording?.Local == true &&
+            recordings.Page([], true, 2, 8).Rows.Length == 0, "recording-only history page and end boundary");
+        Check(recordings.Page([], false, 0, 8).Total == 2 && recordings.CanRace(page.Rows[0].File) &&
+            !recordings.CanRace(local), "standalone recording and chart-scoped rival selection");
         var native = ReplayFiles.Open(local, charts, -1, default).Replay;
         Check(native.RecordedOffsetMs == -37 && native.UsesChartTime && native.Inputs[0].TimeMs == 120.375,
             "portable YNR timeline");

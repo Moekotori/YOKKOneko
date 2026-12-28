@@ -36,7 +36,10 @@ public readonly struct HitErrorScale(JudgementRules rules)
         for (int i = 0; i < source.Count; i++)
         {
             double edge = source[i].Side(error), target = rules.Windows[i].Side(error);
-            if (edge <= from) continue;
+            // A zero-width source band (5KEY long scratch GOOD) owns no
+            // offsets. Keep the exact edge in GREAT, then jump to the BAD band.
+            if (edge == from) { to = target; continue; }
+            if (edge < from) continue;
             if (distance == edge) return Math.CopySign(target, error);
             if (distance < edge)
                 return Math.CopySign(to + (distance - from) * (target - to) / (edge - from), error);

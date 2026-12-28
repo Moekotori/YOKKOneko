@@ -33,6 +33,42 @@ static class JudgementChecks
         return j;
     }
 
+    private static void CheckLevels(ManiaModSet rate)
+    {
+        var menu = new JudgementSelection();
+        menu.Context(new(9), null);
+        menu.SelectStyle(Etterna);
+        Check(menu.SetLevel(8) && !menu.Automatic && menu.Active.Level == 8 && menu.DisplayOd == null &&
+            !menu.SetLevel(3) && !menu.SetLevel(10), "pin native Etterna level");
+        var request = menu.Request;
+        menu.Context(new(4), rate);
+        Check(menu.Preview.Windows.Great.Early == 45 * .33 * 1.5 && menu.Active == request.Resolve(new(4), rate),
+            "J8 follows playback rate, independent of chart OD");
+        var copy = new JudgementSelection();
+        Check(copy.Load(menu.Save()) && copy.Active == menu.Active && copy.SetOd(null) && copy.Automatic &&
+            copy.Active.Level == 4 && request.Resolve(new(5), null).Level == 8, "load, reset and round snapshot");
+        Check(menu.SetOd(90) && menu.Active.Level == 5 && menu.SetLevel(9) && menu.DisplayOd == null,
+            "last selection replaces the previous OD or native level");
+        foreach (var (style, value, label) in new[] { (Neko, 125, "125%"), (Quaver, 75, "75%"),
+                     (MalodyV, 3, "D"), (Bms7, 0, "R0"), (Etterna, 7, "J7") })
+        {
+            menu.SelectStyle(style);
+            Check(menu.SetLevel(value) && menu.Active.DifficultyLabel() == label &&
+                menu.Request.Resolve(new(2), null) == menu.Active, $"native level {label}");
+        }
+        menu.Context(new(null, 2, 5, 90), null);
+        Check(menu.FollowsBmsKeys && menu.SetLevel(4) && menu.Active is { Style: Bms5, Level: 4, BmsPercent: null } &&
+            menu.Request.Resolve(new(null, 1, 7), null) is { Style: Bms7, Level: 4 }, "pinned RANK still follows keys");
+        Check(menu.SetOd(null) && menu.Active.BmsPercent == 90, "restore original extended RANK");
+        menu.Context(new(9), null);
+        Check(menu.Active is { Style: Etterna, Level: 7 }, "ordinary chart retains J7");
+        foreach (var style in new[] { OsuLazer, Ez2Ac, O2Jam })
+        {
+            menu.SelectStyle(style);
+            Check(!menu.SetLevel(4), "no discrete level for OD or fixed rules");
+        }
+    }
+
     private static void CheckOptions(PlayChart traps, PlayChart adjacent)
     {
         var copy = new JudgementSelection();
@@ -48,9 +84,10 @@ static class JudgementChecks
             "options persist and refusing invalid preferences is atomic");
         copy.SelectFamily(JudgeFamily.Bms);
         Check(copy.Active.Style == Bms5, "variant memory");
-        copy.Context(new(9), null, false);
+        copy.Context(new(9), null);
         copy.SetMinesEnabled(true);
-        Check(!copy.MinesEnabled && !copy.MinesAvailable, "a chart without mines cannot change the preference");
+        Check(copy.MinesEnabled && copy.Request.Resolve(new(null, 2, 5), null).MinesEnabled,
+            "enable mines on an ordinary chart before switching to BMS");
         var disabled = request.Resolve(new(9), null);
         var native = JudgementProfile.Preset(OsuLazer);
         Check(disabled == (native with { JudgeTails = false, MinesEnabled = false }) &&
@@ -59,7 +96,7 @@ static class JudgementChecks
         Check(new JudgementRules(native).Fingerprint != new JudgementRules(native with { MinesEnabled = false }).Fingerprint &&
             new JudgementRules(native, mods: new([NoRelease])).Fingerprint !=
             new JudgementRules(native with { JudgeTails = false }).Fingerprint, "history distinguishes gameplay options");
-        foreach (var style in new[] { OsuLazer, OsuStable, Quaver, Bms7, Neko })
+        foreach (var style in new[] { OsuLazer, OsuScoreV2, OsuStable, Quaver, Bms7, Neko })
         {
             var profile = JudgementProfile.Preset(style) with { JudgeTails = false };
             var chart = style == Bms7 ? new PlayChart(7, [new(6, 1000, 2000)]) { HoldMode = BmsHoldMode.Charge } : hold;
@@ -94,6 +131,7 @@ static class JudgementChecks
         Ez2AcChecks.Run();
         var bms = JudgementProfile.Preset(Bms7);
         var stable = JudgementProfile.Preset(OsuStable);
+        var v2 = JudgementProfile.Preset(OsuScoreV2);
         var lazer = JudgementProfile.Preset(OsuLazer);
         var malody = JudgementProfile.Preset(MalodyPc);
         var etterna = JudgementProfile.Preset(Etterna);
@@ -117,6 +155,15 @@ static class JudgementChecks
         Check(early.Result.Miss == 1, "early miss consumes osu note");
         Check(Hit(lazer, 19.5).Result.Perfect == 1 && Hit(lazer, 20).Result.Accuracy == 300d / 305 &&
             Hit(lazer with { Level = 100 }, 14).Result.Great == 1, "lazer OD and points");
+        Check(Hit(v2, 19.5).Result.Perfect == 1 && Hit(v2, 20).Result.Accuracy == 300d / 305 &&
+            Hit(v2 with { Level = 100 }, 14).Result.Great == 1 && Hit(v2, -120).Result.Meh == 1 &&
+            Hit(v2, 120).Result.Miss == 1 && Hit(lazer, 120).Result.Meh == 1, "ScoreV2 MAX and early-only 50");
+        Check(Hit(v2 with { Level = 90 }, 15.5).Result.Perfect == 1 &&
+            Hit(lazer with { Level = 90 }, 15.5).Result.Perfect == 1, "OD9 MAX does not round down to 14 ms");
+        Check(Hold(OsuScoreV2, 0, 29.25).Result is { Perfect: 2, Combo: 2, ComboTicks: 0 } &&
+            Hold(OsuScoreV2, 0, 30).Result is { Perfect: 1, Great: 1 } &&
+            Hold(OsuScoreV2, 0, -180).Result.Meh == 1 && Hold(OsuScoreV2, 0, 180).Result.Miss == 1 &&
+            Hold(OsuLazer, 0, 180).Result.Meh == 1, "ScoreV2 independent 1.5x tails without late 50");
         var rate = new ManiaModSet([DoubleTime], fixedRateSpeedChange: 1.5);
         Check(Hit(lazer, 25, rate).Result.Perfect == 1 && Hit(stable, 25, rate).Result.Great == 1 &&
             Hit(malody, 40, rate).Result.Accuracy == .75, "speed uses one chart-time conversion");
@@ -178,6 +225,7 @@ static class JudgementChecks
         }
 
         CheckOptions(traps, adjacent);
+        CheckLevels(rate);
         var copy = new JudgementSelection();
         var smart = new JudgementSelection();
         Check(smart.Automatic && smart.Active.Style == OsuLazer && smart.JudgeTails && smart.MinesEnabled,
@@ -196,7 +244,7 @@ static class JudgementChecks
         Check(Hit(smart.Active, 36).LastGrade == Grade.Perfect && Hit(smart.Active, 36.01).LastGrade == Grade.Great,
             "optional Neko windows still match OD");
         foreach (var (style, level) in new[] { (Bms7, 1), (Bms5, 2), (MalodyPc, 2), (MalodyV, 3),
-                     (MalodyPro, 2), (Etterna, 5), (OsuStable, -1), (OsuLazer, -1) })
+                     (MalodyPro, 2), (Etterna, 5), (OsuStable, -1), (OsuScoreV2, -1), (OsuLazer, -1) })
         {
             smart.SelectStyle(style);
             Check(smart.Automatic && smart.Active.Level == level && smart.Request.Resolve(new(9), rate) == smart.Active,
@@ -236,6 +284,18 @@ static class JudgementChecks
         quick.SelectStyle(Etterna);
         Check(quick.SetOd(90) && quick.Active.Level == 5 && !quick.Active.Edited,
             "OD reference selects a native Etterna preset");
+        const string beforeV2 = """
+            {"Version":2,"Selected":"OsuStable","Variants":["Neko","Bms7","OsuStable","MalodyPc","Etterna","Quaver","Ez2Ac","O2Jam"],
+             "JudgeTails":true,"MinesEnabled":false,"PresetOd":[null,null,null,73,null,null,null,null,null,null,null,null,null,null]}
+            """;
+        Check(copy.Load(beforeV2) && copy.Active == (stable with { Level = 73, MinesEnabled = false }), "pre-ScoreV2 preferences");
+        Check(copy.Request.Resolve(new(null, 1, 5), null) is { Style: Bms5, Level: 1, MinesEnabled: false },
+            "legacy preferences start BMS on native AUTO and retain shared switches");
+        copy.SelectStyle(OsuScoreV2);
+        Check(copy.Automatic && copy.SetOd(86) && quick.Load(copy.Save()) && quick.Active.Style == OsuScoreV2 &&
+            quick.DisplayOd == 8.6 && !quick.MinesEnabled, "ScoreV2 selection and independent OD persist");
+        quick.SelectStyle(OsuStable);
+        Check(quick.DisplayOd == 7.3, "stable OD survives switching");
         const string legacy = """
             {"Version":1,"Selected":"OsuStable","Variants":["Neko","Bms7","OsuStable","MalodyPc","Etterna","Quaver"],
              "Levels":[0,2,2,73,-1,2,2,2,9,0],"Edits":[{"Style":"OsuStable","Level":73,"ReleasePercent":120}],
@@ -298,7 +358,21 @@ static class JudgementChecks
         }
 
         await using var audio = new AudioSession(new Clock());
-        // Custom windows are still part of historical replays.
+        var settings = new JudgementSelection();
+        settings.Context(new(9), null);
+        foreach (bool enabled in new[] { false, true })
+        {
+            settings.SetMinesEnabled(enabled);
+            var selected = settings.Request.Resolve(new(null), null);
+            var round = new PlaySession(traps, audio, new("silent", 0, "", 48000, 0), profile: selected);
+            await round.StartAsync(false, default);
+            Check(round.Chart.HasMines == enabled && round.Chart.Lane(1).Length == (enabled ? 1 : 0) &&
+                (!enabled || round.Chart.Lane(1)[0].Kind == NoteKind.Mine), "mine toggle controls the rendered lane");
+            round.Judge.Apply(new(500, 1, true));
+            Check(round.Judge.TriggeredMines == (enabled ? 1 : 0), "mine visibility and judgement agree");
+            await round.StopAsync();
+        }
+        // Historical replays can also include a release multiplier.
         var edited = lazer with { Level = 73, ReleasePercent = 125,
             Custom = new JudgementRules(lazer with { Level = 73 }).BaseWindows with { Perfect = new(13.25) } };
         var saved = new PlayReplay(ChartFormat.OsuMania, "chart", "fixture", 4, edited, ManiaModSet.Empty,

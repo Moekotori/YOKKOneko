@@ -8,6 +8,9 @@ public sealed record LibrarySources(string[] Roots, string Active, string? Focus
 {
     public const string All = "@all";
     public const string BuiltIn = "@builtin";
+    public const string ReturnToLibrary = "@return";
+    public string? PreviousSource { get; init; }
+    public string? PreviousFocus { get; init; }
     public const int Limit = 32;
     internal static readonly StringComparer Paths = OperatingSystem.IsWindows()
         ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
@@ -49,8 +52,17 @@ public sealed record LibrarySources(string[] Roots, string Active, string? Focus
 
     public LibrarySources Select(string path, bool combine = false)
     {
-        if (path == BuiltIn || path == All)
-            return this with { Active = path == All && Roots.Length == 0 ? BuiltIn : path };
+        if (path == BuiltIn)
+            return Active == BuiltIn ? this : new(Roots, BuiltIn) { PreviousSource = Active, PreviousFocus = Focus };
+        if (path == ReturnToLibrary)
+        {
+            if (Active != BuiltIn || Roots.Length == 0) return this;
+            // Older profiles and removed mounts have no usable return path.
+            var previous = Array.Find(Roots, root => Paths.Equals(root, PreviousSource));
+            return new(Roots, previous ?? All, PreviousFocus);
+        }
+        if (path == All)
+            return Roots.Length == 0 ? this : new(Roots, All, Focus);
         return TrySelectPath(path, combine, out _) ??
             throw new InvalidOperationException(Issue.With("issue.library.limit", $"{Limit}"));
     }
@@ -61,7 +73,7 @@ public sealed record LibrarySources(string[] Roots, string Active, string? Focus
         var existing = Array.Find(Roots, source => Paths.Equals(source, normalized)) ??
             OsuLibraryLocations.ExistingRoot(Roots, normalized);
         root = existing ?? normalized;
-        if (existing != null) return this with { Active = combine ? All : existing };
+        if (existing != null) return new(Roots, combine ? All : existing, Focus);
         if (Roots.Length >= Limit) return null;
         return new([..Roots, root], combine ? All : root, Focus);
     }
@@ -84,7 +96,9 @@ public sealed record LibrarySources(string[] Roots, string Active, string? Focus
     {
         if ((uint)index >= Roots.Length) return this;
         var remaining = Roots.Where((_, i) => i != index).ToArray();
-        return new(remaining, remaining.Length == 0 ? BuiltIn : Paths.Equals(Active, Roots[index]) ? All : Active, Focus);
+        if (remaining.Length == 0) return new(remaining, BuiltIn, Focus);
+        if (Paths.Equals(PreviousSource, Roots[index])) return new(remaining, Active, Focus);
+        return this with { Roots = remaining, Active = Paths.Equals(Active, Roots[index]) ? All : Active };
     }
 
     public void Save(string directory)

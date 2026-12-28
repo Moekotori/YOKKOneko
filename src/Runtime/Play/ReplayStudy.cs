@@ -55,7 +55,7 @@ public sealed class ReplayStudy
     public static ScoreTimeline? Guest(PlayChart chart, PlayReplay replay, ManiaModSet active,
         JudgementProfile profile, CancellationToken token = default)
     {
-        if (active.IsAutomation || active.HasDynamicRate || replay.Mods.HasDynamicRate ||
+        if (replay.StoppedAtMs != null || active.IsAutomation || active.HasDynamicRate || replay.Mods.HasDynamicRate ||
             Math.Abs(active.PlaybackRate - replay.Mods.PlaybackRate) > .00001 ||
             !ManiaBeatmapModTransformer.SameArrangement(chart, active, replay) ||
             replay.Inputs.IsEmpty || replay.Keys.HasValue && replay.Keys != chart.Keys) return null;
@@ -100,7 +100,7 @@ public sealed class ReplayStudy
         token.ThrowIfCancellationRequested();
         var judge = new Judgement(chart, mods, profile, replay?.StableClock(chart.ReplayOffsetMs, adjustmentMs) ?? default)
         {
-            ContinueAfterFailure = true,
+            ContinueAfterFailure = replay?.StoppedAtMs == null,
             ScoreChanged = timeline,
             Timings = timings,
             Misses = misses,
@@ -112,6 +112,7 @@ public sealed class ReplayStudy
             if ((i & 255) == 0) token.ThrowIfCancellationRequested();
             var input = events[i];
             double at = input.TimeMs + origin - adjustmentMs;
+            if (replay?.StoppedAtMs is double limit && at > limit) break;
             if (input.RegripCode != 0)
             {
                 judge.Advance(at);
@@ -120,6 +121,11 @@ public sealed class ReplayStudy
             else judge.Apply(input with { TimeMs = at });
         }
         token.ThrowIfCancellationRequested();
+        if (replay?.StoppedAtMs is double stop)
+        {
+            judge.Advance(Math.Max(judge.TimeMs, stop));
+            return judge;
+        }
         // All outstanding heads and tails must reach their own deadlines.
         var rules = judge.Rules;
         double last = Math.Max(Math.Max(rules.MaxTimeout, rules.ScratchTimeout),

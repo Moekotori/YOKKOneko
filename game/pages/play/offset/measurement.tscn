@@ -25,8 +25,8 @@ filter_clip = true
 [node name="Measurement" type="Control"]
 offset_left = 0
 offset_top = 0
-offset_right = 1360
-offset_bottom = 784
+offset_right = 936
+offset_bottom = 744
 mouse_filter = 2
 script = ExtResource("scene")
 
@@ -35,10 +35,10 @@ script = ExtResource("probe")
 
 [node name="Heading" type="Label" parent="."]
 unique_name_in_owner = true
-offset_left = 548
-offset_top = 43
-offset_right = 1228
-offset_bottom = 107
+offset_left = 40
+offset_top = 18
+offset_right = 810
+offset_bottom = 70
 vertical_alignment = 1
 horizontal_alignment = 0
 theme_type_variation = &"Heading"
@@ -47,10 +47,10 @@ text = "offset.measure"
 [node name="Guide" type="Label" parent="."]
 script = ExtResource("formatted")
 unique_name_in_owner = true
-offset_left = 505
-offset_top = 105
-offset_right = 1290
-offset_bottom = 153
+offset_left = 40
+offset_top = 68
+offset_right = 832
+offset_bottom = 104
 vertical_alignment = 1
 horizontal_alignment = 0
 theme_type_variation = &"Caption"
@@ -58,46 +58,47 @@ text = "offset.listening"
 
 [node name="Phase" type="Label" parent="."]
 unique_name_in_owner = true
-offset_left = 24
-offset_top = 433
-offset_right = 410
-offset_bottom = 501
+offset_left = 46
+offset_top = 552
+offset_right = 281
+offset_bottom = 616
 vertical_alignment = 1
 horizontal_alignment = 1
 theme_type_variation = &"Heading"
 text = "offset.get_ready"
-theme_override_font_sizes/font_size = 35
+theme_override_font_sizes/font_size = 25
 
 [node name="Hint" type="Label" parent="."]
 script = ExtResource("formatted")
 unique_name_in_owner = true
-offset_left = 21
-offset_top = 508
-offset_right = 406
-offset_bottom = 596
+offset_left = 284
+offset_top = 546
+offset_right = 690
+offset_bottom = 622
 vertical_alignment = 1
 horizontal_alignment = 1
 theme_type_variation = &"Caption"
 text = "offset.tap_hint"
-theme_override_constants/line_spacing = 6
+theme_override_constants/line_spacing = 2
+theme_override_font_sizes/font_size = 18
 
 [node name="Counter" type="Label" parent="."]
 unique_name_in_owner = true
-offset_left = 34
-offset_top = 604
-offset_right = 386
-offset_bottom = 691
+offset_left = 694
+offset_top = 552
+offset_right = 890
+offset_bottom = 616
 vertical_alignment = 1
 horizontal_alignment = 1
 theme_type_variation = &"Metric"
-theme_override_font_sizes/font_size = 44
+theme_override_font_sizes/font_size = 35
 
 [node name="Activity" type="Control" parent="."]
 unique_name_in_owner = true
-offset_left = 490
-offset_top = 164
-offset_right = 1300
-offset_bottom = 648
+offset_left = 63
+offset_top = 117
+offset_right = 873
+offset_bottom = 542
 mouse_filter = 2
 
 [node name="TapPad" type="Control" parent="Activity"]
@@ -122,18 +123,18 @@ text = "offset.preparing"
 
 [node name="Result" type="VBoxContainer" parent="."]
 unique_name_in_owner = true
-offset_left = 490
-offset_top = 157
-offset_right = 1300
-offset_bottom = 639
+offset_left = 48
+offset_top = 106
+offset_right = 888
+offset_bottom = 548
 visible = false
 mouse_filter = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 8
 alignment = 1
 
 [node name="Suggested" type="Label" parent="Result"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 132)
+custom_minimum_size = Vector2(0, 112)
 layout_mode = 2
 vertical_alignment = 1
 horizontal_alignment = 1
@@ -143,7 +144,7 @@ theme_override_font_sizes/font_size = 84
 [node name="Summary" type="Label" parent="Result"]
 script = ExtResource("formatted")
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 45)
+custom_minimum_size = Vector2(0, 42)
 layout_mode = 2
 vertical_alignment = 1
 horizontal_alignment = 1
@@ -158,10 +159,10 @@ script = ExtResource("chart")
 
 [node name="Help" type="Label" parent="."]
 unique_name_in_owner = true
-offset_left = 495
-offset_top = 656
-offset_right = 1083
-offset_bottom = 743
+offset_left = 48
+offset_top = 650
+offset_right = 664
+offset_bottom = 730
 vertical_alignment = 1
 horizontal_alignment = 0
 theme_type_variation = &"Caption"
@@ -170,37 +171,37 @@ theme_override_font_sizes/font_size = 18
 
 [node name="Return" type="Button" parent="."]
 unique_name_in_owner = true
-offset_left = 1116
-offset_top = 670
-offset_right = 1300
-offset_bottom = 738
+offset_left = 704
+offset_top = 660
+offset_right = 888
+offset_bottom = 720
 mouse_default_cursor_shape = 2
 theme_type_variation = &"Subtle"
 text = "offset.stop"
 
 [node name="Back" type="Button" parent="."]
 unique_name_in_owner = true
-offset_left = 483
-offset_top = 670
-offset_right = 672
-offset_bottom = 738
+offset_left = 36
+offset_top = 660
+offset_right = 236
+offset_bottom = 720
 mouse_default_cursor_shape = 2
 text = "offset.back"
 icon = SubResource("back")
 theme_override_constants/icon_max_width = 22
 
 [node name="Actions" type="HBoxContainer" parent="."]
-offset_left = 780
-offset_top = 670
-offset_right = 1300
-offset_bottom = 738
+offset_left = 354
+offset_top = 660
+offset_right = 888
+offset_bottom = 720
 mouse_filter = 2
 theme_override_constants/separation = 20
 alignment = 2
 
 [node name="Again" type="Button" parent="Actions"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(194, 68)
+custom_minimum_size = Vector2(194, 60)
 layout_mode = 2
 mouse_default_cursor_shape = 2
 theme_type_variation = &"Subtle"
@@ -210,7 +211,7 @@ theme_override_constants/icon_max_width = 23
 
 [node name="Use" type="Button" parent="Actions"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(215, 68)
+custom_minimum_size = Vector2(215, 60)
 layout_mode = 2
 mouse_default_cursor_shape = 2
 theme_type_variation = &"Save"

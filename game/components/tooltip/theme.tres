@@ -1,0 +1,67 @@
+[gd_resource type="Theme" format=3]
+
+[ext_resource type="FontVariation" path="res://themes/fonts/semibold.tres" id="title"]
+[ext_resource type="FontVariation" path="res://themes/fonts/body.tres" id="body"]
+
+[sub_resource type="StyleBoxFlat" id="surface"]
+content_margin_left = 15
+content_margin_top = 10
+content_margin_right = 15
+content_margin_bottom = 10
+bg_color = Color(0.098, 0.094, 0.153, 0.985)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.345, 0.337, 0.439, 1)
+corner_radius_top_left = 11
+corner_radius_top_right = 11
+corner_radius_bottom_right = 11
+corner_radius_bottom_left = 11
+shadow_color = Color(0.012, 0.008, 0.04, 0.36)
+shadow_size = 10
+shadow_offset = Vector2(0, 3)
+
+[sub_resource type="StyleBoxFlat" id="key"]
+content_margin_left = 8
+content_margin_top = 2
+content_margin_right = 8
+content_margin_bottom = 3
+bg_color = Color(0.243, 0.188, 0.278, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 2
+border_color = Color(0.423, 0.314, 0.422, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[resource]
+default_font = ExtResource("body")
+default_font_size = 18
+TooltipPanel/styles/panel = SubResource("surface")
+HintSurface/base_type = &"PanelContainer"
+HintSurface/styles/panel = SubResource("surface")
+SeekTime/base_type = &"Label"
+SeekTime/fonts/font = ExtResource("title")
+SeekTime/font_sizes/font_size = 20
+SeekTime/colors/font_color = Color(1, 0.735, 0.838, 1)
+TooltipLabel/fonts/font = ExtResource("title")
+TooltipLabel/font_sizes/font_size = 19
+TooltipLabel/colors/font_color = Color(0.992, 0.984, 1, 1)
+TooltipLabel/constants/line_spacing = 2
+Detail/base_type = &"Label"
+Detail/fonts/font = ExtResource("body")
+Detail/font_sizes/font_size = 18
+Detail/colors/font_color = Color(0.84, 0.838, 0.919, 1)
+Detail/constants/line_spacing = 3
+ShortcutKey/base_type = &"Label"
+ShortcutKey/styles/normal = SubResource("key")
+ShortcutKey/fonts/font = ExtResource("title")
+ShortcutKey/font_sizes/font_size = 16
+ShortcutKey/colors/font_color = Color(1, 0.793, 0.871, 1)
+Divider/base_type = &"Label"
+Divider/font_sizes/font_size = 16
+Divider/colors/font_color = Color(0.62, 0.608, 0.722, 1)

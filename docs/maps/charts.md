@@ -9,7 +9,7 @@
 | 来源 | 单谱 | 曲包 | 可玩范围与转换入口 |
 | --- | --- | --- | --- |
 | osu!mania | `.osu` | `.osz` | [OsuReader](../../src/Import/OsuReader.cs) 读取 Mode 3，处理长条、[变速与叠键](play.md#osumania-变速与叠键)、旧版时间偏移和[自定义采样](../../src/Import/OsuSamples.cs)。旧 mania 滑条按长度、重复、BPM 和 SV 换算长条，[转盘](../../src/Import/OsuSpinnerLanes.cs)按谱面参数确定轨道。内嵌事件和共享 `.osb` 见[故事板与视频](storyboard.md)。也可只读打开 [stable 与 lazer 曲库](library.md)。 |
-| Malody Key | `.mc` | `.mcz` | [MalodyReader](../../src/Import/MalodyReader.cs) 读取 Key 模式、零起始列、分数拍、跨变拍长条、scroll / sv、曲绘和原文曲名。最后一条无列的 type 1 音频事件作为主曲，其拍点时间和 offset 一起从音符时间扣除。 |
+| Malody Key | `.mc` | `.mcz` | [MalodyReader](../../src/Import/MalodyReader.cs) 读取 Key 模式、零起始列、分数拍、跨变拍长条、scroll / sv、jump、曲绘和原文曲名。最后一条无列的 type 1 音频事件作为主曲，其拍点时间和 offset 一起从音符时间扣除。 |
 | Quaver | `.qua` | `.qp` | [QuaverDocument](../../src/Import/QuaverDocument.cs) 用 YAML 事件读取 Keys4 / Keys7。[QuaverReader](../../src/Import/QuaverReader.cs) 解析单音、长条、地雷、自定义采样和时间轴音效。分组、停速、负速和旧版归一化见 [Quaver 变速](play.md#quaver-变速)。 |
 | Etterna / StepMania | `.sm`、`.ssc` | `.smzip`、`.zip` | [SimfileReader](../../src/Import/SimfileReader.cs) 按实际列数选择难度，支持 NOTES 和 NOTES2。SSC 难度可以有独立音乐、偏移和时间表。[SimfileRows](../../src/Import/SimfileRows.cs) 处理跨小节长条、滚条、地雷、抬键、假音符和键音索引。 |
 | BMS | `.bms`、`.bme`、`.bml`、`.bmson` | `.zip` | [BMSON](#bmson) 和 [BmsReader](../../src/Import/BmsReader.cs) 支持[单侧和双侧转盘、分层伴奏与纯键音](#bms)。 |
@@ -18,7 +18,21 @@
 
 通用 `.zip` 可混放上述散谱，也可包含一层 `.osz`、`.mcz`、`.qp`、`.smzip` 或 `.zip`。[选曲页](song-select.md)直接列出包内歌曲，曲绘、试听、开局按内包分别读取。扫描和读取限额见[曲库地图](library.md)。专用曲包只读取对应格式。暂不支持 7z、RAR。
 
-osu!mania、Quaver、Malody Key、SM / SSC 支持 4K / 7K 无转盘键谱，主音轨可用 MP3、Ogg Vorbis 或 WAV。Windows 上 osu!mania 的 `AudioFilename` 也可明确指定[带音频流的 MP4](audio.md)，背景视频不会自动当作伴奏。SM / SSC 缺少 MUSIC 标签时，仅在同目录恰有一个可用音频文件的情况下自动匹配。osu!mania 和 BMS 的普通单音和长条支持同轨重叠，每组连续重叠最多 4,096 个物件。暂不支持 osu!standard 自动转谱和 Malody jump。
+osu!mania 支持 1K–20K，按原谱键数游玩。Quaver、Malody Key、SM / SSC 支持 4K / 7K 无转盘键谱，主音轨可用 MP3、Ogg Vorbis 或 WAV。Windows 上 osu!mania 的 `AudioFilename` 也可明确指定[带音频流的 MP4](audio.md)，背景视频不会自动当作伴奏。SM / SSC 缺少 MUSIC 标签时，仅在同目录恰有一个可用音频文件的情况下自动匹配。osu!mania 和 BMS 的普通单音和长条支持同轨重叠，每组连续重叠最多 4,096 个物件。暂不支持 osu!standard 自动转谱。
+
+## 跨格式变速
+
+[BeatScroll](../../src/Import/BeatScroll.cs) 将拍点转换为滚速、缩放和瞬移。[ScrollTrack](../../src/Core/Play/ScrollTrack.cs) 按时间累加位移。同刻的瞬移合并，精确跳到该时刻时取跳变后的位置。跨越瞬移的长条保留两侧的可见范围。[音符](../../src/Core/Play/Note.cs)保留头尾不足一毫秒的显示偏差，判定和回放仍用原有整数毫秒。实战与[选曲预览](song-select.md#sv-标记)共用投影，CS 忽略滚动效果，保留音符时间。
+
+| 格式 | 读取与表现 |
+| --- | --- |
+| [osu!mania](play.md#osumania-变速与叠键) 和 [Quaver](play.md#quaver-变速) | 前者按红绿线和主 BPM 换算。后者保留分组、带符号的 SV、SSF 关键帧和旧版归一化。 |
+| Malody Key | `scroll` 或 `sv` 调整滚动倍率。`jump` 参考[社区记录](https://note.com/milktea_as_astb/n/ne85e9e76ad20)，以正常速度下的毫秒距离累加正负位移。原版与 V 的差异仍需客户端对照。 |
+| Etterna / StepMania | [SimfileTiming](../../src/Import/SimfileTiming.cs) 处理 `SCROLLS`、`SPEEDS`、`STOPS`、`DELAYS` 和 `WARPS`。跳拍时按各段滚动方向保留跨过的距离。按拍或按秒的[缩放过渡](https://github.com/stepmania/stepmania/blob/5_1-new/src/TimingData.cpp#L1073-L1123)在同拍延迟前开始，被打断时从前一目标值开始下一段。明确标为 0.7 以前的 [SSC](https://github.com/stepmania/stepmania/blob/5_1-new/src/NotesLoaderSSC.cpp#L696-L720) 在第二个值大于起拍时按结束拍读取，其他情况按长度读取。 |
+| BMS / BME / BML / PMS | [SC 与 SP](https://bemuse.ninja/project/docs/bms-extensions/) 分别引用 `#SCROLLxx` 和 `#SPEEDxx`，前者改变累计位移，后者缩放当前画面。两种通道都接受 `#EXT` 包装。[#BASEBPM](https://hitkey.bms.ms/cmds) 指定显示基准，省略时用起始 BPM。 |
+| BMSON 和 DJMAX | BMSON 支持 `bpm_events`、`stop_events` 和 `scroll_events`。DJMAX 的 PT 和 bytes 按文件内的变拍事件滚动。 |
+
+`dotnet run --project tests/Play -- --scroll` 运行[滚动与边界用例](../../tests/Play/BeatScrollChecks.cs)和[旧 SSC 索引迁移](../../tests/Play/SimfileScrollIndexChecks.cs)。用 `--formats` 检查 DJMAX 和散谱、曲包，用 `--bms` 检查 BMS 与 BMSON。Windows 2560×1440 已用静音 Malody 样谱验证正反跳、拖回、进度条和 NSV 开关。合成用例未覆盖全部原客户端和移动设备。
 
 ## osu!mania 虚拟音轨
 
@@ -40,7 +54,9 @@ osu!mania、Quaver、Malody Key、SM / SSC 支持 4K / 7K 无转盘键谱，主�
 
 ## BMS
 
-[判定智能转换](judgement.md#转换依据) 读取 `#RANK` 和原始键数。`#PLAYLEVEL` 只表示谱面等级，不能代替判定难度。
+BMS / BMSON 默认使用 **F6 → BMS → AUTO**（9 键除外），按键灯、命中闪光和空按键音使用 [beatoraja 风格反馈](judgement.md#击键反馈)。
+
+[beatoraja 判定](judgement.md#bms-beatoraja)读取 `#RANK`、`#DEFEXRANK` 和原始键数。`#PLAYLEVEL` 只表示谱面等级，不能代替判定难度。
 
 在首页或 PLAY 拖入单谱、目录或 ZIP。选曲切到全部键数，搜 `BMS scratch` 或 `转盘` 找盘谱，搜 `BMS DP`、`10K`、`14K` 找双侧谱。普通 BMS 按实际键道推断 4K、5K 或 7K，BME 默认 7K。双侧谱每边取 5 或 7 键。[布局](../../src/Core/Play/BmsLayout.cs)将单盘放在左侧，双盘放在最外侧，镜像和随机按左右两组分别处理，保留盘位。
 
@@ -61,7 +77,7 @@ osu!mania、Quaver、Malody Key、SM / SSC 支持 4K / 7K 无转盘键谱，主�
 ## BMSON
 
 - 直接拖入 `.bmson`，或在 PLAY 打开目录、ZIP。选曲切到全部键数，搜 `BMSON`，也可组合 `scratch`、`DP`、`9K`。[导入器](../../src/Import/BmsonReader.cs)按 [BMSON 1.0 规范](https://bmson-spec.readthedocs.io/en/master/doc/index.html)解析 UTF-8 JSON。无 `mode_hint` 时按 beat-7k。beat-5k、7k、10k、14k 用第 8 和 16 列作盘位。popn-5k 用 7K 中间五键，popn-9k 用九个普通键，默认 `A S D F 空格 J K L ;`，可在 BMS 转盘面板改绑。
-- [时间轴](../../src/Import/BmsonTiming.cs)按 resolution 将脉冲换算到谱面毫秒，支持变速、同拍多次 STOP、小节线与滚动倍率。[音符](../../src/Import/BmsonNotes.cs)支持长条、隐形键、地雷、同轨同拍合并和自动盘。judge_rank 百分比近似到游戏现有判定档，血条沿用本局配置。长条模式按整谱处理，混合长条类型尚未逐条区分。
+- [时间轴](../../src/Import/BmsonTiming.cs)按 resolution 将脉冲换算到谱面毫秒，支持变速、同拍多次 STOP、小节线与滚动倍率。[音符](../../src/Import/BmsonNotes.cs)支持长条、隐形键、地雷、同轨同拍合并和自动盘。beatoraja 判定直接使用 `judge_rank` 整数百分比，血条沿用本局配置。长条模式按整谱处理，混合长条类型尚未逐条区分。
 - sound_channels 的 `c` 决定继续读取原音轨或从头播放。同一通道的和弦共用一份切片，多个通道同位置可叠加。[切片准备](../../src/Runtime/Play/ChartSlices.cs)在开局前完成，键音与[试听混音](../../platform/windows/Audio/Decoding/BmsMix.cs)使用同一套[采样边界](../../platform/windows/Audio/Decoding/SampleRanges.cs)。单次击打最多播放 60 秒。[BGA](../../src/Import/BmsonBga.cs) 按 bga_header 找素材，背景、叠加层和失误层都可使用图片和视频。叠加图保留文件自身透明度。
 
 ## 扫描、开局与时间

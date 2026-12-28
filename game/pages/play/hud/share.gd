@@ -5,12 +5,14 @@ signal transferred(status: String, success: bool)
 const Pack := preload("res://app/hud_pack.gd")
 const Profiles := preload("res://app/hud_profiles.gd")
 const Draft := preload("res://pages/play/hud/draft.gd")
+const Menu := preload("res://components/dropdown/menu.gd")
 var _draft: Draft
 var _pictures: RefCounted
 var _widget := ""
 var _picking := false
 
 func _ready() -> void:
+	Menu.attach(self, get_popup())
 	get_popup().add_item("hud.import", 0)
 	get_popup().add_separator()
 	get_popup().add_item("hud.export", 1)

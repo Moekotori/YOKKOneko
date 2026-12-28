@@ -19,6 +19,8 @@ var amount := 0.0:
 		queue_redraw()
 var motion := true:
 	set(value):
+		if value and not motion:
+			queue_redraw()
 		motion = value
 		if not value and is_node_ready():
 			_light(float(is_hovered() or has_focus(true)))
@@ -44,7 +46,8 @@ func _feedback() -> void:
 func _light(value: float) -> void:
 	if _tween:
 		_tween.kill()
-	if motion and is_visible_in_tree() and not is_equal_approx(amount, value):
+	if motion and is_visible_in_tree() and not is_equal_approx(amount, value) \
+			and preload("res://components/motion/preference.gd").of(self).enabled:
 		_tween = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		_tween.tween_property(self, "amount", value, 0.14)
 	else:
@@ -73,16 +76,19 @@ func _draw() -> void:
 		UI.icon(self, "back", Vector2(28 - 4 * glow, center.y), 25, UI.PINK)
 		UI.icon(self, "up", Vector2(size.x - 25, center.y), 23, UI.LIGHT)
 		return
-	if kind != "tab" and kind != "segment" and glow > 0:
+	if kind not in ["tab", "segment", "choice"] and glow > 0:
 		draw_set_transform(Vector2.ZERO)
 		draw_style_box(_over, Rect2(Vector2(3, 4), size - Vector2(6, 8)))
-	if has_focus():
+	if kind == "choice":
+		if has_focus(true):
+			draw_circle(Vector2(center.x, center.y + font_size * 0.92), 2.5, tone, true, -1, true)
+	elif has_focus():
 		draw_style_box(_focus, Rect2(Vector2(2, 1), size - Vector2(4, 2)))
 	center.y += pressed_offset
 	if not caption:
 		UI.icon(self, glyph, center + Vector2(1 if glyph == "play" else 0, 0), pixels + glow * 2, tone)
 		return
-	var font := get_theme_font("strong" if kind == "segment" else "body", "Song")
+	var font := get_theme_font("strong" if kind in ["segment", "choice"] else "body", "Song")
 	var label := tr(caption)
 	var width := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 	var group := width + (pixels + 11 if glyph else 0)

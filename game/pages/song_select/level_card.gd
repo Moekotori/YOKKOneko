@@ -92,7 +92,7 @@ func _notification(what: int) -> void:
 		_update_tooltip()
 
 func _update_tooltip() -> void:
-	tooltip_text = "%dK   /   %s    ·    %s" % [_data.keys, _data.version, tr("select.click_play")] if _data.version.length() > 18 else ""
+	tooltip_text = "%dK  /  %s\n%s" % [_data.keys, _data.version, tr("select.click_play")] if _data.version.length() > 18 else ""
 	if _data.get("star_system", ""):
 		tooltip_text += ("\n" if tooltip_text else "") + "%s  %s" % [_data.star_system, UI.rating_text(_data)]
 		if _data.source_level > 0:

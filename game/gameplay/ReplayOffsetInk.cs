@@ -20,9 +20,9 @@ internal static class ReplayOffsetInk
         float radius = Math.Clamp(width * .054f, 2.5f, 6), lastLabel = float.NegativeInfinity;
         foreach (ref readonly var mark in marks.Between(lane, now - look, now + look))
         {
-            float target = line + sign * play.Scroll.ProjectSpan(mark.TargetMs, mark.TargetMs, mark.ScrollGroup, hold: false).Head;
-            double input = mark.TargetMs + (double)mark.ErrorMs;
-            float hit = line + sign * play.Scroll.ProjectSpan(input, input, mark.ScrollGroup, hold: false).Head;
+            var (targetDistance, hitDistance) = play.Scroll.ProjectOffset(mark);
+            float target = line + sign * targetDistance;
+            float hit = line + sign * hitDistance;
             if (Math.Min(target, hit) > height + 12 || Math.Max(target, hit) < -12) continue;
             float x = center - width * (mark.Tail ? .13f : .32f);
             Color tint = mark.ErrorMs < 0 ? Early : mark.ErrorMs > 0 ? Late : Exact;

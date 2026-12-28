@@ -96,10 +96,10 @@ func _run() -> void:
 		await process_frame
 	_check(badge.visible and rows.marked.get_node("SV").visible, "selected SV and card badge")
 	var nsv: BaseButton = _page.bars.get_node("Footer/NSV")
-	var shuffle: Control = _page.bars.get_node("Footer/Shuffle")
+	var rail: Control = _page.bars.player.get_node("Seek")
 	_check(nsv.visible, "SV reveals NSV")
 	await create_timer(0.29).timeout
-	_check(not nsv.disabled and nsv.offset_right < shuffle.position.x, "expanded NSV fits before the player")
+	_check(not nsv.disabled and nsv.get_global_rect().end.x < rail.get_global_rect().position.x, "expanded NSV fits before the player")
 	_check(not rows.get_child(1 - sv).get_node("SV").visible, "ordinary sibling")
 	_mark("select.sv_no")
 	_check(not badge.visible and not rows.marked.get_node("SV").visible, "suppress automatic label")
@@ -162,7 +162,7 @@ func _run() -> void:
 	var bound: RefCounted = field._projection
 	preview.InvalidateSelection()
 	field.reset(4, false)
-	_check(not player.prepare(player._chart, 1) and field._projection == bound and bound != null,
+	_check(not player.prepare(player._chart) and field._projection == bound and bound != null,
 		"restore the same projection after the audio session was invalidated")
 	for t in [1.75, 0.9, 0.55]:
 		_page.info.tick(t)

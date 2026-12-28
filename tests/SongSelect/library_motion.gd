@@ -57,11 +57,16 @@ func _measure(label: String, codes: Array[Key], stride: int) -> bool:
 	var ratings := _ratings
 	var patterns := _patterns
 	var listens := _listens
+	var requests := PackedInt64Array()
+	var positions := PackedInt64Array()
 	await process_frame
 	var previous := Time.get_ticks_usec()
 	for code in codes:
 		_events = ""
 		var before: int = _page._chart.index
+		var previous_listens := _listens
+		var requested := false
+		var sampled := false
 		var begin := Time.get_ticks_usec()
 		_key(code)
 		inputs.append(Time.get_ticks_usec() - begin)
@@ -69,6 +74,12 @@ func _measure(label: String, codes: Array[Key], stride: int) -> bool:
 		for i in stride:
 			await process_frame
 			var now := Time.get_ticks_usec()
+			if not requested and previous_listens != _listens:
+				requests.append(now - begin)
+				requested = true
+			if requested and not sampled and _page.bars.player._position >= 0:
+				positions.append(now - begin)
+				sampled = true
 			if not root.has_focus():
 				push_error("Window lost focus. Discarding the throttled sample.")
 				quit(1)
@@ -85,6 +96,8 @@ func _measure(label: String, codes: Array[Key], stride: int) -> bool:
 			_events = ""
 	if label in ["preview", "playback"]:
 		_check(_listens - listens == codes.size(), "Some selections never triggered a preview")
+		print("Input to request P95/P99/max ms=", _timing(requests) if requests else "none",
+			" first clock sample n=", positions.size(), " ms=", _timing(positions) if positions else "none")
 	print("%s frames=%d P95/P99/max ms=%s >12.5ms=%d inputs=%s covers=%d full=%d details=%d ratings=%d patterns=%d listens=%d worst=%s" %
 		[label, frames.size(), _timing(frames), over_budget, _timing(inputs), _uploads - covers,
 		_backgrounds - full, _details - details, _ratings - ratings, _patterns - patterns, _listens - listens, worst])

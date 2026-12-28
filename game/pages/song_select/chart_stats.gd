@@ -8,17 +8,20 @@ var _chart: Dictionary
 var _rate := 1.0
 var _judge_family := ""
 var _judge_level := ""
+var _manual := false
 var _metrics: Array
 var _metrics_width := 0.0
 var _metrics_x := 0.0
 var _metrics_scale := 1.0
 
 func set_judgement(data: Dictionary) -> void:
-	if _judge_family == data.get("family", "") and _judge_level == data.get("difficulty", ""):
+	if _judge_family == data.get("family", "") and _judge_level == data.get("difficulty", "") \
+			and _manual == (not data.get("automatic", true)):
 		return
 	_judge_family = data.get("family", "")
 	_judge_level = data.get("difficulty", "")
-	if not _chart.is_empty() and _chart.get("format") in ["Malody", "Quaver", "Etterna"]:
+	_manual = not data.get("automatic", true)
+	if not _chart.is_empty():
 		_layout()
 
 func _notification(what: int) -> void:
@@ -69,7 +72,10 @@ func _parameters() -> String:
 	match source:
 		"osu!mania":
 			if _chart.get("od", -1) >= 0:
-				fields.append("OD " + _number(_chart.od))
+				var od := "OD " + _number(_chart.od)
+				if _manual and _judge_family == "Osu":
+					od += " → " + _judge_level.trim_prefix("OD")
+				fields.append(od)
 			if _chart.get("hp", -1) >= 0:
 				fields.append("HP " + _number(_chart.hp))
 		"BMS", "BMSON", "PMS":
@@ -89,6 +95,13 @@ func _parameters() -> String:
 				fields.append("JUDGE " + _judge_level)
 			if _chart.get("nps", 0) > 0:
 				fields.append("NPS " + String.num(_chart.nps, 1))
+	if _manual and not (_judge_family == source and source in ["Etterna", "Malody", "Quaver"]):
+		if _judge_family == "Osu":
+			if source != "osu!mania" or _chart.get("od", -1) < 0:
+				fields.insert(0, _judge_level)
+		else:
+			var name := "BMS" if _judge_family == "Bms" else _judge_family
+			fields.insert(0, name + " " + _judge_level)
 	if fields.is_empty() and _chart.holds >= 0 and _chart.taps >= 0 and _chart.taps + _chart.holds > 0:
 		fields.append("LN %.1f%%" % (100.0 * _chart.holds / (_chart.taps + _chart.holds)))
 	return "   ".join(fields)

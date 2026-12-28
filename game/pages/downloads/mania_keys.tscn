@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/downloads/mania_keys.gd" id="picker"]
+
+[node name="ManiaKeys" type="Button"]
+custom_minimum_size = Vector2(92, 38)
+size_flags_vertical = 4
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 18
+text = "More"
+script = ExtResource("picker")
+
+[node name="Sheet" type="PopupPanel" parent="."]
+auto_translate_mode = 1
+
+[node name="Body" type="VBoxContainer" parent="Sheet"]
+theme_override_constants/separation = 14
+
+[node name="Grid" type="GridContainer" parent="Sheet/Body"]
+unique_name_in_owner = true
+columns = 5
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 6

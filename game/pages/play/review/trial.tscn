@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://components/dropdown/field.tscn" id="choice"]
 [ext_resource type="Script" path="res://components/formatted_label.gd" id="formatted"]
 [ext_resource type="Script" path="res://components/formatted_button.gd" id="button"]
 [ext_resource type="PackedScene" path="res://pages/play/review/score_line.tscn" id="row"]
@@ -20,7 +21,7 @@ script = ExtResource("bridge")
 layout_mode = 2
 theme_override_constants/h_separation = 24
 
-[node name="Rules" type="OptionButton" parent="Setup"]
+[node name="Rules" parent="Setup" instance=ExtResource("choice")]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(310, 56)
 layout_mode = 2

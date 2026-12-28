@@ -6,6 +6,7 @@ signal group_changed(kind: int)
 signal keys_changed(keys: int)
 signal scratch_changed(value: int)
 signal format_changed(value: int)
+signal chart_filter_changed(field: String, state: int)
 signal star_system_requested(system: int)
 signal menu_dim_changed(value: float)
 signal volume_changed(gain: float, muted: bool)
@@ -19,19 +20,21 @@ const Tuning := preload("res://app/play_tuning.gd")
 const PageTurn := preload("res://components/transitions/page_turn.gd")
 const FilterMenu := preload("res://pages/song_select/filter_menu.gd")
 const FilterButton := preload("res://pages/song_select/filter_button.gd")
-var _visuals := Visuals.new()
+@onready var display := $Display
 var motion := true
 var storyboard: bool:
-	get: return _visuals.storyboard
+	get: return display.visuals.storyboard
 var volume := preload("res://app/play_volume.gd").new()
 var tuning: Tuning
-@onready var mixer := $Sound/Mixer
+@onready var mixer := $Sound/Padding/Rows/Mixer
+@onready var quick_output := $Sound/Padding/Rows/QuickOutput
 var _current: Control
 var _reveal: Tween
 var _search: Control
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	$Sound.minimum_size_changed.connect(func() -> void: $Sound.size.y = 0)
 	for i in $Sources.get_child_count():
 		$Sources.get_child(i).pressed.connect(_open.bind(i))
 	for choice in $Stars.get_children():
@@ -44,15 +47,10 @@ func _ready() -> void:
 	$Scroll/Playback.reset_requested.connect(rate_requested.emit.bind(1.0))
 	$Scroll/Od.changed.connect(od_requested.emit.bind(false))
 	$Scroll/Od.reset_requested.connect(od_requested.emit.bind(0.0, true))
-	$Display/Motion.pressed.connect(_motion)
-	$Display/Storyboard.pressed.connect(_storyboard)
-	$Display/Video.pressed.connect(_video)
-	$Display/Artwork.pressed.connect(view_requested.emit)
-	$Display/Slider.value_changed.connect(_dim)
-	$Display/MenuSlider.max_value = Visuals.MENU_MAX
-	$Display/MenuSlider.value_changed.connect(_menu_dim)
+	display.motion_requested.connect(_motion)
+	display.view_requested.connect(view_requested.emit)
+	display.menu_dim_changed.connect(menu_dim_changed.emit)
 	volume.changed.connect(volume_changed.emit)
-	_show_visuals()
 	_configure()
 
 var _dynamic_hint := ""
@@ -62,12 +60,18 @@ func anchor_filters(search: Control) -> void:
 	_search = search
 	_bind_filter($Sort, search.sort_button, sort_changed)
 	_bind_filter($Group, search.group_button, group_changed, 2)
-	_bind_filter($Keys, search.key_button, keys_changed)
+	_bind_filter($Keys, search.key_button, keys_changed, 3)
 	_bind_filter($Scratch, search.scratch_button, scratch_changed)
 	_bind_filter($Format, search.format_button, format_changed)
+	$Filters.bind(search.filter_button)
+	$Filters.changed.connect(chart_filter_changed.emit)
+	search.item_rect_changed.connect($Filters.place)
 	search.query.focus_entered.connect(close)
 	search.stars.interacted.connect(close)
 	search.options_requested.connect(close)
+
+func show_chart_filters(flags: Dictionary) -> void:
+	$Filters.present(flags)
 
 func _bind_filter(menu: FilterMenu, button: FilterButton, changed: Signal, columns := 1) -> void:
 	menu.bind(button, columns)
@@ -88,7 +92,7 @@ func bind_keys(profile: RefCounted) -> void:
 		$Scroll/Playback.set_hint(_dynamic_hint)
 	if _od_label and $Scroll/Od.slider.editable:
 		$Scroll/Od.set_hint(tr("select.od_hint") % _od_label)
-	$Display/Artwork.tooltip_text = tr("select.art") % profile.label("art")
+	display.set_art_key(profile.label("art"))
 	mixer.set_mute_key(profile.label("mute"))
 
 func select_chart(chart: Dictionary) -> void:
@@ -116,8 +120,7 @@ func _configure() -> void:
 	if not motion:
 		_settle()
 	$Scroll.motion = motion
-	$Display/Motion.active = motion
-	$Display/Motion.set_icon("check" if motion else "x")
+	display.set_motion(motion)
 	if sound_open():
 		refresh_mixer()
 
@@ -126,6 +129,10 @@ func sound_open() -> bool:
 
 func refresh_mixer() -> void:
 	mixer.display(volume, tuning, motion)
+
+func show_library_return(available: bool) -> void:
+	$Sources/BuiltIn.set_caption("select.return_library" if available else "select.demos")
+	$Sources/BuiltIn.set_icon("back" if available else "disc")
 
 func anchor_sources(button: Control) -> void:
 	button.item_rect_changed.connect(_place_sources.bind(button))
@@ -141,7 +148,7 @@ func toggle(which: String) -> void:
 		return
 	close()
 	if which == "Display":
-		_show_visuals()
+		display.refresh()
 	elif which == "Sound":
 		refresh_mixer()
 	show()
@@ -176,7 +183,7 @@ func close() -> void:
 
 func _has_point(point: Vector2) -> bool:
 	# Leave the entire strip interactive while a dropdown is open.
-	if _current is FilterMenu and _search:
+	if (_current is FilterMenu or _current == $Filters) and _search:
 		return not _search.get_global_rect().has_point(point + global_position)
 	return Rect2(Vector2.ZERO, size).has_point(point)
 
@@ -195,36 +202,9 @@ func _choose_filter(value: int, button: FilterButton, changed: Signal) -> void:
 		changed.emit(value)
 
 func bind_visuals(preferences: Visuals) -> void:
-	_visuals = preferences
-	_show_visuals()
-	menu_dim_changed.emit(_visuals.menu_dim / 100.0)
-
-func _show_visuals() -> void:
-	$Display/Storyboard.active = storyboard
-	$Display/Storyboard.set_icon("check" if storyboard else "x")
-	$Display/Video.active = _visuals.video
-	$Display/Video.set_icon("check" if _visuals.video else "x")
-	$Display/Slider.set_value_no_signal(_visuals.dim)
-	$Display/Value.text = "%d%%" % _visuals.dim
-	$Display/MenuSlider.set_value_no_signal(_visuals.menu_dim)
-	$Display/MenuValue.text = "%d%%" % _visuals.menu_dim
-
-func _dim(value: float) -> void:
-	_visuals.set_gameplay(storyboard, roundi(value))
-	$Display/Value.text = "%d%%" % _visuals.dim
-
-func _menu_dim(value: float) -> void:
-	_visuals.set_menu_dim(roundi(value))
-	$Display/MenuValue.text = "%d%%" % _visuals.menu_dim
-	menu_dim_changed.emit(_visuals.menu_dim / 100.0)
-
-func _storyboard() -> void:
-	_visuals.set_gameplay(not storyboard, _visuals.dim)
-	_show_visuals()
-
-func _video() -> void:
-	_visuals.set_video(not _visuals.video)
-	_show_visuals()
+	display.visuals = preferences
+	display.refresh()
+	menu_dim_changed.emit(preferences.menu_dim / 100.0)
 
 func _motion() -> void:
 	motion = not motion

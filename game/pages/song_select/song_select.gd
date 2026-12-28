@@ -2,6 +2,8 @@ extends Control
 
 signal chosen(index: int, details: Dictionary)
 signal back
+signal online_requested(song: Dictionary)
+signal score_mods_requested(preset: String)
 signal clear_mods_requested
 signal nsv_requested
 signal sv_chart_changed(index: int)
@@ -34,11 +36,15 @@ const Navigation := preload("res://pages/song_select/navigation.gd")
 const UI := preload("res://pages/song_select/palette.gd")
 const Shuffle := preload("res://pages/song_select/shuffle.gd")
 const LIBRARY_ACTIVE_POLL := 0.10
+@onready var _browse_delay: float = $Listen.wait_time
+var _last_selection_ms := -1000
 @onready var _library_idle_poll: float = $LibraryPoll.wait_time
 @onready var artwork := $Artwork
 @onready var bars := $Surface/Bars
 @onready var carousel := $Surface/Carousel
 @onready var info := $Surface/Details
+@onready var replays := $Replays
+@onready var _score_details := $ScoreReport
 @onready var summary := $Surface/PackSummary
 @onready var popups := $Popovers
 @onready var speed := $Popovers/Scroll/Speed
@@ -80,15 +86,15 @@ func _ready() -> void:
 	_browser.status_changed.connect(show_status)
 	_browser.replay_requested.connect(func(path: String) -> void: _import_replays(PackedStringArray([path])))
 	_browser.replay_batch_requested.connect(_import_replays)
-	$Replays.watch_requested.connect(_replay)
-	$Replays.browse_requested.connect($Browse.choose_replays)
-	$Replays.visibility_changed.connect(_update_drag)
-	$Replays.count_changed.connect(info.show_replay_count)
-	chart_changed.connect($Replays.selection)
-	info.replays_requested.connect(_open_replays.bind(true))
+	replays.watch_requested.connect(_replay)
+	replays.browse_requested.connect($Browse.choose_replays)
+	replays.rankings_changed.connect(info.refresh_rankings)
+	replays.notice.connect(status.notice)
+	chart_changed.connect(replays.selection)
+	info.watch_requested.connect(_watch_score)
 	_browser.listed.connect(_listed)
 	$Browse.file_selected.connect(_browser.open_file)
-	$Browse.replays_selected.connect(_import_replays)
+	$Browse.replays_selected.connect(_import_replays.bind(false))
 	$Browse.folder_selected.connect(_browser.scan)
 	$Library.scan_requested.connect(_browser.scan)
 	$Library.osu_requested.connect(_browser.mount_osu)
@@ -98,6 +104,8 @@ func _ready() -> void:
 	$LibraryPoll.timeout.connect(_poll_library)
 	$LibraryPanel.visibility_changed.connect(_update_drag)
 	$Tools.visibility_changed.connect(_update_drag)
+	_score_details.bind($Tools)
+	_score_details.visibility_changed.connect(_update_drag)
 	_tools.bind($Tools)
 	_tools.like_requested.connect(_like)
 	_tools.score_order_requested.connect(info.sort_scores)
@@ -105,14 +113,27 @@ func _ready() -> void:
 	_tools.practice_requested.connect(_open_practice)
 	_tools.pattern_requested.connect(filter_pattern)
 	_tools.ranges_requested.connect(_apply_ranges)
+	_tools.chart_filter_requested.connect(navigation.set_chart_filter)
 	_tools.overview_requested.connect(_open_overview)
+	_tools.suggestions_requested.connect(_open_suggestions)
+	_score_details.copy_mods.connect(score_mods_requested.emit)
+	_tools.score_filter_changed.connect(info.refresh_rankings)
+	_tools.online_requested.connect(func() -> void:
+		suspend_for_mods()
+		online_requested.emit(_chart)
+	)
 	_tools.goals_requested.connect(_open_goals)
 	_tools.sections_requested.connect(_open_sections)
 	_tools.rotation_requested.connect(_rotate)
 	info.overview_requested.connect(_open_overview)
 	_tools.edit_requested.connect(edit_requested.emit)
 	_practice.launch.connect(chosen.emit)
-	_tools.watch_requested.connect(_watch)
+	_practice.save_requested.connect(info.start_pos.save)
+	info.start_pos.changed.connect(bars.player.show_marks)
+	info.start_pos.practice_requested.connect(_start_saved_practice)
+	bars.player.practice_requested.connect(_open_practice)
+	_score_details.watch_requested.connect(_watch_score)
+	_score_details.rival_requested.connect(replays.rival)
 	popups.group_changed.connect(_group_by)
 	_tools.collection_changed.connect(_collections_changed)
 	_tools.sv_changed.connect(_sv_changed)
@@ -125,7 +146,6 @@ func _ready() -> void:
 	bars.search.stars.committed.connect(_browser.commit_range)
 	bars.shelf_changed.connect(_tab)
 	bars.close_pack.connect(navigation.close_pack)
-	bars.player.move_requested.connect(_song)
 	info.bind_preview(bars.player)
 	bars.player.progress_loaded.connect(_practice.load_progress)
 	bars.player.practice_region.connect(_open_practice)
@@ -152,7 +172,6 @@ func _ready() -> void:
 			nsv_requested.emit()
 	)
 	chart_changed.connect(_show_sv)
-	bars.shuffle_requested.connect(_random)
 	bars.judgement_requested.connect(_judgement)
 	bars.skins_requested.connect(_skins)
 	bars.start_requested.connect(_play_selection)
@@ -174,11 +193,13 @@ func _ready() -> void:
 	popups.keys_changed.connect(navigation.set_keys)
 	popups.scratch_changed.connect(navigation.set_scratch)
 	popups.format_changed.connect(navigation.set_format)
+	popups.chart_filter_changed.connect(navigation.set_chart_filter)
 	popups.star_system_requested.connect(star_system_requested.emit)
 	popups.rate_requested.connect(rate_requested.emit)
 	popups.bpm_requested.connect(bpm_requested.emit)
 	chart_changed.connect(popups.select_chart)
 	popups.od_requested.connect(od_requested.emit)
+	popups.display.cover_source = current_cover
 	popups.view_requested.connect(_view)
 	popups.menu_dim_changed.connect(artwork.set_dim)
 	popups.motion_changed.connect(_set_motion)
@@ -200,6 +221,7 @@ func preview_only(notice: Callable) -> void:
 
 func _set_motion(value: bool, save := true) -> void:
 	_motion = value
+	preload("res://components/motion/preference.gd").apply(get_viewport(), value)
 	if not value:
 		$Launch.cancel()
 		PageTurn.finish(self)
@@ -253,7 +275,8 @@ func bind(catalog: Node, preview: Node = null, source := "", files := {}) -> voi
 	_catalog.DetailsLoaded.connect(_details_ready)
 	if _browser.managed:
 		$Library.bind(_catalog, $LibraryPanel)
-		$Replays.bind(_catalog)
+		replays.bind(_catalog, $Tools)
+		info.bind_rankings(replays.standings)
 		if _catalog.has_signal("LibraryUpdateAvailable"):
 			_catalog.LibraryUpdateAvailable.connect(_poll_library)
 		$LibraryPoll.timeout.connect(_browser.poll_progress)
@@ -305,8 +328,12 @@ func downloads_closed(browse: bool, identity: String) -> void:
 	if browse:
 		_browser.scan("@downloads", false, identity)
 
+func import_dan(identity: String) -> void:
+	_browser.scan("@downloads", true, identity)
+
 func fit_safe_area(first: Vector2, last: Vector2) -> void:
-	for layer: Control in [$Surface, $Popovers, $Replays]:
+	_score_details.fit_safe_area(first, last)
+	for layer: Control in [$Surface, $Popovers]:
 		layer.offset_left = first.x
 		layer.offset_top = first.y
 		layer.offset_right = -last.x
@@ -327,10 +354,12 @@ func _browse(source: int) -> void:
 		_sample_notice.call()
 		return
 	if source == 2:
-		_browser.scan(CatalogBrowser.DEMOS)
+		_browser.toggle_builtin()
 		return
 	if source == 3:
-		_open_replays()
+		if _browser.managed and not _busy():
+			bars.query.release_focus()
+			replays.open(_motion)
 		return
 	if source == 4:
 		manage_library()
@@ -341,6 +370,9 @@ func _browse(source: int) -> void:
 			$Tables.open($Tools, _catalog, _motion)
 		return
 	$Browse.choose(source)
+
+func focus_online_chart(index: int) -> void:
+	_table_chart(index)
 
 func _table_chart(index: int) -> void:
 	var group: int = _catalog.GroupFor(index)
@@ -355,17 +387,17 @@ func _drop_chart(paths: PackedStringArray) -> void:
 		$Drop.Inspect(paths)
 
 func _can_drop() -> bool:
-	return _browser.managed and not _sample_notice.is_valid() and not _suspended \
-		and is_visible_in_tree() and can_process() and not $Browse.visible and not $Tools.visible
+	return _browser.managed and not _score_details.visible and not _sample_notice.is_valid() and not _suspended \
+		and is_visible_in_tree() and can_process() and not $Browse.visible and (not $Tools.visible or replays.editing())
 
 func _identified(files: Dictionary) -> void:
 	if not _can_drop():
 		return
-	if $Replays.visible:
+	if replays.editing():
 		if files.replay and not files.songs:
 			_import_replays(files.replays)
 			return
-		$Replays.close()
+		replays.close()
 	var add: bool = $LibraryPanel.visible
 	$LibraryPanel.close()
 	popups.close()
@@ -379,15 +411,14 @@ func _identified(files: Dictionary) -> void:
 	else:
 		show_status("library.unsupported")
 
-func _open_replays(current := false) -> void:
-	if _browser.managed and not _busy():
-		bars.query.release_focus()
-		$Replays.present(_motion, current)
-
-func _import_replays(paths: PackedStringArray) -> void:
+func _import_replays(paths: PackedStringArray, direct := true) -> void:
 	if not _suspended and _browser.managed:
 		bars.query.release_focus()
-		$Replays.import_files(paths, _motion, true)
+		replays.import_files(paths, _motion, direct)
+
+func _watch_score(path: String) -> void:
+	if not _busy() and _chart.has("index"):
+		_replay(path)
 
 func _replay(path: String) -> void:
 	if not _suspended:
@@ -395,7 +426,8 @@ func _replay(path: String) -> void:
 		chosen.emit(_chart.get("index", -1), {"replay_path": path})
 
 func _clear_selection(updating: bool) -> void:
-	$Replays.release()
+	_score_details.close()
+	replays.release()
 	_pending_start = -1
 	$Drop.Cancel()
 	$Listen.stop()
@@ -418,15 +450,16 @@ func _clear_selection(updating: bool) -> void:
 
 func _source_ready(builtin: bool, group: int, chart: int) -> void:
 	artwork.builtin = builtin
+	popups.show_library_return(_browser.can_return_to_library)
 	if _browser.managed:
 		$LibraryPoll.start(LIBRARY_ACTIVE_POLL)
 		if not _suspended:
-			$Replays.schedule()
-	_filter(group, chart)
+			replays.schedule()
+	if not _suspended:
+		_filter(group, chart)
 
 func show_status(message: String, fields: Array = []) -> void:
-	status.display(message, fields)
-	status.visible = message != ""
+	status.present(message, fields)
 
 func _reset() -> void:
 	if navigation.unfiltered_collections():
@@ -443,7 +476,7 @@ func _group_by(kind: int) -> void:
 	navigation.group_by(kind, focus.x, focus.y)
 
 func _sv_changed() -> void:
-	if bars.query.text.is_empty() and not navigation.sv_only():
+	if bars.query.text.is_empty() and not navigation.chart_filters().has("sv"):
 		_stars_loaded()
 	else:
 		_filter()
@@ -471,14 +504,15 @@ func _options(row := -1, level := -1) -> void:
 	if not _count:
 		if _catalog and _catalog.has_method("ReadSkillRanges"):
 			bars.query.release_focus()
-			_tools.patterns_menu(_catalog, bars.query.text, navigation.mode, _motion, true)
+			_tools.patterns_menu(_catalog, bars.query.text, navigation.mode, _motion, true, navigation.chart_filters())
 		return
 	if row >= 0:
 		_select(row)
 	if level >= 0:
 		_difficulty(level)
 	bars.query.release_focus()
-	_tools.options(_catalog, _chart, _group.liked, _motion, edit_requested.has_connections(), info.score_order(), bars.query.text)
+	_tools.options(_catalog, _chart, _group.liked, _motion, edit_requested.has_connections(), info.score_order(),
+			bars.query.text, navigation.chart_filters())
 
 func _rotate() -> void:
 	if not _busy() and not navigation.browsing() and _chart.has("index"):
@@ -496,7 +530,21 @@ func _open_sections() -> void:
 	var view := preload("res://pages/song_select/sections/sections.tscn").instantiate()
 	view.seek.connect(bars.player.seek_seconds)
 	view.practice.connect(_open_practice.bind(true))
+	view.loop_requested.connect(_practice.start_range.bind(_chart, true))
 	view.open($Tools, _catalog, _chart, _motion)
+
+func _open_suggestions() -> void:
+	if _busy() or navigation.browsing() or not _chart.has("index"):
+		return
+	var view := preload("res://pages/song_select/suggestions.tscn").instantiate()
+	view.selected.connect(_select_suggestion)
+	view.open($Tools, _catalog, _chart.index, _motion)
+
+func _select_suggestion(index: int, rate: float) -> void:
+	if _rate == rate:
+		_filter(_catalog.GroupFor(index), index)
+	else:
+		_select_goal(index, rate)
 
 func _open_goals() -> void:
 	if _busy() or not _catalog or not _catalog.has_method("ReadSkillRanges"):
@@ -523,16 +571,29 @@ func _open_overview() -> void:
 	view.practice.connect(_open_practice)
 	view.open($Tools, _catalog, _chart, _motion)
 
+func _start_saved_practice(span: Vector2i) -> void:
+	if _busy() or navigation.browsing() or not _chart.has("index"):
+		return
+	bars.query.release_focus()
+	_practice.start_range(span.x, span.y, _chart, true)
+
 func _open_practice(first := -1.0, last := -1.0, end_ms := -1, loop := false) -> void:
 	if _busy() or navigation.browsing() or not _chart.has("index"):
 		return
 	bars.query.release_focus()
 	var level := _chart if end_ms < 0 else _chart.merged({"end_ms": end_ms}, true)
-	_practice.open($Tools, level, _motion, bars.player.progress_for(_chart.index), first, last, loop)
+	var span: Vector2i = info.start_pos.span
+	if first < 0 and span.x >= 0:
+		first = span.x / 1000.0
+		last = span.y / 1000.0 if span.y >= 0 else -1.0
+		loop = span.y >= 0
+	_practice.open($Tools, level, _motion, bars.player.progress_for(_chart.index), first, last, loop,
+		_catalog.has_method("EditPractice"))
 
 func _score(score: Dictionary) -> void:
 	if not _busy() and _count:
-		_tools.score(score, _chart.title, _motion)
+		get_viewport().gui_release_focus()
+		_score_details.present(score, _chart, current_cover(), _catalog, _motion)
 
 func _tab(index: int) -> void:
 	if index == Navigation.COLLECTIONS:
@@ -585,13 +646,16 @@ func _filter(target := Navigation.KEEP_FOCUS, chart := -1, start := -1) -> void:
 		return
 	# Enter belongs only to the query it confirmed, even if a new filter replaces it.
 	_pending_start = start
+	navigation.reconcile_filters()
 	var browsing := navigation.browsing()
-	bars.pack_mode(browsing, navigation.pack_name, navigation.grouping if navigation.shelf == Navigation.COLLECTIONS else 0)
+	bars.pack_mode(browsing, navigation.pack_name, navigation.grouping if navigation.shelf == Navigation.COLLECTIONS else 0,
+			_browser.can_return_to_library)
 	bars.set_downloads(navigation.pack_name.is_empty() and downloads_requested.has_connections())
 	bars.filters(navigation.shelf, navigation.mode, navigation.order,
 			navigation.pack >= 0 or navigation.shelf == 2, navigation.chart_format)
 	bars.search.stars.present(navigation.star_limits, navigation.star_step)
 	bars.search.select_scratch(navigation.scratch, navigation.supports_scratch())
+	popups.show_chart_filters(navigation.chart_filters())
 	if target == Navigation.KEEP_FOCUS and _count:
 		target = _group.get("id", -1)
 		chart = _chart.get("index", -1)
@@ -602,7 +666,7 @@ func _filter(target := Navigation.KEEP_FOCUS, chart := -1, start := -1) -> void:
 func _listed(count: int, selected: int, level: int) -> void:
 	_count = count
 	_shuffle.listed([navigation.shelf, navigation.grouping, navigation.pack, navigation.mode,
-			navigation.order, navigation.star_limits, navigation.chart_format, navigation.scratch, bars.query.text, count])
+			navigation.order, navigation.search_text(), count])
 	bars.listed(_count)
 	if not count:
 		carousel.empty_state(navigation.browsing() and navigation.grouping == Navigation.COLLECTIONS,
@@ -711,12 +775,14 @@ func _refresh(difficulty_only := false, relisted := false) -> void:
 	if not difficulty_only:
 		_group = _catalog.Row(_position) if _count else {}
 	var next: Dictionary = _catalog.Level(_position, _level) if _count else {}
+	if _score_details.visible and next.get("index", -1) != _chart.get("index", -1):
+		$Tools.close()
+		_score_details.close()
 	# A narrower list can keep exactly the same difficulty. Leave its detail
 	# request, preview timer and loaded pattern alone while updating the cards.
 	if relisted and _count and info.visible and not navigation.browsing() and next == _chart \
 			and previous.get("liked") == _group.get("liked") \
 			and (not $Listen.is_stopped() or bars.player.is_selected(next.index)):
-		bars.player.set_song_count(_count)
 		_layout_list()
 		return
 	_chart = next
@@ -725,7 +791,7 @@ func _refresh(difficulty_only := false, relisted := false) -> void:
 		_catalog.Remember(_chart.index)
 	_layout(difficulty_only)
 	$Listen.stop()
-	var restart: bool = bars.player.prepare(_chart.get("index", -1), _count)
+	var restart: bool = bars.player.prepare(_chart.get("index", -1))
 	if restart or not _count:
 		bars.clear_rating()
 	if _count:
@@ -733,12 +799,16 @@ func _refresh(difficulty_only := false, relisted := false) -> void:
 		_catalog.RequestDetails(_chart.index)
 		artwork.present(_chart)
 		if restart:
-			$Listen.start()
+			var now := Time.get_ticks_msec()
+			var browsing := now - _last_selection_ms < _browse_delay * 1000
+			_last_selection_ms = now
+			$Listen.start(_browse_delay if browsing else 0.07)
 	else:
 		if _preview:
 			_preview.StopPreview()
 		bars.player.select(-1, -1, 0.0)
 		artwork.clear()
+	popups.display.refresh_cover()
 
 func _scroll_pack() -> void:
 	if _busy() or not navigation.browsing() or not _count:
@@ -783,7 +853,7 @@ func _listen() -> void:
 		bars.player.select(_chart.index, wave, _chart.length)
 
 func _preview_tick(seconds: float) -> void:
-	if _motion and not artwork.viewing and _count:
+	if _motion and not artwork.viewing and not _score_details.visible and _count:
 		if info.visible:
 			info.tick(seconds)
 		carousel.beat(seconds * maxf(_chart.bpm, 1.0) / 60.0)
@@ -803,6 +873,8 @@ func _cover_ready(index: int, full: bool, texture: Texture2D) -> void:
 		return
 	if full:
 		$Cover.loaded(index, texture)
+		popups.display.refresh_cover()
+		_score_details.set_cover(index, texture)
 	else:
 		carousel.jacket(index, texture)
 		if summary.visible:
@@ -817,7 +889,7 @@ func _details_ready(index: int) -> void:
 			info.present(_catalog, _group, _chart, _rate, _motion)
 
 func _busy() -> bool:
-	return _browser.loading or _browser.filtering or _suspended or $LibraryPanel.visible or $Tools.visible or $Replays.visible
+	return _browser.loading or _browser.filtering or _suspended or $LibraryPanel.visible or $Tools.visible or _score_details.visible
 
 func _back() -> void:
 	_pending_start = -1
@@ -825,7 +897,7 @@ func _back() -> void:
 		_view()
 	elif popups.visible:
 		popups.close()
-	elif not bars.query.has_focus() and info.visible and info.collapse_panel():
+	elif not bars.query.has_focus() and info.visible and (info.collapse_panel() or info.start_pos.cancel()):
 		return
 	elif bars.query.has_focus() or bars.query.text:
 		bars.query.release_focus()
@@ -836,6 +908,8 @@ func _back() -> void:
 		navigation.close_pack()
 	elif navigation.browsing():
 		_tab(navigation.return_shelf)
+	elif _browser.can_return_to_library and not _suspended:
+		_browser.toggle_builtin()
 	elif not _suspended:
 		back.emit()
 
@@ -886,10 +960,6 @@ func _confirm(autoplay := false) -> void:
 		bars.query.release_focus()
 		chosen.emit(_chart.index, _chart.merged({"autoplay": true}) if autoplay else _chart)
 
-func _watch(id: String) -> void:
-	if not _busy() and _chart.has("index"):
-		chosen.emit(_chart.index, {"replay_path": "@local:" + id})
-
 func ratings_changed(msd: bool) -> void:
 	navigation.set_rating_scale(msd)
 	bars.clear_rating()
@@ -899,12 +969,9 @@ func ratings_changed(msd: bool) -> void:
 func _stars_loaded() -> void:
 	if not _count or _suspended or _browser.loading or _browser.filtering:
 		return
-	var had_mines: bool = _chart.get("has_mines", false)
 	var had_sv: bool = _chart.get("has_sv", false)
 	_chart = _catalog.Level(_position, _level)
-	if had_mines != _chart.get("has_mines", false):
-		chart_changed.emit(_chart)
-	elif had_sv != _chart.get("has_sv", false):
+	if had_sv != _chart.get("has_sv", false):
 		_show_sv(_chart)
 	_show_rating()
 	if not navigation.browsing():
@@ -928,6 +995,7 @@ func set_avatar(texture: Texture2D) -> void:
 	info.set_avatar(texture)
 
 func set_player_name(value: String) -> void:
+	_score_details.player_name = value
 	info.set_player_name(value)
 
 func _profile() -> void:
@@ -990,7 +1058,8 @@ func launch() -> void:
 		$Launch.start()
 
 func suspend(keep_music := false) -> void:
-	$Replays.release()
+	_score_details.close()
+	replays.park()
 	$Drop.Cancel()
 	# A quick return can precede the first preview debounce. Prefer an already audible track.
 	if keep_music and _preview and not $Listen.is_stopped() and not _preview.Busy() and _preview.Duration() <= 0:
@@ -1008,7 +1077,7 @@ func suspend(keep_music := false) -> void:
 
 func resume(exported := "") -> void:
 	_suspended = false
-	$Replays.schedule()
+	replays.schedule()
 	mouse_filter = MOUSE_FILTER_STOP
 	process_mode = Node.PROCESS_MODE_INHERIT
 	if exported.is_empty():
@@ -1022,7 +1091,8 @@ func _view() -> void:
 	artwork.toggle()
 
 func _update_drag() -> void:
-	var overlay: bool = popups.visible or $LibraryPanel.visible or $Tools.visible or $Replays.visible
+	$Surface.focus_behavior_recursive = FOCUS_BEHAVIOR_DISABLED if _score_details.visible else FOCUS_BEHAVIOR_INHERITED
+	var overlay: bool = popups.visible or $LibraryPanel.visible or $Tools.visible or _score_details.visible
 	if overlay:
 		artwork.cancel_hold()
 	var covered: bool = overlay or artwork.viewing
@@ -1059,7 +1129,15 @@ func _gui_input(event: InputEvent) -> void:
 		carousel.begin_seek(point)
 
 func _input(event: InputEvent) -> void:
-	if not is_visible_in_tree() or $Browse.visible or _suspended or $LibraryPanel.visible or $Replays.visible:
+	if not is_visible_in_tree() or $Browse.visible or _suspended or $LibraryPanel.visible:
+		return
+	if event is InputEventKey and info.start_pos.is_expanded():
+		var focus := get_viewport().gui_get_focus_owner()
+		if focus is LineEdit and info.start_pos.is_ancestor_of(focus):
+			return
+	if _score_details.visible and not $Tools.visible:
+		if _score_details.handle(event):
+			get_viewport().set_input_as_handled()
 		return
 	if event is InputEventMouseButton and event.pressed and not event.canceled:
 		var mouse_action := shortcuts.selection_action(event)
@@ -1114,6 +1192,11 @@ func _input(event: InputEvent) -> void:
 	elif artwork.viewing:
 		if not event.echo and (event.keycode in [KEY_ESCAPE, KEY_ENTER, KEY_SPACE] or bound == "art"):
 			_view()
+	elif not bound and event.get_modifiers_mask() == KEY_MASK_SHIFT and event.keycode in [KEY_F3, KEY_F4] \
+			and (not popups.visible or speed.is_visible_in_tree()) and not get_viewport().gui_get_focus_owner() is LineEdit:
+		if not event.echo:
+			speed.nudged.emit(-1 if event.keycode == KEY_F3 else 1)
+			flash_speed()
 	elif popups.visible and not (popups.sound_open() and (bound == "mute" or gain_key)):
 		if event.keycode != KEY_ESCAPE:
 			return
@@ -1207,6 +1290,9 @@ func _input(event: InputEvent) -> void:
 func _bound_action(action: String) -> void:
 	match action:
 		"mods": _mods()
+		"startpos":
+			if not _busy() and not navigation.browsing() and _chart.has("index"):
+				info.start_pos.mark(bars.player.mark_time(_chart.index))
 		"judgement": _judgement()
 		"offset": _offset()
 		"random", "undo_random": _random(action == "undo_random")

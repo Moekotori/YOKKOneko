@@ -19,10 +19,10 @@ internal sealed class AerialStage(Control canvas, SkinTextures textures, AerialA
     private void Fade(Rect2 area, Color color, bool up = false) =>
         textures.Draw(canvas, art.Fade, area, 0, tint: color, flipY: up);
 
-    public void Frame(float left, float width)
+    public void Frame(float left, float width, bool translucent)
     {
         float u = Unit, h = canvas.Size.Y;
-        canvas.DrawRect(new(left, 0, width, h), new Color(0x0b0b21d8));
+        if (!translucent) canvas.DrawRect(new(left, 0, width, h), new Color(0x0b0b21d8));
         for (int side = -1; side <= 1; side += 2)
         {
             float x = side < 0 ? left : left + width;
@@ -58,8 +58,7 @@ internal sealed class AerialStage(Control canvas, SkinTextures textures, AerialA
 
     public void Key(StageKey key, int i, float center, float width, float hit, Color accent, Font font, string caption)
     {
-        double age = key.AgeMs;
-        float power = key.Down ? 1 : Math.Clamp(1 - (float)age / 145, 0, 1);
+        float power = key.Light(145), flash = key.Flash(power);
         float u = KeyUnit(hit);
         float x = center - width / 2, y = hit + KeyCenter * u;
         if (power > 0)
@@ -67,9 +66,12 @@ internal sealed class AerialStage(Control canvas, SkinTextures textures, AerialA
             float height = hit * .28f;
             textures.Draw(canvas, art.Beams[i], new(x, hit - height, width, height), 0,
                 tint: new Color(1, 1, 1, .48f * power));
-            Halo(center, hit, width * 1.65f, 78 * u, new Color(accent, .84f * power));
-            Star(center, hit, (11 + 10 * power) * u, new Color(Pearl, power));
-            Star(center - width * .3f, hit - (56 - 33 * power) * u, 6 * u, new Color(Pink, power));
+        }
+        if (flash > 0)
+        {
+            Halo(center, hit, width * 1.65f, 78 * u, new Color(accent, .84f * flash));
+            Star(center, hit, (11 + 10 * flash) * u, new Color(Pearl, flash));
+            Star(center - width * .3f, hit - (56 - 33 * flash) * u, 6 * u, new Color(Pink, flash));
         }
         if (key.Scratch)
         {
@@ -84,7 +86,7 @@ internal sealed class AerialStage(Control canvas, SkinTextures textures, AerialA
         else
         {
             float w = width * .85f, h = 62 * u;
-            float top = y - h / 2 + power * 3 * u;
+            float top = y - h / 2 + key.Depth(power) * 3 * u;
             var box = new Rect2(center - w / 2, top, w, h);
             Fade(box, new Color(accent, .25f + .68f * power), true);
             canvas.DrawRect(box, new Color(accent, .24f + .48f * power), false, u);
@@ -93,6 +95,6 @@ internal sealed class AerialStage(Control canvas, SkinTextures textures, AerialA
         int size = Math.Clamp((int)Math.Min(24 * u, width * 1.1f / Math.Max(2, caption.Length)), 8, 34);
         var pos = new Vector2(x, y + size * .35f);
         canvas.DrawStringOutline(font, pos, caption, HorizontalAlignment.Center, width, size, 3, Ink);
-        canvas.DrawString(font, pos, caption, HorizontalAlignment.Center, width, size, power == 1 ? Pearl : accent);
+        canvas.DrawString(font, pos, caption, HorizontalAlignment.Center, width, size, key.Down ? Pearl : accent);
     }
 }

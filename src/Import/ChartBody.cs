@@ -92,7 +92,7 @@ internal sealed class NoteSummary(ChartBody? body, int keys)
         if (tail > head) Holds++;
         first = Math.Min(head, first);
         last = Math.Max(tail, last);
-        body?.Notes.Add(new(lane, head, tail)
+        body?.Notes.Add(new(lane, head, tail, start, end)
             { BeatColor = color, Sample = sample, Kind = kind, ScrollGroup = group, MineDamage = mineDamage });
     }
 

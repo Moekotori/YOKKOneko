@@ -27,6 +27,16 @@ func _loaded(index: int, full: bool, art: Texture2D) -> void:
 	if index == 0 and not full:
 		_shown.texture = art
 
+func _check_failed_thumbnail(catalog: Node) -> void:
+	catalog.KeepCovers(PackedInt32Array([0]), 0)
+	catalog.Cover(0, false)
+	_check(catalog.ThumbnailPending(0), "Cold thumbnail should be pending")
+	var result: Array = await catalog.CoverLoaded
+	_check(result == [0, false, null] and not catalog.ThumbnailPending(0), "Missing thumbnail not reported")
+	catalog.Cover(0, false)
+	_check(not catalog.ThumbnailPending(0), "Refreshing a broken image started another request")
+	catalog.KeepCovers(PackedInt32Array(), -1)
+
 func _run() -> void:
 	var profile := OS.get_environment("NEKO_ISOLATED_LIBRARY").replace("\\", "/").simplify_path()
 	if profile.is_empty() or not OS.get_user_data_dir().simplify_path().begins_with(profile + "/"):
@@ -37,10 +47,9 @@ func _run() -> void:
 	var folder := ProjectSettings.globalize_path("user://covers")
 	DirAccess.make_dir_recursive_absolute(folder)
 	var sample := FileAccess.get_file_as_string("res://assets/audio/blue_signal_4k.osu")
-	var image := Image.create(128, 72, false, Image.FORMAT_RGB8)
 	for i in COUNT:
-		image.fill(Color.from_hsv(float(i) / COUNT, 0.5, 1.0))
-		image.save_png(folder.path_join("%d.png" % i))
+		# Index the paths before writing the pixels so the first read fails.
+		FileAccess.open(folder.path_join("%d.png" % i), FileAccess.WRITE).close()
 		var chart := FileAccess.open(folder.path_join("%d.osu" % i), FileAccess.WRITE)
 		chart.store_string(sample.replace("Title:Blue Signal", "Title:Cover %02d" % i)
 			.replace("[HitObjects]", "[Events]\n0,0,\"%d.png\",0,0\n[HitObjects]" % i))
@@ -55,11 +64,21 @@ func _run() -> void:
 		push_error("Incomplete test library")
 		quit(1)
 		return
+	await _check_failed_thumbnail(catalog)
+	var image := Image.create(128, 72, false, Image.FORMAT_RGB8)
+	for i in COUNT:
+		image.fill(Color.from_hsv(float(i) / COUNT, 0.5, 1.0))
+		image.save_png(folder.path_join("%d.png" % i))
 	catalog.CoverLoaded.connect(_loaded)
+	catalog.Cover(0, false)
+	_check(catalog.ThumbnailPending(0), "Revisiting should retry the thumbnail")
+	catalog.KeepCovers(PackedInt32Array(), -1)
+	_check(not catalog.ThumbnailPending(0), "Offscreen thumbnail was not cancelled")
 	for i in COUNT:
 		catalog.Cover(i, false)
 		while _covers.size() <= i:
 			await process_frame
+		_check(not catalog.ThumbnailPending(i), "Delivered thumbnail still pending")
 	await process_frame
 	print("Live textures after browsing: ", _live())
 	_check(_live() == 25, "Only 24 cached thumbnails and the displayed cover should survive")

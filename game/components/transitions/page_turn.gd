@@ -1,5 +1,6 @@
 extends RefCounted
 ## One temporary visual per viewport. Navigation, focus and playback change immediately.
+const Motion := preload("res://components/motion/preference.gd")
 const Frame := preload("res://components/transitions/previous_frame.gd")
 const FRAME := preload("res://components/transitions/previous_frame.tscn")
 
@@ -24,6 +25,11 @@ static func popover(panel: Control, motion: bool) -> void:
 		var rect := panel.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, panel.size)
 		_play(panel, true, 0.0, 0.105, 0.0, rect.grow(56.0))
 
+static func popup_closed(popup: Window) -> void:
+	var host := popup.get_parent()
+	if host and host.is_inside_tree():
+		_play(host, true, 0.0, 0.095, 0.0, Rect2(popup.position, popup.size).grow(16.0))
+
 static func finish(source: Node) -> void:
 	if source.is_inside_tree():
 		var frame := _active(source.get_viewport())
@@ -43,9 +49,13 @@ static func _play(source: Node, motion: bool, direction: float, duration: float,
 		return
 	if not source.is_inside_tree() or Engine.get_frames_drawn() == 0 or DisplayServer.get_name() == "headless":
 		return
+	var setting := Motion.of(source)
+	if not setting.enabled:
+		finish(source)
+		return
 	var view := source.get_viewport()
 	var frame := _active(view)
 	if not frame:
 		frame = FRAME.instantiate()
 		view.add_child(frame)
-	frame.capture(direction, duration, hold, region)
+	frame.capture(direction, duration, hold, region, setting)

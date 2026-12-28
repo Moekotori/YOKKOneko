@@ -3,9 +3,11 @@
 [ext_resource type="Script" path="res://pages/song_select/popovers.gd" id="popups"]
 [ext_resource type="Script" path="res://pages/song_select/action.gd" id="action"]
 [ext_resource type="Script" path="res://pages/song_select/filter_menu.gd" id="filters"]
+[ext_resource type="PackedScene" path="res://pages/song_select/chart_filters.tscn" id="chart_filters"]
 [ext_resource type="PackedScene" path="res://pages/song_select/speed_panel.tscn" id="speed"]
-[ext_resource type="PackedScene" path="res://pages/play/speed_rail.tscn" id="rail"]
+[ext_resource type="PackedScene" path="res://pages/song_select/display_panel.tscn" id="display"]
 [ext_resource type="PackedScene" path="res://pages/play/mixer.tscn" id="mixer"]
+[ext_resource type="PackedScene" path="res://components/audio_output/quick_output.tscn" id="output"]
 
 [node name="Popovers" type="Control"]
 anchors_preset = 15
@@ -77,7 +79,7 @@ script = ExtResource("action")
 glyph = "history"
 pixels = 24
 kind = ""
-caption = "replays.library"
+caption = "select.replay"
 font_size = 21
 
 [node name="Library" type="BaseButton" parent="Sources"]
@@ -161,6 +163,9 @@ caption = "Etterna MSD"
 tooltip_text = "MinaCalc v515 · Overall · 4K / 7K"
 metadata/system = 3
 
+[node name="Filters" parent="." instance=ExtResource("chart_filters")]
+visible = false
+
 [node name="Sort" type="PanelContainer" parent="."]
 visible = false
 script = ExtResource("filters")
@@ -181,165 +186,40 @@ script = ExtResource("filters")
 visible = false
 script = ExtResource("filters")
 
-[node name="Display" type="Panel" parent="."]
+[node name="Display" parent="." instance=ExtResource("display")]
 anchor_left = 1
 anchor_right = 1
-offset_left = -494
+offset_left = -448
 offset_top = 82
-offset_right = -134
-offset_bottom = 518
+offset_right = -104
+offset_bottom = 465
 visible = false
 
-[node name="Dim" type="Label" parent="Display"]
-offset_left = 26
-offset_top = 9
-offset_right = 274
-offset_bottom = 64
-mouse_filter = 2
-vertical_alignment = 1
-clip_text = true
-text_overrun_behavior = 3
-horizontal_alignment = 0
-theme_override_font_sizes/font_size = 22
-theme_type_variation = &"Heading"
-text = "select.dim"
-
-[node name="Value" type="Label" parent="Display"]
-offset_left = 266
-offset_top = 9
-offset_right = 330
-offset_bottom = 64
-mouse_filter = 2
-vertical_alignment = 1
-clip_text = true
-text_overrun_behavior = 3
-horizontal_alignment = 2
-theme_type_variation = &"Heading"
-theme_override_font_sizes/font_size = 21
-theme_override_colors/font_color = Color(1, 0.55, 0.7, 1)
-
-[node name="Slider" parent="Display" instance=ExtResource("rail")]
-offset_left = 23
-offset_top = 48
-offset_right = 337
-offset_bottom = 96
-accessibility_name = "select.dim"
-rail_style = 2
-
-[node name="Storyboard" type="BaseButton" parent="Display"]
-offset_left = 15
-offset_top = 96
-offset_right = 345
-offset_bottom = 149
-mouse_default_cursor_shape = 2
-script = ExtResource("action")
-glyph = "check"
-pixels = 26
-kind = ""
-caption = "select.storyboard"
-accessibility_name = "select.storyboard"
-font_size = 21
-
-[node name="Video" type="BaseButton" parent="Display"]
-offset_left = 15
-offset_top = 151
-offset_right = 345
-offset_bottom = 204
-mouse_default_cursor_shape = 2
-script = ExtResource("action")
-glyph = "check"
-pixels = 26
-kind = ""
-caption = "select.background_video"
-accessibility_name = "select.background_video"
-font_size = 21
-
-[node name="Divider" type="ColorRect" parent="Display"]
-offset_left = 26
-offset_top = 212
-offset_right = 332
-offset_bottom = 213
-mouse_filter = 2
-color = Color(0.83, 0.81, 1, 0.17)
-
-[node name="MenuDim" type="Label" parent="Display"]
-offset_left = 26
-offset_top = 228
-offset_right = 266
-offset_bottom = 275
-mouse_filter = 2
-vertical_alignment = 1
-theme_override_font_sizes/font_size = 22
-theme_type_variation = &"Heading"
-text = "select.menu_dim"
-
-[node name="MenuValue" type="Label" parent="Display"]
-offset_left = 266
-offset_top = 228
-offset_right = 330
-offset_bottom = 275
-mouse_filter = 2
-vertical_alignment = 1
-horizontal_alignment = 2
-theme_type_variation = &"Heading"
-theme_override_font_sizes/font_size = 21
-theme_override_colors/font_color = Color(1, 0.55, 0.7, 1)
-
-[node name="MenuSlider" parent="Display" instance=ExtResource("rail")]
-offset_left = 23
-offset_top = 264
-offset_right = 337
-offset_bottom = 312
-accessibility_name = "select.menu_dim"
-rail_style = 2
-
-[node name="Motion" type="BaseButton" parent="Display"]
-offset_left = 15
-offset_top = 316
-offset_right = 345
-offset_bottom = 369
-focus_mode = 0
-mouse_default_cursor_shape = 2
-script = ExtResource("action")
-glyph = "check"
-pixels = 26
-kind = ""
-caption = "select.motion"
-font_size = 21
-
-[node name="Artwork" type="BaseButton" parent="Display"]
-offset_left = 15
-offset_top = 371
-offset_right = 345
-offset_bottom = 424
-focus_mode = 0
-mouse_default_cursor_shape = 2
-script = ExtResource("action")
-glyph = "expand"
-pixels = 25
-kind = ""
-caption = "select.view"
-font_size = 21
-tooltip_text = "select.art"
-
-[node name="Sound" type="Panel" parent="."]
+[node name="Sound" type="PanelContainer" parent="."]
+theme_type_variation = &"MixerPanel"
 anchor_left = 1
 anchor_right = 1
-offset_left = -722
+offset_left = -611
 offset_top = 82
-offset_right = -147
-offset_bottom = 290
+offset_right = -259
+offset_bottom = 82
 mouse_force_pass_scroll_events = false
 visible = false
 
-[node name="Mixer" parent="Sound" instance=ExtResource("mixer")]
-anchor_right = 1
-anchor_bottom = 1
-offset_left = 14
-offset_top = 17
-offset_right = -14
-offset_bottom = -17
-theme_override_constants/separation = 12
+[node name="Padding" type="MarginContainer" parent="Sound"]
+theme_override_constants/margin_left = 9
+theme_override_constants/margin_right = 9
+theme_override_constants/margin_top = 7
+theme_override_constants/margin_bottom = 11
+
+[node name="Rows" type="VBoxContainer" parent="Sound/Padding"]
+theme_override_constants/separation = 6
+
+[node name="Mixer" parent="Sound/Padding/Rows" instance=ExtResource("mixer")]
+compact = true
+
+[node name="QuickOutput" parent="Sound/Padding/Rows" instance=ExtResource("output")]
+visible = false
 
 [node name="Scroll" parent="." instance=ExtResource("speed")]
 anchor_top = 1

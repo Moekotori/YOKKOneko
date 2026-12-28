@@ -115,9 +115,8 @@ func _format(option: Dictionary) -> String:
 func sync(options: Array) -> void:
 	for option in options:
 		var control: Control = _fields[option.name]
-		if control is Button:
-			control.set_pressed_no_signal(option.value > 0)
-			control.queue_redraw()
+		if control is Switch:
+			control.sync(option.value > 0)
 		elif control is LineEdit:
 			control.set_meta("option", option)
 			control.text = _format(option)

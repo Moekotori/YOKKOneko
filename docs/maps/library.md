@@ -4,7 +4,7 @@
 
 ## 正式选曲
 
-从首页曲库或选曲来源菜单打开[来源管理](../../game/pages/song_select/sources.gd)。[LibrarySources](../../src/Library/Selection/LibrarySources.cs)在 `user://song-select/sources.json` 保存最多 32 个本机来源、当前来源和最后一个难度标识。支持单独浏览、合并浏览、重新扫描和移除引用，移除不会删除原文件。首次使用内置曲目。移动设备只能挂载应用有权访问的路径。
+从首页曲库或选曲来源菜单打开[来源管理](../../game/pages/song_select/sources.gd)。[LibrarySources](../../src/Library/Selection/LibrarySources.cs)在 `user://song-select/sources.json` 保存最多 32 个本机来源、当前来源和最后一个难度标识。支持单独浏览、合并浏览、重新扫描和移除引用，移除不会删除原文件。首次使用内置曲目。从外部曲库切到内置曲目时另存先前的来源和难度，重启后仍能返回。旧配置没有记录返回来源或原挂载已被移除时，返回全部剩余挂载。Windows 已用[临时曲库](../../tests/SongSelect/drop.gd)验证单谱和合并曲库往返。移动设备只能挂载应用有权访问的路径。
 
 ### 只读挂载 osu!
 
@@ -28,14 +28,14 @@ Windows 上按首页 **B** 打开「我的曲库」。[发现节点](../../game/
 Windows 正式入口的[首页](../../game/app/windows.gd)和[选曲页](../../game/pages/song_select/song_select.gd)接收窗口的 `files_dropped` 信号。拖入一个[谱面、曲包或目录](charts.md)可直接浏览。多个有效来源一起拖入，或在曲库管理面板拖入，会与已保存的来源合并浏览。曲库记录原路径，不复制或解压曲包。大量曲包可放进同一个文件夹再拖入，只占一个来源。
 
 - [拖放桥](../../game/bridge/FileDrop.cs)在后台[识别文件](../../src/Library/DroppedFiles.cs)，新请求会取消尚未完成的识别。目录、ZIP 与 SMZIP 按谱面和皮肤文件名区分。OSK、Quaver QS 和单独的 skin.ini、skin.yml、metrics.ini、NoteSkin.lua 进入皮肤导入。单独拖入[皮肤](skins.md)打开皮肤面板，与谱面混拖时优先打开谱面并统计跳过项。皮肤面板和快捷键编辑器保留各自的导入入口。
-- [OpenDropAsync](../../src/Library/Selection/MountedSongs.cs)复用扫描和挂载，按拖入顺序接收可玩来源，同一路径不重复添加。没有可用来源时保留原曲库。可附带多份回放或混合目录，[选曲请求](../../game/pages/song_select/catalog_browser.gd)等曲库核对和筛选完成后将整批交给[回放库](replays.md)。单拖回放目录保留当前曲库。游玩、暂停和结算中不换库。
+- [OpenDropAsync](../../src/Library/Selection/MountedSongs.cs)复用扫描和挂载，按拖入顺序接收可玩来源，同一路径不重复添加。没有可用来源时保留原曲库。可附带多份回放或混合目录，[选曲请求](../../game/pages/song_select/catalog_browser.gd)等曲库核对和筛选完成后将整批交给[回放导入](replays.md)。单拖回放目录保留当前曲库。游玩、暂停和结算中不换库。
 - 先按[选曲短测](song-select.md#快速验证)设置临时用户目录，再运行 `godot --headless --path game --audio-driver Dummy --script ../tests/SongSelect/drop.gd`。[窗口信号短测](../../tests/SongSelect/drop.gd)覆盖中文路径、混合拖入、无效曲包、合并去重、皮肤和重开。Windows x64 Debug 已通过，未验证资源管理器手动拖放和移动端。
 
 ## 索引与查询
 
 [选曲分组](../../src/Library/Selection/SongGrouping.cs)在后台按难度构建视图。lazer 有对应字段时读取添加日期、上榜日期、排名状态和上次游玩。缺少添加时间的来源使用文件修改时间，缺少排名信息时归入未知。游玩记录合并曲库时间与本机成绩。用户创建的收藏夹随 `shelves.json` 保存难度标识，未挂载的成员仍然保留。
 
-[磁盘索引](../../src/Library/Index/SongIndexCache.cs)保存在 `user://song-select/index/*.ynlib`。按来源独立写临时文件，再原子替换。[快照](../../src/Library/Index/IndexSnapshot.cs)保存[难度摘要](../../src/Library/Index/IndexChart.cs)、资源位置、谱集、收藏夹引用和诊断，重复文本使用[文件内字符串表](../../src/Library/Index/IndexStream.cs)。只保存扫描完整的结果。每来源上限 192 MiB、50 万张谱、10 万个收藏夹和 200 万条收藏关联。超过上限或用户目录不可写时仍可使用内存曲库。不兼容版本、长度或校验和不符时重建。v6 兼容 v3 至 v5 旧索引，首次核对普通 ZIP 时[重新枚举成员](../../src/Library/ArchiveSeed.cs)，复用已知谱面并补入原先未识别的 [PMS](charts.md#pms) 和 [DJMAX](charts.md#djmax)。[混合曲包短测](../../tests/Downloads/PmsIndexChecks.cs)检查首次补入与再次复用。旧版 JSONL 摘要首次使用时重新生成，来源设置、收藏和成绩独立保留。
+[磁盘索引](../../src/Library/Index/SongIndexCache.cs)保存在 `user://song-select/index/*.ynlib`。按来源独立写临时文件，再原子替换。[快照](../../src/Library/Index/IndexSnapshot.cs)保存[难度摘要](../../src/Library/Index/IndexChart.cs)、资源位置、谱集、收藏夹引用和诊断，重复文本使用[文件内字符串表](../../src/Library/Index/IndexStream.cs)。只保存扫描完整的结果。每来源上限 192 MiB、50 万张谱、10 万个收藏夹和 200 万条收藏关联。超过上限或用户目录不可写时仍可使用内存曲库。不兼容版本、长度或校验和不符时重建。v6 兼容 v3 至 v5 旧索引，首次核对普通 ZIP 时[重新枚举成员](../../src/Library/ArchiveSeed.cs)，复用已知谱面并补入原先未识别的 [PMS](charts.md#pms) 和 [DJMAX](charts.md#djmax)。[混合曲包短测](../../tests/Downloads/PmsIndexChecks.cs)检查首次补入与再次复用。旧索引中的 SSC 在首次核对时按[版本对应的跳拍规则](charts.md#跨格式变速)重新读取，保留同包其他格式的摘要。新版摘要带有版本标记，后续同步可以[直接复用](../../tests/Play/SimfileScrollIndexChecks.cs)。旧版 JSONL 摘要首次使用时重新生成，来源设置、收藏和成绩独立保留。
 
 [检索](../../src/Library/Selection/SongSearch.cs)以可玩难度为单位。少于 512 张直接匹配。较大曲库用[位图](../../src/Library/Selection/SongPostings.cs)按字符、相邻字符和在线 ID 缩小范围，[每页最多 4096 张](../../src/Library/Selection/PostingPage.cs)，只存非零的 64 位块。[键数、格式和转盘](../../src/Library/Selection/SongFacets.cs)用独立位图。组合查询中一至两个英文字母的普通词可以直接命中。普通词如 `mani`、`7k` 可由格式名或键数确认，其他候选继续按[查询条件](../../src/Library/Selection/SongTerm.cs)核对[原字段](../../src/Library/Selection/SongText.cs)。多个条件须在同一难度成立，包名可单独满足文本条件。
 
@@ -68,7 +68,7 @@ if (sets.Count > 0)
 - `Watching` 和 `WatchError` 表示监听是否可用。传 `autoSync: false` 关闭监听。可随时调用 `RefreshAsync`，手动请求优先。只需一次扫描时调用 [ChartScanner.ScanAsync](../../src/Library/ChartScanner.cs)。选曲层的 `MountedSongs.OpenAsync` 默认使用 `LibraryOpenMode.Verify` 等待核对。交互页面使用 `Browse`，第一次调用 `Read` 后通过 `ShowingBatch` 和 `Validation` 区分首批展示与后台核对。
 - [ScanResult](../../src/Library/ScanResult.cs) 中的 `Charts` 是平铺难度列表，保留来源、文件标识、音频、背景和试听资源。普通文件直接读 `LibraryFile.Path`。压缩成员由 `Entry` 定位，外层 ZIP 里另有一层曲包时用 `Container` 标识内包，避免同名歌曲、曲绘、采样和音轨串包。缺失资源为空值。绝对路径和本机分组键不用于跨设备存档。
 - [分组索引](../../src/Library/Selection/SongPacks.cs)保留目录、压缩包、收藏夹和 lazer 谱集的成员关系。[选曲页](song-select.md#收藏夹)默认按歌曲展示，收藏夹列表只查询 `PackKind.Collection`。收藏夹只展示精确命中的难度，同一难度只列一次。
-- [ChartMetadata](../../src/Core/ChartMetadata.cs) 直接提供曲名、艺人、多语言名称、谱师、难度、键数、物件和长条数、时间、BPM、预览位置、在线 ID。osu! 另有来源、标签、CS、OD、AR、HP 和可用的 stable 或 lazer 星级。需要原文件字段时再调用 [ReadMetadataAsync](../../src/Library/ChartDetails.cs)，只读指定难度并检查内容哈希，内容变更后需重新取快照。[游玩页](play.md)按需读取 4K / 7K 音符，尚未支持 standard 转谱。
+- [ChartMetadata](../../src/Core/ChartMetadata.cs) 直接提供曲名、艺人、多语言名称、谱师、难度、键数、物件和长条数、时间、BPM、预览位置、在线 ID。osu! 另有来源、标签、CS、OD、AR、HP 和可用的 stable 或 lazer 星级。需要原文件字段时再调用 [ReadMetadataAsync](../../src/Library/ChartDetails.cs)，只读指定难度并检查内容哈希，内容变更后需重新取快照。[游玩页](play.md)按需读取 1K–20K osu!mania 音符，尚未支持 standard 转谱。
 
 ## 曲包与自动同步
 

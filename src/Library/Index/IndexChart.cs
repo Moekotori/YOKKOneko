@@ -6,6 +6,11 @@ namespace YokkoNeko.Library.Index;
 // computed properties and the JSON formats used for scores and player settings.
 internal static class IndexChart
 {
+    // Older SSC summaries can have the wrong end time, note count and replay key.
+    private const byte VersionedWarps = 5;
+    private static bool IsSsc(ChartFormat format, LibraryFile file) => format == ChartFormat.Etterna &&
+        (file.Entry ?? file.Path).EndsWith(".ssc", StringComparison.OrdinalIgnoreCase);
+
     public static void Write(IndexOutput w, IndexedChart chart)
     {
         w.Write((byte)chart.Source);
@@ -51,16 +56,17 @@ internal static class IndexChart
         w.Number(m.PlayableLengthMs);
         w.Write(m.DifficultyIndex);
         w.Integer(m.BmsRank);
-        // A tagged extension keeps older indexes readable without rebuilding non-BMS libraries.
+        // Tagged extensions let unrelated formats keep their cached summaries.
         if (m.BmsDifficulty is { } bms)
         {
             // Tag 4 keeps the same payload, with SWITCH, STP and legacy ZIP names resolved.
-            w.Write((byte)(chart.NeedsBmsRefresh ? 3 : 4));
+            w.Write((byte)(chart.NeedsFormatRefresh ? 3 : 4));
             w.Number(bms.Rank);
             w.Number(bms.Total);
             w.Write(bms.RankIsPercent);
         }
-        w.Write((byte)(m.HasBmsSamples switch { null => 0, false => 1, true => 2 }));
+        if (IsSsc(m.Format, chart.File) && !chart.NeedsFormatRefresh) w.Write(VersionedWarps);
+        else w.Write((byte)(m.HasBmsSamples switch { null => 0, false => 1, true => 2 }));
         // The auxiliary digest slot was previously empty for BMS.
         w.Text(m.Format == ChartFormat.Bms ? m.BmsMd5 : m.ReplayKey);
         w.Write(m.Osu != null);
@@ -140,10 +146,16 @@ internal static class IndexChart
         int? rank = r.Integer();
         byte tag = r.ReadByte();
         BmsDifficulty? bms = null;
-        bool refreshBms = tag == 3 && format == ChartFormat.Bms;
+        bool refresh = tag == 3 && format == ChartFormat.Bms;
+        if (IsSsc(format, file))
+        {
+            refresh = tag != VersionedWarps;
+            if (!refresh) tag = 0;
+        }
         if (tag is 3 or 4 && format == ChartFormat.Bms)
         {
-            bms = new(r.Number(), r.Number(), r.ReadBoolean());
+            bms = new(r.Number(), r.Number(), r.ReadBoolean(),
+                Bmson: (file.Entry ?? file.Path).EndsWith(".bmson", StringComparison.OrdinalIgnoreCase));
             tag = r.ReadByte();
         }
         bool? hasSamples = tag switch { 0 => null, 1 => false, 2 => true, _ => throw new InvalidDataException("issue.library.index") };
@@ -159,7 +171,7 @@ internal static class IndexChart
         };
         return new(source, file, sha, metadata, audio, background, preview, size, ticks, md5, set)
         {
-            LazerDatabase = database, SelectedStoryboard = storyboard, NeedsBmsRefresh = refreshBms
+            LazerDatabase = database, SelectedStoryboard = storyboard, NeedsFormatRefresh = refresh
         };
     }
 

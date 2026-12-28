@@ -1,6 +1,7 @@
 using Godot;
 using System.Threading;
 using System.Threading.Tasks;
+using YokkoNeko.Core.Dans;
 using YokkoNeko.Library.Selection;
 using YokkoNeko.Online.Downloads;
 
@@ -35,6 +36,10 @@ public partial class ChartDownloader : Bridge.DownloadBridge
     }
 
     public string[] MirrorNames() => OsuMirrors.Names;
+
+    public bool InstallDan(int setId) => DanPacks.Find(setId) is { } pack && Enqueue(OsuMirrors.Course(pack));
+    public bool InstallBmsGrade(Bridge.DanBridge browser, int id, int slot = -1) =>
+        EnqueueBatch(browser.GradeOffers(id, slot));
     public string GetMirror() => PreferredMirror;
 
     public void SetMirror(string name)

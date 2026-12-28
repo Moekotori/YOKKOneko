@@ -58,6 +58,11 @@ public sealed class PlaySession
     public bool IsNsv { get; }
     public bool IsPractice => Plan.Practice != null || Mods.Drill.HasValue || IsNsv;
     public bool CanRecord => !HasRecordedInput && !IsPractice;
+    public int? AttemptTimeMs(bool failed) =>
+        CanRecord && Plan.Dan == null && Chart.Keys is 4 or 7 && Judge.Failed == failed &&
+        double.IsFinite(Judge.TimeMs) && Judge.TimeMs >= Chart.StartMs
+            ? (int)Math.Clamp(Judge.TimeMs, 0, Math.Max(0, Chart.EndMs)) : null;
+
     public RoundRecording? Recording { get; private set; }
     public double PlayedMs { get; private set; }
     public double ReplaySpeed { get; private set; } = 1;
@@ -189,7 +194,9 @@ public sealed class PlaySession
         Scroll = new(Chart, Mods.Contains(ManiaModId.ConstantSpeed));
         if (replay != null)
         {
-            ReplayPresses = new(Chart, replay);
+            if (replay.StoppedAtMs is double stop)
+                partialEnd = Math.Clamp(stop, -60000, whole.EndMs + 60000d);
+            ReplayPresses = new(Chart, replay, partialEnd);
             ReplayOffsets = ReplayStudy.IndexOffsets(Chart, replay, Profile, token);
         }
         if (HasRecordedInput)
@@ -341,9 +348,11 @@ public sealed class PlaySession
         var songs = Plan.Dan?.Songs ?? Plan.DanSongs;
         var breakdown = Dan?.Breakdown ?? (Plan.Practice == null && !Mods.Drill.HasValue && songs.Length > 1
             ? new DanSongScores(songs) : null);
-        Judge = new(Chart, Mods, Profile, Replay?.StableClock(Chart.ReplayOffsetMs) ?? default)
-            { Analysis = new(Chart.StartMs, Chart.EndMs) { DanSongs = breakdown }, Timings = new(Chart), ContinueAfterFailure = Replay != null,
+        Judge = new(Chart, Mods, Profile, Replay?.StableClock(Chart.ReplayOffsetMs) ?? default,
+            Dan?.Challenge.Run?.Gauge)
+            { Analysis = new(Chart.StartMs, Chart.EndMs) { DanSongs = breakdown }, Timings = new(Chart), ContinueAfterFailure = Replay != null && partialEnd == null,
               Misses = Plan.Practice == null && !Mods.IsAutomation ? new(Chart.EndMs) : null,
+              NoteJudged = Profile.Family == JudgeFamily.Bms ? OnBmsJudgement : null,
               MistakeAt = Storyboard is { Board.Bga.HasPoor: true } effects ? effects.Miss : null };
         Recording?.Reset();
         sounds?.StopHolds(true);
@@ -483,6 +492,11 @@ public sealed class PlaySession
         if (!resume) Advance(-1, false);
     }
 
+    public FailureOutro Outro { get; } = new();
+    public bool OutOfHealth => !HasRecordedInput && Judge.Failed && Judge.Health.Failed == Failure.Health;
+
+    public ValueTask StopForResultsAsync(bool motion) => Outro.StopAsync(this, audio, motion && OutOfHealth);
+
     public async ValueTask StopAsync(bool paused = false)
     {
         if (paused) Dan?.Pause(PausedTimeMs);
@@ -571,6 +585,11 @@ public sealed class PlaySession
         }
     }
 
+    private void OnBmsJudgement(int lane, Grade grade, double at)
+    {
+        if (!rebuilding && grade <= Grade.Great) Feedback.Flash(lane, grade, Keys.Time(at));
+    }
+
     private void SetFeedbackRate(double at, double rate)
     {
         Keys.ChangeRate(at, rate);
@@ -614,14 +633,16 @@ public sealed class PlaySession
         int mines = Judge.TriggeredMines;
         var timings = Judge.Timings!;
         int before = timings.Total;
+        bool freshPress = input.Down && !Judge.IsDown(input.Lane);
         var hit = Judge.Apply(input);
         if (HasRecordedInput) Storyboard?.SetPassing(input.TimeMs, Passing);
         if (stackSamples != null) PlayStackHits(input.TimeMs, input.Lane, capture);
         if (stackSamples == null || Judge.StackHits(input.Lane).IsEmpty)
         {
             if (hit is { } note) PlayHit(note, input.TimeMs, capture);
-            else if (!rebuilding && input.Down && mines == Judge.TriggeredMines && !Judge.Holding(input.Lane))
-                chartSounds?.EmptyPress(input.Lane, input.TimeMs, capture);
+            else if (!rebuilding && freshPress && !Judge.Failed && mines == Judge.TriggeredMines && !Judge.Holding(input.Lane))
+                chartSounds?.EmptyPress(input.Lane, input.TimeMs, capture,
+                    Judge.Rules.Family == JudgeFamily.Bms && Chart.Bms != default ? Chart : null, Judge.EmptySample);
         }
         // The mixer can start the sample while we account for visual feedback.
         Feedback.Record(input, Keys, timings, before);

@@ -31,7 +31,8 @@ public sealed class JudgementRules
     public bool ChargeNotes { get; }
     internal bool StableHolds { get; }
     public bool TimedRelease => (ChargeNotes || Family is JudgeFamily.Osu or JudgeFamily.Quaver or JudgeFamily.O2Jam) && !NoRelease;
-    public bool SplitHold => Profile.JudgeTails && (ChargeNotes || Family == JudgeFamily.O2Jam || Style is JudgeStyle.OsuLazer or JudgeStyle.Quaver);
+    private bool ExtendedTail => Style is JudgeStyle.OsuScoreV2 or JudgeStyle.OsuLazer or JudgeStyle.Quaver;
+    public bool SplitHold => Profile.JudgeTails && (ChargeNotes || Family == JudgeFamily.O2Jam || ExtendedTail);
     public string Label => Profile.Label(OverallDifficulty);
     public string GradeName(Grade grade) => names[(int)grade];
     private readonly string[] names;
@@ -62,7 +63,7 @@ public sealed class JudgementRules
             JudgeFamily.Malody => malody, JudgeFamily.Etterna => etterna, _ => neko
         };
         NoRelease = !profile.SupportsTailToggle || !profile.JudgeTails || mods.Contains(ManiaModId.NoRelease);
-        StableHolds = Style == JudgeStyle.OsuStable && !NoRelease && !mods.Contains(ManiaModId.ScoreV2);
+        StableHolds = Style == JudgeStyle.OsuStable && !NoRelease;
         speed = mods.HitWindowSpeedMultiplier;
         // Both mania clients keep real-time windows: convert to chart milliseconds once.
         scale = (Style == JudgeStyle.MalodyPc ? 1 : speed)
@@ -89,15 +90,20 @@ public sealed class JudgementRules
 
         releaseScale = profile.ReleasePercent / 100d;
         Release = !profile.SupportsTailToggle ? default :
-            Family == JudgeFamily.Bms ? BmsWindows(true, scale * releaseScale) :
-            Windows.Scale((Style is JudgeStyle.OsuLazer or JudgeStyle.Quaver ? 1.5 : 1) * releaseScale);
+            Family == JudgeFamily.Bms ? BmsTiming.Windows(profile, true, scale * releaseScale) :
+            Windows.Scale((ExtendedTail ? 1.5 : 1) * releaseScale);
         EarlyReleaseMiss = Style == JudgeStyle.OsuLazer ? EarlyMiss * 1.5 * releaseScale : Release.Early;
         bool isBms = Family == JudgeFamily.Bms;
-        ScratchWindows = isBms && profile.Custom == null ? BmsWindows(false, scale, true) : Windows;
-        ScratchRelease = isBms ? BmsWindows(true, scale * releaseScale, true) : Release;
+        ScratchWindows = isBms && profile.Custom == null ? BmsTiming.Windows(profile, false, scale, true) : Windows;
+        ScratchRelease = isBms ? BmsTiming.Windows(profile, true, scale * releaseScale, true) : Release;
         ScratchTimeout = isBms ? ScratchWindows.Late : LateTimeout;
         HoldGraceMs = Family == JudgeFamily.Etterna ? 250 * speed * releaseScale : 0;
-        Mine = Family == JudgeFamily.Etterna ? new(75 * speed, 0) : Windows.Perfect;
+        Mine = Family switch
+        {
+            JudgeFamily.Etterna => new(75 * speed, 0),
+            JudgeFamily.Bms => default,
+            _ => Windows.Perfect
+        };
         RollMs = Judgement.RollIntervalMs * (Family == JudgeFamily.Etterna ? speed : 1);
     }
 
@@ -106,12 +112,12 @@ public sealed class JudgementRules
         switch (Family)
         {
             case JudgeFamily.Bms:
-                return BmsWindows(false, factor);
+                return BmsTiming.Windows(Profile, false, factor);
             case JudgeFamily.Osu:
                 double W(int value) => OsuWindow(value, factor, classic);
                 double meh = W(151);
                 return new(new(W(16)), new(W(64)), new(W(97)), new(W(127)),
-                    new(meh, Style == JudgeStyle.OsuStable ? 0 : meh));
+                    new(meh, Style == JudgeStyle.OsuLazer ? meh : 0));
             case JudgeFamily.Malody:
                 int offset = Profile.Level switch { 0 => 20, 1 => 10, 3 => -8, 4 => -16, _ => 0 };
                 bool normal = Style == JudgeStyle.MalodyV;
@@ -138,22 +144,13 @@ public sealed class JudgementRules
 
     private double OsuWindow(int baseMs, double factor, bool classic)
     {
-        bool legacy = Style != JudgeStyle.OsuLazer || classic;
+        bool legacy = Style != JudgeStyle.OsuScoreV2 && (Style != JudgeStyle.OsuLazer || classic);
         double od = legacy ? Math.Clamp(OverallDifficulty, 0, 10) : OverallDifficulty;
+        // Compute MAX in tenths before flooring so OD9 yields 15, not 14.999… ms.
         double ms = baseMs == 16
-            ? legacy ? 16 : od <= 5 ? 22.4 - .6 * od : 19.4 - 1.1 * (od - 5)
+            ? legacy ? 16 : (od <= 5 ? 224 - 6 * od : 249 - 11 * od) / 10
             : baseMs - 3 * od;
         return Math.Floor(ms * factor) + .5;
-    }
-
-    private HitWindows BmsWindows(bool tail, double factor, bool scratch = false)
-    {
-        bool five = Style == JudgeStyle.Bms5;
-        // Scratch presets have 10 more milliseconds on either side before rank scaling.
-        int extra = scratch ? 10 : 0;
-        var bad = five ? new HitWindow((tail ? 250 : 150) + extra) : new HitWindow(220 + extra, 280 + extra);
-        return new HitWindows(new((tail ? 120 : 20) + extra), new((five ? 50 : 60) + (tail ? 100 : 0) + extra),
-            new((tail ? 200 : five ? 100 : 150) + extra), bad).Scale((Profile.Level + 1) * .25 * factor);
     }
 
     public bool EmptyPress(double error, bool scratch = false) => Family == JudgeFamily.Bms &&
@@ -168,6 +165,9 @@ public sealed class JudgementRules
         if (!Profile.SupportsTailToggle) return head;
         double error = time - target;
         var tail = (scratch ? ScratchRelease : Release).RateAt(time, target);
+        // Ordinary LN early drops are capped at BAD. CN and HCN have a separate POOR.
+        if (Family == JudgeFamily.Bms && !ChargeNotes && !NoRelease && error < 0 && tail == Grade.Miss)
+            return Grade.Ok;
         if (tail == Grade.Miss) return Grade.Miss;
         if (NoRelease || Family == JudgeFamily.Malody) return SplitHold ? Grade.Perfect : head;
         if (SplitHold) return tail;
@@ -201,7 +201,8 @@ public sealed class JudgementRules
             return string.Create(CultureInfo.InvariantCulture,
                 $"v1|{Style}|{Profile.Level}|{Profile.ReleasePercent}|{NoRelease}|{speed:R}|{EarlyMiss:R}|{LateTimeout:R}|") +
                 string.Join(",", Enumerable.Range(0, Windows.Count).Select(Window)) + (ChargeNotes ? "|CN" : "") +
-                (!Profile.SupportsTailToggle || Profile.JudgeTails ? "" : "|no-tails") + (Profile.MinesEnabled ? "" : "|no-mines");
+                (!Profile.SupportsTailToggle || Profile.JudgeTails ? "" : "|no-tails") + (Profile.MinesEnabled ? "" : "|no-mines") +
+                (Family == JudgeFamily.Bms ? "|bms2" : "");
         }
     }
 

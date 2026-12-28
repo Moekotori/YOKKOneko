@@ -38,6 +38,13 @@ internal static class SelectionChecks
             var identity = SongHistory.Identity(chart);
             var other = SongHistory.Identity(chart with { Metadata = chart.Metadata with { DifficultyIndex = 1 } });
             Check(identity != other, "multi-chart files");
+            var range = new SavedPracticeRange(1234, 7890);
+            var legacy = System.Text.Json.JsonSerializer.Deserialize<SavedPracticeRange>("""{"From":1234,"To":7890}""");
+            Check(legacy.From == range.From && legacy.To == range.To && string.IsNullOrEmpty(legacy.Name),
+                "old ranges have no required name");
+            Check(history.EditPractice(identity, range, false) && !history.EditPractice(identity, range, false)
+                && !history.EditPractice(identity, new(10, 10), false)
+                && history.EditPractice(identity, new(0, 1000), false), "distinct valid practice ranges");
             history.Toggle(four.Key);
             history.Played(four.Key);
             history.Record(new(identity, 954378, .954378, 64, 123, "DT"));
@@ -45,6 +52,18 @@ internal static class SelectionChecks
             await history.FlushAsync();
             Check(history.Error == null, "write history");
             history = new SongHistory(folder.FullName);
+            Check(history.PracticeFor(identity) is [{ From: 0, To: 1000 }, var savedRange] && savedRange == range
+                && history.PracticeFor(other).Count == 0, "practice ranges persist per difficulty");
+            Check(history.EditPractice(identity, range with { Name = "  副歌连打  " }, false),
+                "name an existing range");
+            await history.FlushAsync();
+            history = new SongHistory(folder.FullName);
+            Check(history.PracticeFor(identity) is [{ From: 0, Name: "" }, { From: 1234, To: 7890, Name: "副歌连打" }],
+                "renaming preserves row order and endpoints after reload");
+            Check(history.EditPractice(identity, range, true), "delete a named range by endpoints");
+            await history.FlushAsync();
+            Check(new SongHistory(folder.FullName).PracticeFor(identity) is [{ From: 0, To: 1000 }],
+                "removal survives reload");
             Check(Query("", 0, SongShelf.Favourites).Single().Id == four.Id, "persisted favourite");
             Check(Query("", 0, SongShelf.Recent).Single().Id == four.Id, "persisted recent shelf");
             Check(history.For(identity) is [{ Grade: "S", Mods: "DT" }, { Grade: "C" }] &&
@@ -112,13 +131,40 @@ internal static class SelectionChecks
             transport.Start(_ => (request, lease));
             await Wait(transport);
             Check(clock.Request == request with { CaptureSpectrum = true } && !lease.Disposed, "only latest preview started");
+            var discarded = new TestLease();
+            var preparing = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            transport.Start(token =>
+            {
+                preparing.SetResult();
+                token.WaitHandle.WaitOne(800);
+                return (request with { AudioPath = "skipped" }, discarded);
+            });
+            await preparing.Task.WaitAsync(TimeSpan.FromSeconds(1));
+            Check(!lease.Disposed && audio.DurationMilliseconds > 0, "keep playing through track preparation");
+            var replacement = new TestLease();
+            transport.Start(_ =>
+            {
+                Check(discarded.Disposed && !lease.Disposed, "discard only the superseded preparation");
+                return (request with { AudioPath = "replacement" }, replacement);
+            });
+            await Wait(transport);
+            Check(lease.Disposed && !replacement.Disposed && clock.Request?.AudioPath == "replacement",
+                "release previous preview on handoff");
             transport.Toggle();
             await Wait(transport);
             transport.Seek(.65);
             await Wait(transport);
             Check(transport.Paused && transport.Position == 650, "seek on paused preview");
             await transport.StopAsync();
-            Check(lease.Disposed && transport.Duration == 0, "release preview before gameplay");
+            Check(replacement.Disposed && transport.Duration == 0, "release preview before gameplay");
+            var last = new TestLease();
+            transport.Start(_ => (request, last));
+            await Wait(transport);
+            transport.Start(_ => throw new InvalidDataException("missing track"));
+            try { await transport.Pending; }
+            catch (InvalidDataException) { }
+            Check(last.Disposed && transport.Duration == 0 && transport.Failure is InvalidDataException,
+                "a failed selection stops the old track");
             Console.WriteLine("Song selection checks passed");
         }
         finally

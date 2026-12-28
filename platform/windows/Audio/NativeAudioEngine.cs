@@ -11,6 +11,8 @@ public sealed class NativeAudioEngine :
     ISlicedAudioSamplePlayback,
     ITimestampedPreparedAudioSamplePlayback,
     IAudioMixControl,
+    IAudioEqualizer,
+    IAudioBrake,
     IAudioRateControl,
     ITimestampedAudioClock
 {
@@ -21,6 +23,8 @@ public sealed class NativeAudioEngine :
     private readonly NativeSampleBank sampleBank = new();
 
     private NativeAudioCore? core;
+    private readonly object equalizerGate = new();
+    private (int Bass, int Mid, int Treble) equalizer;
     private DecodedAudioSource? source;
     private PcmFeeder? feeder;
     private AudioEngineStartRequest? activeRequest;
@@ -339,6 +343,16 @@ public sealed class NativeAudioEngine :
         }
     }
 
+    public void SetEqualizer(int bassDb, int midDb, int trebleDb)
+    {
+        // Only control threads take this lock. A preview can replace its core during a drag.
+        lock (equalizerGate)
+        {
+            core?.SetEqualizer(bassDb, midDb, trebleDb);
+            equalizer = (bassDb, midDb, trebleDb);
+        }
+    }
+
     public void SetMixVolumes(
         double musicVolume,
         double hitSoundVolume,
@@ -373,6 +387,8 @@ public sealed class NativeAudioEngine :
             return false;
         }
     }
+
+    public bool TryBrake(int milliseconds) => core?.TryBrake(milliseconds) == true;
 
     public void SetPlaybackRate(double playbackRate)
     {
@@ -485,11 +501,17 @@ public sealed class NativeAudioEngine :
         uint ringFrames = Math.Max(reserve, preferredBufferFrames * (request.DynamicPlaybackRate ? 4u : 32u));
         uint startupFrames = Math.Max(preferredBufferFrames * 2, reserve / 2);
 
-        core = new NativeAudioCore(
+        var nextCore = new NativeAudioCore(
             (uint)sampleRate,
             OutputChannels,
             ringFrames,
             startupFrames);
+        lock (equalizerGate)
+        {
+            core = nextCore;
+            if (equalizer != default)
+                core.SetEqualizer(equalizer.Bass, equalizer.Mid, equalizer.Treble);
+        }
         core.SetMixVolumes(
             (float)musicVolume,
             (float)hitSoundVolume,
@@ -591,8 +613,13 @@ public sealed class NativeAudioEngine :
             feeder?.Dispose();
             feeder = null;
             // SafeHandle destruction closes either endpoint even after a decoder failure.
-            core?.Dispose();
-            core = null;
+            NativeAudioCore? previous;
+            lock (equalizerGate)
+            {
+                previous = core;
+                core = null;
+            }
+            previous?.Dispose();
             source?.Dispose();
             source = null;
             activeRequest = null;

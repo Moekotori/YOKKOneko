@@ -6,6 +6,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Remove="Skins/**/*.cs" />
+    <EmbeddedResource Include="Dans/Bms/Grades.json" LogicalName="YokkoNeko.BmsGrades" />
     <ProjectReference Include="../Import/YokkoNeko.Import.csproj" />
     <ProjectReference Include="../Runtime/YokkoNeko.Runtime.csproj" />
     <!-- Only the dynamic, read-only Realm API is used. No model weaving. -->

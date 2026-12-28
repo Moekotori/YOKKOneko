@@ -22,7 +22,8 @@ static func change(page: Control, previous: String, state: String, motion: bool,
 		"select":
 			PageTurn.back(page, motion)
 
-static func to_results(page: Control, motion: bool, failed: bool) -> void:
-	# Keep the last lanes behind the cause while it appears. Reuse the frame
-	# already captured during loading, even if the audio driver has stopped.
-	PageTurn.dissolve(page, motion, 0.0, 0.48 if failed else 0.135)
+static func to_results(page: Control, motion: bool, failed: bool, collapse := false) -> void:
+	# Briefly blend into the falling lanes. Other failures use the captured
+	# frame for the entire transition into the notice.
+	var duration := 0.48 if failed else 0.135
+	PageTurn.dissolve(page, motion, 0.0, 0.065 if collapse else duration)

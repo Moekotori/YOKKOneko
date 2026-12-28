@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://components/dropdown/field.tscn" id="choice"]
 [ext_resource type="Script" path="res://pages/play/scroll_speed.gd" id="speed"]
-[ext_resource type="Theme" path="res://pages/settings/drawer.tres" id="controls"]
 [ext_resource type="Script" path="res://pages/play/mods/switch.gd" id="switch"]
 [ext_resource type="Theme" path="res://pages/play/stepper.tres" id="steps"]
 [ext_resource type="PackedScene" path="res://pages/play/speed_rail.tscn" id="rail"]
@@ -40,21 +40,23 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_constants/separation = 12
 
-[node name="Title" type="Label" parent="Layout/Row/Leading"]
+[node name="SpeedTitle" type="Label" parent="Layout/Row/Leading"]
+unique_name_in_owner = true
+horizontal_alignment = 1
 layout_mode = 2
 theme_type_variation = &"Heading"
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 19
 text = "speed.label"
 
-[node name="Unit" type="OptionButton" parent="Layout/Row/Leading"]
+[node name="Unit" parent="Layout/Row/Leading" instance=ExtResource("choice")]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(148, 48)
 layout_mode = 2
 size_flags_vertical = 4
 focus_mode = 0
-mouse_default_cursor_shape = 2
 tooltip_text = "speed.unit"
-theme = ExtResource("controls")
+fit_to_longest_item = false
+prefer_above = true
 theme_override_font_sizes/font_size = 20
 theme_override_constants/arrow_margin = 5
 theme_override_colors/font_color = Color(0.72, 0.76, 0.89, 1)

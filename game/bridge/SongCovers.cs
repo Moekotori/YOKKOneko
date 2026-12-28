@@ -13,27 +13,39 @@ internal sealed class SongCovers(RecentChartDetails? details = null)
 {
     private readonly record struct Slot(int Index, bool Full);
     private readonly Dictionary<Slot, CancellationTokenSource> requests = [];
+    // Keep lazy file lookups and failed reads only while their rows are retained.
+    private readonly Dictionary<int, LibraryFile?> resolvedThumbnails = [];
     private readonly CoverTextures<LibraryFile> thumbnails = new(24), backgrounds = new(2);
     private readonly SemaphoreSlim decoders = new(2);
     public event Action<int, bool, Variant>? Loaded;
-    public event Action<int>? Missing;
+    public event Action<int, bool>? Missing;
+
+    public bool ThumbnailPending(int index) => requests.ContainsKey(new(index, false));
 
     public Texture2D? Get(int index, bool full, IndexedChart chart)
     {
+        var file = chart.Background;
+        if (!full && resolvedThumbnails.TryGetValue(index, out var resolved))
+        {
+            if (resolved == null) return null;
+            file ??= resolved;
+        }
         // Data/bt is only a stable thumbnail. Resolve the original event image
         // when a full wallpaper is requested, even if the thumbnail is cached.
-        if (chart.Background is { } file && (!full || chart.Sha256 != null))
+        if (file != null && (!full || chart.Sha256 != null))
         {
             if ((full ? backgrounds : thumbnails).Get(file) is { } texture) return texture;
         }
         else if (chart.Sha256 != null) return null;
         var slot = new Slot(index, full);
-        if (!requests.ContainsKey(slot)) Load(slot, chart);
+        if (!requests.ContainsKey(slot)) Load(slot, chart, file);
         return null;
     }
 
     public void Retain(int[] ids, int active)
     {
+        foreach (int index in resolvedThumbnails.Keys)
+            if (Array.IndexOf(ids, index) < 0) resolvedThumbnails.Remove(index);
         foreach (var (slot, request) in requests)
         {
             if (slot.Full ? slot.Index == active : Array.IndexOf(ids, slot.Index) >= 0) continue;
@@ -49,7 +61,7 @@ internal sealed class SongCovers(RecentChartDetails? details = null)
         thumbnails.Clear();
     }
 
-    private async void Load(Slot slot, IndexedChart chart)
+    private async void Load(Slot slot, IndexedChart chart, LibraryFile? file)
     {
         using var request = new CancellationTokenSource();
         requests[slot] = request;
@@ -58,11 +70,11 @@ internal sealed class SongCovers(RecentChartDetails? details = null)
         try
         {
             if (slot.Full) await Task.Delay(65, token);
+            else await Task.Yield(); // Bind the recycled card before even a cached lookup can signal.
             await decoders.WaitAsync(token);
             try
             {
                 // Selection often finished reading the same file during the wallpaper delay.
-                var file = chart.Background;
                 if (file == null || slot.Full && chart.Sha256 == null)
                 {
                     var result = details?.Get(slot.Index) ?? await chart.ReadDetailsAsync(token);
@@ -77,7 +89,9 @@ internal sealed class SongCovers(RecentChartDetails? details = null)
                     if (image == null || token.IsCancellationRequested) return;
                     texture = cache.Upload(file, image);
                 }
+                if (!slot.Full && chart.Background == null) resolvedThumbnails[slot.Index] = file;
                 delivered = true;
+                requests.Remove(slot);
                 // The signal argument itself holds a native reference until disposed.
                 using var art = Variant.From(texture);
                 Loaded?.Invoke(slot.Index, slot.Full, art);
@@ -90,10 +104,11 @@ internal sealed class SongCovers(RecentChartDetails? details = null)
         catch (Exception ex) { if (!token.IsCancellationRequested) IssueLog.Warn(ex); }
         finally
         {
-            if (!token.IsCancellationRequested)
+            if (!delivered && !token.IsCancellationRequested)
             {
                 requests.Remove(slot);
-                if (!delivered && slot.Full) Missing?.Invoke(slot.Index);
+                if (!slot.Full) resolvedThumbnails[slot.Index] = null;
+                Missing?.Invoke(slot.Index, slot.Full);
             }
         }
     }

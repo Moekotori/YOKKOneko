@@ -61,18 +61,15 @@ func _run() -> void:
 	quit(_errors)
 
 func _footer(mods: Control) -> void:
-	var shuffle: BaseButton = _page.bars.get_node("Footer/Shuffle")
-	var mod_button: BaseButton = _page.bars.get_node("Footer/Mods")
 	var chart: int = _page._chart.index
-	_click(shuffle)
-	_check(_page._chart.index != chart, "Left click selects a different song")
-	_click(shuffle, MOUSE_BUTTON_RIGHT)
-	_check(_page._chart.index == chart, "Right click restores the previous difficulty")
-	_click(shuffle)
-	_click(shuffle, MOUSE_BUTTON_LEFT, true)
-	_check(_page._chart.index == chart, "Shift-click rewinds the same random history")
-	_click(shuffle, MOUSE_BUTTON_RIGHT)
-	_check(_page._chart.index == chart, "No new selection when history is empty")
+	var footer: Control = _page.bars.get_node("Footer")
+	var mod_button: BaseButton = footer.get_node("Mods")
+	var player: Control = footer.get_node("Player")
+	_check(not footer.has_node("Shuffle") and not player.has_node("Prev") and not player.has_node("Next")
+		and player.get_node("Listen").get_script() == null, "No transport icons in the footer")
+	var wave := player.get_node("Seek") as Control
+	var edge: float = footer.get_node("Skins").get_global_rect().end.x
+	_check(absf(wave.get_global_rect().position.x - edge - 20.0) < 1.0, "Waveform fills the freed space")
 	_page.rate_requested.emit(1.25)
 	_check(mod_button.active, "The rate modifier is visible")
 	_click(mod_button, MOUSE_BUTTON_RIGHT)

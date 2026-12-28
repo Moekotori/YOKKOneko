@@ -8,20 +8,20 @@ namespace YokkoNeko.Runtime.Play;
 internal sealed class ReceptorLights
 {
     private const int Width = PlayChart.MaxLanes;
-    private const int Held = (1 << Width) - 1;
-    private int state;
+    private const long Held = (1L << Width) - 1;
+    private long state;
 
     public void Change(int bit, bool down)
     {
-        if (down) Interlocked.Or(ref state, bit | (bit << Width));
-        else Interlocked.And(ref state, ~bit);
+        if (down) Interlocked.Or(ref state, (long)bit | ((long)bit << Width));
+        else Interlocked.And(ref state, ~(long)bit);
     }
 
     public (int Down, int Presses) Read(bool consume)
     {
-        int sample = Volatile.Read(ref state);
+        long sample = Volatile.Read(ref state);
         if (consume && (sample & ~Held) != 0)
             sample = Interlocked.And(ref state, Held);
-        return (sample & Held, sample >>> Width);
+        return ((int)(sample & Held), (int)(sample >>> Width));
     }
 }

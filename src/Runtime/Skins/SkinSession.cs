@@ -33,26 +33,6 @@ public readonly record struct SkinLayout(int Top = 0, int Bottom = 0, bool Cente
     }
 }
 
-public sealed record SkinSelection(Guid Four = default, Guid Seven = default, int Keys = 4, float Cut = 0,
-    SkinLayout Layout4 = default, SkinLayout Layout7 = default)
-{
-    public BmsSkinSelection Bms { get; init; }
-    public SkinLayout OtherLayout { get; init; }
-    public Guid Selected => Keys == 7 ? Seven : Four;
-    public SkinLayout Layout => (Keys switch { 4 => Layout4, 7 => Layout7, _ => OtherLayout }).Limited();
-    public SkinSelection WithLayout(SkinLayout layout) => Keys switch
-    {
-        4 => this with { Layout4 = layout.Limited() },
-        7 => this with { Layout7 = layout.Limited() },
-        _ => this with { OtherLayout = layout.Limited() }
-    };
-    public SkinSelection Choose(Guid id)
-    {
-        if (Selected == id) return this;
-        var next = WithLayout(Layout with { Variant = 0 });
-        return Keys == 7 ? next with { Seven = id } : next with { Four = id };
-    }
-}
 public sealed record SkinPixels(int Width, int Height, byte[][] Strips);
 public sealed record PreparedSkin(SkinMode Mode, Dictionary<int, SkinPixels> Images)
 {
@@ -70,6 +50,8 @@ public sealed record SkinView(SkinSelection Selection, SkinInfo[] Installed, Pre
     SkinImportReport? ImportReport = null)
 {
     public bool OnDeckPage { get; init; }
+    public float Cut => Selection.Trim(Skin.Mode.Keys, OnDeckPage);
+    public SkinLayout Layout => Selection.Display(Skin.Mode.Keys, OnDeckPage);
 }
 // Song selection only needs layout metadata. Do not load the playable notes to browse skins.
 public readonly record struct SkinTarget(int Keys, BmsLayout Bms = default, BmsHoldMode HoldMode = default)
@@ -114,7 +96,7 @@ public sealed class SkinSession(ISkinStore store, Func<string[]?, CancellationTo
     public async Task<SkinSoundBank?> BindSoundsAsync(PreparedSkin skin, IPreparedAudioSamplePlayback output,
         CancellationToken token, string[]? chartPaths = null)
     {
-        if (skin.PackageId == Guid.Empty || (Current with { Keys = skin.Mode.Keys }).Layout.MuteHits) return null;
+        if (skin.PackageId == Guid.Empty || Current.Display(skin.Mode.Keys, skin.DeckLayout != default).MuteHits) return null;
         try
         {
             using var files = store.OpenSounds(skin.PackageId, token);
@@ -134,10 +116,10 @@ public sealed class SkinSession(ISkinStore store, Func<string[]?, CancellationTo
     private SkinAppearance Appearance(SkinTarget chart, SkinSelection choice)
     {
         var mode = choice with { Keys = chart.Keys };
+        var cut = choice.Trim(chart.Keys, chart.Bms != default);
         return chart.Bms == default
-            ? new(chart.Keys is 4 or 7 ? mode.Selected : Guid.Empty, choice.Cut, mode.Layout)
-            : new(choice.Bms.Selected(chart) ?? store.BmsThemes[0].Id, choice.Cut,
-                mode.Layout with { Variant = choice.Bms.Variant(chart.Keys) });
+            ? new(chart.Keys is 4 or 7 ? mode.Selected : Guid.Empty, cut, mode.Layout)
+            : new(choice.Bms.Selected(chart) ?? store.BmsThemes[0].Id, cut, choice.Display(chart.Keys, true));
     }
 
     private (PreparedSkin? Skin, float Cut, SkinLayout Layout) LoadRound(SkinTarget chart, Guid id,
@@ -221,11 +203,10 @@ public sealed class SkinSession(ISkinStore store, Func<string[]?, CancellationTo
                 ? next.Bms.SetMode(draft.Chart.Bms.Keys, draft.Id)
                 : next.Bms.SetMode(draft.Chart.Bms.Keys, null).Choose(keys, draft.Id, layout.Variant);
             next = next with { Bms = bms };
-            layout = layout with { Variant = next.Layout.Variant };
         }
         else if (keys is 4 or 7) next = next.Choose(draft.Id);
         token.ThrowIfCancellationRequested();
-        Save(next.WithLayout(layout) with { Keys = Current.Keys, Cut = Math.Clamp(cut, 0, 2) });
+        Save(next.WithDisplay(cut, layout, draft.Chart.Bms != default) with { Keys = Current.Keys });
     }
 
     public (PreparedSkin? Skin, float Cut, SkinLayout Layout) SelectRound(PlayChart chart, Guid id, CancellationToken token)
@@ -257,12 +238,13 @@ public sealed class SkinSession(ISkinStore store, Func<string[]?, CancellationTo
         }
     }
 
-    // Apply both compatible layouts together without changing the browsed mode or BMS.
-    public void ChooseActive(SkinInfo item)
+    // An explicit sync can re-enable following after a local 7K skin change.
+    public void ChooseActive(SkinInfo item, bool manual = false)
     {
         var next = Current;
         foreach (int keys in item.Keys)
-            next = (next with { Keys = keys }).Choose(item.Id);
+            if (keys != 7 || manual || !next.ManualSeven)
+                next = (next with { Keys = keys }).Choose(item.Id, local: false);
         Save(next with { Keys = Current.Keys });
     }
 
@@ -306,11 +288,11 @@ public sealed class SkinSession(ISkinStore store, Func<string[]?, CancellationTo
         if (id == Guid.Empty) throw new InvalidOperationException("issue.skin.builtin");
         token.ThrowIfCancellationRequested();
         store.Remove(id);
-        var cleared = Current.Choose(Guid.Empty) with { Bms = Current.Bms.Forget(id) };
+        var cleared = Current.Choose(Guid.Empty, local: false) with { Bms = Current.Bms.Forget(id) };
         if (cleared.Four == id || cleared.Seven == id)
         {
             var other = cleared with { Keys = cleared.Keys == 4 ? 7 : 4 };
-            cleared = other.Choose(Guid.Empty) with { Keys = cleared.Keys };
+            cleared = other.Choose(Guid.Empty, local: false) with { Keys = cleared.Keys };
         }
         return Load(cleared, token);
     }
@@ -319,7 +301,7 @@ public sealed class SkinSession(ISkinStore store, Func<string[]?, CancellationTo
     {
         if (!float.IsFinite(cut)) throw new ArgumentOutOfRangeException(nameof(cut), "issue.skin.cut");
         var mode = deckPage == null ? Current : Current with { Keys = deckPage.Lanes };
-        Save(mode.WithLayout(layout) with { Keys = Current.Keys, Cut = Math.Clamp(cut, 0, 2) });
+        Save(mode.WithDisplay(cut, layout, deckPage != null) with { Keys = Current.Keys });
     }
 
     private void Save(SkinSelection next)
@@ -338,7 +320,7 @@ public sealed class SkinSession(ISkinStore store, Func<string[]?, CancellationTo
             try { skin = store.Prepare(next.Selected, next.Keys, token); }
             catch (Exception ex) when (recover && ex is IOException or InvalidDataException or UnauthorizedAccessException)
             {
-                next = next.Choose(Guid.Empty);
+                next = next.Choose(Guid.Empty, local: false);
                 notice = SkinNotice.RestoredDefault;
             }
         }

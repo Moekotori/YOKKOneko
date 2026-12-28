@@ -55,10 +55,15 @@ internal sealed class ChartSlices
 
     public void Restart() => Array.Clear(played);
 
-    public bool Take(int slice, out PreparedAudioSampleHandle? handle)
+    public PreparedAudioSampleHandle? Peek(int slice)
     {
         int index = ids[slice] - 1;
-        handle = (uint)index < handles.Length ? handles[index] : null;
+        return (uint)index < handles.Length ? handles[index] : null;
+    }
+
+    public bool Take(int slice, out PreparedAudioSampleHandle? handle)
+    {
+        handle = Peek(slice);
         if (played[slice]) return false;
         played[slice] = true;
         return true;

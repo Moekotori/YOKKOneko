@@ -3,11 +3,10 @@ extends Control
 
 signal dismissed
 
-const Ruler := preload("res://pages/play/offset/ruler.gd")
 const PageTurn := preload("res://components/transitions/page_turn.gd")
 const Tuning := preload("res://app/play_tuning.gd")
 const TABS := ["song", "global", "visual"]
-@onready var _tabs := {"song": %Song, "global": %Global, "visual": %Visual}
+@onready var _rows := {"song": %Song, "global": %Global, "visual": %Visual}
 var _base: Dictionary
 var _draft: Dictionary
 var _key := "song"
@@ -19,8 +18,9 @@ var _motion := false
 @onready var _entrance := preload("res://components/panel_entrance.gd").new(self, $Body)
 
 func _ready() -> void:
-	for key: String in TABS:
-		_tabs[key].pressed.connect(_switch_tab.bind(key))
+	$Body.minimum_size_changed.connect($Body.reset_size)
+	%Editor.bind(_rows)
+	%Editor.selected.connect(_select_row.bind(false))
 	%Editor.adjusted.connect(_adjust)
 	%Editor.validity_changed.connect(_validity)
 	%Reset.pressed.connect(_replace.bind(0))
@@ -41,7 +41,6 @@ func _ready() -> void:
 		%How.add_theme_color_override("font_color", %Status.get_theme_color("font_color"))
 	)
 	%Measurement.adopt.connect(_adopt)
-	%Measurement.pulse.connect($Body.pulse)
 	set_process_input(false)
 	if visible:
 		open(Tuning.new(false), {"identity": "sample", "title": "Blue Signal", "version": "4K · Pulse"}, false)
@@ -102,6 +101,7 @@ func _adopt(ms: int) -> void:
 	_return_to_editor()
 	_draft.global = ms
 	_edit("global")
+	%Editor.ruler.grab_focus()
 	%Keys.text = "offset.adopted"
 
 func _back() -> void:
@@ -117,21 +117,16 @@ func _can_leave_field() -> bool:
 	%Editor.entry.grab_focus()
 	return false
 
-func _switch_tab(key: String) -> void:
+func _select_row(key: String, focus := true) -> void:
 	if not _can_leave_field():
-		for id: String in TABS:
-			_tabs[id].set_pressed_no_signal(_key == id)
 		return
 	_edit(key)
-	%Editor.ruler.grab_focus()
+	if focus:
+		%Editor.ruler.grab_focus()
 
 func _edit(key: String) -> void:
-	var animate := _motion and key != _key and visible
 	_key = key
-	for id: String in TABS:
-		_tabs[id].set_pressed_no_signal(key == id)
-	%Editor.edit(_draft[key], Tuning.LIMITS[key], key == "visual")
-	$Body.select(TABS.find(key) - int(not %Song.visible), 3 if %Song.visible else 2, animate)
+	%Editor.edit(key, _draft, Tuning.LIMITS)
 	_show_chart()
 	%Keys.text = "offset.resume" if _paused else "offset.keys"
 	_refresh()
@@ -161,18 +156,15 @@ func _signed(ms: int) -> String:
 	return ("%+d" % ms if ms else "0") + " ms"
 
 func _refresh() -> void:
-	for key: String in TABS:
-		_tabs[key].text = "%s   %s" % [tr("offset." + key), _signed(_draft[key])]
-		_tabs[key].tooltip_text = tr("offset.scope." + key)
 	var total := _settings.total_offset(_chart, _draft)
 	%Total.text = _signed(total)
-	%Total.add_theme_color_override("font_color", Ruler.tone(total))
 	%Undo.disabled = _draft[_key] == _base[_key] and not %Apply.disabled
 	%Reset.disabled = _draft[_key] == 0 and not %Apply.disabled
-	%Suggest.visible = _key == "song" and _suggestion is int and _draft.global == _base.global and _draft.stable == _base.stable
+	%Suggest.visible = _suggestion is int and %Song.visible
 	if %Suggest.visible:
 		%Suggest.text = tr("offset.suggest") % _suggestion
-		%Suggest.disabled = _draft.song == _suggestion
+		%Suggest.disabled = _key != "song" or _draft.song == _suggestion or \
+				_draft.global != _base.global or _draft.stable != _base.stable
 
 func _validity(valid: bool) -> void:
 	%Apply.disabled = not valid
@@ -238,7 +230,7 @@ func _input(event: InputEvent) -> void:
 			if not %Song.visible:
 				keys.erase("song")
 			var step := 1 if event.keycode == KEY_PAGEDOWN else -1
-			_switch_tab(keys[posmod(keys.find(_key) + step, keys.size())])
+			_select_row(keys[posmod(keys.find(_key) + step, keys.size())])
 		_:
 			return
 	get_viewport().set_input_as_handled()

@@ -1,9 +1,10 @@
 extends BaseButton
-## A row has a fixed target. Only its inset switch and text move on selection.
+## The keycap carries both the symbol and its searchable acronym. Its hit area stays fixed.
 
 const UI := preload("res://pages/song_select/palette.gd")
-const SLOPE := 0.135
-const IDLE := Color("d7daeb")
+const CAP := preload("res://pages/play/mods/art/keycap.svg")
+const SLOPE := 0.21
+const IDLE := Color("e6e7f4")
 
 var code: String
 var accent: Color
@@ -20,8 +21,8 @@ var motion := true:
 
 var _base := UI.panel(Color.TRANSPARENT, 10)
 var _face := UI.panel(Color.TRANSPARENT, 9)
+var _caption := UI.panel(Color.TRANSPARENT, 8)
 var _focus := UI.panel(Color.TRANSPARENT, 11, Color.WHITE, 2)
-var _spacious := false
 var _target := false
 var _down := false
 var _tween: Tween
@@ -49,32 +50,15 @@ func configure(short_name: String, title: String, sheet: Texture2D, index: int, 
 	for event in [mouse_entered, mouse_exited, focus_entered, focus_exited]:
 		event.connect(_tint)
 
-func set_spacious(value: bool) -> void:
-	if _spacious == value:
-		return
-	_spacious = value
-	custom_minimum_size.y = 112 if value else 68
-	var half := 31 if value else 23
-	$Art.offset_top = -half
-	$Art.offset_bottom = half
-	$Art.pivot_offset = Vector2.ONE * half
-	$Name.add_theme_font_size_override("font_size", 28 if value else 22)
-	$Name.offset_top = -38 if value else -29
-	$Name.offset_bottom = 2
-	$Brief.add_theme_font_size_override("font_size", 19 if value else 17)
-	$Brief.offset_top = 5 if value else 1
-	$Brief.offset_bottom = 35 if value else 26
-	_settle()
-
 func _switch_width() -> float:
-	return (82.0 if _spacious else 60.0) + _extension * 12.0
+	return 77.0 + _extension * 15.0
 
 func _place() -> void:
 	var width := _switch_width()
-	$Art.offset_left = width * 0.5 - $Art.pivot_offset.x
-	$Art.offset_right = width * 0.5 + $Art.pivot_offset.x
-	$Name.offset_left = width + 17.0
-	$Brief.offset_left = width + 13.0
+	$Art.position.x = roundf((width - $Art.size.x) * 0.5)
+	$Code.position.x = roundf((width - $Code.size.x) * 0.5)
+	$Name.offset_left = width + 18.0
+	$Brief.offset_left = width + 12.0
 	queue_redraw()
 
 func set_active(value: bool, conflicts: String) -> void:
@@ -85,25 +69,18 @@ func set_active(value: bool, conflicts: String) -> void:
 	if changed:
 		_slide()
 
-func show_match(matched: bool, first: bool, searching: bool) -> void:
+func show_match(matched: bool, first: bool) -> void:
 	disabled = not matched
+	visible = matched
 	_target = first
-	$Code.visible = searching and matched
 	_tint()
 
 func _tint() -> void:
 	var over := is_hovered() or has_focus(true) or _target
-	var ink := Color.WHITE if over else IDLE
-	if button_pressed:
-		ink = accent.darkened(0.77)
-	$Art.modulate = ink
-	$Name.modulate = ink if button_pressed else Color.WHITE
-	$Brief.modulate = Color(ink, 0.85) if button_pressed else Color("d9dced" if over else "b4b9d1")
-	$Code.modulate = Color(ink, 0.85)
-	if not replaces.is_empty() and not over:
-		$Art.modulate = Color("9196b1")
-		$Name.modulate = Color("b5b9cf")
-		$Brief.modulate = Color("9397b0")
+	var dim := not replaces.is_empty() and not over
+	$Art.modulate = accent if button_pressed else IDLE
+	$Name.modulate = Color("151425") if button_pressed else (Color("a7a9c1") if dim else Color.WHITE)
+	$Brief.modulate = Color("303044") if button_pressed else (Color("9397b0") if dim else Color("c3c5da"))
 	queue_redraw()
 
 func _press(down: bool) -> void:
@@ -141,11 +118,11 @@ func _draw() -> void:
 	var rect := Rect2(Vector2.ZERO, size)
 	var width := _switch_width()
 	if button_pressed:
-		_base.bg_color = accent.darkened(0.16 if over else 0.24)
-		_face.bg_color = accent.lightened(0.14) if over else accent
+		_base.bg_color = accent.darkened(0.13 if over else 0.21)
+		_face.bg_color = accent.lightened(0.17) if over else accent
 	else:
-		_base.bg_color = Color("313550") if over else Color("202239")
-		_face.bg_color = Color("444964") if over else Color("2b2e48")
+		_base.bg_color = Color("323348") if over else Color("1e2033")
+		_face.bg_color = Color("43465e") if over else Color("2a2d43")
 		if not replaces.is_empty() and not over:
 			_base.bg_color = Color("181a2c")
 			_face.bg_color = Color("202339")
@@ -153,7 +130,18 @@ func _draw() -> void:
 		_face.bg_color = _face.bg_color.darkened(0.12)
 	draw_style_box(_base, rect)
 	draw_style_box(_face, Rect2(width, 0, size.x - width, size.y))
-	if button_pressed and not $Code.visible:
-		UI.icon(self, "check", Vector2(size.x - 24, 22), 23, accent.darkened(0.70))
+	if button_pressed:
+		UI.icon(self, "check", Vector2(size.x - 24, 22), 23, Color("171726"))
 	if has_focus(true) or _target:
+		_focus.border_color = Color.WHITE if button_pressed or has_focus(true) else accent
 		draw_style_box(_focus, rect.grow(2.0))
+	draw_set_transform(Vector2.ZERO)
+	var center := Vector2(width * 0.5, size.y * 0.5)
+	var cap_color := Color("474b65").lerp(accent, 0.20 if over else 0.065)
+	if not replaces.is_empty() and not over:
+		cap_color = Color("34364b")
+	if button_pressed:
+		cap_color = Color("18192b")
+	draw_texture_rect(CAP, Rect2(center - Vector2(33, 30), Vector2(66, 60)), false, cap_color)
+	_caption.bg_color = accent if button_pressed or over else Color("b5b9d3")
+	draw_style_box(_caption, Rect2(center + Vector2(-16, 8), Vector2(32, 16)))

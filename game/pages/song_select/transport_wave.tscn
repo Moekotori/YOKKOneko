@@ -1,0 +1,33 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/song_select/chart_rail.gd" id="wave"]
+
+[sub_resource type="StyleBoxFlat" id="needle"]
+bg_color = Color(1, 0.98, 0.99, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_left = 2
+corner_radius_bottom_right = 2
+shadow_size = 4
+shadow_color = Color(0.12, 0.05, 0.18, 0.85)
+
+[node name="Seek" type="Control" node_paths=PackedStringArray("playhead")]
+anchor_right = 1.0
+offset_top = 16
+offset_right = -151
+offset_bottom = 74
+script = ExtResource("wave")
+mouse_default_cursor_shape = 2
+playhead = NodePath("Playhead")
+played_color = Color(1,0.50,0.68,1)
+remaining_color = Color(0.63,0.66,0.85,0.74)
+preview_color = Color(1,0.84,0.91,1)
+spacing = 4.9
+amplitude = 0.28
+
+[node name="Playhead" type="Panel" parent="."]
+visible = false
+anchor_bottom = 1.0
+offset_right = 2.5
+mouse_filter = 2
+theme_override_styles/panel = SubResource("needle")

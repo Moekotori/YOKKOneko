@@ -4,7 +4,7 @@
 [ext_resource type="Script" path="res://pages/settings/key_test/travel_gauge.gd" id="gauge"]
 
 [sub_resource type="StyleBoxFlat" id="readings"]
-bg_color = Color(0.934, 0.956, 1, 1)
+bg_color = Color(0.173, 0.169, 0.216, 1)
 corner_radius_top_left = 16
 corner_radius_top_right = 16
 corner_radius_bottom_left = 16
@@ -50,7 +50,6 @@ theme_override_constants/separation = 18
 
 [node name="Key" type="Label" parent="Card/Body/Live"]
 theme_type_variation = &"GroupTitle"
-theme_override_colors/font_color = Color(0.13, 0.32, 0.86, 1)
 auto_translate_mode = 2
 
 [node name="Value" type="Label" parent="Card/Body/Live"]

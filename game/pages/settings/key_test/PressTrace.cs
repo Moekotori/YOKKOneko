@@ -14,8 +14,8 @@ public partial class PressTrace : Control
     private int lane;
     private int rangeMs = 1000;
     private bool rapid;
-    private static readonly Color Track = new("edf3ff"), Tick = new("d6e3fa"),
-        Stroke = new("426ff0"), Active = new("ff498b"), Repeat = new("008a78");
+    private static readonly Color Track = new("302f3e"), Tick = new("494658"),
+        Stroke = new("818ce3"), Active = new("ff86ad"), Repeat = new("78f2cd");
 
     public void Bind(KeyProbeBridge bridge, int index)
     {

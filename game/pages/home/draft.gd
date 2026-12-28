@@ -13,8 +13,8 @@ func _ready() -> void:
 		for state in ["normal", "hover", "pressed","hover_pressed"]:
 			var style := StyleBoxFlat.new()
 			style.set_corner_radius_all(8)
-			var base := Color("#d4e8ff") if i % 2 == 0 else Color("#e4f3ff")
-			style.bg_color = Color("#129ce9") if "pressed" in state else (Color("#ffe480") if state == "hover" else base)
+			var base := Color("#373542") if i % 2 == 0 else Color("#302f3e")
+			style.bg_color = Color("#ff82aa") if "pressed" in state else (Color("#60475c") if state == "hover" else base)
 			step.add_theme_stylebox_override(state, style)
 		step.toggled.connect(_toggle.bind(i))
 		add_child(step)

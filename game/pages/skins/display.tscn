@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://components/dropdown/field.tscn" id="choice"]
 [ext_resource type="Script" path="res://pages/skins/display.gd" id="script"]
 [ext_resource type="Script" path="res://pages/settings/switch.gd" id="switch"]
 
@@ -8,11 +9,10 @@ offset_right = 336
 offset_bottom = 604
 script = ExtResource("script")
 
-[node name="Variants" type="OptionButton" parent="."]
+[node name="Variants" parent="." instance=ExtResource("choice")]
 anchor_right = 1.0
 offset_bottom = 50
 fit_to_longest_item = false
-mouse_default_cursor_shape = 2
 
 [node name="TopLabel" type="Label" parent="."]
 anchor_right = 1.0

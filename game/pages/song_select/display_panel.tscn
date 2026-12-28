@@ -1,0 +1,200 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/song_select/display_panel.gd" id="panel"]
+[ext_resource type="Theme" path="res://pages/song_select/theme.tres" id="theme"]
+[ext_resource type="PackedScene" path="res://pages/play/speed_rail.tscn" id="rail"]
+[ext_resource type="Theme" path="res://pages/settings/drawer.tres" id="controls"]
+[ext_resource type="Script" path="res://pages/song_select/display_switch.gd" id="switch"]
+[ext_resource type="Shader" path="res://pages/song_select/artwork_preview.gdshader" id="preview"]
+[ext_resource type="Texture2D" path="res://pages/song_select/icons.svg" id="icons"]
+[ext_resource type="FontVariation" path="res://themes/fonts/semibold.tres" id="semibold"]
+
+[sub_resource type="StyleBoxFlat" id="surface"]
+bg_color = Color(0.079, 0.084, 0.162, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.78, 0.81, 1, 0.17)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_left = 18
+corner_radius_bottom_right = 18
+shadow_color = Color(0.01, 0.01, 0.05, 0.32)
+shadow_size = 16
+shadow_offset = Vector2(0, 5)
+
+[sub_resource type="ShaderMaterial" id="jacket"]
+resource_local_to_scene = true
+shader = ExtResource("preview")
+
+[sub_resource type="AtlasTexture" id="expand"]
+atlas = ExtResource("icons")
+region = Rect2(288, 0, 72, 72)
+filter_clip = true
+
+[sub_resource type="StyleBoxFlat" id="button"]
+content_margin_left = 15
+bg_color = Color(0.62, 0.66, 1, 0.035)
+corner_radius_top_left = 11
+corner_radius_top_right = 11
+corner_radius_bottom_left = 11
+corner_radius_bottom_right = 11
+
+[sub_resource type="StyleBoxFlat" id="hover"]
+content_margin_left = 15
+bg_color = Color(0.9, 0.87, 1, 0.10)
+border_color = Color(0.9, 0.87, 1, 0.44)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+corner_radius_top_left = 11
+corner_radius_top_right = 11
+corner_radius_bottom_left = 11
+corner_radius_bottom_right = 11
+
+[node name="Display" type="Panel"]
+offset_right = 344
+offset_bottom = 383
+theme = ExtResource("theme")
+theme_override_styles/panel = SubResource("surface")
+script = ExtResource("panel")
+
+[node name="Dim" type="Label" parent="."]
+offset_left = 22
+offset_top = 14
+offset_right = 254
+offset_bottom = 44
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 20
+text = "select.dim"
+vertical_alignment = 1
+
+[node name="Value" type="Label" parent="."]
+anchor_left = 1
+anchor_right = 1
+offset_left = -88
+offset_top = 14
+offset_right = -22
+offset_bottom = 44
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 21
+theme_override_colors/font_color = Color(1, 0.54, 0.68, 1)
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="Slider" parent="." instance=ExtResource("rail")]
+anchor_right = 1
+offset_left = 16
+offset_top = 35
+offset_right = -16
+offset_bottom = 83
+accessibility_name = "select.dim"
+
+[node name="Storyboard" type="CheckButton" parent="."]
+anchor_right = 1
+offset_left = 22
+offset_top = 83
+offset_right = -22
+offset_bottom = 125
+theme = ExtResource("controls")
+theme_override_font_sizes/font_size = 18
+mouse_default_cursor_shape = 2
+text = "select.storyboard"
+script = ExtResource("switch")
+
+[node name="Video" type="CheckButton" parent="."]
+anchor_right = 1
+offset_left = 22
+offset_top = 125
+offset_right = -22
+offset_bottom = 167
+theme = ExtResource("controls")
+theme_override_font_sizes/font_size = 18
+mouse_default_cursor_shape = 2
+text = "select.background_video"
+script = ExtResource("switch")
+
+[node name="Divider" type="ColorRect" parent="."]
+anchor_right = 1
+offset_left = 22
+offset_top = 178
+offset_right = -22
+offset_bottom = 179
+mouse_filter = 2
+color = Color(0.8, 0.81, 1, 0.14)
+
+[node name="MenuDim" type="Label" parent="."]
+offset_left = 22
+offset_top = 194
+offset_right = 254
+offset_bottom = 224
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 20
+text = "select.menu_dim"
+vertical_alignment = 1
+
+[node name="MenuValue" type="Label" parent="."]
+anchor_left = 1
+anchor_right = 1
+offset_left = -88
+offset_top = 194
+offset_right = -22
+offset_bottom = 224
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 21
+theme_override_colors/font_color = Color(1, 0.54, 0.68, 1)
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="MenuSlider" parent="." instance=ExtResource("rail")]
+anchor_right = 1
+offset_left = 16
+offset_top = 215
+offset_right = -16
+offset_bottom = 263
+accessibility_name = "select.menu_dim"
+
+[node name="Motion" type="CheckButton" parent="."]
+anchor_right = 1
+offset_left = 22
+offset_top = 263
+offset_right = -22
+offset_bottom = 305
+theme = ExtResource("controls")
+theme_override_font_sizes/font_size = 18
+mouse_default_cursor_shape = 2
+text = "select.motion"
+script = ExtResource("switch")
+
+[node name="Artwork" type="Button" parent="."]
+anchor_right = 1
+offset_left = 20
+offset_top = 313
+offset_right = -20
+offset_bottom = 365
+mouse_default_cursor_shape = 2
+theme_override_styles/normal = SubResource("button")
+theme_override_styles/hover = SubResource("hover")
+theme_override_styles/pressed = SubResource("hover")
+theme_override_styles/focus = SubResource("hover")
+theme_override_fonts/font = ExtResource("semibold")
+theme_override_font_sizes/font_size = 18
+theme_override_constants/icon_max_width = 21
+theme_override_constants/h_separation = 9
+theme_override_colors/font_hover_color = Color(1, 1, 1, 1)
+theme_override_colors/font_pressed_color = Color(1, 0.8, 0.88, 1)
+text = "select.view"
+alignment = 0
+icon = SubResource("expand")
+expand_icon = true
+tooltip_text = "select.art"
+
+[node name="Preview" type="TextureRect" parent="Artwork"]
+anchor_right = 1
+anchor_bottom = 1
+show_behind_parent = true
+mouse_filter = 2
+material = SubResource("jacket")
+expand_mode = 1

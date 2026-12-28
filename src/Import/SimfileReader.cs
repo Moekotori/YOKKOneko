@@ -12,7 +12,7 @@ internal static class SimfileReader
     }
 
     public static IReadOnlyList<ChartMetadata> Read(string text, int? selected, ChartBody? body,
-        CancellationToken token, Action<string>? warning)
+        CancellationToken token, Action<string>? warning, bool ssc)
     {
         var song = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         var blocks = new List<Block>();
@@ -45,6 +45,9 @@ internal static class SimfileReader
         }
 
         if (blocks.Count == 0) throw new InvalidDataException("issue.sim.chart");
+        bool legacyWarps = ssc && double.TryParse(song.GetValueOrDefault("VERSION"),
+            System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double version)
+            && version is >= 0 and < .7;
         var result = new List<ChartMetadata>();
         InvalidDataException? firstError = null;
         SimfileTiming? shared = null;
@@ -67,8 +70,8 @@ internal static class SimfileReader
                 int keys = SimfileRows.Width(block.Rows);
                 if (keys is not (4 or 7)) continue;
                 var timing = SimfileTiming.HasLocal(fields)
-                    ? SimfileTiming.Parse(song, fields, token)
-                    : shared ??= SimfileTiming.Parse(song, null, token);
+                    ? SimfileTiming.Parse(song, fields, token, legacyWarps)
+                    : shared ??= SimfileTiming.Parse(song, null, token, legacyWarps);
                 var summary = SimfileRows.Parse(block.Rows, keys, timing, body, Get("KEYSOUNDS"), token);
                 string? description = Get("DESCRIPTION");
                 string? level = Get("METER");

@@ -144,6 +144,7 @@ func set_timing_offset(enabled: bool, ms: int) -> void:
 
 func present(snapshot: Dictionary, cover: Texture2D, preparation_ms: int,
 		message: String, motion: bool) -> void:
+	preload("res://components/motion/preference.gd").apply(self, motion)
 	_motion = motion
 	set_cover(cover, false)
 	%Tune.set_pressed_no_signal(false)

@@ -10,6 +10,9 @@ const IssueText := preload("res://components/issue_text.gd")
 @onready var meter: ProgressBar = %Meter
 @onready var status: Label = %Status
 
+const Motion := preload("res://components/motion/preference.gd")
+const PageTurn := preload("res://components/transitions/page_turn.gd")
+@onready var _entry := preload("res://components/motion/reveal.gd").new(card)
 var _model: Node
 var _installed := ""
 var _available := ""
@@ -39,11 +42,13 @@ func _toggle() -> void:
 		return
 	_dismissed = false
 	card.show()
+	_entry.play(0.12, 0.18)
 	if _phase == "idle":
 		_check()
 
 func _collapse() -> void:
 	_dismissed = true
+	PageTurn.popover(card, Motion.of(self).enabled)
 	card.hide()
 	badge.release_focus()
 
@@ -74,7 +79,9 @@ func _checked(version: String, changes: String, bytes: int) -> void:
 	action.text = "update.get"
 	_translate()
 	action.show()
-	card.visible = not _dismissed
+	if not _dismissed and not card.visible:
+		card.show()
+		_entry.play(0.12, 0.18)
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready() and _available:

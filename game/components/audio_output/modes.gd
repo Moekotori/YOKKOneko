@@ -27,3 +27,20 @@ func _choose(button: BaseButton) -> void:
 func _align(animate: bool) -> void:
 	var tab := _group.get_pressed_button()
 	$Indicator.move_to(tab.position.x, tab.size.x, animate)
+
+func use_compact_layout() -> void:
+	custom_minimum_size.y = 36
+	_tabs.offset_bottom = -5
+	$Indicator.offset_top = -3
+	for tab: Button in _tabs.get_children():
+		tab.text = preload("res://components/audio_output/endpoints.gd").NAMES[tab.get_index()]
+		tab.add_theme_font_size_override("font_size", 15)
+	$Tabs/Exclusive.tooltip_text = "audio.exclusive_output_hint"
+
+func show_asio(available: bool) -> void:
+	$Tabs/ASIO.visible = available
+
+func set_motion(enabled: bool) -> void:
+	motion_enabled = enabled
+	if not enabled:
+		$Indicator.settle()

@@ -109,6 +109,34 @@ func _key(code: Key) -> void:
 		event.pressed = down
 		root.push_input(event, true)
 
+func _chart_filters(page: Control) -> void:
+	var strip: Control = page.bars.search
+	var menu := page.popups.get_node("Filters") as Control
+	_click(strip.filter_button.get_global_rect().get_center())
+	await process_frame
+	_check(menu.is_visible_in_tree() and strip.filter_button.expanded, "Open chart filters")
+	var all := menu.get_node("Rows/All") as Button
+	_check(all.button_pressed, "All is selected by default")
+	for field in ["Storyboard", "SV", "Video", "Dan"]:
+		var choice := menu.get_node("Rows/" + field) as Button
+		_click(choice.get_global_rect().get_center())
+		await process_frame
+		_check(menu.visible and choice.button_pressed and not all.button_pressed, "Combine " + field)
+	_check(strip.filter_button.selected == 4 and page._count == 1 and page._chart.index == 50,
+			"All flags must match one difficulty")
+	_check(strip.query.text.is_empty(), "Toolbar keeps generated terms out of the text box")
+	_click(menu.get_node("Rows/Dan").get_global_rect().get_center())
+	_check(strip.filter_button.selected == 3 and not page.navigation.search_text().contains("dan="), "Toggle off")
+	strip.query.text = "Blue"
+	page.navigation.set_keys(4)
+	_check(page._count == 0, "Empty combined search")
+	_click(all.get_global_rect().get_center())
+	_check(page._count == 1 and all.button_pressed and strip.filter_button.selected == 0
+			and strip.query.text == "Blue" and page.navigation.mode == 4, "All keeps the title and keys")
+	_key(KEY_ESCAPE)
+	_check(not menu.visible, "Dismiss chart filters")
+	page.navigation.reset()
+
 func _formats(page: Control, demo: Node) -> void:
 	var nav = page.navigation
 	for id in range(1, nav.FORMATS.size()):
@@ -152,8 +180,10 @@ func _run() -> void:
 	_check(matches.text == tr("select.result_count") % 9, "Initial result count")
 	_check(tr(strip.key_button.items[0]) == "全部" and tr(strip.format_button.caption) == "模式",
 			"Key and mode filter labels")
-	_check(not strip.scratch_button.visible and strip.stars.offset_right == strip.key_button.offset_left - 6,
+	_check(not strip.scratch_button.visible and strip.stars.offset_right == strip.filter_button.offset_left - 6
+			and strip.filter_button.offset_right == strip.key_button.offset_left - 6,
 			"The star range expands when all modes are selected")
+	await _chart_filters(page)
 	await _stars(page)
 	_click(sort.get_global_rect().get_center())
 	await process_frame
@@ -177,6 +207,7 @@ func _run() -> void:
 	_check(page.popups.get_node("Keys").get_global_rect().end.x <= strip.get_global_rect().end.x,
 			"Key menu stays on screen at the right edge")
 	_key(KEY_DOWN)
+	_key(KEY_RIGHT)
 	_key(KEY_ENTER)
 	_check(page.navigation.mode == 4 and page._count == 8, "Key filter")
 	_click(query.global_position + Vector2(query.size.x - 28, 25))
@@ -209,7 +240,7 @@ func _run() -> void:
 			"Scratch filter is independent of format and query")
 	_click(strip.key_button.get_global_rect().get_center())
 	await process_frame
-	_key(KEY_DOWN)
+	_key(KEY_RIGHT)
 	_key(KEY_ENTER)
 	_check(page.navigation.mode == 5 and strip.key_button.items[5] == "5K" and strip.key_button.items[7] == "7K"
 			and page.navigation.scratch == 1, "Select 5K with scratch separately from 7K")
@@ -229,13 +260,13 @@ func _run() -> void:
 			"BMSON also supports scratch filtering")
 	page.navigation.set_format(0)
 	_check(not strip.scratch_button.visible and page.navigation.search_text() == "Blue"
-			and strip.stars.offset_right == strip.key_button.offset_left - 6,
+			and strip.stars.offset_right == strip.filter_button.offset_left - 6,
 			"Returning to all modes clears scratch and restores the full star range width")
 	query.grab_focus()
 	var clear_x := query.get_global_rect().end.x - query.get_theme_stylebox("normal").content_margin_right
 	_check(query.get_theme_icon("clear").get_width() >= 40, "Clear includes padding on both sides")
 	_click(Vector2(clear_x - query.get_theme_icon("clear").get_width() * 0.5, query.get_global_rect().get_center().y))
-	_check(query.text.is_empty(), "The clear icon is clickable beside the magnifier")
+	_check(query.text.is_empty(), "The clear icon is clickable beside the result count")
 	page._filter()
 	_click(options.get_global_rect().get_center())
 	_check(page.get_node("Tools").visible, "Beatmap options")
@@ -260,8 +291,12 @@ func _run() -> void:
 	query.text = "artist=YOKKO title=Blue mapper=Neko stars>3 bpm>120 length>2:00"
 	strip.listed(1234567)
 	await process_frame
-	_check(matches.get_rect().end.x < query.size.x and matches.position.y >= query.get_theme_font_size("font_size")
-			and matches.get_rect().end.y <= query.size.y, "Large counts fit below a long English search")
+	var input_style := query.get_theme_stylebox("normal")
+	_check(matches.position.x >= query.size.x - input_style.content_margin_right
+			and matches.get_rect().end.x <= query.size.x - 40
+			and matches.get_rect().get_center().y == query.size.y * 0.5
+			and input_style.content_margin_top == input_style.content_margin_bottom,
+			"Large counts stay inline between a long search and the magnifier")
 	page.navigation.reset()
 	_check(strip.format_button.selected == 0 and strip.key_button.selected == 0
 			and page.navigation.search_text().is_empty(), "Reset restores all formats and keys")

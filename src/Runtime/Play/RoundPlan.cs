@@ -40,7 +40,7 @@ public sealed class RoundRecording
     }
 
     // A stopped round may be reviewed while a retry is being prepared.
-    internal ReadOnlyMemory<PlayInput> Snapshot()
+    public ReadOnlyMemory<PlayInput> Snapshot()
     {
         shared = true;
         return buffer.AsMemory(0, count);

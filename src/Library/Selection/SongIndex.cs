@@ -27,6 +27,7 @@ public sealed class SongIndex
     internal SongSearch Search { get; }
     internal SongGrouping Grouping { get; }
     internal SongVisuals Visuals { get; }
+    public Dans.DanDirectoryCache Courses { get; } = new();
     public SongGroup GroupOf(int chart) => Groups[groupByChart[chart]];
     internal SongGroup Single(int id)
     {
