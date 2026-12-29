@@ -2,9 +2,8 @@ extends "res://pages/play/results/board/tile.gd"
 
 signal moment_requested(time_ms: int, practice: bool)
 
-const LEFT := 84.0
+const LEFT := 72.0
 const TOP := 78.0
-const HEIGHT := 114.0
 var _times := PackedInt32Array()
 var _life := PackedFloat64Array()
 var _accuracy := PackedFloat64Array()
@@ -24,12 +23,12 @@ func _ready() -> void:
 	mouse_exited.connect(func() -> void: _mouse = false)
 
 func _fit() -> void:
-	# In the report sheet the graph can be narrower than a dashboard tile.
+	# The narrow variant stacks actions below the plot.
 	_compact = size.x < 740.0
 	custom_minimum_size.y = 392 if _compact else 296
-	var margin := 16.0 if _compact else 20.0
+	var margin := PAD
 	var action := (size.x - 2 * margin - 12) * 0.5 if _compact else 186.0
-	var y := 326.0 if _compact else 233.0
+	var y := size.y - (66.0 if _compact else 63.0)
 	$Worst.position = Vector2(margin, 266 if _compact else y)
 	$Worst.size.x = size.x - 2 * margin if _compact else 298.0
 	$Watch.position = Vector2(size.x - margin - action * 2 - 12, y)
@@ -51,7 +50,6 @@ func present(snapshot: Dictionary) -> void:
 	$Worst.disabled = not available or stats.get("loss", 0) <= 0
 	$Worst.text = tr("board.no_drop") if $Worst.disabled else tr("board.worst") % stats.loss
 	$Worst.tooltip_text = tr("board.history_hint")
-	tooltip_text = tr("board.history_hint")
 	selected = _times.size() - 1
 	if not $Worst.disabled:
 		_worst()
@@ -120,14 +118,18 @@ func _gui_input(event: InputEvent) -> void:
 		return
 	accept_event()
 
+func _axis_time(at: int) -> String:
+	return UI.clock_ms(at) if _times[-1] - _times[0] < 6000 else UI.clock(at / 1000.0)
+
 func paint() -> void:
-	put(tr("board.history"), PAD, 41, 220, 24)
+	heading("board.history", 173, "board.history_hint")
 	if selected < 1:
 		put(tr("studio.empty"), PAD, 145, size.x - 2 * PAD, 19, UI.MUTED, HORIZONTAL_ALIGNMENT_CENTER)
 		return
 	var width := size.x - LEFT - PAD
 	var end := size.x - PAD
 	var top := TOP + (33.0 if _compact else 0.0)
+	var height := size.y - top - (167.0 if _compact else 104.0)
 	var metric_y := 76.0 if _compact else 40.0
 	var column := (end - PAD - 12) * 0.5 if _compact else 200.0
 	put(UI.clock_ms(_times[selected]), end - (124 if _compact else 490), 40, 124, 20, Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT)
@@ -141,23 +143,33 @@ func paint() -> void:
 	low = maxf(0, floorf((low - 0.01) * 10) * 0.1)
 	var line_hp := PackedVector2Array()
 	var line_acc := PackedVector2Array()
-	for i in 3:
-		var y := top + HEIGHT * i / 2.0
+	var intervals := 4 if height > 180 and roundi(low * 100) % 4 == 0 else 2
+	for i in intervals + 1:
+		var ratio := float(i) / intervals
+		var y := top + height * ratio
 		draw_line(Vector2(LEFT, y), Vector2(end, y), LINE)
-		put("%d%%" % roundi(lerpf(1.0, low, i / 2.0) * 100), 12, y + 6, 54, 16, UI.MUTED, HORIZONTAL_ALIGNMENT_RIGHT)
+		put("%d%%" % roundi(lerpf(1.0, low, ratio) * 100), 4, y + 6, 54, 16, UI.MUTED, HORIZONTAL_ALIGNMENT_RIGHT)
 	for i in _times.size():
 		var x := LEFT + width * (_times[i] - _times[0]) / maxf(1, _times[-1] - _times[0])
-		line_hp.append(Vector2(x, top + HEIGHT * (1 - _life[i]) / (1 - low)))
-		line_acc.append(Vector2(x, top + HEIGHT * (1 - _accuracy[i]) / (1 - low)))
-	draw_polyline(line_hp, MINT, 4, true)
+		line_hp.append(Vector2(x, top + height * (1 - _life[i]) / (1 - low)))
+		line_acc.append(Vector2(x, top + height * (1 - _accuracy[i]) / (1 - low)))
+	if width > 1000 and _times[-1] > _times[0]:
+		for i in range(1, 6):
+			var ratio := i / 6.0
+			var x := LEFT + width * ratio
+			draw_line(Vector2(x, top), Vector2(x, top + height), LINE)
+			var at := lerpf(_times[0], _times[-1], ratio)
+			var label := _axis_time(roundi(at))
+			put(label, x - 65, top + height + 27, 130, 16, UI.MUTED, HORIZONTAL_ALIGNMENT_CENTER)
+	draw_polyline(line_hp, MINT, 3, true)
 	draw_polyline(line_acc, UI.PINK, 2.5, true)
 	var cursor := line_hp[selected].x
-	draw_line(Vector2(cursor, top - 7), Vector2(cursor, top + HEIGHT + 8), Color(1, 1, 1, 0.68), 1.5)
+	draw_line(Vector2(cursor, top - 7), Vector2(cursor, top + height + 8), Color(1, 1, 1, 0.68), 1.5)
 	for mark in [line_hp[selected], line_acc[selected]]:
 		draw_circle(mark, 5, Color.WHITE, true, -1, true)
 	draw_circle(line_hp[selected], 3.5, MINT, true, -1, true)
 	draw_circle(line_acc[selected], 3.5, UI.PINK, true, -1, true)
-	put(UI.clock(_times[0] / 1000.0), LEFT, top + HEIGHT + 27, 132, 16, UI.MUTED)
-	put(UI.clock(_times[-1] / 1000.0), LEFT, top + HEIGHT + 27, width, 16, UI.MUTED, HORIZONTAL_ALIGNMENT_RIGHT)
+	put(_axis_time(_times[0]), LEFT, top + height + 27, 132, 16, UI.MUTED)
+	put(_axis_time(_times[-1]), LEFT, top + height + 27, width, 16, UI.MUTED, HORIZONTAL_ALIGNMENT_RIGHT)
 	if has_focus():
 		draw_rect(Rect2(Vector2.ZERO, size).grow(-2), LILAC, false, 2.0)

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1220" height="142" viewBox="0 0 610 71">
+  <defs>
+    <linearGradient id="berry">
+      <stop stop-color="#762d59"/><stop offset=".47" stop-color="#592e56"/><stop offset="1" stop-color="#342b51" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#berry)" d="M0 0h610v71H0z"/>
+  <path fill="#ffabca" opacity=".07" d="M0 0h245l-84 71H0zM304 0h54l-72 71h-36zM368 0h10l-74 71h-9z"/>
+  <path fill="#fff" opacity=".045" d="M0 0h98l131 71H0zM252 0h94L234 71h-50z"/>
+  <path fill="#ff95b8" opacity=".68" d="M0 0h133l-26.3 71H0z"/>
+  <path fill="#fff" opacity=".19" d="M135 0h4l-26.3 71h-4z"/>
+</svg>

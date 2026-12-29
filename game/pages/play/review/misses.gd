@@ -21,6 +21,7 @@ func _ready() -> void:
 	$Row/Practice.pressed.connect(func() -> void: chosen.emit(_index, true))
 
 func present(items: PackedInt32Array, last: int, can_watch: bool) -> void:
+	_hover = -1
 	_sections = items
 	_end = maxi(last, 1)
 	$Row/Watch.disabled = not can_watch

@@ -139,6 +139,9 @@ func action(event: InputEvent, context: Array) -> String:
 			return id
 	return ""
 
+static func mania_layout(source: String) -> bool:
+	return source in ["osu!mania", "Etterna"]
+
 func lanes(count: int, mania := false) -> PackedInt32Array:
 	return PackedInt32Array(lane_row(count, values, mania))
 

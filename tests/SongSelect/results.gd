@@ -106,7 +106,7 @@ func _layouts(overlay: Control, sample: RefCounted) -> void:
 	root.size = Vector2i(1280, 720)
 	var data: Dictionary = sample.Replay()
 	data.merge({"title": "水面に映る空と星の記憶 / Beyond a distant sky (Extended 100% Mix)",
-			"artist": "波音 feat. 蒼", "creator": "YOKKO Neko", "format": "Etterna", "version": "Challenge",
+			"artist": "波音 feat. 蒼", "creator": "YOKKO", "format": "Etterna", "version": "Challenge",
 			"from_replay": true, "player": "Kite", "watched": true, "star_system": "Etterna MSD",
 			"stars": 24.56, "unit": "msd", "offset_ms": -10}, true)
 	_check(data.mines == 3 and data.avoided == 17 and data.judged + 20 == data.total, "Etterna mine accounting")

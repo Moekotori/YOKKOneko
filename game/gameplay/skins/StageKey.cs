@@ -6,6 +6,14 @@ namespace YokkoNeko.Gameplay;
 // The preview supplies visual state only. It never needs a round or audio clock.
 internal readonly record struct StageKey(bool Down, bool Scratch, double AgeMs, double TimeMs)
 {
+    public bool Upscroll { get; init; }
+
+    // Cancel the cabinet reflection around the centre of the keycap for text.
+    public void PrepareCaption(Godot.Control canvas, float centerY)
+    {
+        if (Upscroll) canvas.DrawSetTransform(new(0, canvas.Size.Y - 2 * centerY));
+    }
+
     private bool Beatoraja { get; init; }
     private double ReleaseAge { get; init; }
     private double FlashAge { get; init; }

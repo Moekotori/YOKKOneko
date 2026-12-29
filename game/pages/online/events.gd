@@ -15,6 +15,7 @@ var _name := ""
 var _limits := [24, 16, 3]
 var _id := ""
 var _entry := ""
+var _daily := false
 var _active := false
 var _notice := ""
 
@@ -70,6 +71,7 @@ func _done(action: String, data: Dictionary, error: String) -> void:
 		_entry = data.entry
 		var song: Dictionary = data.song
 		song.event_round = true
+		song.daily = _daily
 		_view.close()
 		launch.emit(song.index, song)
 	elif action == "list":
@@ -101,6 +103,7 @@ func _exit() -> void:
 func _detail(data: Dictionary) -> void:
 	var event: Dictionary = data.events[0]
 	_id = event.id
+	_daily = event.host == ""
 	_view.present("event.title", "event.rules", Vector2(1260, 864), false)
 	var caption := str(event.title)
 	if not event.host:

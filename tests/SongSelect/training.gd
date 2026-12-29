@@ -247,7 +247,7 @@ func _review() -> bool:
 	var result: Dictionary = _round.Results()
 	_check(not result.sections.is_empty() and result.review, "reviewable misses")
 	_page.card.analysis_requested.emit()
-	var misses := _page.get_node("Sheet").items.get_child(0) as Control
+	var misses := _page.get_node("Overlay/Report").get_node("%Misses") as Control
 	await _capture("misses")
 	await process_frame
 	var rail: Control = misses.get_node("Rail")

@@ -6,10 +6,8 @@ namespace YokkoNeko.Library.Index;
 // computed properties and the JSON formats used for scores and player settings.
 internal static class IndexChart
 {
-    // Older SSC summaries can have the wrong end time, note count and replay key.
-    private const byte VersionedWarps = 5;
-    private static bool IsSsc(ChartFormat format, LibraryFile file) => format == ChartFormat.Etterna &&
-        (file.Entry ?? file.Path).EndsWith(".ssc", StringComparison.OrdinalIgnoreCase);
+    // Older SM/SSC records omit all but the four- and seven-column difficulties.
+    private const byte SimfileLayouts = 6, SimfileSamples = 7;
 
     public static void Write(IndexOutput w, IndexedChart chart)
     {
@@ -65,7 +63,8 @@ internal static class IndexChart
             w.Number(bms.Total);
             w.Write(bms.RankIsPercent);
         }
-        if (IsSsc(m.Format, chart.File) && !chart.NeedsFormatRefresh) w.Write(VersionedWarps);
+        if (m.Format == ChartFormat.Etterna && !chart.NeedsFormatRefresh)
+            w.Write(m.SimfileSampleTrack ? SimfileSamples : SimfileLayouts);
         else w.Write((byte)(m.HasBmsSamples switch { null => 0, false => 1, true => 2 }));
         // The auxiliary digest slot was previously empty for BMS.
         w.Text(m.Format == ChartFormat.Bms ? m.BmsMd5 : m.ReplayKey);
@@ -147,10 +146,12 @@ internal static class IndexChart
         byte tag = r.ReadByte();
         BmsDifficulty? bms = null;
         bool refresh = tag == 3 && format == ChartFormat.Bms;
-        if (IsSsc(format, file))
+        bool sampleTrack = false;
+        if (format == ChartFormat.Etterna)
         {
-            refresh = tag != VersionedWarps;
-            if (!refresh) tag = 0;
+            sampleTrack = tag == SimfileSamples;
+            refresh = !sampleTrack && tag != SimfileLayouts;
+            if (tag is 5 or SimfileLayouts or SimfileSamples) tag = 0;
         }
         if (tag is 3 or 4 && format == ChartFormat.Bms)
         {
@@ -165,6 +166,7 @@ internal static class IndexChart
             r.ReadBoolean() ? ReadOsu(r) : null, index)
         {
             BmsRank = rank, BmsDifficulty = bms, HasBmsSamples = hasSamples,
+            SimfileSampleTrack = sampleTrack,
             ReplayKey = format == ChartFormat.Bms ? null : replayKey,
             BmsMd5 = format == ChartFormat.Bms ? replayKey : null,
             ScratchCount = scratches, ScratchHolds = scratchHolds

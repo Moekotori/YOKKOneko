@@ -6,7 +6,8 @@ const Pacing := preload("res://app/frame_pacing.gd")
 var _tuning: Tuning
 @onready var _levels := {"music": %PlayMusic, "hits": %PlayHits, "line": %HitLine, "width": %LaneWidth,
 	"eq_bass": %EqBass, "eq_mid": %EqMid, "eq_treble": %EqTreble}
-@onready var _switches := {"fps_counter": %FpsCounter, "timing": %Timing, "race": %Race}
+@onready var _switches := {"fps_counter": %FpsCounter, "timing": %Timing, "race": %Race,
+	"preplay_prompt": %PreplayPrompt}
 @onready var _mode: OptionButton = %FrameMode
 @onready var _fps: SpinBox = %CustomFPS
 

@@ -288,7 +288,7 @@ func _run() -> void:
 	page.navigation.set_sort(0)
 	_check(sort.items[0] == "select.source_order", "Recent list shows its default order")
 	TranslationServer.set_locale("en")
-	query.text = "artist=YOKKO title=Blue mapper=Neko stars>3 bpm>120 length>2:00"
+	query.text = "artist=YOKKO title=Blue mapper=YOKKO stars>3 bpm>120 length>2:00"
 	strip.listed(1234567)
 	await process_frame
 	var input_style := query.get_theme_stylebox("normal")

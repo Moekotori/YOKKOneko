@@ -5,10 +5,13 @@ namespace YokkoNeko.Runtime.Online;
 // At most one small projection per network update, never on an input callback.
 public static class LiveCapture
 {
+    public static bool Supported([System.Diagnostics.CodeAnalysis.NotNullWhen(true)] PlayFrame? frame) =>
+        frame is { Chart.Keys: 4 or 7, HasRecordedInput: false, Range: null } &&
+        double.IsFinite(frame.JudgementTimeMs);
+
     public static LiveFrame? Read(PlayFrame? frame)
     {
-        if (frame == null || frame.Chart.Keys is not (4 or 7) || frame.HasRecordedInput ||
-            frame.Range != null || !double.IsFinite(frame.JudgementTimeMs)) return null;
+        if (!Supported(frame)) return null;
         int ms = (int)frame.JudgementTimeMs;
         var notes = new List<int>();
         for (int lane = 0; lane < frame.Chart.Keys; lane++)

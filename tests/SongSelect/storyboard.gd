@@ -148,6 +148,8 @@ Sprite,Overlay,TopLeft,"stripes.png",150,200
 	if ok:
 		ok = await _check_background(page, picker, true, false, 35, limit)
 	if ok:
+		ok = await _check_background(page, picker, false, false, 35, limit)
+	if ok:
 		ok = await _check_background(page, picker, false, false, 100, limit)
 	quit(0 if ok else 1)
 
@@ -171,7 +173,14 @@ func _check_background(page: Control, picker: Control, enabled: bool, video: boo
 		var front := page.get_node("Field/StoryOverlay") as Control
 		var ok := is_equal_approx(page.get_node("Shade").color.a, dim / 100.0)
 		ok = ok and board.visible == (enabled or video) and front.visible == board.visible
-		ok = ok and page.get_node("Field/PlayArea/LaneBackdrop").visible == board.visible
+		var backdrop := page.get_node("Field/PlayArea/LaneBackdrop") as ColorRect
+		ok = ok and backdrop.visible == board.visible
+		if not enabled and not video:
+			# A late cover replaces the fallback without starting the storyboard.
+			page._chart_cover(picker._chart.index, true, load("res://assets/home/waterfall-cute.png"))
+			ok = ok and backdrop.visible == (dim < 100) and not board.is_processing()
+			page._chart_cover(picker._chart.index, true, null)
+			ok = ok and not backdrop.visible
 		var brightness := 1.0 - dim / 100.0
 		if enabled:
 			# The overlay blends over a lane. Sample the same lane just above the dot.

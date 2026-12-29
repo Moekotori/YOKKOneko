@@ -1,6 +1,6 @@
-# YOKKO Neko 开发约定
+# YOKKO 开发约定
 
-YOKKO Neko 是面向键盘和多点触控的 4K / 7K 音游。使用 Godot 4 .NET、GDScript、C# 和 C++。先做 Windows，同时保留 Android、iOS 的构建和运行路径。
+YOKKO 是面向键盘和多点触控的 4K / 7K 音游。使用 Godot 4 .NET、GDScript、C# 和 C++。先做 Windows，同时保留 Android、iOS 的构建和运行路径。
 
 第一优先级是判定一致、音频稳定、输入延迟低和帧时间稳定。同时控制常驻内存、显存、空闲功耗和增量构建时间。让常见的界面修改只涉及当前组件，保存后能尽快看到效果。
 
@@ -14,12 +14,12 @@ YOKKO Neko 是面向键盘和多点触控的 4K / 7K 音游。使用 Godot 4 .NE
 
 ## 可直接借鉴的项目
 
-开发时可以直接查阅和借鉴以下两个项目的源码、交互设计和测试用例，按 YOKKO Neko 的模块边界迁移或改写。
+开发时可以直接查阅和借鉴以下两个项目的源码、交互设计和测试用例，按 YOKKO 的模块边界迁移或改写。
 
 - **osu!lazer**（本机 `E:\osulazer`）优先看 `osu.Game.Rulesets.Mania` 和 `osu.Game.Rulesets.Mania.Tests`，参考 4K / 7K 玩法、长条判定、计分和回放。
 - **旧 YOKKO**（本机 `D:\YOKKO`）优先看 `Yokko.Game`、`Yokko.Core`、`Yokko.Audio` 和 `Yokko.Import`，参考原有界面、玩法流程、音频和导谱实现。
 
-这些路径仅供本机查阅。换机后可使用对应仓库的其他位置。YOKKO Neko 必须能在没有这两个仓库的机器上独立构建和运行。
+这些路径仅供本机查阅。换机后可使用对应仓库的其他位置。YOKKO 必须能在没有这两个仓库的机器上独立构建和运行。
 
 ## 固定架构与依赖方向
 

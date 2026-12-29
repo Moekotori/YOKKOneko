@@ -1,3 +1,4 @@
+using YokkoNeko.Core;
 using YokkoNeko.Core.Play;
 using System.Security.Cryptography;
 
@@ -10,7 +11,7 @@ internal static class SimfileRows
 
     public static int Width(string data)
     {
-        Span<Cell> row = stackalloc Cell[7];
+        Span<Cell> row = stackalloc Cell[ChartMetadata.MaxManiaKeys];
         foreach (var line in data.AsSpan().EnumerateLines())
         {
             var trimmed = line.TrimStart(", \t".AsSpan()).Trim();
@@ -22,21 +23,43 @@ internal static class SimfileRows
     public static NoteSummary Parse(string data, int keys, SimfileTiming timing, ChartBody? body,
         string? sampleNames, CancellationToken token)
     {
-        var grid = timing.Grid;
         var summary = new NoteSummary(body, keys);
-        using var key = body == null ? IncrementalHash.CreateHash(HashAlgorithmName.SHA1) : null;
-        Span<byte> keyRow = stackalloc byte[20];
         var samples = body == null ? [] : sampleNames?.Split(',', StringSplitOptions.TrimEntries) ?? [];
-        Span<Hold?> holds = stackalloc Hold?[7];
+        // Routine charts store each player's measures separately on the same lanes.
+        // Keep their hold state independent and project both onto the same song clock.
+        int split = data.IndexOf('&');
+        using var key = body == null && split < 0 ? IncrementalHash.CreateHash(HashAlgorithmName.SHA1) : null;
+        double lastBeat = ReadPart(split < 0 ? data : data.AsSpan(0, split), keys, timing, body,
+            summary, samples, key, token);
+        if (split >= 0)
+        {
+            var other = data.AsSpan(split + 1);
+            if (other.Contains('&')) throw new InvalidDataException("issue.sim.rows");
+            lastBeat = Math.Max(lastBeat, ReadPart(other, keys, timing, body, summary, samples, null, token));
+        }
+        if (key != null) summary.ReplayKey = "X" + Convert.ToHexString(key.GetHashAndReset());
+        if (body != null)
+        {
+            body.ReplayOffsetMs = timing.Offset;
+            body.Timing = timing.Grid.Timing(timing.Offset, lastBeat, timing.Factors);
+        }
+        return summary;
+    }
+
+    private static double ReadPart(ReadOnlySpan<char> remaining, int keys, SimfileTiming timing,
+        ChartBody? body, NoteSummary summary, string[] samples, IncrementalHash? key, CancellationToken token)
+    {
+        var grid = timing.Grid;
+        Span<byte> keyRow = stackalloc byte[ChartMetadata.MaxManiaKeys + 10];
+        Span<Hold?> holds = stackalloc Hold?[keys];
         holds.Clear();
-        Span<Cell> row = stackalloc Cell[7];
-        var remaining = data.AsSpan();
+        Span<Cell> row = stackalloc Cell[ChartMetadata.MaxManiaKeys];
         int measure = 0;
         double lastBeat = 0;
         while (!remaining.IsEmpty)
         {
             token.ThrowIfCancellationRequested();
-            int split = remaining.IndexOf(',');
+            int split = MeasureEnd(remaining);
             var section = split < 0 ? remaining : remaining[..split];
             remaining = split < 0 ? default : remaining[(split + 1)..];
             int count = 0;
@@ -99,20 +122,31 @@ internal static class SimfileRows
             }
             if (++measure > 250_000) throw new InvalidDataException("issue.sim.measures");
         }
-        if (key != null) summary.ReplayKey = "X" + Convert.ToHexString(key.GetHashAndReset());
-        if (body != null)
+        return lastBeat;
+    }
+
+    // A modifier list attached to one cell may itself contain commas.
+    private static int MeasureEnd(ReadOnlySpan<char> text)
+    {
+        int start = 0;
+        while (start < text.Length)
         {
-            body.ReplayOffsetMs = timing.Offset;
-            body.Timing = grid.Timing(timing.Offset, lastBeat, timing.Factors);
+            int offset = text[start..].IndexOfAny(',', '{', '<');
+            if (offset < 0) break;
+            start += offset;
+            if (text[start] == ',') return start;
+            int end = text[start..].IndexOf(text[start] == '{' ? '}' : '>');
+            if (end < 0) throw new InvalidDataException("issue.sim.note");
+            start += end + 1;
         }
-        return summary;
+        return -1;
     }
 
     // Attached keysounds and attack annotations are part of one column.
     private static int ReadRow(ReadOnlySpan<char> line, Span<Cell> row)
     {
         int count = 0;
-        for (int i = 0; i < line.Length && line[i] != ','; i++)
+        for (int i = 0; i < line.Length && line[i] is not (',' or '&'); i++)
         {
             if (char.IsWhiteSpace(line[i])) continue;
             if (count == row.Length) return count + 1;

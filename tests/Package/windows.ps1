@@ -4,7 +4,7 @@
 param([string]$Package = (Join-Path $PSScriptRoot "../../build/windows"))
 $ErrorActionPreference = "Stop"
 $Package = (Resolve-Path -LiteralPath $Package).Path
-$exe = Join-Path $Package "YOKKO Neko.exe"
+$exe = Join-Path $Package "YOKKO.exe"
 if (!(Test-Path -LiteralPath $exe)) { throw "Export the Windows package first." }
 $root = Join-Path $PSScriptRoot "../../build/package-check"
 $fixtureRoot = (New-Item -ItemType Directory -Path (Join-Path $root ([guid]::NewGuid().ToString("N"))) -Force).FullName

@@ -91,6 +91,7 @@ internal sealed class OrbitStage(Control canvas, SkinTextures textures, OrbitArt
         }
         if (caption.Length == 0 || u < .28f) return;
         int size = Math.Max(7, (int)Math.Min(22 * u, width * 1.24f / Math.Max(2, caption.Length)));
+        key.PrepareCaption(canvas, cy);
         var pos = new Vector2(x, cy + size * .28f);
         if (key.Scratch) canvas.DrawStringOutline(font, pos, caption, HorizontalAlignment.Center, width, size, 4, Black);
         canvas.DrawString(font, pos, caption, HorizontalAlignment.Center, width, size,

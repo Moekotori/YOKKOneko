@@ -34,7 +34,7 @@
 
 - 演奏分析可打开[偏差散点图](training.md#偏差散点图)并按轨道、起按或松键选段统计。可评分的本机成绩另有[单局 SSR 和个人七维 Rating](training.md#七维能力)。下文的近期趋势和成功按键直方图仍沿用各自口径。
 
-- [结算页](../../game/pages/play/result_card.tscn)读取[本局快照](../../game/bridge/RoundResults.cs)。标准结算左侧显示曲绘和[谱面信息](../../game/pages/play/results/chart.gd)，右侧显示分数、[评级](../../game/pages/play/results/rank.gd)、判定表和按键误差分布。[结算层](../../game/pages/play/results/overlay.gd)按安全区和连打推荐栏位置调整[曲绘构图](../../game/pages/play/results/backdrop.gdshader)，详细面板和错误页仅保留背景色。
+- [结算页](../../game/pages/play/result_card.tscn)读取[本局快照](../../game/bridge/RoundResults.cs)。标准结算左侧显示曲绘和[谱面信息](../../game/pages/play/results/chart.gd)，右侧显示分数、[评级](../../game/pages/play/results/rank.gd)、判定表和按键误差分布。[结算层](../../game/pages/play/results/overlay.gd)按安全区和连打推荐栏位置调整[曲绘构图](../../game/pages/play/results/backdrop.gdshader)，详细面板和演奏分析页将曲绘收在左上角，错误页仅保留背景色。
 - 谱面信息包括曲名、艺术家、谱师、谱面格式、难度、实际键位、星级或 MSD、时长或练习区间、主 BPM（缺失时取初始 BPM）、物量和普通长条数。播放倍率、分数倍率与判定偏移单列。练习、自动演奏和观看回放会标明身份和计分状态。
 - 简中标准结算的 Results 标题、成绩指标、个人最佳、判定统计和早晚分布使用英文短标签。操作按钮、规则说明和异常提示保留中文。结算词条与局内 HUD、详细面板和演奏分析分开维护。
 - [判定表](../../game/pages/play/results/grades.gd)使用本局[判定器](judgement.md#判定与计分)的档名、按键判定窗和次数。判定窗以谱面毫秒显示，O2Jam 随 BPM 变化。占比分母是各档次数之和，长条拆判时含尾判。表下仅在有额外统计或特殊规则时显示说明，如 BMS 的 EX 与空按、Etterna 的断条与地雷、EZ2AC FNEX 的基础分与长条连击、O2Jam 的药丸救回。
@@ -49,13 +49,13 @@
 
 - 在个人记录中[编辑昵称](../../game/pages/profile/name_editor.gd)，点保存或按回车。[本机昵称](../../game/app/player_name.gd)最多 24 个字符，保存在 `user://player-name.cfg`。未设置时显示「玩家」。[本地成绩](../../game/pages/song_select/scores.gd)统一使用当前昵称，不改写历史分数和判定规则。Windows [隔离测试](../../tests/SongSelect/avatar.gd)覆盖改名、成绩重排和重开恢复，移动端输入法待验。
 - 点选曲右上角头像 → [更换头像](../../game/pages/profile/avatar_picker.gd)，支持 PNG、JPEG、WebP 和 BMP。[本机头像](../../game/app/PlayerAvatar.cs)居中裁成方形，最长边 256 像素，另存到 `user://player-avatar.png`，同步更新选曲顶栏和本地成绩。选「恢复默认」只删除这份副本。Windows [隔离测试](../../tests/SongSelect/avatar.gd)已验证裁剪、移除原图后重开页面和恢复默认，移动端系统选图待验。
-- [结算页](play.md#重试与结算)点击分数、判定统计或演奏分析打开[误差分布和准确率曲线](../../game/components/performance_plot.gd)。[统计器](../../src/Core/Play/RoundAnalysis.cs)采集成功按键的时间误差，排除自动超时、长条尾等事件。直方图按 5 ms 分箱，超出 ±100 ms 的值进入边缘分箱，同时记录[血量和准确率](#详细面板)。至少 12 个有效样本才提供单谱偏移建议，需点击确认。偏差可能包含个人操作习惯。
+- [结算页](play.md#重试与结算)点击分数、判定统计或「演奏分析」进入[独立分析页](../../game/pages/play/review/report.tscn)，查看全宽演奏曲线、失误片段和按键偏移。散点图、SSR 和模拟结算作为子工具打开，关闭后保留分析选点。按 Esc、鼠标后退键或点「返回」回到原结算视图。[统计器](../../src/Core/Play/RoundAnalysis.cs)采集成功按键的时间误差，排除自动超时、长条尾等事件。直方图按 5 ms 分箱，超出 ±100 ms 的值进入边缘分箱，同时记录[血量和准确率](#详细面板)。至少 12 个有效样本才提供单谱偏移建议，需点击确认。偏差可能包含个人操作习惯。
 - [成绩](../../src/Library/Selection/SongHistory.cs)保存配置版本、变速参数、随机种子、判定参数和回放编号。取同一谱面、Mod 参数和判定指纹下历史最高分，与本局比较。旧记录可查看，不从缩写猜测缺失参数。追加前检查末行换行，读取时跳过损坏的行。结算等异步写入完毕，分开提示成绩和回放写入失败。
 - 点选曲右上角头像查看[本机统计](../../game/pages/profile/profile.gd)。[PlayerStats](../../src/Library/Selection/PlayerStats.cs)汇总已保存通关的分数、局数、游玩时间、平均准确率和最长连击。暂停、失败和练习时长不计入。4K / 7K 各自用最近十次有难度数据的通关计算「星级 × 准确率平方」的移动平均，展示最近 40 个点。旧记录没有的时长和星级不会补估。
 
 ## 详细面板
 
-结算 → **详细面板** → **编辑布局**。首次进入仍使用标准结算。分数、准确率、最高连击、判定分布、按键偏移、演奏曲线、逐键判定和长条分析是八个独立组件。[布局](../../game/pages/play/results/board/layout.gd)保存到 `user://result-layout.cfg`，包括是否默认打开详细面板。
+结算 → **详细面板** → **编辑布局**。首次进入仍使用标准结算。分数、准确率、最高连击、判定分布、按键偏移、演奏曲线、逐键判定和长条分析是八个独立组件。[布局](../../game/pages/play/results/board/layout.gd)保存到 `user://result-layout.cfg`，包括是否默认打开详细面板。各组件沿用原有布局坐标，逐键平均偏移以零线标示早晚，统计说明收在标题旁的信息图标。
 
 - [编辑](../../game/pages/play/results/board/handles.gd)支持触摸或鼠标拖动，拖右下角等比缩放。顶部可选组件、缩放、隐藏、重新显示和还原。方向键微调，Shift 加速，PgUp / PgDn 切换，Esc 撤销本次编辑，Ctrl+S 保存。至少保留一项可见。
 - [逐键](../../src/Core/Play/LaneAnalysis.cs)按实际列位统计。平均偏移和 UR 只看成功触发的头部输入，共按只采一次。负值偏早，正值偏晚。UR 为偏移总体标准差的 10 倍，少于两次采样显示横线。最高判和失误率按已判次数算，包含启用拆判的尾部。
@@ -80,4 +80,4 @@
 
 同一命令运行[跟拍算法和会话短测](../../tests/Play/CalibrationChecks.cs)。Godot [跟拍交互](../../tests/SongSelect/calibration.gd)用模拟节拍检查键盘、鼠标、触摸、取消、重测和保存。Windows 正式场景还用静音级输出、16 个原生节拍和 12 次模拟点按检查了试听恢复，未做真人听感校准。
 
-`dotnet run --project tests/Play` 覆盖[单局](../../tests/Play/StudioChecks.cs)、[存档](../../tests/Play/SelectionChecks.cs)和[草稿](../../tests/Play/DraftChecks.cs)。使用隔离的用户目录运行 Godot [区间练习和结算分析](../../tests/SongSelect/studio.gd)、[编辑页面](../../tests/SongSelect/editor.gd) 和[短局](../../tests/SongSelect/round.gd)。最后一项要求设置 `NEKO_ISOLATED_ROUND=1`，使用共享输出和静音播放。
+`dotnet run --project tests/Play` 覆盖[单局](../../tests/Play/StudioChecks.cs)、[存档](../../tests/Play/SelectionChecks.cs)和[草稿](../../tests/Play/DraftChecks.cs)。Windows 已用[结算布局短测](../../tests/SongSelect/advanced_results.gd)检查 2K 详细面板、独立分析页往返和 720p 详细布局，移动端待验。使用隔离的用户目录运行 Godot [区间练习和结算分析](../../tests/SongSelect/studio.gd)、[编辑页面](../../tests/SongSelect/editor.gd) 和[短局](../../tests/SongSelect/round.gd)。最后一项要求设置 `NEKO_ISOLATED_ROUND=1`，使用共享输出和静音播放。

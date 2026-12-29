@@ -7,7 +7,7 @@ const UI := preload("res://pages/song_select/palette.gd")
 const Action := preload("res://pages/song_select/action.gd")
 const Row := preload("res://pages/play/judgement/window_row.tscn")
 const Ruler := preload("res://pages/play/judgement/ruler.gd")
-const TABS := {"Neko":"Neko", "Bms":"BMS", "Osu":"osu!mania", "Malody":"Malody", "Etterna":"Etterna", "Quaver":"Quaver", "Ez2Ac":"EZ2AC", "O2Jam":"O2Jam"}
+const TABS := {"Neko":"YOKKO", "Bms":"BMS", "Osu":"osu!mania", "Malody":"Malody", "Etterna":"Etterna", "Quaver":"Quaver", "Ez2Ac":"EZ2AC", "O2Jam":"O2Jam"}
 const VERSIONS := {
 	"Bms": {"Bms7":"7KEY", "Bms5":"5KEY", "BmsAuto":"AUTO"},
 	"Osu": {"OsuStable":"stable", "OsuScoreV2":"ScoreV2", "OsuLazer":"lazer"},
@@ -23,8 +23,8 @@ var _before := ""
 var _data: Dictionary = {}
 var _motion := true
 @onready var _entrance := preload("res://components/panel_entrance.gd").new(self, body)
-var _chips := UI.panel(Color("0c0f2388"), 14)
-var _pick := UI.panel(Color("ff82aa28"), 12, Color("ff82aa66"))
+var _chips := UI.panel(Color("0c0d208c"), 13)
+var _pick := UI.panel(Color("ff82aa33"), 10)
 var _line := UI.panel(UI.PINK, 2)
 
 func _ready() -> void:
@@ -43,7 +43,6 @@ func _ready() -> void:
 	for i in 5:
 		var row := Row.instantiate()
 		$Body/Rows.add_child(row)
-		row.get_node("Name").self_modulate = Ruler.COLORS[i]
 	$Body/Od/Slider.value_changed.connect(_od)
 	$Body/Reset.pressed.connect(_reset_level)
 	$Body/Ruler.inspected.connect(_probe)
@@ -106,7 +105,7 @@ func _button(box: Control, text: String, action: Callable) -> void:
 	b.accessibility_name = text
 	b.kind = "choice"
 	b.motion = _motion
-	b.font_size = 24 if box == $Body/Tabs else 20
+	b.font_size = 22 if box == $Body/Tabs else 20
 	b.size_flags_horizontal = SIZE_EXPAND_FILL
 	b.mouse_default_cursor_shape = CURSOR_POINTING_HAND
 	b.pressed.connect(action)
@@ -125,7 +124,7 @@ func _draw_buttons(box: Control) -> void:
 		if tabs:
 			box.draw_style_box(_line, Rect2(r.get_center().x - 28, r.end.y - 4, 56, 4))
 		else:
-			box.draw_style_box(_pick, r.grow(-2))
+			box.draw_style_box(_pick, r.grow(-4))
 
 func _mark(box: Control, selected: int) -> void:
 	for b in box.get_children():
@@ -142,7 +141,7 @@ func _rebuild() -> void:
 	$Body/Levels.visible = not _data.levels.is_empty()
 	$Body/Od.visible = _data.family == "Osu"
 	$Body/Reset.visible = $Body/Od.visible or $Body/Levels.visible
-	$Body/Ruler.position.y = 240 if $Body/Reset.visible else 194
+	$Body/Ruler.offset_top = 224 if $Body/Reset.visible else 162
 	var variants: Dictionary = VERSIONS.get(_data.family, {})
 	for style: String in variants:
 		_button($Body/Variants, variants[style], _variant.bind(style))
@@ -156,11 +155,14 @@ func _sync() -> void:
 	_data = model.Summary()
 	if last != _data.family:
 		_rebuild()
-	$Body/Preset.text = _data.label.replace("BMS ", "beatoraja ") if _data.family == "Bms" else _data.label
+	match _data.family:
+		"Bms": $Body/Preset.text = "beatoraja 5K" if _data.style == "Bms5" else "beatoraja 7K"
+		"Ez2Ac": $Body/Preset.text = _data.label
+		_: $Body/Preset.text = TABS[_data.family]
 	$Body/Reset.disabled = _data.automatic
 	if $Body/Od.visible:
 		$Body/Od/Slider.set_value_no_signal(_data.od)
-		$Body/Od/Value.text = _ms(_data.od)
+		$Body/Od/Value.text = Ruler.ms(_data.od)
 	elif $Body/Levels.visible:
 		_mark($Body/Levels, _data.levels.find_custom(func(level: Dictionary) -> bool:
 			return level.label == _data.difficulty))
@@ -175,8 +177,8 @@ func _sync() -> void:
 	$Body/TailLabel.text = "judge.tails" if _data.tail_toggle else "judge.hold_combo"
 	$Body/Tails.sync(_data.judge_tails)
 	$Body/Mines.sync(_data.mines_enabled)
-	_translate()
 	$Body/Ruler.display(_data)
+	_translate()
 	$Body/Status.self_modulate = Color.WHITE
 	$Body/Status.text = "judge.adjusted" if _data.adjusted else "judge.tip"
 
@@ -185,37 +187,24 @@ func _translate() -> void:
 	if not _data.tail_toggle:
 		$Body/HoldHint.text = "judge.hold." + _data.style
 	elif _data.grace > 0:
-		$Body/HoldHint.text = tr("judge.grace") % _ms(_data.grace)
+		$Body/HoldHint.text = tr("judge.grace") % Ruler.ms(_data.grace)
 	elif _data.timed:
-		$Body/HoldHint.text = tr("judge.timed") % [_ms(_data.tail_early), _ms(_data.tail_late)]
+		$Body/HoldHint.text = tr("judge.timed") % [Ruler.ms(_data.tail_early), Ruler.ms(_data.tail_late)]
 	else:
-		$Body/HoldHint.text = tr("judge.keep" if _data.nr or _data.family == "Malody" else "judge.hold") % _ms(_data.tail_early)
+		$Body/HoldHint.text = tr("judge.keep" if _data.nr or _data.family == "Malody" else "judge.hold") % Ruler.ms(_data.tail_early)
 	for i in 5:
 		var row := $Body/Rows.get_child(i)
 		row.visible = i < _data.rows.size()
-		if not row.visible:
-			continue
-		var w: Dictionary = _data.rows[i]
-		row.get_node("Name").text = w.grade
-		row.get_node("Early").text = _ms(w.early)
-		row.get_node("Late").text = _ms(w.late) if w.late > 0 else "—"
-		var active := row.get_node("Effective") as Label
-		if w.active_late == 0:
-			active.text = "−" + _ms(w.active_early)
-		elif is_equal_approx(w.active_early, w.active_late):
-			active.text = "±" + _ms(w.active_early)
-		else:
-			active.text = "−%s / +%s" % [_ms(w.active_early), _ms(w.active_late)]
-		active.add_theme_font_size_override("font_size", 17 if active.text.length() > 18 else 20)
-		active.tooltip_text = tr("judge.breaks") if w.breaks else tr("judge.combo")
-	var end := tr("judge.timeout") % [_ms(_data.timeout), _data.miss]
+		if row.visible:
+			row.display(_data.rows[i], $Body/Ruler.limit, Ruler.COLORS[i])
+	var end := tr("judge.timeout") % [Ruler.ms(_data.timeout), _data.miss]
 	if _data.early_miss > _data.rows.back().active_early:
-		end += "     ·     " + tr("judge.miss_band") % [_ms(_data.early_miss), _data.miss]
+		end += "     ·     " + tr("judge.miss_band") % [Ruler.ms(_data.early_miss), _data.miss]
 	$Body/Timeout.text = end
 
 func _matching() -> String:
 	if _data.family == "O2Jam":
-		return tr("judge.by_bpm") % _ms(_data.bpm)
+		return tr("judge.by_bpm") % Ruler.ms(_data.bpm)
 	if _data.fixed_timing:
 		return tr("judge.fixed_timing")
 	if not _data.automatic:
@@ -228,20 +217,17 @@ func _matching() -> String:
 		return tr("judge.no_od")
 	if _data.family == "Osu":
 		return tr("judge.follow")
-	return "OD %s  ≈  %s" % [_ms(_data.source_od), _data.difficulty]
-
-func _ms(value: float) -> String:
-	return String.num(value, 4).trim_suffix(".0")
+	return "OD %s  ≈  %s" % [Ruler.ms(_data.source_od), _data.difficulty]
 
 func _probe(offset: float) -> void:
 	var grade: String = model.Probe(offset)
 	var color := Ruler.MISS
 	for i in _data.rows.size():
-		if _data.rows[i].grade == grade:
+		var selected: bool = _data.rows[i].grade == grade
+		$Body/Rows.get_child(i).highlight(selected)
+		if selected:
 			color = Ruler.COLORS[i]
-	var sign_text := "+" if offset > 0 else ""
-	$Body/Readout.text = "%s%.1f ms   ·   %s" % [sign_text, offset, grade]
-	$Body/Readout.add_theme_color_override("font_color", color)
+	$Body/Ruler.show_grade(grade, color)
 
 func _family(family: String) -> void:
 	model.SelectFamily(family)

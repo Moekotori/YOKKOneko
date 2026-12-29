@@ -37,7 +37,7 @@ public partial class SkinField : Control
     protected float ComboY => PositionY(Hud?.ComboPosition ?? 160);
     protected float ComboX => StageCenter + (Hud?.Counters?.ComboX ?? 0) * scale;
     protected float RatingY => PositionY(Mode.ScorePosition);
-    private float PositionY(float y) => Size.Y * (Mode.UpsideDown ? 480 - y : y) / 480;
+    private float PositionY(float y) => Size.Y * (Upscroll ? 480 - y : y) / 480;
     internal bool KeysBehind => Mode.KeysUnderNotes && Layout.Cover(Mode) == null;
     internal SkinMode Mode { get; private set; } = SkinMode.Default(4);
     protected Sprite? SampleRating { get; private set; }
@@ -61,7 +61,36 @@ public partial class SkinField : Control
         LayoutLanes(force: true);
         RedrawField();
     }
-    private int Direction => Mode.UpsideDown ? -1 : 1;
+    protected int Direction => Upscroll ? -1 : 1;
+    protected bool? DirectionOverride { get; set; }
+    internal bool Upscroll => DirectionOverride ?? Mode.UpsideDown;
+    internal float LaneY(float y) => Upscroll ? Size.Y - y : y;
+
+    // Only transform artwork authored in downscroll coordinates. Notes, arrow
+    // sprites, labels and HUD use their own upright drawing coordinates.
+    internal void MirrorArtwork(bool drawing)
+    {
+        if (!Upscroll) return;
+        if (drawing) Surface.DrawSetTransform(new(0, Size.Y), 0, new(1, -1));
+        else Surface.DrawSetTransform(Vector2.Zero);
+    }
+
+    internal void DrawDeckLine()
+    {
+        if (Deck == null) return;
+        MirrorArtwork(true);
+        Deck.Line(origin, total, Travel);
+        MirrorArtwork(false);
+    }
+
+    internal void DrawDeckKey(StageKey key, int i, Font font, string caption)
+    {
+        MirrorArtwork(true);
+        Deck!.Key(key with { Upscroll = Upscroll }, i, LaneCenter(i), LaneWidth(i), Travel,
+            new Color(Mode.Lanes[i].LightColor), font, caption);
+        MirrorArtwork(false);
+    }
+
     private static Color Accent(int i, int keys) => new(keys == 7 && i == 3 ? 0xffda57ffu :
         (keys == 4 ? i == 1 || i == 2 : i % 2 == 1) ? 0x68dcffffu : 0xf5f9ffffu);
 
@@ -131,8 +160,7 @@ public partial class SkinField : Control
             x += (lane.Width + lane.Gap) * scale;
         }
         receptors?.Layout(scale, HitShift);
-        hit = Travel;
-        if (Mode.UpsideDown) hit = area.Y - hit;
+        hit = LaneY(Travel);
     }
 
     protected int LaneAt(float position)
@@ -206,14 +234,18 @@ public partial class SkinField : Control
     internal Sprite? TopCover => Layout.Variant == SkinLayout.HideStageCover ? null : Mode.Top;
     internal Sprite? BottomCover => Layout.Variant == SkinLayout.HideStageCover ? null : Mode.Bottom;
 
-    internal Rect2 TopBounds(Sprite top) => new(origin, 0, total, total * textures.Aspect(top));
+    internal Rect2 TopBounds(Sprite top)
+    {
+        float height = total * textures.Aspect(top);
+        return new(origin, Upscroll ? Size.Y - height : 0, total, height);
+    }
 
     internal Rect2 BottomBounds(Sprite bottom)
     {
         float w = Mode.Centered || receptors != null ? total : textures.LegacyWidth(bottom) * 1.6f * scale;
         float h = textures.Mania == null ? w * textures.Aspect(bottom) :
             textures.LegacyHeight(bottom) * 1.6f * VerticalScale;
-        float y = receptors != null ? hit - h : Mode.UpsideDown ? 0 : Size.Y - h;
+        float y = receptors != null ? (Upscroll ? hit : hit - h) : Upscroll ? 0 : Size.Y - h;
         return new(StageCenter - w / 2, y, w, h);
     }
 
@@ -274,7 +306,7 @@ public partial class SkinField : Control
         textures.Draw(Surface, sprite, new(x - w / 2, y - h / 2, w, h), time, beat, flipY: flipY, rotation: rotation);
     }
 
-    internal float ReceptorLine(int lane) => receptors?.Edge(lane) ?? hit;
+    internal float ReceptorLine(int lane) => receptors != null ? LaneY(receptors.Edge(lane)) : hit;
 
     internal float LaneCenter(int i) => centers[i];
 
@@ -295,10 +327,16 @@ public partial class SkinField : Control
         }
         if (down && Mode.StageLight is { } light)
         {
-            if (receptors != null) { receptors.Light(i, light, x, w, time); return; }
+            if (receptors != null)
+            {
+                MirrorArtwork(true);
+                receptors.Light(i, light, x, w, time);
+                MirrorArtwork(false);
+                return;
+            }
             float height = textures.LegacyHeight(light) * VerticalScale;
             float edge = laneArea.Y * Mode.LightPosition / 480;
-            float top = Mode.UpsideDown ? laneArea.Y - edge : edge - height;
+            float top = Upscroll ? laneArea.Y - edge : edge - height;
             textures.Draw(Surface, light, new Rect2(x - w / 2, top, w, height),
                 mania ? time - changed[i] : time, tint: new Color(lane.LightColor));
         }
@@ -313,13 +351,17 @@ public partial class SkinField : Control
         if (key == null)
         {
             float height = w * .36f;
-            float y = textures.Mania == null ? hit : Math.Clamp(Mode.UpsideDown ? hit - height : hit,
+            float y = Math.Clamp(Upscroll ? hit - height : hit,
                 0, Math.Max(0, laneArea.Y - height));
             return new(x - w * .46f, y, w * .92f, height);
         }
-        if (receptors != null) return receptors.KeyBounds(i, x, w);
+        if (receptors != null)
+        {
+            var bounds = receptors.KeyBounds(i, x, w);
+            return Upscroll ? new(bounds.Position.X, Size.Y - bounds.End.Y, w, bounds.Size.Y) : bounds;
+        }
         float h = Mode.Centered ? textures.Aspect(key) * w : textures.LegacyHeight(key) * VerticalScale;
-        float top = Mode.Centered ? hit - h / 2 : Mode.UpsideDown ? 0 : laneArea.Y - h;
+        float top = Mode.Centered ? hit - h / 2 : Upscroll ? 0 : laneArea.Y - h;
         return new(x - w / 2, top, w, h);
     }
 
@@ -445,12 +487,12 @@ public partial class SkinField : Control
         float width = holding ? lane.GlowWidth : lane.FlashWidth;
         if (effect == null) return;
         float w = (width > 0 ? width : lane.Width) * scale;
-        float x = LaneCenter(i), y = receptors?.Edge(i) ?? hit;
+        float x = LaneCenter(i), y = ReceptorLine(i);
         if (Mode.Stage is { } stage)
         {
             w = textures.LegacyWidth(effect) * scale * (holding ? stage.GlowScale : stage.FlashScale);
             x += stage.EffectX * scale;
-            y += stage.EffectY * scale;
+            y += Direction * stage.EffectY * scale;
         }
         float h = w * textures.Aspect(effect);
         var tint = Colors.White;
@@ -477,7 +519,7 @@ public partial class SkinField : Control
     {
         var lane = Mode.Lanes[i];
         float x = LaneCenter(i) + shift, w = lane.Width * scale;
-        float hit = receptors?.Edge(i) ?? this.hit;
+        float hit = ReceptorLine(i);
         var roll = kind == NoteKind.Roll ? lane.Special : null;
         var special = kind switch
         {

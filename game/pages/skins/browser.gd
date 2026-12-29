@@ -54,7 +54,7 @@ func populate(items: Array, keys: int, id: String, clear_search: bool) -> void:
 	_items = items
 	_keys = keys
 	var mixed := items.any(func(item: Dictionary) -> bool: return item.format != items[0].format)
-	var builtin := {"id": "", "name": "YOKKO Neko", "format": tr("skins.default"), "author": ""}
+	var builtin := {"id": "", "name": "YOKKO", "format": tr("skins.default"), "author": ""}
 	_rows.clear()
 	_rows.append(_row(builtin, builtin.name))
 	active = _rows[0]

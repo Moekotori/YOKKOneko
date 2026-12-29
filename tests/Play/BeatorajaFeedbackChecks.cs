@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using YokkoNeko.Core;
+using YokkoNeko.Gameplay;
 using YokkoNeko.Core.Mods;
 using YokkoNeko.Core.Play;
 using YokkoNeko.Runtime.Audio;
@@ -19,7 +20,32 @@ internal static class BeatorajaFeedbackChecks
     {
         await Keysounds();
         await Lights();
-        Console.WriteLine("PASS: beatoraja empty keys, shared slices, release and hit lights");
+        RatingMotion();
+        Console.WriteLine("PASS: beatoraja empty keys, shared slices, release, hit lights and rating motion");
+    }
+
+    private static void RatingMotion()
+    {
+        var feedback = new BmsFeedback();
+        BmsMotion At(double now, double hit, bool warning = false) =>
+            feedback.Sample(now, hit * 1.5, now - hit, warning, false);
+        Check(At(0, double.NegativeInfinity).Opacity == 0 && At(100, 100).Opacity == 1,
+            "a judgement appears on its first frame");
+        var peak = At(132, 100);
+        Check(peak.Pulse == 1 && peak.RatingScale > peak.ComboScale && peak.ComboScale > 1,
+            "single hit and combo peak");
+        var before = At(170, 100);
+        var after = At(170, 170);
+        Check(before == after && after == At(170, 170), "a chord retriggers from the current pose");
+        Check(At(202, 170).Pulse is > 0 and < .6f, "streams use a smaller pulse");
+        var late = new BmsFeedback();
+        late.Sample(118, 150, 18, false, false);
+        Check(late.Sample(202, 255, 32, false, false) == At(202, 170), "delayed frames keep the event phase");
+        Check(At(400, 170) is { Pulse: 0, Opacity: > 0 and < 1 } && At(492, 170).Opacity == 0,
+            "rating settles before its exit");
+        Check(At(822, 500, true).Opacity > 0 && At(940, 500, true).Opacity == 0,
+            "BAD and POOR remain readable longer");
+        Check(At(132, 100) == peak, "a backwards seek resets the pulse");
     }
 
     private static async Task Keysounds()

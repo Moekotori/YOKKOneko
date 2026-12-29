@@ -9,6 +9,11 @@ const RELEASE := Color("bfc0c6")
 var _lanes: Array = []
 var _projection: RefCounted
 var _now := 0.0
+var upscroll := false:
+	set(value):
+		if upscroll != value:
+			upscroll = value
+			queue_redraw()
 var window_ms := 0.0:
 	set(value):
 		if window_ms != value:
@@ -46,6 +51,8 @@ func tick(seconds: float) -> void:
 func _draw() -> void:
 	if _keys <= 0:
 		return
+	if upscroll:
+		draw_set_transform(Vector2(0, size.y), 0, Vector2(1, -1))
 	var pitch := size.x / _keys
 	var gap := clampf(pitch * 0.06, 3, 8)
 	var thickness := clampf(size.y * 0.019, 8, 12)

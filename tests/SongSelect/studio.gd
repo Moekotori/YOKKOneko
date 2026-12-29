@@ -118,15 +118,27 @@ func _run() -> void:
 	for i in 41:
 		bins.append(roundi(38.0 * exp(-pow((i - 21) / 5.5, 2))))
 		points.append(0.94 + 0.015 * sin(i * 0.3) + i * 0.001)
+	select.hide()
+	var analysis := page.get_node("Overlay/Report")
+	page._state = "results"
+	page.get_node("Overlay").show()
 	studio.report({"previous": 820000, "score": 853321, "personal": 92.0, "accuracy": 97.3,
 		"practice": false, "watched": false, "early": 102, "late": 124, "median": 6, "mean": 3.8,
 		"hits": 234, "suggestion": 6, "spread": 24.0, "histogram": bins, "curve": points, "stars": 3.25,
 		"warning": "", "replay": "test", "index": 0, "chart": "studio-test"}, false)
 	await process_frame
 	await process_frame
-	_check(sheet.visible and sheet.actions.get_child_count() == 2, "analysis actions")
+	var buttons: Array = analysis.actions.get_children()
+	_check(analysis.visible and not sheet.visible and buttons.size() == 3 and buttons[0].text == "studio.watch"
+		and buttons[1].text == "take.export" and buttons[2].text == tr("studio.correct") % 6, "analysis actions")
 	await _capture("analysis")
-	sheet.close()
+	key.keycode = KEY_ESCAPE
+	key.pressed = true
+	root.push_input(key, true)
+	_check(not analysis.visible and page.card.visible, "Escape restores the result")
+	page.get_node("Overlay").hide()
+	page._state = "select"
+	select.show()
 	var skill_rows := []
 	for name in ["Jumpstream", "Handstream", "LN", "JackSpeed"]:
 		var i := skill_rows.size()

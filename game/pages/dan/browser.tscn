@@ -4,7 +4,7 @@
 [ext_resource type="Script" path="res://bridge/DanBridge.cs" id="bridge"]
 [ext_resource type="Script" path="res://pages/dan/audition.gd" id="audition"]
 [ext_resource type="Theme" path="res://pages/song_select/theme.tres" id="theme"]
-[ext_resource type="Script" path="res://pages/song_select/action.gd" id="action"]
+[ext_resource type="PackedScene" path="res://pages/dan/header.tscn" id="header"]
 [ext_resource type="PackedScene" path="res://pages/dan/course_list.tscn" id="list"]
 [ext_resource type="PackedScene" path="res://pages/dan/detail.tscn" id="detail"]
 [ext_resource type="PackedScene" path="res://pages/dan/packs.tscn" id="packs"]
@@ -74,15 +74,6 @@ material = SubResource("shade")
 offset_right = 1920.0
 offset_bottom = 1080.0
 
-[node name="Header" type="ColorRect" parent="Frame"]
-offset_left = -2000.0
-offset_top = -2000.0
-anchor_right = 1.0
-offset_right = 2000.0
-offset_bottom = 71.0
-color = Color(0.063,0.07,0.149,0.96)
-mouse_filter = 2
-
 [node name="Footer" type="ColorRect" parent="Frame"]
 offset_left = -2000.0
 offset_top = 990.0
@@ -131,44 +122,9 @@ pixels = 44
 tooltip_text = "select.back_songs"
 accessibility_name = "select.back_songs"
 
-[node name="Heading" type="Label" parent="Frame"]
-offset_left = 145.0
-offset_right = 205.0
-offset_bottom = 71.0
-theme_type_variation = &"Heading"
-theme_override_font_sizes/font_size = 25
-text = "dan.short"
-vertical_alignment = 1
-mouse_filter = 2
-
-[node name="Brand" type="BaseButton" parent="Frame"]
-offset_right = 130.0
-offset_bottom = 71.0
-focus_mode = 0
-mouse_default_cursor_shape = 2
-script = ExtResource("action")
-kind = "brand"
-tooltip_text = "select.back_songs"
-accessibility_name = "select.back_songs"
+[node name="Header" parent="Frame" instance=ExtResource("header")]
 
 [node name="Packs" parent="Frame" instance=ExtResource("packs")]
-
-[node name="Skins" type="BaseButton" parent="Frame"]
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -956.0
-offset_top = 6.0
-offset_right = -822.0
-offset_bottom = 65.0
-focus_mode = 0
-mouse_default_cursor_shape = 2
-script = ExtResource("action")
-glyph = "skin"
-pixels = 26
-caption = "skins.title"
-font_size = 20
-tooltip_text = "play.skin"
-accessibility_name = "play.skin"
 
 [node name="Empty" type="Label" parent="Frame"]
 visible = false

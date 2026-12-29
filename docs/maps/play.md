@@ -39,7 +39,7 @@
 
 Windows 可在临时 APPDATA 下设置 `NEKO_ISOLATED_ROUND=1`，运行 `godot --headless --audio-driver Dummy --path game --script ../tests/SongSelect/health_failure.gd`。该[短测](../../tests/SongSelect/health_failure.gd)使用原生共享输出和静音 7K 谱，检查成绩冻结、动画中重试、空格跳过及退出。
 
-[结算页](../../game/pages/play/result_card.tscn)用 ← / → 选择返回、[详细面板](../../game/pages/play/results/board/board.tscn)、演奏分析和再玩一次。详细面板显示逐键统计、长条分析和演奏曲线，点「标准结算」切回。失败时 ↑ / ↓ 可在返回和重试间切换。Enter、小键盘回车或空格确认，未选择时打开[演奏分析](studio.md#结算和个人数据)。标准结算也可点分数或判定统计打开分析。分析打开后默认焦点在关闭按钮，再次确认或按 Esc、鼠标后退键回到这次结算。焦点移到其他按钮后，确认键执行该按钮的操作。
+[结算页](../../game/pages/play/result_card.tscn)用 ← / → 选择返回、[详细面板](../../game/pages/play/results/board/board.tscn)、演奏分析和再玩一次。详细面板显示逐键统计、长条分析和演奏曲线，点「标准结算」切回。失败时 ↑ / ↓ 可在返回和重试间切换。Enter、小键盘回车或空格确认，未选择时打开[演奏分析](studio.md#结算和个人数据)。标准结算也可点分数或判定统计打开分析。[独立分析页](../../game/pages/play/review/report.tscn)默认聚焦「返回」，再次确认或按 Esc、鼠标后退键回到原来的标准结算或详细面板。焦点移到其他按钮后，确认键执行该按钮的操作。
 
 Windows 2K [操作短测](../../tests/SongSelect/round_actions.gd)覆盖重试改绑、组合键取消、NP 长按及失败结算。[暂停控件](../../tests/SongSelect/pause.gd)和[静音短局](../../tests/SongSelect/round.gd)覆盖换肤、偏移、暂停导航、失焦和重试。使用隔离配置、模拟输入和无窗口模式，实体键鼠、移动端和多指触摸待实测。
 
@@ -102,7 +102,7 @@ Windows 已用 4K / 7K 的本地 osu!lazer 谱面检查 2K 暂停场景，覆盖
 
 [密度图](../../game/pages/play/pause/timeline.gd)用白点标出暂停位置，练习时还会标出原曲中的练习区间。[单局会话](../../src/Runtime/Play/PlaySession.cs)在开局时从整谱生成密度数据，重试和练习循环复用。
 
-左侧[睡猫字标](../../game/pages/play/pause/catnap.svg)下的四个操作依次为继续、重试、切换皮肤和返回选曲。[选中项](../../game/pages/play/pause/action.gd)有笔划下划线，键盘快捷键随焦点显示。游玩时可[切换皮肤、调节挡板和投皮](skins.md#暂停时切换皮肤)，确认后保持暂停。
+左侧[手写 Pause 字标](../../game/pages/play/pause/wordmark.svg)下的四个操作依次为继续、重试、切换皮肤和返回选曲。[选中项](../../game/pages/play/pause/action.gd)有笔划下划线，键盘快捷键随焦点显示。游玩时可[切换皮肤、调节挡板和投皮](skins.md#暂停时切换皮肤)，确认后保持暂停。
 
 点左下角的[设置](../../game/pages/play/pause/tool.gd)，右侧的谱面信息会换成[设置栏](../../game/pages/play/pause/dock.gd)。可直接改[流速](#流速)、准备时间和[游玩背景暗度](../../game/pages/play/pause/background_dim.tscn)，下方可进入「[编辑布局](#游玩界面布局)」和「[偏移调节](studio.md#偏移调节)」。再点齿轮、点关闭或按 Esc 收起设置，仍停在暂停页。
 
@@ -125,6 +125,8 @@ Windows 已用 4K / 7K 的本地 osu!lazer 谱面检查 2K 暂停场景，覆盖
 在 Godot .NET 中构建后打开[独立预览](../../game/dev/pause_preview.tscn)按 F6，可用示例数据检查布局和调节控件，不写入设置。仓库根目录运行 `godot --headless --audio-driver Dummy --path game --script ../tests/SongSelect/pause.gd` 检查[控件交互、改键和安全区](../../tests/SongSelect/pause.gd)，用 `dotnet run --project tests/Play -- --studio` 检查准备时间、长条续按和回放变速。Windows 2560×1440 已用 4K 静音短谱和模拟按键验证双长条分次接回、重试清空提示及返回选曲。另检查了设置栏开合、键盘调速、换肤、偏移、[取消编辑](../../tests/Hud/layout.gd)和[应用布局后逐层返回](../../tests/Hud/round.gd)，以及小窗与四种语言。移动端和实体多指续按待验证。
 
 ## 流速
+
+选曲点底部流速按钮，或在暂停页打开设置。在滑杆左侧选 **↑ 上滚（Upscroll）**、**↓ 下滚（Downscroll）** 或 **↕ 自动**。上滚时音符从下往上靠近判定线，下滚相反。方向全局保存，适用于全部谱面。自动沿用打歌皮肤的方向，默认轨道和无皮肤的选曲预览向下滚动。手动选择时预览和实战同步切换，不改变音符时间、按键顺序、谱内变速或判定。Windows 2K 已用 [8K 静音谱](../../tests/SongSelect/stepmania.gd)检查切换和模拟触控，第三方皮肤及移动端待验。
 
 [选曲面板](../../game/pages/song_select/speed_panel.tscn)和[暂停页](../../game/pages/play/scroll_speed.tscn)点游戏名切换单位。向右拖动或点 **+** 加速，向左拖动或点 **−** 减速。游玩或暂停时可按 **F4** 加速、**F3** 减速。局内也可用快捷键。展开列表即可查看六种等效值。点数值输入后按 Enter 确认。纯数字使用当前单位，[带单位的输入](../../game/pages/play/scroll_text.gd)如 `Mania 35`、`C600`、`Quaver 32.6`、`200%`、`450 ms`、`GN270` 自动换算到当前单位。
 

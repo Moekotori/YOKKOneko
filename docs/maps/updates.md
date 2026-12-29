@@ -4,7 +4,7 @@
 
 ## 玩家入口
 
-解压 GitHub Release 的 Windows x64 ZIP 到可写目录，保留同目录的 `windows.json`、`NekoUpdate.exe`、游戏 EXE、PCK 和数据目录，运行 `YOKKO Neko.exe`。首次接入前的旧包没有更新入口，需要先换一次完整包。开发预览、普通离线导出、Android 和 iOS 均不启动此流程。
+解压 GitHub Release 的 Windows x64 ZIP 到可写目录，保留同目录的 `windows.json`、`YOKKOUpdate.exe`、游戏 EXE、PCK 和数据目录，运行 `YOKKO.exe`。改名前的更新器只接受旧文件名，升级到改名版时需先解压一次完整包到新目录，原有用户数据会继续使用。开发预览、普通离线导出、Android 和 iOS 均不启动此流程。
 
 首页右下角版本号可展开[更新面板](../../game/components/update/update.gd)。启动时异步检查，发现新版显示日志与预计下载量。玩家可稍后处理、暂停或继续，离开首页进入游玩会暂停传输。准备完成后点重启更新。估算基于本地签名清单，实际下载还受断点缓存和文件损坏影响。两源不可用时仍可离线游玩。
 
@@ -27,7 +27,7 @@
 - [应用装配](../../game/app/windows.gd)将[桥接节点](../../game/app/WindowsUpdates.cs)连接至首页。[WindowsUpdate](../../platform/windows/Updates/WindowsUpdate.cs)持有该次会话。[下载源](../../platform/windows/Updates/ReleaseSource.cs)首先读 GitHub 的 `releases/latest/download/windows.json`，随后按已验证的版本读 `releases/download/v<版本>/windows.bin`。超时、响应错误、验签或分块校验失败时切换备用源，禁用降级和同版本覆盖。
 - [切块器](../../tools/Release/BlockWriter.cs)按内容确定边界，逐块 Brotli 压缩。[暂存器](../../platform/windows/Updates/UpdateStaging.cs)按 SHA-256 重用本地块，只从目标版本请求缺失的字节范围。服务端每版持有完整的可分段数据包，不需要维护每两版之间的补丁。未完成数据保存在安装目录的 `.neko-update/`，目标改变时清理过期缓存。
 - [独立安装器](../../tools/UpdateInstaller/Program.cs)从工作目录运行，等游戏退出后发起[安装事务](../../platform/windows/Updates/InstallTransaction.cs)。先核对两份签名清单和待替换文件，只移除旧清单声明且新版废弃的文件。保留备份至新程序在隔离配置下通过无窗口启动检查，失败恢复旧版。曲库、成绩、设置和其他非托管文件不在替换清单内。
-- 意外断电后下次启动会尝试恢复。游戏无法启动时关闭所有游戏进程，双击 `NekoUpdate.exe`。若安装器自身替换中断，可运行原先已校验并复制的 `.neko-update/Apply.exe` 无参数恢复。不要提前清空工作目录。安装错误查看 `.neko-update/last-error.log`。清单或更新器本身损坏时重新解压完整包。
+- 意外断电后下次启动会尝试恢复。游戏无法启动时关闭所有游戏进程，双击 `YOKKOUpdate.exe`。若安装器自身替换中断，可运行原先已校验并复制的 `.neko-update/Apply.exe` 无参数恢复。不要提前清空工作目录。安装错误查看 `.neko-update/last-error.log`。清单或更新器本身损坏时重新解压完整包。
 
 ## 备用源
 

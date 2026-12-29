@@ -67,6 +67,7 @@ func _ready() -> void:
 		_unavailable.append(%RawInput)
 		_unavailable.append(%SyncRow)
 		_unavailable.append(%BroadcastRow)
+		_unavailable.append(%DiscordRow)
 	for row in _unavailable:
 		row.hide()
 

@@ -1,7 +1,7 @@
 MiSans VF (MiSansVF.ttf)
 Copyright © 2020-2025 Beijing Xiaomi Mobile Software Co.,Ltd. All Rights Reserved.
 
-YOKKO Neko 内嵌小米官方原版可变字体。
+YOKKO 内嵌小米官方原版可变字体。
 来源 https://hyperos.mi.com/font-download/MiSans.zip
 SHA-256 (MiSansVF.ttf) 0ddef90648998900175cfdca9a6f087a2544c182f130b0ad4f7e94a03a115e79
 许可协议 https://hyperos.mi.com/font/zh/download

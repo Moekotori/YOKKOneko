@@ -7,6 +7,7 @@ var _account: Node
 var _return: Callable
 var _watch: Control
 var _visible := false
+var discord: RefCounted
 
 func bind(sheet: Control, stream: Node, account: Node, back: Callable) -> void:
 	_sheet = sheet
@@ -15,7 +16,7 @@ func bind(sheet: Control, stream: Node, account: Node, back: Callable) -> void:
 	_return = back
 	stream.Updated.connect(_updated)
 
-func open() -> void:
+func open(initial_code := "") -> void:
 	_visible = true
 	_sheet.present("live.title", "live.hint", Vector2(1000, 548), false)
 	if _stream.Sharing():
@@ -23,6 +24,8 @@ func open() -> void:
 		var code: String = _stream.Sharing()
 		_sheet.label(row, code)
 		_sheet.button(row, "net.copy", func() -> void: DisplayServer.clipboard_set(code))
+		if discord:
+			discord.live(row)
 		_sheet.action("live.stop", _stop)
 		_sheet.action("live.select", _sheet.close, true)
 	else:
@@ -31,6 +34,7 @@ func open() -> void:
 		code.max_length = 12
 		code.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		code.placeholder_text = "live.code"
+		code.text = initial_code
 		row.add_child(code)
 		_sheet.button(row, "live.watch", _watch_player.bind(code), true)
 		_sheet.action("live.host", _host)

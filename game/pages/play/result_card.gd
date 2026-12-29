@@ -5,7 +5,7 @@ signal analysis_requested
 signal retry_requested
 signal watch_requested
 signal leave_requested
-signal summary_changed(visible: bool)
+signal summary_changed(visible: bool, detail: bool)
 
 const Navigation := preload("res://pages/play/menu_navigation.gd")
 const PageTurn := preload("res://components/transitions/page_turn.gd")
@@ -20,7 +20,6 @@ var _player_name := ""
 @onready var _retry_size: int = $Continue.get_theme_font_size("font_size")
 
 func _ready() -> void:
-	hidden.connect(_release)
 	$BoardSwitch.pressed.connect(_switch_board)
 	$Board.moment_requested.connect(moment_requested.emit)
 	$Board.editing_changed.connect(_editing)
@@ -37,7 +36,7 @@ func _ready() -> void:
 		analysis_requested.emit()
 	)
 
-func _release() -> void:
+func clear() -> void:
 	_result = {}
 	$Board.clear()
 
@@ -59,7 +58,7 @@ func _switch_board() -> void:
 
 func _show_board(value: bool) -> void:
 	$Board.visible = value
-	summary_changed.emit(not value)
+	summary_changed.emit(not value, value)
 	$BoardSwitch.text = "board.classic" if value else "board.open"
 	for node: Control in [$Chart, $Heading, $Rank, $Score, $Metrics, $Grades, $Timing, $Inspect]:
 		node.visible = not value
@@ -106,7 +105,7 @@ func present(r: Dictionary, watching: bool, retry_key: String, message: String, 
 	$Details.display("" if available else message)
 	queue_redraw()
 	if not available:
-		summary_changed.emit(false)
+		summary_changed.emit(false, false)
 		$Score.text = ""
 		return
 	$Heading.text = failure_heading if failure_heading else ("replays.results" if watching else "play.results")
@@ -118,7 +117,6 @@ func present(r: Dictionary, watching: bool, retry_key: String, message: String, 
 		$Continue.symbol = "play"
 		$Analysis.text = "select.score_actions"
 		$Analysis.symbol = "sliders"
-		$Inspect.tooltip_text = $Analysis.text
 		$Inspect.accessibility_name = $Analysis.text
 	$Rank.present("F" if failed else r.get("grade", ""))
 	$Score.text = "%07d" % r.score if r.score >= 0 else "—"

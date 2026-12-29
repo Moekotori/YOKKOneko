@@ -31,11 +31,10 @@ func _key(code: Key) -> void:
 
 func _run() -> void:
 	TranslationServer.set_locale("zh_CN")
-	var list := preload("res://pages/dan/course_list.tscn").instantiate()
-	list.theme = preload("res://pages/song_select/theme.tres")
-	root.add_child(list)
-	list.enable(PackedStringArray(["REFORM", "LN Dan v2", "Malody Extra v2"]))
-	var series: OptionButton = list.get_node("Filters/Series")
+	var header := preload("res://pages/dan/header.tscn").instantiate()
+	root.add_child(header)
+	header.enable(PackedStringArray(["REFORM", "LN Dan v2", "Malody Extra v2"]))
+	var series: OptionButton = header.get_node("Series")
 	series.select(1)
 	series.set_item_disabled(2, true)
 	series.item_selected.connect(func(i: int) -> void: _picked.append(i))
@@ -67,7 +66,7 @@ func _run() -> void:
 	_click(Vector2(20, 440))
 	await process_frame
 	_check(not popup.visible and _picked == [3, 1], "Clicking outside only dismisses")
-	list.free()
+	header.free()
 
 	var field: OptionButton = Choice.instantiate()
 	field.fit_to_longest_item = false

@@ -6,8 +6,8 @@
 
 从选曲页点奖杯或按 **Alt+D**。进入时优先选中当前谱面对应的段位。选曲页原来的搜索、筛选、选中曲和 Mod 留在原处。普通谱面的段位估算不会让它进入段位列表。
 
-- 点击顶栏左侧猫头返回选曲。“段位”旁的[下载](../../game/pages/dan/pack_toggle.gd)按钮显示当前筛选下可下载的条目数。右侧按 4K、7K、BMS 和[系列](../../game/pages/dan/series_field.gd)筛选，两项默认都显示“全部”。
-- 点键数筛选左侧的 **皮肤** 打开[选曲换肤面板](skins.md#选曲时切换皮肤)。列表跟随当前分曲的键数和转盘布局。应用或取消后保留选段、分曲和筛选。没有选中本地分曲时沿用设置页上次浏览的键数。
+- 点击[顶栏](../../game/pages/dan/header.tscn)左侧猫头返回选曲。“段位模式”旁的[下载](../../game/pages/dan/pack_toggle.gd)按钮显示当前筛选下可下载的条目数。中间切换[全部、4K、7K 和 BMS](../../game/pages/dan/key_tab.gd)，右侧选择[系列](../../game/pages/dan/series_field.gd)，默认显示“全部系列”。[顶栏脚本](../../game/pages/dan/header.gd)保留当前键数与系列，搜索词由右侧段位列表保留。
+- 点系列菜单左侧的 **皮肤** 打开[选曲换肤面板](skins.md#选曲时切换皮肤)。列表跟随当前分曲的键数和转盘布局。应用或取消后保留选段、分曲和筛选。没有选中本地分曲时沿用设置页上次浏览的键数。
 - 用 **Ctrl+F** 搜段位名、版本或单曲名。滚轮、上下拖动和底部翻页箭头只浏览列表，当前段位、背景和试听保持不变。点击卡片或用上下键选段，**Page Up / Page Down** 按页选段。
 - 左边[曲目顺序](../../game/pages/dan/track_list.gd)单击选中并试听，双击同一首开始单曲练习。[滚轮和拖动](../../game/pages/dan/track_scroll.gd)只浏览，不切换试听。左右键切换试听，**Shift+Enter** 或底栏“单曲练习”练习当前曲。退出练习会回到刚练的曲目，练习不计入过段。
 - 两侧共用普通选曲的[星数算法](stars.md)和实底徽标。右侧[段位卡片](../../game/pages/dan/course_card.tscn)显示完整谱面的评级。由多张独立谱组成的段位用 **AVG** 标明本地各曲的算术平均值。[列表评级](../../game/bridge/DanPageRatings.cs)只加载当前窗口和缓冲行，切换 Mod 只改变当前段位。
@@ -33,6 +33,7 @@
 - [内置曲序](../../src/Library/Dans/Bms/Grades.json)包含 6 个系列、62 段，每段 4 曲。YOKKO SP 01–06 是本项目按难度编排的 6 段。其余 56 段取自 GENOSIDE 2012、2018 的[通常表](https://miraiscarlet.github.io/bms/table/genocide_normal/header_normal.json)和[发狂表](https://miraiscarlet.github.io/bms/table/genocide_insane/header_insane.json)，以及 [NEW GENERATION](https://rattoto10.github.io/second_table/insane_header.json)。曲序按表头的 MD5 对齐，作者、作品编号和谱面摘要由表数据和 [BMS SEARCH](https://bmssearch.net/) 补充。仓库仅存元数据。
 - [本地识别](../../src/Library/Dans/Bms/BmsGradeCatalog.cs)按指定谱面摘要匹配，只解析命中的候选。每曲都需有可用音符及可读采样。Alt+O 导入的[本地难度表](song-select.md#bms-难度表)可额外提供段位。osu!mania 的 BMS Overjoy 仍归属 osu!mania 谱包。
 - [补齐](../../game/bridge/DanDownloadShelf.cs)按作品合并缺少的难度，逐一校验。YOKKO SP 全系列的 24 张谱面合为 12 个作品。整批能放入队列时才提供补齐系列。点击下载才[查询作者的下载地址](../../platform/online/Downloads/BmsGradeDownloads.cs)。已知独立差分单列 **差分页**，不把原曲当作差分。无直链、网盘要求确认或缺少差分时，需从作品页和差分页取得文件，把差分与采样放入同一目录后导入。
+- [来源菜单](../../game/pages/dan/bms_links.gd)按内置谱面摘要关联难度表。109 张不同谱面可从 **作品页** 选择 Manbow 活动页。缺少 BMS SEARCH 作品编号、表中另列外站差分的 43 张按独立差分处理，避免仅取本体。合计 77 张可从 **差分页** 复制表里的差分链接。旧链接可能已失效，只复制，不自动访问。本地导入表仍不提供网络地址。
 - 正式挑战固定从第一曲开始，手动搓盘，逐曲使用谱面的 BMS 判定设置。每曲结束后[自动接续](../../src/Library/Dans/DanProgress.cs)并[继承血量及已完成曲目的成绩](../../src/Core/Dans/BmsCourseRun.cs)。[段位血条](../../src/Core/Dans/BmsGradeGauge.cs)参照 beatoraja 的 [CLASS_LR2](https://github.com/exch-bms2/beatoraja/blob/master/src/bms/player/beatoraja/play/GaugeProperty.java)，起始 100%，30% 及以下减轻扣血。归零失败，暂停取消资格，重试从第一曲开始。选中其他曲目只影响试听和单曲练习。
 - 最后一曲完成才记过段，记录按有序谱面摘要和镜像限制区分。结算主面板显示当前曲，段位栏显示已打曲目的准确率、MISS、剩余血量及总进度。这里是本地挑战，未验证与原客户端完全一致。
 
@@ -91,10 +92,11 @@
 
 - Windows 2K 用全新临时目录同时设置 `APPDATA` 和 `NEKO_ISOLATED_DAN`，运行 `godot --path game --audio-driver Dummy --script ../tests/Dans/skins.gd -- --capture`。[换肤短测](../../tests/Dans/skins.gd)覆盖 7K 排除 4K 皮肤、取消、4K 应用后整段挑战与单曲练习、返回普通选曲。另用本地 BMS 7K+1S 样例验证从 ORBIT 切换至默认皮肤后开局。移动端待测。
 
-- Windows 2K 隔离样例已检查顶栏中、英、日、韩四语布局、长系列名省略、下载开关和四个筛选项。移动端触控待测。
+- `godot --headless --path game --audio-driver Dummy --script ../tests/Dans/header.gd` 运行[顶栏短测](../../tests/Dans/header.gd)。Windows 2K 已检查中、英、日、韩四语标题与下载按钮间距、长系列名省略、关闭动效时切换筛选和重置。2K 与 720p 已做整页预览，移动端触控待测。
 
 - `dotnet run --project tests/Dans` 中的[目录短测](../../tests/Dans/PackChecks.cs)核对系列、难度、空曲库和阈值。可用 `dotnet run --project tests/Downloads` 运行[镜像替身短测](../../tests/Downloads/DanDownloadChecks.cs)，验证错包换站、旧包保留和重新登记。
 - 同两条命令覆盖 [BMS 段位规则和本地表缓存](../../tests/Dans/BmsCourseChecks.cs)、[本机 HTTPS 两包下载和入库](../../tests/Downloads/BmsGradeChecks.cs)，包含错谱、缺采样及同作品少难度的拒收路径。
+- [备用来源短测](../../tests/Downloads/BmsSourceChecks.cs)使用本地样包检查旧 Dropbox、活动页、换源、错谱拒收。运行 `godot --headless --path game --script ../tests/Dans/bms_links.gd` 检查[来源菜单](../../tests/Dans/bms_links.gd)，不打开浏览器或改动剪贴板。
 - Windows 2K 在全新临时目录同时设置 `APPDATA` 和 `NEKO_ISOLATED_DAN` 后运行 `godot --path game --audio-driver Dummy --script ../tests/Dans/bms.gd -- --capture --finish --tap`。[两曲静音样例](../../tests/Dans/bms.gd)已验证页面补齐未登记的 ZIP、7K+1S、R3 → R1、模拟键盘与搓盘、血量继承和结算返回。不加 `--finish` 验证中途重试。YOKKO SP 12 个线上 ZIP 已核对文件目录中的谱面名、大小及音频条目，未从外站下载完整音乐包，实体输入和移动端待测。
 - Windows 2K 用空临时目录同时设置 `APPDATA` 和 `NEKO_ISOLATED_DAN`，编译游戏后运行 `godot --path game --audio-driver Dummy --script ../tests/Dans/download.gd -- --capture`。已用[本地合成 OSZ](../../tests/Dans/download.gd)通过单包导入、补齐系列、原页刷新、挑战和返回。
 - Windows 2K 实谱短测覆盖 Celestial Beginner I（2255469）、Jinjin Regular Phase I（450069）和 LN Dan v2 FINAL（1116467）。临时测试适配器从 Sayobot 分段读取 ZIP 目录和 `.osu`，校验 CRC 后配上本机曲库音频和背景。段位页自动入库，三包各验证一次试听解码、开打、模拟按键计分和返回。移除适配器后重启，7 个段位均能进入手动挑战。未验证外站连同音频的整包传输、实体键盘或移动端。

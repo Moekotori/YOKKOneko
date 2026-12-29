@@ -30,17 +30,17 @@ internal static class SimfileScrollIndexChecks
                 ssc.Write(chart.Replace("Warp", "Pack").Replace("0100", "0010"));
             }
             using (var cold = await Open())
-                if (cold.Read(null).Songs.Charts.Length != 3) throw new Exception("SSC cache fixture");
+                if (cold.Read(null).Songs.Charts.Length != 3) throw new Exception("Simfile cache fixture");
             RestoreOldTags(Directory.GetFiles(Path.Combine(root.FullName, "index"), "*.ynlib").Single());
             using (var loaded = await Open())
             {
                 var view = loaded.Read(null);
-                if (view.Reused != 1 || view.Songs.Charts.Count(c => c.Metadata.EndTimeMs == 1000) != 2)
-                    throw new Exception("Re-read loose and archived SSC, reuse the adjacent SM");
+                if (view.Reused != 0 || view.Songs.Charts.Count(c => c.Metadata.EndTimeMs == 1000) != 2)
+                    throw new Exception("Re-read loose and archived simfiles");
             }
             using var warm = await Open();
-            if (warm.Read(null).Reused != 3) throw new Exception("Repeated SSC index migration");
-            Console.WriteLine("SSC timing cache upgrade and reuse passed");
+            if (warm.Read(null).Reused != 3) throw new Exception("Repeated simfile index migration");
+            Console.WriteLine("SM/SSC layout cache upgrade and reuse passed");
         }
         finally { root.Delete(true); }
     }
@@ -50,12 +50,12 @@ internal static class SimfileScrollIndexChecks
         byte[] bytes = File.ReadAllBytes(path);
         var payload = bytes.AsSpan(40);
         // Difficulty zero, no BMS rank, revision tag, then a new Etterna replay key.
-        ReadOnlySpan<byte> signature = [0, 0, 0, 0, 0, 5, 1, 41, (byte)'X'];
-        for (int i = 0; i < 2; i++)
+        ReadOnlySpan<byte> signature = [0, 0, 0, 0, 0, 6, 1, 41, (byte)'X'];
+        for (int i = 0; i < 3; i++)
         {
             int start = payload.IndexOf(signature);
-            if (start < 0) throw new Exception("Missing SSC cache marker");
-            payload[start + 5] = 0;
+            if (start < 0) throw new Exception("Missing simfile cache marker");
+            payload[start + 5] = i == 0 ? (byte)5 : (byte)0;
         }
         SHA256.HashData(payload, bytes.AsSpan(8, 32));
         File.WriteAllBytes(path, bytes);

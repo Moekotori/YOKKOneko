@@ -56,7 +56,8 @@ public static class ChartReader
             SampleLimit = IsBms(extension) || IsDjmax(extension) ? 4096 : 512, AutoScratch = autoScratch };
         var data = Parse(bytes, extension, token, body, difficultyIndex, null, fileName).FirstOrDefault();
         // OsuReader checks the mania layout when building the note body.
-        if (data == null || data.Format is not (ChartFormat.Bms or ChartFormat.Djmax or ChartFormat.OsuMania) &&
+        if (data == null || data.Format is not (ChartFormat.Bms or ChartFormat.Djmax or
+            ChartFormat.OsuMania or ChartFormat.Etterna) &&
             (data.PlayKeys is not (4 or 7) || data.HasScratch))
             throw new InvalidDataException("issue.chart.keys");
         var bms = data.Bms(autoScratch);

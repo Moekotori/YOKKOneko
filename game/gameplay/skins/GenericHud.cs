@@ -89,11 +89,12 @@ internal sealed class GenericHud(PlayField target, BmsStage stage) : BmsHud(targ
     public override bool HasRating(PlayFrame play) => Widgets.Rating.AnyArtwork && play.Rules.Family == JudgeFamily.Bms &&
         play.LastName == play.Rules.GradeName(play.LastGrade);
 
-    public override void Result(string combo, string name, Grade grade, double age, bool native)
+    public override void Result(string combo, string name, Grade grade, BmsMotion motion, bool native)
     {
-        int row = native && grade == Grade.Perfect ? (int)(Math.Max(0, age) / 80 % 3) : 3;
-        foreach (var rating in Widgets.Rating.Placements)
-        if (rating.Enabled && rating.Artwork && native && age is >= 0 and < 440)
+        bool rainbow = native && grade == Grade.Perfect;
+        int row = rainbow ? (int)motion.Palette % 3 : 3;
+        float blend = rainbow ? Mathf.SmoothStep(0, 1, motion.Palette - (int)motion.Palette) : 0;
+        if (native && motion.Opacity > 0)
         {
             var source = grade switch
             {
@@ -102,18 +103,39 @@ internal sealed class GenericHud(PlayField target, BmsStage stage) : BmsHud(targ
                 Grade.Ok => new Rect2(227, 420, 227, 84),
                 _ => new Rect2(454, 420, 227, 84)
             };
-            field.DrawTextureRectRegion(stage.Judge, rating.Bounds, source, rating.Tint);
+            foreach (var rating in Widgets.Rating.Placements)
+            {
+                if (!rating.Enabled || !rating.Artwork) continue;
+                rating.BeginPulse(field, motion.RatingScale, motion.Lift);
+                Glyph(rating.Source, source, rating.Ink(new Color(Colors.White, motion.Opacity)), row, blend);
+                rating.End(field, pulse: true);
+            }
         }
         foreach (var item in Widgets.Combo.Placements)
         {
             if (!item.Enabled || !item.Artwork || combo.Length == 0) continue;
+            item.BeginPulse(field, motion.ComboScale);
             float x = item.Source.GetCenter().X - combo.Length * 27 * unit;
             foreach (char c in combo)
             {
                 var digit = new Rect2(x, item.Source.Position.Y, 55 * unit, 84 * unit);
-                field.DrawTextureRectRegion(stage.Judge, item.Map(digit), new(227 + (c - '0') * 55, row * 84, 55, 84), item.Tint);
+                Glyph(digit, new(227 + (c - '0') * 55, row * 84, 55, 84), item.Tint, row, blend);
                 x += 54 * unit;
             }
+            item.End(field, pulse: true);
+        }
+    }
+
+    private void Glyph(Rect2 target, Rect2 source, Color tint, int row, float blend)
+    {
+        // Compensate for source-over so the crossfade does not dim the digits.
+        float next = tint.A * blend;
+        if (next < 1)
+            field.DrawTextureRectRegion(stage.Judge, target, source, new Color(tint, (tint.A - next) / (1 - next)));
+        if (next > 0)
+        {
+            source.Position = new(source.Position.X, (row + 1) % 3 * 84);
+            field.DrawTextureRectRegion(stage.Judge, target, source, new Color(tint, next));
         }
     }
 }

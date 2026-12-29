@@ -9,7 +9,7 @@
 - 点选曲成绩行打开[成绩详情](../../game/pages/song_select/score_report.gd)，复用[结算页](../../game/pages/play/results/overlay.tscn)。先显示原始记录，再由[读取桥](../../game/bridge/ScoreReviewBridge.cs)在后台[按回放复算](../../src/Library/Selection/ScoreReview.cs)判定和误差分布。原记录有分数和连击时优先保留这些值。缺少回放时仅显示已保存的数据。底部「观看回放」播放该条记录，Esc 返回原难度。
 - 在[更多操作](../../game/pages/song_select/score_details.gd)点 **套用这局模组** 恢复组合、倍率和参数。外部回放只能使用读取器能还原的模组。按 **F3 → 只看当前模组成绩** 按完整配置指纹筛选本机成绩，再点 **显示全部成绩** 取消。外部回放与缺少指纹的旧记录不参与精确筛选。
 - 失败后进入 **结算分析 → 保存失败回放**。同一局只保存一次，可立即观看或导出。YNR 的可选 `StoppedAtMs` 记录判定停止时刻，和弦中途失败也立即停判。未通关的回放不参与对手竞赛和个人最佳。
-- 在结算分析或选曲成绩详情的「更多操作」点 **导出回放**，保存至系统文档目录的 `YOKKO Neko/Replays`。本机格式为 `.ynr`，导入记录按[归档副本](../../src/Library/Replays/ArchiveTransfer.cs)原样导出，重名另存。文件不含谱面和音频。Windows 已短测[失败后观看](../../tests/SongSelect/health_failure.gd)和[导出读回](../../tests/Play/ReplayTransferChecks.cs)，移动端目录权限待验。
+- 在结算分析或选曲成绩详情的「更多操作」点 **导出回放**，保存至系统文档目录的 `YOKKO/Replays`。本机格式为 `.ynr`，导入记录按[归档副本](../../src/Library/Replays/ArchiveTransfer.cs)原样导出，重名另存。文件不含谱面和音频。Windows 已短测[失败后观看](../../tests/SongSelect/health_failure.gd)和[导出读回](../../tests/Play/ReplayTransferChecks.cs)，移动端目录权限待验。
 - [录制缓存](../../src/Runtime/Play/RoundPlan.cs)在开局前分配，最多 200 万条输入。记录按下、松开和暂停续按掩码。溢出时提示本局无法保存回放，仍可保存成绩。
 - [ReplayStore](../../src/Library/Selection/ReplayStore.cs)在 `user://song-select/replays` 下写入带完整性校验的 YNR 文件，再用唯一编号关联本机成绩。回读核对谱面内容和难度、键数、时间顺序和判定配置。校验用于检测损坏。
 - 7 轨及以下保留 YNR1。更宽的 [BMS 布局](charts.md#bms)使用 YNR2，支持 16 轨和完整续按掩码。手动盘和自动盘成绩按实际轨数分开，旧自动盘回放按原布局打开。
@@ -46,7 +46,7 @@
 | [Etterna InputData](../../src/Import/Replays/EtternaReplay.cs) | 按[难度 ChartKey](https://github.com/etternagame/etterna/blob/master/src/Etterna/Models/StepsAndStyles/Steps.cpp)匹配 SM / SSC，默认 J4 | [v3 原始输入](https://github.com/etternagame/etterna/blob/master/src/Etterna/Models/HighScore/Replay.cpp)。文件名 S 加 40 位十六进制数，可带 z 后缀，也支持 .gz 或 .ettr。支持镜像、去雷、变速和录制偏移。旧 Replays / ReplaysV2 仅有命中偏差，无法还原完整按键。特殊行或变拍舍入可能影响匹配 |
 | [beatoraja .brd](../../src/Import/Replays/BeatorajaReplay.cs) | BMS / BMSON 原文件 SHA-256，按谱面键数与 RANK 选择 BMS 判定 | [单曲 keylog 或压缩 keyinput](https://github.com/exch-bms2/beatoraja/blob/master/src/bms/player/beatoraja/ReplayData.java)。支持单打、双打、转盘换向、镜像及[完整轨道表](../../src/Import/Replays/BeatorajaLanes.cs)可还原的随机和旋转。课程、随机分支、转键和逐音符换轨不支持 |
 | [旧 YOKKO .ykr](../../src/Import/Replays/YokkoReplay.cs) | 4K / 7K，需原谱 `sourceHash` 和可还原的规则 | v1 / v2 按键和 v3 掩码。只有旧模型指纹、同文件多个难度无法区分、自动演奏和转键时不猜测 |
-| [YOKKO Neko .ynr](../../src/Import/Replays/NekoReplay.cs) | 原谱内容与难度编号，使用录制时的判定、Mod、偏移和布局 | YNR1 / YNR2。可直接导入其他设备的回放文件。旧文件缺少的原始分和连击留空 |
+| [YOKKO .ynr](../../src/Import/Replays/NekoReplay.cs) | 原谱内容与难度编号，使用录制时的判定、Mod、偏移和布局 | YNR1 / YNR2。可直接导入其他设备的回放文件。旧文件缺少的原始分和连击留空 |
 
 ## 回放操作
 

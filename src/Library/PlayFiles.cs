@@ -73,9 +73,9 @@ public sealed class PlayFiles : IDisposable
     internal static bool SupportsLayout(IndexedChart chart) =>
         chart.Metadata is { Format: ChartFormat.Djmax, Keys: 4 or 5 or 6 or 7 or 8 or 10, NoteCount: > 0 } ||
         chart.Metadata is { Format: ChartFormat.Bms, Keys: 4 or 5 or 7 or 9 or 10 or 14, NoteCount: > 0, HasBmsSamples: true } ||
-        chart.Metadata is { Format: ChartFormat.OsuMania, Keys: int keys, HasScratch: false, NoteCount: not 0 } &&
+        chart.Metadata is { Format: ChartFormat.OsuMania or ChartFormat.Etterna, Keys: int keys, HasScratch: false, NoteCount: not 0 } &&
             ChartMetadata.PlayableManiaKeys(keys) ||
-        chart.Metadata is { Format: ChartFormat.Malody or ChartFormat.Quaver or ChartFormat.Etterna,
+        chart.Metadata is { Format: ChartFormat.Malody or ChartFormat.Quaver,
             Keys: 4 or 7, HasScratch: false, NoteCount: not 0 };
 
     public static bool Supported(IndexedChart chart) => SupportsLayout(chart) &&
@@ -260,7 +260,7 @@ public sealed class PlayFiles : IDisposable
     private void ResolveSamples(IndexedChart chart, PlayAssets assets, CancellationToken token)
     {
         var names = Chart.Samples.Files;
-        bool byStem = chart.UsesSampleTrack || chart.Metadata.Format == ChartFormat.OsuMania;
+        bool byStem = chart.UsesSampleTrack || chart.Metadata.Format is ChartFormat.OsuMania or ChartFormat.Etterna;
         long budget = (chart.UsesSampleTrack ? 256L : 64L) << 20;
         for (int i = 0; i < names.Length; i++)
         {

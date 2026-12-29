@@ -59,7 +59,7 @@ public partial class ResultSample : RefCounted
         Dictionary result = new()
         {
             ["layout"] = $"{keys}K", ["objects"] = chart.Count, ["holds"] = chart.NormalHolds, ["end"] = chart.EndMs, ["bpm"] = 128,
-            ["title"] = "Blue Signal", ["artist"] = "YOKKO", ["creator"] = "YOKKO Neko",
+            ["title"] = "Blue Signal", ["artist"] = "YOKKO", ["creator"] = "YOKKO",
             ["version"] = "Overdrive", ["format"] = "osu!mania", ["stars"] = 5.76, ["star_system"] = "osu!mania",
             ["previous"] = 973201, ["personal"] = 97.3201, ["watched"] = false, ["practice"] = false,
             ["replay"] = "", ["mods"] = string.Join("  ", mods.DisplayLabels), ["rate"] = mods.PlaybackRate,

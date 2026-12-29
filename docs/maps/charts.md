@@ -2,7 +2,7 @@
 
 [返回项目地图](../../MAP.md) · [曲库与同步](library.md) · [Windows 开局](play.md#windows-开局)
 
-在 Windows 的 PLAY 选曲页打开谱面、曲包或曲库，也可从首页或选曲页[批量拖入文件和目录](library.md#拖拽导入)。输入 `osu`、`Malody`、`Quaver`、`Etterna`、`BMS`、`BMSON`、`PMS`、`DJMAX` 可按来源搜索，也可与曲名和 `4K`、`7K` 或 `9K` 组合。保留谱面和音频的相对目录结构，曲包无需手动解压。
+在 Windows 的 PLAY 选曲页打开谱面、曲包或曲库，也可从首页或选曲页[批量拖入文件和目录](library.md#拖拽导入)。输入 `osu`、`Malody`、`Quaver`、`Etterna`、`StepMania`、`BMS`、`BMSON`、`PMS`、`DJMAX` 可按来源搜索，也可与曲名和 `4K`、`7K` 或 `9K` 组合。保留谱面和音频的相对目录结构，曲包无需手动解压。
 
 可直接拖入下表中的单谱和曲包、`.osb`、普通谱面目录或 osu! 曲库目录和数据库。`.zip`、`.smzip` 与普通目录会根据其中的文件名区分谱面和[皮肤](skins.md)。
 
@@ -18,7 +18,16 @@
 
 通用 `.zip` 可混放上述散谱，也可包含一层 `.osz`、`.mcz`、`.qp`、`.smzip` 或 `.zip`。[选曲页](song-select.md)直接列出包内歌曲，曲绘、试听、开局按内包分别读取。扫描和读取限额见[曲库地图](library.md)。专用曲包只读取对应格式。暂不支持 7z、RAR。
 
-osu!mania 支持 1K–20K，按原谱键数游玩。Quaver、Malody Key、SM / SSC 支持 4K / 7K 无转盘键谱，主音轨可用 MP3、Ogg Vorbis 或 WAV。Windows 上 osu!mania 的 `AudioFilename` 也可明确指定[带音频流的 MP4](audio.md)，背景视频不会自动当作伴奏。SM / SSC 缺少 MUSIC 标签时，仅在同目录恰有一个可用音频文件的情况下自动匹配。osu!mania 和 BMS 的普通单音和长条支持同轨重叠，每组连续重叠最多 4,096 个物件。暂不支持 osu!standard 自动转谱。
+osu!mania 和 [SM / SSC](#stepmania) 支持 1K–20K，按原谱键数游玩。Quaver、Malody Key 支持 4K / 7K 无转盘键谱，主音轨可用 MP3、Ogg Vorbis 或 WAV。Windows 上 osu!mania 的 `AudioFilename` 也可明确指定[带音频流的 MP4](audio.md)，背景视频不会自动当作伴奏。osu!mania 和 BMS 的普通单音和长条支持同轨重叠，每组连续重叠最多 4,096 个物件。暂不支持 osu!standard 自动转谱。
+
+## StepMania
+
+拖入 `.sm`、`.ssc`、`.smzip`、`.zip` 或歌曲目录，选「全部」键数，搜 `StepMania 8K` 或 `format=StepMania`。与 Etterna 共用格式分类。重新扫描时，旧索引会补读之前跳过的难度，原文件内的难度编号保持不变。
+
+- 按实际列数使用 1K–20K 普通键位，包括 Dance Single、Solo、Double、Pump、KB7 和其他[列布局](https://github.com/stepmania/stepmania/blob/5_1-new/src/GameManager.cpp#L47-L98)。不套用 BMS 转盘。跳过灯光轨。Routine 的两份[分谱](https://github.com/stepmania/stepmania/blob/5_1-new/src/NoteDataUtil.cpp#L279-L300)各自解析长条，合在同一组轨道上单人游玩，不分玩家计分，无法用单人 Etterna 谱面键匹配回放。
+- 有独立 PREVIEW 时从该文件开头试听，开局仍用 MUSIC。缺少 MUSIC 时，声明了 KEYSOUNDS 的谱面按键音和自动采样播放，其他谱面尝试匹配同目录唯一音轨。支持同名 WAV、Ogg、MP3 替代采样。
+- [滚动方向](play.md#流速)独立于谱面变速和[判定选择](judgement.md)。使用 YOKKO 的判定配置，可在 F6 选择 Etterna。不会执行谱内攻击指令、主题脚本或 BGCHANGES 演出。仍受同轨重叠和音符时间范围限制。
+- [格式短测](../../tests/Play/SimfileLayoutChecks.cs)覆盖合成列宽、Routine、跨小节长条、键音与预览。[Windows 短局](../../tests/SongSelect/stepmania.gd)使用隔离配置和静音 8K SSC。真实曲包、实体舞垫和移动端待验。
 
 ## 跨格式变速
 
@@ -85,7 +94,7 @@ BMS / BMSON 默认使用 **F6 → BMS → AUTO**（9 键除外），按键灯、
 1. [ChartReader.ReadAll](../../src/Import/ChartReader.cs) 返回摘要。[ChartIndexer](../../src/Library/ChartIndexer.cs) 为同一文件的难度共用内容哈希。`DifficultyIndex` 从零开始，保留原始块位置。跳过其他键数、损坏的难度时不重排后续编号。损坏的块通过扫描问题列表报告。
 2. [PlayFiles.Open](../../src/Library/PlayFiles.cs) 校验所选文件并传入原始编号。[ChartBody](../../src/Import/ChartBody.cs) 只为本次开局构造音符、滚动时间表和采样索引。[PlayChart](../../src/Core/Play/PlayChart.cs) 在开局前检查轨道重叠、时间和数量。每个难度最多 25 万个物件。
 3. [BeatTimeline](../../src/Import/BeatTimeline.cs) 用双精度在拍点间换算时间，最后才将音符头尾取整到毫秒。[SimfileTiming](../../src/Import/SimfileTiming.cs) 将 OFFSET 秒转换为负的毫秒偏移。DELAY 在该行之前，STOP 在该行之后。WARPS 跳过区间，FAKES 排除判定。SCROLLS 和 SPEEDS 只影响显示。旧 SM 的负停顿和负 BPM 会转换为跳拍。
-4. 各来源共用 [Neko 判定和计分](play.md#工作路径)。白色上箭头在松键时判定。黄色条纹表示滚条，从头到尾每隔最多 500 谱面毫秒再按一次。红色叉号表示地雷，在判定点仍按住或在其 Perfect 窗内误按会记 Miss。避开地雷不加连击，也不计入最终准确率分母。按键更接近地雷后的正常音符时，优先判定后者。
+4. 各来源共用 [YOKKO 判定和计分](play.md#工作路径)。白色上箭头在松键时判定。黄色条纹表示滚条，从头到尾每隔最多 500 谱面毫秒再按一次。红色叉号表示地雷，在判定点仍按住或在其 Perfect 窗内误按会记 Miss。避开地雷不加连击，也不计入最终准确率分母。按键更接近地雷后的正常音符时，优先判定后者。
 
 ## 采样与资源
 

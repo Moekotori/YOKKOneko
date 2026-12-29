@@ -1,4 +1,4 @@
-# YOKKO Neko 首页素材
+# YOKKO 首页素材
 
 [返回 UI 地图](../maps/ui.md)
 
@@ -7,7 +7,7 @@
 - [发卡](../../game/assets/home/mascot/clips.svg)和[纸箱爪印](../../game/assets/home/mascot/stamps.svg)独立切换。击掌时用[肉垫](../../game/assets/home/mascot/paw.svg)替换箱沿上对应的[小爪](../../game/assets/home/mascot/mittens.svg)。[毛线球](../../game/assets/home/mascot/yarn.svg)、[爱心](../../game/assets/home/mascot/heart.svg)和[星光](../../game/assets/home/mascot/sparkle.svg)也使用独立的矢量素材。
 - 头像沿用旧版 `Ui/yokko-avatar-256.png`，两张歌曲封面沿用旧版 SongSelect 素材。源项目中这些素材的授权范围尚未单独核实。
 - [默认背景](../../game/assets/home/stage.svg) 参考旧 YOKKO 的象牙白和亮青色分区，用 SVG 路径绘制斜切边、刻度、网点与星光。[浅色字标](../../game/assets/home/stage-mark.svg) 在[首页场景](../../game/pages/home/home.tscn)内单独定位，避免随背景裁切。频谱和工具图标直接叠在背景上。
-- [海边背景](../../game/assets/home/seaside.png) 使用内置 image_gen 工具独立生成，保留给选曲、编辑器等页面。按钮、图标和 [YOKKO Neko 字标](../../game/assets/home/wordmark.svg) 使用项目内独立 SVG。
+- [海边背景](../../game/assets/home/seaside.png) 使用内置 image_gen 工具独立生成，保留给选曲、编辑器等页面。按钮、图标和 [YOKKO 字标](../../game/assets/home/wordmark.svg) 使用项目内独立 SVG。
 - [设置抽屉](../maps/ui.md#设置抽屉)使用全高深色面板，标题、分类与正文使用 Yokko Round。[抽屉场景](../../game/pages/settings/drawer.tscn)的标题齿轮和分组箭头复用首页的[齿轮](../../game/assets/icons/gear.svg)与[光标](../../game/assets/home/cursor.svg)。[操作图标](../../game/pages/settings/symbols.svg)、[分类下划线](../../game/pages/settings/selection.gd)、滑块和开关随交互更新。
 - 看板娘互动使用独立绘制的[小鱼](../../game/assets/home/mascot/fish.svg)和[皇冠](../../game/assets/home/mascot/crown.svg)，运行时叠加在角色上。
 - 两段试听为本次制作的合成器短曲。Blue Signal 128 BPM，Waterfall 108 BPM。首页节拍仅驱动界面，不能用于判定。

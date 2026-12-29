@@ -28,6 +28,7 @@ public partial class OnlineBridge : Node
     private int roomRound;
     public bool Busy() => task != null;
     public string Account() => connection?.Player ?? "";
+    public string ServiceTag() => connection?.ServiceTag ?? "";
     public int StartDelay() => connection?.StartsIn ?? -1;
     public bool InRoom() => connection?.Room != null;
     public bool CanPost() => replayId.Length != 0;

@@ -3,61 +3,11 @@
 [ext_resource type="Script" path="res://pages/dan/course_list.gd" id="list"]
 [ext_resource type="Script" path="res://pages/song_select/action.gd" id="action"]
 [ext_resource type="Script" path="res://pages/dan/course_rows.gd" id="rows"]
-[ext_resource type="PackedScene" path="res://components/dropdown/field.tscn" id="choice"]
-[ext_resource type="Script" path="res://pages/dan/choice.gd" id="key"]
-[ext_resource type="Script" path="res://pages/dan/series_field.gd" id="series"]
-
-[sub_resource type="ButtonGroup" id="width"]
-resource_local_to_scene = true
 
 [node name="Courses" type="Control"]
 offset_right = 876.0
 offset_bottom = 990.0
 script = ExtResource("list")
-
-[node name="Filters" type="HBoxContainer" parent="."]
-offset_left = 83.0
-anchor_right = 1.0
-offset_right = -49.0
-offset_top = 12.0
-offset_bottom = 59.0
-theme_override_constants/separation = 6
-
-[node name="All" type="Button" parent="Filters"]
-custom_minimum_size = Vector2(96, 47)
-script = ExtResource("key")
-toggle_mode = true
-button_pressed = true
-button_group = SubResource("width")
-text = "select.filter_all"
-accessibility_name = "select.all"
-
-[node name="Four" type="Button" parent="Filters"]
-custom_minimum_size = Vector2(96, 47)
-script = ExtResource("key")
-button_group = SubResource("width")
-text = "4K"
-
-[node name="Seven" type="Button" parent="Filters"]
-custom_minimum_size = Vector2(96, 47)
-script = ExtResource("key")
-button_group = SubResource("width")
-text = "7K"
-
-[node name="Bms" type="Button" parent="Filters"]
-custom_minimum_size = Vector2(96, 47)
-script = ExtResource("key")
-button_group = SubResource("width")
-text = "BMS"
-
-[node name="Series" parent="Filters" instance=ExtResource("choice")]
-custom_minimum_size = Vector2(324, 47)
-size_flags_horizontal = 10
-focus_mode = 0
-fit_to_longest_item = false
-theme_override_font_sizes/font_size = 20
-accessibility_name = "dan.series"
-script = ExtResource("series")
 
 [node name="Search" type="LineEdit" parent="."]
 offset_left = 74.0

@@ -24,10 +24,13 @@ internal static class BmsCourseChecks
             sp.All(s => s.Work != "" && s.Sha256.Length == 64 && s.Level > 0 && s.Artist != "") &&
             directory.Bms.Missing("Bathurst", 7, "").Length == 2, "curated BMS works, search and versions");
         Check(missing.SelectMany(g => g.Course.Songs).Where(s => s.Difference)
-            .DistinctBy(s => s.Hash).Count() == 84, "preserve separate sabun identities");
+            .DistinctBy(s => s.Hash).Count() == 94, "preserve separate sabun identities");
         var events = missing.SelectMany(g => g.Course.Songs).DistinctBy(s => s.Hash).Where(s => s.Festival > 0).ToArray();
         Check(events.Length == 109 && events.All(s => s.Entry > 0) && events.Count(s => s.Work == "") == 35 &&
-            events.Where(s => s.Work == "" && s.SabunUrl != "").All(s => s.Difference), "curated event entries");
+            events.Count(s => s.Work == "" && s.Difference) == 33, "curated event entries");
+        var links = missing.SelectMany(g => g.Course.Songs).DistinctBy(s => s.Hash).Where(s => s.SabunUrl != "").ToArray();
+        Check(links.Length == 77 && links.All(s => s.Difference && Uri.TryCreate(s.SabunUrl, UriKind.Absolute, out var url)
+            && url is { Scheme: "http" or "https", UserInfo.Length: 0, IsDefaultPort: true }), "copy-only sabun links");
         Gauge();
         await Tables();
         Console.WriteLine("BMS catalog, table round trip, gauge, pause and final verdict passed.");

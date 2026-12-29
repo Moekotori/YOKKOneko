@@ -163,7 +163,8 @@ internal readonly record struct SongTerm(string Text, string Field, string Op, d
                 "title" => Contains(m.Title) || Contains(m.TitleUnicode),
                 "mapper" => NameMatches(m.Creator), "diff" => Contains(m.Difficulty),
                 "source" => Contains(m.Osu?.Source), "tag" => Contains(m.Osu?.Tags),
-                "format" => chart.FormatName.Equals(value, StringComparison.OrdinalIgnoreCase),
+                "format" => chart.FormatName.Equals(value, StringComparison.OrdinalIgnoreCase) ||
+                    chart.Metadata.Format == ChartFormat.Etterna && value.Equals("StepMania", StringComparison.OrdinalIgnoreCase),
                 "scratch" => m.Format == ChartFormat.Bms &&
                     value.Equals(m.HasScratch ? "yes" : "no", StringComparison.OrdinalIgnoreCase),
                 "status" => SongGrouping.Status(m).StartsWith(value, StringComparison.OrdinalIgnoreCase),

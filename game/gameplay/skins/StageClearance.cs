@@ -49,9 +49,9 @@ internal sealed class StageClearance
     // count, even during a rest, so a new chord cannot move the HUD.
     public float KeyEdge(SkinField field)
     {
-        if (field.Deck != null) return field.Deck.KeyBottom(field.Travel);
+        if (field.Deck != null) return field.LaneY(field.Deck.KeyBottom(field.Travel));
         var mode = field.Mode;
-        bool reverse = mode.UpsideDown;
+        bool reverse = field.Upscroll;
         float edge = field.ReceptorLine(0);
         void Include(Rect2 rect)
         {

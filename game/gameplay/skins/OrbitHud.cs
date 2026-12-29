@@ -97,27 +97,30 @@ internal sealed class OrbitHud : BmsHud
 
     public override bool HasRating(PlayFrame play) => Widgets.Rating.AnyArtwork;
 
-    public override void Result(string combo, string name, Grade grade, double age, bool native)
+    public override void Result(string combo, string name, Grade grade, BmsMotion motion, bool native)
     {
-        float kick = Math.Clamp(1 - (float)age / 100, 0, 1);
         foreach (var item in Widgets.Combo.Placements)
             if (item.Enabled && item.Artwork && combo.Length != 0)
-                Text(item, combo, 82 + 6 * kick, Ice);
-        if (age is < 0 or >= 440 || name.Length == 0) return;
-        float opacity = Math.Min(1, (440 - (float)age) / 125);
+                Text(item, combo, 82, Ice, motion.ComboScale);
+        if (motion.Opacity <= 0 || name.Length == 0) return;
         foreach (var item in Widgets.Rating.Placements)
             if (item.Enabled && item.Artwork)
-                Text(item, name, 43 + 4 * kick, new Color(Grades[(int)grade], opacity));
+                Text(item, name, 43, new Color(Grades[(int)grade], motion.Opacity),
+                    motion.RatingScale, motion.Lift, motion.Pulse);
     }
 
-    private void Text(HudWidget item, string text, float size, Color color)
+    private void Text(HudWidget item, string text, float size, Color color, float zoom, float lift = 0, float pulse = 0)
     {
         int pixels = Math.Max(8, (int)(Math.Min(size, 404f / text.Length) * unit));
         float w = item.Source.Size.X;
         var at = item.Source.GetCenter() + new Vector2(-w / 2, pixels * .33f);
-        item.Begin(field);
-        field.DrawStringOutline(display, at, text, HorizontalAlignment.Center, w, pixels, 8, new Color(Black, color.A * item.Tint.A));
-        field.DrawString(display, at, text, HorizontalAlignment.Center, w, pixels, item.Ink(color));
-        item.End(field);
+        item.BeginPulse(field, zoom, lift);
+        var ink = item.Ink(color);
+        if (pulse > 0)
+            field.DrawStringOutline(display, at, text, HorizontalAlignment.Center, w, pixels, 13,
+                new Color(ink, ink.A * pulse * .19f));
+        field.DrawStringOutline(display, at, text, HorizontalAlignment.Center, w, pixels, 8, new Color(Black, ink.A));
+        field.DrawString(display, at, text, HorizontalAlignment.Center, w, pixels, ink);
+        item.End(field, pulse: true);
     }
 }

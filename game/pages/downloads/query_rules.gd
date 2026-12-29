@@ -7,7 +7,7 @@ const Condition := preload("res://pages/downloads/query_condition.tscn")
 const EXAMPLES := {
 	"title=\"Blue Signal\"": ["download.rule_title", "disc"],
 	"artist=\"YOKKO Originals\"": ["download.rule_artist", "note"],
-	"mapper=Neko": ["download.rule_mapper", "pen"],
+	"mapper=YOKKO": ["download.rule_mapper", "pen"],
 	"diff=Hard|Insane": ["download.rule_diff", "chart"],
 	"-remix": ["download.rule_exclude", "x"],
 	"tag=streams": ["download.rule_tag", "spark"],

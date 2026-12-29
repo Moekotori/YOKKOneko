@@ -11,7 +11,7 @@ fi
 install -d -m 755 /usr/local/lib/yokko-neko
 install -m 644 mirror.py release.pub /usr/local/lib/yokko-neko/
 install -d -m 755 -o yokko-mirror -g yokko-mirror /var/lib/yokko-neko /var/lib/yokko-neko/windows
-printf 'YOKKO Neko Windows mirror\n' > /var/lib/yokko-neko/windows/health.txt
+printf 'YOKKO Windows mirror\n' > /var/lib/yokko-neko/windows/health.txt
 install -m 644 yokko-mirror.service yokko-mirror.timer /etc/systemd/system/
 install -m 644 yokko-mirror.conf /etc/nginx/snippets/
 include='include /etc/nginx/snippets/yokko-mirror.conf;'

@@ -30,7 +30,7 @@ build_native() {
 build_native ios-arm64 iphoneos arm64
 build_native iossimulator-arm64 iphonesimulator arm64
 build_native iossimulator-x64 iphonesimulator x86_64
-target="$root/build/ios/YOKKO-Neko.zip"
+target="$root/build/ios/YOKKO.zip"
 "$engine" --headless --audio-driver Dummy --path game --export-release iOS "$target"
 test -s "$target"
 unzip -Z1 "$target" | grep -E '\.xcodeproj/project\.pbxproj$'

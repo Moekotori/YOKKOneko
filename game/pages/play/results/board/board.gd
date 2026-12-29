@@ -33,7 +33,7 @@ func _ready() -> void:
 
 func present(result: Dictionary, performer: String, failure_heading: String) -> void:
 	$Header/Title.text = str(result.get("title", "")).replace("\n", " ")
-	$Header/Context.text = "     /     ".join([str(result.get("layout", "")), str(result.get("version", "")),
+	$Header/Context.text = "    ·    ".join([str(result.get("layout", "")), str(result.get("version", "")),
 		performer, result.judgement])
 	var message := ""
 	if result.get("score_warning", "") or result.get("warning", ""):

@@ -66,7 +66,7 @@ func _divider(x: float, opacity := 1.0) -> void:
 		PackedColorArray([fade, bright, fade]), 1.6, true)
 
 func set_judgement_caption(caption: String) -> void:
-	$Judgement.set_caption(caption if caption != "Neko" else "keys.judgement")
+	$Judgement.set_caption(caption if caption != "YOKKO" else "keys.judgement")
 
 func show_mods(data: Dictionary, profile: Profile) -> void:
 	$NSV.set_enabled_state("constant-speed" in data.get("keys", []))

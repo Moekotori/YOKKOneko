@@ -67,7 +67,7 @@ func open(tuning: Tuning, shortcuts: Shortcuts, visuals: Visuals, motion: bool,
 	%SkinChooser.bind(library, %Field, round_source)
 	_tuning = tuning
 	_shortcuts = shortcuts
-	_mania = chart.get("format", "") == "osu!mania"
+	_mania = Shortcuts.mania_layout(chart.get("format", ""))
 	var keys := int(chart.get("keys", 4))
 	if keys in Shortcuts.WIDTHS and keys not in [4, 7]:
 		_other_keys = keys

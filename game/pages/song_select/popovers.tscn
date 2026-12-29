@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://pages/song_select/filter_menu.gd" id="filters"]
 [ext_resource type="PackedScene" path="res://pages/song_select/chart_filters.tscn" id="chart_filters"]
 [ext_resource type="PackedScene" path="res://pages/song_select/speed_panel.tscn" id="speed"]
+[ext_resource type="PackedScene" path="res://pages/song_select/preplay.tscn" id="preplay"]
 [ext_resource type="PackedScene" path="res://pages/song_select/display_panel.tscn" id="display"]
 [ext_resource type="PackedScene" path="res://pages/play/mixer.tscn" id="mixer"]
 [ext_resource type="PackedScene" path="res://components/audio_output/quick_output.tscn" id="output"]
@@ -220,6 +221,9 @@ compact = true
 
 [node name="QuickOutput" parent="Sound/Padding/Rows" instance=ExtResource("output")]
 visible = false
+
+[node name="Preplay" parent="." node_paths=PackedStringArray("speed_panel") instance=ExtResource("preplay")]
+speed_panel = NodePath("../Scroll")
 
 [node name="Scroll" parent="." instance=ExtResource("speed")]
 anchor_top = 1

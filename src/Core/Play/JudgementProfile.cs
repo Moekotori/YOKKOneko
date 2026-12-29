@@ -177,11 +177,11 @@ public sealed record JudgementProfile(JudgeStyle Style = JudgeStyle.Neko, int Le
             JudgeStyle.O2JamEasy => "O2Jam Easy",
             JudgeStyle.O2Jam => "O2Jam Normal",
             JudgeStyle.O2JamHard => "O2Jam Hard",
-            _ => "Neko"
+            _ => "YOKKO"
         };
         if (Custom.HasValue && Family is JudgeFamily.Neko or JudgeFamily.Quaver &&
             JudgementConversion.Width(this) is > 0 and var width)
-            return $"{Family} {width}%" + (ReleasePercent == 100 ? "" : " *");
+            return $"{(Family == JudgeFamily.Quaver ? "Quaver" : name)} {width}%" + (ReleasePercent == 100 ? "" : " *");
         return Edited ? name + " *" : name;
     }
 }

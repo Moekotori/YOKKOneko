@@ -76,6 +76,26 @@ func _run() -> void:
 	var box: Rect2 = history.get_global_rect()
 	_click(box.position + box.size * Vector2(0.23, 0.4))
 	_check(history._times[history.selected] != at, "select another moment")
+	var chosen: int = history.selected
+	var report: Control = overlay.report
+	data.sections = PackedInt32Array([12000, 13300, 2, 36000, 37000, 4, 87000, 87300, 1])
+	var studio := preload("res://pages/play/studio.gd").new()
+	var sheet := preload("res://components/studio_sheet.tscn").instantiate()
+	root.add_child(studio)
+	root.add_child(sheet)
+	var source := Node.new()
+	studio.add_child(source)
+	studio.bind(sheet, report, null, source)
+	data.has_offsets = true
+	data.replay = "test"
+	data.index = 0
+	card.analysis_requested.connect(studio.report.bind(data, false))
+	_click(card.get_node("Analysis").get_global_rect().get_center())
+	await _shot("analysis")
+	_check(report.visible and not card.visible and report.get_node("%Misses").is_visible_in_tree(), "independent analysis page")
+	_check(report.actions.get_child_count() == 4 and not sheet.visible, "tools belong to the page")
+	_click(report.get_node("Footer/Back").get_global_rect().get_center())
+	_check(not report.visible and card.visible and board.visible and history.selected == chosen, "back preserves the detailed cursor")
 	_click(history.get_node("Worst").get_global_rect().get_center())
 	_click(history.get_node("Watch").get_global_rect().get_center())
 	_click(history.get_node("Loop").get_global_rect().get_center())

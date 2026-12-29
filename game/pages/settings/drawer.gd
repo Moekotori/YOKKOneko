@@ -196,6 +196,9 @@ func _edit_judgement() -> void:
 func bind_broadcast(output: Node) -> void:
 	%BroadcastRow.bind(output, list)
 
+func bind_discord(presence: Node) -> void:
+	%DiscordRow.bind(presence, list)
+
 func _edit_hud(reset := false) -> void:
 	_open_play_editor(load("res://pages/play/hud/editor.tscn").instantiate())
 	_editor.closed.connect(func() -> void:

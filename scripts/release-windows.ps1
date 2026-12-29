@@ -29,13 +29,13 @@ $out = Join-Path $work 'assets'
 if ($LASTEXITCODE) { throw 'Export failed.' }
 dotnet publish (Join-Path $root 'tools/UpdateInstaller') -c Release -o $installer
 if ($LASTEXITCODE) { throw 'Updater build failed.' }
-dotnet run --project (Join-Path $root 'tools/Release') -c Release -- $export (Join-Path $installer 'NekoUpdate.exe') $Version $notes $out
+dotnet run --project (Join-Path $root 'tools/Release') -c Release -- $export (Join-Path $installer 'YOKKOUpdate.exe') $Version $notes $out
 if ($LASTEXITCODE) { throw 'Release packaging failed.' }
-$zip = Join-Path $out "YOKKO-Neko-Windows-x64-$tag.zip"
+$zip = Join-Path $out "YOKKO-Windows-x64-$tag.zip"
 $manifest = Join-Path $out 'windows.json'
 $pack = Join-Path $out 'windows.bin'
 Get-Item -LiteralPath $zip,$manifest,$pack | Select-Object FullName,Length
 if ($Publish) {
-    gh release create $tag $zip $manifest $pack --repo $repo --target $commit --latest --title "YOKKO Neko $tag" --notes-file $notes
+    gh release create $tag $zip $manifest $pack --repo $repo --target $commit --latest --title "YOKKO $tag" --notes-file $notes
     if ($LASTEXITCODE) { throw 'GitHub release failed. Inspect the draft before retrying.' }
 }

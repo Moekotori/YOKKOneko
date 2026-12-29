@@ -6,7 +6,7 @@
 
 皮肤只作用于[打歌画面](../../game/gameplay/PlayField.cs)和局内音效，皮肤面板可预览同一套资源。首页、选曲、设置、加载、暂停、失败和结算统一使用游戏内置界面。后续适配集中在轨道、音符、按键、舞台、挡板、判定特效、HUD 和打击音。新导入时跳过菜单图片、布局和菜单音效，旧包中的对应资源也不加载。
 
-[游玩界面编辑器](play.md#游玩界面布局)与皮肤面板共用[无声演示](../../game/gameplay/skins/SkinDemo.cs)。可按键数预览 YOKKO Neko、已导入的 osu!mania、Quaver、Etterna 和三套内置 BMS 主题。只提供轨道与音符的皮肤沿用内置读数。移动和缩放直接作用于[数字](../../game/gameplay/skins/SkinDigits.cs)、[血条](../../game/gameplay/skins/SkinMeter.cs)和判定贴图。单独调血条时整屏装饰保留原位。调整[游玩区域](../../game/gameplay/hud/PlayArea.cs)时，舞台遮罩、音符、按键、特效和触控区共用一套变换，反向滚动保留出键侧。未手动定位的 Quaver 侧边血条与 BMS 底部仪表跟随轨道。同种组件的[多个副本](../../game/gameplay/hud/HudCopies.cs)可同时显示皮肤贴图与内置读数，各有自己的位置、缩放、样式和显隐。预览不会写入皮肤选择，也不会改写皮肤包。
+[游玩界面编辑器](play.md#游玩界面布局)与皮肤面板共用[无声演示](../../game/gameplay/skins/SkinDemo.cs)。可按键数预览 YOKKO、已导入的 osu!mania、Quaver、Etterna 和三套内置 BMS 主题。只提供轨道与音符的皮肤沿用内置读数。移动和缩放直接作用于[数字](../../game/gameplay/skins/SkinDigits.cs)、[血条](../../game/gameplay/skins/SkinMeter.cs)和判定贴图。单独调血条时整屏装饰保留原位。调整[游玩区域](../../game/gameplay/hud/PlayArea.cs)时，舞台遮罩、音符、按键、特效和触控区共用一套变换，反向滚动保留出键侧。未手动定位的 Quaver 侧边血条与 BMS 底部仪表跟随轨道。同种组件的[多个副本](../../game/gameplay/hud/HudCopies.cs)可同时显示皮肤贴图与内置读数，各有自己的位置、缩放、样式和显隐。预览不会写入皮肤选择，也不会改写皮肤包。
 
 [布局配置](../../game/app/hud_profiles.gd)跟随实际载入的皮肤和键数组。默认皮肤、安装包、ORBIT、aerial 与 GenericTheme 各自独立，同名安装包按 ID 区分。开局、暂停换肤后继续或重试时自动套用。皮肤载入失败时使用内置布局。[复制布局](../../game/pages/play/hud/copy_layout.gd)允许跨皮肤、跨键数组取用游玩区域和各组件副本，包括样式、动态文字和已导入的图片引用，保留目标皮肤的素材、挡板、投皮和音效设置。
 
@@ -96,17 +96,17 @@ Windows 2K 隔离静音短局已验证 4K 换肤、只改挡板、投皮保存�
 
 ### osu!mania 打歌界面
 
-- [osu!mania](../../src/Import/Skins/ManiaSkin.cs)读取重复的 Mania 段、高清图、序列帧、列宽与间距、颜色、上下翻转、按键、长条、舞台和灯光。按 [skin.ini](https://osu.ppy.sh/wiki/en/Skinning/skin.ini) 处理 ColumnStart、ColumnRight、ComboPosition 和 ScorePosition。按 [舞台资源规则](https://osu.ppy.sh/wiki/en/Skinning/osu!mania)在音符上方绘制原尺寸 StageBottom。osu!mania 按六档读取 Hit300g、Hit300、Hit200、Hit100、Hit50、Hit0。Neko 沿用四档映射，缺图或其他预设显示本局判定名。
+- [osu!mania](../../src/Import/Skins/ManiaSkin.cs)读取重复的 Mania 段、高清图、序列帧、列宽与间距、颜色、上下翻转、按键、长条、舞台和灯光。按 [skin.ini](https://osu.ppy.sh/wiki/en/Skinning/skin.ini) 处理 ColumnStart、ColumnRight、ComboPosition 和 ScorePosition。按 [舞台资源规则](https://osu.ppy.sh/wiki/en/Skinning/osu!mania)在音符上方绘制原尺寸 StageBottom。osu!mania 按六档读取 Hit300g、Hit300、Hit200、Hit100、Hit50、Hit0。YOKKO 沿用四档映射，缺图或其他预设显示本局判定名。
 - [贴图查找](../../src/Import/Skins/ManiaArt.cs)优先使用选中预设内的相对路径，再查皮肤根目录、标准文件名、相邻长条目录和同键数常用目录。替换配置逐项继承主配置的 General 和 Fonts。备用配置缺图时可借用主配置同键数的对应音符。7K 缺单键时也会查找按键目录中成套的 1H、2H、3H 长条头，同键数 notes 目录缺长条主体时可共用第一种主体。仍缺单键或长条主体时提示并补用内置图形。没有 Mania 段和轨道资源但有局内 HUD 或判定图的 osu! 皮肤可配合两种内置轨道使用。已有专用键数的皮肤不会强行生成另一键数。[谱面时间点](../../src/Core/Play/ChartTiming.cs)区分拍号、小节起点和继承变速，支持隐藏首条小节线。
 - [轨道绘制](../../game/gameplay/skins/SkinField.cs)支持 HitPosition 到 480。调列宽时保持按键、判定提示和按键灯光的纵向尺寸。不同宽度的列按实际边界和间隙中点划分触控区。2.5 及以上版本默认翻转长条尾，按方向和分列设置调整，缺图时分别处理头、尾和按下状态。
 - [局内数字与血条导入](../../src/Import/Skins/ManiaInterface.cs)读取前缀、字距和连击颜色。[加载时测量字形](../../src/Runtime/Skins/ManiaDisplay.cs)，[分数和准确率](../../game/gameplay/skins/SkinCounterRuns.cs)按数字可见高度排版。超宽百分号只取左侧可分离的符号，缺失的标点单独补绘，无法分离的不透明长图回退到内置准确率。若 scorebar-bg 右上角有[能识别的上下双框](../../src/Runtime/Skins/ManiaPanels.cs)，且宽高比匹配、舞台未移动，数字按框定位。其余布局按屏幕右上角排列。默认[成绩对比](../../game/gameplay/hud/RivalPlacement.cs)优先选择两侧空白区，手动布局优先。
 - [血条](../../game/gameplay/skins/SkinMeter.cs)区分 scorebar-marker 与旧式 scorebar-ki 的定位和危险状态。未开启血量判定时皮肤血条保持满值。歌曲进度单独绘制。[打歌反馈](../../game/gameplay/skins/ManiaFeedback.cs)按判定时间播放判定、连击和断连动画，长按与断连分别使用 ColourHold 和 ColourBreak。每百连击按顺序或 ComboBurstRandom 选择插图，最多收录 16 张，超出纹理预算回退到标清首张。
-- 已装包可直接用新的布局测量与绘制。新增图片、配置继承、长条翻转和连击配色需要从原皮肤重新导入。[判定规则](judgement.md)由本局设置决定。[判定贴图](../../game/gameplay/PlayField.cs)在 Malody 普通局和段位中按 Neko 的四档映射显示 BEST、COOL、GOOD、MISS，缺图或手动选用内置样式时显示文字。未覆盖任意手绘底框、分屏舞台或完整 stable 动画。
+- 已装包可直接用新的布局测量与绘制。新增图片、配置继承、长条翻转和连击配色需要从原皮肤重新导入。[判定规则](judgement.md)由本局设置决定。[判定贴图](../../game/gameplay/PlayField.cs)在 Malody 普通局和段位中按 YOKKO 的四档映射显示 BEST、COOL、GOOD、MISS，缺图或手动选用内置样式时显示文字。未覆盖任意手绘底框、分屏舞台或完整 stable 动画。
 - [皮肤音效](../../src/Library/Skins/SkinSounds.cs)收录 normal、soft、drum 的 hitnormal、hitwhistle、hitfinish、hitclap、sliderslide 和 sliderwhistle，另含 combobreak。WAV、OGG、MP3 单个限 4 MiB，合计限 16 MiB。旧包需重新导入以收录新素材。[运行时](../../src/Runtime/Skins/SkinSoundBank.cs)根据采样组、音量和 LayeredHitSounds 触发单键与长条头。长条循环音跟随持有、抬键、暂停和续按，断掉至少 20 连击时触发断连音。谱面自带采样见[格式地图](charts.md)。
 
 ### Quaver 与 Etterna
 
-- [Quaver](../../src/Import/Skins/QuaverSkin.cs)对照 [SkinKeys](https://github.com/Quaver/Quaver/blob/develop/Quaver.Shared/Skinning/SkinKeys.cs) 处理 4K / 7K、SharedK 回退、列宽和间距、按键位置、旋转、长条头身尾、地雷、列光和命中特效。[图片索引](../../src/Import/Skins/QuaverArt.cs)支持按拍色拆图和 `@行x列` 图集。[按键定位](../../game/gameplay/skins/ReceptorField.cs)按未按下的贴图比例计算显示位置。支持舞台、手动挡板贴图、数字、血条、判定图和部分局内 SFX。六档判定图用于 Quaver 规则，Neko 和 Malody 使用对应四档。缺图沿用本游戏的回退绘制。未复现客户端默认资源、全部 HUD 坐标或独立列判定动画。
+- [Quaver](../../src/Import/Skins/QuaverSkin.cs)对照 [SkinKeys](https://github.com/Quaver/Quaver/blob/develop/Quaver.Shared/Skinning/SkinKeys.cs) 处理 4K / 7K、SharedK 回退、列宽和间距、按键位置、旋转、长条头身尾、地雷、列光和命中特效。[图片索引](../../src/Import/Skins/QuaverArt.cs)支持按拍色拆图和 `@行x列` 图集。[按键定位](../../game/gameplay/skins/ReceptorField.cs)按未按下的贴图比例计算显示位置。支持舞台、手动挡板贴图、数字、血条、判定图和部分局内 SFX。六档判定图用于 Quaver 规则，YOKKO 和 Malody 使用对应四档。缺图沿用本游戏的回退绘制。未复现客户端默认资源、全部 HUD 坐标或独立列判定动画。
 - [Etterna](../../src/Import/Skins/EtternaSkin.cs)按 [NoteSkins 目录约定](https://github.com/etternagame/etterna/blob/master/NoteSkins/instructions.txt)识别 dance 4K 与 kb7、部分 beat 7K。[同包继承](../../src/Import/Skins/EtternaLayers.cs)解析同级 FallbackNoteSkin、default 和 common/common，最多 12 层，遇到循环停止。[元素查找](../../src/Import/Skins/EtternaResources.cs)读取方向贴图、重定向、图集、静态 Lua 表与部分 GetPath 字面量。支持常用 metrics 偏移、地雷、抬键、连打长条与按拍色行播放的动画。[音符导入](../../src/Import/ChartBody.cs)预计算九档节拍颜色，较短的图集沿用最后一档。可读取同包 Themes 下的 ScreenGameplay 轨道挡板。[动画解析](../../src/Import/Skins/EtternaAnimation.cs)支持 .sprite 的 Frame / Delay 序列、Lua 字面量帧表和 Sprite.LinearFrames，按[图集时间](../../src/Core/Skins/AtlasAnimation.cs)选帧，单段最多 256 帧。缺失部分音符时会提示并补用内置图形。
 
 ### 动态皮肤

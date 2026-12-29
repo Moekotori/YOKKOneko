@@ -1,8 +1,11 @@
-; YOKKO Neko
+; YOKKO
 config_version=5
 
 [application]
-config/name="YOKKO Neko"
+config/name="YOKKO"
+; Keep existing Windows profiles across the display name change.
+config/use_custom_user_dir.windows=true
+config/custom_user_dir_name.windows="Godot/app_userdata/YOKKO Neko"
 config/quit_on_go_back=false
 run/main_scene="res://pages/home/home.tscn"
 run/main_scene.neko_player="res://app/windows.tscn"

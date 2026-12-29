@@ -4,6 +4,93 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
+msgid "discord.match"
+msgstr "多人对战"
+
+msgid "discord.event"
+msgstr "歌单竞赛"
+
+msgid "discord.listening"
+msgstr "首页试听"
+
+msgid "discord.invite"
+msgstr "允许 Discord 加入"
+
+msgid "discord.broadcast"
+msgstr "允许 Discord 观战"
+
+msgid "discord.withdraw"
+msgstr "撤下 Discord 入口"
+
+msgid "discord.offer_hint"
+msgstr "在 Discord 动态中分享本次邀请码。对方需登录同一服务器。"
+
+msgid "discord.server"
+msgstr "邀请来自其他服务器，请先登录同一服务器。"
+
+msgid "discord.hosting"
+msgstr "请先停止当前观战分享，再打开观战邀请。"
+
+msgid "discord.in_room"
+msgstr "请先退出当前房间，再加入邀请中的房间。"
+
+msgid "discord.locate"
+msgstr "定位邀请谱面"
+
+msgid "discord.different"
+msgstr "当前谱面与邀请不符。定位后再打开在线大厅。"
+
+msgid "discord.confirm"
+msgstr "已填入 Discord 邀请码。确认判定与模组后点击加入。"
+
+msgid "discord.request"
+msgstr "%s 申请加入你的对战房间"
+
+msgid "discord.allow"
+msgstr "发送邀请"
+
+msgid "discord.watch_offer"
+msgstr "收到实时观战邀请"
+
+msgid "discord.room_offer"
+msgstr "收到对战房间邀请"
+
+msgid "discord.open"
+msgstr "打开大厅"
+
+msgid "discord.decline"
+msgstr "拒绝"
+
+msgid "discord.title"
+msgstr "Discord 游戏动态"
+
+msgid "discord.hint"
+msgstr "在 Discord 展示当前页面、曲目、难度和成绩"
+
+msgid "discord.connected"
+msgstr "已连接 · 动态可见性由 Discord 隐私设置控制"
+
+msgid "discord.waiting"
+msgstr "等待 Discord 桌面客户端 · 将自动重连"
+
+msgid "discord.rejected"
+msgstr "Discord 拒绝了动态更新 · 稍后自动重试"
+
+msgid "discord.home"
+msgstr "主菜单"
+
+msgid "discord.select"
+msgstr "正在选曲"
+
+msgid "discord.playing"
+msgstr "演奏中"
+
+msgid "discord.practice"
+msgstr "练习"
+
+msgid "discord.results"
+msgstr "{0}结算"
+
 msgid "dan.verdict.Halo"
 msgstr "后光"
 
@@ -323,7 +410,7 @@ msgid "home.confirm_exit"
 msgstr "要退出游戏吗？"
 
 msgid "home.local"
-msgstr "Neko   /   本地玩家"
+msgstr "YOKKO   /   本地玩家"
 
 msgid "home.records"
 msgstr "等级  01      ·      最高连击  0      ·      游玩曲目  0"
@@ -537,6 +624,15 @@ msgstr "渲染分辨率"
 
 msgid "settings.auto_resolution"
 msgstr "自动 · %d × %d"
+
+msgid "settings.preplay_prompt"
+msgstr "开局前提示进入游玩设置"
+
+msgid "preplay.auto"
+msgstr "即将自动开始"
+
+msgid "preplay.prompt"
+msgstr "再按一次 Enter 或点此进入设置"
 
 msgid "settings.pause_on_focus_loss"
 msgstr "失焦时自动暂停"
@@ -1441,6 +1537,18 @@ msgstr "若有未结束的长条，请在倒数时重新按住对应键。"
 msgid "play.summary"
 msgstr "准确率   %.2f%%         最大连击   %d\n\nPERFECT  %d      GREAT  %d      GOOD  %d      MISS  %d"
 
+msgid "speed.direction"
+msgstr "滚动方向 · 自动时跟随皮肤，默认下滚"
+
+msgid "speed.auto"
+msgstr "↕ 自动"
+
+msgid "speed.down"
+msgstr "↓ 下滚"
+
+msgid "speed.up"
+msgstr "↑ 上滚"
+
 msgid "speed.label"
 msgstr "流速"
 
@@ -1676,7 +1784,7 @@ msgid "mods.CL"
 msgstr "经典判定"
 
 msgid "mods.desc.CL"
-msgstr "对 Neko 和 osu!mania 预设使用经典判定窗。手动设置的窗口优先。"
+msgstr "对 YOKKO 和 osu!mania 预设使用经典判定窗。手动设置的窗口优先。"
 
 msgid "mods.NF"
 msgstr "不死"
@@ -2859,7 +2967,7 @@ msgid "judge.save_error"
 msgstr "无法保存判定设置，请检查磁盘空间和写入权限。"
 
 msgid "judge.desc.Neko"
-msgstr "YOKKO Neko 规则。单键和长条各计一次，按得越准得分越高。"
+msgstr "YOKKO 规则。单键和长条各计一次，按得越准得分越高。"
 
 msgid "judge.desc.Bms7"
 msgstr "7KEY 的 BAD 窗口偏晚更宽。PGREAT 得 2 分，GREAT 得 1 分。谱面键数不变。"
@@ -3066,7 +3174,7 @@ msgid "studio.late"
 msgstr "偏晚  %d"
 
 msgid "studio.precision"
-msgstr "均值 %+.1f ms    ·    标准差 %.1f ms    ·    %d 次命中，未计漏键与长条尾判"
+msgstr "均值 %+.1f ms    ·    标准差 %.1f ms\n%d 次命中，未计漏键与长条尾判"
 
 msgid "studio.curve"
 msgstr "累计准确率   %.2f%%     /     %s   %s"

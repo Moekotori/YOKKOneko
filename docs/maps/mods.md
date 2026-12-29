@@ -46,7 +46,7 @@ F1 顶部的[键型练习](../../game/pages/play/mods/drills.gd)一次选一种�
 - [互斥规则](../../src/Core/Mods/ManiaModCompatibility.cs)同时用于配置校验和切换。载入冲突配置时拒绝组合，主动开启新项时移除冲突旧项。[文本格式](../../src/Core/Mods/ManiaModText.cs)生成配置指纹和显示标签。
 - [PlayBridge](../../game/bridge/PlayBridge.cs) 提交后台开局前固定 [ManiaModSet](../../src/Core/Mods/ManiaModSet.cs)。[PlaySession](../../src/Runtime/Play/PlaySession.cs) 只在准备时执行[转谱和自动输入生成](../../src/Core/Mods/ManiaBeatmapModTransformer.cs)，重试保留谱面、种子和参数，重置判定、速度和暂停次数。自动输入与手动输入共用 [Judgement](../../src/Core/Play/Judgement.cs)。正式手打通过后在成绩和本地回放中保存完整配置，历史最佳按配置与判定指纹分组。
 - 设备时钟统一返回谱面毫秒。不同预设对固定变速、动态变速和难度调整的处理见[判定规则](judgement.md#判定与计分)。[MutedTrack](../../src/Runtime/Play/MutedTrack.cs) 相对用户音量混音，停流后恢复。[ChartTiming](../../src/Core/Play/ChartTiming.cs) 提供各组滚动位置和缩放，CS 在 [ScrollView](../../src/Core/Play/ScrollView.cs) 中跳过谱面变速，包括 [Quaver 的 SV 和 SSF](play.md#quaver-变速)。[PlayField](../../game/gameplay/PlayField.cs) 负责绘制、[遮罩](../../src/Core/Mods/ManiaVisibilityPolicy.cs) 和 HUD。
-- 默认 osu!mania lazer，长条头尾分开计分。可选的 Neko 判定为四档，每条长条一次计分。DA 自定义 OD 以 5 为基准，每级调整 3 ms。CL 将经典前三档映射到 Perfect、Great、Good。F6 可切换其他[判定预设](judgement.md)，重试保留已解析的规则。osu!mania、EZ2AC 和 O2Jam 默认检查[血量失败](../../src/Core/Mods/ManiaHealthState.cs)，其他判定沿用难度或血条 Mod 的开关。回复按单音符计算，未做旧版逐谱回复系数拟合。先取整基础分再应用倍率，结算保留本局配置指纹。
+- 默认 osu!mania lazer，长条头尾分开计分。可选的 YOKKO 判定为四档，每条长条一次计分。DA 自定义 OD 以 5 为基准，每级调整 3 ms。CL 将经典前三档映射到 Perfect、Great、Good。F6 可切换其他[判定预设](judgement.md)，重试保留已解析的规则。osu!mania、EZ2AC 和 O2Jam 默认检查[血量失败](../../src/Core/Mods/ManiaHealthState.cs)，其他判定沿用难度或血条 Mod 的开关。回复按单音符计算，未做旧版逐谱回复系数拟合。先取整基础分再应用倍率，结算保留本局配置指纹。
 
 ## 验证和范围
 

@@ -1,6 +1,10 @@
 extends Node
 
 signal speed_changed
+signal direction_changed(index: int)
+
+enum Direction { SKIN, DOWN, UP }
+var direction := Direction.SKIN
 
 const PREFS := "user://mania-scroll.cfg"
 const PROFILES := {"mania": "", "7k": "7K", "bms": "BMS"}
@@ -25,6 +29,9 @@ func bind(model: RefCounted, controls: Array, persist := true) -> void:
 	_default_speed = model.ScrollSpeed()
 	if _persist:
 		_prefs.load(PREFS)
+		var saved: Variant = _prefs.get_value("display", "direction", Direction.SKIN)
+		if saved is int and saved in Direction.values():
+			direction = saved
 	# Snapshot legacy settings before the first edit, even for unvisited modes.
 	for group: String in PROFILES:
 		if not _prefs.has_section_key(group, "speed"):
@@ -33,12 +40,30 @@ func bind(model: RefCounted, controls: Array, persist := true) -> void:
 			_prefs.set_value(group, "unit", _prefs.get_value("mania", "unit", "mania"))
 	for widget in _controls:
 		widget.set_units(_units)
+		widget.set_direction(direction)
+		widget.direction_changed.connect(_change_direction)
 		widget.adjusted.connect(_adjust)
 		widget.dragged.connect(_drag)
 		widget.unit_changed.connect(_change_unit)
 		widget.fine_changed.connect(_change_fine)
 		widget.nudged.connect(nudge)
 	_restore()
+	direction_changed.emit(direction)
+
+func _change_direction(index: int) -> void:
+	if index == direction or index not in Direction.values():
+		return
+	direction = index as Direction
+	_prefs.set_value("display", "direction", index)
+	_dirty = true
+	for widget in _controls:
+		widget.set_direction(direction)
+	direction_changed.emit(direction)
+	speed_changed.emit()
+	save()
+
+func is_upscroll() -> bool:
+	return direction == Direction.UP
 
 func _group(chart: Dictionary) -> String:
 	if chart.get("format", "") in ["BMS", "BMSON", "PMS"]:

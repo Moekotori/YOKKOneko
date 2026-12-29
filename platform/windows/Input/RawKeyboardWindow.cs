@@ -30,7 +30,7 @@ internal sealed class RawKeyboardWindow(nint owner, int[] lanes, LaneInputQueue 
         var capture = new RawKeyboardWindow(owner, lanes, inputs);
         capture.thread = new Thread(capture.Run)
         {
-            IsBackground = true, Name = "Neko lane input", Priority = ThreadPriority.AboveNormal
+            IsBackground = true, Name = "YOKKO lane input", Priority = ThreadPriority.AboveNormal
         };
         capture.thread.Start();
         if (capture.ready.Wait(250) && capture.registered) return capture;

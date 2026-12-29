@@ -7,9 +7,14 @@ theme_override_constants/separation = 3
 script = ExtResource("miss")
 
 [node name="Row" type="HBoxContainer" parent="."]
-theme_override_constants/separation = 10
+theme_override_constants/separation = 12
+
+[node name="Inset" type="Control" parent="Row"]
 
 [node name="Title" type="Label" parent="Row"]
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 25
+custom_minimum_size = Vector2(272, 48)
 theme_override_colors/font_color = Color(1,0.47,0.59,1)
 text = "review.misses"
 
@@ -18,7 +23,7 @@ custom_minimum_size = Vector2(54,48)
 text = "‹"
 
 [node name="Info" type="Label" parent="Row"]
-size_flags_horizontal = 3
+custom_minimum_size = Vector2(505,48)
 auto_translate_mode = 2
 horizontal_alignment = 1
 theme_override_font_sizes/font_size = 19
@@ -28,14 +33,19 @@ clip_text = true
 custom_minimum_size = Vector2(54,48)
 text = "›"
 
+[node name="Space" type="Control" parent="Row"]
+size_flags_horizontal = 3
+
 [node name="Watch" type="Button" parent="Row"]
-custom_minimum_size = Vector2(130,48)
+custom_minimum_size = Vector2(186,50)
 text = "review.watch"
 
 [node name="Practice" type="Button" parent="Row"]
-custom_minimum_size = Vector2(142,48)
+custom_minimum_size = Vector2(186,50)
 theme_override_colors/font_color = Color(0.43,0.95,0.85,1)
 text = "review.practice"
+
+[node name="End" type="Control" parent="Row"]
 
 [node name="Rail" type="Control" parent="."]
 custom_minimum_size = Vector2(0,48)

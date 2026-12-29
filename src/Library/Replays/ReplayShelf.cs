@@ -12,8 +12,8 @@ public sealed record ReplayRow(string File, string Name, ReplayHeader Header, lo
     {
         ReplaySource.Osu => "osu!mania", ReplaySource.Quaver => "Quaver",
         ReplaySource.Malody => "Malody", ReplaySource.Etterna => "Etterna",
-        ReplaySource.Beatoraja => "beatoraja", ReplaySource.Yokko => "YOKKO",
-        _ => "YOKKO Neko"
+        ReplaySource.Beatoraja => "beatoraja", ReplaySource.Yokko => "YOKKO (.ykr)",
+        _ => "YOKKO"
     };
 
     internal bool Matches(string term) => Title.Contains(term, StringComparison.OrdinalIgnoreCase) ||

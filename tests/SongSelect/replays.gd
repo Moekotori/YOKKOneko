@@ -319,7 +319,8 @@ func _check_trial(page: Node, result: Dictionary) -> void:
 	var sheet := page.get_node("Sheet")
 	var studio := page.get_node("Studio")
 	studio.report(result, false)
-	for button in sheet.actions.get_children():
+	var analysis := page.get_node("Overlay/Report")
+	for button in analysis.actions.get_children():
 		if button.text == "trial.title":
 			button.pressed.emit()
 			break
@@ -357,4 +358,5 @@ func _check_trial(page: Node, result: Dictionary) -> void:
 		trial.reset()
 		_check(trial.tails.visible, "reset returns to the original hold options")
 	sheet.close()
-	_check(not studio.trial_active(), "closing releases the analysis")
+	_check(not studio.trial_active() and analysis.visible, "closing simulation returns to analysis")
+	analysis.close(false)

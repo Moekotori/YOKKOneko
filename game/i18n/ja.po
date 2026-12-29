@@ -4,6 +4,93 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
+msgid "discord.match"
+msgstr "マルチプレイ"
+
+msgid "discord.event"
+msgstr "プレイリスト大会"
+
+msgid "discord.listening"
+msgstr "ホームで試聴中"
+
+msgid "discord.invite"
+msgstr "Discord からの参加を許可"
+
+msgid "discord.broadcast"
+msgstr "Discord からの観戦を許可"
+
+msgid "discord.withdraw"
+msgstr "Discord 招待を停止"
+
+msgid "discord.offer_hint"
+msgstr "今回の招待コードを Discord で共有します。同じサーバーへのログインが必要です。"
+
+msgid "discord.server"
+msgstr "別のサーバーの招待です。同じサーバーにログインしてください。"
+
+msgid "discord.hosting"
+msgstr "観戦の招待を開く前に配信を停止してください。"
+
+msgid "discord.in_room"
+msgstr "招待されたルームに参加する前に現在のルームから退出してください。"
+
+msgid "discord.locate"
+msgstr "招待された譜面を探す"
+
+msgid "discord.different"
+msgstr "招待された譜面を選び、ロビーを開き直してください。"
+
+msgid "discord.confirm"
+msgstr "招待コードを入力しました。判定と Mod を確認して参加してください。"
+
+msgid "discord.request"
+msgstr "%s がルームへの参加を希望しています"
+
+msgid "discord.allow"
+msgstr "招待を送信"
+
+msgid "discord.watch_offer"
+msgstr "観戦の招待が届きました"
+
+msgid "discord.room_offer"
+msgstr "ルームの招待が届きました"
+
+msgid "discord.open"
+msgstr "ロビーを開く"
+
+msgid "discord.decline"
+msgstr "拒否"
+
+msgid "discord.title"
+msgstr "Discord のゲームアクティビティ"
+
+msgid "discord.hint"
+msgstr "画面、曲名、難易度、成績を Discord で共有します"
+
+msgid "discord.connected"
+msgstr "接続済み · 公開範囲は Discord の設定に従います"
+
+msgid "discord.waiting"
+msgstr "Discord デスクトップ版を待機中 · 自動で再接続します"
+
+msgid "discord.rejected"
+msgstr "Discord が更新を拒否しました · 後で再試行します"
+
+msgid "discord.home"
+msgstr "メインメニュー"
+
+msgid "discord.select"
+msgstr "選曲中"
+
+msgid "discord.playing"
+msgstr "プレイ中"
+
+msgid "discord.practice"
+msgstr "練習"
+
+msgid "discord.results"
+msgstr "{0}リザルト"
+
 msgid "dan.verdict.Halo"
 msgstr "後光"
 
@@ -323,7 +410,7 @@ msgid "home.confirm_exit"
 msgstr "ゲームを終了しますか？"
 
 msgid "home.local"
-msgstr "Neko   /   ローカルプレイヤー"
+msgstr "YOKKO   /   ローカルプレイヤー"
 
 msgid "home.records"
 msgstr "レベル  01      ·      最大コンボ  0      ·      プレイ曲数  0"
@@ -537,6 +624,15 @@ msgstr "描画解像度"
 
 msgid "settings.auto_resolution"
 msgstr "自動 · %d × %d"
+
+msgid "settings.preplay_prompt"
+msgstr "プレイ前に設定の案内を表示"
+
+msgid "preplay.auto"
+msgstr "まもなく自動で開始します"
+
+msgid "preplay.prompt"
+msgstr "もう一度 Enter またはタップで設定へ"
 
 msgid "settings.pause_on_focus_loss"
 msgstr "非アクティブ時に自動で一時停止"
@@ -1441,6 +1537,18 @@ msgstr "長押し中のノーツがある場合は、カウント中に対応す
 msgid "play.summary"
 msgstr "精度   %.2f%%         最大コンボ   %d\n\nPERFECT  %d      GREAT  %d      GOOD  %d      MISS  %d"
 
+msgid "speed.direction"
+msgstr "スクロール方向 · 自動ではスキンに従い、指定がなければ下向き"
+
+msgid "speed.auto"
+msgstr "↕ 自動"
+
+msgid "speed.down"
+msgstr "↓ 下向き"
+
+msgid "speed.up"
+msgstr "↑ 上向き"
+
 msgid "speed.label"
 msgstr "速度"
 
@@ -1676,7 +1784,7 @@ msgid "mods.CL"
 msgstr "クラシック判定"
 
 msgid "mods.desc.CL"
-msgstr "Neko と osu!mania のプリセットに従来の判定幅を使います。手動設定が優先されます。"
+msgstr "YOKKO と osu!mania のプリセットに従来の判定幅を使います。手動設定が優先されます。"
 
 msgid "mods.NF"
 msgstr "ノーフェイル"
@@ -2858,7 +2966,7 @@ msgid "judge.save_error"
 msgstr "判定設定を保存できません。空き容量と書き込み権限を確認してください。"
 
 msgid "judge.desc.Neko"
-msgstr "YOKKO Neko ルール。単ノーツもロングも 1 回ずつ判定し、正確なほど高得点になります。"
+msgstr "YOKKO ルール。単ノーツもロングも 1 回ずつ判定し、正確なほど高得点になります。"
 
 msgid "judge.desc.Bms7"
 msgstr "7KEY は BAD の遅い側が広めです。PGREAT は 2 点、GREAT は 1 点。キー数は変わりません。"
@@ -3065,7 +3173,7 @@ msgid "studio.late"
 msgstr "遅い  %d"
 
 msgid "studio.precision"
-msgstr "平均 %+.1f ms    ·    標準偏差 %.1f ms    ·    %d 回命中（ミス・LN 終点を除く）"
+msgstr "平均 %+.1f ms    ·    標準偏差 %.1f ms\n%d 回命中（ミス・LN 終点を除く）"
 
 msgid "studio.curve"
 msgstr "累積精度   %.2f%%     /     %s   %s"

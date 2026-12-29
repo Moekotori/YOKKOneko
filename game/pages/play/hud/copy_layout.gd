@@ -82,7 +82,7 @@ func _switch(mode: int) -> void:
 	var edited: Array[Dictionary] = []
 	var defaults: Array[Dictionary] = []
 	var counts := {}
-	var builtin := {"id": "", "name": "YOKKO Neko", "format": tr("skins.default"), "author": ""}
+	var builtin := {"id": "", "name": "YOKKO", "format": tr("skins.default"), "author": ""}
 	for item: Dictionary in [builtin] + _catalog:
 		if item.id and not _supports_group(item.keys, mode):
 			continue

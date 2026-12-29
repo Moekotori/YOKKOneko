@@ -46,7 +46,7 @@ func _fixture() -> String:
 	for i in range(1, 12):
 		notes.append({"beat":[floori(i / 4.0),i % 4,4],"column":(i * 3) % 4})
 	var meta := {"mode":0,"mode_ext":{"column":4},"version":"4K Drift",
-		"song":{"title":"Sixteenth","artist":"YOKKO Neko"},"audio":"quiet.wav"}
+		"song":{"title":"Sixteenth","artist":"YOKKO"},"audio":"quiet.wav"}
 	var file := FileAccess.open(folder + "pulse.mc", FileAccess.WRITE)
 	file.store_string(JSON.stringify({"meta":meta,"time":[{"beat":[0,0,1],"bpm":120},{"beat":[1,0,1],"bpm":144}],"note":notes}))
 	file.close()

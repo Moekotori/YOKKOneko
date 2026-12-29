@@ -1,5 +1,5 @@
 extends SceneTree
-## A short, isolated result sheet. No library, sound device or history writes.
+## An isolated analysis page. No library, sound device or history writes.
 
 func _initialize() -> void:
 	_run.call_deferred()
@@ -11,7 +11,9 @@ func _run() -> void:
 	root.add_child(sheet)
 	var studio := preload("res://pages/play/studio.gd").new()
 	root.add_child(studio)
-	studio.bind(sheet, null)
+	var report := preload("res://pages/play/review/report.tscn").instantiate()
+	root.add_child(report)
+	studio.bind(sheet, report, null)
 	var rows: Array[Dictionary] = []
 	for key in ["stable ACC", "lazer ACC", "replays.max_combo", "MAX", "300", "200", "100", "50", "MISS"]:
 		var accuracy: bool = key.ends_with("ACC")
@@ -25,14 +27,16 @@ func _run() -> void:
 	for locale in ["zh_CN", "ja", "ko", "en"]:
 		TranslationServer.set_locale(locale)
 		studio.report(result, false)
-		var section: Control = sheet.items.get_child(0)
+		var section: Control = report.get_node("%ReplayComparison")
 		var grid: GridContainer = section.get_node("%Grid")
-		for width: int in [1060, 532, 1060]:
-			sheet.get_node("Panel").size.x = width
+		# Probe the comparison component independently of the scaled 1664-wide page.
+		section.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		for width: int in [984, 456, 984]:
+			section.custom_minimum_size.x = width
 			for i in 5:
 				await process_frame
 			var vertical := width < 600
-			if grid.columns != (3 if vertical else 10) or grid.get_child_count() != 30 or grid.size.x > width - 70:
+			if grid.columns != (3 if vertical else 10) or grid.get_child_count() != 30 or grid.size.x > width:
 				push_error("Replay table layout %s %d %s %d" % [locale, width, grid.size, grid.columns])
 				quit(1)
 				return
@@ -42,12 +46,14 @@ func _run() -> void:
 				push_error("Wrong source or comparison highlighting")
 				quit(1)
 				return
+		section.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		section.custom_minimum_size.x = 0
 		if DisplayServer.get_name() != "headless" and locale == "zh_CN":
 			await RenderingServer.frame_post_draw
 			root.get_texture().get_image().save_png("user://comparison.png")
 	result.comparison = {}
 	studio.report(result, false)
-	if sheet.items.has_node("ReplayComparison"):
+	if report.get_node("%ReplayComparison").visible:
 		push_error("Non-osu result retained the previous recording")
 		quit(1)
 		return

@@ -8,7 +8,7 @@ var _result: Dictionary
 @onready var _card := $Overlay/Card
 
 func _ready() -> void:
-	$Studio.bind($Sheet, null)
+	$Studio.bind($Sheet, $Overlay.report, null)
 	_card.analysis_requested.connect(func() -> void: $Studio.report(_result, true))
 	_card.retry_requested.connect(_present)
 	_card.leave_requested.connect(get_tree().quit)
@@ -24,6 +24,10 @@ func _input(event: InputEvent) -> void:
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if $Sheet.visible or _card.editing_layout() or not event is InputEventKey or not event.pressed:
+		return
+	if $Overlay.report.visible:
+		if event.keycode == KEY_ESCAPE:
+			$Overlay.report.close()
 		return
 	if event.keycode in [KEY_UP, KEY_DOWN]:
 		_index = wrapi(_index + (1 if event.keycode == KEY_DOWN else -1), 0, _styles.size())

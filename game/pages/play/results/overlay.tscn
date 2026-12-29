@@ -1,5 +1,6 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://pages/play/review/report.tscn" id="report"]
 [ext_resource type="Script" path="res://pages/play/results/overlay.gd" id="overlay"]
 [ext_resource type="Shader" path="res://pages/play/results/backdrop.gdshader" id="shade"]
 [ext_resource type="Script" path="res://components/panel_sequence.gd" id="sequence"]
@@ -42,6 +43,8 @@ script = ExtResource("sequence")
 [node name="Rotation" parent="." instance=ExtResource("rotation")]
 
 [node name="DanReport" parent="." instance=ExtResource("dan")]
+
+[node name="Report" parent="." instance=ExtResource("report")]
 
 [node name="Fall" type="ColorRect" parent="."]
 visible = false

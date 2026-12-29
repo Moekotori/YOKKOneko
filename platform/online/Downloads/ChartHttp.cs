@@ -27,7 +27,7 @@ internal sealed class ChartHttp : IDisposable
             PooledConnectionLifetime = TimeSpan.FromMinutes(3),
             ConnectCallback = ConnectPublic
         }) { Timeout = Timeout.InfiniteTimeSpan };
-        client.DefaultRequestHeaders.UserAgent.ParseAdd("YokkoNeko/1.0");
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("YOKKO/1.0");
     }
 
     public static bool Allowed(Uri url) =>

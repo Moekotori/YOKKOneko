@@ -51,9 +51,9 @@ internal static class HitErrorLayout
         obstacles = obstacles[..count];
         obstacles.Sort(static (a, b) => a.Position.Y.CompareTo(b.Position.Y));
 
-        bool reverse = skin != null && field.Mode.UpsideDown;
-        float line = area.Map(new(0, reverse ? field.Size.Y - travel : travel)).Y;
-        float edge = area.Map(new(0, skin?.KeyEdge(field) ?? travel + DefaultStage.KeyBottom)).Y;
+        bool reverse = field.Upscroll;
+        float line = area.Map(new(0, field.LaneY(travel))).Y;
+        float edge = area.Map(new(0, skin?.KeyEdge(field) ?? field.LaneY(travel + DefaultStage.KeyBottom))).Y;
         edge = Math.Clamp(edge, area.Bounds.Position.Y, area.Bounds.End.Y);
         var box = Place(field, area, line, edge, reverse, bar.DesignSize, item.Scale,
             bar.ShowsMilliseconds, skin, obstacles);

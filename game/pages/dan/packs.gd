@@ -2,6 +2,7 @@ extends Control
 ## Only the visible six packs own controls. The shared queue owns transfers,
 ## including retries and downloads from previous filters.
 
+signal downloads_changed(count: int, opened: bool)
 signal browse_changed(open: bool)
 signal imported(identity: String, set_id: int)
 const Row := preload("res://pages/dan/pack_row.tscn")
@@ -28,7 +29,6 @@ func _ready() -> void:
 		row.inspected.connect(_inspect)
 	$BmsSongs.requested.connect(_install)
 	$BmsSongs.back.connect(back_from_songs)
-	$Toggle.pressed.connect(_toggle)
 	$Shelf/All.toggle_mode = false
 	$Shelf/All.pressed.connect(_install_series)
 	$Shelf/Previous.pressed.connect(_turn.bind(-1))
@@ -55,7 +55,7 @@ func release() -> void:
 
 func reset() -> void:
 	$BmsSongs.clear()
-	$Toggle.hide()
+	downloads_changed.emit(0, false)
 	$Shelf.hide()
 	$Transfer.hide()
 
@@ -93,8 +93,6 @@ func filter(query: String, keys: int, series: String, local: bool) -> void:
 	$Shelf/Title.text = tr("dan.bms_title") + "  ·  %d" % _total if bms else "dan.pack_title"
 	$Shelf/Hint.display("dan.bms_hint" if bms else "dan.pack_hint")
 	$Shelf/Hint.modulate = Color.WHITE
-	$Toggle.set_count(_total)
-	$Toggle.visible = _total > 0 and local
 	_batch = _bridge.MissingSets() if series and not query and _total > 1 else PackedInt32Array()
 	$Shelf/All.text = tr("dan.pack_all") % _bridge.MissingPackageCount()
 	$Shelf/All.visible = not _batch.is_empty()
@@ -114,17 +112,17 @@ func _display(open: bool) -> void:
 	$Shelf.visible = open
 	if showing:
 		_shelf_in.play()
-	$Toggle.set_pressed_no_signal(open)
+	downloads_changed.emit(_total if _has_local else 0, open)
 	$Transfer.visible = $Transfer.has_jobs()
 	if open:
 		_page()
 
-func _toggle() -> void:
+func toggle(open: bool) -> void:
 	if active():
-		$Toggle.set_pressed_no_signal(true)
+		downloads_changed.emit(_total, true)
 		show_queue()
 		return
-	_manual = $Toggle.button_pressed
+	_manual = open
 	if not _manual:
 		$Transfer.clear()
 	_display(_manual)

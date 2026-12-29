@@ -93,6 +93,7 @@ internal sealed class AerialStage(Control canvas, SkinTextures textures, AerialA
             canvas.DrawLine(new(box.Position.X, box.End.Y), box.End, accent, 4 * u, true);
         }
         int size = Math.Clamp((int)Math.Min(24 * u, width * 1.1f / Math.Max(2, caption.Length)), 8, 34);
+        key.PrepareCaption(canvas, y);
         var pos = new Vector2(x, y + size * .35f);
         canvas.DrawStringOutline(font, pos, caption, HorizontalAlignment.Center, width, size, 3, Ink);
         canvas.DrawString(font, pos, caption, HorizontalAlignment.Center, width, size, key.Down ? Pearl : accent);

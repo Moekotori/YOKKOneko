@@ -130,6 +130,20 @@ script = ExtResource("switch")
 layout_mode = 2
 theme_override_constants/separation = 4
 
+[node name="Direction" parent="Speed/Rows/Scale" instance=ExtResource("choice")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(145, 48)
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+tooltip_text = "speed.direction"
+fit_to_longest_item = false
+prefer_above = true
+theme_override_font_sizes/font_size = 18
+theme_override_constants/arrow_margin = 5
+theme_override_colors/font_color = Color(0.97, 0.76, 0.88, 1)
+alignment = 1
+
 [node name="Less" type="Button" parent="Speed/Rows/Scale"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(44,48)

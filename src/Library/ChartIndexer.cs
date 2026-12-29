@@ -37,8 +37,8 @@ internal sealed class ChartIndexer(ScanBuilder scan, CancellationToken token,
         // don't let a disappeared osu!.db leave a cached MD5-only row in a local scan.
         if (chart.Sha256 == null || chart.Source == ChartSource.Lazer) return;
         if (NeedsFormatScan(chart)) return;
-        // Older cached summaries lack the replay lookup key. Reparse these files once.
-        if (chart.Metadata is { ReplayKey: null, Format: ChartFormat.Malody or ChartFormat.Quaver or ChartFormat.Etterna })
+        // Simfiles have their own revision tag. Routine steps have no single-player replay key.
+        if (chart.Metadata is { ReplayKey: null, Format: ChartFormat.Malody or ChartFormat.Quaver })
             return;
         if (changes?.Contains(chart.File.Path) == true || cache.TryAdd(chart.File, chart)) return;
         if (!extras.TryGetValue(chart.File, out var more)) extras[chart.File] = more = [];
@@ -113,7 +113,8 @@ internal sealed class ChartIndexer(ScanBuilder scan, CancellationToken token,
                 if (source == ChartSource.Local && metadata.Osu != null)
                     background ??= scan.StableCover(metadata.BeatmapSetId);
                 var track = Asset(metadata.AudioName, true);
-                if (metadata.Format == ChartFormat.Etterna && string.IsNullOrWhiteSpace(metadata.AudioName))
+                if (metadata.Format == ChartFormat.Etterna && !metadata.SimfileSampleTrack &&
+                    string.IsNullOrWhiteSpace(metadata.AudioName))
                     track = singleTrack();
                 if (metadata.Format == ChartFormat.Djmax)
                 {

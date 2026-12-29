@@ -47,21 +47,21 @@ func _run() -> void:
 	var select := _page.get_node("Select")
 	var dan := _page.get_node("Dan")
 	var detail := dan.get_node("Frame/Detail")
-	var list := dan.get_node("Frame/Courses")
-	var button := dan.get_node("Frame/Skins")
+	var header := dan.get_node("Frame/Header")
+	var button := header.get_node("Skins")
 	var model := _page.get_node("Round")
 	model.RawInputEnabled = false
 	_end = Time.get_ticks_msec() + 6500
 	if not await _wait(func(): return not select._busy() and select._chart.has("index"), "library"): return
 	select.dan_requested.emit(-1, false)
 	if not await _wait(func(): return detail.is_visible_in_tree(), "local course"): return
-	_click(list.get_node("Filters/Seven"))
+	_click(header.get_node("Keys/Seven"))
 	_click(button)
 	if not await _wait(func(): return picker.visible and not picker._busy, "7K picker"): return
 	_check(picker._keys == 7 and picker.list.item_count == 1, "Exclude 4K skin on 7K")
 	_key(KEY_ESCAPE)
 	_check(not picker.visible and dan.visible and not select.can_process(), "Cancel only the picker")
-	_click(list.get_node("Filters/Four"))
+	_click(header.get_node("Keys/Four"))
 	_key(KEY_RIGHT)
 	var slot: int = detail.get_node("Tracks").selected
 	await _capture("dan-skins")
@@ -80,7 +80,7 @@ func _run() -> void:
 	await _capture("dan-picker")
 	_click(picker.get_node("%Apply"))
 	if not await _wait(func(): return not picker.visible, "apply"): return
-	_check(not select.can_process() and list._keys == 4 and detail.get_node("Tracks").selected == slot, "Return to 4K")
+	_check(not select.can_process() and header.keys == 4 and detail.get_node("Tracks").selected == slot, "Return to 4K")
 	for practice in [false, true]:
 		_key(KEY_ENTER, false, practice)
 		if not await _wait(func(): return _page._state == "playing", "play"): return

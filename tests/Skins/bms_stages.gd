@@ -24,7 +24,7 @@ func _fixture() -> String:
 	sample.save_to_wav(folder.path_join("quiet.wav"))
 	var path := folder.path_join("orbit.bme")
 	var file := FileAccess.open(path, FileAccess.WRITE)
-	file.store_string("#TITLE SIGNAL\n#ARTIST YOKKO Neko\n#BPM 150\n#WAV01 quiet.wav\n#BMP01 sky.png\n#BACKBMP sky.png\n#00004:01\n")
+	file.store_string("#TITLE SIGNAL\n#ARTIST YOKKO\n#BPM 150\n#WAV01 quiet.wav\n#BMP01 sky.png\n#BACKBMP sky.png\n#00004:01\n")
 	if dual:
 		file.store_line("#PLAYER 3")
 	# Sixteenths at 150 BPM. Tap, hold and both white and blue key types.

@@ -68,6 +68,7 @@ func _run() -> void:
 	var mods := _page.get_node("Mods/Model")
 	var browser := _page.get_node("Dan")
 	var list := browser.get_node("Frame/Courses")
+	var header := browser.get_node("Frame/Header")
 	var detail := browser.get_node("Frame/Detail")
 	var songs := detail.get_node("Tracks/Scroll/List")
 	_end = Time.get_ticks_msec() + (11000 if "--capture" in OS.get_cmdline_user_args() else 8000)
@@ -81,7 +82,7 @@ func _run() -> void:
 		return
 	_check(not picker.visible and list._count == 13, "Only 13 real 4K/7K courses, got %d" % list._count)
 	_check(list.get_node("Rows").get_child_count() == 9, "Seven rows plus two scrolling buffers")
-	list.get_node("Filters/Seven").pressed.emit()
+	header.get_node("Keys/Seven").pressed.emit()
 	_check(list._count == 2, "7K key restriction")
 	list.get_node("Search").text = "冬日"
 	list.get_node("Search").text_changed.emit("冬日")
@@ -93,7 +94,7 @@ func _run() -> void:
 	list.get_node("Search").text_changed.emit("Just a Song")
 	_check(not detail.visible and list._count == 0, "No ordinary fallback")
 	list.get_node("Search").text = ""
-	list.get_node("Filters/All").pressed.emit()
+	header.get_node("Keys/All").pressed.emit()
 	_key(KEY_PAGEDOWN)
 	_check(list._row == 7, "Next page")
 	list.get_node("Search").text = "Malody"

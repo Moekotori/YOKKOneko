@@ -1,12 +1,15 @@
 extends "res://pages/play/results/board/tile.gd"
 
 func paint() -> void:
-	put(tr("board.timing"), PAD, 39, 135, 24)
+	heading("board.timing", 136)
+	rule(55)
 	if result.hits == 0:
-		put(tr("trial.timing"), PAD, 150, size.x - 2 * PAD, 20, UI.MUTED, HORIZONTAL_ALIGNMENT_CENTER)
+		put(tr("studio.empty"), PAD, 150, size.x - 2 * PAD, 20, UI.MUTED, HORIZONTAL_ALIGNMENT_CENTER)
 		return
 	put(tr("studio.median") % result.median, 158, 38, size.x - 158 - PAD, 19, UI.MUTED, HORIZONTAL_ALIGNMENT_RIGHT)
-	rule(55)
+	rule(113)
+	rule(151)
+	draw_dashed_line(Vector2(size.x / 2, 68), Vector2(size.x / 2, 189), UI.MUTED, 1, 4)
 	var bars: PackedInt32Array = result.histogram
 	var peak := 1
 	for amount in bars:

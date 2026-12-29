@@ -8,7 +8,7 @@ const songs = [
     charts:[[4,'Spring',1.82,624,42],[4,'Bloom',3.61,1096,86,'S'],[7,'桜吹雪',5.48,1754,141]] },
   { title:'Re:sonance', artist:'Kurokotei', mapper:'Luna', art:1, bpm:180, length:162,
     charts:[[4,'Hard',3.69,1212,67],[4,'Insane',4.87,1440,103,'A'],[7,'Rebirth',6.21,1956,196],[7,'Another',7.06,2582,217]] },
-  { title:'Blue Signal', artist:'YOKKO', mapper:'Neko', art:'blue-signal', bpm:128, length:154, clip:'blue_signal',
+  { title:'Blue Signal', artist:'YOKKO', mapper:'YOKKO', art:'blue-signal', bpm:128, length:154, clip:'blue_signal',
     charts:[[4,'Normal',2.16,492,48,'S'],[4,'Insane',4.32,1024,128,'S'],[7,'Another',5.76,1512,164,'A']] },
   { title:'Waterfall', artist:'YOKKO', mapper:'Rin', art:'waterfall-cute', bpm:108, length:178, clip:'waterfall', liked:true,
     charts:[[4,'Easy',1.24,384,21],[4,'Hard',3.14,753,94,'A'],[7,'Cascade',4.68,1257,123]] },

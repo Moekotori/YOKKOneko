@@ -7,7 +7,7 @@ export function sample(count) {
     const half = Math.floor(count / 2);
     return {
         state: 'playing', generation: -count,
-        song: {title: 'Blue Signal', artist: 'YOKKO Neko', difficulty: 'Pulse', mods: '1.20×', keys: count},
+        song: {title: 'Blue Signal', artist: 'YOKKO', difficulty: 'Pulse', mods: '1.20×', keys: count},
         play: {chartMs: 84200, endMs: 156000, mode: 'manual', score: 756320, rate: 1.2, combo: 128, hits: {miss: 2}, accuracy: 98.65, ceiling: 99.27},
         training: {source: 'Personal', target: 98, margin: 1.27, attempts: 12, playedMs: 876000, bestAccuracy: 97.3},
         keys: {kps: sum(lanes), peak: 46, left: sum(lanes.slice(0,half)), right: sum(lanes.slice(-half)), center: count % 2 ? 6 : 0, lanes, edges: [], downMask: 5},

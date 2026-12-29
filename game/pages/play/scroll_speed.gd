@@ -5,6 +5,9 @@ signal dragged(speed: float)
 signal nudged(direction: int)
 signal unit_changed(index: int)
 signal fine_changed(enabled: bool)
+signal direction_changed(index: int)
+
+const DIRECTIONS := ["speed.auto", "speed.down", "speed.up"]
 
 const Text := preload("res://pages/play/scroll_text.gd")
 var _values: PackedFloat64Array
@@ -15,6 +18,7 @@ var _profile := ""
 var _steps: Array[String] = []
 var shortcuts := preload("res://app/shortcuts.gd").new()
 
+@onready var _direction: OptionButton = %Direction
 @onready var _unit: OptionButton = %Unit
 @onready var _value: LineEdit = %Value
 @onready var _slider: HSlider = %Fine
@@ -33,9 +37,12 @@ func bind_keys(profile: RefCounted) -> void:
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
 		_title()
+		_direction_labels()
 		bind_keys(shortcuts)
 
 func _ready() -> void:
+	_direction.item_selected.connect(direction_changed.emit)
+	_direction_labels()
 	_unit.get_popup().about_to_popup.connect(_show_equivalents)
 	_unit.item_selected.connect(unit_changed.emit)
 	_slider.value_changed.connect(dragged.emit)
@@ -44,6 +51,16 @@ func _ready() -> void:
 	_micro.toggled.connect(fine_changed.emit)
 	_value.text_submitted.connect(func(_text: String) -> void: _value.release_focus())
 	_value.focus_exited.connect(_commit)
+
+func _direction_labels() -> void:
+	for i in DIRECTIONS.size():
+		if i >= _direction.item_count:
+			_direction.add_item(tr(DIRECTIONS[i]))
+		else:
+			_direction.set_item_text(i, tr(DIRECTIONS[i]))
+
+func set_direction(index: int) -> void:
+	_direction.select(index)
 
 func _show_equivalents() -> void:
 	for i in _units.size():

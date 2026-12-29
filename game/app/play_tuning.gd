@@ -14,6 +14,7 @@ const LIMITS := {
 	"stars": [SUNNY, ETTERNA, MANIA],
 	"resume_ms": [PREP_STEP_MS, 5000, 1500],
 	"pause_on_focus_loss": [0, 1, 0],
+	"preplay_prompt": [0, 1, 0],
 	"global": [-500, 500, 0], "visual": [-500, 500, 0], "line": [-120, 60, 0],
 	"width": [60, 145, 100], "music": [0, 100, 100], "hits": [0, 100, 100],
 	"eq_bass": [-12, 12, 0], "eq_mid": [-12, 12, 0], "eq_treble": [-12, 12, 0],

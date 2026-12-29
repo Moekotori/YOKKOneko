@@ -129,7 +129,7 @@ func bind_scroll(scroll: Node) -> void:
 
 func _update_scroll() -> void:
 	if _scroll:
-		$Scores/Keys.set_window_ms(_scroll.chart_window_ms(_rate))
+		$Scores/Keys.set_scroll(_scroll.chart_window_ms(_rate), _scroll.is_upscroll())
 
 func enable_preview(enabled: bool) -> void:
 	$Scores/Keys.has_audio = enabled

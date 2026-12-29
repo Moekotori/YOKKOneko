@@ -89,7 +89,7 @@ public sealed class DraftProject : IDisposable
             throw new InvalidDataException("issue.edit.verify");
         Directory.CreateDirectory(folder);
         string suffix = Guid.NewGuid().ToString("N")[..10];
-        string final = Path.Combine(folder, $"Neko-{data.Keys}K-{DateTime.UtcNow:yyyyMMdd-HHmmss}-{suffix}.osz");
+        string final = Path.Combine(folder, $"YOKKO-{data.Keys}K-{DateTime.UtcNow:yyyyMMdd-HHmmss}-{suffix}.osz");
         string temp = final + ".tmp";
         try
         {
@@ -123,7 +123,7 @@ public sealed class DraftProject : IDisposable
         writer.AppendLine("osu file format v14").AppendLine().AppendLine("[General]")
             .Append("AudioFilename: ").AppendLine(song).AppendLine("Mode: 3")
             .AppendLine().AppendLine("[Metadata]").Append("Title:").AppendLine(data.Title)
-            .Append("Artist:").AppendLine(data.Artist).AppendLine("Creator:YOKKO Neko")
+            .Append("Artist:").AppendLine(data.Artist).AppendLine("Creator:YOKKO")
             .Append("Version:").AppendLine(data.Name).AppendLine().AppendLine("[Difficulty]")
             .Append("CircleSize:").AppendLine(data.Keys.ToString(CultureInfo.InvariantCulture))
             .AppendLine("OverallDifficulty:5").AppendLine().AppendLine("[TimingPoints]")

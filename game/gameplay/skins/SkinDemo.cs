@@ -23,7 +23,7 @@ internal static class SkinDemo
         var mode = field.Mode;
         float height = field.Size.Y;
         if (mode.BarHeight > 0) field.BarLine((float)(1 - seconds % 1) * field.Travel);
-        deck?.Line(field.StageLeft, field.StageRight - field.StageLeft, field.Travel);
+        field.DrawDeckLine();
         for (int i = 0; i < mode.Keys; i++)
         {
             float phase = Phase(seconds, i);
@@ -33,8 +33,7 @@ internal static class SkinDemo
             if (deck != null)
             {
                 var pose = new StageKey(down, bms.IsScratch(i), SincePress(phase) * 1000, seconds * 1000);
-                deck.Key(pose, i, field.LaneCenter(i), field.LaneWidth(i), field.Travel,
-                    new Color(mode.Lanes[i].LightColor), field.GetThemeDefaultFont(),
+                field.DrawDeckKey(pose, i, field.GetThemeDefaultFont(),
                     keys != null && keys.Length > i ? keys[i] : "");
             }
             else

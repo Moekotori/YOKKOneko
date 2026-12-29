@@ -28,7 +28,7 @@ if ($Platform -eq "Android") {
     if (!(Test-Path -LiteralPath (Join-Path $project "android/build/gradlew.bat"))) {
         $arguments += "--install-android-build-template"
     }
-    $file = Join-Path $destination "YOKKO-Neko.apk"
+    $file = Join-Path $destination "YOKKO.apk"
     $mode = if ($Release) { "--export-release" } else { "--export-debug" }
 } else {
     & (Join-Path $PSScriptRoot "build-minacalc.ps1")
@@ -37,7 +37,7 @@ if ($Platform -eq "Android") {
     # Godot .NET loads the editor assembly for both export and the packed layout check.
     dotnet build (Join-Path $project "YokkoNeko.csproj") -c Debug "-p:AudioNativeConfiguration=Release"
     if ($LASTEXITCODE) { throw "Godot editor assembly build failed." }
-    $file = Join-Path $destination "YOKKO Neko.exe"
+    $file = Join-Path $destination "YOKKO.exe"
     $mode = "--export-release"
 }
 $arguments += @($mode, $Platform, ('"' + $file + '"'))

@@ -62,7 +62,7 @@ public sealed class RoundDriver : IDisposable
             completed = new(false);
             var thread = new Thread(Run)
             {
-                IsBackground = true, Name = "Neko judgement", Priority = ThreadPriority.AboveNormal
+                IsBackground = true, Name = "YOKKO judgement", Priority = ThreadPriority.AboveNormal
             };
             thread.Start();
             writer = thread;

@@ -3,6 +3,7 @@ extends Control
 signal closed
 signal skins_dropped(paths: PackedStringArray)
 signal round_activity(playing: bool, manual_lanes: int)
+signal editor_opened(editor: Control)
 const Profile := preload("res://app/shortcuts.gd")
 const Visuals := preload("res://app/play_visuals.gd")
 const Tuning := preload("res://app/play_tuning.gd")
@@ -27,6 +28,7 @@ var _chart_art: Texture2D:
 	set(value):
 		_chart_art = value
 		$Art.texture = value if value else MENU_BACKGROUND
+		$Storyboard.SetChartArt(value != null)
 var keep_preview: Callable
 var home_track: Dictionary = {}
 @onready var card := $Overlay/Card
@@ -38,6 +40,24 @@ var home_track: Dictionary = {}
 
 func bind_broadcast(output: Node) -> void:
 	output.Bind($Round)
+
+func bind_discord(presence: Node) -> void:
+	presence.BindRound($Round)
+	$Online.bind_discord(presence)
+	presence.WatchPage(self, "discord.select")
+	presence.WatchPage($Dan, "dan.short")
+	presence.WatchPage($Downloads, "download.title")
+	presence.WatchPage($Mods, "keys.mods")
+	presence.WatchPage($Judgement, "keys.judgement")
+	presence.WatchPage($SkinPicker, "skins.title")
+	presence.WatchPage($OffsetPanel, "offset.title")
+	presence.WatchPage($Online.view, "net.title")
+	presence.WatchPage($Profile.view, "home.profile")
+	editor_opened.connect(presence.WatchPage.bind("home.editor"))
+	$Select.chart_changed.connect(func(chart: Dictionary) -> void:
+		presence.SelectChart($Catalog, chart.get("index", -1), chart.get("title", ""), chart.get("artist", ""),
+			chart.get("layout", ""), chart.get("version", ""))
+	)
 
 func bind_skins(library: Node) -> void:
 	$Round.BindSkins(library)
@@ -75,6 +95,13 @@ func scroll_preferences() -> Node:
 
 func can_sync_osu() -> bool:
 	return _state == "select" and $Select.can_sync_osu()
+
+func can_offer_invite() -> bool:
+	return _state == "select" and $Select.can_open_online()
+
+func open_invite(invite: Dictionary) -> void:
+	$Online.accept_invite(invite)
+	$Select.open_online()
 
 func refresh_osu(keys: Profile) -> void:
 	_bind_keys(keys)
@@ -207,7 +234,7 @@ func _ready() -> void:
 		tuning = Tuning.new()
 	PlayOptions.bind_mixer($Select, tuning)
 	$PauseMenu.tuning = tuning
-	$Studio.bind($Sheet, tuning, $Round)
+	$Studio.bind($Sheet, $Overlay.report, tuning, $Round)
 	$Offsets.bind(tuning, $Select, $OffsetPanel, $PauseMenu, $Round)
 	$Select.star_system_requested.connect(_choose_stars)
 	$Mods.applied.connect(_sync_stars.unbind(1))
@@ -262,6 +289,7 @@ func _ready() -> void:
 			$Round.SetPausedMix(music, hits)
 	)
 	_bind_keys(shortcuts)
+	$Scroll.direction_changed.connect($Field.SetScrollDirection)
 	$Scroll.bind($Field.ScrollSettings(), [$Select.speed, $PauseMenu.speed])
 	$Select.score_mods_requested.connect($Mods.use_score)
 	$Select.mod_requested.connect(_open_mods)
@@ -278,6 +306,7 @@ func _ready() -> void:
 	$PauseMenu.actions_hidden.connect($QuickActions.cancel)
 	$OffsetPanel.visibility_changed.connect($QuickActions.cancel)
 	$Sheet.visibility_changed.connect($QuickActions.cancel)
+	$Overlay.report.page_changed.connect($QuickActions.cancel)
 	$Round.StateChanged.connect(_show_state)
 	$Overlay.failure_skipped.connect($Round.SkipOutro)
 	$Round.HudPreparing.connect(_prepare_hud)
@@ -339,6 +368,7 @@ func _edit(index: int) -> void:
 	var editor := preload("res://pages/editor/editor.tscn").instantiate()
 	_editor = editor
 	add_child(editor)
+	editor_opened.emit(editor)
 	editor.fit_safe_area(Vector2($Field.offset_left, $Field.offset_top), -Vector2($Field.offset_right, $Field.offset_bottom))
 	editor.bind(_audio, _output)
 	editor.closed.connect(func(exported: String) -> void:
@@ -359,7 +389,7 @@ func _home() -> void:
 		closed.emit()
 
 func _prepare_hud(keys: int, skin: String) -> void:
-	var mania: bool = $Round.ManiaLayout
+	var mania := Profile.mania_layout($Round.ChartFormatName)
 	$Field.BindLayout(shortcuts.lanes(keys, mania), shortcuts.center_alt(keys), shortcuts.additional(keys, mania))
 	tuning.hud.prepare_pictures(keys, skin)
 	$Round.ShowCurve = tuning.hud.uses_curve(keys, skin)
@@ -391,7 +421,7 @@ func _begin(index: int, details: Dictionary) -> void:
 	$Round.ShowVideo = visuals.video
 	$RoundControls.prepare(shortcuts, true,
 			[] if _watching else $Catalog.Scores(index, false, 0, 5).rows, details.get("lanes", details.get("keys", 0)),
-			details.get("format", "") == "osu!mania")
+			Profile.mania_layout(details.get("format", "")))
 	$Offsets.round_chart(details)
 	tuning.apply($Field, $Round, details)
 	$Round.StartChart(_audio, $Catalog, index, _output.mode, _output.id, _output.hz, _output.frames,
@@ -464,8 +494,9 @@ func _show_state(state: String, message: String) -> void:
 		return
 	var lanes := int(running.keys) if not running.is_empty() and $Round.ManualInput() else 0
 	var commands := Profile.ROUND if on_field or state == "paused" else (["retry"] if state == "results" else [])
-	$Controllers.Route($Field, shortcuts.device_row("hid", lanes, commands, $Round.ManiaLayout),
-			shortcuts.device_row("midi", lanes, commands, $Round.ManiaLayout), PackedStringArray(commands))
+	var mania := Profile.mania_layout($Round.ChartFormatName)
+	$Controllers.Route($Field, shortcuts.device_row("hid", lanes, commands, mania),
+			shortcuts.device_row("midi", lanes, commands, mania), PackedStringArray(commands))
 	if state in ["select", "error"]:
 		$Controllers.PrepareMidi(PackedStringArray())
 	if state == "loading" and not _activity.accepts_input:
@@ -688,6 +719,8 @@ func _round_key(event: InputEventKey) -> bool:
 	if event.keycode == KEY_ESCAPE or shortcuts.action(event, ["nav_back"]):
 		return not event.echo and _round_action("back", event)
 	if _state == "results":
+		if $Overlay.report.visible:
+			return false
 		if $Overlay.skip_failure(event):
 			return true
 		return _rotation.handle(event) or card.navigate(event)
@@ -701,7 +734,7 @@ func _round_key(event: InputEventKey) -> bool:
 	return _state == "paused" and event.get_modifiers_mask() == 0 and $PauseMenu.navigate(event)
 
 func _device_command(action: String) -> void:
-	if _state == "results" and card.editing_layout():
+	if $Overlay.report.visible or (_state == "results" and card.editing_layout()):
 		return
 	if not _activity.accepts_input or $OffsetPanel.visible or $PauseMenu.skin_picker.visible or $PauseMenu.editing_hud or $Sheet.visible:
 		return
@@ -731,6 +764,8 @@ func _round_action(action: String, press: InputEvent = null) -> bool:
 		elif _state == "paused":
 			if not $PauseMenu.close_adjustments():
 				_continue()
+		elif $Overlay.report.visible:
+			$Overlay.report.close()
 		elif _state in ["results", "error"]:
 			$Round.Leave()
 	else:

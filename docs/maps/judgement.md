@@ -6,10 +6,10 @@
 
 选曲页按 **F6** 或点底栏「判定规则」，也可在设置中搜索「判定」「长条」或「炸弹」。点「应用」后保存。Esc、关闭和取消会还原打开时的选择。快捷键可在[快捷键设置](ui.md#快捷键)中改绑。
 
-- **游戏判定**在 BMS / BMSON 上默认使用 [beatoraja AUTO](#bms-beatoraja)，其他谱面默认 osu!mania lazer。选 **osu!mania** 后可切换 **stable / ScoreV2 / lazer**，三档各自记住手动 OD。也可切换 Neko、BMS、Malody、Etterna、Quaver、[EZ2AC FNEX](#ez2ac-fnex)、[O2Jam](#o2jam) 及其内置版本。BMS 5KEY、7KEY 只切换判定表，谱面键数不变。PgUp / PgDn 切换游戏。
+- **游戏判定**在 BMS / BMSON 上默认使用 [beatoraja AUTO](#bms-beatoraja)，其他谱面默认 osu!mania lazer。选 **osu!mania** 后可切换 **stable / ScoreV2 / lazer**，三档各自记住手动 OD。也可切换 YOKKO、BMS、Malody、Etterna、Quaver、[EZ2AC FNEX](#ez2ac-fnex)、[O2Jam](#o2jam) 及其内置版本。BMS 5KEY、7KEY 只切换判定表，谱面键数不变。PgUp / PgDn 切换游戏。
 - **Long note**（长条尾判定）默认开启，按所选游戏的原生规则处理松键。关闭后，普通长条按到尾部自动完成，只保留头判，不额外计尾分。过早松开仍可能断条。Etterna 续按、滚条、抬键音符和 HCN 持续血量沿用各自规则。
 - **炸弹**默认开启。首页设置和选曲 F6 随时可开关，所有普通游玩共用该偏好。开启后，按实际读入的谱面显示并判定炸弹，无需等待曲库分析。关闭后炸弹不绘制、不触发音效、不参与判定和计数。切换到无炸弹谱面保留偏好，成绩指纹不受这个开关影响。
-- **判定档位**在 F6 面板上调节。osu!mania 用 OD 0–10 滑杆，步长 0.1。Etterna 选 J4–J9，BMS 选 R0–R4，Malody 选 A–E，Neko 和 Quaver 选 75%、90%、100%、110% 或 125%。EZ2AC 固定，O2Jam 跟随 BPM。偏早和偏晚的毫秒表只读。
+- **判定档位**在 F6 面板上调节。osu!mania 用 OD 0–10 滑杆，步长 0.1。Etterna 选 J4–J9，BMS 选 R0–R4，Malody 选 A–E，YOKKO 和 Quaver 选 75%、90%、100%、110% 或 125%。EZ2AC 固定，O2Jam 跟随 BPM。`Judge / Fast / Late` 表格只读，行内色条与[时间尺](../../game/pages/play/judgement/ruler.gd)共用刻度，展示模组生效后的窗口。滑动时间尺时会高亮对应判定行。
 - 各版本分别记住手动档位。BMS AUTO 手动指定 RANK 后仍按谱面键数选表。倍速面板的 OD 换算和手动档位以最后一次选择为准。点「还原判定」恢复当前版本的自动匹配，保留其他版本、Long note 和炸弹设置。点「应用」后在[选曲栏](song-select.md#谱面参数)显示实际档位。
 - 判定表头为 Judge、Fast、Late。时间尺两端也标记 Fast、Late。时间尺和最右侧无标题列显示应用 Mod 后的谱面毫秒。滑动、点按或按左右键试判，Shift 微调 0.1 ms，Home 回到零点。试判不产生真实输入或成绩。
 - 默认按谱面 OD 或 RANK 匹配。独立的倍速面板可用「判定 OD」选择标准档位（0–10，每格 0.1）。osu!mania 使用该 OD，EZ2AC 使用固定窗、O2Jam 跟随 BPM，两者都禁用 OD 调节，其余规则匹配最接近的预设。点数值旁的回转箭头恢复跟谱。
@@ -26,7 +26,7 @@
 | BMS 7KEY / 5KEY | GREAT / GOOD | R1 / R2 |
 | Malody 4 PC / V / V Pro | BEST / COOL | C / D / C |
 | Etterna | PERFECT / GREAT | J5，37.8 / 75.6 ms |
-| Neko / Quaver | PERFECT / GREAT | 均为 90% |
+| YOKKO / Quaver | PERFECT / GREAT | 均为 90% |
 
 ## 判定与计分
 
@@ -34,7 +34,7 @@
 
 | 规则 | 预设与权重 | 长条和特殊判定 |
 | --- | --- | --- |
-| Neko | 100% 档为 40 / 85 / 135 ms，权重为 100% / 70% / 30% | 每条计一次，按至尾部保留头判，提前松开取较低档 |
+| YOKKO | 100% 档为 40 / 85 / 135 ms，权重为 100% / 70% / 30% | 每条计一次，按至尾部保留头判，提前松开取较低档 |
 | [BMS](https://github.com/exch-bms2/beatoraja/blob/master/src/bms/player/beatoraja/play/JudgeProperty.java) | R0–R4。PGREAT / GREAT 给 2 / 1 EX，其余零分。7KEY 的 BAD 早晚宽度不同。盘轨预设在 RANK 缩放前两侧各放宽 10 毫秒 | 独立尾窗。LNMODE 2 / 3 头尾分别计分，HCN 持续影响血量。BAD 与 POOR 断连，空按 MISS 不消耗下一颗音符，5KEY 空按断连 |
 | [osu!mania stable](https://osu.ppy.sh/wiki/en/Gameplay/Judgement/osu%21mania) | OD 0–10，步长 0.1。MAX 和 300 同为 300，其余为 200 / 100 / 50 / 0。单点只能早侧得 50 | ScoreV1 头尾偏差合并计一次，长条按住期间另计连击 |
 | [osu!mania ScoreV2](https://osu.ppy.sh/wiki/en/Gameplay/Judgement/osu%21mania#scorev2) | MAX 窗随 OD 变化，准确率按 MAX 305、300 计。按下与松开均无晚侧 50 | [头尾分判](https://osu.ppy.sh/wiki/en/Gameplay/Hit_object/Hold_note#scorev2)，尾窗放宽至 1.5 倍，断条续按尾判最高 50，条身不加连击 |
@@ -45,7 +45,7 @@
 | [EZ2AC FNEX](#ez2ac-fnex) | KOOL / COOL / GOOD / MISS / FAIL，固定窗 | 头判一次，按住时每个十六分音符加连击，尾部无判定 |
 | [O2Jam](#o2jam) | COOL / GOOD / BAD / MISS，判定窗跟随 BPM | 默认头尾分判，松键沿用按下时的判定窗 |
 
-- 固定倍速下，Malody 4 PC 保留谱面毫秒，其余预设按倍速缩放谱面窗口。osu!mania 的 DT / HT 在换算到谱面时间后取整。动态变速保持谱面窗。EZ / HR 放宽或收紧有效窗口。CL 作用于 Neko 和 osu!mania 的原生窗口。NR 在允许的尾窗内免除松键降档。
+- 固定倍速下，Malody 4 PC 保留谱面毫秒，其余预设按倍速缩放谱面窗口。osu!mania 的 DT / HT 在换算到谱面时间后取整。动态变速保持谱面窗。EZ / HR 放宽或收紧有效窗口。CL 作用于 YOKKO 和 osu!mania 的原生窗口。NR 在允许的尾窗内免除松键降档。
 - [lazer 同轨顺序](../../src/Core/Play/LazerNoteLock.cs)会在命中下一颗后补判前面的漏键。未抓住的长条不能继承旧按键。提前松手可直接判尾部 MISS，过早断条后补按最多得 50，同一根长条的中段只断连一次。参考 [OrderedHitPolicy](https://github.com/ppy/osu/blob/master/osu.Game.Rulesets.Mania/UI/OrderedHitPolicy.cs) 和 [长条尾判](https://github.com/ppy/osu/blob/master/osu.Game.Rulesets.Mania/Objects/Drawables/DrawableHoldNoteTail.cs)。
 - [stable 长条](../../src/Core/Play/StableHolds.cs)单独处理续按、断条和超时。提前命中时，同轨锁定至该音符的起点。长条每满 [100 ms](https://osu.ppy.sh/wiki/en/Help_centre/Upgrading_to_lazer) 可加连击，计数点不影响判定数量。回放按[原采样帧](../../src/Core/Play/StableFrameClock.cs)确认按住，晚侧 100 档边界先处理超时。验证见 [ManiaReplayChecks](../../tests/Play/ManiaReplayChecks.cs) 和[实库对照](replays.md#原成绩与复算)。
 - [BMS HCN 血量](../../src/Core/Play/BmsChargeGauge.cs)参照 [beatoraja 的 JudgeManager](https://github.com/exch-bms2/beatoraja/blob/master/src/bms/player/beatoraja/play/JudgeManager.java)。按住和松开的谱面时间相互抵消，每积累 200 毫秒按本局血条 GREAT 回血量或 Miss 扣血量的一半结算，不额外增加 EX 或连击。短测见 [BmsChecks](../../tests/Play/BmsChecks.cs)。
@@ -72,7 +72,8 @@ BMS / BME / BML 和 BMSON 默认使用 **F6 → BMS → AUTO**，按原始键数
 
 - [键音](../../src/Runtime/Play/BmsKeySound.cs)参照 [JudgeManager](https://github.com/exch-bms2/beatoraja/blob/master/src/bms/player/beatoraja/play/JudgeManager.java)。使用 BMS 判定游玩 BMS / BMSON 时，空按 MISS 播放对应音符的键音。判定窗外按同轨最近的普通键音或隐形换音发声，首音之前可以试按。补按不重放长条音，地雷不会作为普通键音。空按不占用 BMSON 正式命中所需的切片。
 - [内置盘面反馈](../../game/gameplay/skins/StageKey.cs)将按键灯和命中闪光分开。[按键状态](../../src/Runtime/Play/LaneFeedback.cs)跟随实际按放，松开后快速衰减。命中闪光按 [PlaySkin 默认触发档位](https://github.com/exch-bms2/beatoraja/blob/master/src/bms/player/beatoraja/play/PlaySkin.java)只在 PGREAT / GREAT 结算时触发。普通 LN 起点亮键、终点按结算闪光，CN / HCN 头尾独立。动画用播放毫秒，视觉偏移不移动反馈起点，时长和亮度由 YOKKO 调校。
-- [反馈短测](../../tests/Play/BeatorajaFeedbackChecks.cs)随 `--bms` 检查模拟采样、同轨换音、和弦切片与 1.5 倍回放。Windows 已用 [7K+1S 静音短局](../../tests/Skins/bms_stages.gd)检查 ORBIT、aerial 和 GenericTheme。尚未测量实际按键至扬声器延迟。
+- [判定文字与连击](../../game/gameplay/skins/BmsFeedback.cs)按播放毫秒从命中时刻计算，首帧显示判定，32 ms 达到峰值，158 ms 回稳。和弦共用一次回弹，密集连打从当前大小接续并降低幅度。普通判定在 164–322 ms 淡出，BAD、POOR 和空按 MISS 延至 282–440 ms。ORBIT 和 aerial 固定字号，GenericTheme 的 PGREAT 图集连续混色。布局编辑器保留静态基准大小，不改变判定窗口与成绩。
+- [反馈短测](../../tests/Play/BeatorajaFeedbackChecks.cs)随 `--bms` 检查模拟采样、同轨换音、和弦切片、1.5 倍回放、密集判定接续、淡出和回退。Windows 已用 [7K+1S 静音短局](../../tests/Skins/bms_stages.gd)检查 ORBIT、aerial 和 GenericTheme。尚未测量实际按键至扬声器延迟。
 
 ## EZ2AC FNEX
 

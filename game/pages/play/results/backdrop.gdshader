@@ -5,6 +5,7 @@ render_mode unshaded;
 // and the optional next-song strip keep the focal point clear of text.
 uniform vec4 sheet = vec4(0.0667, 0.0463, 0.8667, 0.9074);
 uniform bool summary = true;
+uniform bool detail = false;
 uniform float settle : hint_range(0.0, 1.0) = 1.0;
 varying float opacity;
 
@@ -25,6 +26,14 @@ void fragment() {
 	float reveal = summary ? side * (0.14 + 0.84 * sky) : 0.0;
 	reveal *= smoothstep(-0.34, -0.09, p.y) * (1.0 - smoothstep(0.72, 0.96, p.y));
 	vec3 backdrop = mix(dusk, art.rgb, reveal * art.a);
+	if (detail) {
+		// Keep the jacket behind the track and score, clear of the timing scales.
+		vec2 crop = (p - vec2(0.21, 0.094)) * ratio / max(ratio.x * 0.82, ratio.y * 0.68) + vec2(0.5, 0.42);
+		vec4 jacket = texture(TEXTURE, clamp(crop, vec2(0.0), vec2(1.0)));
+		float veil = (1.0 - smoothstep(0.13, 0.49, p.x)) * (1.0 - smoothstep(0.03, 0.32, p.y));
+		veil *= smoothstep(-0.22, -0.095, p.x) * smoothstep(-0.22, -0.095, p.y);
+		backdrop = mix(dusk * vec3(0.75, 0.79, 0.95), jacket.rgb, veil * 0.37 * jacket.a);
+	}
 	if (settle < 1.0) {
 		// Leave a little of the jacket visible behind the last pulse.
 		float glow = 1.0 - smoothstep(0.0, 0.56, length((UV - 0.5) * vec2(1.45, 1.0)));

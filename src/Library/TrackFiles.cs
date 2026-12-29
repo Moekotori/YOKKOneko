@@ -5,13 +5,15 @@ public sealed class TrackFiles : IDisposable
 {
     public static LibraryFile PreviewSource(IndexedChart chart)
     {
-        if (chart.Metadata.Format is Core.ChartFormat.Bms or Core.ChartFormat.Djmax &&
+        if (chart.Metadata.Format is Core.ChartFormat.Bms or Core.ChartFormat.Djmax or Core.ChartFormat.Etterna &&
             chart.Preview is { } preview && PlayFiles.IsAudio(preview.Entry ?? preview.Path)) return preview;
         return chart.UsesSampleTrack || PlayFiles.IsVirtual(chart) ? chart.File : chart.Audio!;
     }
 
     public static double PreviewStart(IndexedChart chart, int virtualDurationMs)
     {
+        if (chart.Metadata.Format == Core.ChartFormat.Etterna && chart.Preview != null &&
+            chart.Preview != chart.Audio && PreviewSource(chart) == chart.Preview) return 0;
         int requested = chart.Metadata.PreviewTimeMs ?? -1;
         return virtualDurationMs > 0 && (requested < 0 || requested > virtualDurationMs)
             ? virtualDurationMs * .4 : Math.Max(0, requested);

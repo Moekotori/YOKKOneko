@@ -40,6 +40,7 @@ public sealed record ChartMetadata(
     public int? BmsRank { get; init; }
     // Preserve the source headers independently of the nearest playable RANK.
     public BmsDifficulty? BmsDifficulty { get; init; }
+    public bool SimfileSampleTrack { get; init; }
     public bool? HasBmsSamples { get; init; }
     // Five-key BMS and DJMAX Online use the centre of the seven-key layout.
     public int PlayKeys => PlayableKeys(Format, Keys ?? 0);

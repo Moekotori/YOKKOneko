@@ -102,27 +102,28 @@ func _run() -> void:
 	model.RawInputEnabled = false
 	var dan := page.get_node("Dan")
 	var list := dan.get_node("Frame/Courses")
-	var menu := list.get_node("Filters/Series") as OptionButton
+	var header := dan.get_node("Frame/Header")
+	var menu := header.get_node("Series") as OptionButton
 	var packs := dan.get_node("Frame/Packs")
 	var detail := dan.get_node("Frame/Detail")
 	limit = Time.get_ticks_msec() + 5000
 	if not await _wait(func(): return not picker._busy() and picker._chart.has("index"), "source"): return
 	picker.dan_requested.emit(-1, false)
 	if not await _wait(func(): return packs.browsing(), "open"): return
-	_click(list.get_node("Filters/Bms"))
-	if not await _wait(func(): return list._series.has("BMS · Test SP") and not list._series.has("REFORM"), "BMS filter"): return
+	_click(header.get_node("Keys/Bms"))
+	if not await _wait(func(): return header._series.has("BMS · Test SP") and not header._series.has("REFORM"), "BMS filter"): return
 	await _capture("grades")
 	_click(packs.get_node("Shelf/Rows").get_child(0).get_node("Contents"))
 	if not await _wait(func(): return packs.get_node("BmsSongs").visible, "song list"): return
 	await _capture("songs")
 	_click(packs.get_node("BmsSongs/Back"))
-	menu.select(list._series.find("BMS · YOKKO SP") + 1)
+	menu.select(header._series.find("BMS · YOKKO SP") + 1)
 	menu.item_selected.emit(menu.selected)
 	if dan.get_node("Bridge").MissingPackageCount() != 12:
 		push_error("24 charts should require 12 different works")
 		quit(1)
 		return
-	menu.select(list._series.find("BMS · GENOSIDE 2018 発狂") + 1)
+	menu.select(header._series.find("BMS · GENOSIDE 2018 発狂") + 1)
 	menu.item_selected.emit(menu.selected)
 	await process_frame
 	var mixed := packs.get_node("Shelf/Rows").get_child(0)
@@ -134,7 +135,7 @@ func _run() -> void:
 	if not await _wait(func(): return packs.get_node("BmsSongs").visible, "sabun list"): return
 	await _capture("differences")
 	_click(packs.get_node("BmsSongs/Back"))
-	menu.select(list._series.find("BMS · Test SP") + 1)
+	menu.select(header._series.find("BMS · Test SP") + 1)
 	menu.item_selected.emit(menu.selected)
 	await process_frame
 	var row := packs.get_node("Shelf/Rows").get_child(0)

@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Runtime/YokkoNeko.Runtime.csproj" />
+    <Compile Include="../../platform/windows/Discord/*.cs" />
+    <Compile Include="../Broadcast/PreviewAudio.cs" />
+  </ItemGroup>
+</Project>

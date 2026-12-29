@@ -1,6 +1,9 @@
 [gd_scene format=3]
 
 [ext_resource type="PackedScene" path="res://components/dropdown/field.tscn" id="choice"]
+[ext_resource type="Theme" path="res://pages/play/results/actions.tres" id="actions"]
+[ext_resource type="Script" path="res://pages/play/results/action.gd" id="action"]
+[ext_resource type="FontVariation" path="res://themes/fonts/display.tres" id="display"]
 [ext_resource type="Script" path="res://pages/play/results/board/board.gd" id="board"]
 [ext_resource type="Script" path="res://pages/play/results/board/handles.gd" id="handles"]
 [ext_resource type="Script" path="res://pages/play/results/board/grades.gd" id="grades"]
@@ -22,19 +25,21 @@ offset_bottom = 96
 mouse_filter = 2
 
 [node name="Title" type="Label" parent="Header"]
+offset_left = 9
 offset_right = 1060
 offset_bottom = 55
 auto_translate_mode = 2
-theme_type_variation = &"Heading"
-theme_override_font_sizes/font_size = 42
+theme_override_fonts/font = ExtResource("display")
+theme_override_font_sizes/font_size = 46
 text_overrun_behavior = 3
 
 [node name="Context" type="Label" parent="Header"]
+offset_left = 10
 offset_top = 56
 offset_right = 1364
 offset_bottom = 92
 auto_translate_mode = 2
-theme_override_colors/font_color = Color(0.76,0.79,0.93,1)
+theme_override_colors/font_color = Color(0.86,0.88,0.98,1)
 theme_override_font_sizes/font_size = 21
 text_overrun_behavior = 3
 
@@ -53,6 +58,9 @@ offset_left = 1452
 offset_top = 14
 offset_right = 1664
 offset_bottom = 76
+theme = ExtResource("actions")
+script = ExtResource("action")
+symbol = "sliders"
 text = "board.edit"
 theme_override_font_sizes/font_size = 22
 mouse_default_cursor_shape = 2

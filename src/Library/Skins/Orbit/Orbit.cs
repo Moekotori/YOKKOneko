@@ -9,7 +9,7 @@ namespace YokkoNeko.Library.Skins;
 internal static class Orbit
 {
     public static readonly SkinInfo Info = new(new("92fbc2c1-f4a7-4fb1-b6b6-c8a1ed828d53"),
-        "ORBIT", "YOKKO Neko", "BMS", [4, 5, 6, 7, 8, 9, 10, 12, 14, 16]);
+        "ORBIT", "YOKKO", "BMS", [4, 5, 6, 7, 8, 9, 10, 12, 14, 16]);
     private const float Unit = 480f / 1080;
 
     public static PreparedSkin Load(BmsLayout layout, BmsHoldMode holds,

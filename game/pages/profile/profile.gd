@@ -12,6 +12,7 @@ const Skills := preload("res://pages/profile/skills.gd")
 const Rating := preload("res://components/difficulty/rating_sheet.gd")
 @onready var _records_in := preload("res://components/motion/reveal.gd").new($View.items)
 const RECORDS_SIZE := Vector2(1150, 926)
+@onready var view := $View
 
 func _ready() -> void:
 	var picker := AvatarPicker.instantiate()

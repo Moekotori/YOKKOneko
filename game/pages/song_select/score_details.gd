@@ -25,7 +25,7 @@ func present(row: Dictionary, title: String, motion: bool, index: int, catalog: 
 	_sheet.label(_sheet.row(), "%s     %d     %.2f%%     %d×" % [row.grade, row.score, row.accuracy, row.combo])
 	var rating := UI.score_rating(row)
 	_sheet.label(_sheet.row(), "%s   %s%s    ·    %s" % [row.get("star_system", ""), UI.rating_text(rating),
-		" ★" if rating.unit == "star" else "", row.get("judgement", "Neko")])
+		" ★" if rating.unit == "star" else "", row.get("judgement", "YOKKO")])
 	if row.mods:
 		_sheet.label(_sheet.row(), row.mods)
 	if row.get("preset", ""):

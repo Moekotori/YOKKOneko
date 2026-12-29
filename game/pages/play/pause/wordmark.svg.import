@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://d3ds00ud2g1ls"
-path="res://.godot/imported/catnap.svg-58c40a8f38d3b87ecb323683072c2b1d.ctex"
+path="res://.godot/imported/wordmark.svg-23dfa89c1b0961f90ee0d27c52205105.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://pages/play/pause/catnap.svg"
-dest_files=["res://.godot/imported/catnap.svg-58c40a8f38d3b87ecb323683072c2b1d.ctex"]
+source_file="res://pages/play/pause/wordmark.svg"
+dest_files=["res://.godot/imported/wordmark.svg-23dfa89c1b0961f90ee0d27c52205105.ctex"]
 
 [params]
 

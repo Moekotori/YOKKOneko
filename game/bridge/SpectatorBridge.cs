@@ -12,6 +12,7 @@ namespace YokkoNeko.Bridge;
 public partial class SpectatorBridge : Node
 {
     [Signal] public delegate void UpdatedEventHandler(Dictionary snapshot, string error);
+    [Signal] public delegate void SharingEndedEventHandler();
     private OnlineClient? client;
     private PlayBridge? round;
     private string code = "", title = "";
@@ -38,6 +39,7 @@ public partial class SpectatorBridge : Node
 
     public void StopStream()
     {
+        bool wasSharing = Sharing() != "";
         SetProcess(false);
         lifetime?.Cancel();
         lifetime?.Dispose();
@@ -46,6 +48,7 @@ public partial class SpectatorBridge : Node
         client = null;
         host = busy = false;
         code = "";
+        if (wasSharing) EmitSignal(SignalName.SharingEnded);
     }
 
     private static async Task CloseStream(OnlineClient account, string invite)

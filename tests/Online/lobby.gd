@@ -26,6 +26,9 @@ func _run() -> void:
 	var chart: Dictionary = catalog.Level(0,0)
 	var lobby := page.get_node("Online")
 	var model := lobby.get_node("Model")
+	var discord := preload("discord.gd").new()
+	page.add_child(discord)
+	lobby.bind_discord(discord)
 	lobby.open(catalog,chart,page.get_node("Mods/Model"),page.get_node("Judgement/Model"),false)
 	await process_frame
 	lobby._endpoint.text = args[0]
@@ -34,6 +37,7 @@ func _run() -> void:
 	lobby._auth(true)
 	var done: Array = await model.Completed
 	_check(done[2] == "" and model.Account() == "Test_Scene", "register")
+	_check(discord.check_offer(lobby, chart), "deferred Discord invite, server match and manual confirmation")
 	lobby._events()
 	var events := lobby.get_node("Events")
 	var result_page: Array = await events.source.Done
@@ -53,9 +57,9 @@ func _run() -> void:
 	_check(entry[2] == "" and entry[1].entry != "" and entry[1].song.index == chart.index, "entry matches local chart")
 	var round_source := page.get_node("Round")
 	lobby.prepare(round_source, {"event_round": true})
-	_check(round_source.EventRound, "fixed event rules")
+	_check(round_source.EventRound and discord.Contest == "discord.event", "fixed event rules")
 	lobby.prepare(round_source, {})
-	_check(not round_source.EventRound, "ordinary rules restored")
+	_check(not round_source.EventRound and discord.Contest.is_empty(), "ordinary rules restored")
 	catalog.FilterScoreMods = true
 	_check(catalog.FilterScoreMods and catalog.DisplayScores(chart.index,false,0,8).total == 0, "mod filter")
 	catalog.FilterScoreMods = false
@@ -63,7 +67,9 @@ func _run() -> void:
 	lobby._live._host()
 	var live: Array = await lobby.get_node("Live").Updated
 	_check(live[1] == "" and live[0].code.length() == 12, "invite")
+	_check(discord.toggle(lobby, "discord.broadcast") and discord.Social.LiveShared, "share spectator route")
 	lobby._live._stop()
+	_check(not discord.Social.LiveShared, "stop spectator invite")
 	lobby._live._back()
 	lobby._board()
 	done = await model.Completed
@@ -72,10 +78,12 @@ func _run() -> void:
 	lobby._command("create")
 	done = await model.Completed
 	_check(done[2] == "" and model.InRoom() and lobby._screen == "room", "create")
+	_check(not discord.Social.RoomShared and discord.toggle(lobby, "discord.invite"), "opt-in Discord room")
 	lobby._command("poll")
 	lobby.view.close()
 	await model.Completed
 	_check(model.InRoom(), "browse during poll keeps unready membership")
+	_check(not discord.Social.RoomShared, "closing room view withdraws invite")
 	lobby.open(catalog,chart,page.get_node("Mods/Model"),page.get_node("Judgement/Model"),false)
 	lobby._command("enqueue")
 	await model.Completed

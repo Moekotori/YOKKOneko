@@ -5,6 +5,7 @@ signal launch(index: int, details: Dictionary)
 signal profile
 signal located(index: int)
 var _live := preload("res://pages/online/live_panel.gd").new()
+var _discord := preload("res://pages/online/discord_lobby.gd").new()
 var _catalog: Node
 var _mods: Node
 var _rules: Node
@@ -29,6 +30,13 @@ var _from_results := false
 var _sent := false
 var _leaving := false
 var _screen := ""
+
+func bind_discord(presence: Node) -> void:
+	_discord.bind(presence, model, $Live, view)
+	_live.discord = _discord
+
+func accept_invite(invite: Dictionary) -> void:
+	_discord.accept(invite)
 
 func _ready() -> void:
 	_live.bind(view, $Live, model, _main)
@@ -58,6 +66,8 @@ func open(catalog: Node, song: Dictionary, mods: Node, rules: Node, motion: bool
 	_main()
 
 func _main() -> void:
+	_discord.page("net.title")
+	_invite = null
 	$Refresh.stop()
 	_last = {}
 	if not model.Account():
@@ -97,14 +107,18 @@ func _main() -> void:
 		view.action("stats.title",_profile)
 	if model.Busy():
 		view.status("net.pending")
+	elif not _from_results:
+		_discord.present(_song, _invite, _locate, _watch)
 
-func _watch() -> void:
+func _watch(code := "") -> void:
 	if not model.Busy():
+		_discord.page("live.title")
 		_screen = "live"
-		_live.open()
+		_live.open(code)
 
 func _events() -> void:
 	if not model.Busy():
+		_discord.page("event.title")
 		_screen = "events"
 		$Events.show_list()
 
@@ -157,6 +171,8 @@ func _auth(register: bool) -> void:
 
 func _logout() -> void:
 	if not model.Busy():
+		_discord.clear()
+		_discord.page("net.title")
 		view.status("net.pending")
 		$Live.StopStream()
 		model.Logout()
@@ -167,6 +183,7 @@ func _board() -> void:
 		model.Board()
 
 func _show_board(data: Dictionary) -> void:
+	_discord.page("net.board")
 	$Refresh.stop()
 	_screen = "board"
 	view.present("net.board", "%s    ·    %s" % [data.title,data.rules], Vector2(1070,785),_motion)
@@ -252,12 +269,15 @@ func _present_room(data: Dictionary) -> void:
 	if _last == data and _screen == "room":
 		return
 	_last = data
+	_discord.page("net.room")
+	_discord.clear()
 	_screen = "room"
 	view.present("net.room", "%s    ·    %s" % [data.title,data.rules], Vector2(980, 800), false)
 	view.heading.display("%s   /   %s", [&"net.room", data.code])
 	var listed: HBoxContainer = view.row()
 	view.label(listed, "net.owner", UI.PINK, 22, [data.host])
 	view.button(listed, "net.copy", func() -> void: DisplayServer.clipboard_set(data.code))
+	_discord.room(listed, data)
 	var ready := false
 	for player: Dictionary in data.players:
 		_standing(player)
@@ -290,6 +310,7 @@ func prepare(round_source: Node, details: Dictionary) -> void:
 	if not details.get("event_round", false):
 		$Events.abandon()
 	round_source.EventRound = details.get("event_round", false)
+	_discord.contest(_match, round_source.EventRound, details.get("daily", false))
 	round_source.Schedule(model.StartDelay() if _match else 0)
 	$Live.Song(details.get("title", ""))
 
@@ -302,6 +323,7 @@ func finish(result: Dictionary) -> void:
 	solo()
 
 func abandon() -> void:
+	_discord.contest(false, false, false)
 	$Events.abandon()
 	solo()
 
@@ -310,6 +332,7 @@ func end_stream() -> void:
 		$Live.StopStream()
 
 func _dismiss() -> void:
+	_discord.page("net.title")
 	_live.dismiss()
 	$Events.dismiss()
 	$Refresh.stop()
@@ -333,6 +356,8 @@ func _completed(action: String, data: Dictionary, problem: String) -> void:
 			_command("leave")
 		return
 	if problem:
+		_discord.page("net.title")
+		_last = {}
 		if action == "ready":
 			_armed = false
 		$Refresh.stop()

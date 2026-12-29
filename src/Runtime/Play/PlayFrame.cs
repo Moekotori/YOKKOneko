@@ -37,6 +37,7 @@ public sealed class PlayFrame
     public bool Finished { get; private set; }
     public bool Failed { get; private set; }
     public double JudgementTimeMs { get; private set; }
+    public double PositionMs { get; private set; }
     // Positive = current song, negative = upcoming song in a course break.
     public int DanStage { get; private set; }
     public double DisplayTimeMs { get; private set; }
@@ -140,6 +141,7 @@ public sealed class PlayFrame
         Finished = play.Finished;
         Failed = judge.Failed;
         JudgementTimeMs = judge.TimeMs;
+        PositionMs = play.PositionMs;
         DanStage = play.Dan?.DisplayAt(JudgementTimeMs) ?? 0;
         Keys.Publish(play.Keys, JudgementTimeMs, Chart.Keys);
         if (!HasRecordedInput) Practice = play.PracticeStats;

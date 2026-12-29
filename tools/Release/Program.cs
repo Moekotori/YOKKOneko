@@ -32,7 +32,7 @@ var manifest = SignedRelease.Sign(release, signer);
 SignedRelease.Verify(manifest);
 var index = Path.Combine(destination, ReleaseManifest.Name);
 File.WriteAllBytes(index, manifest);
-using var zip = ZipFile.Open(Path.Combine(destination, $"YOKKO-Neko-Windows-x64-v{version}.zip"), ZipArchiveMode.Create);
+using var zip = ZipFile.Open(Path.Combine(destination, $"YOKKO-Windows-x64-v{version}.zip"), ZipArchiveMode.Create);
 foreach (var file in files)
 {
     var path = Source(file.Path);

@@ -7,9 +7,9 @@ public sealed record GameFile(string Path, string Sha256, Block[] Blocks);
 public sealed record ReleaseManifest(int Schema, string Version, string Notes, string PackSha256, GameFile[] Files)
 {
     public const string Name = "windows.json";
-    public const string Game = "YOKKO Neko.exe";
-    public const string Resources = "YOKKO Neko.pck";
-    public const string Installer = "NekoUpdate.exe";
+    public const string Game = "YOKKO.exe";
+    public const string Resources = "YOKKO.pck";
+    public const string Installer = "YOKKOUpdate.exe";
     public const string Data = "data_YokkoNeko_windows_x86_64/";
     public const int MaxBytes = 8 * 1024 * 1024;
 

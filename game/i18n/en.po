@@ -4,6 +4,93 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
+msgid "discord.match"
+msgstr "Multiplayer"
+
+msgid "discord.event"
+msgstr "Playlist competition"
+
+msgid "discord.listening"
+msgstr "Listening in the main menu"
+
+msgid "discord.invite"
+msgstr "Allow Discord joins"
+
+msgid "discord.broadcast"
+msgstr "Allow Discord viewers"
+
+msgid "discord.withdraw"
+msgstr "Remove Discord invite"
+
+msgid "discord.offer_hint"
+msgstr "Share this session’s invite through Discord. Both players must use the same server."
+
+msgid "discord.server"
+msgstr "This invitation is for a different server. Sign in to the same server first."
+
+msgid "discord.hosting"
+msgstr "Stop your current stream before accepting a spectator invite."
+
+msgid "discord.in_room"
+msgstr "Leave your current room before joining the invited room."
+
+msgid "discord.locate"
+msgstr "Find invited chart"
+
+msgid "discord.different"
+msgstr "Select the invited chart, then reopen the lobby."
+
+msgid "discord.confirm"
+msgstr "Discord code filled in. Check rules and mods before joining."
+
+msgid "discord.request"
+msgstr "%s wants to join your room"
+
+msgid "discord.allow"
+msgstr "Send invite"
+
+msgid "discord.watch_offer"
+msgstr "You’ve been invited to spectate"
+
+msgid "discord.room_offer"
+msgstr "You’ve been invited to a room"
+
+msgid "discord.open"
+msgstr "Open lobby"
+
+msgid "discord.decline"
+msgstr "Decline"
+
+msgid "discord.title"
+msgstr "Discord Rich Presence"
+
+msgid "discord.hint"
+msgstr "Share your activity, song, difficulty and score on Discord"
+
+msgid "discord.connected"
+msgstr "Connected · Visibility follows Discord privacy settings"
+
+msgid "discord.waiting"
+msgstr "Waiting for Discord desktop · Retrying automatically"
+
+msgid "discord.rejected"
+msgstr "Discord rejected the update · Retrying shortly"
+
+msgid "discord.home"
+msgstr "Main menu"
+
+msgid "discord.select"
+msgstr "Choosing a song"
+
+msgid "discord.playing"
+msgstr "Playing"
+
+msgid "discord.practice"
+msgstr "Practice"
+
+msgid "discord.results"
+msgstr "{0} Results"
+
 msgid "dan.verdict.Halo"
 msgstr "Halo"
 
@@ -323,7 +410,7 @@ msgid "home.confirm_exit"
 msgstr "Quit the game?"
 
 msgid "home.local"
-msgstr "Neko   /   Local player"
+msgstr "YOKKO   /   Local player"
 
 msgid "home.records"
 msgstr "Level  01      ·      Best combo  0      ·      Songs played  0"
@@ -537,6 +624,15 @@ msgstr "Render resolution"
 
 msgid "settings.auto_resolution"
 msgstr "Auto · %d × %d"
+
+msgid "settings.preplay_prompt"
+msgstr "Show options prompt before play"
+
+msgid "preplay.auto"
+msgstr "Starting automatically"
+
+msgid "preplay.prompt"
+msgstr "Press Enter again or tap for options"
 
 msgid "settings.pause_on_focus_loss"
 msgstr "Pause when the game loses focus"
@@ -1441,6 +1537,18 @@ msgstr "Hold any unfinished long notes again during the countdown."
 msgid "play.summary"
 msgstr "Accuracy   %.2f%%         Max combo   %d\n\nPERFECT  %d      GREAT  %d      GOOD  %d      MISS  %d"
 
+msgid "speed.direction"
+msgstr "Scroll direction · Auto follows the skin, defaulting to downscroll"
+
+msgid "speed.auto"
+msgstr "↕ Auto"
+
+msgid "speed.down"
+msgstr "↓ Downscroll"
+
+msgid "speed.up"
+msgstr "↑ Upscroll"
+
 msgid "speed.label"
 msgstr "Scroll"
 
@@ -1676,7 +1784,7 @@ msgid "mods.CL"
 msgstr "Classic"
 
 msgid "mods.desc.CL"
-msgstr "Use classic windows for Neko and osu!mania presets. Custom windows take priority."
+msgstr "Use classic windows for YOKKO and osu!mania presets. Custom windows take priority."
 
 msgid "mods.NF"
 msgstr "No Fail"
@@ -2859,7 +2967,7 @@ msgid "judge.save_error"
 msgstr "Could not save. Check your disk space and write permissions."
 
 msgid "judge.desc.Neko"
-msgstr "YOKKO Neko rules. Taps and holds each count once."
+msgstr "YOKKO rules. Taps and holds each count once."
 
 msgid "judge.desc.Bms7"
 msgstr "7KEY has a wider late BAD. PGREAT earns 2, GREAT earns 1. Lane count stays the same."
@@ -3066,7 +3174,7 @@ msgid "studio.late"
 msgstr "Late  %d"
 
 msgid "studio.precision"
-msgstr "Mean %+.1f ms    ·    SD %.1f ms    ·    %d heads, excluding misses and releases"
+msgstr "Mean %+.1f ms    ·    SD %.1f ms\n%d heads, excluding misses and releases"
 
 msgid "studio.curve"
 msgstr "Accuracy over time   %.2f%%     /     %s   %s"

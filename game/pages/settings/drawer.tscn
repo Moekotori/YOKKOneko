@@ -3,6 +3,7 @@
 [ext_resource type="PackedScene" path="res://components/dropdown/field.tscn" id="choice"]
 [ext_resource type="Script" path="res://pages/settings/drawer.gd" id="script"]
 [ext_resource type="PackedScene" path="res://pages/settings/broadcast.tscn" id="broadcast"]
+[ext_resource type="PackedScene" path="res://pages/settings/discord.tscn" id="discord"]
 [ext_resource type="Script" path="res://pages/settings/play_preferences.gd" id="play_preferences"]
 [ext_resource type="PackedScene" path="res://pages/settings/play_value.tscn" id="play_value"]
 [ext_resource type="Script" path="res://app/display_settings.gd" id="display_settings"]
@@ -465,6 +466,16 @@ text = "settings.pause_on_focus_loss"
 alignment = 0
 script = ExtResource("switch")
 
+[node name="PreplayPrompt" type="CheckButton" parent="Drawer/Scroll/Inset/Sections/Video/Fields/Rows"]
+unique_name_in_owner = true
+mouse_filter = 1
+mouse_default_cursor_shape = 2
+custom_minimum_size = Vector2(0, 56)
+metadata/keywords = "开局前设置 游玩前 谱面 提示 确认 回车 流速 stepmania etterna player options preplay enter before play プレイ前 オプション 플레이 전 옵션"
+text = "settings.preplay_prompt"
+alignment = 0
+script = ExtResource("switch")
+
 [node name="Motion" type="CheckButton" parent="Drawer/Scroll/Inset/Sections/Video/Fields/Rows"]
 unique_name_in_owner = true
 mouse_filter = 1
@@ -615,6 +626,9 @@ icon_alignment = 2
 text_overrun_behavior = 3
 
 [node name="BroadcastRow" parent="Drawer/Scroll/Inset/Sections/Appearance/Fields/Rows" instance=ExtResource("broadcast")]
+unique_name_in_owner = true
+
+[node name="DiscordRow" parent="Drawer/Scroll/Inset/Sections/Appearance/Fields/Rows" instance=ExtResource("discord")]
 unique_name_in_owner = true
 
 [node name="HitLine" parent="Drawer/Scroll/Inset/Sections/Appearance/Fields/Rows" instance=ExtResource("play_value")]

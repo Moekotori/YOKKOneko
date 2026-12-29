@@ -64,6 +64,12 @@ func _run() -> void:
 	od.value = 7.3
 	_check(panel.caption() == "osu!lazer OD7.3" and not reset.disabled and panel.model.Probe(16) == "MAX",
 		"OD changes the preset and preview")
+	var ruler := panel.get_node("Body/Ruler") as Control
+	var pointer := InputEventMouseMotion.new()
+	pointer.position = ruler.get_global_rect().get_center() + Vector2(132, 0)
+	root.push_input(pointer, true)
+	_check(ruler.get_node("Readout").text.ends_with("200") and table.get_child(2)._highlight
+		and not table.get_child(0)._highlight, "ruler and table show the same nonzero hit")
 	if DisplayServer.get_name() != "headless":
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("user://osu-od.png")

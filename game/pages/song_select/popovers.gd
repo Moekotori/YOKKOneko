@@ -21,6 +21,7 @@ const PageTurn := preload("res://components/transitions/page_turn.gd")
 const FilterMenu := preload("res://pages/song_select/filter_menu.gd")
 const FilterButton := preload("res://pages/song_select/filter_button.gd")
 @onready var display := $Display
+@onready var preplay := $Preplay
 var motion := true
 var storyboard: bool:
 	get: return display.visuals.storyboard
@@ -34,6 +35,7 @@ var _search: Control
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	preplay.finished.connect(hide.unbind(1))
 	$Sound.minimum_size_changed.connect(func() -> void: $Sound.size.y = 0)
 	for i in $Sources.get_child_count():
 		$Sources.get_child(i).pressed.connect(_open.bind(i))
@@ -96,6 +98,7 @@ func bind_keys(profile: RefCounted) -> void:
 	mixer.set_mute_key(profile.label("mute"))
 
 func select_chart(chart: Dictionary) -> void:
+	preplay.select_chart(chart)
 	$Scroll/Bpm.select_chart(chart)
 
 func show_rate(data: Dictionary) -> void:
@@ -141,7 +144,17 @@ func anchor_sources(button: Control) -> void:
 func _place_sources(button: Control) -> void:
 	$Sources.position.x = roundf(button.get_rect().get_center().x - $Sources.size.x * 0.5)
 
+func offer_options(chart: Dictionary) -> bool:
+	if not tuning or not tuning.value("preplay_prompt"):
+		return false
+	close()
+	preplay.offer(chart, motion)
+	show()
+	return true
+
 func toggle(which: String) -> void:
+	if preplay.visible:
+		return
 	var panel := get_node(which) as Control
 	if panel == _current:
 		close()
@@ -174,6 +187,9 @@ func _settle() -> void:
 		_current.modulate.a = 1.0
 
 func close() -> void:
+	# Opening a nested settings page dismisses transient menus only.
+	if preplay.visible:
+		return
 	if _current:
 		PageTurn.popover(_current, motion)
 		_settle()

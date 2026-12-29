@@ -153,7 +153,8 @@ func _review() -> bool:
 	print("Take ", result.accuracy, "   ", result.get("ssr"))
 	_page.card.analysis_requested.emit()
 	var sheet := _page.get_node("Sheet")
-	if not _button(sheet.actions, "scatter.title"):
+	var report := _page.get_node("Overlay/Report")
+	if not _button(report.actions, "scatter.title"):
 		return false
 	await process_frame
 	var plot: Control = sheet.items.get_node("OffsetPlot")
@@ -183,7 +184,7 @@ func _review() -> bool:
 	_check(plot._values[0].text.to_int() < partial, "lane and tail filter")
 	plot.get_node("Controls/Reset").pressed.emit()
 	_check(plot._values[0].text.to_int() > 0, "all tails")
-	if not _button(sheet.actions, "trial.return") or not _button(sheet.actions, "SSR"):
+	if not _button(sheet.actions, "trial.return") or not _button(report.actions, "SSR"):
 		return false
 	await _capture("skill-round")
 	_check(sheet.items.get_child_count() >= 8, "score axes")

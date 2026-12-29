@@ -16,8 +16,8 @@ internal static class BmsSources
     private static Uri? Candidate(string link)
     {
         if (link.Length > 4096 || !Uri.TryCreate(link, UriKind.Absolute, out var url)) return null;
-        if (url is { Scheme: "http", IsDefaultPort: true, UserInfo.Length: 0 })
-            url = new UriBuilder(url) { Scheme = "https", Port = -1 }.Uri;
+        if (url is { Scheme: "http", IsDefaultPort: true, UserInfo.Length: 0 } &&
+            !Uri.TryCreate("https://" + url.Authority + url.PathAndQuery, UriKind.Absolute, out url)) return null;
         if (!ChartHttp.Allowed(url)) return null;
         // The retired Dropbox Public folder has a path-preserving BMS archive.
         // Only map public numeric accounts. Never forward share keys or signed queries.

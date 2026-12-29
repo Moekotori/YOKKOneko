@@ -68,7 +68,8 @@ internal static class SimfileReader
 
                 if (block.Rows == null) throw new InvalidDataException("issue.sim.rows");
                 int keys = SimfileRows.Width(block.Rows);
-                if (keys is not (4 or 7)) continue;
+                if (!ChartMetadata.PlayableManiaKeys(keys) ||
+                    Get("STEPSTYPE")?.StartsWith("lights-", StringComparison.OrdinalIgnoreCase) == true) continue;
                 var timing = SimfileTiming.HasLocal(fields)
                     ? SimfileTiming.Parse(song, fields, token, legacyWarps)
                     : shared ??= SimfileTiming.Parse(song, null, token, legacyWarps);
@@ -88,7 +89,11 @@ internal static class SimfileReader
                     Get("MUSIC"), Get("BACKGROUND") ?? Get("BANNER") ?? Get("JACKET"),
                     Preview(Get("SAMPLESTART")), Get("PREVIEW"), roman == null ? null : title,
                     romanArtist == null ? null : artist, PlayLevel: level, PlayableLengthMs: summary.Length,
-                    DifficultyIndex: index) { ReplayKey = summary.ReplayKey });
+                    DifficultyIndex: index)
+                {
+                    ReplayKey = summary.ReplayKey,
+                    SimfileSampleTrack = Get("MUSIC") == null && Get("KEYSOUNDS") != null
+                });
             }
             catch (InvalidDataException ex) when (selected == null)
             {

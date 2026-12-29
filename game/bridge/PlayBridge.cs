@@ -32,7 +32,7 @@ public partial class PlayBridge : Node
         Stopwatch.GetTimestamp() + Math.Min(remainingMs, 10000) * Stopwatch.Frequency / 1000 : 0;
     private ReplayStore traces = null!;
     private IndexedChart current = null!;
-    public bool ManiaLayout => current?.Metadata.Format == YokkoNeko.Core.ChartFormat.OsuMania;
+    public string ChartFormatName => current?.FormatName ?? "";
     private LocalScore? best, completed;
     private double goalReached;
     private ScoreRace? race;
@@ -191,6 +191,15 @@ public partial class PlayBridge : Node
     private AudioSession audio = null!;
     private RoundDriver? driver;
     internal PlayFrame? Live => driver?.Frame;
+    internal YokkoNeko.Core.ChartMetadata? PlayingMetadata => pending == null ? current?.Metadata : null;
+    internal RoundPresence? Presence()
+    {
+        if (pending != null || session == null || destination is not ("playing" or "replay_paused" or "paused" or "results"))
+            return null;
+        var song = current.Metadata;
+        return RoundPresence.Capture(session, Live, SongCatalog.Title(song), SongCatalog.Artist(song),
+            song.Difficulty, LayoutName(), destination == "results", destination != "playing");
+    }
     public bool FailureMotion { get; set; }
     public void SkipOutro()
     {

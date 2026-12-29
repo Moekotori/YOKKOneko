@@ -40,7 +40,8 @@ public sealed record ChartOffer(ChartFormat Format, string Title, string Artist,
     public Uri? BmsEvent { get; init; }
     public string? PendingBmsId { get; init; }
     public string? PendingBmsHash { get; init; }
-    public bool CanDownload => Installed || ViaBrowser || File != null || BmsEvent != null || PendingBmsId != null || PendingBmsHash != null;
+    public bool CanDownload => Installed || ViaBrowser || File != null || BmsEvent != null ||
+        PendingBmsId != null || PendingBmsHash != null;
     // The queue and the library must identify the same archive, even after changing
     // filters, difficulty or mirror. Never use a signed URL as a UI identifier.
     public static string OsuKey(int setId) => $"osu-{setId}";

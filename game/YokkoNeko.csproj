@@ -12,6 +12,7 @@
     <ProjectReference Include="../platform/windows/Broadcast/YokkoNeko.Broadcast.csproj" />
     <ProjectReference Include="../platform/windows/Mixed/YokkoNeko.Mixed.csproj" />
     <Compile Include="../platform/windows/Input/*.cs" Link="Platform/Input/%(Filename)%(Extension)" />
+    <Compile Include="../platform/windows/Discord/*.cs" Link="Platform/Discord/%(Filename)%(Extension)" />
     <Compile Include="../platform/windows/Video/*.cs" Link="Platform/Video/%(Filename)%(Extension)" />
     <PackageReference Include="NAudio.Wasapi" Version="2.2.1" />
     <PackageReference Include="DirectShowLib.Standard" Version="2.1.0" GeneratePathProperty="true" />

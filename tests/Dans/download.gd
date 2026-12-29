@@ -72,24 +72,25 @@ func _run() -> void:
 	var picker := _page.get_node("Select")
 	var browser := _page.get_node("Dan")
 	var list := browser.get_node("Frame/Courses")
+	var header := browser.get_node("Frame/Header")
 	var detail := browser.get_node("Frame/Detail")
 	var packs := browser.get_node("Frame/Packs")
-	var menu := list.get_node("Filters/Series") as OptionButton
+	var menu := header.get_node("Series") as OptionButton
 	_end = Time.get_ticks_msec() + 6500
 	if not await _wait(func(): return not picker._busy() and picker._chart.has("index"), "library"):
 		return
 	picker.dan_requested.emit(-1, false)
 	if not await _wait(func(): return detail.is_visible_in_tree(), "local course"):
 		return
-	_check(not packs.browsing() and packs.get_node("Toggle").visible, "Open on local courses")
-	_click(packs.get_node("Toggle"))
+	_check(not packs.browsing() and header.get_node("Title/Toggle").visible, "Open on local courses")
+	_click(header.get_node("Title/Toggle"))
 	_check(packs.browsing() and packs._total > 70 and not detail.visible, "Show missing packs")
 	await _capture("all-packs")
 	_click(packs.get_node("Shelf/Next"))
 	_check(packs._first == 6, "Paged download list")
-	_click(list.get_node("Filters/Seven"))
-	_check(list._series.has("DIADIA Beginner") and not list._series.has("REFORM"), "Key-specific offline series")
-	menu.select(list._series.find("DIADIA Beginner") + 1)
+	_click(header.get_node("Keys/Seven"))
+	_check(header._series.has("DIADIA Beginner") and not header._series.has("REFORM"), "Key-specific offline series")
+	menu.select(header._series.find("DIADIA Beginner") + 1)
 	menu.item_selected.emit(menu.selected)
 	if not await _wait(func(): return packs.browsing() and packs._total == 3, "no installed series"):
 		return
@@ -105,12 +106,12 @@ func _run() -> void:
 	_click(row.get_node("Get"))
 	if not await _wait(func(): return detail.visible and list._count == 1, "import in place"):
 		return
-	_check(list.selected_series() == "DIADIA Beginner" and list._keys == 7 and packs._total == 2,
+	_check(header.selected_series() == "DIADIA Beginner" and header.keys == 7 and packs._total == 2,
 		"Preserve key and series, remove downloaded pack")
 	_check(detail.get_node("Target").text == "96%" and detail.get_node("Tracks")._count == 4,
 		"Recognize a translated set by ID")
 	await _capture("downloaded-course")
-	_click(packs.get_node("Toggle"))
+	_click(header.get_node("Title/Toggle"))
 	_write_pack(folder, 2606682, {5833316: 1, 5837188: 2, 5896369: 3})
 	_write_pack(folder, 2615763, {5865068: 5, 5916076: 7, 5980959: 4})
 	if packs._batch != PackedInt32Array([2606682, 2615763]):
@@ -120,7 +121,7 @@ func _run() -> void:
 	_click(packs.get_node("Shelf/All"))
 	if not await _wait(func(): return detail.visible and list._count == 7, "batch import"):
 		return
-	_check(not packs.get_node("Toggle").visible and packs._total == 0, "No redundant download")
+	_check(not header.get_node("Title/Toggle").visible and packs._total == 0, "No redundant download")
 	_check(_page.get_node("Downloads")._identity.is_empty(), "Inactive download page ignores Dan jobs")
 	_click(detail.get_node("Start"))
 	if not await _wait(func(): return _page._state == "playing", "challenge downloaded course"):
@@ -129,8 +130,8 @@ func _run() -> void:
 	_page.get_node("Round").Leave()
 	if not await _wait(func(): return not browser.returning and detail.is_visible_in_tree(), "back to course"):
 		return
-	_click(list.get_node("Filters/Four"))
-	_check(list._count > 0 and list.selected_series().is_empty(), "Original mounted courses remain")
+	_click(header.get_node("Keys/Four"))
+	_check(list._count > 0 and header.selected_series().is_empty(), "Original mounted courses remain")
 	browser.close()
 	if not await _wait(func(): return picker.visible and not picker._busy(), "return to selection"):
 		return

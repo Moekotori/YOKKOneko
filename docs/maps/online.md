@@ -25,6 +25,16 @@
 
 [观战桥](../../game/bridge/SpectatorBridge.cs)约每 650 毫秒发送一次曲名、部分音符、轨道按放和成绩。[观众界面](../../game/pages/online/watch.gd)用短缓冲绘制简化轨道，有网络延迟，无音频、视频或屏幕采集。回放、自动演奏及区间练习不推送演奏画面。
 
+## Discord 邀请
+
+双方在 Windows 上运行 YOKKO 和 Discord 桌面端，开启[Discord 游戏动态](live.md#discord-游戏动态)，并登录同一地址的在线服务。邀请只在游戏已运行时接收。
+
+- **对战**　房主在未开局且未满员的房间点 **允许 Discord 加入**。收到申请会显示对方的 Discord 用户名，由房主选 **发送邀请** 或 **拒绝**。离开房间面板、失去房主身份、满员或开局会撤下入口。
+- **观战**　在 **实时观战 → 开启观战** 后点 **允许 Discord 观战**，回选曲开始支持的手动演奏。停止分享时撤下入口。对战与观战同时只能分享一个。
+- **接收**　[邀请提示](../../game/components/discord/inbox.gd)保留两分钟，演奏中不打断操作。点 **打开大厅** 后，[大厅](../../game/pages/online/discord_lobby.gd)校验服务标识并预填邀请码，仍需手动加入或观战。谱面不符时点 **定位邀请谱面**，选好后重新打开大厅并核对判定和 Mod。邀请不会替玩家切换服务、登录或开局。
+
+[分享内容](../../platform/windows/Discord/DiscordInvite.cs)包括临时队伍标识、由服务地址生成的短摘要和邀请码，对战还带谱面标识和房间人数。不传明文服务地址、游戏账号或令牌。点 **撤下 Discord 入口** 或关闭游戏动态可停止展示，已发出的房间码和观战码仍按原服务规则生效。
+
 ## 模块与边界
 
 - [客户端](../../platform/online/OnlineClient.cs)和[场景桥](../../game/bridge/OnlineBridge.cs)使用[共享消息](../../src/Runtime/Online/Protocol.cs)。仅回环允许 HTTP，远程地址使用 HTTPS。地址保存在 `user://community.cfg`，密码与会话令牌不写本地偏好。服务端不会主动连接玩家，也不参与本地实时判定。
@@ -36,3 +46,5 @@
 解压服务包并安装 ASP.NET Core 10 运行时后，可运行 `dotnet YokkoNeko.Server.dll --check`。自检在回环地址临时启动服务，检查默认谱库后自行关闭，使用内存数据库。Windows 也可以双击 `YokkoNeko.Server.exe` 启动服务。
 
 运行 `dotnet run --project tests/Online`，附加 `-- --godot <Godot .NET 可执行文件路径>` 还会加载[正式游玩场景](../../tests/Online/lobby.gd)，检查登录、创建赛事、谱面匹配、观战码和退出。[短测](../../tests/Online/Program.cs)使用临时数据库与随机回环端口，覆盖两位玩家、规则不匹配、倒计时、成绩校验、重赛、队列、挑战次数、每日连续天数、观战权限和令牌过期。尚未部署到公网，未验证跨设备同步、正式证书和负载。
+
+大厅短测用[模拟 Discord 事件](../../tests/Online/discord.gd)检查分享开关、跨服务拦截和邀请码预填。本机 Discord 桌面端已确认动态更新与加入、观战和加入申请订阅。好友端按钮展示及两位真实 Discord 用户间的邀请流程待验。

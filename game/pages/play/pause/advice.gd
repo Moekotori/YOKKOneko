@@ -10,7 +10,7 @@ func present(snapshot: Dictionary, profile: RefCounted, message: String) -> void
 	var manual: bool = not snapshot.watch and not snapshot.get("automatic", false)
 	$Regrip.visible = manual and mask != 0 and count in Profile.WIDTHS
 	if $Regrip.visible:
-		_show_keys(profile if profile else Profile.new(), count, mask, snapshot.get("format", "") == "osu!mania")
+		_show_keys(profile if profile else Profile.new(), count, mask, Profile.mania_layout(snapshot.get("format", "")))
 	else:
 		$Regrip.accessibility_name = ""
 	if message:

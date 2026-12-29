@@ -19,6 +19,7 @@ public readonly record struct ChartDifficulty(double Stars, double Density, doub
     public static string Name(StarAlgorithm value) => value switch
     {
         StarAlgorithm.Osu => "osu!mania",
+        StarAlgorithm.Neko => "YOKKO",
         StarAlgorithm.Etterna => "Etterna MSD",
         _ => value.ToString()
     };

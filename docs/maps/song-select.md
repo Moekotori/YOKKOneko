@@ -12,7 +12,7 @@
 
 | 操作 | 默认方式 |
 | --- | --- |
-| 选曲 | ↑ / ↓ 逐个难度移动，跨过末尾进入相邻歌曲。← / → 或媒体键上一首、下一首切歌，优先同键数和接近的星数。PgUp / PgDn 翻页。点击已选难度、按 Enter 或点右下角的 [YOKKO!](../../game/pages/song_select/launch_button.gd) 开局。[按钮动效](../../game/pages/song_select/launch_surface.gdshader)让字母在四秒内依次轻微起伏，底色、星芒和双箭头缓慢变化。字标不跟拍，悬停无扫光，动效可在设置中关闭。按住 Ctrl 再确认，只为本局开启[自动演奏](replays.md#回放操作) |
+| 选曲 | ↑ / ↓ 逐个难度移动，跨过末尾进入相邻歌曲。← / → 或媒体键上一首、下一首切歌，优先同键数和接近的星数。PgUp / PgDn 翻页。点击已选难度、按 Enter 或点右下角的 [YOKKO](../../game/pages/song_select/launch_button.gd) 开局。[按钮动效](../../game/pages/song_select/launch_surface.gdshader)让字母在四秒内依次轻微起伏，底色、星芒和双箭头缓慢变化。字标不跟拍，悬停无扫光，动效可在设置中关闭。按住 Ctrl 再确认，只为本局开启[自动演奏](replays.md#回放操作) |
 | 歌曲卡片 | 只有一个可选难度时（包括筛选后），[卡片](../../game/pages/song_select/song_card.gd)直接显示星级、键数和难度名，不显示折叠箭头。点击选中，再点开局。有多个难度时，点当前歌名展开或收起难度列表。 |
 | 快速浏览 | 滚轮和左键拖动只移动列表，试听继续。滚轮保留当前曲目的难度展开或收起状态，来回滚动时难度和歌名一起移动。右键点空白处按光标高度定位，按住右键上下拖动可快速浏览整份列表。在歌曲或难度上也能起拖，原地右击仍打开谱面选项。切窗或打开弹窗会取消[拖动](../../game/pages/song_select/carousel_drag.gd) |
 | 找歌 | 直接输入、Ctrl+F 或 Ctrl+V。Enter 会等当前筛选完成再开局，改筛选或切出窗口会取消这次开局。在空搜索框按 Esc 只退出输入。搜索无结果时按 Esc 清空搜索，恢复之前选中的难度。可组合 `artist=`、`title="Blue Signal"`、`mapper=`、`creator=`、`diff=`、`tag=`、`source=`、`status=ranked`、`played=no` 和 `lastplayed<7d` |
@@ -45,6 +45,13 @@
 | 判定 | 倍速面板右下方的 OD 用于匹配内置档位，点回转箭头恢复跟谱。[EZ2AC FNEX](judgement.md#ez2ac-fnex) 固定判定窗，不调 OD 和尾判。F6 或底栏的[判定规则](judgement.md)可选择游戏与版本、调节 OD、J 等游戏原生档位、还原跟谱设置，开关 Long note 和炸弹。点应用保存，Esc 取消 |
 
 可改绑项跟随[快捷键设置](ui.md#快捷键)。歌曲详情常驻左上角，TAP 与 HOLD 分别表示单键和长条。正式选曲的[星数](stars.md)默认按 osu!mania 计算，跟随转谱和播放倍速。点顶栏星数直接切换算法。
+
+## 开局前设置
+
+- **Ctrl+O → 显示 → 开局前提示进入游玩设置**，也可搜索 `StepMania` 或 `Etterna`。开关默认关闭，由[游玩偏好](../../game/app/play_tuning.gd)保存在 `user://play-tuning.cfg`。
+- 开启后，在选曲页确认任意格式的普通谱面，1.2 秒内再按 Enter 或点击提示进入设置。等待则自动开打。按住 Enter 不会触发第二次确认。提示期间切出窗口会取消开局。自动演奏、回放、区间练习、段位和联机保留原流程。
+- [开局前面板](../../game/pages/song_select/preplay.gd)复用[选曲调速面板](../../game/pages/song_select/speed_panel.tscn)，可调整流速、方向、倍速、目标 BPM 和可用的 OD，也可打开模组、判定、皮肤或完整设置。进入后停止倒计时。输入数值时 Enter 提交该项，再按 Enter 或点「开始游戏」开打。Esc 或「返回选曲」取消开局，已应用的调整保留。
+- 在独立 PowerShell 7 窗口设置 `$env:APPDATA = $env:NEKO_ISOLATED_SETTINGS = [System.IO.Directory]::CreateTempSubdirectory().FullName`，运行 `godot --path game --audio-driver Dummy --resolution 2560x1440 --script ../tests/SongSelect/preplay.gd`。Windows 2K [内置谱短测](../../tests/SongSelect/preplay.gd)验证开关保存与还原、键鼠确认、失焦取消、调速、子面板返回与超时开打。移动端真机待测。
 
 ## BMS 难度表
 
@@ -131,7 +138,7 @@
 | 更新界面 | [工具栏](../../game/pages/song_select/bars.gd)管理按钮和提示。[曲绘](../../game/pages/song_select/artwork.gd)选择封面、内置波形和全图模式。[详情](../../game/pages/song_select/details.gd)转发成绩区操作。 |
 | [选曲顶栏](../../game/pages/song_select/header.tscn) | [顶栏](../../game/pages/song_select/header.gd)左侧依次为全部曲目、我的收藏、最近玩过和收藏夹，常驻[图标](../../game/pages/song_select/header_tabs.svg)，悬停显示名称。[标签按钮](../../game/pages/song_select/header_button.gd)沿斜边划分点击范围。文件夹与下载入口紧随其后，[来源菜单](../../game/pages/song_select/popovers.gd)跟随打开按钮。 |
 | [选曲筛选栏](../../game/pages/song_select/search_strip.tscn) | [搜索框](../../game/pages/song_select/search_strip.gd)内显示结果数，右侧省略号打开谱面选项。中间是[星级滑杆](../../game/pages/song_select/star_range.tscn)、转盘和键数菜单，下排为排序、分组和模式。[筛选按钮](../../game/pages/song_select/filter_button.gd)标出当前值，[下拉菜单](../../game/pages/song_select/filter_menu.gd)跟随按钮，方向键选择，Enter 确定，Esc 收起。浏览分组和收藏夹列表时隐藏排序和谱面选项，扩大搜索框。 |
-| [选曲底栏](../../game/pages/song_select/footer.tscn) | 左侧为返回、模组、倍速、判定、皮肤和按谱面显示的 NSV。[底栏按钮](../../game/pages/song_select/footer_button.gd)按斜边划分点击区域。[图标动效](../../game/pages/song_select/footer_icon.gd)使用[分层图标](../../game/pages/song_select/footer_icons.svg)和[返回底图](../../game/pages/song_select/footer_back.svg)。[布局脚本](../../game/pages/song_select/footer.gd)按可用宽度调整波形，模组缩写放不下时显示剩余数量。右侧的 [YOKKO! / OPEN](../../game/pages/song_select/launch_button.gd) 使用[开局底图](../../game/pages/song_select/footer_start.svg)和[双箭头](../../game/pages/song_select/launch.svg)，在按钮上方显示快捷键提示。 |
+| [选曲底栏](../../game/pages/song_select/footer.tscn) | 左侧为返回、模组、倍速、判定、皮肤和按谱面显示的 NSV。[底栏按钮](../../game/pages/song_select/footer_button.gd)按斜边划分点击区域。[图标动效](../../game/pages/song_select/footer_icon.gd)使用[分层图标](../../game/pages/song_select/footer_icons.svg)和[返回底图](../../game/pages/song_select/footer_back.svg)。[布局脚本](../../game/pages/song_select/footer.gd)按可用宽度调整波形，模组缩写放不下时显示剩余数量。右侧的 [YOKKO / OPEN](../../game/pages/song_select/launch_button.gd) 使用[开局底图](../../game/pages/song_select/footer_start.svg)和[双箭头](../../game/pages/song_select/launch.svg)，在按钮上方显示快捷键提示。 |
 | [底栏试听](../../game/pages/song_select/transport.gd) | 底栏隐藏随机、上一首、播放暂停和下一首图标，波形填满皮肤或 NSV 到时间读数之间的空间。内置波形和谱面密度图共用[播放指针](../../game/pages/song_select/chart_rail.gd)，指针按试听位置移动，跨过下一条柱时才重绘进度。当前时间和总时长分开更新。[切歌过渡](../../game/pages/song_select/transport_transition.gd)复用两层[波形控件](../../game/pages/song_select/transport_wave.tscn)，旧图只负责淡出，等待新图时保留定位线。关闭动效直接切换。 |
 | 歌曲和难度排版 | [卡片封面](../../game/pages/song_select/jacket.gdshader)在左侧等比裁切。缩略图加载时，[歌曲卡片](../../game/pages/song_select/song_card.gd)保留同一首歌的封面，换歌后先显示暗色底。确认缺图或读取失败才显示[黑胶唱片](../../game/pages/song_select/record.svg)。单难度卡片把键数和难度名放在艺术家前面。[难度行](../../game/pages/song_select/level_card.gd)与歌曲标题对齐，[选中行](../../game/pages/song_select/level_surface.gdshader)沿用星级颜色。Windows 2K 和 720p 独立样例已检查，移动端待验证。 |
 

@@ -54,6 +54,7 @@ internal sealed class BmsStage(Control canvas, SkinTextures textures, GenericArt
         canvas.DrawRect(new(x, top + h, width, KeyRim * unit), accent);
         if (key.Scratch) ScratchTrack.Draw(canvas, x, hit, width, age, pressed, unit);
         int size = Math.Clamp((int)Math.Min(23 * unit, width * 1.15f / Math.Max(2, caption.Length)), 9, 32);
+        key.PrepareCaption(canvas, top + h / 2);
         canvas.DrawStringOutline(font, new(x, top + h / 2 + size * .35f), caption,
             HorizontalAlignment.Center, width, size, 3, Panel);
         canvas.DrawString(font, new(x, top + h / 2 + size * .35f), caption,

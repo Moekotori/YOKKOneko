@@ -26,6 +26,16 @@
 
 [.ynhud v1](../../game/app/hud_pack.gd) 是 UTF-8 JSON。附图按内容去重后嵌入，接收端校验摘要和[图片尺寸](../../game/bridge/HudPicture.cs)。仅接受已知组件和属性。文件上限 48 MiB，内嵌图片合计 32 MiB，单图 16 MiB。每组最多 48 个副本、8 张图片。取消编辑时[清理未使用的新图片](../../game/app/hud_pictures.gd)。
 
+## Discord 游戏动态
+
+Windows 正式入口按 **Ctrl+O → 外观 → Discord 游戏动态**，也可搜索 RPC。[开关](../../game/pages/settings/discord.tscn)默认开启，手动关闭后会记住选择，恢复默认设置会重新开启。偏好保存于 `user://discord.cfg`。启动本机 Discord 桌面端即可自动连接。状态为「已连接」表示客户端已确认更新，其他人能否看到还取决于 Discord 的活动隐私设置。关闭或正常退出会请求清除。移动端和独立预览未接入。
+
+[应用节点](../../game/app/WindowsDiscord.cs)使用 YOKKO 公开应用 ID 和 `heartbeat` 图标，跟随界面语言。动态可显示当前页面、首页试听、曲名、曲师、难度、键型、模式、倍率、Mod、准确率、连击和时间信息。选曲停稳后更新，单局状态变化时和演奏中每 15 秒读取[公开快照](../../src/Runtime/Play/RoundPresence.cs)。[动态格式](../../platform/windows/Discord/DiscordActivity.cs)按音频位置、区间和实际倍率换算进度，暂停、结算和动态倍率不显示倒计时。回放、自动演奏、练习、段位、多人对战、每日挑战和歌单竞赛有独立标记。
+
+普通动态提供项目 GitHub 按钮。带有效谱面集编号的 osu!mania 和 Quaver 曲目还会提供[公开谱面页和封面链接](../../platform/windows/Discord/DiscordChart.cs)，心跳猫作为小图标。链接由站点和数字编号生成，不上传本地封面或音频。主动开启[对战或观战邀请](online.md#discord-邀请)后改用 Discord 邀请入口，暂停显示自定义按钮。
+
+[后台客户端](../../platform/windows/Discord/DiscordClient.cs)通过 [Discord 本机 RPC](https://docs.discord.com/developers/topics/rpc) 连接，合并重复动态并在重连后重发最新一条。撤下邀请时跳过普通更新的等待。无需机器人令牌、Discord 登录凭据或 OBS 服务。运行 `dotnet run --project tests/Discord` 使用[独立模拟管道](../../tests/Discord/Program.cs)检查握手、进度、谱面链接、事件订阅、加入申请回复、撤下、重连与清除，测试不会连接玩家的 Discord。
+
 ## Windows 直播
 
 1. 按 **Ctrl+O** 搜索 **OBS**，在「外观」打开[OBS 直播与本地接口](../../game/pages/settings/broadcast.tscn)。默认关闭。监听地址固定为 `127.0.0.1`，默认端口 `24056`，关闭后可改为 1024 至 65535。开关与端口保存在 `user://broadcast.cfg`。

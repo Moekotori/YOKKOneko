@@ -149,7 +149,8 @@ public partial class DownloadBridge : Node
         ["game"] = item.Game, ["tag"] = item.PackTag ?? "",
         ["file"] = item.File?.IdnHost ?? "", ["installed"] = item.Installed, ["mirrored"] = item.HasOsuMirrors,
         ["songs"] = item.SongCount, ["pack_type"] = item.PackType, ["oversized"] = item.Oversized,
-        ["pending"] = item.PendingBmsId != null || item.PendingBmsHash != null || item.BmsEvent != null && item.File == null,
+        ["pending"] = item.PendingBmsId != null || item.PendingBmsHash != null ||
+            item.BmsEvent != null && item.File == null,
         ["keys"] = item.KeyLabel, ["rating"] = item.RatingLabel,
         ["browser"] = item.ViaBrowser,
         ["maps"] = Maps(item)

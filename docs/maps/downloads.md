@@ -21,11 +21,11 @@
 | --- | --- |
 | osu!mania | [Mino](https://catboy.best/about) 按关键词搜索，留空显示近期 Ranked 谱集。可查 1K–20K 原生谱面和对应星级范围。用 [Sayobot](https://osu.sayobot.cn/support) 解析谱集编号、`set=编号`、`id=单谱编号` 和新旧 osu! 链接。`#mania/编号` 会优先定位指定难度。已知谱集编号时，查询服务异常会尝试 [hinai 元数据接口](https://mirror.hinamizawa.ai/docs/beatmap-info)。 |
 | osu!mania 图包 | 切到 **图包**，按名称、整理人或编号搜索。也可直接输入 `SM375`、`pack=375` 或 [osu! 图包链接](https://osu.ppy.sh/beatmaps/packs/SM375)。点图包查看收录曲目，再点曲目进入单曲详情。单曲和整包分别下载、分别标记。支持隐藏已下载，键数与星级筛选留在单曲页。 |
-| BMS | [BMS SEARCH](https://bmssearch.net/) 支持关键词和作品页链接。普通列表点进详情后按需读取本体难度，读取失败仍可使用原下载地址。优先用作者提供的 ZIP，也识别 Dropbox ZIP 和公开的 Google Drive 文件分享。只有作品页时点 **作品页** 查看。Windows 在详情取得可核对的谱面信息后可用 **浏览器下载**。遇到网盘确认页时，可在失败项上选择浏览器接收。支持带采样的 [BMS / BME / BML / BMSON](charts.md#bms) 和 [PMS](charts.md#pms) ZIP。 |
+| BMS | [BMS SEARCH](https://bmssearch.net/) 支持关键词和作品页链接。普通列表点进详情后按需读取本体难度，读取失败仍可使用原下载地址。优先用作者提供的 ZIP，也识别 Dropbox ZIP 和公开的 Google Drive 文件分享。只有作品页时点 **作品页** 查看。Windows 在详情取得可核对的谱面信息后可用 **浏览器下载**。遇到网盘确认页时，可在失败项上选择浏览器接收。Google Drive 确认时直接打开对应文件，其他情况仍打开作品页。支持带采样的 [BMS / BME / BML / BMSON](charts.md#bms) 和 [PMS](charts.md#pms) ZIP。 |
 | PMS 9K | 通过 [BMS SEARCH 九键目录](https://api.bmssearch.net/v1/patterns/search?limit=1&laneType=P_9K) 搜索作品，支持作品链接。只列随包附带的 `.pms` 和九键 `.bmson`，可按文件类型、等级、最高 BPM 和物量筛选。与 BMS 共用作品标识，同一作品只入队和保存一次。 |
 | Quaver | [谱集目录](https://quavergame.com/docs/api-v2/mapsets)支持关键词、谱集编号、`set=编号`、`id=单谱编号` 和作品链接。默认 Ranked，可切到 Unranked。难度显示 DR，支持无盘轨的 4K / 7K。[官方下载](https://github.com/Quaver/api2/blob/master/handlers/download.go#L45-L52)需要登录。Windows 通过浏览器接收官网 QP，公开 HTTPS `.qp` 直链仍可在游戏里下载。 |
-| Etterna | [Etterna Online](https://etternaonline.com/packs) 支持包名、包编号和作品链接。MSD 与曲目数描述整个包，下载后由本地导入器识别可玩的 4K / 7K 谱面。优先使用目录给出的主链接，其次尝试备用地址。标注超过 512 MiB 的包只显示作品页入口。 |
-| StepMania | [StepMania Online](https://stepmaniaonline.net/packs) 支持包名、编号、`pack=编号`、作品链接和主备下载链接。按编号从新到旧排列，可选键盘、ITG、DDR、踏板、混合。ITG 与 DDR 为曲包分类。入库时按实际谱面检查 `.sm` / `.ssc` 的 4K 或 7K 难度，目录的曲目数不等同于可玩数量。超过 512 MiB 显示 **仅限网页**。 |
+| Etterna | [Etterna Online](https://etternaonline.com/packs) 支持包名、包编号和作品链接。MSD 与曲目数描述整个包，下载后由本地导入器识别可玩的 [1K–20K 谱面](charts.md#stepmania)。优先使用目录给出的主链接，其次尝试备用地址。标注超过 512 MiB 的包只显示作品页入口。 |
+| StepMania | [StepMania Online](https://stepmaniaonline.net/packs) 支持包名、编号、`pack=编号`、作品链接和主备下载链接。按编号从新到旧排列，可选键盘、ITG、DDR、踏板、混合。ITG 与 DDR 为曲包分类。入库时按实际谱面检查 `.sm` / `.ssc` 的 [1K–20K 难度](charts.md#stepmania)，目录的曲目数不等同于可玩数量。超过 512 MiB 显示 **仅限网页**。 |
 | Malody Key | 粘贴公开的 HTTPS `.mcz` 或含 `.mc` 和配套音频的 `.zip` 曲包直链。支持 Key 模式 4K / 7K。[商店接口](https://github.com/Mugzone/Malody_Store_API)需要账号参数，当前不提供站内搜索或登录。 |
 
 ## 下载队列
@@ -50,7 +50,9 @@ Windows 点 **浏览器下载** 后，在系统浏览器内完成登录或确认
 
 [图包目录](../../platform/online/Downloads/OsuPackCatalog.cs)从 [hinai](https://mirror.hinamizawa.ai/docs/map-packs) 获取标准 osu!mania 编号和曲目数量，缓存五分钟。查看详情时才读取[曲目清单](../../game/pages/downloads/pack_tracks.gd)并拼合最多三张[曲绘](../../game/pages/downloads/pack_art.gd)。整包优先使用目录提供的 `packs.ppy.sh` ZIP，首站暂时不可用、文件损坏或所列曲目不足时尝试 hinai ZIP。历史条目若只列出 7z，直接尝试后者。整包独立于 OSZ 镜像设置。
 
-StepMania 先用主站，再尝试 SMO 镜像。BMS 和 PMS 会依次尝试作者提供的可用地址，直接 ZIP 优先，去重后最多四条。用户粘贴的曲包直链只请求指定地址并跟随安全跳转。下载栏显示当前站点，遇到网络中断、超时、临时服务错误、缺包或校验失败时，自动模式会用新的临时文件从下一站重试。用户取消、访问受限、超出大小限制或本地写入失败时停止。已有曲包仍按原谱集或作品标识检查，换站不会重复入库。
+BMS 和 PMS 的[来源解析](../../platform/online/Downloads/BmsSources.cs)只发 HTTPS 请求。目录中的旧 Dropbox Public 数字账号 ZIP 按[镜像项目](https://dropbox.bms.ms/)的规则沿用文件路径，不传原查询参数。没有直链或直链均可重试但失败时，按需读取一个 [Manbow 活动页](../../platform/online/Downloads/BmsEventPage.cs)。只接受固定站点和作品编号，只读 DownloadAddress 栏，忽略评论和跳转。目录和活动页各取最多四个地址，跨来源去重。单独粘贴的直链不会触发活动页或旧站镜像查询。
+
+StepMania 先用主站，再尝试 SMO 镜像。BMS 和 PMS 先尝试作者提供的地址，直接 ZIP 优先。用户粘贴的曲包直链只请求指定地址并跟随安全跳转。下载栏显示当前站点，遇到网络中断、超时、临时服务错误、缺包或校验失败时，自动模式会用新的临时文件从下一站重试。用户取消、访问受限、超出大小限制或本地写入失败时停止。已有曲包仍按原谱集或作品标识检查，换站不会重复入库。
 
 ## 组合筛选
 
@@ -66,7 +68,7 @@ StepMania 先用主站，再尝试 SMO 镜像。BMS 和 PMS 会依次尝试作�
 
 | 输入示例 | 范围 |
 | --- | --- |
-| `曲名="Blue Signal" 艺人=Wave mapper=Neko -remix` | 同时限定曲名、艺人和谱师，排除 remix。可用 `title`、`artist`、`creator` 或 `谱师` |
+| `曲名="Blue Signal" 艺人=Wave mapper=YOKKO -remix` | 同时限定曲名、艺人和谱师，排除 remix。可用 `title`、`artist`、`creator` 或 `谱师` |
 | `4K diff=Hard\|Expert length=1:10-2:30 ln>=25%` | 同一个 4K 难度的名字含 Hard 或 Expert，长度在 70 至 150 秒之间，长条占比至少 25% |
 | `title==Forest genre=house diff!=another` | BMS / PMS 曲名完整匹配 Forest，曲风含 house，排除名称含 another 的难度 |
 | `title=summer songs>=10 installed=yes` | 只看下载目录中已有、包名含 summer、曲目数至少 10 的包 |

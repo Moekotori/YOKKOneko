@@ -31,7 +31,7 @@ public partial class StoryboardCanvas : Control
     private Texture[] originals = [];
     private Vector2 viewport;
     private float unit;
-    private bool available;
+    private bool available, hasChartArt, fullyDimmed;
     public int Drawn { get; private set; }
     public bool InsetBga { get; private set; }
 
@@ -96,7 +96,8 @@ public partial class StoryboardCanvas : Control
             field.Resized += LayoutBackground;
         }
         var player = source.Live?.Storyboard;
-        bool show = dim < 1 && player != null &&
+        fullyDimmed = dim >= 1;
+        bool show = !fullyDimmed && player != null &&
             (available || source.Videos != null || player.Board.BackgroundOffset != default);
         Visible = Front.Visible = show;
         LayoutBackground();
@@ -135,10 +136,20 @@ public partial class StoryboardCanvas : Control
         floatingBga = InsetBga && !next.HasArea();
         BgaBackdrop.QueueRedraw();
         frame = InsetBga ? inset : next;
-        // An offset on a still image also activates this canvas. Only actual
-        // storyboard assets or video behind the lanes should reveal the backdrop.
-        field?.ShowLaneBackdrop(Visible && !frame.HasArea() && bridge?.Live?.Mods.IsCinema == false
-            && (available || bridge.Videos != null));
+        UpdateLaneBackdrop();
+    }
+
+    // The full-size cover can arrive after activation, even with no storyboard.
+    public void SetChartArt(bool loaded)
+    {
+        hasChartArt = loaded;
+        UpdateLaneBackdrop();
+    }
+
+    private void UpdateLaneBackdrop()
+    {
+        field?.ShowLaneBackdrop(!fullyDimmed && !frame.HasArea() && bridge?.Live?.Mods.IsCinema == false
+            && (hasChartArt || (Visible && (available || bridge.Videos != null))));
     }
 
     public override void _Process(double delta)

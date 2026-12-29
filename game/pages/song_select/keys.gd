@@ -119,8 +119,9 @@ func enable(enabled: bool) -> void:
 		_enabled = enabled
 		_sync_mode()
 
-func set_window_ms(value: float) -> void:
+func set_scroll(value: float, upscroll: bool) -> void:
 	$Lanes.window_ms = value
+	$Lanes.upscroll = upscroll
 
 func load_pattern(lanes: Array, projection: RefCounted = null) -> void:
 	$Lanes.load_pattern(lanes, projection)

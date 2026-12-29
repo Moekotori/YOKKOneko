@@ -37,6 +37,7 @@ var _background := false
 var _play: Control
 var _standby: Control
 var _broadcast: Node
+var _discord: Node
 
 func _notification(what: int) -> void:
 	if not is_node_ready():
@@ -122,10 +123,40 @@ func _ready() -> void:
 		_broadcast = preload("res://app/WindowsBroadcast.cs").new()
 		add_child(_broadcast)
 		$Home.settings.bind_broadcast(_broadcast)
+		_discord = preload("res://app/WindowsDiscord.cs").new()
+		add_child(_discord)
+		$Home.settings.bind_discord(_discord)
 		_standby = _create_play()
+		_discord.WatchPage($Home.settings, "settings.title")
+		_discord.WatchPage($Skins, "skins.title")
+		$Home.player.playback_changed.connect(_presence_music)
+		var inbox := preload("res://components/discord/inbox.tscn").instantiate()
+		add_child(inbox)
+		inbox.bind(_discord.Social, _can_offer_invite)
+		inbox.opened.connect(_open_invite)
+		_standby.round_activity.connect(inbox.hide.unbind(2))
 		_standby.prepare_library($Music)
 		_bind_osu()
 	$Music.Move(1)
+
+func _presence_music(active: bool) -> void:
+	var player: Control = $Home.player
+	_discord.HomeTrack($Music, player.track.title if active else "", player.index < 0,
+		get_playback_position() if active else 0.0, duration_seconds() if active else 0.0)
+
+func _can_offer_invite() -> bool:
+	if $Home.settings.visible or $Skins.visible or $Output.visible or _working:
+		return false
+	return _play.can_offer_invite() if _play else $Home.visible and $Home.can_process() and not $Home.sheet.visible
+
+func _open_invite(invite: Dictionary) -> void:
+	if not _play:
+		await _enter_play()
+	while _play and _discord.Enabled and Time.get_ticks_msec() < invite.expires:
+		if _can_offer_invite():
+			_play.open_invite(invite)
+			return
+		await get_tree().create_timer(0.25).timeout
 
 func _bind_osu() -> void:
 	var sync := preload("res://app/osu_sync.gd").new()
@@ -151,6 +182,8 @@ func _bind_osu() -> void:
 	)
 
 func _bind_home_downloads(page: Control) -> void:
+	if _discord:
+		_discord.WatchPage(page, "download.title")
 	var model := preload("res://app/ChartDownloader.cs").new()
 	page.add_child(model)
 	page.move_child(model, 0)
@@ -236,6 +269,8 @@ func _editor(song: Dictionary) -> void:
 		return
 	var editor := preload("res://pages/editor/editor.tscn").instantiate()
 	add_child(editor)
+	if _discord:
+		_discord.WatchPage(editor, "home.editor")
 	_keep_in_safe_area(editor)
 	editor.bind($Audio, _output)
 	editor.closed.connect(func(exported: String) -> void:
@@ -277,6 +312,8 @@ func _create_play() -> Control:
 		page.quick_output.apply_requested.connect(_apply.bind(true))
 	if _broadcast:
 		page.bind_broadcast(_broadcast)
+	if _discord:
+		page.bind_discord(_discord)
 	page.round_activity.connect($FrameControls.round_activity)
 	$FrameControls.align_below(page.selection_list)
 	_keep_in_safe_area(page)

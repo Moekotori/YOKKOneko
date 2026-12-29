@@ -119,29 +119,28 @@ internal sealed class AerialHud : BmsHud
 
     public override bool HasRating(PlayFrame play) => Widgets.Rating.AnyArtwork;
 
-    public override void Result(string combo, string name, Grade grade, double age, bool native)
+    public override void Result(string combo, string name, Grade grade, BmsMotion motion, bool native)
     {
         ScoreHeader();
         foreach (var item in Widgets.Combo.Placements)
         if (combo.Length != 0 && item.Enabled && item.Artwork)
         {
-            float pop = Math.Clamp(1 - (float)age / 110, 0, 1);
-            int digits = (int)((92 + 5 * pop) * u);
+            int digits = (int)(92 * u);
             float w = Math.Max(item.Source.Size.X, combo.Length * digits);
             var pos = new Vector2(item.Source.GetCenter().X - w / 2, item.Source.Position.Y + 85 * u);
-            item.Begin(field);
+            item.BeginPulse(field, motion.ComboScale);
             field.DrawStringOutline(font, pos, combo, HorizontalAlignment.Center, w, digits, 10, new Color(Ink, .75f * item.Tint.A));
             field.DrawString(font, pos, combo, HorizontalAlignment.Center, w, digits, item.Ink(Pearl));
-            item.End(field);
+            item.End(field, pulse: true);
         }
         foreach (var rating in Widgets.Rating.Placements)
         {
-            if (!rating.Enabled || !rating.Artwork || age is < 0 or >= 440 || name.Length == 0) continue;
-            float alpha = rating.Tint.A * Math.Clamp((440 - (float)age) / 130, 0, 1);
-            var color = new Color(Grades[(int)grade], alpha);
+            if (!rating.Enabled || !rating.Artwork || motion.Opacity <= 0 || name.Length == 0) continue;
+            var color = rating.Ink(new Color(Grades[(int)grade], motion.Opacity));
+            float alpha = color.A;
             var mid = rating.Source.GetCenter();
             int size = (int)(Math.Min(44, 325f / name.Length) * u);
-            rating.Begin(field);
+            rating.BeginPulse(field, motion.RatingScale, motion.Lift);
             stage.Halo(mid.X, mid.Y, 372 * u, 104 * u, new Color(Ink, .92f * alpha), field);
             float radius = (name.Length * size * .34f) + 24 * u;
             stage.Star(mid.X - radius, mid.Y, (15 + 6 * (1 - alpha)) * u, color, field);
@@ -149,7 +148,7 @@ internal sealed class AerialHud : BmsHud
             var label = new Vector2(mid.X - 181 * u, mid.Y + size * .34f);
             field.DrawStringOutline(font, label, name, HorizontalAlignment.Center, 362 * u, size, 7, new Color(Ink, alpha));
             field.DrawString(font, label, name, HorizontalAlignment.Center, 362 * u, size, color);
-            rating.End(field);
+            rating.End(field, pulse: true);
         }
     }
 }

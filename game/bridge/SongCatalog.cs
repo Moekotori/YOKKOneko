@@ -628,7 +628,7 @@ public partial class SongCatalog : Node
         ["preset"] = row.Configuration == null ? "" : ModSelection.Preset(row.Configuration),
         ["stars"] = row.Difficulty, ["star_system"] = ChartDifficulty.Name(row.StarSystem),
         ["unit"] = RatingUnit(row.StarSystem, row.Difficulty),
-        ["judgement"] = row.JudgementLabel ?? "Neko",
+        ["judgement"] = row.JudgementLabel?.Replace("Neko", "YOKKO", StringComparison.Ordinal) ?? "YOKKO",
         ["best"] = best
     };
 

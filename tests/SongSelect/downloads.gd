@@ -714,7 +714,7 @@ func _packs(pane: Node, client: Node, offline: TransferFixture) -> void:
 		not filters.get_node("%Range").is_visible_in_tree() and filters.get_node("%HideInstalled").is_visible_in_tree(), "pack controls")
 	if not client:
 		var pack := rows.get_child(0)
-		_check(pack.get_node("Text/Meta/Credit").text == "Neko" and
+		_check(pack.get_node("Text/Meta/Credit").text == "YOKKO" and
 			pack.get_node("Stats/Summary").text == "2026-04-28", "pack author and date appear separately")
 	await _capture("packs")
 	list.scroll_vertical = 100

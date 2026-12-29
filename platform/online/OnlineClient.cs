@@ -13,6 +13,8 @@ public sealed class OnlineClient : IDisposable
     private readonly HttpClient http;
     private Ticket? login;
     public string Player => login?.Name ?? "";
+    // Match invitations against an already configured service without sharing its address.
+    public string ServiceTag { get; }
     public Lobby? Room { get; private set; }
     private long start;
     public int StartsIn => Room is { StartUtc: > 0 }
@@ -25,9 +27,12 @@ public sealed class OnlineClient : IDisposable
             (uri.Scheme != Uri.UriSchemeHttps && !(uri.Scheme == "http" && uri.IsLoopback)) ||
             uri.UserInfo.Length != 0 || uri.Query.Length != 0 || uri.Fragment.Length != 0)
             throw new OnlineException("address");
+        var service = new Uri(uri, "v1/");
+        ServiceTag = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+            System.Text.Encoding.UTF8.GetBytes(service.AbsoluteUri)).AsSpan(0, 8));
         http = new(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false })
         {
-            BaseAddress = new Uri(uri, "v1/"), Timeout = TimeSpan.FromSeconds(10), MaxResponseContentBufferSize = 262144
+            BaseAddress = service, Timeout = TimeSpan.FromSeconds(10), MaxResponseContentBufferSize = 262144
         };
     }
 

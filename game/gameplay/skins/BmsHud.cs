@@ -34,7 +34,7 @@ internal abstract class BmsHud
     public virtual void Readouts(PlayFrame? play) { }
     public abstract void Gauges(float health, float progress, bool showHealth);
     public abstract bool HasRating(PlayFrame play);
-    public abstract void Result(string combo, string name, Grade grade, double age, bool native);
+    public abstract void Result(string combo, string name, Grade grade, BmsMotion motion, bool native);
 
     public virtual void Restore()
     {

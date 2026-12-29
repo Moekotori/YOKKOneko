@@ -418,7 +418,7 @@ $('#start').onclick=()=>message(current.title,
 $('#back').onclick=()=>{
   if(tab!=='library'||keys||query.value) return $('#reset').click();
   previewOn=false;audio.pause();
-  message('YOKKO Neko','Close this tab to exit the preview.');
+  message('YOKKO','Close this tab to exit the preview.');
 };
 
 function toggleArtwork() {

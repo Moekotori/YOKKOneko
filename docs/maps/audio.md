@@ -65,7 +65,7 @@ Windows 选曲页点顶栏扬声器，在三路音量下方展开[设备列表](
 ## 与 osu!lazer 对照
 
 - 参考 osu! `69de74737e` 和 osu.Framework `2026.1203.0`。lazer 的[采样声道](https://github.com/ppy/osu-framework/blob/2026.1203.0/osu.Framework/Audio/Sample/SampleChannelBass.cs#L119-L139)将播放操作交给音频线程，[歌曲与采样分开混音](https://github.com/ppy/osu-framework/blob/2026.1203.0/osu.Framework/Audio/AudioManager.cs#L206-L207)。[BASS 混音器](https://github.com/ppy/osu-framework/blob/2026.1203.0/osu.Framework/Audio/Mixing/Bass/BassAudioMixer.cs#L286-L332)关闭声道播放缓冲，加入通道时禁用淡入。
-- [WASAPI 路径](https://github.com/ppy/osu-framework/blob/2026.1203.0/osu.Framework/Threading/AudioThread.cs#L226-L279)按设备格式创建总混音器，由事件回调取数。请求很短的共享周期仍受 [BASS 和驱动支持范围](https://www.un4seen.com/doc/basswasapi/BASS_WASAPI_Init.html)制约。lazer 的[平台时钟校正](https://github.com/ppy/osu/blob/69de74737e/osu.Game/Beatmaps/FramedBeatmapClock.cs#L144-L166)用于对齐时间轴。Neko 保留现有偏移，预载的键音直接进入原生队列，缩短尚未交给设备的音频等待时间。
+- [WASAPI 路径](https://github.com/ppy/osu-framework/blob/2026.1203.0/osu.Framework/Threading/AudioThread.cs#L226-L279)按设备格式创建总混音器，由事件回调取数。请求很短的共享周期仍受 [BASS 和驱动支持范围](https://www.un4seen.com/doc/basswasapi/BASS_WASAPI_Init.html)制约。lazer 的[平台时钟校正](https://github.com/ppy/osu/blob/69de74737e/osu.Game/Beatmaps/FramedBeatmapClock.cs#L144-L166)用于对齐时间轴。YOKKO 保留现有偏移，预载的键音直接进入原生队列，缩短尚未交给设备的音频等待时间。
 
 ## 键音短测
 

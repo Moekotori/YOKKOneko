@@ -190,6 +190,17 @@ public sealed class MountedSongs : IDisposable
         string? local = Sources.Active == LibrarySources.BuiltIn ? null : directory;
         for (int i = 0; i < scans.Length; i++)
             scans[i] = mounts[i].Read(local, ref warning, token);
+        // Keep the bundled files byte-identical for score and replay matching.
+        if (Sources.Active == LibrarySources.BuiltIn && scans.Length == 1)
+            scans[0] = scans[0] with
+            {
+                Sets = scans[0].Sets.Select(set => set with
+                {
+                    Difficulties = set.Difficulties.Select(chart => chart.Metadata.Creator == "YOKKO Neko"
+                        ? chart with { Metadata = chart.Metadata with { Creator = "YOKKO" } }
+                        : chart).ToArray()
+                }).ToArray()
+            };
         bool partial = scans.Any(s => s.IsOpening);
         var index = scans.Length == 1 ? new SongIndex(scans[0], token,
             Sources.Active == LibrarySources.BuiltIn ? "YOKKO Originals" : "") : SongIndex.Combine(scans, token);

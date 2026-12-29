@@ -109,7 +109,7 @@ public partial class HudSample : PlayField
         DrawHudMeter(.83f, true);
         bmsHud?.Readouts(null);
         bmsHud?.Gauges(.83f, .54f, true);
-        bmsHud?.Result("128", "MAX", Grade.Perfect, 90, true);
+        bmsHud?.Result("128", "MAX", Grade.Perfect, BmsMotion.Still, true);
         if (Hud is { } hud) DrawCounters(hud, "0756320", "98.65%", "128", ScoreMargin);
         if (SampleRating is { } rating) DrawRating(rating, .09);
     }
@@ -153,6 +153,7 @@ public partial class HudSample : PlayField
             float lastTap = Math.Max(head >= line ? head - line : -1, second >= line ? second - line : -1);
             bool release = hold && head >= line + 195;
             float age = (release ? head - line - 195 : lastTap) / pixelsPerMs;
+            MirrorArtwork(true);
             DefaultStage.Receptor(Surface, x, w, line, accent, down, release ? age : age - 55 / pixelsPerMs);
             DefaultStage.Hit(Surface, x, w, line, accent, age, release);
             if (hold && head < line + 195)
@@ -164,9 +165,10 @@ public partial class HudSample : PlayField
             if (head <= line || held) Tap(x, Math.Min(line, head), w, held ? Colors.White : accent);
             if (second <= line) Tap(x, second, w, accent);
             if (bms.IsScratch(i)) ScratchTrack.Draw(Surface, x, line, w, 0, down);
+            MirrorArtwork(false);
             if (labels[i].Length == 0) continue;
             int px = Math.Min(labels[i].Length > 3 ? 22 : 35, (int)(w * .36f));
-            Surface.DrawString(font, new(x, line + 71), labels[i], HorizontalAlignment.Center,
+            Surface.DrawString(font, new(x, LaneY(line) + (Upscroll ? -47 : 71)), labels[i], HorizontalAlignment.Center,
                 w, px, down ? DefaultStage.Ink : Colors.White);
         }
         SampleKeys(mask, line);

@@ -376,12 +376,12 @@ func _run() -> void:
 	_key(KEY_LEFT)
 	_key(KEY_ENTER)
 	await process_frame
-	if not _page.get_node("Sheet").visible or _page._state != "results":
+	if not _page.get_node("Overlay/Report").visible or _page.get_node("Sheet").visible or _page._state != "results":
 		push_error("Enter should open statistics on results")
 		quit(1)
 		return
 	_key(KEY_ENTER)
-	if _page.get_node("Sheet").visible:
+	if _page.get_node("Overlay/Report").visible or not _page.card.visible:
 		push_error("Enter should return to the same result")
 		quit(1)
 		return

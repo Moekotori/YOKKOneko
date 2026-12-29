@@ -3,7 +3,6 @@
 [ext_resource type="Script" path="res://pages/dan/bms_songs.gd" id="songs"]
 [ext_resource type="Script" path="res://pages/dan/choice.gd" id="choice"]
 [ext_resource type="Script" path="res://pages/song_select/action.gd" id="action"]
-
 [ext_resource type="Script" path="res://pages/dan/bms_links.gd" id="links"]
 
 [node name="BmsSongs" type="Control"]

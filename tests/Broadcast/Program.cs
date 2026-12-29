@@ -35,7 +35,7 @@ temporary.Stop();
 if (args is ["--preview", var fixedPort]) port = int.Parse(fixedPort);
 var feed = new LiveFeed();
 using var server = new LoopbackServer(feed, port);
-var song = new LiveSong("Blue Signal <b>test</b>", "YOKKO Neko", "Pulse", "", "osu!mania");
+var song = new LiveSong("Blue Signal <b>test</b>", "YOKKO", "Pulse", "", "osu!mania");
 if (args is ["--preview"] or ["--preview", _])
 {
     Console.WriteLine(server.Url);

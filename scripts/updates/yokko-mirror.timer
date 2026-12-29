@@ -1,5 +1,5 @@
 [Unit]
-Description=Check YOKKO Neko releases every five minutes
+Description=Check YOKKO releases every five minutes
 
 [Timer]
 OnBootSec=1min

@@ -5,7 +5,7 @@ import { sample, backdrop } from './sample.js';
 
 const get = id => document.getElementById(id);
 document.querySelectorAll('[data-t]').forEach(el => el.textContent = t(el.dataset.t));
-document.title = 'YOKKO Neko · ' + t('heading');
+document.title = 'YOKKO · ' + t('heading');
 const storage = 'neko.stream.v1';
 let saved;
 try { saved = localStorage.getItem(storage); } catch { /* OBS may disable storage. */ }

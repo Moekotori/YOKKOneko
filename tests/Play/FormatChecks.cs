@@ -107,9 +107,9 @@ internal static class FormatChecks
                 File.WriteAllText(Path.Combine(folder, name), source, new UTF8Encoding(true));
             var scan = await ChartScanner.ScanAsync(folder);
             Check(scan.Issues.Count == 0, string.Join(", ", scan.Issues.Select(s => s.Reason)));
-            Check(scan.Sets.Count == 4 && scan.Charts.Count == 6 && scan.Charts.All(PlayFiles.Supported), "mixed folder");
+            Check(scan.Sets.Count == 4 && scan.Charts.Count == 7 && scan.Charts.All(PlayFiles.Supported), "mixed folder");
             var refresh = await ChartScanner.ScanAsync(folder, scan);
-            Check(refresh.Progress.Reused == 6 && refresh.Charts.SequenceEqual(scan.Charts), "multi-chart cache");
+            Check(refresh.Progress.Reused == 7 && refresh.Charts.SequenceEqual(scan.Charts), "multi-chart cache");
             foreach (var item in refresh.Charts)
             {
                 var m = await item.ReadMetadataAsync();
@@ -150,6 +150,7 @@ internal static class FormatChecks
             await DamagedCharts(folder);
             Osu();
             Specials();
+            await SimfileLayoutChecks.Run();
             Console.WriteLine("Four-format import, timing, playback and sample checks passed");
         }
         finally { root.Delete(recursive: true); }
@@ -177,7 +178,7 @@ internal static class FormatChecks
     {
         foreach (var (ext, name, source, count) in new[]
                  { (".mcz", "a.mc", Malody, 1), (".qp", "b.QUA", Quaver, 1),
-                   (".smzip", "c.ssc", Ssc, 2), (".zip", "d.sm", Sm, 2) })
+                   (".smzip", "c.ssc", Ssc, 2), (".zip", "d.sm", Sm, 3) })
         {
             string path = Path.Combine(folder, "pack" + ext);
             using (var zip = ZipFile.Open(path, ZipArchiveMode.Create))
@@ -220,7 +221,7 @@ internal static class FormatChecks
         File.WriteAllText(Path.Combine(bad, "unsafe.mc"), Malody.Replace("music.ogg", "../music.ogg"));
         File.WriteAllText(Path.Combine(bad, "music.ogg"), "audio");
         var file = Path.Combine(bad, "two.sm");
-        File.WriteAllText(file, Sm.Replace("0200", "02000"));
+        File.WriteAllText(file, Sm.Replace("0200", "02000").Replace("pump-single", "lights-cabinet"));
         var result = await ChartScanner.ScanAsync(bad);
         Check(result.Issues.Count == 3 && result.Charts.Count(PlayFiles.Supported) == 1 &&
             result.Charts.Single(PlayFiles.Supported).Metadata.DifficultyIndex == 2, "isolate bad rows, modes and paths");

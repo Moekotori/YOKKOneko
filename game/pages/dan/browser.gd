@@ -6,6 +6,7 @@ signal import_requested(identity: String)
 signal skins_requested(chart: Dictionary, motion: bool)
 signal launch(index: int, details: Dictionary)
 
+@onready var _header := $Frame/Header
 @onready var _courses := $Frame/Courses
 @onready var _detail := $Frame/Detail
 @onready var _packs := $Frame/Packs
@@ -27,15 +28,18 @@ var _filtering := false
 
 func _ready() -> void:
 	$Frame/Back.pressed.connect(close)
-	$Frame/Brand.pressed.connect(close)
-	$Frame/Skins.pressed.connect(_open_skins)
+	_header.back_requested.connect(close)
+	_header.skins_requested.connect(_open_skins)
+	_header.downloads_requested.connect(_packs.toggle)
+	_packs.downloads_changed.connect(_header.set_downloads)
 	$Bridge.CoursesReady.connect(_loaded)
 	$Bridge.RatingsReady.connect(_detail.show_ratings)
 	$Bridge.CourseRatingReady.connect(_courses.show_rating)
 	_packs.browse_changed.connect(_browse)
 	_packs.imported.connect(_import)
-	_courses.width_changed.connect(_width)
-	_courses.filter_changed.connect(_filter)
+	_header.width_changed.connect(_width)
+	_header.filter_changed.connect(_filter)
+	_courses.search_changed.connect(_filter)
 	_courses.window_requested.connect(_read_window)
 	_courses.selected.connect(_select)
 	_detail.mod_requested.connect(_toggle)
@@ -73,9 +77,7 @@ func open(catalog: Node, mods: Node, judge: Node, preview: Node, focus: int, mot
 	preload("res://components/motion/preference.gd").apply(self, motion)
 	_motion = motion
 	$Frame/Back.motion = motion
-	$Frame/Brand.motion = motion
-	$Frame/Skins.motion = motion
-	$Frame/Skins.visible = skins_requested.has_connections()
+	_header.reset(skins_requested.has_connections())
 	$Audition.bind(preview, $Bridge)
 	_courses.reset()
 	_status("dan.scanning")
@@ -139,18 +141,16 @@ func _loaded(series: PackedStringArray, error: String) -> void:
 	if error:
 		_status(error)
 		return
-	if _downloaded_set:
-		_courses.reload()
-		if not $Bridge.HasCourses(_downloaded_set):
-			var issue := "dan.bms_partial" if _downloaded_set < 0 else "dan.pack_invalid"
-			_packs.show_problem(_import_message if _import_message else issue)
-	else:
-		_courses.enable(series)
-		_filter("", 0, "")
+	_courses.set_locked(false)
+	_header.enable($Bridge.CourseSeries(_header.keys) if _downloaded_set else series)
+	_filter()
+	if _downloaded_set and not $Bridge.HasCourses(_downloaded_set):
+		var issue := "dan.bms_partial" if _downloaded_set < 0 else "dan.pack_invalid"
+		_packs.show_problem(_import_message if _import_message else issue)
 	_downloaded_set = 0
 
 func _width(keys: int) -> void:
-	_courses.enable($Bridge.CourseSeries(keys))
+	_header.enable($Bridge.CourseSeries(keys))
 
 func _import(identity: String, set_id: int) -> void:
 	_importing = true
@@ -160,6 +160,7 @@ func _import(identity: String, set_id: int) -> void:
 	$Bridge.CloseCourses()
 	_courses.populate(0, -1)
 	_courses.set_locked(true)
+	_header.set_locked(true)
 	_status("dan.scanning")
 	_catalog.Scanned.connect(_scanned, CONNECT_ONE_SHOT)
 	import_requested.emit(identity)
@@ -177,9 +178,12 @@ func _browse(opened: bool) -> void:
 	else:
 		_courses.refresh()
 
-func _filter(search: String, keys: int, series: String) -> void:
+func _filter() -> void:
 	if _importing:
 		return
+	var search: String = _courses.query()
+	var keys: int = _header.keys
+	var series: String = _header.selected_series()
 	var found: Vector2i = $Bridge.FilterCourses(search, keys, series, _focus, _downloaded_set)
 	_focus = -1
 	_packs.filter(search, keys, series, found.x > 0)
@@ -280,7 +284,7 @@ func resume() -> void:
 	_courses.refresh()
 
 func _input(event: InputEvent) -> void:
-	if returning or _importing or not is_visible_in_tree() or _courses.drop_down_open() or _packs.queue_open():
+	if returning or _importing or not is_visible_in_tree() or _header.drop_down_open() or _packs.queue_open():
 		return
 	if event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_XBUTTON1:

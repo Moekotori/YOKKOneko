@@ -49,7 +49,7 @@ func _state(target: String) -> bool:
 		await process_frame
 	if _page._state == target:
 		return true
-	push_error("Expected %s, got %s" % [target, _page._state])
+	push_error("Expected %s, got %s (%s)" % [target, _page._state, _page.get_node("Round").Position().get("at", "—")])
 	quit(1)
 	return false
 
@@ -105,6 +105,7 @@ func _run() -> void:
 		push_error("Judgement advanced during outro")
 		quit(1)
 		return
+	_deadline = Time.get_ticks_msec() + 5000
 	_page._retry()
 	if not await _state("playing"):
 		return
@@ -120,19 +121,25 @@ func _run() -> void:
 	root.push_input(key, true)
 	key.pressed = false
 	root.push_input(key, true)
-	if field.HasFall() or field.visible or overlay.get_node("Failure").visible or _page.get_node("Sheet").visible or overlay.get_node("Card").modulate.a < 1.0:
+	if field.HasFall() or field.visible or overlay.get_node("Failure").visible or overlay.report.visible or _page.get_node("Sheet").visible or overlay.get_node("Card").modulate.a < 1.0:
 		push_error("Space should finish the fall without opening analysis")
 		quit(1)
 		return
-	var sheet := _page.get_node("Sheet")
+	var report := _page.get_node("Overlay/Report")
 	overlay.get_node("Card/Analysis").pressed.emit()
-	if not _press(sheet, "take.failed"):
+	await process_frame
+	if not report.visible or report.get_node("%Timing/Bars").visible or not report.get_node("%Timing/Empty").visible:
+		push_error("No timing samples on a completely missed chart")
+		quit(1)
+		return
+	if not _press(report, "take.failed"):
 		return
 	_deadline = Time.get_ticks_msec() + 6000
 	while not model.Results().get("replay", "") and Time.get_ticks_msec() < _deadline:
 		await process_frame
 	await process_frame
-	if not _press(sheet, "studio.watch"):
+	_deadline = Time.get_ticks_msec() + 5000
+	if not _press(report, "studio.watch"):
 		return
 	if not await _state("playing") or not await _state("results"):
 		return
@@ -147,8 +154,8 @@ func _run() -> void:
 	print("Health failure: frozen judgement, falling field, retry, skip, manual save, replay cutoff and exit passed")
 	quit()
 
-func _press(sheet: Node, caption: String) -> bool:
-	for button: Button in sheet.actions.get_children():
+func _press(report: Node, caption: String) -> bool:
+	for button: Button in report.actions.get_children():
 		if button.text == caption:
 			button.pressed.emit()
 			return true

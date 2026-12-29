@@ -27,7 +27,7 @@ static func rows(game: String, keyword: String) -> Array[Dictionary]:
 			break
 		var title: String = TITLES[i]
 		var artist: String = "YOKKO Originals" if i < 8 else ARTISTS[i % ARTISTS.size()]
-		if query.word and not (title + " " + artist + " Neko").containsn(query.word):
+		if query.word and not (title + " " + artist + " YOKKO").containsn(query.word):
 			continue
 		var keys: int = [5, 7, 10, 14][i % 4] if bms else (7 if i % 2 == 1 else 4)
 		if game == "OsuMania" and i >= 8 and i < 8 + parser.ManiaKeyLimit():
@@ -69,7 +69,7 @@ static func rows(game: String, keyword: String) -> Array[Dictionary]:
 				extra.merge({"name": level, "index": maps.size(), "rating": rating + maps.size() * 1.04,
 					"notes": notes + maps.size() * 310}, true)
 				maps.append(extra)
-		var row := {"title": title, "key": game + str(i), "artist": artist, "credit": detail if pack else "Neko", "art": art, "game": game,
+		var row := {"title": title, "key": game + str(i), "artist": artist, "credit": detail if pack else "YOKKO", "art": art, "game": game,
 			"keys": "" if pack else "%dK" % keys, "rating": description,
 			"status": category if game in ["OsuMania", "Quaver"] else "",
 			"maps": maps, "songs": i + 6 if pack else 0, "oversized": large,
@@ -107,12 +107,12 @@ static func _packs(query: Dictionary, parser: RefCounted, keyword: String) -> Ar
 	for i in 32:
 		var tag := "SM%d" % (375 - i)
 		var title := "osu!mania Beatmap Pack #%d" % (375 - i)
-		if query.word and not (title + " " + tag + " Neko").containsn(query.word):
+		if query.word and not (title + " " + tag + " YOKKO").containsn(query.word):
 			continue
 		var tracks: Array[Dictionary] = []
 		for song in 20:
 			tracks.append({"title": TITLES[song], "artist": ARTISTS[song % ARTISTS.size()], "available": true})
-		var row := {"title": title, "key": tag, "artist": "osu!mania", "credit": "Neko", "tag": tag, "game": "OsuPacks",
+		var row := {"title": title, "key": tag, "artist": "osu!mania", "credit": "YOKKO", "tag": tag, "game": "OsuPacks",
 			"keys": "", "rating": "", "maps": [], "songs": tracks.size(), "tracks": tracks,
 			"summary": "2026-04-%02d" % (28 - i % 28), "file": "local", "page": true, "installed": false}
 		if parser.Matches("OsuPacks", keyword, row, {}, ""):

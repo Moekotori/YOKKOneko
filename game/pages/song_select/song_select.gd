@@ -118,10 +118,7 @@ func _ready() -> void:
 	_tools.suggestions_requested.connect(_open_suggestions)
 	_score_details.copy_mods.connect(score_mods_requested.emit)
 	_tools.score_filter_changed.connect(info.refresh_rankings)
-	_tools.online_requested.connect(func() -> void:
-		suspend_for_mods()
-		online_requested.emit(_chart)
-	)
+	_tools.online_requested.connect(open_online)
 	_tools.goals_requested.connect(_open_goals)
 	_tools.sections_requested.connect(_open_sections)
 	_tools.rotation_requested.connect(_rotate)
@@ -205,6 +202,9 @@ func _ready() -> void:
 	popups.motion_changed.connect(_set_motion)
 	popups.volume_changed.connect(_volume)
 	popups.visibility_changed.connect(_update_drag)
+	popups.preplay.finished.connect(_preplay_finished)
+	popups.preplay.action_requested.connect(_preplay_action)
+	popups.preplay.speed_requested.connect(speed.nudged.emit)
 	resized.connect(_resize)
 	info.hide()
 
@@ -374,6 +374,14 @@ func _browse(source: int) -> void:
 func focus_online_chart(index: int) -> void:
 	_table_chart(index)
 
+func can_open_online() -> bool:
+	return is_visible_in_tree() and can_process() and not _busy() and not popups.visible \
+		and not $Browse.visible and not artwork.viewing and _pending_start < 0
+
+func open_online() -> void:
+	suspend_for_mods()
+	online_requested.emit(_chart)
+
 func _table_chart(index: int) -> void:
 	var group: int = _catalog.GroupFor(index)
 	if group < 0:
@@ -387,7 +395,7 @@ func _drop_chart(paths: PackedStringArray) -> void:
 		$Drop.Inspect(paths)
 
 func _can_drop() -> bool:
-	return _browser.managed and not _score_details.visible and not _sample_notice.is_valid() and not _suspended \
+	return _browser.managed and not popups.preplay.visible and not _score_details.visible and not _sample_notice.is_valid() and not _suspended \
 		and is_visible_in_tree() and can_process() and not $Browse.visible and (not $Tools.visible or replays.editing())
 
 func _identified(files: Dictionary) -> void:
@@ -958,7 +966,21 @@ func _confirm(autoplay := false) -> void:
 		return
 	if _count and not _busy():
 		bars.query.release_focus()
+		if not autoplay and popups.offer_options(_chart):
+			return
 		chosen.emit(_chart.index, _chart.merged({"autoplay": true}) if autoplay else _chart)
+
+func _preplay_finished(start: bool) -> void:
+	# A rate edit may be refreshing star ratings. The confirmed chart remains
+	# valid until a new selection arrives, and suspend() cancels that filter.
+	if start and _count and not _browser.loading and not _suspended and is_visible_in_tree() and can_process():
+		chosen.emit(_chart.index, _chart)
+
+func _preplay_action(action: String) -> void:
+	match action:
+		"options": _settings()
+		"skins": _skins()
+		_: _bound_action(action)
 
 func ratings_changed(msd: bool) -> void:
 	navigation.set_rating_scale(msd)
@@ -1058,6 +1080,7 @@ func launch() -> void:
 		$Launch.start()
 
 func suspend(keep_music := false) -> void:
+	popups.preplay.cancel()
 	_score_details.close()
 	replays.park()
 	$Drop.Cancel()
@@ -1091,7 +1114,8 @@ func _view() -> void:
 	artwork.toggle()
 
 func _update_drag() -> void:
-	$Surface.focus_behavior_recursive = FOCUS_BEHAVIOR_DISABLED if _score_details.visible else FOCUS_BEHAVIOR_INHERITED
+	var modal: bool = _score_details.visible or popups.preplay.visible
+	$Surface.focus_behavior_recursive = FOCUS_BEHAVIOR_DISABLED if modal else FOCUS_BEHAVIOR_INHERITED
 	var overlay: bool = popups.visible or $LibraryPanel.visible or $Tools.visible or _score_details.visible
 	if overlay:
 		artwork.cancel_hold()
@@ -1130,6 +1154,9 @@ func _gui_input(event: InputEvent) -> void:
 
 func _input(event: InputEvent) -> void:
 	if not is_visible_in_tree() or $Browse.visible or _suspended or $LibraryPanel.visible:
+		return
+	if popups.preplay.visible:
+		popups.preplay.handle(event, shortcuts)
 		return
 	if event is InputEventKey and info.start_pos.is_expanded():
 		var focus := get_viewport().gui_get_focus_owner()

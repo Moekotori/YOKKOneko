@@ -1,0 +1,191 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/play/review/timing.gd" id="timing"]
+[ext_resource type="Script" path="res://pages/play/review/report.gd" id="report"]
+[ext_resource type="Theme" path="res://pages/song_select/theme.tres" id="theme"]
+[ext_resource type="Theme" path="res://pages/play/results/actions.tres" id="actions"]
+[ext_resource type="Script" path="res://pages/play/results/action.gd" id="action"]
+[ext_resource type="Script" path="res://components/formatted_label.gd" id="formatted"]
+[ext_resource type="Script" path="res://components/performance_plot.gd" id="plot"]
+[ext_resource type="PackedScene" path="res://pages/play/results/board/history.tscn" id="history"]
+[ext_resource type="PackedScene" path="res://pages/play/review/misses.tscn" id="misses"]
+[ext_resource type="PackedScene" path="res://pages/play/review/replay_comparison.tscn" id="comparison"]
+
+[node name="Report" type="VBoxContainer"]
+visible = false
+offset_right = 1664
+offset_bottom = 980
+theme = ExtResource("theme")
+theme_override_constants/separation = 16
+script = ExtResource("report")
+
+[node name="Header" type="Control" parent="."]
+custom_minimum_size = Vector2(0, 106)
+
+[node name="Title" type="Label" parent="Header"]
+offset_left = 10
+offset_right = 800
+offset_bottom = 59
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 44
+text = "studio.report"
+
+[node name="Track" type="Label" parent="Header"]
+offset_left = 10
+offset_top = 62
+offset_right = 855
+offset_bottom = 98
+auto_translate_mode = 2
+theme_override_font_sizes/font_size = 22
+text_overrun_behavior = 3
+
+[node name="Accuracy" type="Label" parent="Header"]
+offset_left = 855
+offset_top = 6
+offset_right = 1654
+offset_bottom = 56
+script = ExtResource("formatted")
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 26
+horizontal_alignment = 2
+vertical_alignment = 1
+text_overrun_behavior = 3
+
+[node name="Note" type="Label" parent="Header"]
+offset_left = 855
+offset_top = 62
+offset_right = 1654
+offset_bottom = 98
+theme_override_colors/font_color = Color(0.74,0.76,0.85,1)
+theme_override_font_sizes/font_size = 20
+horizontal_alignment = 2
+script = ExtResource("formatted")
+text_overrun_behavior = 3
+
+[node name="Scroll" type="ScrollContainer" parent="."]
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+follow_focus = true
+
+[node name="Content" type="VBoxContainer" parent="Scroll"]
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 22
+
+[node name="History" parent="Scroll/Content" instance=ExtResource("history")]
+unique_name_in_owner = true
+size_flags_vertical = 3
+
+[node name="Curve" type="Control" parent="Scroll/Content"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0,260)
+size_flags_vertical = 3
+script = ExtResource("plot")
+embedded = true
+
+[node name="Misses" parent="Scroll/Content" instance=ExtResource("misses")]
+unique_name_in_owner = true
+
+[node name="Timing" type="Control" parent="Scroll/Content"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0,246)
+script = ExtResource("timing")
+
+[node name="Title" type="Label" parent="Scroll/Content/Timing"]
+offset_left = 10
+offset_top = 10
+offset_right = 300
+offset_bottom = 49
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 25
+text = "board.timing"
+
+[node name="Empty" type="Label" parent="Scroll/Content/Timing"]
+visible = false
+anchor_right = 1.0
+offset_top = 60
+offset_bottom = 224
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.74,0.76,0.85,1)
+text = "studio.empty"
+
+[node name="Bars" type="Control" parent="Scroll/Content/Timing"]
+offset_left = 10
+offset_top = 70
+offset_right = 938
+offset_bottom = 238
+script = ExtResource("plot")
+embedded = true
+
+[node name="Early" type="Label" parent="Scroll/Content/Timing"]
+offset_left = 308
+offset_top = 10
+offset_right = 718
+offset_bottom = 49
+theme_override_colors/font_color = Color(0.46,0.87,0.94,1)
+theme_override_font_sizes/font_size = 21
+horizontal_alignment = 2
+vertical_alignment = 1
+script = ExtResource("formatted")
+
+[node name="Late" type="Label" parent="Scroll/Content/Timing"]
+offset_left = 718
+offset_top = 10
+offset_right = 938
+offset_bottom = 49
+theme_override_colors/font_color = Color(1,0.51,0.67,1)
+theme_override_font_sizes/font_size = 21
+horizontal_alignment = 2
+vertical_alignment = 1
+script = ExtResource("formatted")
+
+[node name="Median" type="Label" parent="Scroll/Content/Timing"]
+offset_left = 1020
+offset_top = 32
+offset_right = 1640
+offset_bottom = 116
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 45
+vertical_alignment = 1
+script = ExtResource("formatted")
+
+[node name="Precision" type="Label" parent="Scroll/Content/Timing"]
+offset_left = 1020
+offset_top = 129
+offset_right = 1640
+offset_bottom = 231
+theme_override_colors/font_color = Color(0.74,0.76,0.85,1)
+theme_override_font_sizes/font_size = 21
+theme_override_constants/line_spacing = 7
+autowrap_mode = 2
+script = ExtResource("formatted")
+
+[node name="ReplayComparison" parent="Scroll/Content" instance=ExtResource("comparison")]
+unique_name_in_owner = true
+
+[node name="Status" type="Label" parent="."]
+visible = false
+autowrap_mode = 3
+theme_override_colors/font_color = Color(1,0.65,0.76,1)
+theme_override_font_sizes/font_size = 19
+script = ExtResource("formatted")
+
+[node name="Footer" type="HBoxContainer" parent="."]
+custom_minimum_size = Vector2(0,98)
+theme_override_constants/separation = 32
+
+[node name="Back" type="Button" parent="Footer"]
+theme = ExtResource("actions")
+script = ExtResource("action")
+text = "common.back"
+custom_minimum_size = Vector2(190,70)
+size_flags_vertical = 4
+mouse_default_cursor_shape = 2
+
+[node name="Actions" type="HFlowContainer" parent="Footer"]
+size_flags_horizontal = 3
+size_flags_vertical = 4
+alignment = 2
+theme_override_constants/h_separation = 16
+theme_override_constants/v_separation = 8

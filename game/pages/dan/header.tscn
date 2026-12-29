@@ -1,0 +1,187 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/dan/header.gd" id="header"]
+[ext_resource type="Theme" path="res://pages/song_select/theme.tres" id="theme"]
+[ext_resource type="Texture2D" path="res://pages/dan/header_ribbon.svg" id="ribbon"]
+[ext_resource type="Texture2D" path="res://pages/dan/trophy.svg" id="cup"]
+[ext_resource type="FontVariation" path="res://themes/fonts/round_display.tres" id="round"]
+[ext_resource type="Script" path="res://pages/song_select/action.gd" id="action"]
+[ext_resource type="Script" path="res://pages/song_select/footer_button.gd" id="tool"]
+[ext_resource type="Script" path="res://pages/dan/pack_toggle.gd" id="toggle"]
+[ext_resource type="Script" path="res://pages/dan/key_tab.gd" id="tab"]
+[ext_resource type="PackedScene" path="res://components/dropdown/field.tscn" id="choice"]
+[ext_resource type="Script" path="res://pages/dan/series_field.gd" id="series"]
+
+[sub_resource type="ButtonGroup" id="keys"]
+resource_local_to_scene = true
+
+[node name="Header" type="Control"]
+anchor_right = 1.0
+offset_bottom = 71.0
+theme = ExtResource("theme")
+script = ExtResource("header")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+offset_left = -2000.0
+offset_top = -2000.0
+anchor_right = 1.0
+offset_right = 2000.0
+anchor_bottom = 1.0
+color = Color(0.063,0.07,0.149,0.96)
+mouse_filter = 2
+
+[node name="Ribbon" type="TextureRect" parent="."]
+offset_right = 610.0
+anchor_bottom = 1.0
+texture = ExtResource("ribbon")
+expand_mode = 1
+mouse_filter = 2
+
+[node name="Brand" type="BaseButton" parent="."]
+offset_right = 130.0
+anchor_bottom = 1.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+kind = "brand"
+tooltip_text = "select.back_songs"
+accessibility_name = "select.back_songs"
+
+[node name="Cup" type="TextureRect" parent="."]
+offset_left = 148.0
+offset_top = 13.0
+offset_right = 193.0
+offset_bottom = 58.0
+texture = ExtResource("cup")
+expand_mode = 1
+mouse_filter = 2
+
+[node name="Title" type="HBoxContainer" parent="."]
+offset_left = 203.0
+anchor_bottom = 1.0
+theme_override_constants/separation = 32
+mouse_filter = 2
+
+[node name="Heading" type="Label" parent="Title"]
+theme_override_fonts/font = ExtResource("round")
+text = "dan.mode"
+mouse_filter = 2
+
+[node name="Toggle" type="Button" parent="Title"]
+custom_minimum_size = Vector2(0, 46)
+size_flags_vertical = 4
+visible = false
+text = "download.get"
+accessibility_name = "dan.pack_toggle"
+script = ExtResource("toggle")
+
+[node name="Count" type="Label" parent="Title/Toggle"]
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -58.0
+offset_right = -10.0
+offset_top = 10.0
+offset_bottom = 36.0
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 17
+horizontal_alignment = 1
+vertical_alignment = 1
+mouse_filter = 2
+
+[node name="Keys" type="Control" parent="."]
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -268.0
+offset_right = 268.0
+mouse_filter = 2
+
+[node name="All" type="BaseButton" parent="Keys"]
+anchor_left = 0
+anchor_right = 0.25
+anchor_bottom = 1.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+accessibility_name = "select.all"
+toggle_mode = true
+button_group = SubResource("keys")
+script = ExtResource("tab")
+kind = "tab"
+glyph = "all"
+caption = "select.filter_all"
+font_size = 21
+
+[node name="Four" type="BaseButton" parent="Keys"]
+anchor_left = 0.25
+anchor_right = 0.5
+anchor_bottom = 1.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+accessibility_name = "4K"
+toggle_mode = true
+button_group = SubResource("keys")
+script = ExtResource("tab")
+kind = "tab"
+glyph = "four"
+caption = "4K"
+font_size = 24
+
+[node name="Seven" type="BaseButton" parent="Keys"]
+anchor_left = 0.5
+anchor_right = 0.75
+anchor_bottom = 1.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+accessibility_name = "7K"
+toggle_mode = true
+button_group = SubResource("keys")
+script = ExtResource("tab")
+kind = "tab"
+glyph = "seven"
+caption = "7K"
+font_size = 24
+
+[node name="Bms" type="BaseButton" parent="Keys"]
+anchor_left = 0.75
+anchor_right = 1
+anchor_bottom = 1.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+accessibility_name = "BMS"
+toggle_mode = true
+button_group = SubResource("keys")
+script = ExtResource("tab")
+kind = "tab"
+glyph = "disc"
+caption = "BMS"
+font_size = 24
+
+[node name="Skins" type="BaseButton" parent="."]
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -518.0
+offset_right = -384.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("tool")
+kind = "tool"
+glyph = "skin"
+pixels = 32
+caption = "skins.title"
+font_size = 20
+tooltip_text = "play.skin"
+accessibility_name = "play.skin"
+
+[node name="Series" parent="." instance=ExtResource("choice")]
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -370.0
+offset_right = -40.0
+offset_top = 12.0
+offset_bottom = 59.0
+focus_mode = 0
+fit_to_longest_item = false
+theme_override_font_sizes/font_size = 20
+accessibility_name = "dan.series"
+script = ExtResource("series")

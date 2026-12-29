@@ -1,6 +1,5 @@
 extends ColorRect
-## Keep the centre of the artwork above the song title. The detailed board
-## and error page use only the subdued background colours.
+## Keep the centre of the artwork above the song title. Detail views use a tighter crop.
 
 signal failure_skipped
 
@@ -9,21 +8,49 @@ const PageTurn := preload("res://components/transitions/page_turn.gd")
 var _first := Vector2.ZERO
 var _last := Vector2.ZERO
 @onready var card := $Card
+@onready var report := $Report
+var _hidden_rows: Array[Control] = []
+var _summary := false
+var _detail := false
 
 func _ready() -> void:
 	resized.connect(_layout)
-	hidden.connect(func() -> void: $Art.texture = null)
+	hidden.connect(func() -> void:
+		report.close(false)
+		card.clear()
+		$Art.texture = null)
+	report.page_changed.connect(_switch_page)
 	$Failure.gui_input.connect(_skip_pressed)
 	$Fall.gui_input.connect(_skip_pressed)
 	$Fall.coverage_changed.connect(func(opacity: float) -> void:
 		self_modulate.a = 1.0 if opacity >= 1.0 else 0.0
 		$Art.modulate.a = opacity)
-	$Card.summary_changed.connect(func(active: bool) -> void:
-		$Art.material.set_shader_parameter("summary", active))
+	card.summary_changed.connect(func(active: bool, detail: bool) -> void:
+		_summary = active
+		_detail = detail
+		_backdrop())
 	$Rotation.visibility_changed.connect(_layout)
 	$Rotation.resized.connect(_layout)
 	$Rotation.size.x = $Card.size.x
 	_layout()
+
+func _switch_page() -> void:
+	if report.visible:
+		$Entrance.finish()
+		for row: Control in [card, $DanReport, $Rotation]:
+			if row.visible:
+				_hidden_rows.append(row)
+				row.hide()
+	else:
+		for row in _hidden_rows:
+			row.show()
+		_hidden_rows.clear()
+	_backdrop()
+	_layout()
+
+func _backdrop() -> void:
+	$Art.material.set_shader_parameter("summary", _summary and not report.visible)
+	$Art.material.set_shader_parameter("detail", _detail or report.visible)
 
 func fit_safe_area(first: Vector2, last: Vector2) -> void:
 	_first = first
@@ -36,6 +63,7 @@ func set_cover(texture: Texture2D) -> void:
 func present(result: Dictionary, retry_key: String, message: String, texture: Texture2D, motion: bool,
 		frozen_field: Control = null) -> void:
 	$Entrance.finish()
+	report.close(false)
 	set_cover(texture)
 	preload("res://components/motion/preference.gd").apply(self, motion)
 	$Card.present(result, result.get("from_replay", false), retry_key, message, motion)
@@ -76,7 +104,7 @@ func _layout() -> void:
 	if not is_node_ready() or size.x <= 0 or size.y <= 0:
 		return
 	var available := size - _first - _last
-	var sheet: Control = $Card
+	var sheet: Control = report if report.visible else card
 	var rows: Array[Control] = [$DanReport, $Rotation]
 	var gap := 18.0
 	var height := sheet.size.y

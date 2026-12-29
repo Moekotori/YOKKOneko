@@ -50,7 +50,7 @@ func _draw() -> void:
 	var width := size.x - 126
 	var origin := Vector2(42, size.y * 0.5 + push)
 	if branded:
-		draw_string(WORDMARK_FONT, origin + Vector2(0, 15), "YOKKO!", HORIZONTAL_ALIGNMENT_CENTER, width, 39, ink)
+		draw_string(WORDMARK_FONT, origin + Vector2(0, 15), "YOKKO", HORIZONTAL_ALIGNMENT_CENTER, width, 39, ink)
 	else:
 		origin.x -= hover * 4
 		var label := tr(caption)

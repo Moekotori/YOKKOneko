@@ -4,6 +4,93 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
+msgid "discord.match"
+msgstr "멀티플레이"
+
+msgid "discord.event"
+msgstr "플레이리스트 대회"
+
+msgid "discord.listening"
+msgstr "홈에서 미리 듣기"
+
+msgid "discord.invite"
+msgstr "Discord 참가 허용"
+
+msgid "discord.broadcast"
+msgstr "Discord 관전 허용"
+
+msgid "discord.withdraw"
+msgstr "Discord 초대 중지"
+
+msgid "discord.offer_hint"
+msgstr "이번 초대 코드를 Discord로 공유합니다. 같은 서버에 로그인해야 합니다."
+
+msgid "discord.server"
+msgstr "다른 서버의 초대입니다. 같은 서버에 로그인하세요."
+
+msgid "discord.hosting"
+msgstr "관전 초대를 열기 전에 현재 공유를 중지하세요."
+
+msgid "discord.in_room"
+msgstr "초대받은 방에 참가하려면 먼저 현재 방에서 나가세요."
+
+msgid "discord.locate"
+msgstr "초대받은 채보 찾기"
+
+msgid "discord.different"
+msgstr "초대받은 채보를 선택한 뒤 로비를 다시 여세요."
+
+msgid "discord.confirm"
+msgstr "Discord 초대 코드를 입력했습니다. 판정과 모드를 확인한 후 참가하세요."
+
+msgid "discord.request"
+msgstr "%s 님이 방 참가를 요청했습니다"
+
+msgid "discord.allow"
+msgstr "초대 보내기"
+
+msgid "discord.watch_offer"
+msgstr "관전 초대가 도착했습니다"
+
+msgid "discord.room_offer"
+msgstr "대전방 초대가 도착했습니다"
+
+msgid "discord.open"
+msgstr "로비 열기"
+
+msgid "discord.decline"
+msgstr "거절"
+
+msgid "discord.title"
+msgstr "Discord 게임 활동"
+
+msgid "discord.hint"
+msgstr "Discord에 현재 화면, 곡, 난이도와 성적을 표시합니다"
+
+msgid "discord.connected"
+msgstr "연결됨 · 공개 범위는 Discord 설정을 따릅니다"
+
+msgid "discord.waiting"
+msgstr "Discord 데스크톱 앱 대기 중 · 자동 재연결"
+
+msgid "discord.rejected"
+msgstr "Discord에서 업데이트 거부 · 잠시 후 재시도"
+
+msgid "discord.home"
+msgstr "메인 메뉴"
+
+msgid "discord.select"
+msgstr "선곡 중"
+
+msgid "discord.playing"
+msgstr "플레이 중"
+
+msgid "discord.practice"
+msgstr "연습"
+
+msgid "discord.results"
+msgstr "{0} 결과"
+
 msgid "dan.verdict.Halo"
 msgstr "후광"
 
@@ -323,7 +410,7 @@ msgid "home.confirm_exit"
 msgstr "게임을 종료할까요?"
 
 msgid "home.local"
-msgstr "Neko   /   로컬 플레이어"
+msgstr "YOKKO   /   로컬 플레이어"
 
 msgid "home.records"
 msgstr "레벨  01      ·      최대 콤보  0      ·      플레이한 곡  0"
@@ -537,6 +624,15 @@ msgstr "렌더링 해상도"
 
 msgid "settings.auto_resolution"
 msgstr "자동 · %d × %d"
+
+msgid "settings.preplay_prompt"
+msgstr "플레이 전 설정 안내 표시"
+
+msgid "preplay.auto"
+msgstr "잠시 후 자동으로 시작합니다"
+
+msgid "preplay.prompt"
+msgstr "Enter를 다시 누르거나 여기를 눌러 설정 열기"
 
 msgid "settings.pause_on_focus_loss"
 msgstr "다른 창으로 전환 시 자동 일시 정지"
@@ -1441,6 +1537,18 @@ msgstr "진행 중인 롱 노트가 있다면 카운트다운 중에 해당 키�
 msgid "play.summary"
 msgstr "정확도   %.2f%%         최대 콤보   %d\n\nPERFECT  %d      GREAT  %d      GOOD  %d      MISS  %d"
 
+msgid "speed.direction"
+msgstr "스크롤 방향 · 자동은 스킨 설정을 따르며 기본값은 아래입니다"
+
+msgid "speed.auto"
+msgstr "↕ 자동"
+
+msgid "speed.down"
+msgstr "↓ 아래로"
+
+msgid "speed.up"
+msgstr "↑ 위로"
+
 msgid "speed.label"
 msgstr "배속"
 
@@ -1676,7 +1784,7 @@ msgid "mods.CL"
 msgstr "클래식 판정"
 
 msgid "mods.desc.CL"
-msgstr "Neko와 osu!mania 프리셋에 클래식 판정 범위를 적용합니다. 직접 지정한 범위가 우선합니다."
+msgstr "YOKKO와 osu!mania 프리셋에 클래식 판정 범위를 적용합니다. 직접 지정한 범위가 우선합니다."
 
 msgid "mods.NF"
 msgstr "실패 없음"
@@ -2858,7 +2966,7 @@ msgid "judge.save_error"
 msgstr "판정 설정을 저장할 수 없습니다. 여유 공간과 쓰기 권한을 확인하세요."
 
 msgid "judge.desc.Neko"
-msgstr "YOKKO Neko 규칙입니다. 단일 노트와 롱 노트는 각각 한 번씩 판정하며 정확할수록 점수가 높습니다."
+msgstr "YOKKO 규칙입니다. 단일 노트와 롱 노트는 각각 한 번씩 판정하며 정확할수록 점수가 높습니다."
 
 msgid "judge.desc.Bms7"
 msgstr "7KEY는 늦은 BAD 범위가 더 넓습니다. PGREAT는 2점, GREAT는 1점입니다. 키 수는 바뀌지 않습니다."
@@ -3065,7 +3173,7 @@ msgid "studio.late"
 msgstr "늦음  %d"
 
 msgid "studio.precision"
-msgstr "평균 %+.1f ms    ·    표준 편차 %.1f ms    ·    %d회 적중, 미스와 롱 노트 끝 판정 제외"
+msgstr "평균 %+.1f ms    ·    표준 편차 %.1f ms\n%d회 적중, 미스와 롱 노트 끝 판정 제외"
 
 msgid "studio.curve"
 msgstr "누적 정확도   %.2f%%     /     %s   %s"

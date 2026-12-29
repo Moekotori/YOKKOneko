@@ -1,5 +1,5 @@
 [Unit]
-Description=Mirror signed YOKKO Neko Windows updates
+Description=Mirror signed YOKKO Windows updates
 After=network-online.target
 
 [Service]

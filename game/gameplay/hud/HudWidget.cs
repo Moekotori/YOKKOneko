@@ -77,8 +77,33 @@ internal sealed class HudWidget(Control node, bool enabled, string kind)
         node.Visible = Enabled;
     }
 
+    private (Vector2 Position, Vector2 Scale, Color Tint)? restingLabel;
+
+    public void PulseLabel(float zoom, float lift, float opacity)
+    {
+        if (zoom == 1 && lift == 0 && opacity == 1)
+        {
+            RestoreLabel();
+            return;
+        }
+        var original = restingLabel ??= (node.Position, node.Scale, node.Modulate);
+        node.Scale = original.Scale * zoom;
+        node.Position = original.Position + node.Size * original.Scale * new Vector2((1 - zoom) / 2, (1 - zoom) / 2 - lift);
+        node.Modulate = new Color(original.Tint, original.Tint.A * opacity);
+    }
+
+    private void RestoreLabel()
+    {
+        if (restingLabel is not { } original) return;
+        node.Position = original.Position;
+        node.Scale = original.Scale;
+        node.Modulate = original.Tint;
+        restingLabel = null;
+    }
+
     public void Restore(Vector2 area)
     {
+        RestoreLabel();
         AnyArtwork = Artwork = false;
         if (Original && node is not ScoreDifference) return;
         node.Scale = Vector2.One;
@@ -164,14 +189,22 @@ internal sealed class HudWidget(Control node, bool enabled, string kind)
 
     public Rect2 Map(Rect2 box) => transformed ? transform * box : box;
 
+    // Compose the local animation around this placement's centre. Do not
+    // resize the font or change the bounds used by the HUD editor.
+    public void BeginPulse(CanvasItem canvas, float zoom, float lift = 0)
+    {
+        var offset = Source.GetCenter() * (1 - zoom) - new Vector2(0, Source.Size.Y * lift);
+        canvas.DrawSetTransformMatrix(transform * new Transform2D(0, Vector2.One * zoom, 0, offset));
+    }
+
     public void Begin(CanvasItem canvas)
     {
         if (transformed) canvas.DrawSetTransformMatrix(transform);
     }
 
-    public void End(CanvasItem canvas)
+    public void End(CanvasItem canvas, bool pulse = false)
     {
-        if (transformed) canvas.DrawSetTransformMatrix(Transform2D.Identity);
+        if (transformed || pulse) canvas.DrawSetTransformMatrix(Transform2D.Identity);
     }
 
     private void Paint(Color value)
