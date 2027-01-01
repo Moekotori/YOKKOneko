@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="432" height="192" viewBox="236 400 144 64">
+    <g stroke="#344ea8" fill="#b5f5f9">
+      <path stroke-width="3" d="M263 453C258 443 267 426 279 430C291 433 298 443 293 448Q291 452 280 450Q269 463 263 453Z"/>
+      <g stroke-width="2.4" transform="rotate(-24 272 430)">
+        <ellipse cx="251" cy="428" rx="4" ry="7"/>
+        <ellipse cx="265" cy="419" rx="4.4" ry="7"/>
+        <ellipse cx="279" cy="421" rx="4.4" ry="7.3"/>
+        <ellipse cx="293" cy="430" rx="4" ry="6.7"/>
+      </g>
+    </g>
+  <g transform="translate(72 0)">
+    <g stroke="#9b4c12" fill="#ffdc48">
+      <path stroke-width="3" d="M263 453C258 443 267 426 279 430C291 433 298 443 293 448Q291 452 280 450Q269 463 263 453Z"/>
+      <g stroke-width="2.4" transform="rotate(-24 272 430)">
+        <ellipse cx="251" cy="428" rx="4" ry="7"/>
+        <ellipse cx="265" cy="419" rx="4.4" ry="7"/>
+        <ellipse cx="279" cy="421" rx="4.4" ry="7.3"/>
+        <ellipse cx="293" cy="430" rx="4" ry="6.7"/>
+      </g>
+    </g>
+    <path fill="#fffdeb" d="M269 436L272 442L278 444L272 446L269 452L267 446L262 444L267 442ZM296 431L298 436L303 438L298 440L296 445L294 440L289 438L294 436Z"/>
+  </g>
+</svg>

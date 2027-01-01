@@ -1,0 +1,35 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/profile/name_editor.gd" id="editor"]
+
+[node name="NameEditor" type="HBoxContainer"]
+custom_minimum_size = Vector2(0, 54)
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+script = ExtResource("editor")
+
+[node name="Caption" type="Label" parent="."]
+text = "profile.nickname"
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 20
+
+[node name="Input" type="LineEdit" parent="."]
+size_flags_horizontal = 3
+accessibility_name = "profile.nickname"
+placeholder_text = "profile.player"
+tooltip_text = "profile.name_hint"
+clear_button_enabled = true
+select_all_on_focus = true
+
+[node name="Save" type="Button" parent="."]
+custom_minimum_size = Vector2(105, 0)
+mouse_default_cursor_shape = 2
+disabled = true
+text = "profile.save"
+theme_override_colors/font_color = Color(1, 0.68, 0.79, 1)
+theme_override_font_sizes/font_size = 19
+
+[node name="Error" type="AcceptDialog" parent="."]
+title = "profile.nickname"
+dialog_text = "studio.save_error"
+ok_button_text = "common.close"

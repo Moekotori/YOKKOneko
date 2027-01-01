@@ -1,0 +1,24 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/song_select/replays/row.gd" id="row"]
+
+[node name="Unmatched" type="HBoxContainer"]
+custom_minimum_size = Vector2(0, 38)
+theme_override_constants/separation = 16
+script = ExtResource("row")
+
+[node name="Game" type="Label" parent="."]
+custom_minimum_size = Vector2(120, 0)
+auto_translate_mode = 2
+theme_override_font_sizes/font_size = 17
+
+[node name="Track" type="Label" parent="."]
+size_flags_horizontal = 3
+mouse_filter = 1
+auto_translate_mode = 2
+theme_override_font_sizes/font_size = 17
+text_overrun_behavior = 3
+
+[node name="Missing" type="Label" parent="."]
+theme_override_colors/font_color = Color(1, 0.75, 0.53, 1)
+theme_override_font_sizes/font_size = 17

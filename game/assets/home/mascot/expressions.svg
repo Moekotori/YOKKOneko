@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="408" height="1836" viewBox="172 200 136 612">
+  <defs>
+    <linearGradient id="eye" x1="0%" x2="0%" y1="0%" y2="100%">
+      <stop stop-color="#050304"/>
+      <stop offset=".28" stop-color="#050609"/>
+      <stop offset=".64" stop-color="#1f3e58"/>
+      <stop offset="1" stop-color="#305386"/>
+    </linearGradient>
+    <linearGradient id="blink" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop stop-color="#612027"/>
+      <stop offset=".5" stop-color="#0f0908"/>
+      <stop offset="1" stop-color="#612027"/>
+    </linearGradient>
+    <g id="eyes">
+      <rect x="190" y="206" width="19.4" height="42" rx="9.7" fill="url(#eye)" transform="rotate(-2 200 227)"/>
+      <rect x="270" y="207" width="20" height="42" rx="10" fill="url(#eye)" transform="rotate(-2 280 228)"/>
+      <path fill="#88a5e0" d="M192 236Q192 231 200 231Q208 231 207.5 236C207 250 192 249 192 236M272 237Q272 232 280 232Q288 232 288 237C287 251 272 250 272 237"/>
+    </g>
+    <path id="smile" stroke="#ce4c51" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" d="M228 247Q231 255 237 248Q243 255 246 247"/>
+  </defs>
+  <use href="#eyes"/>
+  <use href="#smile" y="2.5"/>
+  <g transform="translate(0 68)">
+    <use href="#eyes" transform="translate(0 28.5) scale(1 .88)"/>
+    <path d="M230 250Q237 268 244 250" fill="#faced2" stroke="#ce4c51" stroke-width="2"/>
+    <use href="#smile"/>
+  </g>
+  <g transform="translate(0 136)">
+    <use href="#eyes" transform="translate(0 91.4) scale(1 .62)"/>
+    <path d="M229 249C230 265 244 265 245 249" fill="#faced2" stroke="#ce4c51" stroke-width="2.2"/>
+    <use href="#smile" y="-1"/>
+  </g>
+  <g transform="translate(0 204)">
+    <rect x="179" y="228" width="35" height="8" rx="4" fill="url(#blink)"/>
+    <rect x="262" y="228" width="38" height="8" rx="4" fill="url(#blink)"/>
+    <path d="M228.5 248C228.5 268 246 268 245.5 248" stroke="#ce4c51" stroke-width="2.5" fill="#faced2"/>
+    <use href="#smile" y="-1"/>
+  </g>
+  <g transform="translate(0 272)" stroke-linecap="round" fill="none">
+    <path stroke="#421d32" stroke-width="7" d="M185 234Q198 212 212 232M266 232Q280 212 293 234"/>
+    <path stroke="#ff8396" stroke-width="2.6" d="M182 244L178 249M190 244L186 249M290 244L286 249M298 244L294 249"/>
+    <path d="M228.5 248C228.5 268 246 268 245.5 248" stroke="#ce4c51" stroke-width="2.5" fill="#faced2"/>
+    <use href="#smile" y="-1"/>
+  </g>
+  <g transform="translate(0 340)">
+    <use href="#eyes"/>
+    <path fill="#fff293" stroke="#b77425" stroke-width="1" d="M199 210L203 222L213 226L203 230L199 243L195 230L185 226L195 222Z M280 210L284 222L294 226L284 230L280 243L276 230L266 226L276 222Z"/>
+    <ellipse fill="#faced2" stroke="#ce4c51" stroke-width="2.5" cx="237" cy="254" rx="5" ry="7"/>
+  </g>
+  <g transform="translate(0 408)" stroke-linecap="round" stroke-linejoin="round">
+    <path stroke="#331830" stroke-width="6" fill="none" d="M184 220L209 231L184 240M294 220L269 231L294 240"/>
+    <path fill="#ff8099" stroke="#ce4c51" stroke-width="2.2" d="M231 251Q237 273 244 251Z"/>
+    <use href="#smile" y="1"/>
+  </g>
+  <g transform="translate(0 476)">
+    <use href="#eyes" transform="translate(0 121) scale(1 .48)"/>
+    <use href="#smile" y="2.5"/>
+  </g>
+  <g transform="translate(0 544)">
+    <path d="M189 230Q200 234 211 230M269 231Q280 235 291 231" fill="none" stroke="#271923" stroke-linecap="round" stroke-width="4.5"/>
+    <use href="#smile" y="2.5"/>
+  </g>
+</svg>

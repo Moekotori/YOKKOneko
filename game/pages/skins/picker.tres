@@ -1,0 +1,90 @@
+[gd_resource type="Theme" format=3]
+
+[sub_resource type="StyleBoxEmpty" id="empty"]
+
+[sub_resource type="StyleBoxFlat" id="list"]
+content_margin_left = 15
+content_margin_top = 4
+content_margin_right = 6
+content_margin_bottom = 4
+bg_color = Color(0, 0, 0, 0)
+
+[sub_resource type="StyleBoxFlat" id="selected"]
+bg_color = Color(1, 0.51, 0.667, 0.16)
+border_width_left = 4
+border_color = Color(1, 0.51, 0.667, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 9
+corner_radius_bottom_right = 9
+corner_radius_bottom_left = 4
+expand_margin_left = 14
+expand_margin_right = -4
+
+[sub_resource type="StyleBoxFlat" id="over"]
+bg_color = Color(0.92, 0.875, 1, 0.07)
+corner_radius_top_left = 9
+corner_radius_top_right = 9
+corner_radius_bottom_right = 9
+corner_radius_bottom_left = 9
+expand_margin_left = 14
+expand_margin_right = -4
+
+[sub_resource type="StyleBoxFlat" id="segment"]
+bg_color = Color(1, 0.53, 0.69, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[sub_resource type="StyleBoxFlat" id="sheet"]
+bg_color = Color(0.13, 0.125, 0.163, 1)
+corner_radius_top_left = 24
+corner_radius_top_right = 24
+corner_radius_bottom_right = 24
+corner_radius_bottom_left = 24
+shadow_color = Color(0.023, 0.016, 0.05, 0.35)
+shadow_size = 24
+shadow_offset = Vector2(0, 7)
+
+[sub_resource type="StyleBoxFlat" id="inset"]
+bg_color = Color(0.063, 0.061, 0.093, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+
+[resource]
+SkinSheet/base_type = &"Panel"
+SkinSheet/styles/panel = SubResource("sheet")
+Inset/base_type = &"Panel"
+Inset/styles/panel = SubResource("inset")
+InstallSkin/base_type = &"KeyMode"
+InstallSkin/styles/normal = SubResource("inset")
+SkinImport/base_type = &"Link"
+SkinImport/font_sizes/font_size = 17
+SkinImport/constants/h_separation = 5
+SkinImport/constants/icon_max_width = 20
+ItemList/styles/panel = SubResource("list")
+ItemList/styles/focus = SubResource("empty")
+ItemList/styles/cursor = SubResource("empty")
+ItemList/styles/cursor_unfocused = SubResource("empty")
+ItemList/styles/selected = SubResource("selected")
+ItemList/styles/selected_focus = SubResource("selected")
+ItemList/styles/hovered = SubResource("over")
+ItemList/styles/hovered_selected = SubResource("selected")
+ItemList/styles/hovered_selected_focus = SubResource("selected")
+ItemList/constants/v_separation = 17
+ItemList/constants/h_separation = 16
+ItemList/constants/line_separation = 2
+ItemList/colors/font_color = Color(0.86, 0.85, 0.91, 1)
+ItemList/colors/font_selected_color = Color(1, 0.71, 0.81, 1)
+ItemList/colors/font_hovered_color = Color(1, 1, 1, 1)
+ItemList/colors/font_hovered_selected_color = Color(1, 0.77, 0.85, 1)
+ItemList/colors/guide_color = Color(0, 0, 0, 0)
+ItemList/font_sizes/font_size = 20
+KeyMode/base_type = &"Button"
+KeyMode/font_sizes/font_size = 21
+KeyMode/styles/pressed = SubResource("segment")
+KeyMode/styles/hover_pressed = SubResource("segment")
+KeyMode/colors/font_pressed_color = Color(0.17, 0.085, 0.14, 1)
+KeyMode/colors/font_hover_pressed_color = Color(0.17, 0.085, 0.14, 1)

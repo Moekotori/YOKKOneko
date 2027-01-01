@@ -1,24 +1,17 @@
-bin/
-obj/
-.vs/
-.idea/
+/.tools/
+/build/
+/game/.godot/
+/game/.mono/
+/game/.godot/export_credentials.cfg
+/game/export_credentials.cfg
+/game/android/build/
+/game/android/.build_version
+/server/*.db*
+*.keystore
+*.jks
+**/bin/
+**/obj/
 *.user
-*.suo
-*.DotSettings.user
-
-# Build outputs
-.artifacts/
-artifacts/
-publish/
-
-# OS/editor noise
-Thumbs.db
-Desktop.ini
+*.tmp
+*.log
 .DS_Store
-
-# Codex local visual checks
-.codex-*.png
-
-# Local osu!mania skin used by the gameplay preview
-Skins/Current/
-Skins/current.osk

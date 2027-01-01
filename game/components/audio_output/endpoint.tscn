@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[node name="Endpoint" type="Button"]
+auto_translate_mode = 2
+custom_minimum_size = Vector2(0, 34)
+theme_type_variation = &"ChoiceRow"
+theme_override_font_sizes/font_size = 15
+theme_override_constants/icon_max_width = 18
+mouse_default_cursor_shape = 2
+toggle_mode = true
+alignment = 0
+clip_text = true
+text_overrun_behavior = 3

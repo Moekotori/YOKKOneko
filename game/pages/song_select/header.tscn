@@ -1,0 +1,278 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/song_select/header.gd" id="header"]
+[ext_resource type="Script" path="res://pages/song_select/header_button.gd" id="button"]
+[ext_resource type="PackedScene" path="res://pages/song_select/player_plate.tscn" id="profile"]
+
+[node name="Header" type="Control"]
+anchor_right = 1
+offset_left = 0
+offset_top = 0
+offset_right = 0
+offset_bottom = 71
+script = ExtResource("header")
+
+[node name="Profile" parent="." instance=ExtResource("profile")]
+
+[node name="Brand" type="BaseButton" parent="."]
+offset_left = 368
+offset_top = 0
+offset_right = 450
+offset_bottom = 71
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("button")
+kind = "brand"
+tooltip_text = "select.art"
+
+[node name="All" type="BaseButton" parent="."]
+offset_left = 480
+offset_top = 0
+offset_right = 608
+offset_bottom = 71
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("button")
+glyph = "library"
+pixels = 22
+kind = "tab"
+tooltip_text = "select.library"
+accessibility_name = "select.library"
+font_size = 18
+caption = "select.library"
+
+[node name="Favourites" type="BaseButton" parent="."]
+offset_left = 608
+offset_top = 0
+offset_right = 736
+offset_bottom = 71
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("button")
+glyph = "favourites"
+pixels = 22
+kind = "tab"
+tooltip_text = "select.favourites"
+accessibility_name = "select.favourites"
+font_size = 18
+caption = "select.favourites"
+
+[node name="Recent" type="BaseButton" parent="."]
+offset_left = 736
+offset_top = 0
+offset_right = 864
+offset_bottom = 71
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("button")
+glyph = "recent"
+pixels = 22
+kind = "tab"
+tooltip_text = "select.recent"
+accessibility_name = "select.recent"
+font_size = 18
+caption = "select.recent"
+
+[node name="Collections" type="BaseButton" parent="."]
+offset_left = 864
+offset_right = 992
+offset_bottom = 71
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("button")
+kind = "tab"
+tooltip_text = "select.collections_hint"
+glyph = "collections"
+pixels = 22
+accessibility_name = "select.collections"
+font_size = 18
+caption = "select.collections"
+
+[node name="Open" type="BaseButton" parent="."]
+offset_left = 1008
+offset_top = 0
+offset_right = 1062
+offset_bottom = 71
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("button")
+glyph = "folder"
+pixels = 22
+tooltip_text = "select.sources"
+accessibility_name = "library.manage"
+
+[node name="Downloads" type="BaseButton" parent="."]
+visible = false
+offset_left = 1062
+offset_right = 1116
+offset_bottom = 71
+focus_mode = 0
+mouse_default_cursor_shape = 2
+accessibility_name = "download.title"
+script = ExtResource("button")
+glyph = "download"
+pixels = 22
+tooltip_text = "download.title"
+
+[node name="Dan" type="BaseButton" parent="."]
+visible = false
+offset_left = 1116
+offset_right = 1216
+offset_bottom = 71
+focus_mode = 0
+mouse_default_cursor_shape = 2
+accessibility_name = "dan.mode"
+script = ExtResource("button")
+glyph = "trophy"
+caption = "dan.short"
+pixels = 22
+tooltip_text = "dan.mode"
+kind = "tab"
+font_size = 18
+
+[node name="PackBack" type="BaseButton" parent="."]
+visible = false
+offset_left = 544
+offset_top = 9
+offset_right = 811
+offset_bottom = 61
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("button")
+kind = "breadcrumb"
+tooltip_text = "select.back_collections"
+
+[node name="Name" type="Label" parent="PackBack"]
+auto_translate_mode = 2
+anchor_right = 1
+anchor_bottom = 1
+offset_left = 43
+offset_right = -14
+mouse_filter = 2
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 18
+
+[node name="Offset" type="BaseButton" parent="."]
+visible = false
+anchor_left = 1
+anchor_right = 1
+offset_left = -724
+offset_right = -564
+offset_bottom = 71
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("button")
+glyph = "clock"
+pixels = 20
+caption = "keys.offset"
+font_size = 17
+kind = "metric"
+
+[node name="Rating" type="BaseButton" parent="."]
+visible = false
+anchor_left = 1
+anchor_right = 1
+offset_left = -560
+offset_right = -364
+offset_bottom = 71
+focus_mode = 0
+mouse_default_cursor_shape = 2
+accessibility_name = "studio.star_system"
+script = ExtResource("button")
+glyph = "star"
+pixels = 20
+caption = "studio.star_system"
+font_size = 17
+kind = "metric"
+
+[node name="Volume" type="BaseButton" parent="."]
+anchor_left = 1
+anchor_right = 1
+offset_left = -356
+offset_top = 0
+offset_right = -304
+offset_bottom = 71
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("button")
+glyph = "volume"
+pixels = 22
+tooltip_text = "select.volume"
+
+[node name="Fullscreen" type="BaseButton" parent="."]
+anchor_left = 1
+anchor_right = 1
+offset_left = -304
+offset_top = 0
+offset_right = -252
+offset_bottom = 71
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("button")
+glyph = "expand"
+pixels = 22
+tooltip_text = "select.fullscreen"
+
+[node name="Skins" type="BaseButton" parent="."]
+anchor_left = 1
+anchor_right = 1
+offset_left = -252
+offset_top = 0
+offset_right = -200
+offset_bottom = 71
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("button")
+glyph = "skin"
+pixels = 23
+tooltip_text = "play.skin"
+accessibility_name = "play.skin"
+
+[node name="Display" type="BaseButton" parent="."]
+anchor_left = 1
+anchor_right = 1
+offset_left = -200
+offset_top = 0
+offset_right = -148
+offset_bottom = 71
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("button")
+glyph = "sliders"
+pixels = 22
+tooltip_text = "select.display_options"
+accessibility_name = "select.display_options"
+
+[node name="Settings" type="BaseButton" parent="."]
+anchor_left = 1
+anchor_right = 1
+offset_left = -148
+offset_top = 0
+offset_right = -96
+offset_bottom = 71
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("button")
+glyph = "gear"
+pixels = 22
+tooltip_text = "settings.title"
+accessibility_name = "settings.title"
+
+[node name="Time" type="Label" parent="."]
+anchor_left = 1
+anchor_right = 1
+offset_left = -96
+offset_top = 0
+offset_right = -8
+offset_bottom = 71
+mouse_filter = 2
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.73, 0.73, 0.76, 1)
+theme_type_variation = &"Heading"

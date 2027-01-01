@@ -1,0 +1,7481 @@
+msgid ""
+msgstr ""
+"Language: ko\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "discord.match"
+msgstr "멀티플레이"
+
+msgid "discord.event"
+msgstr "플레이리스트 대회"
+
+msgid "discord.listening"
+msgstr "홈에서 미리 듣기"
+
+msgid "discord.invite"
+msgstr "Discord 참가 허용"
+
+msgid "discord.broadcast"
+msgstr "Discord 관전 허용"
+
+msgid "discord.withdraw"
+msgstr "Discord 초대 중지"
+
+msgid "discord.offer_hint"
+msgstr "이번 초대 코드를 Discord로 공유합니다. 같은 서버에 로그인해야 합니다."
+
+msgid "discord.server"
+msgstr "다른 서버의 초대입니다. 같은 서버에 로그인하세요."
+
+msgid "discord.hosting"
+msgstr "관전 초대를 열기 전에 현재 공유를 중지하세요."
+
+msgid "discord.in_room"
+msgstr "초대받은 방에 참가하려면 먼저 현재 방에서 나가세요."
+
+msgid "discord.locate"
+msgstr "초대받은 채보 찾기"
+
+msgid "discord.different"
+msgstr "초대받은 채보를 선택한 뒤 로비를 다시 여세요."
+
+msgid "discord.confirm"
+msgstr "Discord 초대 코드를 입력했습니다. 판정과 모드를 확인한 후 참가하세요."
+
+msgid "discord.request"
+msgstr "%s 님이 방 참가를 요청했습니다"
+
+msgid "discord.allow"
+msgstr "초대 보내기"
+
+msgid "discord.watch_offer"
+msgstr "관전 초대가 도착했습니다"
+
+msgid "discord.room_offer"
+msgstr "대전방 초대가 도착했습니다"
+
+msgid "discord.open"
+msgstr "로비 열기"
+
+msgid "discord.decline"
+msgstr "거절"
+
+msgid "discord.title"
+msgstr "Discord 게임 활동"
+
+msgid "discord.hint"
+msgstr "Discord에 현재 화면, 곡, 난이도와 성적을 표시합니다"
+
+msgid "discord.connected"
+msgstr "연결됨 · 공개 범위는 Discord 설정을 따릅니다"
+
+msgid "discord.waiting"
+msgstr "Discord 데스크톱 앱 대기 중 · 자동 재연결"
+
+msgid "discord.rejected"
+msgstr "Discord에서 업데이트 거부 · 잠시 후 재시도"
+
+msgid "discord.home"
+msgstr "메인 메뉴"
+
+msgid "discord.select"
+msgstr "선곡 중"
+
+msgid "discord.playing"
+msgstr "플레이 중"
+
+msgid "discord.practice"
+msgstr "연습"
+
+msgid "discord.results"
+msgstr "{0} 결과"
+
+msgid "dan.verdict.Halo"
+msgstr "후광"
+
+msgid "dan.halo_hint"
+msgstr "목표 정확도는 그대로 두고 판정을 더 엄격하게 적용합니다. 후광 클리어는 일반 클리어로도 인정됩니다."
+
+msgid "dan.short"
+msgstr "단위"
+
+msgid "dan.mode"
+msgstr "단위인정"
+
+msgid "dan.count"
+msgstr "도전 가능 %d개"
+
+msgid "dan.series"
+msgstr "모든 시리즈"
+
+msgid "dan.search"
+msgstr "단위, 버전 또는 곡명 검색"
+
+msgid "dan.previous"
+msgstr "이전 페이지"
+
+msgid "dan.next"
+msgstr "다음 페이지"
+
+msgid "dan.scanning"
+msgstr "라이브러리에서 단위를 찾는 중…"
+
+msgid "dan.empty"
+msgstr "라이브러리에 단위 코스가 없습니다."
+
+msgid "dan.pack_toggle"
+msgstr "단위 다운로드"
+
+msgid "dan.pack_title"
+msgstr "다운로드 가능한 팩"
+
+msgid "dan.pack_hint"
+msgstr "없는 채보를 다운로드하면 여기서 바로 도전할 수 있어요."
+
+msgid "dan.bms_title"
+msgstr "BMS 단위인정"
+
+msgid "dan.bms_hint"
+msgstr "단위명을 누르면 곡과 출처가 표시돼요. 일부 차분은 직접 설치해야 해요."
+
+msgid "dan.bms_sources"
+msgstr "직접 링크가 없으면 작품 페이지를 확인하세요. 차분은 차분 페이지에서 받아 원본과 같은 폴더에 넣고 가져오세요."
+
+msgid "dan.bms_diff"
+msgstr "차분 페이지"
+
+msgid "dan.bms_copy_link"
+msgstr "차분 링크 복사 · %s"
+
+msgid "dan.bms_diff_count"
+msgstr "별도 차분 %d개"
+
+msgid "dan.bms_get"
+msgstr "%d곡 받기"
+
+msgid "dan.bms_partial"
+msgstr "일부 곡을 가져왔어요. 남은 채보와 음원을 설치하면 도전할 수 있어요."
+
+msgid "dan.bms_continuous"
+msgstr "게이지 유지"
+
+msgid "dan.bms_gauge"
+msgstr "단위 게이지"
+
+msgid "dan.bms_rank"
+msgstr "BMS · 곡별 #RANK"
+
+msgid "dan.bms_rule"
+msgstr "첫 곡부터 수동 스크래치로 시작해요. 게이지가 이어지며 0% 또는 일시 정지 시 실격돼요."
+
+msgid "download.bms_difference"
+msgstr "별도 차분 채보가 필요해요. 작품 페이지에서 받아 본체와 함께 가져와 주세요."
+
+msgid "dan.pack_all"
+msgstr "모두 받기  ·  %d개"
+
+msgid "dan.pack_owned"
+msgstr "%d/%d 설치됨"
+
+msgid "dan.pack_empty"
+msgstr "일치하는 로컬 코스가 없어요.\n왼쪽에서 팩을 받으면 여기에 코스가 표시됩니다."
+
+msgid "dan.pack_invalid"
+msgstr "가져온 팩에서 플레이 가능한 코스를 찾지 못했어요. 팩 버전을 확인해 주세요."
+
+msgid "dan.no_matches"
+msgstr "일치하는 단위가 없습니다. 키 수 또는 시리즈를 바꿔 보세요."
+
+msgid "dan.local"
+msgstr "로컬 목표"
+
+msgid "dan.each"
+msgstr "곡별 목표"
+
+msgid "dan.target"
+msgstr "합격선"
+
+msgid "dan.pause.Never"
+msgstr "일시 정지 금지"
+
+msgid "dan.pause.BetweenSongs"
+msgstr "곡 사이에서만 정지 가능"
+
+msgid "dan.pause.Anytime"
+msgstr "일시 정지 가능"
+
+msgid "dan.setlist"
+msgstr "수록곡    /    %d곡"
+
+msgid "dan.progress"
+msgstr "%d / %d곡 합격"
+
+msgid "dan.best"
+msgstr "최고 합격 기록    %.2f%%"
+
+msgid "dan.song_accuracy"
+msgstr "곡별 정확도"
+
+msgid "dan.continuous"
+msgstr "전체 정확도"
+
+msgid "dan.prerequisite"
+msgstr "이전 단위를 통과하거나 여기서 98%를 달성하세요."
+
+msgid "dan.missing"
+msgstr "%d곡이 없습니다. 보유한 곡부터 도전할 수 있습니다."
+
+msgid "dan.independent"
+msgstr "한 곡씩 도전하세요. 각 곡의 합격 기록을 저장합니다."
+
+msgid "dan.partial"
+msgstr "일부 구간이 불분명합니다. 전체 채보로 채점합니다."
+
+msgid "dan.practice"
+msgstr "한 곡 연습"
+
+msgid "dan.practice_hint"
+msgstr "선택한 곡만 연습할 수 있습니다. 연습 기록은 단위에 반영되지 않습니다."
+
+msgid "dan.track_hint"
+msgstr "클릭하면 곡을 선택하고 미리 듣습니다. 더블 클릭하면 한 곡 연습을 시작합니다."
+
+msgid "dan.start"
+msgstr "도전 시작"
+
+msgid "dan.start_song"
+msgstr "이 곡 도전"
+
+msgid "dan.mods"
+msgstr "허용 Mod"
+
+msgid "dan.excluded"
+msgstr "이번 도전에서 %s 비활성화. 기존 설정은 유지됩니다."
+
+msgid "dan.locked"
+msgstr "단위 규칙에 따라 판정과 배속이 제한됩니다. Mod 변경은 이 단위에만 적용됩니다."
+
+msgid "dan.untitled"
+msgstr "%d번째 곡"
+
+msgid "dan.notes"
+msgstr "노트 %d개"
+
+msgid "dan.invalid"
+msgstr "규칙에 어긋난 일시 정지입니다. 계속 연습하거나 다시 도전하세요."
+
+msgid "dan.up_next"
+msgstr "다음 곡"
+
+msgid "dan.verdict.Incomplete"
+msgstr "미완주"
+
+msgid "dan.verdict.Failed"
+msgstr "실패"
+
+msgid "dan.verdict.Paused"
+msgstr "일시 정지로 실격"
+
+msgid "dan.verdict.Below"
+msgstr "합격선 미달"
+
+msgid "dan.verdict.Hp"
+msgstr "HP 클리어"
+
+msgid "dan.verdict.Prerequisite"
+msgstr "이전 단위 미통과"
+
+msgid "dan.verdict.Clear"
+msgstr "합격"
+
+msgid "dan.verdict.Overclear"
+msgstr "Overclear"
+
+msgid "dan.verdict.Master"
+msgstr "Master"
+
+msgid "dan.verdict.Easy"
+msgstr "Easy"
+
+msgid "dan.verdict.Hard"
+msgstr "Hard"
+
+msgid "settings.skin_detail"
+msgstr "4K  /  7K    가림막 및 노트 자르기"
+
+msgid "speed.save_error"
+msgstr "스크롤 속도를 저장할 수 없습니다."
+
+msgid "lab.home"
+msgstr "UI LAB    /    홈 미리 보기"
+
+msgid "lab.mascot"
+msgstr "마스코트 크기"
+
+msgid "lab.menu"
+msgstr "메뉴 크기"
+
+msgid "lab.duration"
+msgstr "등장 시간"
+
+msgid "lab.replay"
+msgstr "등장 다시 보기    F4"
+
+msgid "lab.reset"
+msgstr "기본값 복원"
+
+msgid "lab.close"
+msgstr "패널 닫기    F1"
+
+msgid "lab.audiowide"
+msgstr "글꼴    Audiowide     F8"
+
+msgid "lab.serif"
+msgstr "글꼴    명조체     F8"
+
+msgid "lab.outfit"
+msgstr "글꼴    Outfit     F8"
+
+msgid "common.back"
+msgstr "뒤로"
+
+msgid "common.cancel"
+msgstr "취소"
+
+msgid "common.close"
+msgstr "닫기"
+
+msgid "common.remove"
+msgstr "삭제"
+
+msgid "common.done"
+msgstr "완료"
+
+msgid "home.play"
+msgstr "플레이"
+
+msgid "home.editor"
+msgstr "에디터"
+
+msgid "home.collapse"
+msgstr "메뉴 숨기기"
+
+msgid "home.expand"
+msgstr "메뉴 표시"
+
+msgid "home.profile"
+msgstr "프로필"
+
+msgid "home.exiting"
+msgstr "종료 중 · 놓으면 취소"
+
+msgid "home.library_hint"
+msgstr "라이브러리\t%s"
+
+msgid "home.settings_hint"
+msgstr "설정\t%s"
+
+msgid "home.mute_hint"
+msgstr "음소거 · %s"
+
+msgid "home.unmute_hint"
+msgstr "음소거 해제 · %s"
+
+msgid "home.fullscreen_hint"
+msgstr "전체 화면 · F11"
+
+msgid "home.window_hint"
+msgstr "창 모드 · F11"
+
+msgid "home.quit_hint"
+msgstr "길게 눌러 게임 종료\tEsc"
+
+msgid "home.jukebox"
+msgstr "주크박스"
+
+msgid "home.previous"
+msgstr "이전 곡\t←"
+
+msgid "home.play_pause"
+msgstr "재생 / 일시 정지\t%s"
+
+msgid "home.next"
+msgstr "다음 곡\t→"
+
+msgid "home.quit"
+msgstr "종료"
+
+msgid "home.confirm_exit"
+msgstr "게임을 종료할까요?"
+
+msgid "home.local"
+msgstr "YOKKO   /   로컬 플레이어"
+
+msgid "home.records"
+msgstr "레벨  01      ·      최대 콤보  0      ·      플레이한 곡  0"
+
+msgid "home.no_scores"
+msgstr "로컬 미리 보기 · 아직 기록이 없습니다"
+
+msgid "home.draft_hint"
+msgstr "칸을 눌러 노트를 넣거나 뺄 수 있습니다. 종료하면 초안이 사라집니다."
+
+msgid "home.listen"
+msgstr "눌러서 재생"
+
+msgid "home.select"
+msgstr "곡 선택"
+
+msgid "home.library"
+msgstr "라이브러리"
+
+msgid "home.draft"
+msgstr "에디터 · 4K 초안"
+
+msgid "home.preview_hint"
+msgstr "여기서는 미리 듣기만 가능합니다. ‘启动游戏.bat’를 실행해 플레이하세요."
+
+msgid "home.edit_hint"
+msgstr "곡을 선택해 임시 초안을 편집하세요."
+
+msgid "mascot.combo"
+msgstr "오늘도 풀 콤보냥!"
+
+msgid "mascot.headphones"
+msgstr "헤드폰 준비됐어?"
+
+msgid "mascot.listen"
+msgstr "같이 듣자!"
+
+msgid "mascot.breeze"
+msgstr "바닷바람이 시원해!"
+
+msgid "mascot.halo"
+msgstr "고리를 당기면 물고기가!"
+
+msgid "mascot.music"
+msgstr "한 번 더 눌러서 놀자!"
+
+msgid "mascot.cheek"
+msgstr "냥? 한 번 더?"
+
+msgid "mascot.box"
+msgstr "아래로 당기거나 연타해!"
+
+msgid "mascot.again"
+msgstr "한 번 더!"
+
+msgid "mascot.hint"
+msgstr "쓰다듬어 볼래?"
+
+msgid "mascot.encore"
+msgstr "3콤보! 한 번 더!"
+
+msgid "mascot.pet"
+msgstr "더 쓰다듬어 줘…"
+
+msgid "mascot.hold"
+msgstr "조금만 더 있다 가냥…"
+
+msgid "mascot.watch"
+msgstr "빛나는 순서를 기억해"
+
+msgid "mascot.copy"
+msgstr "이젠 네가 눌러 봐!"
+
+msgid "mascot.copy_keys"
+msgstr "터치하거나 F / J!"
+
+msgid "mascot.retry"
+msgstr "다시 한번 봐냥!"
+
+msgid "mascot.perfect"
+msgstr "다 맞았어!"
+
+msgid "mascot.win"
+msgstr "환상의 짝꿍!"
+
+msgid "mascot.feed"
+msgstr "물고기를 입까지!"
+
+msgid "mascot.bite"
+msgstr "냠! 이제 놓아 줘!"
+
+msgid "mascot.yum"
+msgstr "맛있다! 더 있어?"
+
+msgid "mascot.miss"
+msgstr "도망갔어…"
+
+msgid "mascot.pull"
+msgstr "조금만 더 아래로…"
+
+msgid "mascot.release"
+msgstr "놓으면 점프!"
+
+msgid "mascot.launch"
+msgstr "폴짝!"
+
+msgid "mascot.orbit"
+msgstr "달까지 날아가자!"
+
+msgid "mascot.hint_yarn"
+msgstr "발자국을 누르면 털실이!"
+
+msgid "mascot.hint_paw"
+msgstr "앞발을 톡 쳐 봐!"
+
+msgid "mascot.hint_clip"
+msgstr "머리핀을 눌러 봐!"
+
+msgid "mascot.hint_tail"
+msgstr "꼬리를 흔들어 볼래?"
+
+msgid "mascot.clip"
+msgstr "잘 어울리냥?"
+
+msgid "mascot.paw"
+msgstr "젤리를 톡 쳐 봐!"
+
+msgid "mascot.highfive"
+msgstr "하이파이브!"
+
+msgid "mascot.tail_pull"
+msgstr "놓고 꼬리를 봐!"
+
+msgid "mascot.tail"
+msgstr "간지러워!"
+
+msgid "mascot.yarn"
+msgstr "털실 공을 5번 눌러!"
+
+msgid "mascot.yarn_win"
+msgstr "황금 발도장 선물이야!"
+
+msgid "mascot.yarn_end"
+msgstr "다음에 또 놀자냥~"
+
+msgid "settings.all"
+msgstr "전체"
+
+msgid "settings.audio"
+msgstr "오디오"
+
+msgid "settings.display"
+msgstr "화면"
+
+msgid "settings.appearance"
+msgstr "외형"
+
+msgid "settings.fonts"
+msgstr "글꼴    MiSans · Outfit · Yokko Round · Noto Sans JP / KR"
+
+msgid "settings.look"
+msgstr "외형"
+
+msgid "settings.title"
+msgstr "설정"
+
+msgid "settings.search"
+msgstr "설정 검색"
+
+msgid "play.master"
+msgstr "전체 음량"
+
+msgid "settings.volume"
+msgstr "음악 볼륨"
+
+msgid "settings.percent_hint"
+msgstr "%d~%d 사이의 정수를 입력하고 Enter를 누르세요"
+
+msgid "settings.mute"
+msgstr "음소거"
+
+msgid "settings.unmute"
+msgstr "음소거 해제"
+
+msgid "settings.language"
+msgstr "언어"
+
+msgid "settings.system"
+msgstr "시스템 설정 따르기"
+
+msgid "settings.save_error"
+msgstr "언어 설정을 저장할 수 없습니다"
+
+msgid "settings.window_mode"
+msgstr "화면 모드"
+
+msgid "settings.windowed"
+msgstr "창 모드"
+
+msgid "settings.maximized"
+msgstr "최대화"
+
+msgid "settings.fullscreen"
+msgstr "전체 화면   F11"
+
+msgid "settings.resolution"
+msgstr "창 해상도"
+
+msgid "settings.render_resolution"
+msgstr "렌더링 해상도"
+
+msgid "settings.auto_resolution"
+msgstr "자동 · %d × %d"
+
+msgid "settings.preplay_prompt"
+msgstr "플레이 전 설정 안내 표시"
+
+msgid "preplay.auto"
+msgstr "잠시 후 자동으로 시작합니다"
+
+msgid "preplay.prompt"
+msgstr "Enter를 다시 누르거나 여기를 눌러 설정 열기"
+
+msgid "settings.pause_on_focus_loss"
+msgstr "다른 창으로 전환 시 자동 일시 정지"
+
+msgid "settings.motion"
+msgstr "UI 애니메이션"
+
+msgid "settings.mascot"
+msgstr "마스코트 표시"
+
+msgid "settings.empty"
+msgstr "검색 결과가 없습니다. 다른 단어로 검색해 보세요."
+
+msgid "settings.show_all"
+msgstr "모든 설정 보기"
+
+msgid "settings.unavailable"
+msgstr "게임 실행 시에만 사용 가능"
+
+msgid "audio.eq_bass"
+msgstr "EQ · 저음"
+
+msgid "audio.eq_mid"
+msgstr "EQ · 중음"
+
+msgid "audio.eq_treble"
+msgstr "EQ · 고음"
+
+msgid "audio.output"
+msgstr "오디오 출력"
+
+msgid "audio.mode"
+msgstr "출력 모드"
+
+msgid "audio.device"
+msgstr "출력 장치"
+
+msgid "audio.rate"
+msgstr "샘플 레이트"
+
+msgid "audio.buffer_size"
+msgstr "버퍼 크기"
+
+msgid "audio.current"
+msgstr "현재 출력"
+
+msgid "audio.idle"
+msgstr "재생이 중지되었습니다. 변경 사항은 다음 재생 시 적용됩니다."
+
+msgid "audio.loading"
+msgstr "오디오 장치를 찾는 중…"
+
+msgid "audio.choose"
+msgstr "출력 장치를 선택하세요"
+
+msgid "audio.apply"
+msgstr "출력 설정 적용"
+
+msgid "audio.shared"
+msgstr "WASAPI  ·  공유"
+
+msgid "audio.exclusive"
+msgstr "WASAPI  ·  단독"
+
+msgid "audio.play_exclusive"
+msgstr "직접 플레이할 때 단독 모드 우선"
+
+msgid "audio.exclusive_hint"
+msgstr "단독 모드에서는 다른 앱의 소리가 끊길 수 있습니다. 장치가 지원하지 않거나 콜백이 불안정하면 공유 모드를 사용합니다."
+
+msgid "audio.shared_hint"
+msgstr "‘장치에 맞춤’과 ‘자동 저지연’을 권장합니다. ‘설정 → 화면’에서 플레이 중 통계를 켤 수 있습니다."
+
+msgid "audio.exclusive_output_hint"
+msgstr "메뉴, 미리 듣기, 플레이 모두 단독 모드로 출력합니다. 다른 앱의 소리가 끊길 수 있으며 공유 모드로 자동 전환되지 않습니다."
+
+msgid "audio.shared_fallback"
+msgstr "WASAPI  ·  공유 모드로 전환됨"
+
+msgid "audio.exclusive_busy"
+msgstr "장치 사용 중"
+
+msgid "audio.exclusive_disabled"
+msgstr "시스템에서 단독 모드가 꺼져 있음"
+
+msgid "audio.exclusive_format"
+msgstr "지원하지 않는 형식"
+
+msgid "audio.exclusive_period"
+msgstr "장치 버퍼가 너무 김"
+
+msgid "audio.exclusive_unstable"
+msgstr "콜백 불안정"
+
+msgid "audio.exclusive_clock"
+msgstr "장치 클록 오류"
+
+msgid "audio.exclusive_unavailable"
+msgstr "장치를 사용할 수 없음"
+
+msgid "audio.exclusive_failed"
+msgstr "단독 모드를 사용할 수 없습니다 · {0}. 장치와 샘플 레이트를 확인하거나 WASAPI 공유 모드로 전환하세요."
+
+msgid "audio.interrupted"
+msgstr "오디오 출력이 끊겨 일시 정지했습니다. 장치를 다시 연결한 후 계속하세요."
+
+msgid "audio.period"
+msgstr "주기 {0:F2} ms"
+
+msgid "audio.auto"
+msgstr "자동 저지연"
+
+msgid "audio.match_device"
+msgstr "장치에 맞춤"
+
+msgid "audio.frames"
+msgstr "%d프레임"
+
+msgid "audio.asio_hint"
+msgstr "ASIO 자동 모드는 처음 재생할 때 잠시 무음으로 테스트하여 콜백이 안정적인 작은 버퍼를 선택합니다."
+
+msgid "audio.default"
+msgstr "시스템 기본 장치"
+
+msgid "audio.missing"
+msgstr "사용 가능한 드라이버가 없습니다"
+
+msgid "audio.disconnected"
+msgstr "이전 장치의 연결이 끊겼습니다. 다시 선택하세요"
+
+msgid "audio.wait"
+msgstr "현재 작업이 끝날 때까지 기다려 주세요"
+
+msgid "audio.save_error"
+msgstr "오디오 설정을 저장할 수 없습니다"
+
+msgid "audio.saved"
+msgstr "저장했습니다. 다음 재생 시 적용됩니다"
+
+msgid "audio.stopped"
+msgstr "출력 중지 · 0x{0} / {1}"
+
+msgid "audio.buffer"
+msgstr "{0}프레임"
+
+msgid "audio.queue"
+msgstr "큐 목표 {0} / {1}프레임"
+
+msgid "audio.auto_buffer"
+msgstr "자동 선택 {0}프레임"
+
+msgid "audio.underrun"
+msgstr "시간 초과 또는 언더런 발생. 버퍼를 늘려 보세요"
+
+msgid "audio.margin"
+msgstr "버퍼 여유 공간을 늘렸습니다"
+
+msgid "audio.jitter"
+msgstr "콜백 간격이 불안정합니다. 잡음이 들리면 버퍼를 늘리세요"
+
+msgid "audio.latency"
+msgstr "예상 버퍼 지연 {0:F1} ms"
+
+msgid "audio.status"
+msgstr "{0}  ·  {1} Hz  ·  {2}\n콜백 주기 {3:F2} ms  ·  {4}"
+
+msgid "select.demos"
+msgstr "기본 곡"
+
+msgid "select.return_library"
+msgstr "곡 목록으로"
+
+msgid "select.file"
+msgstr "채보 또는 곡 팩 열기"
+
+msgid "replays.files"
+msgstr "파일 가져오기"
+
+msgid "replays.folder"
+msgstr "폴더 가져오기"
+
+msgid "replays.folders"
+msgstr "검색 폴더"
+
+msgid "replays.folders_hint"
+msgstr "게임을 다른 위치에 설치했다면 여기에 리플레이 폴더를 추가하세요. 하위 폴더도 함께 검색합니다. 폴더를 삭제해도 이미 가져온 리플레이는 유지됩니다."
+
+msgid "replays.default_folders"
+msgstr "현재는 등록한 라이브러리 주변과 일반적인 게임 폴더만 검색합니다."
+
+msgid "replays.add"
+msgstr "리플레이 폴더 추가"
+
+msgid "replays.remove"
+msgstr "제거"
+
+msgid "replays.manual_only"
+msgstr "자동 가져오기가 꺼져 있습니다. ‘로컬 게임 검색’을 눌러 직접 검색하세요."
+
+msgid "replays.scan"
+msgstr "로컬 게임 검색"
+
+msgid "replays.stop"
+msgstr "검색 중지"
+
+msgid "replays.stopped"
+msgstr "검색을 중지했습니다"
+
+msgid "replays.pending"
+msgstr "매칭 대기"
+
+msgid "replays.search"
+msgstr "곡명, 플레이어, 게임 또는 Mod 검색"
+
+msgid "replays.missing"
+msgstr "원본 채보 없음"
+
+msgid "replays.incompatible"
+msgstr "키 수 불일치"
+
+msgid "replays.hint"
+msgstr "채보와 일치하는 리플레이는 곡 선택 화면의 순위에 표시됩니다."
+
+msgid "replays.no_matches"
+msgstr "다른 검색어를 입력하거나 원본 채보가 있는 라이브러리를 여세요."
+
+msgid "replays.auto_on"
+msgstr "자동 가져오기 켜짐"
+
+msgid "replays.auto_off"
+msgstr "자동 가져오기 꺼짐"
+
+msgid "replays.auto_hint"
+msgstr "곡 선택 화면을 열거나 게임으로 돌아올 때 새 리플레이를 찾습니다. 원본은 읽기만 하며 사본은 이 기기에 저장합니다."
+
+msgid "replays.issues"
+msgstr "이유 보기"
+
+msgid "replays.tip"
+msgstr "순위에는 원본 점수가 표시됩니다. 재생 시 입력에 따라 다시 판정하며 결과는 개인 기록에 반영되지 않습니다."
+
+msgid "replays.combo"
+msgstr "최대 %d콤보"
+
+msgid "replays.recomputed"
+msgstr "재계산"
+
+msgid "replays.max_combo"
+msgstr "최대 콤보"
+
+msgid "replays.legacy_scale"
+msgstr "MAX는 stable에서 300점, lazer에서 305점입니다. 두 정확도는 같은 판정 횟수로 계산합니다."
+
+msgid "replays.millisecond"
+msgstr "리플레이 시간은 밀리초 단위로 반올림됩니다. 경계에 가까운 키 입력 해제는 판정이 한 단계 달라질 수 있습니다."
+
+msgid "replays.results"
+msgstr "리플레이 재판정 결과"
+
+msgid "replays.match_hint"
+msgstr "원본 채보가 있는 라이브러리를 열고 채보 버전, 키 수, 오디오 파일이 일치하는지 확인하세요. 리플레이를 자동으로 다시 매칭합니다."
+
+msgid "replays.scanning"
+msgstr "리플레이 검색 중…"
+
+msgid "replays.progress"
+msgstr "읽는 중  %d / %d"
+
+msgid "replays.summary"
+msgstr "%d / %d개 재생 가능"
+
+msgid "replays.result"
+msgstr "추가 %d    중복 %d    건너뜀 %d"
+
+msgid "replays.partial"
+msgstr "채보를 찾지 못했거나 건너뛴 리플레이가 있습니다. 리플레이 가져오기에서 확인하세요."
+
+msgid "replays.limit"
+msgstr "검색 한도에 도달했습니다"
+
+msgid "select.replay"
+msgstr "리플레이 가져오기"
+
+msgid "play.replay"
+msgstr "리플레이"
+
+msgid "play.rewatch"
+msgstr "다시 보기    %s"
+
+msgid "play.replay_hint"
+msgstr "현재 위치에서 바로 재생됩니다. 개인 기록에 반영되지 않습니다."
+
+msgid "review.misses"
+msgstr "실수 구간"
+
+msgid "review.watch"
+msgstr "다시 보기"
+
+msgid "review.practice"
+msgstr "구간 연습"
+
+msgid "review.trace"
+msgstr "키 입력 기록 표시"
+
+msgid "replays.shortcuts"
+msgstr "재생 / 일시 정지\tSpace\n이동\t← / →\n길게 눌러 빨리 감기\tShift\n프레임 이동\t, / .\n속도 조절\t↑ / ↓\n컨트롤 표시 / 숨기기\tCtrl+H\n곡 선택으로\tEsc"
+
+msgid "replays.previous_frame"
+msgstr "이전 프레임"
+
+msgid "replays.next_frame"
+msgstr "다음 프레임"
+
+msgid "select.folder"
+msgstr "라이브러리 열기"
+
+msgid "select.home"
+msgstr "홈으로\tEsc"
+
+msgid "select.start"
+msgstr "게임 시작\tEnter\n자동 플레이\tCtrl+클릭"
+
+msgid "select.search"
+msgstr "검색 조건\nartist=   mapper=   diff=   stars>   played=\nstatus=   sv=yes   storyboard=yes   video=no"
+
+msgid "select.all"
+msgstr "모든 키"
+
+msgid "select.prev"
+msgstr "이전 페이지"
+
+msgid "select.next"
+msgstr "다음 페이지"
+
+msgid "select.browse"
+msgstr "라이브러리 폴더 선택"
+
+msgid "select.loading"
+msgstr "라이브러리 읽는 중…"
+
+msgid "select.artist"
+msgstr "%s    /    제작  %s"
+
+msgid "select.stats"
+msgstr "%d BPM      노트 %d개"
+
+msgid "select.empty"
+msgstr "일치하는 채보가 없습니다"
+
+msgid "select.empty_collection"
+msgstr "일치하는 컬렉션이 없습니다"
+
+msgid "select.no_collections"
+msgstr "컬렉션이 없습니다. 채보를 선택하고 F3을 눌러 만드세요"
+
+msgid "select.return_songs"
+msgstr "곡 선택으로"
+
+msgid "select.no_supported"
+msgstr "오디오나 키음 샘플이 있는 플레이 가능한 채보가 없습니다"
+
+msgid "select.incomplete"
+msgstr "일부 파일을 읽을 수 없습니다"
+
+msgid "hud.title"
+msgstr "플레이 화면"
+
+msgid "hud.edit"
+msgstr "레이아웃 편집"
+
+msgid "hud.apply"
+msgstr "적용"
+
+msgid "hud.area"
+msgstr "플레이 영역"
+
+msgid "hud.stats"
+msgstr "점수와 판정"
+
+msgid "hud.info"
+msgstr "플레이 정보"
+
+msgid "hud.extras"
+msgstr "실시간·소재"
+
+msgid "hud.pp"
+msgstr "실시간 PP"
+
+msgid "hud.ur"
+msgstr "불안정도 UR"
+
+msgid "hud.cps"
+msgstr "초당 입력 수 CPS"
+
+msgid "hud.flow"
+msgstr "키 입력 궤적"
+
+msgid "hud.image"
+msgstr "사용자 이미지"
+
+msgid "hud.text"
+msgstr "동적 텍스트"
+
+msgid "hud.pp_hint"
+msgstr "진행한 구간과 판정으로 mania PP를 추정합니다."
+
+msgid "hud.ur_hint"
+msgstr "UR이 낮을수록 타이밍이 일정합니다."
+
+msgid "hud.cps_hint"
+msgstr "최근 1초간의 입력 수입니다. 동시에 누른 키도 각각 셉니다."
+
+msgid "hud.flow_hint"
+msgstr "각 열은 한 키의 입력 기록이며 선 길이는 누른 시간입니다."
+
+msgid "hud.text_hint"
+msgstr "텍스트나 변수를 넣으세요. 복제한 줄마다 따로 편집할 수 있습니다."
+
+msgid "hud.image_hint"
+msgstr "PNG, JPG, WebP를 지원합니다. 게임에 사본을 저장합니다."
+
+msgid "hud.image_error"
+msgstr "불러오지 못했습니다. 16 MB, 1,600만 화소 이하의 이미지를 선택하세요."
+
+msgid "hud.choose_image"
+msgstr "이미지 선택"
+
+msgid "hud.change_image"
+msgstr "이미지 변경"
+
+msgid "hud.live_preset"
+msgstr "실시간 통계"
+
+msgid "hud.duplicate"
+msgstr "복제"
+
+msgid "hud.duplicate_hint"
+msgstr "복제하여 개별 조정\tCtrl+D"
+
+msgid "hud.copy_limit"
+msgstr "이 레이아웃의 복제 한도에 도달했습니다"
+
+msgid "hud.remove"
+msgstr "이 사본 삭제\tDelete"
+
+msgid "hud.look_original"
+msgstr "기본"
+
+msgid "hud.look_glass"
+msgstr "유리"
+
+msgid "hud.look_neon"
+msgstr "네온"
+
+msgid "hud.look_stripe"
+msgstr "줄무늬"
+
+msgid "hud.style_hint"
+msgstr "현재 요소의 스타일만 변경"
+
+msgid "hud.type_here"
+msgstr "텍스트 입력"
+
+msgid "hud.token"
+msgstr "＋ 변수"
+
+msgid "hud.token_hint"
+msgstr "커서에 변수 삽입"
+
+msgid "hud.token_title"
+msgstr "곡 제목"
+
+msgid "hud.token_artist"
+msgstr "아티스트"
+
+msgid "hud.token_diff"
+msgstr "난이도 이름"
+
+msgid "hud.token_creator"
+msgstr "매퍼"
+
+msgid "hud.token_player"
+msgstr "플레이어"
+
+msgid "hud.token_keys"
+msgstr "키 수"
+
+msgid "hud.token_stars"
+msgstr "별점"
+
+msgid "hud.token_duration"
+msgstr "전체 시간"
+
+msgid "hud.tokens_live"
+msgstr "실시간"
+
+msgid "hud.tokens_map"
+msgstr "채보"
+
+msgid "hud.tokens_grades"
+msgstr "점수·판정"
+
+msgid "hud.token_max_pp"
+msgstr "최대 PP"
+
+msgid "hud.token_source"
+msgstr "출처"
+
+msgid "hud.token_status"
+msgstr "상태"
+
+msgid "hud.collapse"
+msgstr "닫기"
+
+msgid "hud.image_missing"
+msgstr "이미지를 찾을 수 없습니다. 플레이 중에 표시하려면 다시 선택하세요."
+
+msgid "hud.zoom"
+msgstr "전체 크기"
+
+msgid "hud.width"
+msgstr "너비"
+
+msgid "hud.height"
+msgstr "높이"
+
+msgid "hud.bpm"
+msgstr "실시간 BPM"
+
+msgid "hud.rate"
+msgstr "재생 배속"
+
+msgid "hud.max_combo"
+msgstr "최대 콤보"
+
+msgid "hud.misses"
+msgstr "미스 수"
+
+msgid "hud.remaining"
+msgstr "남은 시간"
+
+msgid "hud.percent"
+msgstr "진행률"
+
+msgid "hud.keys"
+msgstr "키 입력 표시"
+
+msgid "hud.full_height"
+msgstr "좌우로 끌어 옮기세요. 높이를 줄이면 위아래로도 이동할 수 있어요. 휠이나 모서리로 크기를 조절하세요."
+
+msgid "hud.area_hint"
+msgstr "레인을 끌어 옮기고 모서리에서 크기를 조절하세요. 오른쪽과 아래쪽에서 너비와 높이를 따로 조절합니다."
+
+msgid "hud.other"
+msgstr "기타"
+
+msgid "hud.score"
+msgstr "점수"
+
+msgid "hud.accuracy"
+msgstr "정확도"
+
+msgid "hud.combo"
+msgstr "콤보"
+
+msgid "hud.rating"
+msgstr "판정"
+
+msgid "hud.difference"
+msgstr "리플레이 대결"
+
+msgid "hud.progress"
+msgstr "진행 막대"
+
+msgid "hud.health"
+msgstr "체력 게이지"
+
+msgid "hud.clock"
+msgstr "플레이 시간"
+
+msgid "hud.track"
+msgstr "곡 정보"
+
+msgid "hud.grades"
+msgstr "판정 통계"
+
+msgid "hud.hit_error"
+msgstr "판정 바"
+
+msgid "hud.show_hit_ms"
+msgstr "판정 오차 표시(ms)"
+
+msgid "hud.hit_error_hint"
+msgstr "왼쪽은 빠른 입력, 오른쪽은 늦은 입력입니다. 위는 누른 시점, 아래는 뗀 시점입니다. 화살표는 최근 누른 시점의 평균 오차입니다."
+
+msgid "hud.items"
+msgstr "요소"
+
+msgid "hud.preset"
+msgstr "레이아웃 적용"
+
+msgid "hud.minimal"
+msgstr "간단히"
+
+msgid "hud.detailed"
+msgstr "자세히"
+
+msgid "hud.copy"
+msgstr "%s 복사"
+
+msgid "hud.reset"
+msgstr "레이아웃 초기화"
+
+msgid "hud.reset_item"
+msgstr "초기화"
+
+msgid "hud.reset_hint"
+msgstr "선택한 요소의 모양과 위치를 복원합니다"
+
+msgid "hud.reset_all_hint"
+msgstr "모든 스킨과 키 모드의 배치를 초기화합니다. 적용을 누르면 저장됩니다."
+
+msgid "hud.undo"
+msgstr "실행 취소\tCtrl+Z"
+
+msgid "hud.redo"
+msgstr "다시 실행\tCtrl+Y"
+
+msgid "hud.animate"
+msgstr "예시 재생"
+
+msgid "hud.freeze"
+msgstr "예시 일시 정지"
+
+msgid "hud.snap"
+msgstr "자동 정렬"
+
+msgid "hud.snap_hint"
+msgstr "끌 때 중심선과 가장자리에 맞춥니다. Alt를 누르는 동안 자유롭게 이동합니다."
+
+msgid "hud.preview"
+msgstr "전체 화면"
+
+msgid "hud.edit_again"
+msgstr "아무 곳이나 눌러 편집으로"
+
+msgid "hud.hint"
+msgstr "끌어서 이동하고 휠이나 모서리로 크기를 조절하세요. 방향키로 미세 조정하고 Shift로 크게 이동합니다."
+
+msgid "hud.copy_skin"
+msgstr "다른 스킨의 배치 복사"
+
+msgid "hud.copy_layout"
+msgstr "배치 복사"
+
+msgid "hud.copy_source"
+msgstr "원본 스킨"
+
+msgid "hud.copy_target"
+msgstr "대상 스킨"
+
+msgid "hud.copy_edited"
+msgstr "●  사용자 지정"
+
+msgid "hud.copy_confirm"
+msgstr "복사"
+
+msgid "hud.copy_hint"
+msgstr "대상 스킨에서 플레이 영역과 요소를 미리 봅니다. 복사 후 적용을 눌러 저장하세요."
+
+msgid "hud.copy_empty"
+msgstr "이 키 모드에는 다른 스킨이 없습니다. 다른 키 모드를 선택하세요."
+
+msgid "hud.copy_same"
+msgstr "현재 배치와 동일"
+
+msgid "hud.copy_default"
+msgstr "스킨 기본 배치"
+
+msgid "hud.copy_stats"
+msgstr "사용자 지정 %d개    ·    플레이 영역 %d%%"
+
+msgid "hud.compare"
+msgstr "길게 눌러 비교"
+
+msgid "hud.copy_original"
+msgstr "기존 배치"
+
+msgid "hud.copied"
+msgstr "현재 스킨에 복사했습니다. 실행 취소하거나 적용을 눌러 저장하세요."
+
+msgid "hud.skin"
+msgstr "스킨과 키 모드별로 배치를 저장합니다. 미리 보기에서는 사용 중인 스킨이 바뀌지 않습니다."
+
+msgid "hud.skin_preview"
+msgstr "편집 중"
+
+msgid "hud.active_skin"
+msgstr "사용 중인 스킨으로 돌아가기"
+
+msgid "hud.source_skin"
+msgstr "스킨"
+
+msgid "hud.source_builtin"
+msgstr "기본"
+
+msgid "hud.source_hint"
+msgstr "이 요소의 모양만 전환합니다. 위치, 크기, 색상은 유지됩니다."
+
+msgid "hud.skin_hidden"
+msgstr "스킨에서 숨긴 요소입니다. 기본을 선택하면 표시됩니다."
+
+msgid "hud.skin_error"
+msgstr "불러오지 못해 기본 스킨을 표시합니다"
+
+msgid "hud.hide"
+msgstr "%s 숨기기"
+
+msgid "hud.show"
+msgstr "%s 표시"
+
+msgid "hud.hidden"
+msgstr "숨김 상태입니다. 눈 아이콘을 눌러 다시 표시하세요"
+
+msgid "hud.color"
+msgstr "색상"
+
+msgid "hud.custom_color"
+msgstr "색상 선택"
+
+msgid "hud.default_color"
+msgstr "색상 초기화"
+
+msgid "hud.scale"
+msgstr "크기"
+
+msgid "hud.opacity"
+msgstr "불투명도"
+
+msgid "hud.x"
+msgstr "가로 위치"
+
+msgid "hud.y"
+msgstr "세로 위치"
+
+msgid "hud.health_hint"
+msgstr "체력이 켜져 있을 때만 표시됩니다"
+
+msgid "hud.difference_hint"
+msgstr "실시간 순위와 점수 차이. 양수는 앞선 점수입니다."
+
+msgid "hud.score_hint"
+msgstr "레인 밖의 점수를 누르면 일시 정지합니다"
+
+msgid "hud.hidden_score"
+msgstr "점수를 숨겼을 때는 레인 밖 오른쪽 위를 누르면 일시 정지합니다"
+
+msgid "play.return"
+msgstr "곡 선택으로"
+
+msgid "play.retry"
+msgstr "다시 시작"
+
+msgid "play.backtick"
+msgstr "백틱"
+
+msgid "play.hold_key"
+msgstr "%s 길게"
+
+msgid "play.skip_intro"
+msgstr "전주 건너뛰기"
+
+msgid "play.resume"
+msgstr "계속하기"
+
+msgid "play.adjustments"
+msgstr "플레이 조정"
+
+msgid "play.preparation"
+msgstr "준비 시간"
+
+msgid "play.skin"
+msgstr "스킨 변경"
+
+msgid "play.skin_active"
+msgstr "사용 중"
+
+msgid "play.skin_apply"
+msgstr "스킨 적용"
+
+msgid "play.skin_empty"
+msgstr "현재 키 수에는 기본 스킨만 있습니다. ‘설정 → 외형 → 스킨’에서 가져올 수 있습니다."
+
+msgid "play.again"
+msgstr "다시 플레이    %s"
+
+msgid "play.error"
+msgstr "플레이를 계속할 수 없습니다"
+
+msgid "play.paused"
+msgstr "일시 정지"
+
+msgid "results.score"
+msgstr "점수"
+
+msgid "results.accuracy"
+msgstr "정확도"
+
+msgid "results.max_combo"
+msgstr "최대 콤보"
+
+msgid "results.misses"
+msgstr "미스 수"
+
+msgid "results.grades"
+msgstr "판정 통계"
+
+msgid "results.early"
+msgstr "빠름  %d"
+
+msgid "results.median"
+msgstr "중앙값  %+d ms"
+
+msgid "results.late"
+msgstr "늦음  %d"
+
+msgid "results.personal_best"
+msgstr "개인 최고 기록"
+
+msgid "results.drill"
+msgstr "패턴 연습"
+
+msgid "results.split_hold"
+msgstr "롱노트 시작과 끝을 따로 집계"
+
+msgid "results.no_release"
+msgstr "끝 판정 끔"
+
+msgid "results.no_mines"
+msgstr "지뢰 끔"
+
+msgid "results.window"
+msgstr "키 판정 범위 (ms)"
+
+msgid "results.count"
+msgstr "횟수"
+
+msgid "results.share"
+msgstr "비율"
+
+msgid "results.by_bpm"
+msgstr "BPM 연동"
+
+msgid "results.resolved"
+msgstr "판정  %d / %d"
+
+msgid "results.ticks"
+msgstr "롱노트 콤보  +%d"
+
+msgid "results.rescues"
+msgstr "알약 구제  %d"
+
+msgid "results.empty_press"
+msgstr "빈 입력 MISS  %d"
+
+msgid "results.mines"
+msgstr "MINE  %d    회피  %d"
+
+msgid "results.first"
+msgstr "첫 클리어"
+
+msgid "results.new_best"
+msgstr "개인 최고 기록 갱신"
+
+msgid "results.variable"
+msgstr "가변"
+
+msgid "results.multiplier"
+msgstr "점수  ×%s"
+
+msgid "play.results"
+msgstr "플레이 결과"
+
+msgid "play.combo"
+msgstr "콤보"
+
+msgid "play.pauses"
+msgstr "일시 정지"
+
+msgid "play.retries"
+msgstr "재시도 횟수"
+
+msgid "play.regrip"
+msgstr "카운트다운 중에 표시된 키를 다시 길게 누르세요"
+
+msgid "play.pauses_left"
+msgstr "남은 일시 정지 횟수  %d"
+
+msgid "play.resume_hint"
+msgstr "진행 중인 롱 노트가 있다면 카운트다운 중에 해당 키를 다시 누르고 계세요."
+
+msgid "play.summary"
+msgstr "정확도   %.2f%%         최대 콤보   %d\n\nPERFECT  %d      GREAT  %d      GOOD  %d      MISS  %d"
+
+msgid "speed.direction"
+msgstr "스크롤 방향 · 자동은 스킨 설정을 따르며 기본값은 아래입니다"
+
+msgid "speed.auto"
+msgstr "↕ 자동"
+
+msgid "speed.down"
+msgstr "↓ 아래로"
+
+msgid "speed.up"
+msgstr "↑ 위로"
+
+msgid "speed.label"
+msgstr "배속"
+
+msgid "speed.unit"
+msgstr "현재 낙하 속도를 유지한 채 다른 게임의 배속 단위로 전환합니다"
+
+msgid "speed.input"
+msgstr "숫자나 다른 게임의 배속(C600, Quaver 32.5, 450 ms, GN270 등)을 입력하고 Enter로 변환"
+
+msgid "speed.less"
+msgstr "배속 낮추기\t%s"
+
+msgid "speed.drag"
+msgstr "오른쪽으로 끌어 가속"
+
+msgid "speed.more"
+msgstr "배속 높이기\t%s"
+
+msgid "speed.fine"
+msgstr "미세 조정"
+
+msgid "speed.step"
+msgstr "기본 간격 %s   ·   미세 조정 간격 %s"
+
+msgid "speed.value"
+msgstr "배속  %s"
+
+msgid "skins.title"
+msgstr "스킨"
+
+msgid "skins.search"
+msgstr "스킨, 제작자 또는 출처 검색"
+
+msgid "skins.no_match"
+msgstr "일치하는 스킨이 없습니다"
+
+msgid "skins.local"
+msgstr "일괄 가져오기"
+
+msgid "skins.local_hint"
+msgstr "현재 선택을 유지하면서 일반적인 설치 경로에서 osu!, Quaver, Etterna 스킨을 가져옵니다."
+
+msgid "skins.local_reading"
+msgstr "로컬 스킨과 추가 설정을 가져오는 중…"
+
+msgid "skins.local_empty"
+msgstr "일반적인 경로에서 스킨을 찾지 못했습니다. 스킨 폴더나 팩을 직접 선택하세요."
+
+msgid "skins.local_result"
+msgstr "설정 %d개 추가, 중복 %d개 건너뜀, %d개 실패"
+
+msgid "skins.package"
+msgstr "팩 열기"
+
+msgid "skins.folder"
+msgstr "폴더 열기"
+
+msgid "skins.cut"
+msgstr "롱노트 끝 자르기"
+
+msgid "skins.original"
+msgstr "원래 길이"
+
+msgid "skins.hint"
+msgstr "표시만 바뀌며 떼는 시점은 같습니다"
+
+msgid "skins.preview"
+msgstr "동적 미리 보기"
+
+msgid "skins.pause"
+msgstr "미리 보기 일시 정지"
+
+msgid "skins.resume"
+msgstr "미리 보기 계속"
+
+msgid "skins.options"
+msgstr "레인 설정"
+
+msgid "skins.directory"
+msgstr "스킨 폴더 또는 모음 선택"
+
+msgid "skins.choose_config"
+msgstr "스킨 또는 설정 선택"
+
+msgid "skins.main_config"
+msgstr "기본 설정"
+
+msgid "skins.import_selected"
+msgstr "선택 항목 가져오기"
+
+msgid "skins.remove"
+msgstr "스킨 삭제"
+
+msgid "skins.lanes"
+msgstr "레인"
+
+msgid "skins.full"
+msgstr "전체"
+
+msgid "skins.reading"
+msgstr "스킨 읽는 중…"
+
+msgid "skins.loading"
+msgstr "불러오는 중…"
+
+msgid "skins.restored"
+msgstr "선택한 스킨을 사용할 수 없어 기본 스킨으로 복원했습니다."
+
+msgid "skins.missing_notes"
+msgstr "일부 레인의 노트 이미지가 없어 기본 이미지로 대체했습니다."
+
+msgid "skins.interface_only"
+msgstr "게임 화면만 제공하는 스킨입니다. 레인과 노트는 기본 디자인을 사용합니다."
+
+msgid "skins.missing_bodies"
+msgstr "일부 레인의 롱 노트 몸통 이미지가 없어 기본 이미지로 대체했습니다."
+
+msgid "skins.confirm"
+msgstr "게임에서 ‘%s’ 스킨을 삭제할까요? 원본 파일은 유지됩니다."
+
+msgid "skins.default"
+msgstr "기본 스킨"
+
+msgid "skins.drop"
+msgstr "Quaver .qs, Etterna .smzip 또는 스킨 폴더를 끌어 놓으세요\n.osk, .realm, .zip 모음도 지원합니다"
+
+msgid "skins.amount"
+msgstr "키 너비의 %.1f배"
+
+msgid "skins.saving"
+msgstr "저장 중…"
+
+msgid "skins.tilt"
+msgstr "레인 기울기"
+
+msgid "skins.tilt_hint"
+msgstr "먼 쪽의 폭을 좁힙니다. 판정선 너비와 스크롤 속도는 유지됩니다."
+
+msgid "skins.top"
+msgstr "상단 가림막"
+
+msgid "skins.bottom"
+msgstr "하단 가림막"
+
+msgid "skins.center"
+msgstr "중앙 고정"
+
+msgid "skins.mute_hits"
+msgstr "스킨 타격음 끄기"
+
+msgid "skins.plain"
+msgstr "기본 HUD 사용"
+
+msgid "skins.layout_hint"
+msgstr "스킨과 표시 설정은 4K와 7K에 따로 저장됩니다."
+
+msgid "skins.cover_default"
+msgstr "가림막 이미지   /   스킨 기본값"
+
+msgid "skins.hide_stage_cover"
+msgstr "스테이지 가림막 숨기기"
+
+msgid "skins.cover"
+msgstr "가림막 이미지   /   %s"
+
+msgid "skins.top_amount"
+msgstr "상단 가림막      %d%%"
+
+msgid "skins.bottom_amount"
+msgstr "하단 가림막      %d%%"
+
+msgid "mods.HT"
+msgstr "하프 타임"
+
+msgid "mods.desc.HT"
+msgstr "재생 속도를 낮춥니다. 기본적으로 음높이는 유지됩니다."
+
+msgid "mods.DC"
+msgstr "데이코어"
+
+msgid "mods.desc.DC"
+msgstr "재생 속도를 낮추고 음높이를 원래의 0.75배로 고정합니다."
+
+msgid "mods.DT"
+msgstr "더블 타임"
+
+msgid "mods.desc.DT"
+msgstr "재생 속도를 높입니다. 기본적으로 음높이는 유지됩니다."
+
+msgid "mods.NC"
+msgstr "나이트코어"
+
+msgid "mods.desc.NC"
+msgstr "재생 속도를 높이고 음높이를 원래의 1.5배로 고정합니다."
+
+msgid "mods.WU"
+msgstr "점점 빠르게"
+
+msgid "mods.desc.WU"
+msgstr "점점 빨라지며 채보의 75% 지점부터 최종 속도를 유지합니다."
+
+msgid "mods.WD"
+msgstr "점점 느리게"
+
+msgid "mods.desc.WD"
+msgstr "점점 느려지며 채보의 75% 지점부터 최종 속도를 유지합니다."
+
+msgid "mods.AS"
+msgstr "적응형 속도"
+
+msgid "mods.desc.AS"
+msgstr "최근 판정 8개에 따라 속도가 바뀝니다. 일찍 치면 빨라지고 늦게 치거나 놓치면 느려집니다."
+
+msgid "mods.MU"
+msgstr "음소거"
+
+msgid "mods.desc.MU"
+msgstr "콤보가 높을수록 음악이 작아집니다. 반전 시 무음으로 시작합니다. 샘플 설정은 개별 키음에만 적용됩니다."
+
+msgid "mods.EZ"
+msgstr "이지"
+
+msgid "mods.desc.EZ"
+msgstr "판정이 넓어지고 체력 소모가 줄어듭니다. 추가로 2번 회복할 수 있습니다."
+
+msgid "mods.HR"
+msgstr "하드 록"
+
+msgid "mods.desc.HR"
+msgstr "판정 범위가 좁아지고 체력 소모가 늘어납니다."
+
+msgid "mods.DA"
+msgstr "난이도 조정"
+
+msgid "mods.desc.DA"
+msgstr "슬라이더나 숫자 입력으로 체력 소모와 판정 난이도를 따로 조절합니다."
+
+msgid "mods.CL"
+msgstr "클래식 판정"
+
+msgid "mods.desc.CL"
+msgstr "YOKKO와 osu!mania 프리셋에 클래식 판정 범위를 적용합니다. 직접 지정한 범위가 우선합니다."
+
+msgid "mods.NF"
+msgstr "실패 없음"
+
+msgid "mods.desc.NF"
+msgstr "체력이 0이 되어도 계속 플레이할 수 있습니다."
+
+msgid "mods.IG"
+msgstr "IIDX 게이지"
+
+msgid "mods.desc.IG"
+msgstr "IIDX 하드 게이지를 사용합니다. 체력이 낮을 때 미스 피해가 절반이 됩니다."
+
+msgid "mods.LG"
+msgstr "LR2 게이지"
+
+msgid "mods.desc.LG"
+msgstr "LR2 하드 게이지를 사용합니다. 체력이 낮을 때 미스마다 6% 감소합니다."
+
+msgid "mods.BG"
+msgstr "BMS 게이지"
+
+msgid "mods.desc.BG"
+msgstr "beatoraja 하드 게이지를 사용합니다. 체력이 절반 아래로 떨어지면 미스 피해가 점차 줄어듭니다."
+
+msgid "mods.RD"
+msgstr "랜덤"
+
+msgid "mods.desc.RD"
+msgstr "시드에 따라 채보 전체의 레인 순서를 섞습니다. 다시 시작해도 같은 순서를 유지합니다."
+
+msgid "mods.MR"
+msgstr "미러"
+
+msgid "mods.desc.MR"
+msgstr "레인을 좌우로 뒤집습니다. 랜덤과 함께 쓰면 먼저 섞은 다음 뒤집습니다."
+
+msgid "mods.HO"
+msgstr "롱 노트 제거"
+
+msgid "mods.desc.HO"
+msgstr "롱 노트를 시작 지점의 단일 노트로 바꿉니다."
+
+msgid "mods.IN"
+msgstr "인버트"
+
+msgid "mods.desc.IN"
+msgstr "같은 레인의 노트 사이를 롱 노트로 채우고 박자에 맞춰 다시 누를 틈을 둡니다."
+
+msgid "mods.NR"
+msgstr "떼기 판정 완화"
+
+msgid "mods.desc.NR"
+msgstr "롱 노트는 끝까지 누르면 자동으로 처리됩니다. 판정 범위 안에서 일찍 떼도 판정이 낮아지지 않습니다."
+
+msgid "mods.CS"
+msgstr "고정 속도"
+
+msgid "mods.desc.CS"
+msgstr "판정 시점은 그대로 두고 스크롤 속도를 고정합니다. SV 채보에서는 점수를 기록하지 않습니다."
+
+msgid "mods.AD"
+msgstr "자동 플레이"
+
+msgid "mods.desc.AD"
+msgstr "채보에 맞춰 자동으로 키를 누르고 뗍니다. 플레이어 입력은 무시합니다."
+
+msgid "mods.CN"
+msgstr "시네마"
+
+msgid "mods.desc.CN"
+msgstr "자동으로 연주하며 레인과 판정 표시를 숨깁니다."
+
+msgid "mods.FI"
+msgstr "페이드 인"
+
+msgid "mods.desc.FI"
+msgstr "노트가 먼 곳부터 서서히 나타납니다. 콤보가 높을수록 가려지는 영역이 커집니다."
+
+msgid "mods.HD"
+msgstr "히든"
+
+msgid "mods.desc.HD"
+msgstr "노트가 판정선에 가까워지면 사라집니다. 콤보가 높을수록 일찍 사라집니다."
+
+msgid "mods.CO"
+msgstr "가림막"
+
+msgid "mods.desc.CO"
+msgstr "레인 일부를 가립니다. 가리는 방향과 비율을 조절할 수 있습니다."
+
+msgid "mods.FL"
+msgstr "손전등"
+
+msgid "mods.desc.FL"
+msgstr "레인 중앙의 좁은 영역만 보입니다. 콤보에 따라 보이는 범위를 줄일 수 있습니다."
+
+msgid "mods.SD"
+msgstr "서든 데스"
+
+msgid "mods.desc.SD"
+msgstr "Miss가 한 번이라도 나오면 즉시 종료됩니다."
+
+msgid "mods.PF"
+msgstr "퍼펙트"
+
+msgid "mods.desc.PF"
+msgstr "Great 미만의 판정이 나오면 실패합니다. Perfect만 허용할 수도 있습니다."
+
+msgid "mods.AC"
+msgstr "정확도 도전"
+
+msgid "mods.desc.AC"
+msgstr "기본적으로 달성 가능한 최고 정확도가 목표보다 낮아지면 즉시 종료됩니다."
+
+msgid "mods.NP"
+msgstr "일시 정지 제한"
+
+msgid "mods.desc.NP"
+msgstr "횟수를 모두 쓰면 직접 일시 정지할 수 없습니다. 다른 창으로 전환할 때의 자동 일시 정지는 횟수에 포함되지 않습니다."
+
+msgid "mods.replaces"
+msgstr "해제되는 모드"
+
+msgid "mods.customize"
+msgstr "세부 설정"
+
+msgid "mods.brief.HT"
+msgstr "음높이를 유지하며 감속"
+
+msgid "mods.brief.DC"
+msgstr "속도와 음높이를 낮춤"
+
+msgid "mods.brief.DT"
+msgstr "음높이를 유지하며 가속"
+
+msgid "mods.brief.NC"
+msgstr "속도와 음높이를 높임"
+
+msgid "mods.brief.WU"
+msgstr "점점 빨라짐"
+
+msgid "mods.brief.WD"
+msgstr "점점 느려짐"
+
+msgid "mods.brief.AS"
+msgstr "입력 타이밍에 맞춰 변속"
+
+msgid "mods.brief.MU"
+msgstr "콤보가 오를수록 음량 감소"
+
+msgid "mods.brief.EZ"
+msgstr "판정 완화와 추가 회복 2회"
+
+msgid "mods.brief.HR"
+msgstr "더 엄격한 판정과 체력 감소"
+
+msgid "mods.brief.DA"
+msgstr "HP와 OD를 개별 조절"
+
+msgid "mods.brief.CL"
+msgstr "클래식 판정 범위 사용"
+
+msgid "mods.brief.NF"
+msgstr "체력이 없어도 계속 플레이"
+
+msgid "mods.brief.IG"
+msgstr "낮은 체력에서 미스 피해 절반"
+
+msgid "mods.brief.LG"
+msgstr "낮은 체력에서 미스당 6% 감소"
+
+msgid "mods.brief.BG"
+msgstr "체력 절반 아래서 피해 감소"
+
+msgid "mods.brief.RD"
+msgstr "레인 순서를 무작위로 변경"
+
+msgid "mods.brief.MR"
+msgstr "레인을 좌우로 반전"
+
+msgid "mods.brief.HO"
+msgstr "롱노트를 단타로 변환"
+
+msgid "mods.brief.IN"
+msgstr "노트 사이를 롱노트로 채움"
+
+msgid "mods.brief.NR"
+msgstr "롱노트 끝 판정 완화"
+
+msgid "mods.brief.CS"
+msgstr "스크롤 속도 고정"
+
+msgid "mods.brief.AD"
+msgstr "모든 노트 자동 연주"
+
+msgid "mods.brief.CN"
+msgstr "자동 연주 중 화면 요소 숨김"
+
+msgid "mods.brief.FI"
+msgstr "노트가 서서히 나타남"
+
+msgid "mods.brief.HD"
+msgstr "판정선 앞에서 노트가 사라짐"
+
+msgid "mods.brief.CO"
+msgstr "레인의 일부를 가림"
+
+msgid "mods.brief.FL"
+msgstr "레인의 좁은 부분만 표시"
+
+msgid "mods.brief.SD"
+msgstr "미스 한 번이면 실패"
+
+msgid "mods.brief.PF"
+msgstr "지정 판정 미만이면 실패"
+
+msgid "mods.brief.AC"
+msgstr "목표 정확도 미만이면 실패"
+
+msgid "mods.brief.NP"
+msgstr "수동 일시 정지 횟수 제한"
+
+msgid "mods.find"
+msgstr "Mod 검색"
+
+msgid "mods.no_matches"
+msgstr "일치하는 Mod가 없습니다"
+
+msgid "mods.hint"
+msgstr "여러 Mod를 조합할 수 있습니다. 함께 쓸 수 없는 Mod는 자동으로 교체됩니다."
+
+msgid "mods.active"
+msgstr "사용 중"
+
+msgid "mods.reset"
+msgstr "초기화"
+
+msgid "mods.done"
+msgstr "완료"
+
+msgid "mods.tempo"
+msgstr "속도 및 소리"
+
+msgid "mods.difficulty"
+msgstr "판정 및 게이지"
+
+msgid "mods.chart"
+msgstr "채보 및 연주"
+
+msgid "mods.challenge"
+msgstr "시야 및 도전"
+
+msgid "mods.rate"
+msgstr "재생 속도"
+
+msgid "mods.pitch"
+msgstr "속도에 맞춰 음높이 변경"
+
+msgid "mods.seed"
+msgstr "랜덤 시드"
+
+msgid "mods.reroll"
+msgstr "다시 섞기"
+
+msgid "mods.coverage"
+msgstr "가림 비율 (%)"
+
+msgid "mods.reverse"
+msgstr "판정선부터 가리기"
+
+msgid "mods.size"
+msgstr "시야 배율"
+
+msgid "mods.shrink"
+msgstr "콤보에 따라 축소"
+
+msgid "mods.strict"
+msgstr "Perfect만 허용"
+
+msgid "mods.minimum"
+msgstr "목표 정확도 (%)"
+
+msgid "mods.current"
+msgstr "현재 정확도 기준"
+
+msgid "mods.extended"
+msgstr "범위 확장"
+
+msgid "mods.set_hp"
+msgstr "HP 직접 설정"
+
+msgid "mods.set_od"
+msgstr "OD 직접 설정"
+
+msgid "mods.hp"
+msgstr "체력 소모 HP"
+
+msgid "mods.od"
+msgstr "판정 난이도 OD"
+
+msgid "mods.pauses"
+msgstr "일시 정지 횟수"
+
+msgid "mods.combo"
+msgstr "음량 전환 콤보 수"
+
+msgid "mods.inverse"
+msgstr "음량 변화 반전"
+
+msgid "mods.click"
+msgstr "메트로놈"
+
+msgid "mods.samples"
+msgstr "키음도 함께 줄이기"
+
+msgid "mods.start"
+msgstr "시작 속도"
+
+msgid "mods.end"
+msgstr "최종 속도"
+
+msgid "mods.fail.Health"
+msgstr "체력 소진"
+
+msgid "mods.fail.Accuracy"
+msgstr "목표 정확도 미달"
+
+msgid "mods.fail.SuddenDeath"
+msgstr "미스로 실패"
+
+msgid "mods.fail.Perfect"
+msgstr "판정 조건 미달"
+
+msgid "settings.edited"
+msgstr "변경됨"
+
+msgid "settings.edited_hint"
+msgstr "변경한 설정만 보기"
+
+msgid "settings.restore"
+msgstr "기본값 복원"
+
+msgid "settings.unchanged"
+msgstr "모든 항목이 기본값입니다"
+
+msgid "settings.device_hint"
+msgstr "오디오 장치, 샘플 레이트, 버퍼 설정"
+
+msgid "settings.skin_hint"
+msgstr "스킨 가져오기, 가림막 조정 및 레인 미리 보기"
+
+msgid "mods.score"
+msgstr "점수 배율"
+
+msgid "mods.none"
+msgstr "사용 중인 Mod 없음"
+
+msgid "mods.close"
+msgstr "닫기\tEsc"
+
+msgid "select.like"
+msgstr "즐겨찾기\t%s"
+
+msgid "select.score_sort"
+msgstr "기록 정렬 변경"
+
+msgid "select.by_score"
+msgstr "점수"
+
+msgid "select.by_time"
+msgstr "최신순"
+
+msgid "select.scores"
+msgstr "로컬 기록"
+
+msgid "select.personal_best"
+msgstr "개인 최고 기록"
+
+msgid "select.chart_preview"
+msgstr "채보 미리 보기"
+
+msgid "select.now"
+msgstr "방금"
+
+msgid "select.unplayed"
+msgstr "아직 플레이 기록이 없습니다"
+
+msgid "select.art"
+msgstr "곡 이미지 보기\t%s"
+
+msgid "select.library"
+msgstr "모든 곡"
+
+msgid "select.favourites"
+msgstr "즐겨찾기"
+
+msgid "select.recent"
+msgstr "최근 플레이한 곡"
+
+msgid "select.sources"
+msgstr "채보 또는 라이브러리 열기\t%s"
+
+msgid "select.volume"
+msgstr "볼륨\t%s"
+
+msgid "select.fullscreen"
+msgstr "전체 화면 전환\tF11"
+
+msgid "select.display_options"
+msgstr "화면 설정"
+
+msgid "select.find"
+msgstr "곡명, 아티스트 또는 채보 제작자 검색"
+
+msgid "select.sort_by"
+msgstr "정렬"
+
+msgid "select.group_label"
+msgstr "그룹"
+
+msgid "select.format_label"
+msgstr "모드"
+
+msgid "select.filters"
+msgstr "필터"
+
+msgid "select.filter_all"
+msgstr "전체"
+
+msgid "select.scratch_hint"
+msgstr "자동 스크래치 설정과 관계없이 원본 BMS / BMSON 채보의 스크래치 유무로 필터링합니다"
+
+msgid "select.scratch"
+msgstr "스크래치"
+
+msgid "select.scratch_on"
+msgstr "있음"
+
+msgid "select.scratch_off"
+msgstr "없음"
+
+msgid "select.scratch_any"
+msgstr "제한 없음"
+
+msgid "select.with_scratch"
+msgstr "BMS 계열 · 스크래치 있음"
+
+msgid "select.no_scratch"
+msgstr "BMS 계열 · 스크래치 없음"
+
+msgid "select.result_count"
+msgstr "결과 %d개"
+
+msgid "select.star_range"
+msgstr "별점"
+
+msgid "select.drag_stars"
+msgstr "양 끝을 끌어 난이도 범위를 조절하고 가운데 막대를 끌어 범위를 이동하세요. 오른쪽 끝을 ∞로 옮기면 상한이 사라집니다."
+
+msgid "select.reset_stars"
+msgstr "난이도 제한 해제"
+
+msgid "select.sort"
+msgstr "곡 정렬"
+
+msgid "select.mods"
+msgstr "Mods\t%s"
+
+msgid "select.clear_mods"
+msgstr "Mod 초기화\t우클릭 / Backspace"
+
+msgid "select.shuffle"
+msgstr "무작위 선택\t%s\n선택 취소\t우클릭 / Shift+%s"
+
+msgid "select.speed"
+msgstr "곡 재생 속도 조정\t%s / %s"
+
+msgid "select.listen"
+msgstr "미리 듣기\t%s"
+
+msgid "select.silent"
+msgstr "미리 듣기 없음"
+
+msgid "select.title"
+msgstr "곡명"
+
+msgid "select.length"
+msgstr "길이"
+
+msgid "select.difficulty"
+msgstr "난이도"
+
+msgid "select.dim"
+msgstr "플레이 배경 어둡게"
+
+msgid "select.menu_dim"
+msgstr "선곡 배경 어둡게"
+
+msgid "select.motion"
+msgstr "UI 애니메이션"
+
+msgid "select.storyboard"
+msgstr "스토리보드"
+
+msgid "select.background_video"
+msgstr "배경 영상"
+
+msgid "select.filter_storyboard"
+msgstr "스토리보드 필터"
+
+msgid "select.filter_video"
+msgstr "배경 영상 필터"
+
+msgid "select.media_any"
+msgstr "전체"
+
+msgid "select.media_yes"
+msgstr "있음"
+
+msgid "select.media_no"
+msgstr "없음"
+
+msgid "select.view"
+msgstr "곡 이미지 보기"
+
+msgid "select.reset"
+msgstr "필터 초기화"
+
+msgid "select.demo_only"
+msgstr "미리 보기   ·   홈에서 입장하면 플레이할 수 있습니다"
+
+msgid "select.demo_exit"
+msgstr "미리 보기 종료"
+
+msgid "select.density"
+msgstr "노트 밀도   ·   클릭하여 이동"
+
+msgid "select.wave"
+msgstr "오디오 파형   ·   클릭하여 이동"
+
+msgid "select.playback"
+msgstr "곡 재생 속도"
+
+msgid "select.reset_rate"
+msgstr "원래 속도로 복원"
+
+msgid "select.od"
+msgstr "판정 OD"
+
+msgid "select.restore_od"
+msgstr "채보의 원래 판정으로 복원"
+
+msgid "select.od_hint"
+msgstr "%s · 끌어서 OD를 조절하고 되돌리기 화살표로 원래 판정을 복원하세요."
+
+msgid "select.dynamic"
+msgstr "가변 속도 사용 중   ·   %s 키로 Mod 조정"
+
+msgid "select.rate_hint"
+msgstr "미리 듣기와 플레이 속도를 함께 변경"
+
+msgid "select.minutes"
+msgstr "%d분 전"
+
+msgid "select.hours"
+msgstr "%d시간 전"
+
+msgid "select.days"
+msgstr "%d일 전"
+
+msgid "select.months"
+msgstr "%d개월 전"
+
+msgid "select.years"
+msgstr "%d년 전"
+
+msgid "keys.bms"
+msgstr "BMS 스크래치"
+
+msgid "keys.scratch"
+msgstr "싱글 스크래치"
+
+msgid "keys.dp_left"
+msgstr "더블 왼손"
+
+msgid "keys.dp_right"
+msgstr "더블 오른손"
+
+msgid "keys.auto_scratch"
+msgstr "자동 스크래치"
+
+msgid "keys.axis"
+msgstr "스크래치 축"
+
+msgid "keys.axis_off"
+msgstr "끄기"
+
+msgid "keys.bms_hint"
+msgstr "휠로도 스크래치를 칠 수 있습니다. 롱 스크래치는 키를 누르고 있거나 계속 돌리세요. 더블 채보의 스크래치는 양 끝에 있습니다."
+
+msgid "keys.bms_help"
+msgstr "싱글은 위 키 배치를 쓰며 5K는 7K 가운데 다섯 키를 사용합니다. 더블에서 분홍색 키는 스크래치입니다. 자동 스크래치 기록은 별도로 저장되며 스크래치 전용 채보는 직접 쳐야 합니다."
+
+msgid "probe.title"
+msgstr "자석축 및 RT 테스트"
+
+msgid "probe.free"
+msgstr "자유 테스트"
+
+msgid "probe.more"
+msgstr "다른 키 수"
+
+msgid "probe.rapid"
+msgstr "RT 연타"
+
+msgid "probe.steady"
+msgstr "길게 누르기 안정성"
+
+msgid "probe.threshold"
+msgstr "뗀 후 다시 누를 때까지의 제한 시간"
+
+msgid "probe.completed"
+msgstr "통과한 키"
+
+msgid "probe.repeats"
+msgstr "누적 재입력"
+
+msgid "probe.chord"
+msgstr "최장 동시 입력"
+
+msgid "probe.best_chain"
+msgstr "연속 횟수 / 최고"
+
+msgid "probe.state"
+msgstr "현재 단계"
+
+msgid "probe.longest"
+msgstr "최장 누름 시간"
+
+msgid "probe.early"
+msgstr "도중에 뗀 횟수"
+
+msgid "probe.zoom"
+msgstr "최근 100 ms · 한 칸 10 ms"
+
+msgid "probe.waiting"
+msgstr "누르기"
+
+msgid "probe.lift"
+msgstr "살짝 떼기"
+
+msgid "probe.again"
+msgstr "다시 누르기"
+
+msgid "probe.expired"
+msgstr "시간 초과"
+
+msgid "probe.reached"
+msgstr "통과"
+
+msgid "probe.rt_guide"
+msgstr "키를 끝까지 떼지 말고 살짝 올렸다가 다시 누르세요. 키마다 연속 %d회 재입력하면 통과합니다. 제한 시간 안의 재입력은 녹색 세로선으로 표시됩니다."
+
+msgid "probe.depth"
+msgstr "실시간 키 이동 거리"
+
+msgid "probe.travel_peak"
+msgstr "최대 이동 거리"
+
+msgid "probe.actuation"
+msgstr "입력 지점"
+
+msgid "probe.down_rt"
+msgstr "RT 누름 거리"
+
+msgid "probe.up_rt"
+msgstr "RT 뗌 거리"
+
+msgid "probe.master"
+msgstr "RT 전체 설정  %s"
+
+msgid "probe.continuous"
+msgstr "연속 RT  %s"
+
+msgid "probe.on"
+msgstr "켜짐"
+
+msgid "probe.off"
+msgstr "꺼짐"
+
+msgid "probe.none"
+msgstr "없음"
+
+msgid "probe.assigned"
+msgstr "현재 배치에서 RT를 설정한 키　%s"
+
+msgid "probe.reading"
+msgstr "키보드 설정 읽는 중…"
+
+msgid "probe.awaiting"
+msgstr "입력 대기 중"
+
+msgid "probe.unmapped"
+msgstr "이 물리 키는 읽을 수 없습니다. 키보드에서 다른 키를 선택하세요."
+
+msgid "probe.read_failed"
+msgstr "키보드가 응답하지 않습니다. 연결을 확인하고 장치를 사용 중인 설정 창을 닫은 뒤 다시 테스트하세요."
+
+msgid "probe.depth_guide"
+msgstr "키를 선택한 뒤 천천히 누르고 살짝 떼세요. 키에 RT가 표시되면 래피드 트리거가 설정된 키입니다."
+
+msgid "probe.legend"
+msgstr "분홍색은 입력 지점, 녹색은 최대 이동 거리입니다. RT 전체 설정을 켜야 설정한 키에서 래피드 트리거가 작동합니다."
+
+msgid "probe.hardware_info"
+msgstr "키보드가 보고한 이동 거리를 읽습니다. 설정이나 게임 판정은 바뀌지 않습니다."
+
+msgid "probe.driver"
+msgstr "Gear Link에서 RT 적용 키를 설정하세요. 연타 제한 시간은 테스트에만 적용됩니다."
+
+msgid "probe.enable"
+msgstr "키보드 설정에서 다음 키의 래피드 트리거(RT)를 켜세요. %s"
+
+msgid "probe.rt_info"
+msgstr "제한 시간은 테스트에만 적용됩니다. 입력 변화는 기록할 수 있지만 이동 거리와 RT 설정 상태는 읽을 수 없습니다."
+
+msgid "probe.rt_fallback"
+msgstr "Godot의 이벤트 전달 시간은 프레임률의 영향을 받습니다. 연타 제한 시간은 테스트에만 적용됩니다."
+
+msgid "probe.hold_guide"
+msgstr "먼저 한 키를 길게 누른 뒤 모든 키를 동시에 %d초간 누르세요. 도중에 떼면 측정이 멈추며 바로 다시 눌러도 기록됩니다."
+
+msgid "probe.hold_hint"
+msgstr "가만히 있어도 횟수가 늘면 RT 뗌 거리를 늘려 보세요. 동시 입력 도중 키가 저절로 풀리면 SOCD나 Speed Tap을 확인하세요."
+
+msgid "probe.stable"
+msgstr "모든 키를 %d초간 눌렀습니다. 이제 떼셔도 됩니다."
+
+msgid "probe.dropped"
+msgstr "지난 동시 입력에서 %s 키가 가장 먼저 풀렸습니다. 다시 시도한 뒤 직접 뗀 적이 없다면 RT 감도나 동시 입력 제한을 확인하세요."
+
+msgid "probe.guide"
+msgstr "같은 키를 가볍게 누른 뒤 여러 키를 동시에 눌러 보세요. 누른 키가 빛나고 모든 키를 떼면 그래프가 마지막 입력에서 멈춥니다."
+
+msgid "probe.held"
+msgstr "누르는 중"
+
+msgid "probe.peak"
+msgstr "최대 동시 입력"
+
+msgid "probe.total"
+msgstr "누적 입력"
+
+msgid "probe.key"
+msgstr "키"
+
+msgid "probe.history"
+msgstr "최근 1초 · 한 칸 100 ms"
+
+msgid "probe.presses"
+msgstr "누른 횟수"
+
+msgid "probe.hold"
+msgstr "누른 시간"
+
+msgid "probe.gap"
+msgstr "뗀 후 재입력"
+
+msgid "probe.shortest"
+msgstr "최단 재입력 간격"
+
+msgid "probe.hint"
+msgstr "길게 누를 때 횟수가 늘면 래피드 트리거의 뗌 거리를 늘려 보세요. 동시 입력 중 키가 저절로 풀리면 SOCD나 Speed Tap을 확인하세요."
+
+msgid "probe.raw"
+msgstr "활성 창에서 입력을 받은 시각 기준입니다. 이동 거리와 입력 지점은 키보드 설정에서 조정하세요."
+
+msgid "probe.fallback"
+msgstr "Godot의 이벤트 전달 시각을 기준으로 하므로 프레임률의 영향을 받습니다."
+
+msgid "probe.paused"
+msgstr "일시 정지"
+
+msgid "probe.interrupted"
+msgstr "입력이 끊겼거나 창이 비활성화되었습니다. 모든 키를 떼고 ‘다시 테스트’를 누르세요."
+
+msgid "probe.reset"
+msgstr "다시 테스트"
+
+msgid "probe.done"
+msgstr "완료"
+
+msgid "keys.title"
+msgstr "단축키"
+
+msgid "keys.row"
+msgstr "키보드, HID 및 MIDI"
+
+msgid "keys.keyboard"
+msgstr "키보드로 돌아가기"
+
+msgid "keys.hid"
+msgstr "HID 게임패드"
+
+msgid "keys.midi_desktop"
+msgstr "MIDI 입력은 데스크톱에서만 지원합니다"
+
+msgid "keys.refresh"
+msgstr "다시 검색"
+
+msgid "keys.connected"
+msgstr "HID  %d    ·    MIDI  %d"
+
+msgid "keys.unavailable"
+msgstr "    ·    포트 %d개 사용 불가"
+
+msgid "keys.chain"
+msgstr "연속 지정"
+
+msgid "keys.unbind"
+msgstr "키 해제"
+
+msgid "keys.test"
+msgstr "장치 키를 눌러 보세요"
+
+msgid "keys.device_guide"
+msgstr "HID나 MIDI를 선택한 뒤 키를 눌러 지정하세요. 각 위치에 키보드, HID, MIDI를 동시에 지정할 수 있습니다."
+
+msgid "keys.device_scratch"
+msgstr "싱글은 위 키 배치를 사용합니다. 더블 스크래치는 두 줄의 가장 바깥쪽에 있습니다."
+
+msgid "keys.hid_help"
+msgstr "버튼을 누르거나 스틱 또는 트리거를 움직이세요. B는 버튼, A는 축입니다. 양방향을 따로 지정할 수 있습니다. 연속 지정 시 다음 레인으로 넘어갑니다."
+
+msgid "keys.midi_help"
+msgstr "건반, 패드, CC 페달을 지원합니다. 키에 음이름 또는 CC 번호가 표시되며 오른쪽 숫자는 채널입니다. 연결 후 반응이 없으면 ‘다시 검색’을 누르세요."
+
+msgid "keys.device_capture"
+msgstr "%s · %s의 %d번째 키를 지정 중입니다. Esc로 취소하고 Delete 또는 ‘키 해제’로 지울 수 있습니다."
+
+msgid "keys.device_conflict"
+msgstr "%s · %s 입력이 다른 키 지정과 겹칩니다. 다른 키를 선택하거나 중복 지정을 해제하세요."
+
+msgid "keys.axis_conflict"
+msgstr "%s · %s 입력은 BMS 스크래치 축입니다. 다른 축을 선택하거나 키보드 화면의 BMS 스크래치 설정에서 축을 끄세요."
+
+msgid "keys.center_alt"
+msgstr "7K 중앙 보조 키"
+
+msgid "keys.center_capture"
+msgstr "7K 중앙 레인에 추가할 키를 누르세요. Delete 또는 Backspace로 지우고 Esc로 취소합니다."
+
+msgid "keys.capture_any"
+msgstr "키보드 키, 마우스 버튼, HID 버튼, MIDI 건반을 누르거나 스틱을 움직이세요. Esc로 취소합니다."
+
+msgid "keys.signal_lost"
+msgstr "입력이 끊겼습니다. 다시 눌러 보세요."
+
+msgid "keys.edit"
+msgstr "키 변경 · osu! 동기화"
+
+msgid "keys.sync"
+msgstr "osu!에서 동기화"
+
+msgid "keys.browse"
+msgstr "파일 변경"
+
+msgid "keys.choose"
+msgstr "client.realm 또는 osu!.사용자명.cfg 선택"
+
+msgid "keys.guide"
+msgstr "키를 선택하고 키보드나 마우스 버튼을 누르세요. 추가 바인딩으로 기존 키를 유지합니다. 동작은 Ctrl, Alt, Shift와 조합할 수 있습니다."
+
+msgid "keys.hint"
+msgstr "Shift + 무작위로 되돌릴 수 있습니다. 미세 조정은 배속 패널에서 켜세요. osu!에서 읽기만 하며 적용할 때 저장합니다."
+
+msgid "keys.single"
+msgstr "보조 키를 함께 누르지 말고 키 하나만 누르세요."
+
+msgid "keys.capture"
+msgstr "새 키를 누르세요. Esc로 취소합니다."
+
+msgid "keys.optional_capture"
+msgstr "키 또는 키 조합을 누르세요. Delete로 지우고 Esc로 취소합니다."
+
+msgid "keys.conflict"
+msgstr "%s에 예약 키 또는 중복된 키가 지정되었습니다. 다시 설정하세요."
+
+msgid "keys.loading"
+msgstr "osu! 키 설정 읽는 중…"
+
+msgid "keys.failed"
+msgstr "지원하는 키 설정을 찾지 못했습니다. 파일을 확인하거나 osu!를 종료한 뒤 다시 시도하세요."
+
+msgid "keys.imported"
+msgstr "%s 항목을 읽었습니다. ‘적용’을 눌러 저장하세요."
+
+msgid "keys.save_error"
+msgstr "키 설정을 저장하지 못했습니다. 다시 시도하세요."
+
+msgid "keys.reset"
+msgstr "기본값 복원"
+
+msgid "keys.cancel"
+msgstr "취소"
+
+msgid "keys.apply"
+msgstr "적용"
+
+msgid "keys.home"
+msgstr "홈"
+
+msgid "keys.selection"
+msgstr "곡 선택"
+
+msgid "keys.controls"
+msgstr "재생 및 플레이"
+
+msgid "keys.select"
+msgstr "곡 선택 열기"
+
+msgid "keys.editor"
+msgstr "에디터"
+
+msgid "keys.download"
+msgstr "다운로드"
+
+msgid "keys.library"
+msgstr "라이브러리"
+
+msgid "keys.options"
+msgstr "설정"
+
+msgid "keys.playback"
+msgstr "재생 / 일시 정지"
+
+msgid "keys.mute"
+msgstr "음소거"
+
+msgid "keys.mods"
+msgstr "Mod"
+
+msgid "keys.random"
+msgstr "무작위"
+
+msgid "keys.like"
+msgstr "즐겨찾기"
+
+msgid "keys.art"
+msgstr "곡 이미지 보기"
+
+msgid "keys.sources"
+msgstr "라이브러리 열기"
+
+msgid "keys.pause"
+msgstr "플레이 일시 정지"
+
+msgid "keys.retry"
+msgstr "다시 시작"
+
+msgid "keys.slower"
+msgstr "배속 낮추기"
+
+msgid "keys.faster"
+msgstr "배속 높이기"
+
+msgid "select.collections"
+msgstr "컬렉션"
+
+msgid "select.collections_hint"
+msgstr "컬렉션"
+
+msgid "select.pack_counts"
+msgstr "%d곡  ·  채보 %d개"
+
+msgid "select.pack_more"
+msgstr "외 %d곡"
+
+msgid "select.pack_charts"
+msgstr "%d개"
+
+msgid "select.open_collection"
+msgstr "컬렉션 열기\tEnter"
+
+msgid "select.back_collections"
+msgstr "컬렉션으로\tEsc"
+
+msgid "select.back_songs"
+msgstr "곡 목록으로\tEsc"
+
+msgid "select.source_order"
+msgstr "기본 순서"
+
+msgid "select.find_collection"
+msgstr "컬렉션 또는 곡 검색"
+
+msgid "select.click_play"
+msgstr "선택한 난이도를 클릭하여 시작"
+
+msgid "studio.close"
+msgstr "닫기"
+
+msgid "library.manage"
+msgstr "라이브러리 관리"
+
+msgid "library.title"
+msgstr "내 라이브러리"
+
+msgid "library.summary"
+msgstr "현재 라이브러리    %d곡    ·    채보 %d개 (4K %d개, 7K %d개)"
+
+msgid "library.scanning"
+msgstr "라이브러리 검색 중. %d개 확인됨…"
+
+msgid "library.checking"
+msgstr "이전 라이브러리를 불러왔습니다. 백그라운드에서 변경 사항 확인 중…"
+
+msgid "library.partial"
+msgstr "먼저 불러온 곡부터 플레이할 수 있습니다. 백그라운드에서 %d개 확인됨…"
+
+msgid "library.hint"
+msgstr "osu! 라이브러리를 읽기 전용으로 연결해 새 곡을 자동 동기화합니다. 채보, 곡 팩, 폴더를 끌어 놓을 수도 있습니다. 연결을 해제해도 원본 파일은 유지됩니다."
+
+msgid "library.osu.searching"
+msgstr "기기에서 osu! 라이브러리 검색 중…"
+
+msgid "library.osu.found"
+msgstr "osu! 라이브러리 발견    ·    읽기 전용"
+
+msgid "library.osu.mount"
+msgstr "연결"
+
+msgid "library.osu.all"
+msgstr "모두 연결"
+
+msgid "library.mounted"
+msgstr "연결된 소스"
+
+msgid "library.osu.live"
+msgstr "읽기 전용 · 자동 동기화"
+
+msgid "library.osu.readonly"
+msgstr "읽기 전용"
+
+msgid "library.osu.missing"
+msgstr "사용 가능한 osu! 라이브러리가 없습니다. 설치 폴더를 확인하세요."
+
+msgid "library.unsupported"
+msgstr "채보, 곡 팩, 폴더, 스킨 또는 리플레이를 끌어 놓으세요"
+
+msgid "library.dropped"
+msgstr "소스 {0}개 열림  ·  {1}개 건너뜀"
+
+msgid "library.full"
+msgstr "라이브러리 소스가 {0}개로 한도에 도달했습니다. 사용하지 않는 소스를 먼저 제거하세요"
+
+msgid "library.add"
+msgstr "폴더 추가"
+
+msgid "library.all"
+msgstr "모두 보기"
+
+msgid "library.refresh"
+msgstr "다시 검색"
+
+msgid "library.empty"
+msgstr "외부 라이브러리가 없습니다. 채보가 있는 폴더를 추가하세요."
+
+msgid "library.remove"
+msgstr "제거"
+
+msgid "studio.interrupted"
+msgstr "장치 입력이 끊겨 일시 정지했습니다. 계속할 때 롱 노트를 다시 누르세요."
+
+msgid "keys.judgement"
+msgstr "판정 규칙"
+
+msgid "judge.edit"
+msgstr "게임별 판정, 롱 노트, 지뢰"
+
+msgid "judge.windows"
+msgstr "판정 범위   /   ms"
+
+msgid "judge.probe"
+msgstr "시간 눈금을 끌어 판정 미리 보기"
+
+msgid "judge.probe_hint"
+msgstr "방향키로 1 ms씩, Shift를 누른 채로 0.1 ms씩 이동합니다. Home으로 중앙에 돌아갑니다."
+
+msgid "judge.grade"
+msgstr "Judge"
+
+msgid "judge.early"
+msgstr "Fast"
+
+msgid "judge.late"
+msgstr "Late"
+
+msgid "judge.combo"
+msgstr "콤보 유지"
+
+msgid "judge.breaks"
+msgstr "콤보 끊김"
+
+msgid "judge.no_od"
+msgstr "게임 기본 설정 사용"
+
+msgid "judge.follow"
+msgstr "채보 OD 따르기"
+
+msgid "judge.follow_rank"
+msgstr "채보 RANK 따르기"
+
+msgid "judge.pinned"
+msgstr "%s 고정"
+
+msgid "judge.tails"
+msgstr "Long note"
+
+msgid "judge.mines"
+msgstr "지뢰"
+
+msgid "judge.mine_hint"
+msgstr "켜면 채보에 있는 지뢰를 표시하고 판정합니다. 끄면 지뢰를 무시합니다."
+
+msgid "judge.grace"
+msgstr "도중에 떼도 %s ms 안에 다시 누르면 롱 노트가 유지됩니다."
+
+msgid "judge.timed"
+msgstr "끝 지점 기준 −%s~+%s ms 안에 떼세요. 계속 누르면 미스가 됩니다."
+
+msgid "judge.keep"
+msgstr "끝까지 누르세요. 최대 %s ms 일찍 떼도 시작 판정이 유지됩니다."
+
+msgid "judge.hold"
+msgstr "끝까지 누르세요. 최대 %s ms 일찍 뗄 수 있습니다. 시작과 끝 중 낮은 판정이 적용됩니다."
+
+msgid "judge.timeout"
+msgstr "+%s ms 초과 시 %s"
+
+msgid "judge.miss_band"
+msgstr "−%s ms부터 %s 판정"
+
+msgid "judge.fixed_timing"
+msgstr "OD와 RANK에 관계없이 판정 범위 고정"
+
+msgid "judge.hold_combo"
+msgstr "롱노트 콤보"
+
+msgid "judge.desc.Ez2Ac"
+msgstr "롱노트 시작의 COOL은 KOOL로 처리됩니다. MISS와 FAIL은 0점이며 FAIL만 콤보가 끊깁니다."
+
+msgid "judge.score_details"
+msgstr "기본 점수 %d / %d    롱노트 콤보 +%d"
+
+msgid "judge.scoring.Ez2Ac"
+msgstr "KOOL 300    COOL 150    GOOD 41"
+
+msgid "judge.hold.Ez2Ac"
+msgstr "누르고 있으면 16분음표마다 콤보가 1 오릅니다. 뗄 때는 판정하지 않으며 다시 누르면 이어집니다."
+
+msgid "judge.cancel"
+msgstr "취소"
+
+msgid "judge.apply"
+msgstr "적용"
+
+msgid "judge.reset_level"
+msgstr "판정 초기화"
+
+msgid "judge.tip"
+msgstr "PgUp / PgDn으로 게임별 판정을 전환합니다."
+
+msgid "judge.adjusted"
+msgstr "맨 오른쪽 열에 Mod 적용 후의 판정 범위가 표시됩니다."
+
+msgid "judge.save_error"
+msgstr "판정 설정을 저장할 수 없습니다. 여유 공간과 쓰기 권한을 확인하세요."
+
+msgid "judge.desc.Neko"
+msgstr "YOKKO 규칙입니다. 단일 노트와 롱 노트는 각각 한 번씩 판정하며 정확할수록 점수가 높습니다."
+
+msgid "judge.desc.Bms7"
+msgstr "7KEY는 늦은 BAD 범위가 더 넓습니다. PGREAT는 2점, GREAT는 1점입니다. 키 수는 바뀌지 않습니다."
+
+msgid "judge.desc.Bms5"
+msgstr "5KEY는 빠른 판정과 늦은 판정의 범위가 같습니다. PGREAT는 2점, GREAT는 1점입니다. 키 수는 바뀌지 않습니다."
+
+msgid "judge.desc.OsuStable"
+msgstr "50은 일찍 눌렀을 때만 나옵니다. MAX와 300은 같은 점수이며 롱 노트는 최대 한 번만 계산합니다."
+
+msgid "judge.desc.OsuScoreV2"
+msgstr "MAX는 305점입니다. 끝 판정을 켜면 시작과 끝을 따로 채점합니다. 늦게 누르면 50이 나오지 않습니다."
+
+msgid "judge.desc.OsuLazer"
+msgstr "MAX는 305점입니다. 끝 판정을 켜면 시작과 끝을 따로 채점합니다. 일찍 눌러도 늦게 눌러도 50이 나옵니다."
+
+msgid "judge.desc.MalodyPc"
+msgstr "4 PC는 좁은 3단계 판정을 씁니다. 속도가 바뀌어도 채보 시간을 기준으로 하며 롱 노트는 시작점으로 채점합니다."
+
+msgid "judge.desc.MalodyV"
+msgstr "V는 더 넓은 3단계 판정을 씁니다. BEST, COOL, GOOD은 각각 100%, 75%, 25%입니다."
+
+msgid "judge.desc.MalodyPro"
+msgstr "V Pro는 좁은 3단계 판정을 씁니다. 속도가 바뀌어도 실제 시간 기준 판정 범위를 유지합니다."
+
+msgid "judge.desc.Etterna"
+msgstr "Wife3는 실제 오차에 따라 연속적으로 채점합니다. J 등급에 따라 점수 곡선이 달라집니다."
+
+msgid "judge.desc.Quaver"
+msgstr "OKAY는 감점됩니다. 끝 판정을 켜면 롱 노트의 시작과 끝을 따로 채점합니다."
+
+msgid "judge.scoring.Neko"
+msgstr "정확도   ·   100%  /  70%  /  30%"
+
+msgid "judge.scoring.Etterna"
+msgstr "Wife3    /    GOOD, BAD에서 콤보 끊김"
+
+msgid "judge.scoring.Quaver"
+msgstr "Standard    /    6단계 판정"
+
+msgid "judge.open"
+msgstr "판정 규칙\t%s"
+
+msgid "judge.result"
+msgstr "정확도   %.2f%%         최대 콤보   %d"
+
+msgid "select.practice"
+msgstr "구간 연습   F5"
+
+msgid "pattern.estimate"
+msgstr "노트 기반 추정"
+
+msgid "pattern.details"
+msgstr "패턴 분석 펼치기 및 접기"
+
+msgid "pattern.reform"
+msgstr "Reform"
+
+msgid "pattern.regular"
+msgstr "Regular"
+
+msgid "pattern.below_zero"
+msgstr "0단 미만"
+
+msgid "pattern.ln_dan"
+msgstr "LN"
+
+msgid "select.star_progress"
+msgstr "채보 분석 중   %d / %d"
+
+msgid "studio.star_system"
+msgstr "난이도 계산 방식"
+
+msgid "studio.density"
+msgstr "최대 초당 %.0f개   ·   연타 %.0f%%   동시치기 %.0f%%   롱 노트 %.0f%%"
+
+msgid "studio.stable"
+msgstr "stable 보정 (%+d ms)"
+
+msgid "studio.line"
+msgstr "판정선 위치"
+
+msgid "studio.width"
+msgstr "레인 너비"
+
+msgid "studio.music"
+msgstr "플레이 음악"
+
+msgid "studio.hits"
+msgstr "플레이 키음"
+
+msgid "studio.raw"
+msgstr "Windows 키보드 원시 입력(활성 창만)"
+
+msgid "studio.fps"
+msgstr "플레이 FPS 제한"
+
+msgid "studio.fps_auto"
+msgstr "자동 · 저지연"
+
+msgid "studio.fps_sync"
+msgstr "수직 동기화"
+
+msgid "studio.fps_vrr"
+msgstr "가변 주사율 VRR"
+
+msgid "studio.fps_2x"
+msgstr "주사율 × 2"
+
+msgid "studio.fps_4x"
+msgstr "주사율 × 4"
+
+msgid "studio.fps_8x"
+msgstr "주사율 × 8"
+
+msgid "studio.fps_unlimited"
+msgstr "무제한"
+
+msgid "studio.fps_counter"
+msgstr "FPS 및 프레임 시간 표시"
+
+msgid "studio.fps_custom"
+msgstr "사용자 지정"
+
+msgid "studio.timing"
+msgstr "플레이 통계(FPS, 프레임 시간, 입력)"
+
+msgid "studio.input_wait"
+msgstr "입력 P95  대기 {0:F2} · 판정 {1:F2} ms"
+
+msgid "studio.snapshot"
+msgstr "입력에서 화면 스냅샷까지 P95  {0:F2} ms"
+
+msgid "studio.callback"
+msgstr "키음 P95  제출 {0:F2} · 콜백 {1:F2} ms"
+
+msgid "studio.presentation"
+msgstr "입력부터 출력까지 추정 P95  {0:F2} ms"
+
+msgid "studio.underruns"
+msgstr "오디오 언더런  {0}"
+
+msgid "studio.reset"
+msgstr "기본값 복원"
+
+msgid "studio.save_error"
+msgstr "저장하지 못했습니다. 기기의 저장 공간을 확인하세요."
+
+msgid "studio.practice"
+msgstr "구간 연습"
+
+msgid "studio.watch"
+msgstr "리플레이 보기"
+
+msgid "studio.speed"
+msgstr "재생 제어"
+
+msgid "studio.watch_tip"
+msgstr "진행 막대를 끌어 위치를 고른 뒤 재생하거나 속도를 선택하세요. 이동한 시점의 키 입력과 판정 상태가 복원됩니다."
+
+msgid "replays.resume_here"
+msgstr "여기서 재생"
+
+msgid "studio.practice_tip"
+msgstr "시작과 끝을 초 단위로 지정하세요. 시작점에 걸친 롱 노트는 다시 눌러야 합니다. 연습 기록은 저장되지 않습니다."
+
+msgid "studio.from"
+msgstr "시작 시간"
+
+msgid "studio.to"
+msgstr "종료 시간"
+
+msgid "studio.loop"
+msgstr "자동 반복"
+
+msgid "studio.full"
+msgstr "전체 곡"
+
+msgid "studio.start"
+msgstr "연습 시작"
+
+msgid "studio.range_error"
+msgstr "종료 시간은 시작 시간보다 뒤여야 합니다."
+
+msgid "studio.report"
+msgstr "플레이 분석"
+
+msgid "studio.comparison"
+msgstr "동일 설정 최고 %07d    ·    이번 기록 %+d점    /    %+.2f 퍼센트포인트"
+
+msgid "studio.first"
+msgstr "이 채보와 판정 설정으로 플레이한 기록이 없습니다."
+
+msgid "studio.unsigned"
+msgstr "이번 플레이는 개인 기록에 반영되지 않습니다."
+
+msgid "studio.early"
+msgstr "빠름  %d"
+
+msgid "studio.median"
+msgstr "중앙값  %+d ms"
+
+msgid "studio.late"
+msgstr "늦음  %d"
+
+msgid "studio.precision"
+msgstr "평균 %+.1f ms    ·    표준 편차 %.1f ms\n%d회 적중, 미스와 롱 노트 끝 판정 제외"
+
+msgid "studio.curve"
+msgstr "누적 정확도   %.2f%%     /     %s   %s"
+
+msgid "studio.trace_limit"
+msgstr "리플레이 기록 한도를 초과했습니다"
+
+msgid "studio.trace_error"
+msgstr "리플레이 저장 실패 · %s"
+
+msgid "studio.trace_failed"
+msgstr "리플레이 저장 실패"
+
+msgid "studio.correct"
+msgstr "이 채보의 오프셋을 %+d ms로 설정"
+
+msgid "studio.corrected"
+msgstr "오프셋을 저장했습니다. 다시 시작하거나 곡을 다시 선택하면 적용됩니다."
+
+msgid "keys.offset"
+msgstr "오프셋 조정"
+
+msgid "offset.settings"
+msgstr "판정 / 화면 오프셋"
+
+msgid "offset.hint"
+msgstr "판정과 화면 오프셋 조정\t%s"
+
+msgid "offset.entry"
+msgstr "보정  %s ms"
+
+msgid "offset.title"
+msgstr "오프셋 조정"
+
+msgid "offset.measure"
+msgstr "박자에 맞춰 측정"
+
+msgid "offset.intro"
+msgstr "%d박을 듣고 %d번 박자에 맞춰 눌러 전체 오프셋을 측정하세요"
+
+msgid "offset.start"
+msgstr "측정 시작"
+
+msgid "offset.adopted"
+msgstr "측정값을 입력했습니다. ‘적용’을 눌러 저장하세요"
+
+msgid "offset.listening"
+msgstr "처음 %d박을 듣고 소리에 맞춰 %d번 누르세요"
+
+msgid "offset.tap_hint"
+msgstr "먼저 박자를 들으세요\n카운트다운 후 박자에 맞춰 누르세요"
+
+msgid "offset.get_ready"
+msgstr "준비"
+
+msgid "offset.preparing"
+msgstr "준비 중"
+
+msgid "offset.input_hint"
+msgstr "박자마다 스페이스바, 레인 키 또는 원을 누르세요"
+
+msgid "offset.stop"
+msgstr "측정 중지"
+
+msgid "offset.tap"
+msgstr "누르기"
+
+msgid "offset.follow"
+msgstr "박자에 맞추세요"
+
+msgid "offset.play_hint"
+msgstr "한 박에 한 번씩 누르세요\n놓쳤다면 다음 박을 기다리세요"
+
+msgid "offset.result"
+msgstr "측정 결과"
+
+msgid "offset.stopped"
+msgstr "측정 미완료"
+
+msgid "offset.keep"
+msgstr "준비가 되면 다시 측정하거나\n돌아가서 직접 조정하세요"
+
+msgid "offset.before"
+msgstr "권장 전체 오프셋　　현재 %+d ms"
+
+msgid "offset.no_change"
+msgstr "오프셋을 변경하지 않았습니다"
+
+msgid "offset.too_few"
+msgstr "유효한 입력이 부족합니다"
+
+msgid "offset.unsteady"
+msgstr "박자가 일정하지 않습니다"
+
+msgid "offset.retry_hint"
+msgstr "소리에 맞춰 한 박에 한 번씩 누르세요. 놓친 박은 건너뛰세요"
+
+msgid "offset.deviation"
+msgstr "입력 편차 %d ms"
+
+msgid "offset.excluded"
+msgstr "회색으로 표시된 입력 %d회는 제외했습니다"
+
+msgid "offset.ahead"
+msgstr "입력이 빠릅니다. 판정을 앞당겨 보세요\n유효 입력"
+
+msgid "offset.behind"
+msgstr "입력이 늦습니다. 판정을 늦춰 보세요\n유효 입력"
+
+msgid "offset.aligned"
+msgstr "박자가 정확합니다\n유효 입력"
+
+msgid "offset.kept"
+msgstr "유효 입력\n최소 %d박 필요"
+
+msgid "offset.steady"
+msgstr "안정적인 박자"
+
+msgid "offset.again"
+msgstr "다시 측정"
+
+msgid "offset.use"
+msgstr "결과 사용"
+
+msgid "offset.back"
+msgstr "미세 조정으로"
+
+msgid "offset.early"
+msgstr "빠름"
+
+msgid "offset.late"
+msgstr "늦음"
+
+msgid "offset.preview"
+msgstr "미리 보기에서는 오디오가 출력되지 않습니다\n게임에서 오프셋 조정을 여세요"
+
+msgid "offset.interrupted"
+msgstr "오디오나 입력이 끊겼습니다. 게임으로 돌아와 다시 측정하세요"
+
+msgid "offset.unavailable"
+msgstr "오디오를 출력할 수 없습니다. 장치를 확인하고 다시 시도하세요"
+
+msgid "offset.busy"
+msgstr "오디오 장치 전환 중입니다. 잠시 후 다시 시도하세요"
+
+msgid "offset.muted"
+msgstr "음소거를 해제하고 박자가 잘 들리도록\n볼륨을 높여 주세요"
+
+msgid "offset.total"
+msgstr "실제 판정 오프셋"
+
+msgid "offset.song"
+msgstr "현재 난이도"
+
+msgid "offset.global"
+msgstr "전체"
+
+msgid "offset.visual"
+msgstr "화면만"
+
+msgid "offset.scope.song"
+msgstr "현재 난이도의 판정 시점만 조정합니다"
+
+msgid "offset.scope.global"
+msgstr "모든 채보의 판정 시점을 조정합니다"
+
+msgid "offset.scope.visual"
+msgstr "화면만 이동합니다. 모든 채보의 판정 시점은 그대로입니다"
+
+msgid "offset.input"
+msgstr "밀리초 단위 정수 입력"
+
+msgid "offset.earlier"
+msgstr "←  자주 빠르면 왼쪽으로"
+
+msgid "offset.later"
+msgstr "자주 늦으면 오른쪽으로  →"
+
+msgid "offset.visual_earlier"
+msgstr "←  화면 앞당기기"
+
+msgid "offset.visual_later"
+msgstr "화면 늦추기  →"
+
+msgid "offset.fine"
+msgstr "눈금 확대"
+
+msgid "offset.wide"
+msgstr "전체 눈금 보기"
+
+msgid "offset.zero"
+msgstr "0으로"
+
+msgid "offset.undo"
+msgstr "되돌리기"
+
+msgid "offset.suggest"
+msgstr "권장값 적용  %+d ms"
+
+msgid "offset.suggest_hint"
+msgstr "이번 플레이의 유효 입력 오차 중앙값으로 현재 난이도를 조정합니다. ‘적용’을 눌러 저장하세요."
+
+msgid "offset.keys"
+msgstr "방향키나 휠로 1 ms씩, Shift와 함께 10 ms씩"
+
+msgid "offset.resume"
+msgstr "적용하면 재개 또는 재시작할 때 반영됩니다"
+
+msgid "offset.invalid"
+msgstr "%d~%+d ms 사이의 정수를 입력하세요"
+
+msgid "studio.empty"
+msgstr "데이터 없음"
+
+msgid "stats.title"
+msgstr "개인 기록"
+
+msgid "avatar.profile"
+msgstr "개인 기록, 프로필 사진 및 닉네임"
+
+msgid "profile.backup"
+msgstr "백업 후 폴더 열기"
+
+msgid "profile.backing_up"
+msgstr "로컬 데이터를 백업하고 있습니다. 이 화면을 닫지 마세요."
+
+msgid "profile.backed_up"
+msgstr "latest.zip에 백업했습니다. 리플레이와 HUD 이미지는 별도로 저장됩니다."
+
+msgid "profile.nickname"
+msgstr "닉네임"
+
+msgid "profile.player"
+msgstr "플레이어"
+
+msgid "profile.name_hint"
+msgstr "모든 로컬 기록에 표시됩니다. 최대 24자까지 입력하세요."
+
+msgid "profile.save"
+msgstr "저장"
+
+msgid "profile.saved"
+msgstr "저장됨"
+
+msgid "avatar.change"
+msgstr "프로필 사진 변경"
+
+msgid "avatar.reset"
+msgstr "기본값 복원"
+
+msgid "avatar.images"
+msgstr "이미지"
+
+msgid "avatar.hint"
+msgstr "기기에서 사진을 선택하면 중앙을 기준으로 자릅니다. 프로필 사진은 이 기기에만 저장합니다."
+
+msgid "avatar.invalid"
+msgstr "이 이미지를 사용할 수 없습니다. 16 MB, 1,600만 화소 이하의 PNG, JPEG, WebP 또는 BMP를 선택하세요."
+
+msgid "avatar.io_error"
+msgstr "프로필 사진을 읽거나 저장할 수 없습니다. 이미지와 기기의 여유 공간을 확인하세요."
+
+msgid "stats.note"
+msgstr "이 기기에 저장한 정식 기록을 집계합니다. 이전 기록에 없는 시간과 난이도는 계산에서 제외합니다."
+
+msgid "stats.rounds"
+msgstr "%d회 완료"
+
+msgid "stats.total"
+msgstr "총점  %d"
+
+msgid "stats.time"
+msgstr "플레이 시간  %02d:%02d:%02d"
+
+msgid "stats.no_scores"
+msgstr "아직 정식 기록이 없습니다. 첫 곡을 완료하면 여기에서 성장 과정을 볼 수 있습니다."
+
+msgid "stats.recent"
+msgstr "최근 정확도    /    전체 평균 %.2f%%    ·    최대 콤보 %d"
+
+msgid "stats.4k"
+msgstr "4K   ·   %d회"
+
+msgid "stats.7k"
+msgstr "7K   ·   %d회"
+
+msgid "stats.explain"
+msgstr "키 수별로 실력 변화를 표시합니다. 각 점은 ‘%s 난이도 × 정확도²’의 최근 10회 평균이며 해당 계산 방식을 쓴 기록만 반영합니다."
+
+msgid "edit.title"
+msgstr "채보 에디터"
+
+msgid "edit.open"
+msgstr "오디오 선택"
+
+msgid "edit.export_to"
+msgstr "채보 팩 저장 폴더 선택"
+
+msgid "edit.undo"
+msgstr "실행 취소"
+
+msgid "edit.redo"
+msgstr "다시 실행"
+
+msgid "edit.save"
+msgstr "초안 저장"
+
+msgid "edit.export"
+msgstr "팩 내보내기"
+
+msgid "edit.song"
+msgstr "곡명"
+
+msgid "edit.artist"
+msgstr "아티스트"
+
+msgid "edit.version"
+msgstr "난이도 이름"
+
+msgid "edit.offset"
+msgstr "그리드 시작점"
+
+msgid "edit.snap"
+msgstr "박자 분할"
+
+msgid "edit.hold"
+msgstr "롱 노트 칸 수"
+
+msgid "edit.erase"
+msgstr "지우개"
+
+msgid "edit.hint"
+msgstr "눌러서 노트를 놓거나 지우고 세로로 끌어 롱 노트를 만드세요. 칸 수를 지정하면 마디를 넘길 수 있습니다. 휠이나 페이지 키로 마디를 전환합니다."
+
+msgid "edit.format"
+msgstr "원본 음원, 단일 노트, 롱 노트와 단일 BPM을 내보냅니다. 특수 노트, 개별 샘플, 변속과 배경 연출은 제외됩니다."
+
+msgid "edit.preview"
+msgstr "이 마디부터 듣기"
+
+msgid "edit.stop"
+msgstr "중지"
+
+msgid "edit.bar"
+msgstr "마디"
+
+msgid "edit.play"
+msgstr "새 채보 열기"
+
+msgid "edit.summary"
+msgstr "%dK    /    노트 %d개    /    %.2f초"
+
+msgid "edit.dirty"
+msgstr "자동 저장 대기 중"
+
+msgid "edit.saved"
+msgstr "초안을 저장했습니다"
+
+msgid "edit.restored"
+msgstr "기기의 초안을 복원했습니다"
+
+msgid "edit.imported"
+msgstr "노트 사본을 불러왔습니다. 원본 채보는 그대로입니다"
+
+msgid "edit.new"
+msgstr "새 초안입니다. 그리드를 눌러 채보 제작을 시작하세요"
+
+msgid "edit.overlap"
+msgstr "이미 노트가 있거나 롱 노트가 범위를 벗어났습니다"
+
+msgid "edit.saved_to"
+msgstr "%s에 내보냈습니다"
+
+msgid "edit.selected"
+msgstr "이 채보 편집"
+
+msgid "net.title"
+msgstr "온라인 로비"
+
+msgid "net.select"
+msgstr "대전할 채보를 먼저 선택하세요."
+
+msgid "net.board"
+msgstr "순위표"
+
+msgid "net.board_hint"
+msgstr "동일 난이도, 판정 및 Mod의 개인 최고 기록"
+
+msgid "net.room_hint"
+msgstr "2~8명이 참여할 수 있습니다. 친구와 같은 채보 및 설정을 선택한 뒤 방 코드로 모이세요."
+
+msgid "net.invite"
+msgstr "8자리 방 코드"
+
+msgid "net.join"
+msgstr "방 참가"
+
+msgid "net.create"
+msgstr "방 만들기"
+
+msgid "net.logout"
+msgstr "로그아웃"
+
+msgid "net.pending"
+msgstr "연결 중…"
+
+msgid "net.share_tip"
+msgstr "이번 입력 시각, 채보 ID와 설정만 현재 서버에 보내며 재계산한 점수를 공개합니다."
+
+msgid "net.share"
+msgstr "이번 기록 제출"
+
+msgid "net.best"
+msgstr "동일 설정 최고 기록 제출"
+
+msgid "net.description"
+msgstr "로그인하면 친구와 함께 플레이하거나 서버에서 다시 계산한 순위표를 볼 수 있습니다. 직접 운영하는 HTTPS 서버 주소도 입력할 수 있습니다."
+
+msgid "net.server"
+msgstr "서버 주소"
+
+msgid "net.address"
+msgstr "HTTPS 서버 주소"
+
+msgid "net.name"
+msgstr "플레이어 이름"
+
+msgid "net.name_hint"
+msgstr "영문, 숫자, 밑줄로 3~20자"
+
+msgid "net.password"
+msgstr "비밀번호"
+
+msgid "net.password_hint"
+msgstr "12~128자"
+
+msgid "net.session"
+msgstr "이 기기에는 서버 주소만 저장합니다. 곡 선택 화면을 나가면 다시 로그인해야 합니다."
+
+msgid "net.login"
+msgstr "로그인"
+
+msgid "net.register"
+msgstr "가입 후 로그인"
+
+msgid "net.no_scores"
+msgstr "아직 공개된 기록이 없습니다."
+
+msgid "net.back"
+msgstr "로비로"
+
+msgid "net.refresh"
+msgstr "새로 고침"
+
+msgid "net.ready"
+msgstr "준비"
+
+msgid "net.wait"
+msgstr "대기 중"
+
+msgid "net.room"
+msgstr "대전 방"
+
+msgid "net.owner"
+msgstr "방장  %s"
+
+msgid "net.copy"
+msgstr "방 코드 복사"
+
+msgid "net.cancel"
+msgstr "준비 취소"
+
+msgid "net.auto"
+msgstr "모두 준비되면 자동으로 시작합니다. 이 창을 닫으면 준비가 취소됩니다."
+
+msgid "net.late"
+msgstr "시작 시점을 놓쳤습니다. 다음 라운드를 기다려 주세요."
+
+msgid "net.reset"
+msgstr "다음 라운드"
+
+msgid "net.leave"
+msgstr "방 나가기"
+
+msgid "net.err.address"
+msgstr "HTTPS 주소를 입력하세요. 로컬 디버깅에는 루프백 주소도 사용할 수 있습니다."
+
+msgid "net.err.server"
+msgstr "현재 서비스를 이용할 수 없습니다. 잠시 후 다시 시도하세요."
+
+msgid "net.err.connection"
+msgstr "연결하지 못했습니다. 주소와 서버 실행 상태를 확인하세요."
+
+msgid "net.err.credentials"
+msgstr "플레이어 이름과 비밀번호 길이를 확인하세요."
+
+msgid "net.err.name_taken"
+msgstr "이미 사용 중인 이름입니다."
+
+msgid "net.err.invalid"
+msgstr "플레이어 이름 또는 비밀번호가 다릅니다."
+
+msgid "net.err.expired"
+msgstr "로그인이 만료되었습니다. 다시 로그인하세요."
+
+msgid "net.err.busy"
+msgstr "요청이 너무 많습니다. 잠시 후 다시 시도하세요."
+
+msgid "net.err.unknown_chart"
+msgstr "서버에 이 채보가 없습니다. 다른 채보를 선택하세요."
+
+msgid "net.err.no_room"
+msgstr "방이 없거나 이미 닫혔습니다."
+
+msgid "net.err.locked"
+msgstr "방이 가득 찼거나 이미 시작되었거나 사용할 수 없는 동작입니다."
+
+msgid "net.err.mismatch"
+msgstr "채보, 판정 또는 Mod가 다릅니다. 방장과 확인하세요."
+
+msgid "net.practice"
+msgstr "랭킹과 대전에 참여하려면 패턴 연습 또는 NSV를 꺼 주세요."
+
+msgid "issue.shelves.readonly"
+msgstr "즐겨찾기와 연습 데이터가 읽기 전용입니다. 다른 인스턴스를 닫고 파일을 확인한 후 게임을 다시 시작하세요."
+
+msgid "issue.shelves.recovered"
+msgstr "백업에서 즐겨찾기와 연습 데이터를 복원했습니다."
+
+msgid "net.err.automation"
+msgstr "자동 플레이는 온라인 순위에 참여할 수 없습니다."
+
+msgid "net.err.trace"
+msgstr "리플레이가 잘못되었거나 너무 커서 제출할 수 없습니다."
+
+msgid "net.err.failed"
+msgstr "서버에서 클리어 기록을 재현하지 못했습니다."
+
+msgid "net.err.rules"
+msgstr "서버에서 이 설정을 허용하지 않습니다."
+
+msgid "studio.score_failed"
+msgstr "기록을 디스크에 저장하지 못했습니다"
+
+msgid "edit.file_busy"
+msgstr "파일을 처리하고 있습니다. 잠시 후 다시 시도하세요."
+
+msgid "edit.save_failed"
+msgstr "초안 저장 실패"
+
+msgid "edit.keep_changes"
+msgstr "저장하지 않은 변경 사항이 있습니다. 계속 편집하고 다시 저장하거나 변경 사항을 버리고 종료할 수 있습니다."
+
+msgid "edit.keep"
+msgstr "계속 편집"
+
+msgid "edit.discard"
+msgstr "변경 사항을 버리고 종료"
+
+msgid "download.difficulties"
+msgstr "난이도"
+
+msgid "download.chart_info"
+msgstr "채보 정보"
+
+msgid "download.duration"
+msgstr "길이"
+
+msgid "download.taps"
+msgstr "단일 노트"
+
+msgid "download.holds"
+msgstr "롱 노트"
+
+msgid "download.view_art"
+msgstr "전체 표지 보기"
+
+msgid "download.previous_item"
+msgstr "이전 항목"
+
+msgid "download.next_item"
+msgstr "다음 항목"
+
+msgid "download.sets"
+msgstr "단일 곡"
+
+msgid "download.packs"
+msgstr "곡 팩"
+
+msgid "download.osu_pack_query"
+msgstr "곡 팩, SM 번호 검색 또는 ZIP 링크 붙여넣기"
+
+msgid "download.pack_tag"
+msgstr "올바른 osu!mania 팩 번호를 입력하세요. 예시 SM375"
+
+msgid "download.osu_pack_filters"
+msgstr "팩 이름, 번호 또는 편집자로 검색할 수 있습니다. 키 수와 별점은 단일 곡에서 필터링하세요."
+
+msgid "download.pack_incomplete"
+msgstr "팩에 누락된 곡이 있어 가져오지 않았습니다. 다시 시도하거나 작품 페이지를 확인하세요."
+
+msgid "download.detail"
+msgstr "채보 상세"
+
+msgid "download.pack_detail"
+msgstr "곡 팩 상세"
+
+msgid "download.tracklist"
+msgstr "수록곡"
+
+msgid "download.patterns_loading"
+msgstr "난이도 읽는 중…"
+
+msgid "download.patterns_missing"
+msgstr "현재 난이도 목록을 불러올 수 없습니다"
+
+msgid "download.tracks_loading"
+msgstr "수록곡 읽는 중…"
+
+msgid "download.tracks_missing"
+msgstr "현재 곡 목록을 불러올 수 없습니다"
+
+msgid "download.get_pack"
+msgstr "곡 팩 다운로드"
+
+msgid "download.get_set"
+msgstr "채보 다운로드"
+
+msgid "download.curated"
+msgstr "편집  %s"
+
+msgid "download.package"
+msgstr "파일 정보"
+
+msgid "download.latest_packs"
+msgstr "최신 곡 팩"
+
+msgid "download.title"
+msgstr "채보 다운로드"
+
+msgid "download.hint"
+msgstr "채보 검색 또는 곡 팩 링크 붙여넣기"
+
+msgid "download.game"
+msgstr "게임 선택"
+
+msgid "download.quaver_query"
+msgstr "곡명, 채보 제작자 검색 또는 링크 붙여넣기"
+
+msgid "download.step_query"
+msgstr "팩 이름, 번호 또는 StepMania Online 링크로 검색"
+
+msgid "download.pack_type"
+msgstr "팩 유형"
+
+msgid "download.keyboard"
+msgstr "키보드"
+
+msgid "download.pad"
+msgstr "발판"
+
+msgid "download.mixed"
+msgstr "혼합"
+
+msgid "download.step_filters"
+msgstr "type=itg 등으로 팩 유형을 지정하거나 다운로드한 팩을 숨길 수 있습니다."
+
+msgid "download.pms_query"
+msgstr "PMS 9키 채보 검색 또는 링크 붙여넣기"
+
+msgid "download.pms_filters"
+msgstr "9키는 .pms 또는 .bmson을 선택하세요. 다른 키 수는 BMS에서 선택할 수 있습니다."
+
+msgid "download.no_pms"
+msgstr "팩에 음원이 포함된 9키 PMS 또는 BMSON 채보가 없습니다."
+
+msgid "download.search_rules"
+msgstr "검색 규칙"
+
+msgid "download.rules_help"
+msgstr "눌러서 조건을 추가하세요. 공백은 모두 일치, | 는 하나만 일치합니다."
+
+msgid "download.field_value"
+msgstr "따옴표와 검색어를 확인하세요. 예시 title=Blue"
+
+msgid "download.field_source"
+msgstr "이 소스에 없는 항목입니다. 검색창 옆의 ? 에서 가능한 조건을 확인하세요."
+
+msgid "download.ln_range"
+msgstr "롱노트 비율은 0%~100%로 입력하세요. 예시 ln>=30%"
+
+msgid "download.rule_title"
+msgstr "제목 문구"
+
+msgid "download.rule_artist"
+msgstr "아티스트"
+
+msgid "download.rule_mapper"
+msgstr "제작자 또는 편집자"
+
+msgid "download.rule_diff"
+msgstr "난이도 이름 중 하나"
+
+msgid "download.rule_exclude"
+msgstr "검색어 제외"
+
+msgid "download.rule_genre"
+msgstr "장르"
+
+msgid "download.rule_tag"
+msgstr "태그"
+
+msgid "download.rule_origin"
+msgstr "원작"
+
+msgid "download.rule_holds"
+msgstr "롱노트 비율"
+
+msgid "download.rule_songs"
+msgstr "곡 수"
+
+msgid "download.only_installed"
+msgstr "다운로드한 항목만"
+
+msgid "download.pack_query"
+msgstr "곡 팩 검색 또는 링크 붙여넣기"
+
+msgid "download.malody_query"
+msgstr ".mcz 곡 팩 링크 붙여넣기"
+
+msgid "download.malody_link"
+msgstr "검색창에 Malody Key .mcz 직접 링크를 붙여 넣으세요"
+
+msgid "download.songs"
+msgstr "%d곡"
+
+msgid "download.quaver_status"
+msgstr "Quaver는 status=ranked 또는 status=unranked를 지원합니다."
+
+msgid "download.quaver_rating"
+msgstr "Quaver는 DR 난이도를 사용합니다. rating=12-20으로 검색해 보세요."
+
+msgid "download.pack_filters"
+msgstr "곡 팩은 MSD로 필터링하거나 다운로드한 항목을 숨길 수 있습니다. msd=10-20으로 검색해 보세요."
+
+msgid "download.missing_audio"
+msgstr "채보에서 참조하는 음원이 없습니다. 음원이 포함된 패키지를 사용하세요."
+
+msgid "download.brief.missing_audio"
+msgstr "곡 음원이 없습니다"
+
+msgid "download.no_keys"
+msgstr "팩에 사용 가능한 키보드 채보와 주 음원이 없습니다."
+
+msgid "download.malody_menu"
+msgstr "Malody Key  ·  직접 링크"
+
+msgid "download.osu_query"
+msgstr "곡명, 아티스트 검색 또는 링크 붙여넣기"
+
+msgid "download.bms_query"
+msgstr "BMS 검색 또는 링크 붙여넣기"
+
+msgid "download.mapper"
+msgstr "제작  %s"
+
+msgid "download.osu_hint"
+msgstr "Mino 검색　·　미러 선택 가능"
+
+msgid "download.mirror"
+msgstr "다운로드 미러"
+
+msgid "download.queue"
+msgstr "다운로드 대기열"
+
+msgid "download.downloading"
+msgstr "다운로드 중"
+
+msgid "download.queued"
+msgstr "대기 중"
+
+msgid "download.enqueue"
+msgstr "대기열에 추가"
+
+msgid "download.cancel_all"
+msgstr "모두 취소"
+
+msgid "download.queue_full"
+msgstr "대기열이 가득 찼습니다. 다운로드가 끝날 때까지 기다리거나 항목을 제거하세요."
+
+msgid "download.retry"
+msgstr "다시 시도"
+
+msgid "download.mirror_auto"
+msgstr "자동"
+
+msgid "download.mirror_hint"
+msgstr "자동 모드에서는 다운로드에 실패하면 미러를 바꿉니다. 미러를 선택하면 빠른 다운로드에도 사용합니다."
+
+msgid "download.bms_hint"
+msgstr "BMS SEARCH　·　샘플이 포함된 ZIP 팩 지원"
+
+msgid "download.status"
+msgstr "상태"
+
+msgid "download.detailed_view"
+msgstr "자세히 보기"
+
+msgid "download.compact_view"
+msgstr "간략히 보기"
+
+msgid "download.filters"
+msgstr "상세 필터"
+
+msgid "download.peak_bpm"
+msgstr "최고 BPM"
+
+msgid "download.seconds"
+msgstr "길이(초)"
+
+msgid "download.notes"
+msgstr "노트 수"
+
+msgid "download.hide_installed"
+msgstr "다운로드한 항목 숨기기"
+
+msgid "download.number_range"
+msgstr "BPM, 길이, 노트 수 범위를 확인하세요. 최솟값이 최댓값보다 클 수 없습니다."
+
+msgid "download.length_osu"
+msgstr "길이 필터는 osu!mania와 Quaver에서 지원합니다."
+
+msgid "download.status_error"
+msgstr "osu!mania 상태는 all, ranked, loved, qualified, pending, graveyard 중에서 선택하세요."
+
+msgid "download.extension_error"
+msgstr "BMS 형식은 ext=bms, ext=bme, ext=bml, ext=bmson, ext=pms 중에서 선택하세요."
+
+msgid "download.installed_error"
+msgstr "installed=yes는 다운로드한 항목만, installed=no는 받지 않은 항목만 표시합니다."
+
+msgid "download.reset_filters"
+msgstr "필터 초기화"
+
+msgid "download.edit_search"
+msgstr "검색 수정"
+
+msgid "download.reset"
+msgstr "초기화"
+
+msgid "download.keys"
+msgstr "키 수"
+
+msgid "download.all"
+msgstr "전체"
+
+msgid "download.stars"
+msgstr "별점"
+
+msgid "download.level"
+msgstr "채보 레벨"
+
+msgid "download.any"
+msgstr "제한 없음"
+
+msgid "download.clear_range"
+msgstr "지우기"
+
+msgid "download.variable"
+msgstr "변속"
+
+msgid "download.min"
+msgstr "최소"
+
+msgid "download.max"
+msgstr "최대"
+
+msgid "download.range_keys"
+msgstr "양 끝을 끌어 범위를 선택하고 가운데를 끌어 이동하세요. 좌우 키로 미세 조정하고 위아래 키로 끝점을 바꿉니다."
+
+msgid "download.example"
+msgstr "조합 검색 예시"
+
+msgid "download.apply_example"
+msgstr "현재 검색에 예시 조건 적용"
+
+msgid "download.shortcut"
+msgstr "검색창 이동\tCtrl+F\n페이지 이동\tAlt+← / Alt+→"
+
+msgid "download.recent"
+msgstr "최근 등록"
+
+msgid "download.results"
+msgstr "검색 결과"
+
+msgid "download.count"
+msgstr "이 페이지 %d개"
+
+msgid "download.more"
+msgstr "이 페이지에는 조건에 맞는 채보가 없습니다. 다음 페이지를 확인해 보세요."
+
+msgid "download.automatic"
+msgstr "난이도 자동 선택"
+
+msgid "download.resolve"
+msgstr "다운로드할 때 제작자가 제공한 곡 팩 링크를 찾습니다"
+
+msgid "download.osu_keys"
+msgstr "1K~20K 중 하나를 선택하세요. 예시 key=6"
+
+msgid "download.quaver_keys"
+msgstr "4K 또는 7K를 선택하세요. 예시 key=4"
+
+msgid "download.bms_keys"
+msgstr "BMS는 5K, 7K, 9K, 10K, 14K 중에서 선택하세요. 예시 key=14"
+
+msgid "download.bms_level"
+msgstr "BMS는 제작자가 지정한 레벨을 사용합니다. level=6-10으로 검색해 보세요."
+
+msgid "download.osu_stars"
+msgstr "osu!mania는 별점을 사용합니다. stars=3-5로 검색해 보세요."
+
+msgid "download.range"
+msgstr "난이도 범위를 확인하세요. 최솟값이 최댓값보다 클 수 없습니다."
+
+msgid "download.direct_filter"
+msgstr "현재 링크에 이 조건을 적용할 수 없습니다. 필터를 초기화하세요."
+
+msgid "download.browser"
+msgstr "브라우저로 받기"
+
+msgid "download.browser_note"
+msgstr "브라우저에서 로그인하거나 확인한 후 5분 안에 시스템 다운로드 폴더에 저장하면 해당 곡을 자동으로 가져옵니다."
+
+msgid "download.browser_wait"
+msgstr "다운로드 폴더에 저장될 때까지 기다리는 중…"
+
+msgid "download.browser_folder"
+msgstr "다운로드 폴더를 열 수 없습니다. 곡 선택 화면에 파일을 끌어다 놓으세요."
+
+msgid "download.browser_timeout"
+msgstr "일치하는 파일이 없습니다. 다시 시도하거나 곡 선택 화면에 파일을 끌어다 놓으세요."
+
+msgid "download.library_full"
+msgstr "곡 라이브러리의 소스가 가득 찼습니다. 사용하지 않는 소스를 제거한 뒤 다시 시도하세요."
+
+msgid "download.import_failed"
+msgstr "채보를 가져오지 못했습니다. 라이브러리 설정과 폴더 권한을 확인하세요."
+
+msgid "download.no_link"
+msgstr "직접 링크가 없습니다. 작품 페이지를 여세요."
+
+msgid "download.search"
+msgstr "검색"
+
+msgid "download.get"
+msgstr "다운로드"
+
+msgid "download.prev"
+msgstr "이전"
+
+msgid "download.next"
+msgstr "다음"
+
+msgid "download.page"
+msgstr "%d페이지"
+
+msgid "download.web_only"
+msgstr "웹 전용"
+
+msgid "download.visit"
+msgstr "작품 페이지"
+
+msgid "download.source"
+msgstr "브라우저에서 작품 페이지 열기"
+
+msgid "download.select"
+msgstr "곡 선택으로"
+
+msgid "download.library"
+msgstr "다운로드됨"
+
+msgid "download.cancel"
+msgstr "다운로드 취소"
+
+msgid "download.canceling"
+msgstr "취소 중…"
+
+msgid "download.loading"
+msgstr "채보 검색 중…"
+
+msgid "download.empty"
+msgstr "일치하는 채보가 없습니다. 다른 검색어나 링크를 사용해 보세요."
+
+msgid "download.none"
+msgstr "아직 다운로드한 채보가 없습니다"
+
+msgid "download.connecting"
+msgstr "다운로드 서버에 연결 중…"
+
+msgid "download.checking"
+msgstr "확인 후 가져오는 중…"
+
+msgid "download.bytes"
+msgstr "%.1f MiB 다운로드됨"
+
+msgid "download.added"
+msgstr "라이브러리에 추가됨　·　%s"
+
+msgid "download.canceled"
+msgstr "다운로드를 취소했습니다"
+
+msgid "download.link"
+msgstr "사용할 수 없는 링크입니다. 공개된 곡 팩의 HTTPS 직접 링크를 사용하세요."
+
+msgid "download.query"
+msgstr "검색어나 링크를 확인하세요."
+
+msgid "download.busy"
+msgstr "요청이 너무 많습니다. 잠시 후 다시 시도하세요."
+
+msgid "download.service"
+msgstr "채보 목록을 불러올 수 없습니다. 다시 시도하거나 곡 팩 직접 링크를 붙여 넣으세요."
+
+msgid "download.unavailable"
+msgstr "링크가 만료되었거나 권한이 필요합니다. 작품 페이지를 확인하세요."
+
+msgid "download.webpage"
+msgstr "다운로드 서버가 웹 페이지를 반환했습니다. 작품 페이지를 확인하거나 직접 링크를 사용하세요."
+
+msgid "download.size"
+msgstr "곡 팩 하나의 크기는 512 MiB를 넘을 수 없습니다."
+
+msgid "download.archive"
+msgstr "팩이 잘못되었거나 불완전합니다. 해당 게임의 전체 팩을 사용하세요."
+
+msgid "download.no_mania"
+msgstr "일치하는 osu!mania 채보와 음원이 없습니다."
+
+msgid "download.no_bms"
+msgstr "샘플이 포함된 BMS 채보가 없습니다. 전체 팩을 다운로드하세요."
+
+msgid "download.timeout"
+msgstr "연결 시간이 초과되었습니다. 다시 시도하세요."
+
+msgid "download.network"
+msgstr "다운로드 서버에 연결할 수 없습니다. 네트워크를 확인하고 다시 시도하세요."
+
+msgid "download.storage"
+msgstr "곡 팩을 저장할 수 없습니다. 여유 공간과 폴더 권한을 확인하세요."
+
+msgid "update.checking"
+msgstr "업데이트 확인 중…"
+
+msgid "update.badge"
+msgstr "새 버전 v%s"
+
+msgid "update.hint"
+msgstr "게임 업데이트 확인"
+
+msgid "update.current"
+msgstr "최신 버전입니다."
+
+msgid "update.size"
+msgstr "예상 다운로드 크기  %s"
+
+msgid "update.get"
+msgstr "업데이트 다운로드"
+
+msgid "update.later"
+msgstr "나중에"
+
+msgid "update.pause"
+msgstr "일시 정지"
+
+msgid "update.paused"
+msgstr "다운로드 일시 정지됨"
+
+msgid "update.resume"
+msgstr "다운로드 계속"
+
+msgid "update.ready"
+msgstr "검증 완료. 다시 시작하면 설치됩니다"
+
+msgid "update.restart"
+msgstr "다시 시작하여 업데이트"
+
+msgid "update.failed"
+msgstr "업데이트에 실패했습니다. 네트워크, 여유 공간 및 폴더 권한을 확인하세요."
+
+msgid "update.retry"
+msgstr "다시 시도"
+
+msgid "select.group_by"
+msgstr "그룹"
+
+msgid "select.none"
+msgstr "그룹 없음"
+
+msgid "select.by_artist"
+msgstr "아티스트"
+
+msgid "select.by_mapper"
+msgstr "채보 제작자"
+
+msgid "select.by_added"
+msgstr "추가한 날짜"
+
+msgid "select.by_status"
+msgstr "랭크 상태"
+
+msgid "select.by_source"
+msgstr "출처"
+
+msgid "select.by_played"
+msgstr "마지막 플레이"
+
+msgid "select.find_group"
+msgstr "그룹 또는 곡 검색"
+
+msgid "select.open_group"
+msgstr "그룹 열기\tEnter"
+
+msgid "select.back_groups"
+msgstr "그룹으로\tEsc"
+
+msgid "select.options"
+msgstr "채보 옵션"
+
+msgid "select.sv_label"
+msgstr "변속 표시"
+
+msgid "select.sv_auto"
+msgstr "자동 감지"
+
+msgid "select.sv_yes"
+msgstr "SV로 표시"
+
+msgid "select.sv_no"
+msgstr "SV 아님"
+
+msgid "select.nsv_on"
+msgstr "NSV · 일정한 스크롤 속도로 연습합니다. 점수는 기록되지 않습니다."
+
+msgid "select.nsv_off"
+msgstr "NSV를 끄고 원래 스크롤 속도로 복원"
+
+msgid "select.nsv_unranked"
+msgstr "점수 미기록"
+
+msgid "select.autoplay"
+msgstr "자동 플레이   Ctrl+Enter"
+
+msgid "select.favourite"
+msgstr "즐겨찾기에 추가"
+
+msgid "select.unfavourite"
+msgstr "즐겨찾기 해제"
+
+msgid "select.manage_collections"
+msgstr "컬렉션 관리"
+
+msgid "select.local_hint"
+msgstr "로컬 컬렉션만 편집할 수 있습니다. osu!에서 가져온 컬렉션은 읽기 전용입니다."
+
+msgid "select.create_add"
+msgstr "새로 만들어 추가"
+
+msgid "select.list_name"
+msgstr "컬렉션 이름"
+
+msgid "select.invalid_list"
+msgstr "사용하지 않는 컬렉션 이름을 입력하세요"
+
+msgid "select.add_map"
+msgstr "추가"
+
+msgid "select.remove_map"
+msgstr "제거"
+
+msgid "select.rename_list"
+msgstr "이름 변경"
+
+msgid "select.delete_list"
+msgstr "컬렉션 삭제"
+
+msgid "select.cancel_list"
+msgstr "취소"
+
+msgid "select.score_details"
+msgstr "기록 상세"
+
+msgid "select.score_actions"
+msgstr "추가 작업"
+
+msgid "select.score_loading"
+msgstr "리플레이를 읽는 중…"
+
+msgid "select.score_no_replay"
+msgstr "저장된 리플레이가 없어 판정 내역을 볼 수 없습니다."
+
+msgid "select.score_unavailable"
+msgstr "리플레이 또는 채보를 읽을 수 없어 저장된 기록만 표시합니다."
+
+msgid "select.round_offset"
+msgstr "채보 오프셋  %+d ms"
+
+msgid "select.by_grade"
+msgstr "최고 등급"
+
+msgid "select.by_keys"
+msgstr "키 수"
+
+msgid "select.by_submitted"
+msgstr "제출일"
+
+msgid "select.by_ranked"
+msgstr "랭크 등록일"
+
+msgid "select.by_length"
+msgstr "길이"
+
+msgid "Today"
+msgstr "오늘"
+
+msgid "Yesterday"
+msgstr "어제"
+
+msgid "Last 7 days"
+msgstr "최근 7일"
+
+msgid "Last 30 days"
+msgstr "최근 30일"
+
+msgid "1 month ago"
+msgstr "1개월 전"
+
+msgid "2 months ago"
+msgstr "2개월 전"
+
+msgid "3 months ago"
+msgstr "3개월 전"
+
+msgid "4 months ago"
+msgstr "4개월 전"
+
+msgid "Older"
+msgstr "그 이전"
+
+msgid "Other symbols"
+msgstr "기타 기호"
+
+msgid "Unplayed"
+msgstr "미플레이"
+
+msgid "Unknown"
+msgstr "알 수 없음"
+
+msgid "Unranked"
+msgstr "언랭크"
+
+msgid "Favourites"
+msgstr "즐겨찾기"
+
+msgid "Other songs"
+msgstr "기타 곡"
+
+msgid "Locally modified"
+msgstr "로컬에서 수정됨"
+
+msgid "select.options_hint"
+msgstr "채보 옵션\tF3"
+
+msgid "trial.title"
+msgstr "결과 시뮬레이션"
+
+msgid "trial.hint"
+msgstr "양수 오프셋은 판정 시점을 늦춥니다. 이번 입력만으로 계산하며 원래 기록, 리플레이와 판정 설정은 바뀌지 않습니다."
+
+msgid "trial.return"
+msgstr "분석으로"
+
+msgid "trial.original"
+msgstr "원래 기록"
+
+msgid "trial.simulated"
+msgstr "예상 기록"
+
+msgid "trial.adjust"
+msgstr "오프셋 조정량"
+
+msgid "trial.tails"
+msgstr "롱 노트 끝 판정"
+
+msgid "trial.suggest"
+msgstr "권장값 적용 %+d ms"
+
+msgid "trial.delta"
+msgstr "점수 차  %+d     정확도  %+.2f%%     누름 오차 중앙값  %s"
+
+msgid "trial.combo"
+msgstr "%d콤보"
+
+msgid "trial.failed"
+msgstr "실패"
+
+msgid "trial.busy"
+msgstr "계산 중…"
+
+msgid "trial.error"
+msgstr "이번 플레이는 계산할 수 없습니다"
+
+msgid "progress.density"
+msgstr "누름 %.1f/s    뗌 %.1f/s"
+
+msgid "select.preview_density"
+msgstr "막대 높이는 초당 노트 수, 분홍색은 동시 입력입니다. 클릭하거나 드래그하여 이동하고 Shift를 누른 채 드래그하여 연습 구간을 선택하세요."
+
+msgid "progress.hint"
+msgstr "클릭으로 미리 듣기 · Shift + 드래그로 연습 구간 선택"
+
+msgid "progress.legend"
+msgstr "분홍색은 누름, 민트색은 뗌, 금색은 변속입니다. 드래그하여 연습 구간을 선택하세요."
+
+msgid "studio.race"
+msgstr "최고 기록, 이전 플레이, 선택한 상대의 순위와 점수 차이 표시"
+
+msgid "skills.open"
+msgstr "패턴별 실력"
+
+msgid "skills.method"
+msgstr "키 수별로 각 패턴의 최근 10회 ‘%s 난이도 × 정확도²’ 평균을 기준으로 정렬합니다."
+
+msgid "skills.empty"
+msgstr "분석할 기록이 없습니다. 현재 별점 계산 방식으로 패턴을 인식할 수 있는 채보를 완료하세요."
+
+msgid "skills.pattern"
+msgstr "패턴"
+
+msgid "skills.samples"
+msgstr "표본"
+
+msgid "skills.accuracy"
+msgstr "평균 정확도"
+
+msgid "skills.rating"
+msgstr "실력 지수"
+
+msgid "skills.growth"
+msgstr "최근 변화"
+
+msgid "skills.latest"
+msgstr "최근 플레이　%s"
+
+msgid "skills.strong"
+msgstr "강점"
+
+msgid "skills.weak"
+msgstr "연습 필요"
+
+msgid "skills.count"
+msgstr "%d회 / 채보 %d개"
+
+msgid "skills.explain"
+msgstr "각각 채보 2개 이상에서 총 3회 이상 플레이한 패턴이 2개 이상일 때 강점과 연습 필요 항목을 표시합니다. 롱 노트가 50% 이상인 기록은 LN에도 반영합니다. 그래프는 최근 이동 평균 20개이며 오른쪽은 처음과 마지막의 차이입니다. 선택한 채보 난이도에 따라 순위가 달라집니다."
+
+msgid "tables.title"
+msgstr "BMS 난이도표"
+
+msgid "tables.hint"
+msgstr "처음에는 온라인에서 표를 받고 이후에는 캐시를 사용합니다. 레벨 옆에는 현재 라이브러리의 보유 수 / 전체 수가 표시됩니다."
+
+msgid "tables.genocide"
+msgstr "★ 발광 BMS"
+
+msgid "tables.second"
+msgstr "▼ 제2 발광"
+
+msgid "tables.load"
+msgstr "로컬 표 가져오기"
+
+msgid "tables.last"
+msgstr "최근 가져온 표"
+
+msgid "tables.choose"
+msgstr "난이도표를 선택하거나 .bmt 또는 JSON 파일을 가져오세요."
+
+msgid "tables.only_missing"
+msgstr "미보유만"
+
+msgid "tables.back"
+msgstr "이전"
+
+msgid "tables.next"
+msgstr "다음"
+
+msgid "tables.loading"
+msgstr "난이도표를 라이브러리와 대조 중…"
+
+msgid "tables.refresh"
+msgstr "온라인 갱신"
+
+msgid "tables.summary"
+msgstr "%s    ·    전체 %d개    ·    미보유 %d개"
+
+msgid "tables.level"
+msgstr "이 레벨 보유 %d개    ·    미보유 %d개"
+
+msgid "tables.all"
+msgstr "모두 보기"
+
+msgid "tables.go"
+msgstr "선택"
+
+msgid "tables.missing"
+msgstr "미보유"
+
+msgid "tables.complete"
+msgstr "이 레벨의 모든 채보를 보유하고 있습니다"
+
+msgid "tables.none"
+msgstr "아직 가져온 로컬 난이도표가 없습니다."
+
+msgid "tables.invalid"
+msgstr "올바른 .bmt, 데이터 JSON 또는 같은 폴더의 데이터를 가리키는 헤더를 선택하세요."
+
+msgid "tables.unavailable"
+msgstr "읽지 못했습니다. 이전 캐시는 유지됩니다. 온라인에서 다시 시도하세요."
+
+msgid "skins.compare"
+msgstr "비교"
+
+msgid "skins.compare_tip"
+msgstr "현재 스킨과 가림막을 고정하고 양쪽을 동기화해 비교합니다. 키 수를 바꾸면 비교가 종료됩니다."
+
+msgid "skins.reference"
+msgstr "변경 전 · 고정됨"
+
+msgid "skins.replace_reference"
+msgstr "현재 모습으로 왼쪽 교체"
+
+msgid "trial.timing"
+msgstr "누름 오차 분포"
+
+msgid "trial.accuracy"
+msgstr "정확도 변화"
+
+msgid "trial.empty"
+msgstr "이번 시뮬레이션에서 적중한 입력이 없습니다"
+
+msgid "hud.ceiling"
+msgstr "최대 가능 정확도"
+
+msgid "hud.ceiling_hint"
+msgstr "남은 노트를 모두 정확히 쳤을 때의 정확도입니다. 목표 미만이면 색이 바뀝니다. 기본값은 98%입니다."
+
+msgid "rotation.start"
+msgstr "연속 선곡 시작"
+
+msgid "rotation.empty"
+msgstr "추천할 다음 곡이 없습니다"
+
+msgid "rotation.next"
+msgstr "다음 곡 선택"
+
+msgid "rotation.near"
+msgstr "비슷한 난이도"
+
+msgid "rotation.weak"
+msgstr "약점 연습"
+
+msgid "rotation.fresh"
+msgstr "새로운 곡"
+
+msgid "rotation.random"
+msgstr "무작위"
+
+msgid "skills.find"
+msgstr "채보 찾기"
+
+msgid "ln.ratio"
+msgstr "롱노트 비율"
+
+msgid "ln.held"
+msgstr "동시 유지"
+
+msgid "ln.overlap"
+msgstr "겹침 비율"
+
+msgid "ln.length"
+msgstr "길이 P90"
+
+msgid "ln.density"
+msgstr "초당 떼기"
+
+msgid "ln.release"
+msgstr "동시 떼기"
+
+msgid "ln.title"
+msgstr "롱노트 분석"
+
+msgid "ln.peak"
+msgstr "동시 유지 최대 구간    %s"
+
+msgid "ln.releases"
+msgstr "떼기 밀집 구간    %s"
+
+msgid "overview.title"
+msgstr "채보 개요"
+
+msgid "overview.short"
+msgstr "전체"
+
+msgid "overview.hint"
+msgstr "왼쪽부터 각 열을 아래에서 위로 읽습니다. 탭해 듣거나 드래그해 구간을 연습하세요."
+
+msgid "overview.unavailable"
+msgstr "채보 개요를 불러올 수 없습니다"
+
+msgid "patterns.filter"
+msgstr "패턴별 필터"
+
+msgid "patterns.hint"
+msgstr "상위 두 패턴 중 하나와 일치하는 곡을 찾습니다. LN은 롱노트 50% 이상입니다. 검색창에 pattern=Jack도 입력할 수 있습니다."
+
+msgid "patterns.clear"
+msgstr "패턴 필터 해제"
+
+msgid "bpm.target"
+msgstr "목표 BPM"
+
+msgid "bpm.set"
+msgstr "적용"
+
+msgid "bpm.hint"
+msgstr "목표 BPM을 입력하고 Enter를 누르면 곡 재생 속도가 바뀝니다."
+
+msgid "bpm.dynamic"
+msgstr "목표 BPM을 설정하려면 가변 속도를 끄세요."
+
+msgid "review.ink"
+msgstr "흰색은 누르기, 분홍색은 떼기, 민트색은 누른 시간입니다."
+
+msgid "ln.alternate"
+msgstr "최대 좌우 교대    %s    %d회/초"
+
+msgid "ln.alternate_hint"
+msgstr "1초 안에 좌우로 번갈아 시작한 롱노트입니다. 가운데 키는 제외합니다."
+
+msgid "trial.miss"
+msgstr "미스 %d"
+
+msgid "offset.summary"
+msgstr "입력 편차 %d ms · 회색 입력 %d회 제외"
+
+msgid "patterns.stream"
+msgstr "단타"
+
+msgid "patterns.jumpstream"
+msgstr "점프스트림"
+
+msgid "patterns.handstream"
+msgstr "핸드스트림"
+
+msgid "patterns.chordstream"
+msgstr "동시치기"
+
+msgid "patterns.bracketing"
+msgstr "브래킷"
+
+msgid "patterns.stamina"
+msgstr "체력"
+
+msgid "patterns.jack"
+msgstr "연타"
+
+msgid "patterns.chordjack"
+msgstr "동시 연타"
+
+msgid "patterns.technical"
+msgstr "테크닉"
+
+msgid "patterns.ln"
+msgstr "롱 노트"
+
+msgid "select.launch"
+msgstr "플레이"
+
+msgid "select.enter_group"
+msgstr "열기"
+
+msgid "select.tap"
+msgstr "단타"
+
+msgid "select.hold"
+msgstr "롱 노트"
+
+msgid "select.combo"
+msgstr "콤보"
+
+msgid "select.accuracy"
+msgstr "정확도"
+
+msgid "patterns.jackspeed"
+msgstr "연타 속도"
+
+msgid "bpm.common"
+msgstr "주"
+
+msgid "bpm.start"
+msgstr "시작"
+
+msgid "studio.save_warnings"
+msgstr "기록 저장 실패 · %s\n리플레이 저장 실패 · %s"
+
+msgid "Ranked"
+msgstr "랭크"
+
+msgid "Approved"
+msgstr "승인됨"
+
+msgid "Qualified"
+msgstr "랭크 예정"
+
+msgid "Loved"
+msgstr "러브드"
+
+msgid "Pending"
+msgstr "심사 대기"
+
+msgid "WIP"
+msgstr "제작 중"
+
+msgid "Graveyard"
+msgstr "보류됨"
+
+msgid "download.brief.browser_timeout"
+msgstr "일치하는 패키지 없음"
+
+msgid "download.brief.browser_folder"
+msgstr "다운로드 폴더 사용 불가"
+
+msgid "download.brief.library_full"
+msgstr "라이브러리 소스 한도 도달"
+
+msgid "download.brief.import_failed"
+msgstr "가져오기 실패"
+
+msgid "download.brief.no_link"
+msgstr "직접 링크 없음"
+
+msgid "download.brief.link"
+msgstr "잘못된 링크"
+
+msgid "download.brief.query"
+msgstr "검색어 확인 필요"
+
+msgid "download.brief.busy"
+msgstr "요청이 너무 많음"
+
+msgid "download.brief.service"
+msgstr "목록을 불러올 수 없음"
+
+msgid "download.brief.unavailable"
+msgstr "파일에 접근할 수 없음"
+
+msgid "download.brief.webpage"
+msgstr "웹 페이지로 연결됨"
+
+msgid "download.brief.size"
+msgstr "512 MiB 초과"
+
+msgid "download.brief.archive"
+msgstr "잘못된 패키지"
+
+msgid "download.brief.no_mania"
+msgstr "일치하는 osu!mania 채보 없음"
+
+msgid "download.brief.no_bms"
+msgstr "플레이 가능한 BMS 채보 없음"
+
+msgid "download.brief.no_pms"
+msgstr "플레이 가능한 9K 채보 없음"
+
+msgid "download.brief.no_keys"
+msgstr "호환되는 키보드 채보 없음"
+
+msgid "download.brief.pack_incomplete"
+msgstr "일부 곡 누락"
+
+msgid "download.brief.timeout"
+msgstr "연결 시간 초과"
+
+msgid "download.brief.network"
+msgstr "서버에 연결할 수 없음"
+
+msgid "download.brief.storage"
+msgstr "패키지 저장 실패"
+
+msgid "skins.decode_error"
+msgstr "스킨 이미지를 읽을 수 없습니다."
+
+msgid "issue.chart.beat"
+msgstr "박자 위치가 잘못되었습니다."
+
+msgid "issue.chart.timing_count"
+msgstr "타이밍 포인트가 너무 많습니다."
+
+msgid "issue.chart.tempo"
+msgstr "BPM 또는 정지 시간이 잘못되었습니다."
+
+msgid "issue.chart.measure"
+msgstr "마디 길이가 잘못되었습니다."
+
+msgid "issue.chart.time"
+msgstr "채보 시간이 지원 범위를 벗어났습니다."
+
+msgid "issue.chart.barlines"
+msgstr "마디선이 너무 많습니다."
+
+msgid "issue.bms.channel"
+msgstr "BMS 채널 데이터의 글자 수는 짝수여야 합니다."
+
+msgid "issue.bms.object"
+msgstr "BMS 오브젝트 번호가 잘못되었습니다."
+
+msgid "issue.bms.events"
+msgstr "BMS 이벤트가 너무 많습니다."
+
+msgid "issue.bmson.array"
+msgstr "BMSON 배열 ‘%s’이(가) 잘못되었습니다."
+
+msgid "issue.bmson.value"
+msgstr "BMSON의 ‘%s’ 값이 올바른 숫자가 아닙니다."
+
+msgid "issue.bmson.position"
+msgstr "BMSON의 ‘%s’ 위치가 잘못되었습니다."
+
+msgid "issue.bmson.objects"
+msgstr "BMSON 오브젝트가 너무 많습니다."
+
+msgid "issue.bmson.empty"
+msgstr "이 BMSON 채보에 플레이할 수 있는 노트가 없습니다."
+
+msgid "issue.bmson.documents"
+msgstr "BMSON 파일에 문서가 여러 개 있습니다."
+
+msgid "issue.bmson.json"
+msgstr "BMSON의 JSON 형식이 잘못되었습니다."
+
+msgid "issue.bmson.info"
+msgstr "BMSON 파일에 ‘info’가 없습니다."
+
+msgid "issue.bmson.mode"
+msgstr "지원되지 않는 BMSON 키 배치입니다."
+
+msgid "issue.bmson.resolution"
+msgstr "BMSON 시간 해상도가 잘못되었습니다."
+
+msgid "issue.bmson.stop"
+msgstr "BMSON 정지 정보가 잘못되었습니다."
+
+msgid "issue.bmson.time"
+msgstr "BMSON 시간이 지원 범위를 벗어났습니다."
+
+msgid "issue.bmson.barlines"
+msgstr "BMSON 마디선이 너무 많습니다."
+
+msgid "issue.bms.bpm"
+msgstr "BMS의 BPM이 잘못되었습니다."
+
+msgid "issue.bms.empty"
+msgstr "BMS 채보가 비어 있습니다."
+
+msgid "issue.chart.samples"
+msgstr "채보에 오디오 샘플이 너무 많습니다."
+
+msgid "issue.bmson.audio"
+msgstr "BMSON 오디오 파일이 너무 많습니다."
+
+msgid "issue.chart.sample_time"
+msgstr "샘플 재생 시점이 잘못되었습니다."
+
+msgid "issue.chart.notes"
+msgstr "레인, 롱노트 또는 노트 수가 잘못되었습니다."
+
+msgid "issue.chart.note_time"
+msgstr "노트 시간이 지원 범위를 벗어났습니다."
+
+msgid "issue.chart.djmax"
+msgstr "지원하지 않거나 손상된 DJMAX 채보입니다."
+
+msgid "issue.chart.format"
+msgstr "지원되지 않는 채보 형식입니다."
+
+msgid "issue.chart.keys"
+msgstr "이 형식에서 지원하는 키보드 채보를 선택하세요."
+
+msgid "issue.chart.difficulty"
+msgstr "해당 난이도가 없습니다."
+
+msgid "issue.chart.extension"
+msgstr "지원되지 않는 채보 파일 확장자입니다."
+
+msgid "issue.chart.number"
+msgstr "채보에 잘못된 숫자가 있습니다."
+
+msgid "issue.malody.documents"
+msgstr "Malody 파일에 문서가 여러 개 있습니다."
+
+msgid "issue.malody.json"
+msgstr "Malody의 JSON 형식이 잘못되었습니다."
+
+msgid "issue.malody.fields"
+msgstr "Malody 채보에 ‘meta’ 또는 ‘note’가 없습니다."
+
+msgid "issue.malody.integer"
+msgstr "Malody의 ‘%s’ 값은 정수여야 합니다."
+
+msgid "issue.malody.value"
+msgstr "Malody의 숫자가 잘못되었습니다."
+
+msgid "issue.malody.beat"
+msgstr "Malody의 박자 위치가 잘못되었습니다."
+
+msgid "issue.malody.range"
+msgstr "Malody의 박자 위치가 지원 범위를 벗어났습니다."
+
+msgid "issue.osu.hit_object"
+msgstr "osu! 히트 오브젝트가 잘못되었습니다."
+
+msgid "issue.osu.slider_repeats"
+msgstr "osu!mania 슬라이더 반복 횟수가 잘못되었습니다."
+
+msgid "issue.osu.slider_duration"
+msgstr "osu!mania 슬라이더 길이가 잘못되었습니다."
+
+msgid "issue.osu.note"
+msgstr "지원되지 않는 osu!mania 노트입니다."
+
+msgid "issue.osu.sections"
+msgstr "osu! 헤더나 히트 오브젝트가 없거나 타이밍이 잘못되었습니다."
+
+msgid "issue.osu.mode"
+msgstr "osu! 모드가 잘못되었습니다."
+
+msgid "issue.osu.key_count"
+msgstr "osu!mania 1K~20K 채보를 선택하세요."
+
+msgid "issue.osu.keys"
+msgstr "osu!mania 1K~20K 채보를 선택하세요."
+
+msgid "issue.osu.timing"
+msgstr "osu! 타이밍 포인트가 잘못되었거나 너무 많습니다."
+
+msgid "issue.osu.barlines"
+msgstr "osu! 마디선이 너무 많습니다."
+
+msgid "issue.pms.single"
+msgstr "PMS는 1인용 9키 채보만 지원합니다."
+
+msgid "issue.pms.lane"
+msgstr "PMS 레인이 잘못되었습니다."
+
+msgid "issue.quaver.yaml"
+msgstr "Quaver YAML의 %s번째 줄에 오류가 있습니다."
+
+msgid "issue.quaver.list"
+msgstr "Quaver의 ‘%s’ 항목은 목록이어야 합니다."
+
+msgid "issue.quaver.events"
+msgstr "Quaver 이벤트가 너무 많습니다."
+
+msgid "issue.quaver.samples"
+msgstr "한 노트에 샘플이 너무 많습니다."
+
+msgid "issue.quaver.timing"
+msgstr "Quaver 타이밍 포인트가 잘못되었습니다."
+
+msgid "issue.quaver.integer"
+msgstr "Quaver 채보에 잘못된 정수가 있습니다."
+
+msgid "issue.quaver.mode"
+msgstr "Quaver 채보에 ‘Mode’가 없습니다."
+
+msgid "issue.quaver.version"
+msgstr "지원되지 않는 Quaver 채보 버전입니다."
+
+msgid "issue.quaver.lane"
+msgstr "Quaver 레인 또는 롱노트가 잘못되었습니다."
+
+msgid "issue.quaver.scroll"
+msgstr "Quaver 스크롤 속도 참조가 잘못되었습니다."
+
+msgid "issue.quaver.groups"
+msgstr "Quaver 스크롤 그룹이 너무 많거나 중복되었습니다."
+
+msgid "issue.quaver.group_events"
+msgstr "Quaver 스크롤 그룹에 이벤트가 너무 많습니다."
+
+msgid "issue.quaver.barlines"
+msgstr "Quaver 마디선이 너무 많습니다."
+
+msgid "issue.image.format"
+msgstr "손상되었거나 지원되지 않는 이미지입니다. PNG, JPEG, BMP 또는 WebP를 사용하세요."
+
+msgid "issue.sim.difficulties"
+msgstr "한 파일에 난이도가 너무 많습니다."
+
+msgid "issue.sim.chart"
+msgstr "SM / SSC 파일에 채보 구역이 없습니다."
+
+msgid "issue.sim.rows"
+msgstr "노트 행 또는 난이도 정보가 없습니다."
+
+msgid "issue.sim.lanes"
+msgstr "SM / SSC의 한 난이도 안에서 레인 수가 바뀝니다."
+
+msgid "issue.sim.measures"
+msgstr "SM / SSC 채보에 마디가 너무 많습니다."
+
+msgid "issue.sim.note"
+msgstr "SM / SSC 노트의 추가 정보가 끝나지 않았습니다."
+
+msgid "issue.sim.timing"
+msgstr "SM / SSC 타이밍 포인트가 잘못되었습니다."
+
+msgid "issue.sim.scroll"
+msgstr "SM 변속 구간의 끝 지점이 없습니다."
+
+msgid "issue.archive.nested_missing"
+msgstr "압축 파일 안의 채보 패키지를 찾을 수 없습니다."
+
+msgid "issue.archive.nested_size"
+msgstr "내부 패키지 크기가 잘못되었습니다. 최대 64 MiB입니다."
+
+msgid "issue.archive.nested_length"
+msgstr "내부 패키지 크기가 헤더와 일치하지 않습니다."
+
+msgid "issue.archive.entries"
+msgstr "압축 파일에 항목이 너무 많습니다."
+
+msgid "issue.archive.pack_size"
+msgstr "채보 팩이 2 GiB를 초과합니다."
+
+msgid "issue.archive.chart_size"
+msgstr "패키지 내 채보 크기가 제한을 초과합니다."
+
+msgid "issue.archive.no_chart"
+msgstr "압축 파일에서 채보를 찾을 수 없습니다."
+
+msgid "issue.library.chart_size"
+msgstr "채보 크기가 잘못되었습니다."
+
+msgid "issue.library.refresh"
+msgstr "채보가 변경되었습니다. 라이브러리를 새로 고친 뒤 상세 정보를 확인하세요."
+
+msgid "issue.library.scanning"
+msgstr "스캔 중 채보 크기가 변경되었습니다."
+
+msgid "issue.lazer.keys"
+msgstr "lazer 키 수가 잘못되었습니다."
+
+msgid "issue.lazer.skin_folder"
+msgstr "files 폴더와 같은 위치의 lazer 데이터베이스를 선택하세요."
+
+msgid "issue.lazer.skin_open"
+msgstr "lazer 스킨 라이브러리를 읽기 전용으로 열 수 없습니다. 버전을 확인하거나 .osk로 내보내세요."
+
+msgid "issue.lazer.skin_removed"
+msgstr "선택한 스킨이 없습니다. 스킨 라이브러리를 다시 여세요."
+
+msgid "issue.lazer.skin_empty"
+msgstr "이 lazer 라이브러리에 사용자 스킨이 없습니다."
+
+msgid "issue.lazer.storage"
+msgstr "storage.ini에 지정된 lazer 라이브러리를 찾을 수 없습니다."
+
+msgid "issue.lazer.missing"
+msgstr "lazer 데이터베이스를 찾을 수 없습니다."
+
+msgid "issue.lazer.multiple"
+msgstr "lazer 데이터베이스가 여러 개입니다. 열려는 .realm 파일을 직접 선택하세요."
+
+msgid "issue.stable.collections"
+msgstr "컬렉션 수가 잘못되었습니다."
+
+msgid "issue.stable.collection_size"
+msgstr "컬렉션 크기가 잘못되었습니다."
+
+msgid "issue.stable.changed"
+msgstr "읽는 동안 collection.db가 변경되었습니다."
+
+msgid "issue.stable.string"
+msgstr "osu! 문자열이 잘못되었습니다."
+
+msgid "issue.stable.length"
+msgstr "osu! 문자열 길이가 잘못되었습니다."
+
+msgid "issue.library.archive_changed"
+msgstr "압축 파일에 필요한 파일이 없습니다. 다시 스캔하세요."
+
+msgid "issue.library.file_size"
+msgstr "채보 파일 크기가 잘못되었습니다."
+
+msgid "issue.library.changed"
+msgstr "채보 내용이 변경되었습니다. 다시 스캔하세요."
+
+msgid "issue.library.audio_chart"
+msgstr "오디오나 키음 샘플이 있는 플레이 가능한 채보를 선택하세요."
+
+msgid "issue.library.bms_samples"
+msgstr "채보가 참조하는 WAV, OGG 또는 MP3 샘플을 찾을 수 없습니다."
+
+msgid "issue.replay.chart"
+msgstr "일치하는 난이도가 없습니다. 원본 채보나 라이브러리를 연 뒤 리플레이를 다시 가져오세요."
+
+msgid "issue.replay.keys"
+msgstr "리플레이와 채보의 키 수가 다릅니다."
+
+msgid "issue.stable.version"
+msgstr "osu!.db 버전이 잘못되었습니다."
+
+msgid "issue.stable.db_changed"
+msgstr "읽는 동안 osu!.db가 변경되었습니다."
+
+msgid "issue.stable.mods"
+msgstr "osu! 모드 쌍이 잘못되었습니다."
+
+msgid "issue.stable.stars"
+msgstr "osu! 별 난이도가 잘못되었습니다."
+
+msgid "issue.stable.rules"
+msgstr "osu! 규칙 세트가 잘못되었습니다."
+
+msgid "issue.stable.count"
+msgstr "osu!.db의 항목 수가 잘못되었습니다."
+
+msgid "issue.stable.db_string"
+msgstr "osu!.db에 잘못된 문자열이 있습니다."
+
+msgid "issue.stable.field"
+msgstr "osu!.db의 필드 크기가 잘못되었습니다."
+
+msgid "issue.audio.silence"
+msgstr "무음 트랙이 256 MiB를 초과합니다."
+
+msgid "issue.audio.missing"
+msgstr "오디오 파일을 찾을 수 없습니다."
+
+msgid "issue.audio.track"
+msgstr "오디오 트랙을 찾을 수 없습니다."
+
+msgid "issue.audio.format"
+msgstr "오디오 파일이 잘못되었거나 비어 있거나 256 MiB를 초과합니다."
+
+msgid "issue.audio.inactive"
+msgstr "재생을 시작한 뒤 출력 장치를 변경하세요."
+
+msgid "issue.audio.rollback"
+msgstr "출력을 변경하지 못했고 이전 출력도 복구할 수 없습니다."
+
+msgid "issue.mods.unsupported"
+msgstr "지원되지 않는 모드입니다."
+
+msgid "issue.round.practice"
+msgstr "리플레이 또는 자동 플레이 중에는 연습할 수 없습니다."
+
+msgid "issue.round.rate"
+msgstr "현재 출력은 실시간 배속 변경을 지원하지 않습니다."
+
+msgid "issue.round.mixing"
+msgstr "현재 출력은 믹싱을 지원하지 않습니다."
+
+msgid "issue.round.section"
+msgstr "이 구간을 사용할 수 없습니다."
+
+msgid "issue.round.incomplete"
+msgstr "리플레이가 불완전합니다."
+
+msgid "issue.round.offset"
+msgstr "일반 플레이를 일시 정지한 뒤 오프셋을 조정하세요."
+
+msgid "issue.round.seek"
+msgstr "일시 정지한 뒤 재생 위치를 변경하세요."
+
+msgid "issue.round.audio"
+msgstr "오디오 장치 연결이 끊겼습니다. 출력 설정을 확인한 뒤 다시 시도하세요."
+
+msgid "issue.round.replay"
+msgstr "리플레이 또는 자동 플레이 중에만 사용할 수 있습니다."
+
+msgid "issue.practice.range"
+msgstr "연습 구간이 채보 범위를 벗어났습니다."
+
+msgid "issue.practice.empty"
+msgstr "연습 구간에 노트가 없습니다."
+
+msgid "issue.video.budget"
+msgstr "동영상 해상도가 프레임 크기 제한을 초과합니다."
+
+msgid "issue.skin.scripts"
+msgstr "스킨 스크립트가 너무 많습니다."
+
+msgid "issue.skin.layout"
+msgstr "스킨이 현재 레인 배치와 맞지 않습니다."
+
+msgid "issue.skin.builtin"
+msgstr "기본 스킨은 삭제할 수 없습니다."
+
+msgid "issue.edit.read"
+msgstr "초안을 읽을 수 없습니다. 원본 파일은 보존했습니다."
+
+msgid "issue.edit.audio"
+msgstr "256 MiB 이하의 WAV, MP3 또는 OGG 파일을 선택하세요."
+
+msgid "issue.edit.empty"
+msgstr "내보내기 전에 노트를 하나 이상 배치하세요."
+
+msgid "issue.edit.export"
+msgstr "이 오디오 형식은 내보낼 수 없습니다."
+
+msgid "issue.edit.verify"
+msgstr "내보낸 채보를 다시 읽어 확인할 수 없습니다."
+
+msgid "issue.edit.size"
+msgstr "오디오 파일이 비어 있거나 256 MiB를 초과합니다."
+
+msgid "issue.lazer.replays"
+msgstr "osu!lazer 리플레이 라이브러리를 읽기 전용으로 열 수 없습니다."
+
+msgid "issue.replay.size"
+msgstr "리플레이 파일이 없거나 너무 큽니다."
+
+msgid "issue.replay.changed"
+msgstr "보관된 리플레이 내용이 변경되었습니다."
+
+msgid "issue.replay.full"
+msgstr "로컬 리플레이 라이브러리가 가득 찼습니다."
+
+msgid "issue.library.started"
+msgstr "곡 선택 화면이 이미 열려 있습니다."
+
+msgid "issue.library.limit"
+msgstr "라이브러리에 소스가 %s개 있습니다. 사용하지 않는 소스를 먼저 제거하세요."
+
+msgid "issue.replay.capacity"
+msgstr "리플레이가 저장 용량 제한을 초과합니다."
+
+msgid "issue.replay.settings_size"
+msgstr "리플레이 설정 데이터가 너무 큽니다."
+
+msgid "issue.replay.input"
+msgstr "리플레이 입력이 잘못되었습니다."
+
+msgid "issue.replay.id"
+msgstr "리플레이 ID가 잘못되었습니다."
+
+msgid "issue.replay.mismatch"
+msgstr "리플레이가 채보 또는 설정과 일치하지 않습니다."
+
+msgid "issue.image.missing"
+msgstr "커버 이미지를 찾을 수 없습니다."
+
+msgid "issue.image.size"
+msgstr "커버 파일 크기가 잘못되었습니다."
+
+msgid "issue.image.dimensions"
+msgstr "커버 이미지의 가로 또는 세로 크기가 잘못되었습니다."
+
+msgid "issue.skin.atlas_missing"
+msgstr "BMS 스킨 리소스 ‘%s’을(를) 찾을 수 없습니다."
+
+msgid "issue.skin.atlas"
+msgstr "BMS 텍스처 아틀라스 크기가 잘못되었습니다."
+
+msgid "issue.skin.image_size"
+msgstr "스킨 이미지 한 장이 크기 제한을 초과합니다."
+
+msgid "issue.skin.index"
+msgstr "스킨 색인이 손상되었습니다."
+
+msgid "issue.skin.empty_index"
+msgstr "스킨 색인이 비어 있습니다."
+
+msgid "issue.skin.databases"
+msgstr "lazer 데이터베이스가 여러 개입니다. 읽을 .realm 파일을 선택하세요."
+
+msgid "issue.skin.platform"
+msgstr "이 플랫폼에서는 lazer 데이터베이스를 읽을 수 없습니다."
+
+msgid "issue.skin.decoded_size"
+msgstr "한 키 배치의 스킨이 디코딩 후 128 MiB를 초과합니다."
+
+msgid "issue.skin.model_size"
+msgstr "스킨 모델 또는 애니메이션 데이터가 4 MiB를 초과합니다."
+
+msgid "issue.skin.images_size"
+msgstr "스킨 이미지 합계가 128 MiB를 초과합니다."
+
+msgid "issue.skin.bms"
+msgstr "알 수 없는 BMS 스킨입니다."
+
+msgid "issue.skin.mode"
+msgstr "이 스킨에 %sK 설정이 없습니다."
+
+msgid "issue.skin.image_missing"
+msgstr "스킨 이미지가 누락되었습니다."
+
+msgid "issue.skin.textures"
+msgstr "스킨이 텍스처 메모리 제한을 초과합니다."
+
+msgid "issue.beatoraja.lanes"
+msgstr "beatoraja 랜덤 리플레이에 레인 배치표가 없습니다."
+
+msgid "issue.beatoraja.sides"
+msgstr "beatoraja 랜덤 리플레이에 좌우 레인 배치표가 없습니다."
+
+msgid "issue.beatoraja.width"
+msgstr "beatoraja 레인 배치표 크기가 잘못되었습니다."
+
+msgid "issue.beatoraja.widths"
+msgstr "beatoraja의 좌우 레인 수가 다릅니다."
+
+msgid "issue.beatoraja.scratch"
+msgstr "beatoraja 레인 배치에 중복 또는 턴테이블 변경이 있습니다."
+
+msgid "issue.beatoraja.chart"
+msgstr "beatoraja 레인 배치가 원본 채보와 다릅니다."
+
+msgid "issue.beatoraja.single"
+msgstr "beatoraja 단일 곡 리플레이만 지원합니다."
+
+msgid "issue.beatoraja.digest"
+msgstr "beatoraja 리플레이에 채보 SHA-256이 없습니다."
+
+msgid "issue.beatoraja.random"
+msgstr "지원되지 않는 beatoraja 랜덤 분기 또는 채보 변환입니다."
+
+msgid "issue.beatoraja.order"
+msgstr "beatoraja 리플레이 입력 또는 순서가 잘못되었습니다."
+
+msgid "issue.beatoraja.empty"
+msgstr "beatoraja 리플레이에 입력이 없습니다."
+
+msgid "issue.beatoraja.keys"
+msgstr "beatoraja 리플레이와 채보의 키 수가 다릅니다."
+
+msgid "issue.beatoraja.events"
+msgstr "beatoraja 리플레이 이벤트가 너무 많습니다."
+
+msgid "issue.etterna.input"
+msgstr "Etterna InputData v3 원본 입력 리플레이를 사용하세요."
+
+msgid "issue.etterna.convert"
+msgstr "지원되지 않는 Etterna 채보 변환입니다."
+
+msgid "issue.etterna.input_invalid"
+msgstr "Etterna 리플레이 입력이 잘못되었습니다."
+
+msgid "issue.malody.replay"
+msgstr "Malody 4.x Key 리플레이만 지원합니다."
+
+msgid "issue.malody.random"
+msgstr "Malody 랜덤 리플레이는 아직 지원하지 않습니다."
+
+msgid "issue.malody.speed"
+msgstr "Malody 리플레이 배속 설정이 충돌합니다."
+
+msgid "issue.malody.count"
+msgstr "Malody 리플레이 이벤트 수가 잘못되었습니다."
+
+msgid "issue.malody.input"
+msgstr "Malody 리플레이 입력이 잘못되었습니다."
+
+msgid "issue.neko.length"
+msgstr "리플레이 길이가 잘못되었습니다."
+
+msgid "issue.neko.verify"
+msgstr "리플레이 무결성 검사에 실패했습니다."
+
+msgid "issue.neko.version"
+msgstr "지원되지 않는 리플레이 버전입니다."
+
+msgid "issue.neko.settings"
+msgstr "리플레이 설정이 잘못되었습니다."
+
+msgid "issue.neko.count"
+msgstr "리플레이 입력 수가 잘못되었습니다."
+
+msgid "issue.osu.replay"
+msgstr "osu!mania 리플레이만 지원합니다."
+
+msgid "issue.osu.seed"
+msgstr "osu!mania 랜덤 리플레이에 시드가 없습니다."
+
+msgid "issue.osu.mod"
+msgstr "지원되지 않는 osu! 리플레이 모드입니다 (%s)."
+
+msgid "issue.osu.convert"
+msgstr "랜덤, 협동 또는 키 변환 리플레이는 아직 지원하지 않습니다."
+
+msgid "issue.quaver.replay"
+msgstr "지원되지 않는 Quaver 리플레이 버전입니다."
+
+msgid "issue.quaver.keys"
+msgstr "Quaver 4K 및 7K 리플레이만 지원합니다."
+
+msgid "issue.quaver.convert"
+msgstr "이 Quaver 리플레이의 채보 변환은 지원하지 않습니다."
+
+msgid "issue.quaver.seed"
+msgstr "Quaver 랜덤 리플레이에 시드가 없습니다."
+
+msgid "issue.quaver.speed"
+msgstr "Quaver 리플레이 배속 설정이 충돌합니다."
+
+msgid "issue.replay.oversized"
+msgstr "리플레이 파일 크기가 제한을 초과합니다."
+
+msgid "issue.replay.busy"
+msgstr "리플레이 파일을 저장하는 중입니다."
+
+msgid "issue.replay.format"
+msgstr "지원되지 않는 리플레이 형식 또는 크기입니다."
+
+msgid "issue.replay.corrupt"
+msgstr "리플레이가 손상되었거나 불완전합니다."
+
+msgid "issue.replay.match"
+msgstr "입력을 복원하려면 원본 채보를 연결하세요."
+
+msgid "issue.replay.string"
+msgstr "리플레이 문자열이 너무 깁니다."
+
+msgid "issue.replay.identity"
+msgstr "리플레이에 유효한 채보 ID가 없습니다."
+
+msgid "issue.replay.number"
+msgstr "리플레이에 잘못된 숫자가 있습니다."
+
+msgid "issue.replay.compressed"
+msgstr "압축된 리플레이 길이가 잘못되었습니다."
+
+msgid "issue.replay.parameters"
+msgstr "리플레이 압축 해제 설정이 제한을 초과합니다."
+
+msgid "issue.replay.expanded"
+msgstr "압축 해제된 리플레이가 너무 큽니다."
+
+msgid "issue.replay.frame"
+msgstr "리플레이 입력 프레임이 잘못되었습니다."
+
+msgid "issue.replay.samples"
+msgstr "리플레이 샘플 프레임이 너무 많습니다."
+
+msgid "issue.replay.events"
+msgstr "리플레이 이벤트가 너무 많습니다."
+
+msgid "issue.replay.frame_format"
+msgstr "리플레이 프레임 형식이 잘못되었습니다."
+
+msgid "issue.replay.unsupported"
+msgstr "지원되지 않는 리플레이 입력입니다."
+
+msgid "issue.legacy.keys"
+msgstr "이전 YOKKO의 4K 및 7K 리플레이만 지원합니다."
+
+msgid "issue.legacy.chart"
+msgstr "이전 YOKKO 리플레이에 원본 채보 파일 ID가 없습니다."
+
+msgid "issue.legacy.judgement"
+msgstr "지원되지 않는 YOKKO 판정 설정입니다."
+
+msgid "issue.legacy.convert"
+msgstr "YOKKO 자동 플레이 및 키 변환 리플레이는 지원하지 않습니다."
+
+msgid "issue.legacy.frames"
+msgstr "YOKKO 리플레이 프레임 수가 잘못되었습니다."
+
+msgid "issue.legacy.time"
+msgstr "YOKKO 리플레이 시간이 잘못되었습니다."
+
+msgid "issue.legacy.mask"
+msgstr "YOKKO 리플레이 키 마스크가 잘못되었습니다."
+
+msgid "issue.legacy.lane"
+msgstr "YOKKO 리플레이 키 배치가 잘못되었습니다."
+
+msgid "issue.legacy.events"
+msgstr "YOKKO 리플레이 이벤트가 너무 많습니다."
+
+msgid "issue.legacy.empty"
+msgstr "YOKKO 리플레이에 입력이 없습니다."
+
+msgid "issue.legacy.verify"
+msgstr "YOKKO 리플레이 무결성 검사에 실패했습니다."
+
+msgid "issue.skin.mania"
+msgstr "이 설정에 사용할 수 있는 Mania 레인이 없습니다."
+
+msgid "issue.skin.preset"
+msgstr "선택한 설정이 없습니다. 스킨 패키지를 다시 여세요."
+
+msgid "issue.skin.files"
+msgstr "스킨 파일이 너무 많습니다. 스킨 폴더 하나를 선택하세요."
+
+msgid "issue.skin.path"
+msgstr "스킨 패키지에 잘못된 경로가 있습니다."
+
+msgid "issue.skin.format"
+msgstr ".osk, .qs, .zip, .smzip 파일 또는 스킨 폴더를 선택하세요."
+
+msgid "issue.skin.size"
+msgstr "스킨 패키지가 %s MiB를 초과합니다."
+
+msgid "issue.skin.missing"
+msgstr "osu!mania, Quaver 또는 Etterna 스킨을 찾을 수 없습니다."
+
+msgid "issue.skin.choice"
+msgstr "스킨이 여러 개 있습니다. 가져올 스킨을 선택하세요."
+
+msgid "issue.skin.notes"
+msgstr "사용 가능한 4K / 7K 노트 텍스처가 없습니다. 모드와 리소스 경로를 확인하세요."
+
+msgid "issue.skin.asset"
+msgstr "테마 리소스가 잘못되었습니다."
+
+msgid "issue.skin.count"
+msgstr "스킨이 참조하는 이미지가 2048장을 초과합니다."
+
+msgid "issue.skin.resource_size"
+msgstr "스킨 리소스 크기가 제한을 초과합니다."
+
+msgid "issue.edit.invalid"
+msgstr "채보 초안이 잘못되었습니다."
+
+msgid "issue.edit.notes"
+msgstr "초안에 잘못된 노트가 있습니다."
+
+msgid "issue.edit.overlap"
+msgstr "한 레인에 노트가 겹쳐 단일 레이어 채보로 가져올 수 없습니다."
+
+msgid "issue.edit.grid"
+msgstr "격자 설정이 범위를 벗어났습니다."
+
+msgid "issue.mods.convert"
+msgstr "키 변환에는 osu!standard 원본 채보가 필요합니다."
+
+msgid "issue.mods.layout"
+msgstr "리플레이 배치가 채보 키 수와 맞지 않습니다."
+
+msgid "issue.mods.missing"
+msgstr "모드 목록이 없습니다."
+
+msgid "issue.judge.profile"
+msgstr "판정 설정이 잘못되었습니다."
+
+msgid "issue.chart.duration"
+msgstr "채보 길이가 지원 범위를 벗어났습니다."
+
+msgid "issue.chart.limits"
+msgstr "노트 위치, 시간 또는 개수가 지원 범위를 벗어났습니다."
+
+msgid "issue.chart.empty"
+msgstr "채보에 노트가 없습니다."
+
+msgid "issue.chart.overlap"
+msgstr "%s번 레인에 겹친 노트가 있어 지원할 수 없습니다."
+
+msgid "issue.chart.special"
+msgstr "특수 노트는 같은 레인의 다른 노트와 겹칠 수 없습니다."
+
+msgid "issue.chart.layout"
+msgstr "채보의 레인 배치가 변경되었습니다."
+
+msgid "issue.replay.settings"
+msgstr "리플레이에 사용 가능한 입력 또는 판정 설정이 없습니다."
+
+msgid "issue.replay.coop"
+msgstr "키 변환 또는 2인 플레이 리플레이는 아직 지원하지 않습니다."
+
+msgid "issue.replay.layout"
+msgstr "리플레이 배치가 키 수와 맞지 않습니다."
+
+msgid "issue.replay.order"
+msgstr "리플레이 레인 순서가 잘못되었습니다."
+
+msgid "issue.replay.lane"
+msgstr "리플레이 레인 또는 시간이 잘못되었습니다."
+
+msgid "issue.chart.distance"
+msgstr "스크롤 이동 거리가 지원 범위를 벗어났습니다."
+
+msgid "issue.chart.scroll"
+msgstr "채보의 스크롤 속도가 잘못되었습니다."
+
+msgid "issue.chart.scroll_time"
+msgstr "스크롤 속도 변경 시간이 지원 범위를 벗어났습니다."
+
+msgid "issue.replay.time"
+msgstr "리플레이 샘플 시간이 잘못되었습니다."
+
+msgid "issue.story.empty"
+msgstr "스토리보드 명령 그룹이 비어 있습니다."
+
+msgid "issue.audio.asio_probe"
+msgstr "ASIO 검사에 실패했습니다. 단계 %s, 오류 %s."
+
+msgid "issue.audio.asio_callback"
+msgstr "ASIO 드라이버에서 오디오 콜백이 오지 않았습니다."
+
+msgid "issue.audio.file"
+msgstr "오디오 파일을 찾을 수 없습니다."
+
+msgid "issue.audio.stream"
+msgstr "준비된 오디오 스트림이 없습니다."
+
+msgid "issue.audio.bank_size"
+msgstr "출력 키음이 %s MiB를 초과합니다."
+
+msgid "issue.audio.default"
+msgstr "기본 WASAPI 출력 장치가 없습니다."
+
+msgid "issue.device.missing"
+msgstr "M705를 사용할 수 없습니다."
+
+msgid "issue.device.disconnected"
+msgstr "M705 입력 스트림이 종료되었습니다."
+
+msgid "issue.device.response"
+msgstr "M705의 응답이 올바르지 않습니다."
+
+msgid "issue.device.flag"
+msgstr "알 수 없는 M705 상태 플래그입니다."
+
+msgid "issue.device.travel"
+msgstr "키와 이동 거리 측정값이 일치하지 않습니다."
+
+msgid "issue.device.layout"
+msgstr "알 수 없는 M705 래피드 트리거 배치입니다."
+
+msgid "issue.update.installer"
+msgstr "설치 프로그램 검증에 실패했습니다."
+
+msgid "issue.update.launch"
+msgstr "설치 프로그램을 시작할 수 없습니다."
+
+msgid "issue.update.path"
+msgstr "안전하지 않은 설치 경로입니다."
+
+msgid "issue.update.links"
+msgstr "설치 폴더에 링크를 사용할 수 없습니다."
+
+msgid "issue.update.stale"
+msgstr "이 업데이트는 이전 버전입니다."
+
+msgid "issue.update.overwrite"
+msgstr "관리 대상이 아닌 파일을 덮어쓰게 됩니다."
+
+msgid "issue.update.staging"
+msgstr "준비된 업데이트 파일이 잘못되었습니다."
+
+msgid "issue.update.version"
+msgstr "1.2.3과 같은 버전 번호를 사용하세요."
+
+msgid "issue.update.release"
+msgstr "지원되지 않는 릴리스입니다."
+
+msgid "issue.update.hash"
+msgstr "릴리스 경로 또는 해시가 잘못되었습니다."
+
+msgid "issue.update.block"
+msgstr "릴리스 데이터 블록이 잘못되었습니다."
+
+msgid "issue.update.size"
+msgstr "릴리스가 불완전하거나 너무 큽니다."
+
+msgid "issue.update.range"
+msgstr "업데이트 다운로드 범위가 잘못되었습니다."
+
+msgid "issue.update.verify"
+msgstr "업데이트 블록 검증에 실패했습니다."
+
+msgid "issue.update.manifest"
+msgstr "업데이트 목록이 너무 큽니다."
+
+msgid "issue.update.envelope"
+msgstr "업데이트 목록에 서명 데이터가 없습니다."
+
+msgid "issue.update.signature"
+msgstr "릴리스 서명이 올바르지 않습니다."
+
+msgid "issue.update.missing"
+msgstr "릴리스 정보가 없습니다."
+
+msgid "issue.update.recover"
+msgstr "중단된 업데이트를 먼저 복구하세요."
+
+msgid "issue.update.mismatch"
+msgstr "준비된 파일이 릴리스와 일치하지 않습니다."
+
+msgid "issue.video.unavailable"
+msgstr "동영상 원본을 사용할 수 없습니다."
+
+msgid "issue.video.size"
+msgstr "지원되지 않는 동영상 해상도입니다."
+
+msgid "issue.video.format"
+msgstr "동영상 출력 형식이 올바르지 않습니다."
+
+msgid "issue.video.stride"
+msgstr "동영상의 행 간격이 잘못되었습니다."
+
+msgid "issue.video.frame_size"
+msgstr "동영상 프레임 크기가 잘못되었습니다."
+
+msgid "issue.video.decode"
+msgstr "동영상을 디코딩하지 못했습니다."
+
+msgid "issue.video.buffer"
+msgstr "동영상 프레임 버퍼가 잘못되었습니다."
+
+msgid "issue.video.incomplete"
+msgstr "동영상 프레임이 불완전합니다."
+
+msgid "issue.video.empty"
+msgstr "빈 동영상 프레임이 너무 많습니다."
+
+msgid "issue.bms.overlap"
+msgstr "동시에 재생되는 BMS 샘플이 너무 많습니다."
+
+msgid "issue.bms.decode"
+msgstr "BMS 오디오를 디코딩할 수 없습니다."
+
+msgid "issue.audio.keysound_empty"
+msgstr "키음 파일 ‘%s’에 오디오가 없습니다."
+
+msgid "issue.audio.id3"
+msgstr "ID3v2 헤더가 잘못되었습니다."
+
+msgid "issue.audio.id3_size"
+msgstr "ID3v2 크기가 잘못되었습니다."
+
+msgid "issue.audio.id3_short"
+msgstr "ID3v2 태그가 불완전합니다."
+
+msgid "issue.bms.duration"
+msgstr "BMS 오디오가 10분을 초과합니다."
+
+msgid "issue.bmson.slices"
+msgstr "BMSON 키음 조각이 샘플 용량을 초과합니다."
+
+msgid "issue.audio.abi"
+msgstr "네이티브 오디오 라이브러리 버전이 호환되지 않습니다."
+
+msgid "issue.audio.output"
+msgstr "오디오 출력 실패 (%s, 코드 %s, 단계 %s)."
+
+msgid "issue.audio.wasapi_checks"
+msgstr "WASAPI 시작 검사를 사용할 수 없습니다."
+
+msgid "issue.network.interrupted"
+msgstr "응답이 중간에 끊겼습니다."
+
+msgid "issue.library.storyboard"
+msgstr "스토리보드와 같은 폴더에 .osu 채보가 필요합니다."
+
+msgid "issue.replay.source"
+msgstr "리플레이 소스가 없거나 지원되지 않습니다."
+
+msgid "issue.skin.tiff"
+msgstr "지원되지 않는 TIFF입니다. PNG 또는 단일 스트립 RGBA TIFF로 변환하세요."
+
+msgid "issue.bms.premix"
+msgstr "BMS 사전 믹스가 10분을 초과합니다."
+
+msgid "issue.archive.member"
+msgstr "압축 파일에 잘못되거나 중복된 항목이 있습니다."
+
+msgid "issue.archive.limit"
+msgstr "채보 크기가 제한을 초과합니다."
+
+msgid "issue.library.story_missing"
+msgstr "스토리보드 파일을 찾을 수 없습니다."
+
+msgid "issue.library.unsupported"
+msgstr "지원되지 않는 채보 파일입니다."
+
+msgid "issue.lazer.files"
+msgstr "lazer의 files 폴더를 찾을 수 없습니다."
+
+msgid "issue.lazer.hash"
+msgstr "lazer 채보 해시가 잘못되었습니다."
+
+msgid "issue.lazer.empty"
+msgstr "lazer 채보가 없거나 비어 있습니다."
+
+msgid "issue.chart.digest"
+msgstr "채보 파일 식별자가 없습니다."
+
+msgid "issue.osu.string"
+msgstr "osu! 리플레이의 문자열이 잘못되었습니다."
+
+msgid "issue.mods.schema"
+msgstr "지원되지 않는 Mania 모드 설정 버전입니다 (%s)."
+
+msgid "issue.mods.unknown"
+msgstr "알 수 없는 Mania 모드입니다 (%s)."
+
+msgid "issue.mods.duplicate"
+msgstr "Mania 모드가 중복되었습니다 (%s)."
+
+msgid "issue.mods.invalid"
+msgstr "저장된 Mania 모드 설정이 잘못되었습니다."
+
+msgid "issue.mods.cover"
+msgstr "알 수 없는 가림 방향입니다 (%s)."
+
+msgid "issue.mods.mode"
+msgstr "알 수 없는 정확도 도전 모드입니다 (%s)."
+
+msgid "issue.mods.wind"
+msgstr "Wind Up은 빨라져야 하고 Wind Down은 느려져야 합니다."
+
+msgid "issue.audio.library"
+msgstr "네이티브 오디오 라이브러리를 사용할 수 없거나 호환되지 않습니다."
+
+msgid "issue.audio.request_rate"
+msgstr "현재 재생에서는 실시간 배속 변경을 사용할 수 없습니다."
+
+msgid "issue.audio.keysound_duration"
+msgstr "키음 ‘%s’이(가) 제한 시간 %s초를 초과합니다."
+
+msgid "issue.audio.decoder_rate"
+msgstr "이 디코더는 실시간 배속 변경이 꺼져 있습니다."
+
+msgid "issue.audio.extension"
+msgstr "지원되지 않는 오디오 형식입니다 (%s). WAV, MP3 또는 OGG를 사용하세요."
+
+msgid "issue.audio.asio_list"
+msgstr "ASIO 장치 목록을 가져올 수 없습니다 (%s)."
+
+msgid "issue.audio.wasapi_list"
+msgstr "WASAPI 장치 목록을 가져올 수 없습니다 (%s)."
+
+msgid "issue.audio.pcm"
+msgstr "오디오 PCM 프레임이 불완전합니다."
+
+msgid "issue.audio.pcm_sample"
+msgstr "샘플 PCM 프레임이 불완전합니다."
+
+msgid "issue.audio.pcm_tick"
+msgstr "메트로놈 PCM 프레임이 불완전합니다."
+
+msgid "issue.audio.open"
+msgstr "%s 열기 실패 (%s, 코드 %s, 단계 %s)."
+
+msgid "issue.audio.operation"
+msgstr "오디오 작업 실패 (%s, %s)."
+
+msgid "issue.audio.install"
+msgstr "네이티브 오디오 라이브러리가 없습니다. 설치를 복구하세요."
+
+msgid "issue.audio.busy"
+msgstr "오디오 작업이 진행 중입니다."
+
+msgid "issue.skin.preview"
+msgstr "스킨 미리보기를 사용할 수 없습니다."
+
+msgid "issue.skin.pause"
+msgstr "일시 정지한 채보가 없습니다."
+
+msgid "issue.skin.changed"
+msgstr "채보가 변경되었습니다. 스킨 선택을 다시 여세요."
+
+msgid "issue.round.retune"
+msgstr "지금은 플레이 설정을 변경할 수 없습니다."
+
+msgid "issue.round.paused"
+msgstr "일시 정지하고 현재 작업이 끝날 때까지 기다리세요."
+
+msgid "issue.round.busy"
+msgstr "재생 작업이 진행 중입니다."
+
+msgid "issue.sim.difficulty"
+msgstr "SM / SSC 난이도 %s · %s"
+
+msgid "issue.file"
+msgstr "%s · %s"
+
+msgid "issue.system.unknown"
+msgstr "작업에 실패했습니다 (오류 코드 %s)."
+
+msgid "issue.system.fallback"
+msgstr "작업에 실패했습니다. 다시 시도하세요."
+
+msgid "issue.system.file"
+msgstr "파일을 찾을 수 없습니다. 이동하거나 삭제했을 수 있습니다."
+
+msgid "issue.system.folder"
+msgstr "폴더를 찾을 수 없습니다. 경로와 장치 연결을 확인하세요."
+
+msgid "issue.system.path"
+msgstr "경로가 너무 깁니다. 더 짧은 경로를 선택하세요."
+
+msgid "issue.system.permission"
+msgstr "접근이 거부되었습니다. 파일 또는 폴더 권한을 확인하세요."
+
+msgid "issue.system.locked"
+msgstr "파일이 사용 중입니다. 다른 프로그램을 닫고 다시 시도하세요."
+
+msgid "issue.system.full"
+msgstr "저장 공간이 부족합니다. 공간을 확보한 뒤 다시 시도하세요."
+
+msgid "issue.system.io"
+msgstr "파일 읽기 또는 쓰기 실패 (코드 %s)."
+
+msgid "issue.system.short"
+msgstr "파일이 불완전합니다. 원본을 다시 받아 주세요."
+
+msgid "issue.system.data"
+msgstr "파일이 손상되었거나 지원되지 않는 형식입니다."
+
+msgid "issue.system.json"
+msgstr "JSON 형식 오류 (%s행 %s바이트)."
+
+msgid "issue.system.format"
+msgstr "데이터 형식이 잘못되었습니다. 입력 내용을 확인하세요."
+
+msgid "issue.system.range"
+msgstr "값이 지원 범위를 벗어났습니다."
+
+msgid "issue.system.argument"
+msgstr "입력값이 잘못되었습니다. 설정을 확인하세요."
+
+msgid "issue.system.unavailable"
+msgstr "현재 환경에서는 이 작업을 지원하지 않습니다."
+
+msgid "issue.system.state"
+msgstr "현재 상태에서는 이 작업을 수행할 수 없습니다. 잠시 후 다시 시도하세요."
+
+msgid "issue.system.memory"
+msgstr "메모리가 부족합니다. 다른 앱을 닫고 다시 시도하세요."
+
+msgid "issue.system.library"
+msgstr "필수 구성 요소가 없거나 호환되지 않습니다. 설치를 복구하세요."
+
+msgid "issue.system.timeout"
+msgstr "작업 시간이 초과되었습니다. 다시 시도하세요."
+
+msgid "issue.system.cancelled"
+msgstr "작업이 취소되었습니다."
+
+msgid "issue.system.network"
+msgstr "연결에 실패했습니다. 네트워크를 확인한 뒤 다시 시도하세요."
+
+msgid "issue.system.http"
+msgstr "서버 오류 (HTTP %s)."
+
+msgid "issue.system.verify"
+msgstr "검증에 실패했습니다. 파일을 다시 받으세요."
+
+msgid "issue.system.device"
+msgstr "장치 오류 (코드 %s)."
+
+msgid "issue.join"
+msgstr "%s  ·  %s"
+
+msgid "issue.details"
+msgstr "오류 세부 정보"
+
+msgid "update.reason"
+msgstr "업데이트에 실패했습니다. %s"
+
+msgid "issue.mods.rate_choice"
+msgstr "고정 배속 모드는 하나만 선택할 수 있습니다."
+
+msgid "issue.mods.holds"
+msgstr "떼기 판정 완화와 롱 노트 제거는 함께 사용할 수 없습니다."
+
+msgid "issue.mods.visibility"
+msgstr "페이드 인, 히든, 가림막, 손전등 중 하나만 선택하세요."
+
+msgid "issue.mods.failure"
+msgstr "실패 없음, 서든 데스, 퍼펙트 중 하나만 선택하세요."
+
+msgid "issue.mods.gauge"
+msgstr "게이지는 하나만 선택할 수 있습니다."
+
+msgid "issue.mods.gauge_fail"
+msgstr "실패 없음과 하드 게이지는 함께 사용할 수 없습니다."
+
+msgid "issue.mods.pause_fail"
+msgstr "일시 정지 제한과 실패 없음은 함께 사용할 수 없습니다."
+
+msgid "issue.mods.difficulty"
+msgstr "이지와 하드 록은 함께 사용할 수 없습니다."
+
+msgid "issue.mods.adjust"
+msgstr "난이도 조정은 이지 또는 하드 록과 함께 사용할 수 없습니다."
+
+msgid "issue.mods.auto"
+msgstr "자동 플레이와 시네마는 함께 사용할 수 없습니다."
+
+msgid "issue.mods.key_choice"
+msgstr "키 수 변환 모드는 하나만 선택할 수 있습니다."
+
+msgid "issue.mods.vary_choice"
+msgstr "점점 빠르게, 점점 느리게, 적응형 속도 중 하나만 선택하세요."
+
+msgid "issue.mods.rates"
+msgstr "고정 배속과 가변 배속은 함께 사용할 수 없습니다."
+
+msgid "issue.mods.adaptive_auto"
+msgstr "적응형 속도는 자동 플레이 또는 시네마와 함께 사용할 수 없습니다."
+
+msgid "issue.mods.invert"
+msgstr "인버트는 롱 노트 제거나 떼기 판정 완화와 함께 사용할 수 없습니다."
+
+msgid "issue.mods.cinema"
+msgstr "시네마는 실패 조건을 바꾸는 모드와 함께 사용할 수 없습니다."
+
+msgid "issue.mods.accuracy"
+msgstr "정확도 도전은 이지, 실패 없음, 퍼펙트와 함께 사용할 수 없습니다."
+
+msgid "issue.mods.cover_range"
+msgstr "가림 비율은 20%에서 80% 사이여야 합니다."
+
+msgid "issue.mods.light_range"
+msgstr "손전등 크기는 0.5배에서 3배 사이여야 합니다."
+
+msgid "issue.mods.accuracy_range"
+msgstr "목표 정확도는 60.0%에서 99.9% 사이여야 합니다."
+
+msgid "issue.mods.mute_range"
+msgstr "음소거 콤보는 0~500, 음소거로 시작할 때는 1~500으로 설정하세요."
+
+msgid "issue.mods.initial_range"
+msgstr "시작 속도는 %s배에서 %s배 사이로 설정하세요."
+
+msgid "issue.mods.final_range"
+msgstr "최종 속도는 %s배에서 %s배 사이로 설정하세요."
+
+msgid "issue.mods.pauses"
+msgstr "허용할 일시 정지 횟수는 0~10회로 설정하세요."
+
+msgid "issue.mods.rate_range"
+msgstr "이 모드의 속도는 %s배에서 %s배 사이여야 합니다."
+
+msgid "issue.mods.adjust_range"
+msgstr "난이도 값은 %s에서 %s 사이로 설정하세요."
+
+msgid "issue.audio.rate"
+msgstr "재생 속도는 %s배에서 %s배 사이로 설정하세요."
+
+msgid "issue.audio.frequency"
+msgstr "고정 주파수 배율은 0.25배에서 4배 사이로 설정하세요."
+
+msgid "issue.audio.mobile"
+msgstr "모바일 오디오 출력"
+
+msgid "issue.audio.result.argument"
+msgstr "잘못된 매개변수"
+
+msgid "issue.audio.result.state"
+msgstr "현재 상태에서는 실행 불가"
+
+msgid "issue.audio.result.not_ready"
+msgstr "장치 준비 중"
+
+msgid "issue.audio.result.memory"
+msgstr "메모리 부족"
+
+msgid "issue.audio.result.internal"
+msgstr "엔진 내부 오류"
+
+msgid "issue.audio.result.backend"
+msgstr "출력 장치 사용 불가"
+
+msgid "issue.audio.result.queue"
+msgstr "오디오 대기열 가득 참"
+
+msgid "issue.audio.op.create"
+msgstr "엔진 초기화"
+
+msgid "issue.audio.op.finish"
+msgstr "PCM 입력 종료"
+
+msgid "issue.audio.op.start"
+msgstr "재생 시작"
+
+msgid "issue.audio.op.pause"
+msgstr "일시 정지"
+
+msgid "issue.audio.op.stop"
+msgstr "재생 중지"
+
+msgid "issue.audio.op.submit"
+msgstr "PCM 데이터 전송"
+
+msgid "issue.audio.op.register"
+msgstr "샘플 불러오기"
+
+msgid "issue.audio.op.register_tick"
+msgstr "메트로놈 샘플 불러오기"
+
+msgid "issue.audio.op.mix"
+msgstr "믹스 음량 설정"
+
+msgid "issue.audio.op.sample_rate"
+msgstr "샘플 속도 설정"
+
+msgid "issue.audio.op.music_rate"
+msgstr "음악 샘플 속도 설정"
+
+msgid "issue.audio.op.sample"
+msgstr "샘플 재생"
+
+msgid "issue.audio.op.music"
+msgstr "음악 샘플 재생"
+
+msgid "issue.audio.op.traced"
+msgstr "지연 측정 샘플 재생"
+
+msgid "issue.audio.op.read"
+msgstr "샘플 측정값 읽기"
+
+msgid "issue.audio.op.status"
+msgstr "샘플 측정 상태 확인"
+
+msgid "issue.audio.op.loop"
+msgstr "샘플 반복 재생"
+
+msgid "issue.audio.op.end_loop"
+msgstr "샘플 반복 중지"
+
+msgid "issue.audio.op.position"
+msgstr "재생 위치 전송"
+
+msgid "issue.audio.op.state"
+msgstr "재생 상태 확인"
+
+msgid "issue.library.cached"
+msgstr "이전 검색에서 이 파일을 읽지 못했습니다. 자세한 원인을 보려면 다시 검색하세요."
+
+msgid "issue.library.sources"
+msgstr "라이브러리 소스 목록이 잘못되어 변경 사항을 저장하지 못했습니다."
+
+msgid "issue.library.index"
+msgstr "라이브러리 색인이 잘못되었거나 불완전합니다."
+
+msgid "issue.library.index_size"
+msgstr "라이브러리 색인이 저장 한도를 초과했습니다."
+
+msgid "issue.table.entries"
+msgstr "난이도표에는 최대 %s개 항목을 넣을 수 있습니다."
+
+msgid "issue.table.levels"
+msgstr "난이도표에는 최대 %s개 레벨을 넣을 수 있습니다."
+
+msgid "issue.table.empty"
+msgstr "난이도표에 유효한 채보 ID가 있는 항목이 없습니다."
+
+msgid "issue.table.rows"
+msgstr "난이도표에 곡 목록이 없습니다."
+
+msgid "issue.table.size"
+msgstr "난이도표 파일이 비어 있거나 16 MiB를 초과합니다."
+
+msgid "issue.table.text"
+msgstr "난이도표의 텍스트 항목이 1,024자를 초과합니다."
+
+msgid "issue.table.sibling"
+msgstr "난이도표와 JSON 데이터 파일을 링크 없이 같은 폴더에 넣으세요."
+
+msgid "issue.update.none"
+msgstr "다운로드할 업데이트가 없습니다. 다시 확인하세요."
+
+msgid "issue.update.pending"
+msgstr "업데이트 다운로드를 마친 후 설치하세요."
+
+msgid "issue.update.short"
+msgstr "업데이트 다운로드가 완료되지 않았습니다. 다시 시도하세요."
+
+msgid "issue.keys.size"
+msgstr "osu! 키 설정 파일이 4 MiB를 초과합니다."
+
+msgid "issue.keys.source"
+msgstr "osu!의 .cfg 파일 또는 client.realm을 선택하세요."
+
+msgid "issue.skin.model"
+msgstr "스킨 모델 데이터가 잘못되었거나 불완전합니다."
+
+msgid "issue.skin.local"
+msgstr "이 플랫폼에서는 로컬 스킨을 자동으로 가져올 수 없습니다."
+
+msgid "issue.bundle.missing"
+msgstr "기본 곡 목록을 찾을 수 없습니다."
+
+msgid "issue.bundle.invalid"
+msgstr "기본 곡 목록이 잘못되었습니다."
+
+msgid "issue.bundle.folder"
+msgstr "기본 곡 폴더를 열 수 없습니다."
+
+msgid "issue.bundle.name"
+msgstr "기본 곡의 파일 이름이 잘못되었습니다."
+
+msgid "issue.bundle.unpack"
+msgstr "기본 곡 “%s”의 압축을 풀 수 없습니다."
+
+msgid "issue.bundle.verify"
+msgstr "기본 곡 “%s”의 검증에 실패했습니다."
+
+msgid "issue.bundle.empty"
+msgstr "기본 미디어 파일이 없거나 비어 있습니다 (%s)."
+
+msgid "issue.settings.judgement"
+msgstr "저장된 판정 설정이 잘못되었습니다."
+
+msgid "issue.settings.mods"
+msgstr "저장된 모드 설정이 잘못되었습니다."
+
+msgid "issue.settings.save_mods"
+msgstr "모드 설정을 저장하지 못했습니다."
+
+msgid "issue.settings.mirror"
+msgstr "다운로드 미러 설정을 저장하지 못했습니다."
+
+msgid "issue.skin.required"
+msgstr "스킨에 필요한 리소스가 없습니다."
+
+msgid "download.denied"
+msgstr "라이브러리에 쓸 수 없습니다. 다운로드 폴더와 라이브러리 폴더의 쓰기 권한을 확인하세요."
+
+msgid "download.brief.denied"
+msgstr "쓰기 권한 없음"
+
+msgid "download.disk_full"
+msgstr "저장 공간이 부족합니다. 공간을 확보한 뒤 다시 시도하세요."
+
+msgid "download.brief.disk_full"
+msgstr "저장 공간 부족"
+
+msgid "download.locked"
+msgstr "파일이 사용 중입니다. 해당 파일을 사용하는 앱을 닫고 다시 시도하세요."
+
+msgid "download.brief.locked"
+msgstr "파일 사용 중"
+
+msgid "issue.judge.lane"
+msgstr "입력 레인이 현재 채보 범위를 벗어났습니다."
+
+msgid "issue.judge.time"
+msgstr "판정 시간이 잘못되었거나 이전 판정보다 이릅니다."
+
+msgid "issue.judge.window"
+msgstr "잘못된 판정 구간입니다."
+
+msgid "issue.chart.lanes"
+msgstr "키 수가 채보 레이아웃과 일치하지 않습니다."
+
+msgid "issue.table.source"
+msgstr "알 수 없는 난이도표 소스입니다."
+
+msgid "issue.keys.timing"
+msgstr "키 테스트 간격 또는 클록 주파수가 잘못되었습니다."
+
+msgid "issue.keys.count"
+msgstr "키 테스트에서 지원하지 않는 키 수입니다."
+
+msgid "issue.skin.cut"
+msgstr "노트 자르기 값이 잘못되었습니다."
+
+msgid "issue.skin.mode_count"
+msgstr "스킨 미리보기는 4K와 7K만 지원합니다."
+
+msgid "issue.audio.backend"
+msgstr "이 장치는 선택한 오디오 출력 모드를 지원하지 않습니다."
+
+msgid "issue.audio.hz"
+msgstr "장치 기본값 또는 8000~384000 Hz 범위의 샘플 레이트를 선택하세요."
+
+msgid "issue.audio.lead"
+msgstr "재생 전 대기 시간이 지원 범위를 벗어났습니다."
+
+msgid "issue.audio.time"
+msgstr "오디오 재생 위치가 잘못되었습니다."
+
+msgid "issue.audio.speed"
+msgstr "오디오 재생 속도는 0보다 커야 합니다."
+
+msgid "issue.device.position"
+msgstr "측정할 키를 인식할 수 없습니다."
+
+msgid "judge.desc.O2Jam"
+msgstr "판정은 BPM에 따라 바뀌며 롱노트는 누른 순간의 범위를 유지합니다. 15연속 COOL마다 BAD를 COOL로 바꾸는 약을 얻습니다(최대 5개)."
+
+msgid "judge.by_bpm"
+msgstr "%s BPM 미리보기   ·   아래에서 게이지 선택"
+
+msgid "race.choose"
+msgstr "대결 선택"
+
+msgid "race.selected"
+msgstr "대결 해제"
+
+msgid "race.hint"
+msgstr "채보마다 상대 1명을 선택합니다. 배치와 배속이 같으면 현재 판정으로 재계산합니다."
+
+msgid "race.you"
+msgstr "나"
+
+msgid "race.last"
+msgstr "이전"
+
+msgid "race.guest"
+msgstr "상대"
+
+msgid "race.skipped"
+msgstr "대결 리플레이 사용 불가"
+
+msgid "drill.off"
+msgstr "패턴 연습   ·   끄기"
+
+msgid "drill.JK"
+msgstr "JK    연타"
+
+msgid "drill.CH"
+msgstr "CH    동시치기"
+
+msgid "drill.SW"
+msgstr "SW    손 전환"
+
+msgid "drill.LN"
+msgstr "LN    롱노트"
+
+msgid "drill.unranked"
+msgstr "연습 · 기록 제외"
+
+msgid "drill.explain"
+msgstr "일반 4K 및 7K 채보를 임시 변환합니다. 원본과 기록은 유지됩니다."
+
+msgid "drill.desc.JK"
+msgstr "원래 리듬에 맞춰 같은 레인을 연타합니다. 6행 또는 긴 간격마다 이동합니다."
+
+msgid "drill.desc.CH"
+msgstr "단타를 2키 동시치기로 바꿉니다. 기존 다중 입력의 수는 유지합니다."
+
+msgid "drill.desc.SW"
+msgstr "양손을 번갈아 사용하며 4행마다 시작 손가락을 바꿉니다."
+
+msgid "drill.desc.LN"
+msgstr "현재 BPM에 맞춰 롱노트를 만들고 다음 입력 전 손을 뗄 간격을 둡니다."
+
+msgid "issue.mods.drill_chart"
+msgstr "일반 4K 및 7K 채보만 지원합니다. 연습을 끄거나 다른 채보를 선택하세요."
+
+msgid "issue.mods.drill_size"
+msgstr "변환 후 노트 수가 25만 개를 초과합니다."
+
+msgid "issue.mods.drill_conflict"
+msgstr "패턴 연습은 하나만 선택하며 Invert 및 Hold Off와 함께 사용할 수 없습니다."
+
+msgid "board.open"
+msgstr "상세 패널"
+
+msgid "board.classic"
+msgstr "기본 결과"
+
+msgid "board.edit"
+msgstr "레이아웃 편집"
+
+msgid "board.score"
+msgstr "점수"
+
+msgid "board.accuracy"
+msgstr "정확도"
+
+msgid "board.combo"
+msgstr "최대 콤보"
+
+msgid "board.grades"
+msgstr "판정 분포"
+
+msgid "board.timing"
+msgstr "입력 오차"
+
+msgid "board.lanes"
+msgstr "레인별 판정"
+
+msgid "board.ur_hint"
+msgstr "− 빠름  /  + 느림    ·    UR이 낮을수록 안정적"
+
+msgid "board.lane_hint"
+msgstr "오차와 UR은 실제로 맞힌 입력만 집계합니다. UR은 오차 표준편차 × 10으로 2회 이상 필요합니다. 실수에는 별도 끝 판정도 포함됩니다."
+
+msgid "board.key"
+msgstr "레인"
+
+msgid "board.samples"
+msgstr "표본"
+
+msgid "board.offset"
+msgstr "평균 오차"
+
+msgid "board.best"
+msgstr "최고 판정률"
+
+msgid "board.mistakes"
+msgstr "실수 / 전체"
+
+msgid "board.error_rate"
+msgstr "실수율"
+
+msgid "board.holds"
+msgstr "롱노트 분석"
+
+msgid "board.in_hold"
+msgstr "롱노트 중 단타 실수   %d / %d"
+
+msgid "board.no_holds"
+msgstr "이 채보에는 롱노트가 없습니다"
+
+msgid "board.press"
+msgstr "누름"
+
+msgid "board.release"
+msgstr "뗌"
+
+msgid "board.head_miss"
+msgstr "시작 실수"
+
+msgid "board.tail_miss"
+msgstr "끝 실수"
+
+msgid "board.drops"
+msgstr "조기 끊김"
+
+msgid "board.grip"
+msgstr "재입력"
+
+msgid "board.hold_hint"
+msgstr "실제 누름과 뗌만 집계합니다. 조기 끊김은 별도로 집계하며 일시정지 복귀는 제외합니다. 롱노트 양 끝 사이의 단타만 셉니다."
+
+msgid "board.history"
+msgstr "플레이 추이"
+
+msgid "board.life"
+msgstr "체력"
+
+msgid "board.no_drop"
+msgstr "체력 감소 없음"
+
+msgid "board.worst"
+msgstr "최대 연속 감소   −%.1f%%"
+
+msgid "board.history_hint"
+msgstr "시간을 선택하고 방향키로 조정합니다. 최대 감소로 이동하거나 두 번 클릭해 재생합니다."
+
+msgid "board.watch"
+msgstr "여기서 보기"
+
+msgid "board.practice"
+msgstr "반복 연습"
+
+msgid "board.hide"
+msgstr "숨김"
+
+msgid "board.show"
+msgstr "표시"
+
+msgid "board.save"
+msgstr "배치 저장"
+
+msgid "board.drag_hint"
+msgstr "끌어 이동하고 오른쪽 아래로 크기를 조절합니다. 방향키로 미세 조정, Shift로 가속, Page Up / Down으로 선택, Esc로 취소합니다."
+
+msgid "judge.desc.O2Override"
+msgstr "롱노트는 누를 때의 판정 범위를 유지합니다. 게이지 모드 사용 중에는 O2Jam 게이지와 약이 꺼집니다."
+
+msgid "judge.bpm_timing"
+msgstr "판정 범위는 BPM에 따라 바뀌며 OD는 적용되지 않습니다."
+
+msgid "issue.mods.drill_spacing"
+msgstr "롱노트를 누르고 뗄 간격이 부족합니다. 채보나 연습 유형을 바꿔 주세요."
+
+msgid "rating.title"
+msgstr "스킬 레이팅"
+
+msgid "rating.round"
+msgstr "이번 플레이"
+
+msgid "rating.score_hint"
+msgstr "이번 플레이의 정확도와 배속을 바탕으로 SSR을 계산합니다. 일곱 항목 모두 개인 레이팅에 반영됩니다."
+
+msgid "rating.summary"
+msgstr "%d회 플레이 · %d개 채보. 채보마다 항목별 최고 SSR을 반영합니다."
+
+msgid "rating.best"
+msgstr "최고 SSR"
+
+msgid "rating.song"
+msgstr "최고 기록 곡"
+
+msgid "rating.method"
+msgstr "종합 레이팅은 일곱 항목의 평균입니다. 로컬 판정을 사용하며 별점 계산 방식과는 무관합니다. 이전 기록은 복원 가능한 일부만 반영됩니다."
+
+msgid "rating.seven"
+msgstr "7K는 자체 추정치입니다. 양손의 부담에 따라 중앙 노트를 한 손에 배정해 한 번만 셉니다. 중앙 연타는 같은 손으로 계산합니다."
+
+msgid "ranges.title"
+msgstr "상세 필터"
+
+msgid "ranges.rate"
+msgstr "곡 배속 ×"
+
+msgid "ranges.acc"
+msgstr "최고 정확도 %"
+
+msgid "ranges.min"
+msgstr "최소"
+
+msgid "ranges.max"
+msgstr "최대"
+
+msgid "ranges.apply"
+msgstr "범위 적용"
+
+msgid "ranges.clear"
+msgstr "수치 초기화"
+
+msgid "ranges.hint"
+msgstr "빈칸은 제한이 없습니다. 배속을 비우면 현재 배속을 사용합니다. 같은 배속에서 모든 조건을 만족해야 하며, 최고 정확도는 로컬 클리어 기록만 사용합니다."
+
+msgid "ranges.invalid"
+msgstr "%s 범위를 확인하세요. 배속은 0.1~3, 나머지는 0~100입니다."
+
+msgid "ranges.match"
+msgstr "일치 배속  %s×"
+
+msgid "ranges.use"
+msgstr "조건에 맞는 배속 적용"
+
+msgid "scatter.title"
+msgstr "판정 산점도"
+
+msgid "scatter.hint"
+msgstr "드래그하여 구간을 선택하거나 탭하여 앞뒤 0.5초를 봅니다. 방향키로 이동하고 Shift로 범위를 조절하며 Home으로 초기화합니다."
+
+msgid "scatter.edges"
+msgstr "전체 입력"
+
+msgid "scatter.head"
+msgstr "시작과 리프트"
+
+msgid "scatter.tail"
+msgstr "롱노트 떼기"
+
+msgid "scatter.lanes"
+msgstr "전체 레인"
+
+msgid "scatter.lane"
+msgstr "레인 %d"
+
+msgid "scatter.all_time"
+msgstr "전체 구간"
+
+msgid "scatter.hits"
+msgstr "표본 수"
+
+msgid "scatter.early"
+msgstr "빠름"
+
+msgid "scatter.late"
+msgstr "느림"
+
+msgid "scatter.mean"
+msgstr "평균 오차"
+
+msgid "scatter.spread"
+msgstr "표준편차"
+
+msgid "scatter.legend"
+msgstr "가로축은 노트 시점, 세로축은 채보 기준 밀리초입니다. 파랑은 빠름, 분홍은 느림, 노랑은 정확, 빨강은 입력이 있는 미스입니다. 미입력과 자동 종료는 제외합니다."
+
+msgid "review.offsets"
+msgstr "노트 오차"
+
+msgid "review.offset_marks"
+msgstr "흰 선은 목표, 파랑은 빠름, 분홍은 느림, 빈 원은 떼기입니다. 일시 정지하면 ms 단위로 표시합니다."
+
+msgid "goals.title"
+msgstr "개인 목표"
+
+msgid "goals.hint"
+msgstr "같은 채보, 레인 수, 배속의 로컬 클리어를 판정과 다른 모드에 관계없이 반영합니다. P1이 가장 높습니다."
+
+msgid "goals.rate"
+msgstr "배속"
+
+msgid "goals.accuracy"
+msgstr "정확도"
+
+msgid "goals.priority"
+msgstr "우선순위"
+
+msgid "goals.priority_hint"
+msgstr "P1이 가장 높고 P5가 가장 낮습니다"
+
+msgid "goals.add"
+msgstr "목표 추가"
+
+msgid "goals.save"
+msgstr "변경 저장"
+
+msgid "goals.edit"
+msgstr "편집"
+
+msgid "goals.select"
+msgstr "선곡"
+
+msgid "goals.confirm"
+msgstr "삭제할까요?"
+
+msgid "goals.reached"
+msgstr "목표 달성    %.2f%%"
+
+msgid "goals.date"
+msgstr "%s 달성"
+
+msgid "goals.unplayed"
+msgstr "이 배속 클리어 기록 없음"
+
+msgid "goals.gap"
+msgstr "%.2f%% 남음"
+
+msgid "goals.all"
+msgstr "모든 목표"
+
+msgid "goals.open"
+msgstr "진행 중"
+
+msgid "goals.done"
+msgstr "달성"
+
+msgid "goals.here"
+msgstr "현재 채보"
+
+msgid "goals.by_priority"
+msgstr "우선순위순"
+
+msgid "goals.by_gap"
+msgstr "달성 임박순"
+
+msgid "goals.by_age"
+msgstr "오래된 순"
+
+msgid "goals.count"
+msgstr "%d / %d 달성"
+
+msgid "goals.empty"
+msgstr "현재 채보의 배속과 정확도를 설정하세요. 처음 달성하면 결과 화면에 표시됩니다."
+
+msgid "goals.no_match"
+msgstr "조건에 맞는 목표 없음"
+
+msgid "goals.duplicate"
+msgstr "이미 있는 목표이거나 값이 잘못되었습니다."
+
+msgid "goals.missing"
+msgstr "채보나 레인 배치를 찾을 수 없습니다. 곡 목록과 스크래치 설정을 확인하세요."
+
+msgid "goals.dynamic"
+msgstr "목표 배속으로 선곡하려면 가변 배속 모드를 끄세요."
+
+msgid "sections.title"
+msgstr "구간 난이도"
+
+msgid "sections.hands"
+msgstr "손별 부하"
+
+msgid "sections.lanes"
+msgstr "레인 통계"
+
+msgid "sections.pressure"
+msgstr "종합 부하"
+
+msgid "sections.endurance"
+msgstr "지속 부하"
+
+msgid "sections.relative"
+msgstr "구간별 상대 부하"
+
+msgid "sections.stamina"
+msgstr "체력 기초값 · 최근 8초 평균"
+
+msgid "sections.frequency"
+msgstr "회 / 초"
+
+msgid "sections.keys"
+msgstr "평균 누른 키 수"
+
+msgid "sections.heads"
+msgstr "노트 밀도"
+
+msgid "sections.chords"
+msgstr "동시치기 밀도"
+
+msgid "sections.repeats"
+msgstr "연타 밀도"
+
+msgid "sections.held"
+msgstr "롱노트 점유"
+
+msgid "sections.tails"
+msgstr "떼기 밀도"
+
+msgid "sections.lhand"
+msgstr "왼손"
+
+msgid "sections.rhand"
+msgstr "오른손"
+
+msgid "sections.left"
+msgstr "왼쪽"
+
+msgid "sections.middle"
+msgstr "중앙 키"
+
+msgid "sections.right"
+msgstr "오른쪽"
+
+msgid "sections.peak"
+msgstr "최고점 이동"
+
+msgid "sections.peak_tip"
+msgstr "최고점 이동   %s  ·  %.2f"
+
+msgid "sections.practice"
+msgstr "선택 구간 연습"
+
+msgid "sections.hint"
+msgstr "구간당 %.2f초   ·   %.3f×     탭하여 미리 듣고 드래그로 선택합니다. 손이나 레인 값을 누르면 최고점으로 이동합니다. 방향키로 이동하고 Shift로 범위를 늘립니다."
+
+msgid "sections.no_series"
+msgstr "이 패턴의 구간 데이터가 없습니다"
+
+msgid "sections.error"
+msgstr "분석 가능한 4K 또는 7K 노트가 없습니다."
+
+msgid "sections.physical"
+msgstr "손별 부하를 계산할 수 없어 레인 통계를 표시합니다."
+
+msgid "sections.variable"
+msgstr "가변 배속에서는 원래 속도의 레인 통계를 표시합니다."
+
+msgid "sections.history"
+msgstr "지난 실수  %d"
+
+msgid "sections.history_tip"
+msgstr "같은 채보와 모드의 최근 로컬 리플레이에서 실수한 구간이 빨간색으로 표시됩니다. 누르면 각 구간을 차례로 선택합니다."
+
+msgid "sync.title"
+msgstr "osu! 동기화"
+
+msgid "sync.detected"
+msgstr "이 PC에서 osu!를 찾았어요"
+
+msgid "sync.offer"
+msgstr "곡과 키 설정, 스킨을 가져오세요. 나중에 설정에서도 할 수 있어요."
+
+msgid "sync.open"
+msgstr "항목 선택"
+
+msgid "sync.stop"
+msgstr "자동 동기화 중지"
+
+msgid "sync.stopped"
+msgstr "자동 동기화를 중지했습니다. 현재 설정은 유지됩니다."
+
+msgid "sync.guide"
+msgstr "출처와 아래 값을 확인하세요. 선택한 항목만 반영하며 osu! 파일을 수정하거나 로그인 정보를 가져오지 않습니다."
+
+msgid "sync.browse"
+msgstr "파일 또는 폴더 선택"
+
+msgid "sync.refresh"
+msgstr "다시 찾기"
+
+msgid "sync.auto"
+msgstr "자동 동기화"
+
+msgid "sync.auto_hint"
+msgstr "시작할 때와 메뉴에서 변경 사항을 확인합니다. 플레이 중에는 설정을 유지하며 곡 라이브러리는 별도로 업데이트됩니다."
+
+msgid "sync.guide_path"
+msgstr "osu! 폴더를 선택하거나 stable의 osu!.사용자명.cfg 또는 lazer의 client.realm을 드래그하세요."
+
+msgid "sync.apply"
+msgstr "지금 동기화"
+
+msgid "sync.apply_mount"
+msgstr "동기화 후 선곡"
+
+msgid "sync.disconnected"
+msgstr "이전 설정을 찾을 수 없습니다. 드라이브를 연결하거나 다른 출처를 선택하세요."
+
+msgid "sync.mounted"
+msgstr "이미 연결되어 있습니다. 라이브러리 관리에서 해제할 수 있습니다."
+
+msgid "sync.mount"
+msgstr "읽기 전용으로 연결하여 곡과 컬렉션을 최신 상태로 유지합니다."
+
+msgid "sync.missing"
+msgstr "지원하는 설정이 없어 기존 설정을 유지합니다."
+
+msgid "sync.no_skin"
+msgstr "현재 스킨을 유지합니다. 자동 동기화 중에 지원되는 사용자 스킨을 선택하면 반영됩니다."
+
+msgid "sync.ready"
+msgstr "선택한 항목의 기존 설정을 덮어씁니다."
+
+msgid "sync.offset_hint"
+msgstr "1배속 기준 %+d ms. 기기 변경 시 다시 보정하세요."
+
+msgid "sync.on"
+msgstr "켜짐"
+
+msgid "sync.off"
+msgstr "꺼짐"
+
+msgid "sync.working"
+msgstr "설정을 적용하는 중…"
+
+msgid "sync.following"
+msgstr "동기화했습니다. osu!의 변경 사항을 자동으로 적용합니다."
+
+msgid "sync.done"
+msgstr "동기화하여 이 PC에 저장했습니다."
+
+msgid "sync.conflicts"
+msgstr "충돌한 키는 기존 설정을 유지했습니다."
+
+msgid "sync.skipped"
+msgstr "충돌하거나 지원하지 않아 건너뜀 (%s)"
+
+msgid "sync.library"
+msgstr "곡 및 컬렉션"
+
+msgid "sync.lanes"
+msgstr "레인 키"
+
+msgid "sync.actions"
+msgstr "단축키"
+
+msgid "sync.skin"
+msgstr "현재 스킨 따라가기"
+
+msgid "sync.speed"
+msgstr "스크롤 속도"
+
+msgid "sync.visuals"
+msgstr "플레이 배경"
+
+msgid "sync.mix"
+msgstr "플레이 음량"
+
+msgid "sync.offset"
+msgstr "전체 오프셋"
+
+msgid "sync.dim"
+msgstr "어둡기"
+
+msgid "sync.video"
+msgstr "동영상"
+
+msgid "sync.storyboard"
+msgstr "스토리보드"
+
+msgid "sync.music"
+msgstr "음악"
+
+msgid "sync.hits"
+msgstr "키음"
+
+msgid "keys.previous"
+msgstr "이전 곡"
+
+msgid "keys.next"
+msgstr "다음 곡"
+
+msgid "keys.music_play"
+msgstr "홈 재생"
+
+msgid "keys.profile"
+msgstr "프로필"
+
+msgid "keys.beatmap_options"
+msgstr "비트맵 옵션"
+
+msgid "keys.undo_random"
+msgstr "무작위 취소"
+
+msgid "keys.clear_mods"
+msgstr "모드 해제"
+
+msgid "keys.rate_up"
+msgstr "배속 높이기"
+
+msgid "keys.rate_down"
+msgstr "배속 낮추기"
+
+msgid "keys.skip"
+msgstr "전주 건너뛰기"
+
+msgid "keys.quick_exit"
+msgstr "빠른 종료"
+
+msgid "keys.retry_alt"
+msgstr "보조 재시작"
+
+msgid "keys.toggle_hud"
+msgstr "HUD 전환"
+
+msgid "keys.board"
+msgstr "순위표"
+
+msgid "keys.offset_up"
+msgstr "오프셋 증가"
+
+msgid "keys.offset_down"
+msgstr "오프셋 감소"
+
+msgid "sync.expand"
+msgstr "키 보기"
+
+msgid "sync.collapse"
+msgstr "접기"
+
+msgid "sync.action_count"
+msgstr "단축키 %d개 감지됨"
+
+msgid "keys.volume_up"
+msgstr "음량 높이기"
+
+msgid "keys.volume_down"
+msgstr "음량 낮추기"
+
+msgid "keys.prev_set"
+msgstr "이전 곡 묶음"
+
+msgid "keys.next_set"
+msgstr "다음 곡 묶음"
+
+msgid "keys.go_home"
+msgstr "홈으로"
+
+msgid "keys.replay_pause"
+msgstr "리플레이 일시 정지"
+
+msgid "keys.replay_menu"
+msgstr "리플레이 제어"
+
+msgid "keys.step_forward"
+msgstr "다음 프레임"
+
+msgid "keys.step_back"
+msgstr "이전 프레임"
+
+msgid "keys.seek_forward"
+msgstr "앞으로 이동"
+
+msgid "keys.seek_back"
+msgstr "뒤로 이동"
+
+msgid "sync.catalog"
+msgstr "모든 플레이 스킨"
+
+msgid "sync.catalog_hint"
+msgstr "스킨 패키지 %d개 발견. 지원되는 모든 프리셋을 가져오고 기존 스킨을 유지합니다."
+
+msgid "sync.catalog_working"
+msgstr "스킨을 가져오는 중… 취소해도 이미 가져온 스킨은 유지됩니다."
+
+msgid "sync.catalog_result"
+msgstr "추가 %d개, 중복 %d개, 건너뜀 %d개."
+
+msgid "keys.add_binding"
+msgstr "추가 바인딩"
+
+msgid "keys.add_hint"
+msgstr "키를 선택한 뒤 키나 마우스 버튼을 누르세요. Delete로 마지막 추가 키를 지우고 Esc로 취소합니다."
+
+msgid "keys.nav_back"
+msgstr "뒤로"
+
+msgid "hud.training"
+msgstr "연습"
+
+msgid "hud.training_preset"
+msgstr "연습 통계"
+
+msgid "hud.target"
+msgstr "목표 및 여유"
+
+msgid "hud.curve"
+msgstr "난이도 그래프"
+
+msgid "hud.bias"
+msgstr "레인별 오차"
+
+msgid "hud.load"
+msgstr "레인별 KPS"
+
+msgid "hud.run"
+msgstr "이번 연습"
+
+msgid "hud.target_acc"
+msgstr "목표 정확도"
+
+msgid "hud.dan_target"
+msgstr "단위 목표"
+
+msgid "hud.challenge_target"
+msgstr "도전 목표"
+
+msgid "hud.invalid"
+msgstr "실격"
+
+msgid "hud.margin"
+msgstr "여유"
+
+msgid "hud.peak"
+msgstr "최고"
+
+msgid "hud.recent"
+msgstr "최근 UR"
+
+msgid "hud.mean"
+msgstr "평균 오차"
+
+msgid "hud.tail"
+msgstr "끝 오차"
+
+msgid "hud.best"
+msgstr "최고 정확도"
+
+msgid "hud.furthest"
+msgstr "최대 진행률"
+
+msgid "hud.last_five"
+msgstr "최근 5회"
+
+msgid "hud.retries"
+msgstr "재시도"
+
+msgid "hud.attempts"
+msgstr "시도 횟수"
+
+msgid "hud.pressure"
+msgstr "종합 부하"
+
+msgid "hud.hands"
+msgstr "왼손 / 오른손 부하"
+
+msgid "hud.hands_nps"
+msgstr "왼손 / 오른손 밀도"
+
+msgid "hud.density"
+msgstr "노트 밀도"
+
+msgid "hud.repeats"
+msgstr "연타 밀도"
+
+msgid "hud.holds"
+msgstr "롱 노트 점유율"
+
+msgid "hud.previous_miss"
+msgstr "이전 실수"
+
+msgid "hud.target_hint"
+msgstr "여유는 가능한 최고 정확도와 목표의 차이입니다. 단위, 도전, 개인 목표 순으로 표시합니다."
+
+msgid "hud.curve_hint"
+msgstr "판정 시간을 따릅니다. 분홍색은 이전 실수이며 부하 데이터가 없으면 밀도를 표시합니다."
+
+msgid "hud.load_hint"
+msgstr "최근 1초 동안 레인별 입력과 최고치입니다. L, C, R은 왼쪽, 가운데, 오른쪽입니다."
+
+msgid "hud.bias_hint"
+msgstr "최근 64개 기록 중 유효한 입력입니다. 왼쪽은 빠름, 오른쪽은 느림이며 레인별 평균은 실제 밀리초입니다."
+
+msgid "hud.run_hint"
+msgstr "같은 플레이의 반복 및 재시도 통계입니다. 최고 정확도와 추이는 완주만 포함하며 리플레이에서는 숨깁니다."
+
+msgid "hud.share"
+msgstr "가져오기 / 내보내기"
+
+msgid "hud.import"
+msgstr "레이아웃 또는 위젯 가져오기…"
+
+msgid "hud.export"
+msgstr "현재 레이아웃 내보내기…"
+
+msgid "hud.export_item"
+msgstr "선택한 위젯 내보내기…"
+
+msgid "hud.exported"
+msgstr "내보냈습니다. .ynhud 파일을 공유하세요."
+
+msgid "hud.imported"
+msgstr "초안에 가져왔습니다. 실행 취소하거나 적용해서 저장하세요."
+
+msgid "hud.export_error"
+msgstr "이미지와 저장 위치를 확인하세요."
+
+msgid "hud.import_error"
+msgstr "파일 버전, 내용 및 크기를 확인하세요."
+
+msgid "hud.import_full"
+msgstr "위젯이 너무 많습니다. 복사본을 삭제한 후 다시 시도하세요."
+
+msgid "broadcast.title"
+msgstr "OBS 방송 및 로컬 API"
+
+msgid "broadcast.hint"
+msgstr "이 컴퓨터에서만 플레이 데이터를 읽을 수 있습니다."
+
+msgid "broadcast.port"
+msgstr "포트입니다. 끄면 변경할 수 있습니다."
+
+msgid "broadcast.busy"
+msgstr "시작할 수 없습니다. 다른 포트를 사용하세요."
+
+msgid "broadcast.studio"
+msgstr "방송 화면 편집"
+
+msgid "broadcast.obs"
+msgstr "OBS 주소 복사"
+
+msgid "broadcast.socket"
+msgstr "WS 주소 복사"
+
+msgid "broadcast.copied"
+msgstr "주소를 복사했습니다"
+
+msgid "presets.title"
+msgstr "모드 프리셋"
+
+msgid "presets.hint"
+msgstr "현재 모드와 설정을 저장합니다. 이름을 누르면 해당 프리셋이 적용됩니다."
+
+msgid "presets.none"
+msgstr "모드 없음"
+
+msgid "presets.name"
+msgstr "프리셋 이름 입력"
+
+msgid "presets.save"
+msgstr "현재 조합 저장"
+
+msgid "presets.delete"
+msgstr "삭제"
+
+msgid "presets.replace"
+msgstr "덮어쓰기"
+
+msgid "suggest.title"
+msgstr "추천"
+
+msgid "suggest.hint"
+msgstr "현재 목록에서 같은 키 수의 곡을 최근 성적과 취약 패턴에 맞춰 추천합니다. 배속을 누르면 선곡과 함께 적용됩니다."
+
+msgid "suggest.empty"
+msgstr "추천할 곡이 없습니다. 필터 범위를 넓혀 보세요."
+
+msgid "suggest.refresh"
+msgstr "새로 고침"
+
+msgid "suggest.weak"
+msgstr "훈련 · %s"
+
+msgid "suggest.level"
+msgstr "실력에 맞는 곡"
+
+msgid "suggest.discover"
+msgstr "새 곡"
+
+msgid "suggest.revisit"
+msgstr "재도전"
+
+msgid "suggest.last"
+msgstr "최근 %s×  %.2f%%"
+
+msgid "suggest.choose"
+msgstr "선택  %s×"
+
+msgid "heat.failed"
+msgstr "실패  %d"
+
+msgid "heat.retry"
+msgstr "중도 재시작  %d"
+
+msgid "heat.practice"
+msgstr "%s   ·   실패 %d   재시작 %d   ·   눌러서 연습"
+
+msgid "heat.empty"
+msgstr "실패나 중도 재시작이 기록되면 히트맵이 표시됩니다."
+
+msgid "heat.error"
+msgstr "실패 및 재시작 기록을 불러올 수 없습니다."
+
+msgid "take.export"
+msgstr "리플레이 내보내기"
+
+msgid "take.mods"
+msgstr "이 모드 적용"
+
+msgid "take.all"
+msgstr "모든 기록 보기"
+
+msgid "take.filter"
+msgstr "현재 모드 기록만"
+
+msgid "take.partial"
+msgstr "실패한 플레이"
+
+msgid "take.failed"
+msgstr "실패 리플레이 저장"
+
+msgid "take.ready"
+msgstr "실패 리플레이를 저장했습니다. 클리어에 포함되지 않습니다."
+
+msgid "take.saved"
+msgstr "저장 위치 %s"
+
+msgid "event.title"
+msgstr "일일 도전 및 플레이리스트"
+
+msgid "event.hint"
+msgstr "매일 UTC 0시에 갱신합니다. 각 채보의 최고점을 합산합니다."
+
+msgid "event.streak"
+msgstr "일일 도전 연속 %d일"
+
+msgid "event.daily"
+msgstr "일일 도전"
+
+msgid "event.open"
+msgstr "보기"
+
+msgid "event.build"
+msgstr "플레이리스트 만들기"
+
+msgid "event.rules"
+msgstr "원속, 모드 없음, osu!lazer 판정. 시작하면 기회가 차감되고 클리어 시 입력 기록이 자동 전송됩니다. 재시작은 오프라인입니다."
+
+msgid "event.ends"
+msgstr "마감 %s   ·   정원 %s"
+
+msgid "event.used"
+msgstr "사용 %d/%s   ·   최고 %s"
+
+msgid "event.start"
+msgstr "도전"
+
+msgid "event.edit_hint"
+msgstr "현재 난이도를 추가하고 선곡으로 돌아가 다른 곡도 추가하세요. 서버 채보 최대 16개."
+
+msgid "event.name"
+msgstr "이름 입력"
+
+msgid "event.add"
+msgstr "현재 채보 추가"
+
+msgid "event.hours"
+msgstr "시간"
+
+msgid "event.players"
+msgstr "정원"
+
+msgid "event.tries"
+msgstr "채보당 횟수"
+
+msgid "event.remove"
+msgstr "제거"
+
+msgid "event.more"
+msgstr "선곡으로"
+
+msgid "event.publish"
+msgstr "게시"
+
+msgid "event.posted"
+msgstr "기록을 전송했습니다."
+
+msgid "event.no_score"
+msgstr "미클리어 또는 리플레이 없음으로 전송되지 않았습니다."
+
+msgid "queue.add"
+msgstr "현재 채보 예약"
+
+msgid "queue.title"
+msgstr "다음 채보"
+
+msgid "queue.drop"
+msgstr "첫 곡 제거"
+
+msgid "queue.next"
+msgstr "다음 곡으로"
+
+msgid "queue.history"
+msgstr "플레이 기록"
+
+msgid "queue.find"
+msgstr "로컬 채보 찾기"
+
+msgid "queue.auto"
+msgstr "모두 준비하면 시작합니다. 클리어 시 입력을 전송하며 재시작은 오프라인입니다."
+
+msgid "live.title"
+msgstr "관전"
+
+msgid "live.hint"
+msgstr "코드가 있는 사람에게 다음 4K / 7K 판의 레인, 입력 및 점수를 종료 시까지 공유합니다."
+
+msgid "live.stop"
+msgstr "공유 중지"
+
+msgid "live.select"
+msgstr "선곡으로"
+
+msgid "live.code"
+msgstr "관전 코드 12자리"
+
+msgid "live.watch"
+msgstr "관전 시작"
+
+msgid "live.host"
+msgstr "관전 허용"
+
+msgid "live.silent"
+msgstr "실시간 레인 미리보기 · 무음, 네트워크 지연 있음"
+
+msgid "live.wait"
+msgstr "플레이 대기 중…"
+
+msgid "net.err.full"
+msgstr "정원이 찼습니다."
+
+msgid "net.err.attempts"
+msgstr "남은 도전 횟수가 없습니다."
+
+msgid "net.err.missing"
+msgstr "이 버전의 채보가 없습니다."
+
+msgid "keys.startpos"
+msgstr "연습 구간 표시"
+
+msgid "startpos.mode"
+msgstr "연습 모드"
+
+msgid "startpos.mark"
+msgstr "%s  구간 표시"
+
+msgid "startpos.hint"
+msgstr "클릭하여 이동 · %s 시작점 · Shift 드래그"
+
+msgid "startpos.end"
+msgstr "%s 종료점 · Esc 취소"
+
+msgid "startpos.help"
+msgstr "진행 막대에서 %s 키를 두 번 누르거나 연습 모드에서 드래그하여 저장하세요."
+
+msgid "startpos.save"
+msgstr "저장"
+
+msgid "startpos.saved"
+msgstr "저장됨"
+
+msgid "startpos.save_range"
+msgstr "구간 저장"
+
+msgid "startpos.remove"
+msgstr "삭제"
+
+msgid "startpos.name"
+msgstr "선택 사항, 비우면 시간 표시"
+
+msgid "startpos.label"
+msgstr "구간 이름"
+
+msgid "startpos.rename"
+msgstr "구간 이름 변경"
+
+msgid "startpos.cancel"
+msgstr "이름 변경 취소"

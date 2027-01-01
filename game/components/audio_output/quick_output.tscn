@@ -1,0 +1,60 @@
+[gd_scene format=3]
+
+[ext_resource type="Theme" path="res://components/dropdown/menu.tres" id="choice"]
+[ext_resource type="Script" path="res://components/audio_output/quick_output.gd" id="quick"]
+[ext_resource type="Script" path="res://components/audio_output/device_list.gd" id="list"]
+[ext_resource type="Script" path="res://components/formatted_label.gd" id="message"]
+[ext_resource type="PackedScene" path="res://components/audio_output/modes.tscn" id="modes"]
+[ext_resource type="Theme" path="res://pages/settings/drawer_panel.tres" id="tabs"]
+
+[node name="QuickOutput" type="VBoxContainer"]
+theme_override_constants/separation = 7
+script = ExtResource("quick")
+
+[node name="Rule" type="ColorRect" parent="."]
+custom_minimum_size = Vector2(0, 1)
+mouse_filter = 2
+color = Color(0.75, 0.82, 1, 0.14)
+
+[node name="Device" type="Button" parent="."]
+auto_translate_mode = 2
+custom_minimum_size = Vector2(0, 36)
+mouse_default_cursor_shape = 2
+theme = ExtResource("choice")
+theme_type_variation = &"OptionButton"
+theme_override_font_sizes/font_size = 15
+toggle_mode = true
+alignment = 0
+icon_alignment = 2
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="List" type="Control" parent="."]
+visible = false
+clip_contents = true
+theme = ExtResource("choice")
+mouse_force_pass_scroll_events = false
+script = ExtResource("list")
+
+[node name="Body" type="VBoxContainer" parent="List"]
+anchor_right = 1.0
+theme_override_constants/separation = 5
+
+[node name="Mode" parent="List/Body" instance=ExtResource("modes")]
+theme = ExtResource("tabs")
+
+[node name="Scroll" type="ScrollContainer" parent="List/Body"]
+horizontal_scroll_mode = 0
+follow_focus = true
+mouse_force_pass_scroll_events = false
+
+[node name="Rows" type="VBoxContainer" parent="List/Body/Scroll"]
+size_flags_horizontal = 3
+theme_override_constants/separation = 0
+
+[node name="Message" type="Label" parent="."]
+visible = false
+theme_override_colors/font_color = Color(1, 0.65, 0.75, 1)
+theme_override_font_sizes/font_size = 15
+autowrap_mode = 3
+script = ExtResource("message")

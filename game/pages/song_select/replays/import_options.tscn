@@ -1,0 +1,118 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://components/formatted_label.gd" id="formatted"]
+[ext_resource type="Script" path="res://pages/song_select/replays/import_options.gd" id="options"]
+
+[node name="ImportOptions" type="VBoxContainer"]
+theme_override_constants/separation = 14
+script = ExtResource("options")
+
+[node name="Summary" type="Label" parent="."]
+unique_name_in_owner = true
+script = ExtResource("formatted")
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 18
+
+[node name="FilesRow" type="HBoxContainer" parent="."]
+alignment = 1
+theme_override_constants/separation = 8
+
+[node name="FoldersRow" type="HBoxContainer" parent="."]
+alignment = 1
+theme_override_constants/separation = 8
+
+[node name="Files" type="Button" parent="FilesRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 46)
+theme_override_font_sizes/font_size = 18
+text = "replays.files"
+
+[node name="Directory" type="Button" parent="FilesRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 46)
+theme_override_font_sizes/font_size = 18
+text = "replays.folder"
+
+[node name="Scan" type="Button" parent="FilesRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 46)
+theme_override_font_sizes/font_size = 18
+text = "replays.scan"
+
+[node name="Auto" type="Button" parent="FoldersRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 46)
+theme_override_font_sizes/font_size = 18
+text = "replays.auto_on"
+tooltip_text = "replays.auto_hint"
+
+[node name="Sources" type="Button" parent="FoldersRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 46)
+theme_override_font_sizes/font_size = 18
+text = "replays.folders"
+
+[node name="Issues" type="Button" parent="FoldersRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 46)
+theme_override_font_sizes/font_size = 18
+text = "replays.issues"
+
+[node name="Status" type="Label" parent="."]
+script = ExtResource("formatted")
+mirror_tooltip = true
+unique_name_in_owner = true
+mouse_filter = 1
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 17
+theme_override_colors/font_color = Color(0.77, 0.8, 0.91, 1)
+autowrap_mode = 2
+
+[node name="Pending" type="VBoxContainer" parent="."]
+visible = false
+theme_override_constants/separation = 6
+
+[node name="Controls" type="HBoxContainer" parent="Pending"]
+theme_override_constants/separation = 12
+
+[node name="Label" type="Label" parent="Pending/Controls"]
+text = "replays.pending"
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 19
+
+[node name="Search" type="LineEdit" parent="Pending/Controls"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 18
+placeholder_text = "replays.search"
+max_length = 160
+clear_button_enabled = true
+
+[node name="Prev" type="Button" parent="Pending/Controls"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(46, 44)
+text = "‹"
+tooltip_text = "select.prev"
+
+[node name="Counter" type="Label" parent="Pending/Controls"]
+unique_name_in_owner = true
+theme_override_font_sizes/font_size = 17
+
+[node name="Next" type="Button" parent="Pending/Controls"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(46, 44)
+text = "›"
+tooltip_text = "select.next"
+
+[node name="Rows" type="VBoxContainer" parent="Pending"]
+unique_name_in_owner = true
+
+[node name="Hint" type="Label" parent="Pending"]
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.77, 0.8, 0.91, 1)
+text = "replays.match_hint"
+autowrap_mode = 2
+
+[node name="SearchDelay" type="Timer" parent="."]
+one_shot = true
+wait_time = 0.12

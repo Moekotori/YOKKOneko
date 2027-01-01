@@ -1,0 +1,21 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://dev/pause_preview.gd" id="sample"]
+[ext_resource type="PackedScene" path="res://pages/play/pause/pause.tscn" id="menu"]
+[ext_resource type="Script" path="res://app/play_speed.gd" id="speed"]
+[ext_resource type="Script" path="res://app/play_offsets.gd" id="offsets"]
+[ext_resource type="PackedScene" path="res://pages/play/offset/offset.tscn" id="offset_panel"]
+
+[node name="PausePreview" type="Node"]
+script = ExtResource("sample")
+
+[node name="PauseMenu" parent="." instance=ExtResource("menu")]
+
+[node name="Scroll" type="Node" parent="."]
+script = ExtResource("speed")
+
+[node name="Offsets" type="Node" parent="."]
+script = ExtResource("offsets")
+
+[node name="OffsetPanel" parent="." instance=ExtResource("offset_panel")]
+visible = false

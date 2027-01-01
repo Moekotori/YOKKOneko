@@ -1,0 +1,151 @@
+[gd_scene format=3]
+
+
+[ext_resource type="PackedScene" path="res://pages/home/tools.tscn" id="tools"]
+
+[ext_resource type="Theme" path="res://themes/home.tres" id="1"]
+[ext_resource type="Script" path="res://pages/home/home.gd" id="2"]
+[ext_resource type="Texture2D" path="res://assets/home/stage.svg" id="3"]
+[ext_resource type="Texture2D" path="res://assets/home/stage-mark.svg" id="mark"]
+[ext_resource type="Texture2D" path="res://assets/home/shadow.svg" id="4"]
+[ext_resource type="PackedScene" path="res://pages/home/mascot.tscn" id="5"]
+[ext_resource type="PackedScene" path="res://pages/home/player.tscn" id="16"]
+[ext_resource type="PackedScene" path="res://pages/home/sheet.tscn" id="17"]
+[ext_resource type="PackedScene" path="res://pages/settings/drawer.tscn" id="settings"]
+[ext_resource type="Script" path="res://pages/home/hold_exit.gd" id="23"]
+
+[ext_resource type="PackedScene" path="res://pages/home/navigation.tscn" id="nav"]
+[ext_resource type="Script" path="res://pages/home/spectrum/bottom.gd" id="bands"]
+[ext_resource type="Shader" path="res://pages/home/spectrum/bottom.gdshader" id="spectrum"]
+
+[sub_resource type="ShaderMaterial" id="spectrum"]
+resource_local_to_scene = true
+shader = ExtResource("spectrum")
+
+[node name="Home" type="Control"]
+texture_filter = 4
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("1")
+script = ExtResource("2")
+
+[node name="Backdrop" type="TextureRect" parent="."]
+offset_left = 0
+offset_top = 0
+offset_right = 0
+offset_bottom = 0
+mouse_filter = 2
+expand_mode = 1
+texture = ExtResource("3")
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Mist" type="Control" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Mark" type="TextureRect" parent="Mist"]
+anchor_left = 0.555
+anchor_right = 0.972
+anchor_top = 0.16
+anchor_bottom = 0.305
+mouse_filter = 2
+texture = ExtResource("mark")
+expand_mode = 1
+stretch_mode = 5
+self_modulate = Color(1, 1, 1, 0.155)
+
+[node name="Desk" type="Control" parent="."]
+scale = Vector2(1.428, 1.428)
+offset_left = 1402
+offset_top = 945
+offset_right = 1402
+offset_bottom = 945
+mouse_filter = 2
+
+[node name="Shadow" type="TextureRect" parent="Desk"]
+self_modulate = Color(1, 1, 1, 0.38)
+offset_left = -222
+offset_top = -25
+offset_right = 222
+offset_bottom = 31
+mouse_filter = 2
+expand_mode = 1
+texture = ExtResource("4")
+
+
+[node name="Mascot" instance=ExtResource("5") parent="Desk"]
+offset_left = -250
+offset_top = -465
+offset_right = 250
+offset_bottom = 35
+
+[node name="Menu" instance=ExtResource("nav") parent="."]
+offset_left = 94
+offset_top = 186
+offset_right = 778
+offset_bottom = 847
+
+[node name="Spectrum" type="TextureRect" parent="."]
+self_modulate = Color(1, 1, 1, 0)
+material = SubResource("spectrum")
+texture_filter = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
+anchor_right = 1.0
+offset_top = -154.0
+mouse_filter = 2
+expand_mode = 1
+script = ExtResource("bands")
+
+[node name="Player" instance=ExtResource("16") parent="."]
+offset_left = 1362
+offset_top = 32
+offset_right = 1874
+offset_bottom = 134
+
+[node name="Tools" instance=ExtResource("tools") parent="."]
+modulate = Color(0.05, 0.17, 0.48, 1)
+offset_left = 1676
+offset_top = 995
+offset_right = 1888
+offset_bottom = 1075
+
+[node name="ExitHold" type="ProgressBar" parent="."]
+visible = false
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -220
+offset_top = 48
+offset_right = 220
+offset_bottom = 117
+max_value = 0.5
+step = 0.001
+show_percentage = false
+script = ExtResource("23")
+
+[node name="Hint" type="Label" parent="ExitHold"]
+offset_left = 0
+offset_top = 0
+offset_right = 440
+offset_bottom = 69
+mouse_filter = 2
+text = "home.exiting"
+vertical_alignment = 1
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 28
+theme_override_colors/font_color = Color(1,1,1,1)
+
+[node name="Dialog" instance=ExtResource("17") parent="."]
+
+[node name="Settings" parent="." instance=ExtResource("settings")]
+visible = false
+
+[node name="SaveDelay" type="Timer" parent="."]
+process_mode = 1
+wait_time = 0.35
+one_shot = true

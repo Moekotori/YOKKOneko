@@ -1,0 +1,95 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/song_select/goals/editor.gd" id="editor"]
+
+[sub_resource type="StyleBoxFlat" id="paper"]
+bg_color = Color(0.32, 0.35, 0.53, 0.19)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_left = 16
+corner_radius_bottom_right = 16
+content_margin_left = 20
+content_margin_right = 20
+content_margin_top = 15
+content_margin_bottom = 17
+
+[node name="Editor" type="PanelContainer"]
+theme_override_styles/panel = SubResource("paper")
+script = ExtResource("editor")
+
+[node name="Body" type="VBoxContainer" parent="."]
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="Body"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 23
+text_overrun_behavior = 3
+
+[node name="Fields" type="HFlowContainer" parent="Body"]
+theme_override_constants/h_separation = 24
+theme_override_constants/v_separation = 10
+
+[node name="Speed" type="HBoxContainer" parent="Body/Fields"]
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="Body/Fields/Speed"]
+theme_override_font_sizes/font_size = 19
+text = "goals.rate"
+
+[node name="Rate" type="SpinBox" parent="Body/Fields/Speed"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(157, 50)
+min_value = 0.1
+max_value = 3.0
+step = 0.01
+value = 1.0
+custom_arrow_step = 0.05
+suffix = "×"
+
+[node name="Target" type="HBoxContainer" parent="Body/Fields"]
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="Body/Fields/Target"]
+theme_override_font_sizes/font_size = 19
+text = "goals.accuracy"
+
+[node name="Accuracy" type="SpinBox" parent="Body/Fields/Target"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(160, 50)
+min_value = 0.01
+max_value = 100.0
+step = 0.01
+custom_arrow_step = 0.5
+value = 97.0
+suffix = "%"
+
+[node name="Rank" type="HBoxContainer" parent="Body/Fields"]
+theme_override_constants/separation = 10
+
+[node name="Label" type="Label" parent="Body/Fields/Rank"]
+theme_override_font_sizes/font_size = 19
+text = "goals.priority"
+
+[node name="Priority" type="SpinBox" parent="Body/Fields/Rank"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(108, 50)
+min_value = 1.0
+max_value = 5.0
+value = 3.0
+prefix = "P"
+tooltip_text = "goals.priority_hint"
+
+[node name="Save" type="Button" parent="Body/Fields"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(144, 50)
+theme_override_colors/font_color = Color(1, 0.59, 0.74, 1)
+text = "goals.add"
+mouse_default_cursor_shape = 2
+
+[node name="Cancel" type="Button" parent="Body/Fields"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(94, 50)
+text = "common.cancel"
+mouse_default_cursor_shape = 2

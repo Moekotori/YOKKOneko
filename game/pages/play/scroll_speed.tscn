@@ -1,0 +1,146 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://components/dropdown/field.tscn" id="choice"]
+[ext_resource type="Script" path="res://pages/play/scroll_speed.gd" id="speed"]
+[ext_resource type="Script" path="res://pages/play/mods/switch.gd" id="switch"]
+[ext_resource type="Theme" path="res://pages/play/stepper.tres" id="steps"]
+[ext_resource type="PackedScene" path="res://pages/play/speed_rail.tscn" id="rail"]
+
+[sub_resource type="StyleBoxEmpty" id="clear"]
+
+[sub_resource type="StyleBoxFlat" id="step"]
+bg_color = Color(0.72, 0.79, 1, 0.10)
+corner_radius_top_left = 28
+corner_radius_top_right = 28
+corner_radius_bottom_left = 28
+corner_radius_bottom_right = 28
+
+[sub_resource type="StyleBoxFlat" id="hover"]
+bg_color = Color(0.72, 0.79, 1, 0.21)
+corner_radius_top_left = 28
+corner_radius_top_right = 28
+corner_radius_bottom_left = 28
+corner_radius_bottom_right = 28
+
+[node name="ScrollSpeed" type="PanelContainer"]
+theme_override_styles/panel = SubResource("clear")
+script = ExtResource("speed")
+
+[node name="Layout" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="Row" type="HBoxContainer" parent="Layout"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 4
+
+[node name="Leading" type="HBoxContainer" parent="Layout/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+
+[node name="SpeedTitle" type="Label" parent="Layout/Row/Leading"]
+unique_name_in_owner = true
+horizontal_alignment = 1
+layout_mode = 2
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 19
+text = "speed.label"
+
+[node name="Unit" parent="Layout/Row/Leading" instance=ExtResource("choice")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(148, 48)
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+tooltip_text = "speed.unit"
+fit_to_longest_item = false
+prefer_above = true
+theme_override_font_sizes/font_size = 20
+theme_override_constants/arrow_margin = 5
+theme_override_colors/font_color = Color(0.72, 0.76, 0.89, 1)
+theme_override_styles/normal = SubResource("clear")
+theme_override_styles/hover = SubResource("step")
+theme_override_styles/pressed = SubResource("step")
+theme_override_styles/hover_pressed = SubResource("hover")
+alignment = 1
+
+[node name="Less" type="Button" parent="Layout/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(52, 52)
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme = ExtResource("steps")
+text = "−"
+
+[node name="Value" type="LineEdit" parent="Layout/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(134, 58)
+layout_mode = 2
+size_flags_vertical = 4
+alignment = 1
+select_all_on_focus = true
+caret_blink = true
+tooltip_text = "speed.input"
+theme_override_styles/normal = SubResource("clear")
+theme_override_styles/focus = SubResource("step")
+theme_override_colors/font_color = Color(1, 0.51, 0.67, 1)
+theme_override_colors/caret_color = Color(1, 0.51, 0.67, 1)
+theme_override_colors/selection_color = Color(1, 0.51, 0.67, 0.24)
+theme = ExtResource("steps")
+theme_override_font_sizes/font_size = 40
+theme_override_constants/minimum_character_width = 1
+theme_override_constants/caret_width = 2
+
+[node name="More" type="Button" parent="Layout/Row"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(52, 52)
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme = ExtResource("steps")
+text = "+"
+
+[node name="Trailing" type="HBoxContainer" parent="Layout/Row"]
+custom_minimum_size = Vector2(116, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 2
+
+[node name="Micro" type="CheckButton" parent="Layout/Row/Trailing"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+theme_override_constants/h_separation = 11
+theme_override_font_sizes/font_size = 20
+text = "speed.fine"
+script = ExtResource("switch")
+
+[node name="Scale" type="HBoxContainer" parent="Layout"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Direction" parent="Layout/Scale" instance=ExtResource("choice")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(145, 48)
+layout_mode = 2
+size_flags_vertical = 4
+focus_mode = 0
+tooltip_text = "speed.direction"
+fit_to_longest_item = false
+prefer_above = true
+theme_override_font_sizes/font_size = 18
+theme_override_constants/arrow_margin = 5
+theme_override_colors/font_color = Color(0.97, 0.76, 0.88, 1)
+alignment = 1
+
+[node name="Fine" parent="Layout/Scale" instance=ExtResource("rail")]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+layout_mode = 2
+focus_mode = 0
+tooltip_text = "speed.drag"

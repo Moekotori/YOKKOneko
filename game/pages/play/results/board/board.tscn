@@ -1,0 +1,267 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://components/dropdown/field.tscn" id="choice"]
+[ext_resource type="Theme" path="res://pages/play/results/actions.tres" id="actions"]
+[ext_resource type="Script" path="res://pages/play/results/action.gd" id="action"]
+[ext_resource type="Theme" path="res://pages/play/results/detail.tres" id="theme"]
+[ext_resource type="Script" path="res://pages/play/results/board/board.gd" id="board"]
+[ext_resource type="Script" path="res://pages/play/results/board/handles.gd" id="handles"]
+[ext_resource type="Script" path="res://pages/play/results/board/grades.gd" id="grades"]
+[ext_resource type="Script" path="res://pages/play/results/board/number.gd" id="number"]
+[ext_resource type="Script" path="res://pages/play/results/board/timing.gd" id="timing"]
+[ext_resource type="Script" path="res://pages/play/results/board/lanes.gd" id="lanes"]
+[ext_resource type="Script" path="res://pages/play/results/board/holds.gd" id="holds"]
+[ext_resource type="PackedScene" path="res://pages/play/results/board/history.tscn" id="history"]
+
+[node name="Board" type="Control"]
+offset_right = 1664
+offset_bottom = 980
+mouse_filter = 2
+theme = ExtResource("theme")
+script = ExtResource("board")
+
+[node name="Summary" type="Panel" parent="."]
+offset_top = 105
+offset_right = 760
+offset_bottom = 854
+mouse_filter = 2
+
+[node name="Breakdown" type="Panel" parent="."]
+offset_left = 780
+offset_top = 105
+offset_right = 1664
+offset_bottom = 854
+mouse_filter = 2
+
+[node name="Header" type="Control" parent="."]
+offset_right = 1664
+offset_bottom = 96
+mouse_filter = 2
+
+[node name="Cover" type="TextureRect" parent="Header"]
+offset_top = 4
+offset_right = 82
+offset_bottom = 86
+expand_mode = 1
+stretch_mode = 6
+mouse_filter = 2
+
+[node name="Title" type="Label" parent="Header"]
+offset_top = 1
+offset_left = 105
+offset_right = 1060
+offset_bottom = 55
+auto_translate_mode = 2
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 36
+text_overrun_behavior = 3
+
+[node name="Context" type="Label" parent="Header"]
+offset_left = 106
+offset_top = 51
+offset_right = 1364
+offset_bottom = 92
+auto_translate_mode = 2
+theme_override_colors/font_color = Color(0.79,0.8,0.83,1)
+theme_override_font_sizes/font_size = 19
+text_overrun_behavior = 3
+
+[node name="Notice" type="Label" parent="Header"]
+offset_left = 1064
+offset_top = 6
+offset_right = 1424
+offset_bottom = 56
+horizontal_alignment = 2
+theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(1,0.58,0.7,1)
+text_overrun_behavior = 3
+
+[node name="Edit" type="Button" parent="Header"]
+offset_left = 1452
+offset_top = 14
+offset_right = 1664
+offset_bottom = 76
+theme = ExtResource("actions")
+script = ExtResource("action")
+symbol = "sliders"
+text = "board.edit"
+theme_override_font_sizes/font_size = 22
+mouse_default_cursor_shape = 2
+
+[node name="Toolbar" type="HBoxContainer" parent="."]
+visible = false
+offset_left = 0
+offset_top = 7
+offset_right = 1664
+offset_bottom = 79
+theme_override_constants/separation = 15
+
+[node name="Pick" parent="Toolbar" instance=ExtResource("choice")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(295, 60)
+theme_override_font_sizes/font_size = 22
+clip_text = true
+fit_to_longest_item = false
+
+[node name="Smaller" type="Button" parent="Toolbar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(70, 60)
+theme_override_font_sizes/font_size = 31
+mouse_default_cursor_shape = 2
+clip_text = true
+text = "−"
+
+[node name="Scale" type="Label" parent="Toolbar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(108, 60)
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 1
+text = "100%"
+
+[node name="Larger" type="Button" parent="Toolbar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(70, 60)
+theme_override_font_sizes/font_size = 31
+mouse_default_cursor_shape = 2
+clip_text = true
+text = "+"
+
+[node name="Visibility" type="Button" parent="Toolbar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(152, 60)
+theme_override_font_sizes/font_size = 22
+mouse_default_cursor_shape = 2
+clip_text = true
+text = "board.hide"
+
+[node name="Space" type="Control" parent="Toolbar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(8, 60)
+size_flags_horizontal = 3
+
+[node name="Reset" type="Button" parent="Toolbar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(250, 60)
+theme_override_font_sizes/font_size = 22
+mouse_default_cursor_shape = 2
+clip_text = true
+text = "hud.reset"
+
+[node name="Cancel" type="Button" parent="Toolbar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(168, 60)
+theme_override_font_sizes/font_size = 22
+mouse_default_cursor_shape = 2
+clip_text = true
+text = "common.cancel"
+
+[node name="Save" type="Button" parent="Toolbar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(194, 60)
+theme_override_font_sizes/font_size = 22
+mouse_default_cursor_shape = 2
+clip_text = true
+theme_override_colors/font_color = Color(0.45,0.95,0.81,1)
+text = "board.save"
+
+[node name="Canvas" type="Control" parent="."]
+offset_left = 0
+offset_top = 108
+offset_right = 1664
+offset_bottom = 840
+mouse_filter = 2
+
+[node name="Score" type="Control" parent="Canvas"]
+offset_left = 0
+offset_top = 0
+offset_right = 304
+offset_bottom = 134
+clip_contents = true
+mouse_filter = 1
+script = ExtResource("number")
+metric = 0
+
+[node name="Accuracy" type="Control" parent="Canvas"]
+offset_left = 320
+offset_top = 0
+offset_right = 532
+offset_bottom = 134
+clip_contents = true
+mouse_filter = 1
+script = ExtResource("number")
+metric = 1
+
+[node name="Combo" type="Control" parent="Canvas"]
+offset_left = 548
+offset_top = 0
+offset_right = 760
+offset_bottom = 134
+clip_contents = true
+mouse_filter = 1
+script = ExtResource("number")
+metric = 2
+
+[node name="Grades" type="Control" parent="Canvas"]
+offset_left = 0
+offset_top = 150
+offset_right = 362
+offset_bottom = 420
+clip_contents = true
+mouse_filter = 1
+script = ExtResource("grades")
+
+[node name="Timing" type="Control" parent="Canvas"]
+offset_left = 378
+offset_top = 150
+offset_right = 760
+offset_bottom = 420
+clip_contents = true
+mouse_filter = 1
+script = ExtResource("timing")
+
+[node name="History" parent="Canvas" instance=ExtResource("history")]
+offset_left = 0
+offset_top = 436
+offset_right = 760
+offset_bottom = 732
+
+[node name="Lanes" type="Control" parent="Canvas"]
+offset_left = 780
+offset_top = 0
+offset_right = 1664
+offset_bottom = 420
+clip_contents = true
+mouse_filter = 1
+script = ExtResource("lanes")
+
+[node name="Holds" type="Control" parent="Canvas"]
+offset_left = 780
+offset_top = 436
+offset_right = 1664
+offset_bottom = 732
+clip_contents = true
+mouse_filter = 1
+script = ExtResource("holds")
+
+[node name="Handles" type="Control" parent="."]
+visible = false
+offset_left = 0
+offset_top = 108
+offset_right = 1664
+offset_bottom = 840
+focus_mode = 2
+mouse_default_cursor_shape = 13
+script = ExtResource("handles")
+
+[node name="Help" type="Label" parent="."]
+visible = false
+offset_left = 20
+offset_top = 885
+offset_right = 1644
+offset_bottom = 970
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 2
+theme_override_font_sizes/font_size = 23
+theme_override_colors/font_color = Color(0.83,0.85,1,1)
+text = "board.drag_hint"

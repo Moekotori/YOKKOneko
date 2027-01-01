@@ -1,0 +1,78 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/dan/report.gd" id="report"]
+[ext_resource type="Theme" path="res://pages/song_select/theme.tres" id="theme"]
+[ext_resource type="Script" path="res://pages/song_select/action.gd" id="action"]
+
+[node name="DanReport" type="Panel"]
+visible = false
+offset_right = 1664.0
+offset_bottom = 141.0
+theme = ExtResource("theme")
+script = ExtResource("report")
+
+[node name="Course" type="Label" parent="."]
+auto_translate_mode = 2
+offset_left = 32.0
+offset_right = 390.0
+offset_top = 9.0
+offset_bottom = 45.0
+theme_type_variation = &"Heading"
+theme_override_colors/font_color = Color(0.78, 0.8, 0.93, 1)
+theme_override_font_sizes/font_size = 20
+vertical_alignment = 1
+text_overrun_behavior = 3
+clip_text = true
+
+[node name="Verdict" type="Label" parent="."]
+offset_left = 30.0
+offset_right = 389.0
+offset_top = 40.0
+offset_bottom = 94.0
+theme_type_variation = &"Hero"
+theme_override_font_sizes/font_size = 33
+vertical_alignment = 1
+text_overrun_behavior = 3
+clip_text = true
+
+[node name="Rule" type="Label" parent="."]
+offset_left = 32.0
+offset_right = 402.0
+offset_top = 94.0
+offset_bottom = 128.0
+theme_override_font_sizes/font_size = 19
+vertical_alignment = 1
+text_overrun_behavior = 3
+clip_text = true
+
+[node name="Previous" type="BaseButton" parent="."]
+offset_left = 392.0
+offset_right = 448.0
+offset_top = 29.0
+offset_bottom = 112.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+glyph = "prev"
+accessibility_name = "dan.previous"
+
+[node name="Next" type="BaseButton" parent="."]
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -65.0
+offset_right = -9.0
+offset_top = 29.0
+offset_bottom = 112.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+glyph = "forward"
+accessibility_name = "dan.next"
+
+[node name="Songs" type="HBoxContainer" parent="."]
+offset_left = 458.0
+offset_top = 15.0
+anchor_right = 1.0
+offset_right = -75.0
+offset_bottom = 126.0
+theme_override_constants/separation = 20

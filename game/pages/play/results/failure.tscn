@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/play/results/failure.gd" id="notice"]
+[ext_resource type="FontVariation" path="res://themes/fonts/display.tres" id="display"]
+
+[node name="Failure" type="Control"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("notice")
+
+[node name="Reason" type="Label" parent="."]
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_top = -45.0
+offset_bottom = 81.0
+mouse_filter = 2
+theme_override_fonts/font = ExtResource("display")
+theme_override_font_sizes/font_size = 55
+theme_override_colors/font_color = Color(1, 0.955, 0.97, 1)
+horizontal_alignment = 1
+vertical_alignment = 1
+text = "mods.fail.Health"

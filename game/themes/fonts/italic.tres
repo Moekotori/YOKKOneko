@@ -1,0 +1,17 @@
+[gd_resource type="FontVariation" format=3]
+
+[ext_resource type="FontFile" path="res://assets/fonts/outfit.ttf" id="latin"]
+[ext_resource type="FontFile" path="res://assets/fonts/MiSansVF.ttf" id="han"]
+[ext_resource type="FontVariation" path="res://themes/fonts/ja_ko_display.tres" id="ja_ko"]
+
+[sub_resource type="FontVariation" id="chinese"]
+base_font = ExtResource("han")
+variation_opentype = {2003265652: 630.0}
+variation_transform = Transform2D(1, 0.14, 0, 1, 0, 0)
+
+[resource]
+base_font = ExtResource("latin")
+variation_opentype = {2003265652: 820.0}
+variation_transform = Transform2D(1, 0.14, 0, 1, 0, 0)
+spacing_glyph = -1
+fallbacks = Array[Font]([ExtResource("ja_ko"), SubResource("chinese")])

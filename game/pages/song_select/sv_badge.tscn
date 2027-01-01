@@ -1,0 +1,27 @@
+[gd_scene format=3]
+
+[sub_resource type="StyleBoxFlat" id="gold"]
+bg_color = Color(0.145, 0.108, 0.15, 0.93)
+border_width_left = 1
+border_width_right = 1
+border_width_top = 1
+border_width_bottom = 1
+border_color = Color(1, 0.817, 0.47, 0.73)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_left = 6
+corner_radius_bottom_right = 6
+
+[node name="SV" type="Label"]
+visible = false
+auto_translate_mode = 2
+offset_right = 44.0
+offset_bottom = 28.0
+mouse_filter = 2
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(1, 0.855, 0.52, 1)
+theme_override_styles/normal = SubResource("gold")
+text = "SV"
+horizontal_alignment = 1
+vertical_alignment = 1

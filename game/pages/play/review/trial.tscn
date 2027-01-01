@@ -1,0 +1,151 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://components/dropdown/field.tscn" id="choice"]
+[ext_resource type="Script" path="res://components/formatted_label.gd" id="formatted"]
+[ext_resource type="Script" path="res://components/formatted_button.gd" id="button"]
+[ext_resource type="PackedScene" path="res://pages/play/review/score_line.tscn" id="row"]
+
+[ext_resource type="Script" path="res://pages/play/review/trial.gd" id="trial"]
+[ext_resource type="Script" path="res://bridge/ReviewBridge.cs" id="bridge"]
+[ext_resource type="Script" path="res://components/performance_plot.gd" id="plot"]
+
+[node name="Trial" type="VBoxContainer"]
+size_flags_horizontal = 3
+theme_override_constants/separation = 16
+script = ExtResource("trial")
+
+[node name="Review" type="Node" parent="."]
+script = ExtResource("bridge")
+
+[node name="Setup" type="HFlowContainer" parent="."]
+layout_mode = 2
+theme_override_constants/h_separation = 24
+
+[node name="Rules" parent="Setup" instance=ExtResource("choice")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(310, 56)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 23
+
+[node name="Tails" type="CheckButton" parent="Setup"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "trial.tails"
+
+[node name="Shift" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Caption" type="Label" parent="Shift"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 21
+text = "trial.adjust"
+autowrap_mode = 0
+
+[node name="Rail" type="HSlider" parent="Shift"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+min_value = -150
+max_value = 150
+step = 1
+tick_count = 7
+ticks_on_borders = true
+custom_minimum_size = Vector2(80, 54)
+
+[node name="Offset" type="SpinBox" parent="Shift"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(156, 54)
+min_value = -1000
+max_value = 1000
+suffix = "ms"
+update_on_text_changed = true
+
+[node name="TryHint" type="Button" parent="Shift"]
+script = ExtResource("button")
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+
+[node name="Line" type="HSeparator" parent="."]
+layout_mode = 2
+
+[node name="Original" parent="." instance=ExtResource("row")]
+unique_name_in_owner = true
+modulate = Color(0.78, 0.8, 0.9, 1)
+caption = "trial.original"
+
+[node name="Summary" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Simulated" parent="Summary" instance=ExtResource("row")]
+unique_name_in_owner = true
+modulate = Color(0.48, 0.93, 0.91, 1)
+caption = "trial.simulated"
+
+[node name="Grades" type="Label" parent="Summary"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 21
+text = ""
+autowrap_mode = 2
+
+[node name="Change" type="Label" parent="."]
+script = ExtResource("formatted")
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 22
+text = "trial.busy"
+autowrap_mode = 2
+
+[node name="PlotLabels" type="HBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Timing" type="Label" parent="PlotLabels"]
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(0.71,0.74,0.85,1)
+text = "trial.timing"
+
+[node name="Progress" type="Label" parent="PlotLabels"]
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(0.71,0.74,0.85,1)
+text = "trial.accuracy"
+
+[node name="Plots" type="HBoxContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Histogram" type="Control" parent="Plots"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+script = ExtResource("plot")
+
+[node name="Empty" type="Label" parent="Plots/Histogram"]
+unique_name_in_owner = true
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_bottom = -26
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.71, 0.74, 0.85, 1)
+text = "trial.empty"
+mouse_filter = 2
+
+[node name="Curve" type="Control" parent="Plots"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+script = ExtResource("plot")

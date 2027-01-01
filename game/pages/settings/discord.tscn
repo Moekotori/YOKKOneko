@@ -1,0 +1,43 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/settings/discord.gd" id="row"]
+[ext_resource type="Script" path="res://pages/settings/switch.gd" id="switch"]
+
+[node name="DiscordRow" type="Control"]
+custom_minimum_size = Vector2(0, 92)
+mouse_filter = 1
+metadata/keywords = "Discord RPC Rich Presence activity status privacy 动态 状态 隐私 分享 ディスコード プレイ状況 디스코드 활동"
+script = ExtResource("row")
+
+[node name="Label" type="Label" parent="."]
+anchor_right = 1
+offset_top = 1
+offset_right = -86
+offset_bottom = 55
+vertical_alignment = 1
+text = "discord.title"
+text_overrun_behavior = 3
+
+[node name="Enable" type="CheckButton" parent="."]
+anchor_left = 1
+anchor_right = 1
+offset_left = -76
+offset_bottom = 56
+mouse_filter = 1
+mouse_default_cursor_shape = 2
+accessibility_name = "discord.title"
+tooltip_text = "discord.hint"
+script = ExtResource("switch")
+
+[node name="Hint" type="Label" parent="."]
+anchor_right = 1
+offset_top = 55
+offset_bottom = 88
+theme_override_font_sizes/font_size = 17
+theme_override_colors/font_color = Color(0.69, 0.69, 0.79, 1)
+text = "discord.hint"
+text_overrun_behavior = 3
+vertical_alignment = 1
+
+[node name="Poll" type="Timer" parent="."]
+wait_time = 2.0

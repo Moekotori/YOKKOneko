@@ -1,0 +1,103 @@
+[gd_resource type="Theme" format=3]
+
+[ext_resource type="FontFile" path="res://assets/fonts/outfit.ttf" id="latin"]
+[ext_resource type="FontFile" path="res://assets/fonts/MiSansVF.ttf" id="han"]
+[ext_resource type="FontVariation" path="res://themes/fonts/ja_ko_display.tres" id="ja_ko"]
+[ext_resource type="FontVariation" path="res://themes/fonts/body.tres" id="body"]
+[ext_resource type="FontVariation" path="res://themes/fonts/bold.tres" id="strong"]
+
+[sub_resource type="FontVariation" id="heroCJK"]
+base_font = ExtResource("han")
+variation_opentype = {2003265652: 630.0}
+variation_transform = Transform2D(1, 0.119, 0, 1, 0, 0)
+
+[sub_resource type="FontVariation" id="hero"]
+base_font = ExtResource("latin")
+variation_opentype = {2003265652: 820.0}
+fallbacks = Array[Font]([ExtResource("ja_ko"), SubResource("heroCJK")])
+variation_transform = Transform2D(1, 0.119, 0, 1, 0, 0)
+spacing_glyph = -2
+
+[sub_resource type="FontVariation" id="grade"]
+base_font = ExtResource("latin")
+variation_opentype = {2003265652: 900.0}
+fallbacks = Array[Font]([ExtResource("ja_ko"), SubResource("heroCJK")])
+variation_transform = Transform2D(1, 0.18, 0, 1, 0, 0)
+spacing_glyph = -1
+
+[sub_resource type="StyleBoxEmpty" id="empty"]
+
+[sub_resource type="StyleBoxFlat" id="box"]
+bg_color = Color(0.055, 0.065, 0.14, 0.95)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.75, 0.82, 1, 0.18)
+corner_radius_top_left = 22
+corner_radius_top_right = 22
+corner_radius_bottom_right = 22
+corner_radius_bottom_left = 22
+shadow_color = Color(0.01, 0.01, 0.04, 0.48)
+shadow_size = 20
+shadow_offset = Vector2(0,5)
+
+[sub_resource type="StyleBoxFlat" id="button"]
+bg_color = Color(0.54, 0.61, 0.81, 0.12)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+content_margin_left = 15
+content_margin_right = 15
+
+[sub_resource type="StyleBoxFlat" id="hover"]
+bg_color = Color(1, 0.48, 0.66, 0.24)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+content_margin_left = 15
+content_margin_right = 15
+
+[resource]
+default_font = ExtResource("body")
+default_font_size = 22
+Song/fonts/body = ExtResource("body")
+Song/fonts/strong = ExtResource("strong")
+Song/fonts/hero = SubResource("hero")
+Song/fonts/grade = SubResource("grade")
+Heading/base_type = &"Label"
+Heading/fonts/font = ExtResource("strong")
+Credit/base_type = &"Button"
+Credit/fonts/font = ExtResource("body")
+Credit/styles/normal = SubResource("empty")
+Credit/styles/hover = SubResource("empty")
+Credit/styles/pressed = SubResource("empty")
+Credit/styles/hover_pressed = SubResource("empty")
+Credit/colors/font_color = Color(0.878, 0.886, 0.953, 1)
+Credit/colors/font_hover_color = Color(1, 0.51, 0.67, 1)
+Credit/colors/font_pressed_color = Color(1, 0.72, 0.82, 1)
+Credit/colors/font_hover_pressed_color = Color(1, 0.72, 0.82, 1)
+Hero/base_type = &"Label"
+Hero/fonts/font = SubResource("hero")
+Hero/colors/font_shadow_color = Color(0.03, 0.02, 0.06, 0.24)
+Hero/constants/shadow_offset_x = 1
+Hero/constants/shadow_offset_y = 3
+Hero/constants/shadow_outline_size = 3
+Label/colors/font_color = Color(0.975, 0.973, 1, 1)
+Label/constants/line_spacing = 0
+LineEdit/styles/normal = SubResource("button")
+LineEdit/styles/focus = SubResource("hover")
+LineEdit/constants/minimum_character_width = 1
+LineEdit/colors/font_placeholder_color = Color(0.72, 0.76, 0.86, 1)
+LineEdit/colors/selection_color = Color(1, 0.4, 0.62, 0.44)
+Panel/styles/panel = SubResource("box")
+MixerPanel/base_type = &"PanelContainer"
+MixerPanel/styles/panel = SubResource("box")
+Button/styles/normal = SubResource("button")
+Button/styles/hover = SubResource("hover")
+Button/styles/pressed = SubResource("hover")
+Button/styles/disabled = SubResource("button")
+Button/styles/focus = SubResource("empty")
+Button/colors/font_hover_color = Color(1, 0.69, 0.8, 1)

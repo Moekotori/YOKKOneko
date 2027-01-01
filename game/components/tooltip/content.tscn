@@ -1,0 +1,27 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://components/tooltip/content.gd" id="content"]
+[ext_resource type="Theme" path="res://components/tooltip/theme.tres" id="theme"]
+
+[node name="Content" type="VBoxContainer"]
+mouse_behavior_recursive = 1
+mouse_filter = 2
+theme = ExtResource("theme")
+theme_override_constants/separation = 5
+script = ExtResource("content")
+
+[node name="Actions" type="GridContainer" parent="."]
+layout_mode = 2
+theme_override_constants/h_separation = 20
+theme_override_constants/v_separation = 7
+columns = 2
+
+[node name="Title" type="Label" parent="."]
+layout_mode = 2
+theme_type_variation = &"TooltipLabel"
+auto_translate_mode = 2
+
+[node name="Details" type="Label" parent="."]
+layout_mode = 2
+theme_type_variation = &"Detail"
+auto_translate_mode = 2

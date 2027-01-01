@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="576" viewBox="100 78 300 192">
+  <!-- Two 300 x 96 poses, with the bases tucked beneath the fringe. -->
+  <g stroke-linecap="round" stroke-linejoin="round" stroke-width="3.3">
+    <g transform="rotate(-4 146 142)">
+      <path fill="#a8eef8" stroke="#1a2262" d="M122 151Q103 117 114 92Q123 87 147 90Q136 103 146 123L159 144Z"/>
+      <path fill="#faced2" stroke="#813b4e" d="M133 161Q110 137 111 110Q127 109 148 144"/>
+      <path fill="#fbf9f9" stroke="#afa6bb" stroke-width="1.6" d="M137 141Q119 134 129 125Q128 116 138 120L146 132Z"/>
+    </g>
+    <path fill="#a8eef8" stroke="#1a2262" d="M313 96Q351 82 388 100Q394 103 388 128L356 162L314 144"/>
+    <path fill="#faced2" stroke="#813b4e" d="M391 106Q388 145 360 166L333 151Q351 117 391 106"/>
+    <path fill="#fbf9f9" stroke="#afa6bb" stroke-width="2" d="M337 148Q339 123 362 117Q370 119 369 127Q378 132 367 145Q366 154 349 156Z"/>
+    <path fill="#e3dfec" d="M342 140Q354 149 358 136Q366 127 369 134Q367 153 347 154Z"/>
+    <g transform="translate(0 96)">
+      <path fill="#a8eef8" stroke="#1a2262" d="M132 143Q109 118 121 89Q128 84 151 85Q138 101 148 122L165 142Z"/>
+      <path fill="#faced2" stroke="#813b4e" d="M136 154Q115 132 117 106Q136 106 153 140"/>
+      <path fill="#fbf9f9" stroke="#afa6bb" stroke-width="1.6" d="M139 137Q124 127 134 121Q132 112 142 116L152 129Z"/>
+      <path fill="#a8eef8" stroke="#1a2262" d="M309 95Q347 77 380 92Q388 95 382 121L354 162L313 142"/>
+      <path fill="#faced2" stroke="#813b4e" d="M384 98Q382 136 359 164L330 145Q345 112 384 98"/>
+      <path fill="#fbf9f9" stroke="#afa6bb" stroke-width="2" d="M333 143Q337 121 357 112Q365 114 365 122Q373 127 364 140Q362 152 345 153Z"/>
+      <path fill="#e3dfec" d="M339 138Q349 145 355 133Q363 123 365 130Q360 151 345 150Z"/>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,67 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/song_select/start_pos_row.gd" id="row"]
+[ext_resource type="Script" path="res://pages/song_select/action.gd" id="action"]
+
+[node name="Range" type="HBoxContainer"]
+custom_minimum_size = Vector2(0, 64)
+script = ExtResource("row")
+
+[node name="Play" type="BaseButton" parent="."]
+size_flags_horizontal = 3
+focus_mode = 0
+mouse_default_cursor_shape = 2
+tooltip_text = "studio.start"
+
+[node name="Title" type="Label" parent="Play"]
+auto_translate_mode = 2
+anchor_right = 1.0
+offset_left = 48.0
+offset_top = 3.0
+offset_right = -8.0
+offset_bottom = 34.0
+mouse_filter = 2
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 20
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="Times" type="Label" parent="Play"]
+auto_translate_mode = 2
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 48.0
+offset_right = -8.0
+offset_bottom = -2.0
+mouse_filter = 2
+vertical_alignment = 1
+clip_text = true
+
+[node name="Name" type="LineEdit" parent="."]
+visible = false
+size_flags_horizontal = 3
+size_flags_vertical = 4
+custom_minimum_size = Vector2(0, 48)
+max_length = 64
+placeholder_text = "startpos.name"
+theme_override_font_sizes/font_size = 19
+
+[node name="Rename" type="BaseButton" parent="."]
+custom_minimum_size = Vector2(54, 0)
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+glyph = "pen"
+pixels = 20
+tooltip_text = "startpos.rename"
+
+[node name="Remove" type="BaseButton" parent="."]
+custom_minimum_size = Vector2(54, 0)
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+glyph = "x"
+pixels = 18
+font_size = 16
+tooltip_text = "startpos.remove"

@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1320" height="644" viewBox="0 0 660 322">
+  <defs>
+    <linearGradient id="paper" gradientUnits="userSpaceOnUse" x1="300" y1="90" x2="300" y2="222">
+      <stop stop-color="#fffefa"/>
+      <stop offset="0.7" stop-color="#fff7ea"/>
+      <stop offset="1" stop-color="#ffdecb"/>
+    </linearGradient>
+    <linearGradient id="ribbon" gradientUnits="userSpaceOnUse" x1="55" y1="255" x2="590" y2="232">
+      <stop stop-color="#ff7895"/>
+      <stop offset="0.52" stop-color="#ffa097"/>
+      <stop offset="1" stop-color="#ffdcab"/>
+    </linearGradient>
+    <g id="script">
+      <!-- P -->
+      <path d="M59 99C29 114 2 91 24 58C50 17 132 -5 185 7C277 29 212 134 84 132Q56 131 49 115Q64 120 88 117C168 113 225 37 172 24C133 14 60 39 39 71C23 94 46 100 70 84Q85 74 80 83Q74 92 59 99Z"/>
+      <path d="M134 41C149 33 160 43 152 56C118 111 68 200 69 239C69 251 60 254 51 246C20 223 64 149 96 94Q120 48 134 41Z"/>
+      <!-- a -->
+      <path fill-rule="evenodd" d="M244 123C248 107 281 107 277 120C272 134 218 210 257 186Q275 172 300 142L306 148C261 220 202 237 214 178C165 238 122 209 149 158C171 115 236 80 244 123ZM235 130C229 99 161 179 175 191C185 199 223 153 235 130Z"/>
+      <!-- u and s -->
+      <path fill-rule="evenodd" d="M302 112C318 94 344 103 335 120C314 157 293 203 316 183C337 165 353 129 371 105C380 93 413 96 405 111C389 138 352 209 391 176C416 154 429 119 444 99C454 86 482 89 476 103C470 117 458 120 461 137C464 154 477 167 464 185Q490 173 509 142L516 149C491 192 460 210 429 210Q403 210 396 188C358 228 325 211 343 170C304 229 264 215 272 176Q278 141 302 112ZM406 176C418 174 421 193 433 185C445 177 437 149 438 133Q422 161 406 176Z"/>
+      <!-- e -->
+      <path fill-rule="evenodd" d="M522 163C523 218 618 162 644 125C638 162 572 217 517 204C450 188 525 65 580 92C610 107 577 155 522 163ZM523 152C552 141 581 98 563 104C549 108 531 128 523 152Z"/>
+    </g>
+  </defs>
+  <g transform="rotate(-7 330 161)">
+    <use xlink:href="#script" fill="#933959" opacity=".42" transform="translate(1 6)"/>
+    <use xlink:href="#script" fill="url(#paper)"/>
+    <g transform="translate(0 5)">
+      <path fill="url(#ribbon)" d="M21 243C30 210 109 211 160 234C103 222 40 225 33 245C27 265 103 264 174 244C299 208 460 214 550 229C591 235 600 221 608 196C607 222 614 230 640 234C612 237 605 245 596 272C597 245 590 237 549 233C435 223 308 235 205 261C118 283 12 285 21 243Z"/>
+      <path fill="#ff8998" d="M69 284Q139 280 222 264Q134 289 69 284Z"/>
+      <path fill="#ffcfab" d="M307 250Q400 228 518 240Q416 235 307 250Z"/>
+    </g>
+
+    <path fill="#fff7e9" d="M526 39Q526 66 548 68Q526 70 519 96Q520 70 497 68Q520 66 526 39Z"/>
+    <path fill="#ff9898" d="M566 27Q566 43 579 45Q565 46 561 62Q561 47 548 45Q562 43 566 27Z"/>
+  </g>
+</svg>

@@ -1,0 +1,215 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://pages/skins/picker.tscn" id="base"]
+[ext_resource type="Script" path="res://pages/skins/skins.gd" id="page"]
+[ext_resource type="PackedScene" path="res://components/issue_dialog.tscn" id="issues"]
+[ext_resource type="Script" path="res://app/SkinLibrary.cs" id="store"]
+[ext_resource type="Theme" path="res://pages/skins/picker.tres" id="picker"]
+[ext_resource type="Texture2D" path="res://pages/song_select/icons.svg" id="icons"]
+[ext_resource type="Texture2D" path="res://pages/settings/symbols.svg" id="symbols"]
+
+[sub_resource type="AtlasTexture" id="file"]
+atlas = ExtResource("icons")
+region = Rect2(504, 216, 72, 72)
+
+[sub_resource type="AtlasTexture" id="folder"]
+atlas = ExtResource("icons")
+region = Rect2(432, 216, 72, 72)
+
+[sub_resource type="AtlasTexture" id="local"]
+atlas = ExtResource("symbols")
+region = Rect2(144, 0, 48, 48)
+
+[sub_resource type="ButtonGroup" id="keys"]
+resource_local_to_scene = true
+
+[node name="Skins" instance=ExtResource("base")]
+script = ExtResource("page")
+
+[node name="Keys" type="Panel" parent="Panel"]
+offset_left = 252
+offset_top = 22
+offset_right = 440
+offset_bottom = 72
+theme_type_variation = &"Inset"
+
+[node name="Four" type="Button" parent="Panel/Keys"]
+unique_name_in_owner = true
+offset_left = 4
+offset_top = 4
+offset_right = 58
+offset_bottom = 46
+theme_type_variation = &"KeyMode"
+text = "4K"
+toggle_mode = true
+button_group = SubResource("keys")
+mouse_default_cursor_shape = 2
+
+[node name="Seven" type="Button" parent="Panel/Keys"]
+unique_name_in_owner = true
+offset_left = 60
+offset_top = 4
+offset_right = 114
+offset_bottom = 46
+theme_type_variation = &"KeyMode"
+text = "7K"
+toggle_mode = true
+button_group = SubResource("keys")
+mouse_default_cursor_shape = 2
+
+[node name="Bms" type="Button" parent="Panel/Keys"]
+unique_name_in_owner = true
+offset_left = 116
+offset_top = 4
+offset_right = 184
+offset_bottom = 46
+theme_type_variation = &"KeyMode"
+text = "BMS"
+toggle_mode = true
+button_group = SubResource("keys")
+mouse_default_cursor_shape = 2
+
+[node name="Issues" type="Button" parent="Panel/LibraryPane"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0, 44)
+theme_type_variation = &"SkinImport"
+text = "issue.details"
+mouse_default_cursor_shape = 2
+
+[node name="Import" type="HBoxContainer" parent="Panel/LibraryPane"]
+custom_minimum_size = Vector2(0, 50)
+theme_override_constants/separation = 8
+
+[node name="File" type="Button" parent="Panel/LibraryPane/Import"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+theme_type_variation = &"SkinImport"
+text = "skins.package"
+tooltip_text = "skins.drop"
+icon = SubResource("file")
+mouse_default_cursor_shape = 2
+
+[node name="Folder" type="Button" parent="Panel/LibraryPane/Import"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+theme_type_variation = &"SkinImport"
+text = "skins.folder"
+icon = SubResource("folder")
+mouse_default_cursor_shape = 2
+
+[node name="Local" type="Button" parent="Panel/LibraryPane/Import"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.18
+theme_type_variation = &"SkinImport"
+text = "skins.local"
+tooltip_text = "skins.local_hint"
+icon = SubResource("local")
+mouse_default_cursor_shape = 2
+
+[node name="Remove" type="Button" parent="Panel"]
+anchor_left = 1.0
+anchor_right = 1.0
+unique_name_in_owner = true
+visible = false
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = -522
+offset_top = -76
+offset_right = -408
+offset_bottom = -26
+theme_type_variation = &"Link"
+theme_override_font_sizes/font_size = 17
+theme_override_colors/font_color = Color(1, 0.62, 0.7, 1)
+text = "skins.remove"
+mouse_default_cursor_shape = 2
+
+[node name="Choices" type="Panel" parent="."]
+visible = false
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -370
+offset_top = -282
+offset_right = 370
+offset_bottom = 282
+theme = ExtResource("picker")
+theme_type_variation = &"SkinSheet"
+
+[node name="Title" type="Label" parent="Choices"]
+offset_left = 32
+offset_top = 18
+offset_right = 708
+offset_bottom = 62
+theme_type_variation = &"GroupTitle"
+text = "skins.choose_config"
+vertical_alignment = 1
+
+[node name="Source" type="Label" parent="Choices"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+offset_left = 32
+offset_top = 64
+offset_right = 708
+offset_bottom = 94
+theme_type_variation = &"Caption"
+text_overrun_behavior = 3
+
+[node name="Configurations" type="ItemList" parent="Choices"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+offset_left = 30
+offset_top = 108
+offset_right = 710
+offset_bottom = 472
+text_overrun_behavior = 3
+
+[node name="Cancel" type="Button" parent="Choices"]
+unique_name_in_owner = true
+offset_left = 30
+offset_top = 488
+offset_right = 154
+offset_bottom = 538
+text = "common.cancel"
+mouse_default_cursor_shape = 2
+
+[node name="Install" type="Button" parent="Choices"]
+unique_name_in_owner = true
+offset_left = 514
+offset_top = 488
+offset_right = 710
+offset_bottom = 538
+theme_type_variation = &"InstallSkin"
+theme_override_colors/font_color = Color(1, 0.63, 0.76, 1)
+text = "skins.import_selected"
+mouse_default_cursor_shape = 2
+
+[node name="Library" type="Node" parent="." node_paths=PackedStringArray("Preview")]
+script = ExtResource("store")
+Preview = NodePath("../Panel/Backdrop/Frame/Preview")
+
+[node name="SaveDelay" type="Timer" parent="."]
+wait_time = 0.25
+one_shot = true
+
+[node name="IssuesDialog" parent="." instance=ExtResource("issues")]
+
+[node name="Package" type="FileDialog" parent="."]
+mode_overrides_title = false
+access = 2
+file_mode = 0
+filters = PackedStringArray("*.osk,*.qs,*.zip,*.smzip,*.realm,*.lr2skin,*.luaskin,*.json,*.jsonskin,skin.ini,skin.yml,metrics.ini,NoteSkin.lua ; osu! / lazer / Quaver / Etterna / BMS", "*.lr2skin,*.luaskin,*.json,*.jsonskin,*.zip ; BMS / LR2 / beatoraja", "*.qs,*.zip,skin.ini,skin.yml ; Quaver", "*.smzip,*.zip,metrics.ini,NoteSkin.lua ; Etterna", "*.realm ; osu!lazer")
+use_native_dialog = true
+
+[node name="Directory" type="FileDialog" parent="."]
+mode_overrides_title = false
+access = 2
+file_mode = 2
+use_native_dialog = true
+
+[node name="Confirm" type="ConfirmationDialog" parent="."]
+title = "skins.remove"
+ok_button_text = "common.remove"
+cancel_button_text = "common.cancel"

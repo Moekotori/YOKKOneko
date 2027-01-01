@@ -1,0 +1,62 @@
+[gd_resource type="Theme" format=3]
+
+[ext_resource type="FontVariation" path="res://themes/fonts/body.tres" id="body"]
+[ext_resource type="FontVariation" path="res://themes/fonts/semibold.tres" id="strong"]
+
+[sub_resource type="StyleBoxFlat" id="surface"]
+bg_color = Color(0.102,0.106,0.12,1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_left = 10
+corner_radius_bottom_right = 10
+shadow_color = Color(0,0,0,0.16)
+shadow_size = 6
+shadow_offset = Vector2(0,2)
+
+[sub_resource type="StyleBoxFlat" id="button"]
+bg_color = Color(1,1,1,0.067)
+content_margin_left = 18
+content_margin_right = 18
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_left = 6
+corner_radius_bottom_right = 6
+
+[sub_resource type="StyleBoxFlat" id="hover"]
+bg_color = Color(1,1,1,0.14)
+content_margin_left = 18
+content_margin_right = 18
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_left = 6
+corner_radius_bottom_right = 6
+
+[sub_resource type="StyleBoxFlat" id="focus"]
+draw_center = false
+border_color = Color(0.56,0.82,0.86,1)
+border_width_left = 2
+border_width_right = 2
+border_width_top = 2
+border_width_bottom = 2
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_left = 6
+corner_radius_bottom_right = 6
+
+[resource]
+default_font = ExtResource("body")
+default_font_size = 20
+Song/fonts/body = ExtResource("body")
+Song/fonts/strong = ExtResource("strong")
+Heading/base_type = &"Label"
+Heading/fonts/font = ExtResource("strong")
+Panel/styles/panel = SubResource("surface")
+PanelContainer/styles/panel = SubResource("surface")
+Label/colors/font_color = Color(0.945,0.95,0.96,1)
+Button/styles/normal = SubResource("button")
+Button/styles/hover = SubResource("hover")
+Button/styles/pressed = SubResource("hover")
+Button/styles/disabled = SubResource("button")
+Button/styles/focus = SubResource("focus")
+Button/colors/font_color = Color(0.88,0.89,0.91,1)
+Button/colors/font_hover_color = Color(1,1,1,1)

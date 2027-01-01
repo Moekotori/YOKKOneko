@@ -1,0 +1,74 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/play/offset/editor.gd" id="editor"]
+[ext_resource type="Texture2D" path="res://pages/play/offset/icons.svg" id="icons"]
+
+[sub_resource type="AtlasTexture" id="out"]
+atlas = ExtResource("icons")
+region = Rect2(240, 0, 48, 48)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="in"]
+atlas = ExtResource("icons")
+region = Rect2(288, 0, 48, 48)
+filter_clip = true
+
+[node name="Editor" type="Control"]
+offset_left = 24
+offset_top = 0
+offset_right = 574
+offset_bottom = 64
+script = ExtResource("editor")
+zoom_in = SubResource("in")
+
+[node name="Earlier" type="Button" parent="."]
+offset_left = 0
+offset_top = 10
+offset_right = 68
+offset_bottom = 56
+mouse_default_cursor_shape = 2
+theme_type_variation = &"Step"
+text = "-10"
+
+[node name="Less" type="Button" parent="."]
+offset_left = 70
+offset_top = 10
+offset_right = 130
+offset_bottom = 56
+mouse_default_cursor_shape = 2
+theme_type_variation = &"Step"
+text = "-1"
+
+[node name="More" type="Button" parent="."]
+offset_left = 132
+offset_top = 10
+offset_right = 192
+offset_bottom = 56
+mouse_default_cursor_shape = 2
+theme_type_variation = &"Step"
+text = "+1"
+
+[node name="Later" type="Button" parent="."]
+offset_left = 194
+offset_top = 10
+offset_right = 262
+offset_bottom = 56
+mouse_default_cursor_shape = 2
+theme_type_variation = &"Step"
+text = "+10"
+
+[node name="Zoom" type="Button" parent="."]
+offset_left = 300
+offset_top = 10
+offset_right = 300
+offset_bottom = 56
+grow_horizontal = 1
+mouse_default_cursor_shape = 2
+theme_type_variation = &"Scale"
+toggle_mode = true
+text = "offset.wide"
+icon = SubResource("out")
+theme_override_constants/icon_max_width = 21
+
+[node name="Repeat" type="Timer" parent="."]
+one_shot = true

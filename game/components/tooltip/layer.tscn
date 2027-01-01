@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://components/tooltip/layer.gd" id="script"]
+[ext_resource type="Theme" path="res://components/tooltip/theme.tres" id="theme"]
+
+[node name="TooltipLayer" type="CanvasLayer"]
+visible = false
+layer = 100
+script = ExtResource("script")
+
+[node name="Card" type="PanelContainer" parent="."]
+mouse_behavior_recursive = 1
+mouse_filter = 2
+theme = ExtResource("theme")
+theme_type_variation = &"HintSurface"

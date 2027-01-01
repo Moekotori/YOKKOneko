@@ -1,0 +1,264 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/play/replay_controls.gd" id="controls"]
+[ext_resource type="Script" path="res://pages/play/replay_button.gd" id="icon"]
+[ext_resource type="PackedScene" path="res://pages/play/speed_rail.tscn" id="rail"]
+[ext_resource type="FontVariation" path="res://themes/fonts/semibold.tres" id="font"]
+
+[sub_resource type="StyleBoxFlat" id="panel"]
+bg_color = Color(0.055, 0.061, 0.122, 0.94)
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_left = 18
+corner_radius_bottom_right = 18
+content_margin_left = 16.0
+content_margin_right = 16.0
+content_margin_top = 8.0
+content_margin_bottom = 12.0
+
+[sub_resource type="StyleBoxFlat" id="item"]
+bg_color = Color(0.43, 0.48, 0.72, 0.12)
+corner_radius_top_left = 9
+corner_radius_top_right = 9
+corner_radius_bottom_left = 9
+corner_radius_bottom_right = 9
+
+[sub_resource type="StyleBoxFlat" id="active"]
+bg_color = Color(0.77, 0.65, 0.93, 0.25)
+corner_radius_top_left = 9
+corner_radius_top_right = 9
+corner_radius_bottom_left = 9
+corner_radius_bottom_right = 9
+
+[sub_resource type="Theme" id="theme"]
+default_font = ExtResource("font")
+default_font_size = 20
+Button/colors/font_color = Color(0.91, 0.92, 1, 1)
+Button/styles/normal = SubResource("item")
+Button/styles/hover = SubResource("active")
+Button/styles/pressed = SubResource("active")
+Button/styles/disabled = SubResource("item")
+
+[node name="ReplayControls" type="Control"]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+theme = SubResource("theme")
+script = ExtResource("controls")
+
+[node name="Pulse" type="Timer" parent="."]
+wait_time = 0.05
+
+[node name="Mini" type="Button" parent="."]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(50, 48)
+focus_mode = 0
+mouse_default_cursor_shape = 2
+text = "studio.speed"
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 24
+offset_right = 306
+offset_top = -76
+offset_bottom = -22
+theme_override_styles/normal = SubResource("panel")
+theme_override_styles/hover = SubResource("panel")
+theme_override_styles/pressed = SubResource("panel")
+theme_override_colors/font_hover_color = Color(1, 0.57, 0.71, 1)
+
+[node name="Panel" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+visible = false
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = 24
+offset_right = 500
+offset_top = -246
+offset_bottom = -22
+grow_vertical = 0
+theme_override_styles/panel = SubResource("panel")
+
+[node name="Body" type="VBoxContainer" parent="Panel"]
+theme_override_constants/separation = 4
+
+[node name="Header" type="HBoxContainer" parent="Panel/Body"]
+theme_override_constants/separation = 6
+
+[node name="Time" type="Label" parent="Panel/Body/Header"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+auto_translate_mode = 2
+text = "0:00.000   /   0:00.000"
+theme_override_colors/font_color = Color(0.84, 0.86, 0.96, 1)
+theme_override_font_sizes/font_size = 22
+mouse_filter = 1
+
+[node name="Menu" type="Button" parent="Panel/Body/Header"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(50, 44)
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("icon")
+glyph = "sliders"
+tooltip_text = "keys.pause"
+
+[node name="Fold" type="Button" parent="Panel/Body/Header"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(50, 44)
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("icon")
+glyph = "fold"
+
+[node name="Seek" parent="Panel/Body" instance=ExtResource("rail")]
+unique_name_in_owner = true
+focus_mode = 0
+step = 1.0
+accent = Color(1, 0.53, 0.69, 1)
+
+[node name="Transport" type="HBoxContainer" parent="Panel/Body"]
+theme_override_constants/separation = 6
+
+[node name="BackTen" type="Button" parent="Panel/Body/Transport"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(60, 50)
+focus_mode = 0
+mouse_default_cursor_shape = 2
+text = "−10s"
+size_flags_horizontal = 3
+
+[node name="BackOne" type="Button" parent="Panel/Body/Transport"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(60, 50)
+focus_mode = 0
+mouse_default_cursor_shape = 2
+text = "−1s"
+size_flags_horizontal = 3
+
+[node name="Previous" type="Button" parent="Panel/Body/Transport"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(46, 50)
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("icon")
+glyph = "previous"
+size_flags_horizontal = 3
+
+[node name="Toggle" type="Button" parent="Panel/Body/Transport"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(64, 50)
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("icon")
+glyph = "pause"
+size_flags_horizontal = 3
+
+[node name="Next" type="Button" parent="Panel/Body/Transport"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(46, 50)
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("icon")
+glyph = "next"
+size_flags_horizontal = 3
+
+[node name="AheadOne" type="Button" parent="Panel/Body/Transport"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(60, 50)
+focus_mode = 0
+mouse_default_cursor_shape = 2
+text = "+1s"
+size_flags_horizontal = 3
+
+[node name="AheadTen" type="Button" parent="Panel/Body/Transport"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(60, 50)
+focus_mode = 0
+mouse_default_cursor_shape = 2
+text = "+10s"
+size_flags_horizontal = 3
+
+[node name="RateRow" type="HBoxContainer" parent="Panel/Body"]
+theme_override_constants/separation = 6
+
+[node name="Rate" type="Button" parent="Panel/Body/RateRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(90, 48)
+focus_mode = 0
+mouse_default_cursor_shape = 2
+text = "1.00×"
+auto_translate_mode = 2
+
+[node name="Slower" type="Button" parent="Panel/Body/RateRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(46, 48)
+focus_mode = 0
+mouse_default_cursor_shape = 2
+text = "−"
+tooltip_text = "−0.05×\t↓"
+theme_override_font_sizes/font_size = 26
+
+[node name="Speed" parent="Panel/Body/RateRow" instance=ExtResource("rail")]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+focus_mode = 0
+step = 0.01
+accent = Color(0.44, 0.95, 0.87, 1)
+
+[node name="Faster" type="Button" parent="Panel/Body/RateRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(46, 48)
+focus_mode = 0
+mouse_default_cursor_shape = 2
+text = "+"
+tooltip_text = "+0.05×\t↑"
+theme_override_font_sizes/font_size = 26
+
+[node name="Study" type="HBoxContainer" parent="Panel/Body"]
+unique_name_in_owner = true
+theme_override_constants/separation = 6
+
+[node name="Trace" type="CheckButton" parent="Panel/Body/Study"]
+unique_name_in_owner = true
+focus_mode = 0
+custom_minimum_size = Vector2(0, 48)
+size_flags_horizontal = 3
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 18
+text = "review.trace"
+tooltip_text = "review.ink"
+
+[node name="Practice" type="Button" parent="Panel/Body/Study"]
+unique_name_in_owner = true
+focus_mode = 0
+custom_minimum_size = Vector2(140, 48)
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(1, 0.65, 0.79, 1)
+text = "review.practice"
+
+[node name="Timing" type="HBoxContainer" parent="Panel/Body"]
+unique_name_in_owner = true
+theme_override_constants/separation = 12
+
+[node name="Offsets" type="CheckButton" parent="Panel/Body/Timing"]
+unique_name_in_owner = true
+focus_mode = 0
+custom_minimum_size = Vector2(0, 46)
+size_flags_horizontal = 3
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 18
+text = "review.offsets"
+tooltip_text = "review.offset_marks"
+
+[node name="Early" type="Label" parent="Panel/Body/Timing"]
+theme_override_colors/font_color = Color(0.41, 0.78, 1, 1)
+theme_override_font_sizes/font_size = 17
+text = "scatter.early"
+
+[node name="Late" type="Label" parent="Panel/Body/Timing"]
+theme_override_colors/font_color = Color(1, 0.51, 0.7, 1)
+theme_override_font_sizes/font_size = 17
+text = "scatter.late"

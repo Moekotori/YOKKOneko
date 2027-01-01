@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/play/quick_actions.gd" id="quick_actions"]
+
+[node name="QuickActions" type="Control"]
+visible = false
+z_index = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("quick_actions")
+
+[node name="Hold" type="Timer" parent="."]
+one_shot = true

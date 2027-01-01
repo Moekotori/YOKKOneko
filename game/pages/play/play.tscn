@@ -1,0 +1,356 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://pages/online/online.tscn" id="community"]
+[ext_resource type="Script" path="res://components/formatted_label.gd" id="formatted_label"]
+
+[ext_resource type="Script" path="res://pages/play/play.gd" id="page"]
+[ext_resource type="Script" path="res://pages/play/backdrop.gd" id="backdrop"]
+[ext_resource type="PackedScene" path="res://pages/play/results/overlay.tscn" id="results"]
+[ext_resource type="Script" path="res://pages/play/studio.gd" id="studio"]
+[ext_resource type="PackedScene" path="res://components/studio_sheet.tscn" id="studio_sheet"]
+[ext_resource type="PackedScene" path="res://pages/profile/profile.tscn" id="profile"]
+[ext_resource type="PackedScene" path="res://pages/downloads/downloads.tscn" id="downloads"]
+[ext_resource type="Script" path="res://app/ChartDownloader.cs" id="downloader"]
+[ext_resource type="PackedScene" path="res://pages/play/pause/pause.tscn" id="pause_menu"]
+[ext_resource type="Script" path="res://bridge/PauseSkins.cs" id="pause_skins"]
+[ext_resource type="PackedScene" path="res://pages/skins/chart_picker.tscn" id="chart_picker"]
+[ext_resource type="Script" path="res://bridge/SongSkins.cs" id="song_skins"]
+[ext_resource type="Script" path="res://bridge/SongCatalog.cs" id="catalog"]
+[ext_resource type="Script" path="res://app/WindowsRound.cs" id="bridge"]
+[ext_resource type="Script" path="res://app/ControllerInput.cs" id="controllers"]
+[ext_resource type="Script" path="res://gameplay/StoryboardMovie.cs" id="movie"]
+[ext_resource type="Script" path="res://pages/play/round_controls.gd" id="round_keys"]
+[ext_resource type="PackedScene" path="res://pages/play/quick_actions.tscn" id="quick_actions"]
+[ext_resource type="PackedScene" path="res://pages/play/replay_controls.tscn" id="replay_controls"]
+[ext_resource type="PackedScene" path="res://pages/play/intro_skip.tscn" id="intro_skip"]
+[ext_resource type="PackedScene" path="res://gameplay/field.tscn" id="field"]
+[ext_resource type="Script" path="res://gameplay/StoryboardCanvas.cs" id="storyboard"]
+[ext_resource type="FontVariation" path="res://themes/fonts/semibold.tres" id="body"]
+[ext_resource type="Texture2D" path="res://assets/home/seaside.png" id="bg"]
+[ext_resource type="PackedScene" path="res://pages/song_select/song_select.tscn" id="picker"]
+[ext_resource type="PackedScene" path="res://pages/dan/browser.tscn" id="dan"]
+[ext_resource type="PackedScene" path="res://pages/dan/hud.tscn" id="dan_hud"]
+[ext_resource type="Script" path="res://app/WindowsPreview.cs" id="preview"]
+[ext_resource type="Script" path="res://app/play_speed.gd" id="prefs"]
+[ext_resource type="Script" path="res://app/play_offsets.gd" id="offsets"]
+[ext_resource type="PackedScene" path="res://pages/play/offset/offset.tscn" id="offset_panel"]
+
+[ext_resource type="PackedScene" path="res://pages/play/mods/mods.tscn" id="mods"]
+[ext_resource type="PackedScene" path="res://pages/play/judgement/judgement.tscn" id="judgement"]
+
+[sub_resource type="Shader" id="bgrx"]
+code = "shader_type canvas_item;
+varying vec4 tint;
+void vertex() {
+	tint = COLOR;
+}
+void fragment() {
+	COLOR = vec4(texture(TEXTURE, UV).bgr, 1.0) * tint;
+}"
+
+[sub_resource type="ShaderMaterial" id="video_material"]
+shader = SubResource("bgrx")
+
+[sub_resource type="Shader" id="bgrx_add"]
+code = "shader_type canvas_item;
+render_mode blend_add;
+varying vec4 tint;
+void vertex() {
+	tint = COLOR;
+}
+void fragment() {
+	COLOR = vec4(texture(TEXTURE, UV).bgr, 1.0) * tint;
+}"
+
+[sub_resource type="ShaderMaterial" id="video_add_material"]
+shader = SubResource("bgrx_add")
+
+[sub_resource type="StyleBoxFlat" id="soft"]
+bg_color = Color(0.145, 0.259, 0.4, 0.937)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_left = 20
+corner_radius_bottom_right = 20
+content_margin_left = 22.0
+content_margin_right = 22.0
+
+[sub_resource type="StyleBoxFlat" id="hover"]
+bg_color = Color(0.224, 0.482, 0.6, 1)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_left = 20
+corner_radius_bottom_right = 20
+content_margin_left = 22.0
+content_margin_right = 22.0
+
+[sub_resource type="StyleBoxFlat" id="active"]
+bg_color = Color(0.067, 0.498, 0.522, 1)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_left = 20
+corner_radius_bottom_right = 20
+content_margin_left = 22.0
+content_margin_right = 22.0
+
+[sub_resource type="StyleBoxFlat" id="chosen"]
+bg_color = Color(0.098, 0.42, 0.502, 1)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_left = 20
+corner_radius_bottom_right = 20
+content_margin_left = 22.0
+content_margin_right = 22.0
+
+[sub_resource type="Theme" id="Theme"]
+default_font = ExtResource("body")
+default_font_size = 28
+Button/colors/font_color = Color(1,1,1,1)
+Button/colors/font_hover_color = Color(1,1,1,1)
+Button/colors/font_pressed_color = Color(1,1,1,1)
+Button/styles/normal = SubResource("soft")
+Button/styles/hover = SubResource("hover")
+Button/styles/pressed = SubResource("active")
+Button/styles/disabled = SubResource("soft")
+LineEdit/styles/normal = SubResource("soft")
+LineEdit/styles/focus = SubResource("chosen")
+
+[node name="Play" type="Control"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = SubResource("Theme")
+script = ExtResource("page")
+
+[node name="Catalog" type="Node" parent="."]
+script = ExtResource("catalog")
+
+[node name="CacheTimeout" type="Timer" parent="."]
+process_mode = 3
+wait_time = 45.0
+one_shot = true
+
+[node name="Preview" type="Node" parent="."]
+script = ExtResource("preview")
+
+[node name="Round" type="Node" parent="." node_paths=PackedStringArray("ModSelector", "RuleSelector", "Storyboard", "Preview")]
+script = ExtResource("bridge")
+Storyboard = NodePath("../Storyboard")
+ModSelector = NodePath("../Mods/Model")
+RuleSelector = NodePath("../Judgement/Model")
+Preview = NodePath("../Preview")
+
+[node name="Scroll" type="Node" parent="."]
+script = ExtResource("prefs")
+
+[node name="Art" type="TextureRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("bg")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="BgaBackdrop" type="ColorRect" parent="."]
+visible = false
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="Underlay" type="TextureRect" parent="."]
+visible = false
+mouse_filter = 2
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+expand_mode = 1
+script = ExtResource("movie")
+
+[node name="Movie" type="TextureRect" parent="."]
+visible = false
+mouse_filter = 2
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+expand_mode = 1
+stretch_mode = 0
+material = SubResource("video_material")
+script = ExtResource("movie")
+AdditiveMaterial = SubResource("video_add_material")
+
+[node name="Storyboard" type="Control" parent="." node_paths=PackedStringArray("Art", "Front", "Movie", "LayerMovie", "Underlay", "Layer2Movie", "KeyAnimation", "PoorMovie", "BgaBackdrop")]
+visible = false
+mouse_filter = 2
+clip_contents = true
+script = ExtResource("storyboard")
+Art = NodePath("../Art")
+Front = NodePath("../Field/StoryOverlay")
+Movie = NodePath("../Movie")
+LayerMovie = NodePath("../LayerMovie")
+Underlay = NodePath("../Underlay")
+Layer2Movie = NodePath("../Layer2Movie")
+KeyAnimation = NodePath("../KeyAnimation")
+PoorMovie = NodePath("../PoorMovie")
+BgaBackdrop = NodePath("../BgaBackdrop")
+
+[node name="LayerMovie" type="TextureRect" parent="."]
+visible = false
+mouse_filter = 2
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+expand_mode = 1
+stretch_mode = 0
+material = SubResource("video_material")
+script = ExtResource("movie")
+AdditiveMaterial = SubResource("video_add_material")
+
+[node name="Layer2Movie" type="TextureRect" parent="."]
+visible = false
+mouse_filter = 2
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+expand_mode = 1
+script = ExtResource("movie")
+
+[node name="KeyAnimation" type="TextureRect" parent="."]
+visible = false
+mouse_filter = 2
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+expand_mode = 1
+script = ExtResource("movie")
+
+[node name="PoorMovie" type="TextureRect" parent="."]
+visible = false
+mouse_filter = 2
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+expand_mode = 1
+script = ExtResource("movie")
+
+[node name="Shade" type="ColorRect" parent="." node_paths=PackedStringArray("art")]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.027, 0.086, 0.22, 0.796)
+script = ExtResource("backdrop")
+art = NodePath("../Art")
+
+[node name="Select" parent="." instance=ExtResource("picker")]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Field" parent="." instance=ExtResource("field")]
+visible = false
+
+[node name="RoundControls" type="Control" parent="."]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("round_keys")
+
+[node name="NoticeTime" type="Timer" parent="RoundControls"]
+one_shot = true
+wait_time = 1.5
+
+[node name="Notice" type="Label" parent="RoundControls"]
+script = ExtResource("formatted_label")
+visible = false
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -300
+offset_right = 300
+offset_top = 72
+offset_bottom = 132
+horizontal_alignment = 1
+mouse_filter = 2
+theme_override_font_sizes/font_size = 28
+theme_override_constants/outline_size = 8
+
+[node name="Board" type="Label" parent="RoundControls"]
+script = ExtResource("formatted_label")
+visible = false
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = 26
+offset_top = -120
+offset_right = 404
+offset_bottom = 120
+mouse_filter = 2
+theme_override_font_sizes/font_size = 21
+theme_override_constants/line_spacing = 11
+theme_override_constants/outline_size = 6
+
+[node name="DanHud" parent="RoundControls" instance=ExtResource("dan_hud")]
+
+[node name="IntroSkip" parent="RoundControls" instance=ExtResource("intro_skip")]
+
+[node name="ReplayControls" parent="." instance=ExtResource("replay_controls")]
+
+[node name="Dan" parent="." instance=ExtResource("dan")]
+visible = false
+
+[node name="Overlay" parent="." instance=ExtResource("results")]
+visible = false
+
+[node name="PauseSkins" type="Node" parent="."]
+script = ExtResource("pause_skins")
+
+[node name="PauseMenu" parent="." instance=ExtResource("pause_menu")]
+visible = false
+
+[node name="QuickActions" parent="." instance=ExtResource("quick_actions")]
+
+[node name="Studio" type="Node" parent="."]
+script = ExtResource("studio")
+
+[node name="Offsets" type="Node" parent="."]
+script = ExtResource("offsets")
+
+[node name="Sheet" parent="." instance=ExtResource("studio_sheet")]
+
+[node name="Profile" parent="." instance=ExtResource("profile")]
+
+[node name="Downloader" type="Node" parent="."]
+script = ExtResource("downloader")
+
+[node name="Downloads" parent="." instance=ExtResource("downloads")]
+visible = false
+
+[node name="Mods" parent="." instance=ExtResource("mods")]
+visible = false
+
+[node name="Judgement" parent="." instance=ExtResource("judgement")]
+visible = false
+
+[node name="SongSkins" type="Node" parent="."]
+script = ExtResource("song_skins")
+
+[node name="SkinPicker" parent="." instance=ExtResource("chart_picker")]
+visible = false
+
+[node name="OffsetPanel" parent="." instance=ExtResource("offset_panel")]
+visible = false
+
+[node name="Controllers" type="Node" parent="."]
+script = ExtResource("controllers")
+
+[node name="Online" parent="." instance=ExtResource("community")]

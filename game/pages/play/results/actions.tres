@@ -1,0 +1,91 @@
+[gd_resource type="Theme" format=3]
+
+[ext_resource type="FontVariation" path="res://themes/fonts/semibold.tres" id="body"]
+
+[sub_resource type="StyleBoxFlat" id="quiet"]
+bg_color = Color(0, 0, 0, 0)
+content_margin_left = 54
+content_margin_right = 17
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_left = 14
+corner_radius_bottom_right = 14
+
+[sub_resource type="StyleBoxFlat" id="hover"]
+bg_color = Color(0.64, 0.71, 0.98, 0.24)
+content_margin_left = 54
+content_margin_right = 17
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_left = 14
+corner_radius_bottom_right = 14
+
+[sub_resource type="StyleBoxFlat" id="down"]
+bg_color = Color(0.64, 0.71, 0.98, 0.32)
+content_margin_left = 54
+content_margin_right = 17
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_left = 14
+corner_radius_bottom_right = 14
+
+[sub_resource type="StyleBoxFlat" id="main"]
+bg_color = Color(0.965, 0.972, 0.99, 1)
+content_margin_left = 54
+content_margin_right = 17
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_left = 14
+corner_radius_bottom_right = 14
+
+[sub_resource type="StyleBoxFlat" id="over"]
+bg_color = Color(1, 0.69, 0.79, 1)
+content_margin_left = 54
+content_margin_right = 17
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_left = 14
+corner_radius_bottom_right = 14
+
+[sub_resource type="StyleBoxFlat" id="pressed"]
+bg_color = Color(0.95, 0.44, 0.6, 1)
+content_margin_left = 54
+content_margin_right = 17
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_left = 14
+corner_radius_bottom_right = 14
+
+[sub_resource type="StyleBoxFlat" id="focus"]
+bg_color = Color(0, 0, 0, 0)
+content_margin_left = 54
+content_margin_right = 17
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_left = 14
+corner_radius_bottom_right = 14
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1, 1, 1, 1)
+
+[resource]
+default_font = ExtResource("body")
+default_font_size = 22
+Button/styles/normal = SubResource("quiet")
+Button/styles/hover = SubResource("hover")
+Button/styles/pressed = SubResource("down")
+Button/styles/focus = SubResource("focus")
+Button/colors/font_color = Color(0.93, 0.93, 1, 1)
+Button/colors/font_focus_color = Color(1, 1, 1, 1)
+Button/colors/font_hover_color = Color(1, 1, 1, 1)
+Button/constants/h_separation = 11
+Retry/base_type = &"Button"
+Retry/styles/normal = SubResource("main")
+Retry/styles/hover = SubResource("over")
+Retry/styles/pressed = SubResource("pressed")
+Retry/colors/font_color = Color(0.15, 0.063, 0.16, 1)
+Retry/colors/font_focus_color = Color(0.15, 0.063, 0.16, 1)
+Retry/colors/font_hover_color = Color(0.15, 0.063, 0.16, 1)
+Retry/colors/font_pressed_color = Color(0.15, 0.063, 0.16, 1)

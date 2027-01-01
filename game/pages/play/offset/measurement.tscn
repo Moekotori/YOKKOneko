@@ -1,0 +1,220 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://components/formatted_label.gd" id="formatted"]
+[ext_resource type="Script" path="res://pages/play/offset/measurement.gd" id="scene"]
+[ext_resource type="Script" path="res://app/WindowsCalibration.cs" id="probe"]
+[ext_resource type="Script" path="res://pages/play/offset/tap_pad.gd" id="pad"]
+[ext_resource type="Script" path="res://pages/play/offset/distribution.gd" id="chart"]
+[ext_resource type="Texture2D" path="res://pages/play/offset/icons.svg" id="icons"]
+
+[sub_resource type="AtlasTexture" id="again"]
+atlas = ExtResource("icons")
+region = Rect2(144, 0, 48, 48)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="apply"]
+atlas = ExtResource("icons")
+region = Rect2(48, 0, 48, 48)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="back"]
+atlas = ExtResource("icons")
+region = Rect2(336, 0, 48, 48)
+filter_clip = true
+
+[node name="Measurement" type="Control"]
+offset_left = 0
+offset_top = 0
+offset_right = 936
+offset_bottom = 744
+mouse_filter = 2
+script = ExtResource("scene")
+
+[node name="Probe" type="Node" parent="."]
+script = ExtResource("probe")
+
+[node name="Heading" type="Label" parent="."]
+unique_name_in_owner = true
+offset_left = 40
+offset_top = 18
+offset_right = 810
+offset_bottom = 70
+vertical_alignment = 1
+horizontal_alignment = 0
+theme_type_variation = &"Heading"
+text = "offset.measure"
+
+[node name="Guide" type="Label" parent="."]
+script = ExtResource("formatted")
+unique_name_in_owner = true
+offset_left = 40
+offset_top = 68
+offset_right = 832
+offset_bottom = 104
+vertical_alignment = 1
+horizontal_alignment = 0
+theme_type_variation = &"Caption"
+text = "offset.listening"
+
+[node name="Phase" type="Label" parent="."]
+unique_name_in_owner = true
+offset_left = 46
+offset_top = 552
+offset_right = 281
+offset_bottom = 616
+vertical_alignment = 1
+horizontal_alignment = 1
+theme_type_variation = &"Heading"
+text = "offset.get_ready"
+theme_override_font_sizes/font_size = 25
+
+[node name="Hint" type="Label" parent="."]
+script = ExtResource("formatted")
+unique_name_in_owner = true
+offset_left = 284
+offset_top = 546
+offset_right = 690
+offset_bottom = 622
+vertical_alignment = 1
+horizontal_alignment = 1
+theme_type_variation = &"Caption"
+text = "offset.tap_hint"
+theme_override_constants/line_spacing = 2
+theme_override_font_sizes/font_size = 18
+
+[node name="Counter" type="Label" parent="."]
+unique_name_in_owner = true
+offset_left = 694
+offset_top = 552
+offset_right = 890
+offset_bottom = 616
+vertical_alignment = 1
+horizontal_alignment = 1
+theme_type_variation = &"Metric"
+theme_override_font_sizes/font_size = 35
+
+[node name="Activity" type="Control" parent="."]
+unique_name_in_owner = true
+offset_left = 63
+offset_top = 117
+offset_right = 873
+offset_bottom = 542
+mouse_filter = 2
+
+[node name="TapPad" type="Control" parent="Activity"]
+unique_name_in_owner = true
+offset_left = 0
+offset_top = 0
+offset_right = 810
+offset_bottom = 425
+mouse_default_cursor_shape = 2
+script = ExtResource("pad")
+
+[node name="Action" type="Label" parent="Activity/TapPad"]
+unique_name_in_owner = true
+offset_left = 251
+offset_top = 160
+offset_right = 559
+offset_bottom = 245
+vertical_alignment = 1
+horizontal_alignment = 1
+theme_type_variation = &"Heading"
+text = "offset.preparing"
+
+[node name="Result" type="VBoxContainer" parent="."]
+unique_name_in_owner = true
+offset_left = 48
+offset_top = 106
+offset_right = 888
+offset_bottom = 548
+visible = false
+mouse_filter = 2
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="Suggested" type="Label" parent="Result"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 112)
+layout_mode = 2
+vertical_alignment = 1
+horizontal_alignment = 1
+theme_type_variation = &"Metric"
+theme_override_font_sizes/font_size = 84
+
+[node name="Summary" type="Label" parent="Result"]
+script = ExtResource("formatted")
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+vertical_alignment = 1
+horizontal_alignment = 1
+theme_type_variation = &"Caption"
+
+[node name="Plot" type="Control" parent="Result"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 266)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("chart")
+
+[node name="Help" type="Label" parent="."]
+unique_name_in_owner = true
+offset_left = 48
+offset_top = 650
+offset_right = 664
+offset_bottom = 730
+vertical_alignment = 1
+horizontal_alignment = 0
+theme_type_variation = &"Caption"
+autowrap_mode = 2
+theme_override_font_sizes/font_size = 18
+
+[node name="Return" type="Button" parent="."]
+unique_name_in_owner = true
+offset_left = 704
+offset_top = 660
+offset_right = 888
+offset_bottom = 720
+mouse_default_cursor_shape = 2
+theme_type_variation = &"Subtle"
+text = "offset.stop"
+
+[node name="Back" type="Button" parent="."]
+unique_name_in_owner = true
+offset_left = 36
+offset_top = 660
+offset_right = 236
+offset_bottom = 720
+mouse_default_cursor_shape = 2
+text = "offset.back"
+icon = SubResource("back")
+theme_override_constants/icon_max_width = 22
+
+[node name="Actions" type="HBoxContainer" parent="."]
+offset_left = 354
+offset_top = 660
+offset_right = 888
+offset_bottom = 720
+mouse_filter = 2
+theme_override_constants/separation = 20
+alignment = 2
+
+[node name="Again" type="Button" parent="Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(194, 60)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_type_variation = &"Subtle"
+text = "offset.again"
+icon = SubResource("again")
+theme_override_constants/icon_max_width = 23
+
+[node name="Use" type="Button" parent="Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(215, 60)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+theme_type_variation = &"Save"
+text = "offset.use"
+icon = SubResource("apply")
+theme_override_constants/icon_max_width = 23

@@ -1,0 +1,150 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/play/hud/appearance.gd" id="script"]
+[ext_resource type="Script" path="res://pages/play/hud/glyph.gd" id="glyph"]
+[ext_resource type="Theme" path="res://pages/skins/picker.tres" id="tabs"]
+
+[sub_resource type="StyleBoxFlat" id="action"]
+bg_color = Color(0.30,0.192,0.273,1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+
+[node name="Appearance" type="Control"]
+mouse_filter = 2
+script = ExtResource("script")
+
+[node name="Looks" type="Panel" parent="."]
+anchor_bottom = 1
+offset_right = 268
+theme = ExtResource("tabs")
+theme_type_variation = &"Inset"
+
+[node name="Original" type="Button" parent="Looks"]
+offset_left = 4
+offset_right = 68
+offset_top = 4
+offset_bottom = -4
+anchor_bottom = 1
+focus_mode = 0
+toggle_mode = true
+mouse_default_cursor_shape = 2
+theme_type_variation = &"KeyMode"
+theme_override_font_sizes/font_size = 16
+text = "hud.look_original"
+tooltip_text = "hud.style_hint"
+
+[node name="Glass" type="Button" parent="Looks"]
+offset_left = 69
+offset_right = 133
+offset_top = 4
+offset_bottom = -4
+anchor_bottom = 1
+focus_mode = 0
+toggle_mode = true
+mouse_default_cursor_shape = 2
+theme_type_variation = &"KeyMode"
+theme_override_font_sizes/font_size = 16
+text = "hud.look_glass"
+tooltip_text = "hud.style_hint"
+
+[node name="Neon" type="Button" parent="Looks"]
+offset_left = 134
+offset_right = 198
+offset_top = 4
+offset_bottom = -4
+anchor_bottom = 1
+focus_mode = 0
+toggle_mode = true
+mouse_default_cursor_shape = 2
+theme_type_variation = &"KeyMode"
+theme_override_font_sizes/font_size = 16
+text = "hud.look_neon"
+tooltip_text = "hud.style_hint"
+
+[node name="Stripe" type="Button" parent="Looks"]
+offset_left = 199
+offset_right = 263
+offset_top = 4
+offset_bottom = -4
+anchor_bottom = 1
+focus_mode = 0
+toggle_mode = true
+mouse_default_cursor_shape = 2
+theme_type_variation = &"KeyMode"
+theme_override_font_sizes/font_size = 16
+text = "hud.look_stripe"
+tooltip_text = "hud.style_hint"
+
+[node name="Duplicate" type="Button" parent="."]
+offset_left = 277
+anchor_right = 1
+anchor_bottom = 1
+focus_mode = 0
+mouse_default_cursor_shape = 2
+text = "hud.duplicate"
+theme_override_styles/normal = SubResource("action")
+theme_override_colors/font_color = Color(1,0.63,0.78,1)
+theme_override_font_sizes/font_size = 17
+
+[node name="Text" type="Control" parent="."]
+visible = false
+anchor_right = 1.0
+offset_top = -59
+offset_bottom = -9
+mouse_filter = 2
+
+[node name="Value" type="LineEdit" parent="Text"]
+anchor_right = 1
+anchor_bottom = 1
+offset_right = -91
+theme_type_variation = &"Value"
+theme_override_font_sizes/font_size = 17
+placeholder_text = "hud.type_here"
+accessibility_name = "hud.text"
+deselect_on_focus_loss_enabled = false
+
+[node name="Insert" type="Button" parent="Text"]
+focus_mode = 0
+toggle_mode = true
+anchor_left = 1
+offset_left = -84
+anchor_right = 1
+anchor_bottom = 1
+text = "hud.token"
+tooltip_text = "hud.token_hint"
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(1,0.6,0.75,1)
+theme_override_font_sizes/font_size = 16
+theme_override_styles/normal = SubResource("action")
+flat = false
+
+[node name="Image" type="Button" parent="."]
+visible = false
+anchor_right = 1
+offset_top = -59
+offset_bottom = -9
+focus_mode = 0
+mouse_default_cursor_shape = 2
+theme_type_variation = &"Watch"
+theme_override_font_sizes/font_size = 18
+text = "hud.choose_image"
+tooltip_text = "hud.image_hint"
+
+[node name="Icon" type="Control" parent="Image"]
+offset_left = 16
+offset_top = 12
+offset_right = 42
+offset_bottom = 38
+mouse_filter = 2
+modulate = Color(1,0.62,0.76,1)
+script = ExtResource("glyph")
+glyph = "Image"
+
+[node name="File" type="FileDialog" parent="."]
+access = 2
+file_mode = 0
+mode_overrides_title = false
+filters = PackedStringArray("*.png,*.jpg,*.jpeg,*.webp ; PNG / JPEG / WebP")
+use_native_dialog = true

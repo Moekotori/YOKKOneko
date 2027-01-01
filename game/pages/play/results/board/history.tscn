@@ -1,0 +1,45 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/play/results/board/history.gd" id="timeline"]
+
+[node name="History" type="Control"]
+custom_minimum_size = Vector2(0, 296)
+offset_right = 760
+offset_bottom = 296
+focus_mode = 2
+mouse_default_cursor_shape = 2
+script = ExtResource("timeline")
+
+[node name="Worst" type="Button" parent="."]
+offset_left = 20
+offset_top = 233
+offset_right = 318
+offset_bottom = 283
+theme_override_font_sizes/font_size = 19
+mouse_default_cursor_shape = 2
+clip_text = true
+text = "board.no_drop"
+
+[node name="Watch" type="Button" parent="."]
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -406
+offset_top = 233
+offset_right = -222
+offset_bottom = 283
+theme_override_font_sizes/font_size = 19
+mouse_default_cursor_shape = 2
+clip_text = true
+text = "board.watch"
+
+[node name="Loop" type="Button" parent="."]
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -208
+offset_top = 233
+offset_right = -20
+offset_bottom = 283
+theme_override_font_sizes/font_size = 19
+mouse_default_cursor_shape = 2
+clip_text = true
+text = "board.practice"

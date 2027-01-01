@@ -1,0 +1,40 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://components/issue_dialog.tscn" id="issues"]
+[ext_resource type="Script" path="res://pages/song_select/replays/library.gd" id="library"]
+[ext_resource type="Script" path="res://bridge/ReplayBridge.cs" id="bridge"]
+[ext_resource type="Script" path="res://pages/song_select/replays/sync.gd" id="sync"]
+[ext_resource type="PackedScene" path="res://components/studio_sheet.tscn" id="sheet"]
+[ext_resource type="Script" path="res://pages/song_select/replays/folders.gd" id="folders"]
+
+[node name="Replays" type="Node"]
+script = ExtResource("library")
+
+[node name="Sync" type="Node" parent="."]
+script = ExtResource("sync")
+
+[node name="Records" type="Node" parent="Sync"]
+unique_name_in_owner = true
+script = ExtResource("bridge")
+
+[node name="Discover" type="Timer" parent="Sync"]
+one_shot = true
+wait_time = 0.45
+
+[node name="ImportDelay" type="Timer" parent="."]
+one_shot = true
+wait_time = 0.22
+
+[node name="IssuesDialog" parent="." instance=ExtResource("issues")]
+title = "replays.issues"
+
+[node name="Folders" parent="." instance=ExtResource("sheet")]
+script = ExtResource("folders")
+
+[node name="Choose" type="FileDialog" parent="Folders"]
+title = "replays.add"
+mode_overrides_title = false
+access = 2
+use_native_dialog = true
+file_mode = 2
+size = Vector2i(940, 640)

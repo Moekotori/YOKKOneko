@@ -1,0 +1,18 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/song_select/suggestions.gd" id="panel"]
+[ext_resource type="Script" path="res://bridge/SuggestionBridge.cs" id="source"]
+
+[node name="Suggestions" type="VBoxContainer"]
+theme_override_constants/separation = 12
+script = ExtResource("panel")
+
+[node name="Source" type="Node" parent="."]
+script = ExtResource("source")
+
+[node name="Wait" type="Label" parent="."]
+custom_minimum_size = Vector2(0, 218)
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 2
+text = "…"

@@ -1,0 +1,136 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/song_select/search_strip.gd" id="strip"]
+[ext_resource type="Script" path="res://pages/song_select/filter_button.gd" id="button"]
+[ext_resource type="PackedScene" path="res://pages/song_select/star_range.tscn" id="range"]
+[ext_resource type="Theme" path="res://pages/song_select/theme.tres" id="theme"]
+
+[sub_resource type="StyleBoxEmpty" id="input"]
+content_margin_left = 22.0
+content_margin_right = 180.0
+
+[node name="Search" type="Control"]
+offset_right = 878
+offset_bottom = 150
+mouse_filter = 1
+theme = ExtResource("theme")
+script = ExtResource("strip")
+
+[node name="Query" type="LineEdit" parent="."]
+offset_left = 58
+offset_top = 6
+offset_right = 790
+offset_bottom = 62
+placeholder_text = "select.find"
+tooltip_text = "select.search"
+theme_override_styles/normal = SubResource("input")
+theme_override_styles/focus = SubResource("input")
+theme_override_font_sizes/font_size = 21
+theme_override_colors/caret_color = Color(1, 0.51, 0.67, 1)
+theme_override_colors/font_placeholder_color = Color(0.82, 0.83, 0.90, 0.88)
+clear_button_enabled = true
+caret_blink = true
+
+[node name="Matches" type="Label" parent="Query"]
+anchor_left = 1
+anchor_right = 1
+anchor_bottom = 1
+offset_left = -172
+offset_right = -52
+mouse_filter = 2
+horizontal_alignment = 2
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 14
+theme_type_variation = &"Heading"
+
+[node name="Options" type="BaseButton" parent="."]
+offset_left = 796
+offset_top = 6
+offset_right = 852
+offset_bottom = 62
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("button")
+kind = "options"
+tooltip_text = "select.options_hint"
+accessibility_name = "select.options"
+
+[node name="Stars" parent="." instance=ExtResource("range")]
+offset_left = 39
+offset_top = 67
+offset_right = 518
+offset_bottom = 103
+
+[node name="Scratch" type="BaseButton" parent="."]
+visible = false
+offset_left = 359
+offset_top = 67
+offset_right = 518
+offset_bottom = 103
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("button")
+glyph = "disc"
+tooltip_text = "select.scratch_hint"
+accessibility_name = "select.scratch_hint"
+
+[node name="Filters" type="BaseButton" parent="."]
+offset_left = 524
+offset_top = 67
+offset_right = 662
+offset_bottom = 103
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("button")
+glyph = "sliders"
+kind = "filters"
+tooltip_text = "select.filters"
+accessibility_name = "select.filters"
+
+[node name="Keys" type="BaseButton" parent="."]
+offset_left = 668
+offset_top = 67
+offset_right = 833
+offset_bottom = 103
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("button")
+glyph = "piano"
+tooltip_text = "select.by_keys"
+accessibility_name = "select.by_keys"
+
+[node name="Sort" type="BaseButton" parent="."]
+offset_left = 24
+offset_top = 108
+offset_right = 284
+offset_bottom = 144
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("button")
+caption = "select.sort_by"
+tooltip_text = "select.sort"
+accessibility_name = "select.sort"
+
+[node name="Group" type="BaseButton" parent="."]
+offset_left = 290
+offset_top = 108
+offset_right = 550
+offset_bottom = 144
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("button")
+caption = "select.group_label"
+tooltip_text = "select.group_by"
+accessibility_name = "select.group_by"
+
+[node name="Format" type="BaseButton" parent="."]
+offset_left = 556
+offset_top = 108
+offset_right = 818
+offset_bottom = 144
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("button")
+caption = "select.format_label"
+tooltip_text = "select.format_label"
+accessibility_name = "select.format_label"

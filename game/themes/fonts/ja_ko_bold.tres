@@ -1,0 +1,13 @@
+[gd_resource type="FontVariation" format=3]
+
+[ext_resource type="FontFile" path="res://assets/fonts/noto-jp.ttf" id="jp"]
+[ext_resource type="FontFile" path="res://assets/fonts/noto-kr.ttf" id="kr"]
+
+[sub_resource type="FontVariation" id="korean"]
+base_font = ExtResource("kr")
+variation_opentype = {2003265652: 665.0}
+
+[resource]
+base_font = ExtResource("jp")
+variation_opentype = {2003265652: 665.0}
+fallbacks = Array[Font]([SubResource("korean")])

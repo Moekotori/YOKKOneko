@@ -1,0 +1,38 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://gameplay/hud/HitErrorBar.cs" id="bar"]
+[ext_resource type="Script" path="res://gameplay/hud/HitErrorMarks.cs" id="marks"]
+[ext_resource type="FontVariation" path="res://themes/fonts/display.tres" id="numbers"]
+
+[node name="HitError" type="Control"]
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -224
+offset_top = -69
+offset_right = 224
+offset_bottom = -7
+mouse_filter = 2
+script = ExtResource("bar")
+
+[node name="Marks" type="Node2D" parent="."]
+script = ExtResource("marks")
+
+[node name="Latest" type="Label" parent="."]
+visible = false
+auto_translate_mode = 2
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -96
+offset_top = 38
+offset_right = 96
+offset_bottom = 62
+pivot_offset = Vector2(96, 0)
+mouse_filter = 2
+theme_override_fonts/font = ExtResource("numbers")
+theme_override_font_sizes/font_size = 18
+theme_override_constants/outline_size = 4
+theme_override_colors/font_outline_color = Color(0.02, 0.04, 0.11, 0.9)
+horizontal_alignment = 1
+vertical_alignment = 1

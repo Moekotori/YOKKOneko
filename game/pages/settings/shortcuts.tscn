@@ -1,0 +1,176 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://components/dropdown/field.tscn" id="choice"]
+[ext_resource type="Script" path="res://pages/settings/shortcuts.gd" id="script"]
+[ext_resource type="Theme" path="res://pages/settings/panel.tres" id="theme"]
+[ext_resource type="Script" path="res://pages/settings/switch.gd" id="switch"]
+
+[ext_resource type="Script" path="res://pages/settings/shortcut_motion.gd" id="motion"]
+[ext_resource type="PackedScene" path="res://pages/settings/device_keys.tscn" id="devices"]
+
+[ext_resource type="Script" path="res://pages/settings/mania_rows.gd" id="mania"]
+
+[node name="Shortcuts" type="ColorRect"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.024, 0.02, 0.047, 0.58)
+theme = ExtResource("theme")
+script = ExtResource("script")
+
+[node name="Card" type="PanelContainer" parent="."]
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -560.0
+offset_top = -426.0
+offset_right = 560.0
+offset_bottom = 426.0
+theme_type_variation = &"SettingsDialog"
+script = ExtResource("motion")
+
+[node name="Rows" type="VBoxContainer" parent="Card"]
+theme_override_constants/separation = 18
+
+[node name="Header" type="HBoxContainer" parent="Card/Rows"]
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="Card/Rows/Header"]
+theme_type_variation = &"DrawerTitle"
+size_flags_horizontal = 3
+text = "keys.title"
+
+[node name="External" type="Button" parent="Card/Rows/Header"]
+unique_name_in_owner = true
+theme_type_variation = &"Link"
+custom_minimum_size = Vector2(155, 48)
+toggle_mode = true
+mouse_default_cursor_shape = 2
+text = "HID  ·  MIDI"
+
+[node name="Sync" type="Button" parent="Card/Rows/Header"]
+unique_name_in_owner = true
+theme_type_variation = &"Link"
+mouse_default_cursor_shape = 2
+text = "keys.sync"
+
+[node name="Bms" type="Button" parent="Card/Rows/Header"]
+unique_name_in_owner = true
+theme_type_variation = &"Link"
+custom_minimum_size = Vector2(115, 48)
+toggle_mode = true
+mouse_default_cursor_shape = 2
+text = "keys.bms"
+
+[node name="Browse" type="Button" parent="Card/Rows/Header"]
+unique_name_in_owner = true
+theme_type_variation = &"Link"
+mouse_default_cursor_shape = 2
+text = "keys.browse"
+
+[node name="Guide" type="Label" parent="Card/Rows"]
+unique_name_in_owner = true
+text = "keys.guide"
+theme_type_variation = &"Caption"
+autowrap_mode = 2
+
+[node name="Lanes" type="VBoxContainer" parent="Card/Rows"]
+unique_name_in_owner = true
+theme_override_constants/separation = 10
+
+[node name="Mania" type="HBoxContainer" parent="Card/Rows"]
+unique_name_in_owner = true
+script = ExtResource("mania")
+
+[node name="Divider" type="HSeparator" parent="Card/Rows"]
+unique_name_in_owner = true
+
+[node name="Groups" type="ScrollContainer" parent="Card/Rows"]
+unique_name_in_owner = true
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+follow_focus = true
+
+[node name="Columns" type="HBoxContainer" parent="Card/Rows/Groups"]
+size_flags_horizontal = 3
+theme_override_constants/separation = 30
+
+[node name="Decks" type="VBoxContainer" parent="Card/Rows"]
+unique_name_in_owner = true
+visible = false
+size_flags_vertical = 3
+theme_override_constants/separation = 16
+
+[node name="Settings" type="HBoxContainer" parent="Card/Rows/Decks"]
+theme_override_constants/separation = 18
+
+[node name="Automatic" type="CheckButton" parent="Card/Rows/Decks/Settings"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+mouse_default_cursor_shape = 2
+text = "keys.auto_scratch"
+script = ExtResource("switch")
+
+[node name="AxisLabel" type="Label" parent="Card/Rows/Decks/Settings"]
+text = "keys.axis"
+
+[node name="Axis" parent="Card/Rows/Decks/Settings" instance=ExtResource("choice")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(172, 48)
+
+[node name="Help" type="Label" parent="Card/Rows/Decks"]
+theme_type_variation = &"Caption"
+autowrap_mode = 2
+text = "keys.bms_help"
+
+[node name="DeviceKeys" parent="Card/Rows" instance=ExtResource("devices")]
+unique_name_in_owner = true
+visible = false
+
+[node name="Status" type="Label" parent="Card/Rows"]
+unique_name_in_owner = true
+autowrap_mode = 2
+custom_minimum_size = Vector2(0, 60)
+vertical_alignment = 1
+theme_type_variation = &"Caption"
+
+[node name="Footer" type="HBoxContainer" parent="Card/Rows"]
+theme_override_constants/separation = 14
+
+[node name="Reset" type="Button" parent="Card/Rows/Footer"]
+unique_name_in_owner = true
+theme_type_variation = &"Link"
+mouse_default_cursor_shape = 2
+text = "keys.reset"
+
+[node name="Spacer" type="Control" parent="Card/Rows/Footer"]
+size_flags_horizontal = 3
+
+[node name="AddBinding" type="Button" parent="Card/Rows/Footer"]
+unique_name_in_owner = true
+toggle_mode = true
+mouse_default_cursor_shape = 2
+theme_type_variation = &"Link"
+text = "keys.add_binding"
+
+[node name="Cancel" type="Button" parent="Card/Rows/Footer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(125, 54)
+mouse_default_cursor_shape = 2
+text = "keys.cancel"
+
+[node name="Apply" type="Button" parent="Card/Rows/Footer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(165, 54)
+mouse_default_cursor_shape = 2
+theme_type_variation = &"Primary"
+text = "keys.apply"
+
+[node name="Profile" type="FileDialog" parent="."]
+title = "keys.choose"
+file_mode = 0
+access = 2
+filters = PackedStringArray("client*.realm,*.cfg ; osu!lazer / osu!stable", "client*.realm ; osu!lazer", "*.cfg ; osu!stable")
+use_native_dialog = true
+size = Vector2i(950, 680)

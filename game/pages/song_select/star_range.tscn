@@ -1,0 +1,42 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/song_select/star_range.gd" id="slider"]
+[ext_resource type="Script" path="res://pages/song_select/star_reset.gd" id="reset"]
+[ext_resource type="Texture2D" path="res://pages/settings/symbols.svg" id="symbols"]
+[ext_resource type="Texture2D" path="res://pages/song_select/icons.svg" id="icons"]
+
+[sub_resource type="AtlasTexture" id="restore"]
+atlas = ExtResource("symbols")
+region = Rect2(192, 48, 48, 48)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="star"]
+atlas = ExtResource("icons")
+region = Rect2(288, 216, 72, 72)
+filter_clip = true
+
+[node name="Stars" type="Control"]
+offset_right = 623
+offset_bottom = 36
+mouse_default_cursor_shape = 2
+tooltip_text = "select.drag_stars"
+accessibility_name = "select.star_range"
+script = ExtResource("slider")
+
+[node name="Reset" type="Button" parent="."]
+anchor_bottom = 1
+offset_right = 84
+focus_mode = 0
+mouse_default_cursor_shape = 0
+theme_override_constants/icon_max_width = 18
+theme_override_constants/h_separation = 5
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_disabled_color = Color(0.88, 0.89, 0.96, 1)
+theme_override_colors/icon_disabled_color = Color(0.88, 0.89, 0.96, 1)
+theme_override_colors/icon_normal_color = Color(1, 0.57, 0.71, 1)
+theme_override_colors/icon_hover_color = Color(1, 0.77, 0.87, 1)
+text = "select.star_range"
+icon = SubResource("star")
+expand_icon = true
+script = ExtResource("reset")
+restore_icon = SubResource("restore")

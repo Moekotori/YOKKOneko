@@ -1,0 +1,64 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://components/dropdown/field.tscn" id="choice"]
+[ext_resource type="Script" path="res://pages/song_select/goals/goals.gd" id="goals"]
+[ext_resource type="Script" path="res://bridge/GoalBridge.cs" id="bridge"]
+[ext_resource type="PackedScene" path="res://pages/song_select/goals/editor.tscn" id="editor"]
+
+[node name="Goals" type="VBoxContainer"]
+script = ExtResource("goals")
+theme_override_constants/separation = 16
+
+[node name="Source" type="Node" parent="."]
+script = ExtResource("bridge")
+
+[node name="Editor" parent="." instance=ExtResource("editor")]
+
+[node name="Controls" type="HFlowContainer" parent="."]
+theme_override_constants/h_separation = 14
+theme_override_constants/v_separation = 6
+
+[node name="Status" parent="Controls" instance=ExtResource("choice")]
+custom_minimum_size = Vector2(205, 48)
+theme_override_font_sizes/font_size = 19
+
+[node name="Order" parent="Controls" instance=ExtResource("choice")]
+custom_minimum_size = Vector2(210, 48)
+theme_override_font_sizes/font_size = 19
+
+[node name="Count" type="Label" parent="Controls"]
+auto_translate_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(0.74, 0.78, 0.88, 1)
+vertical_alignment = 1
+
+[node name="Pages" type="HBoxContainer" parent="Controls"]
+theme_override_constants/separation = 12
+
+[node name="Back" type="Button" parent="Controls/Pages"]
+custom_minimum_size = Vector2(54, 48)
+text = "‹"
+mouse_default_cursor_shape = 2
+
+[node name="Page" type="Label" parent="Controls/Pages"]
+auto_translate_mode = 2
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 18
+
+[node name="Next" type="Button" parent="Controls/Pages"]
+custom_minimum_size = Vector2(54, 48)
+text = "›"
+mouse_default_cursor_shape = 2
+
+[node name="Rows" type="VBoxContainer" parent="."]
+theme_override_constants/separation = 4
+
+[node name="Empty" type="Label" parent="."]
+custom_minimum_size = Vector2(0, 186)
+autowrap_mode = 2
+theme_override_colors/font_color = Color(0.74, 0.78, 0.88, 1)
+theme_override_font_sizes/font_size = 21
+text = "…"
+horizontal_alignment = 1
+vertical_alignment = 1

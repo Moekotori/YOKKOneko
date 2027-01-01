@@ -1,0 +1,136 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://pages/home/box_cat.tscn" id="cat"]
+[ext_resource type="Script" path="res://pages/home/mascot.gd" id="16"]
+
+[ext_resource type="Script" path="res://pages/home/mascot_motion.gd" id="motion"]
+[ext_resource type="Script" path="res://pages/home/mascot_fish.gd" id="fish_motion"]
+[ext_resource type="Script" path="res://pages/home/mascot_effects.gd" id="effects"]
+[ext_resource type="Script" path="res://pages/home/mascot_echo.gd" id="echo"]
+[ext_resource type="Texture2D" path="res://assets/home/mascot/fish.svg" id="fish"]
+[ext_resource type="Texture2D" path="res://assets/home/mascot/crown.svg" id="crown"]
+[ext_resource type="Theme" path="res://themes/home.tres" id="theme"]
+[ext_resource type="Texture2D" path="res://assets/home/mascot/heart.svg" id="heart"]
+[ext_resource type="Script" path="res://pages/home/cat/yarn.gd" id="rally"]
+[ext_resource type="Texture2D" path="res://assets/home/mascot/yarn.svg" id="ball"]
+
+[sub_resource type="StyleBoxFlat" id="speech"]
+bg_color = Color(1,1,1,0.98)
+corner_radius_top_left = 34
+corner_radius_top_right = 34
+corner_radius_bottom_left = 34
+corner_radius_bottom_right = 34
+corner_detail = 14
+shadow_color = Color(0.02,0.13,0.43,0.23)
+shadow_size = 8
+shadow_offset = Vector2(0,5)
+
+[node name="Mascot" type="Control"]
+offset_left = 0
+offset_top = 0
+offset_right = 500
+offset_bottom = 500
+theme = ExtResource("theme")
+mouse_default_cursor_shape = 2
+script = ExtResource("16")
+
+[node name="Hold" type="Timer" parent="."]
+one_shot = true
+wait_time = 0.65
+
+[node name="Effects" type="Node2D" parent="."]
+texture_filter = 4
+script = ExtResource("effects")
+
+[node name="Sprite" type="Node2D" parent="."]
+script = ExtResource("motion")
+position = Vector2(250, 465)
+
+[node name="BoxCat" parent="Sprite" instance=ExtResource("cat")]
+position = Vector2(-250, -465)
+
+[node name="Yarn" type="Node2D" parent="."]
+visible = false
+script = ExtResource("rally")
+
+[node name="Ball" type="Sprite2D" parent="Yarn"]
+texture_filter = 4
+texture = ExtResource("ball")
+scale = Vector2(0.33333334, 0.33333334)
+
+[node name="Timeout" type="Timer" parent="Yarn"]
+one_shot = true
+wait_time = 8.0
+
+[node name="Crown" type="Sprite2D" parent="Sprite"]
+visible = false
+texture = ExtResource("crown")
+position = Vector2(63, -423)
+scale = Vector2(0.44, 0.44)
+rotation = 0.24
+
+[node name="Fish" type="Sprite2D" parent="."]
+visible = false
+script = ExtResource("fish_motion")
+texture = ExtResource("fish")
+scale = Vector2(0.5, 0.5)
+
+[node name="Heart" type="Sprite2D" parent="."]
+visible = false
+position = Vector2(422, 130)
+rotation = 0.22
+texture_filter = 4
+texture = ExtResource("heart")
+
+[node name="Bubble" type="Panel" parent="."]
+offset_left = -19
+offset_top = -88
+offset_right = 183
+offset_bottom = -42
+scale = Vector2(1.3, 1.3)
+mouse_filter = 2
+theme_override_styles/panel = SubResource("speech")
+rotation = -0.1
+visible = false
+
+[node name="Text" type="Label" parent="Bubble"]
+offset_left = 0
+offset_top = 0
+offset_right = 202
+offset_bottom = 46
+mouse_filter = 2
+text = "mascot.listen"
+vertical_alignment = 1
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 18
+
+[node name="Echo" type="Control" parent="."]
+visible = false
+mouse_filter = 2
+script = ExtResource("echo")
+card = SubResource("speech")
+
+[node name="Header" type="Control" parent="Echo"]
+mouse_filter = 2
+
+[node name="Prompt" type="Label" parent="Echo/Header"]
+offset_left = 96
+offset_top = -103
+offset_right = 324
+offset_bottom = -70
+mouse_filter = 2
+text = "mascot.watch"
+vertical_alignment = 1
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 21
+
+[node name="Round" type="Label" parent="Echo/Header"]
+offset_left = 331
+offset_top = -103
+offset_right = 399
+offset_bottom = -70
+mouse_filter = 2
+vertical_alignment = 1
+horizontal_alignment = 1
+theme_override_font_sizes/font_size = 21
+theme_override_colors/font_color = Color(0.17, 0.42, 0.78, 1)

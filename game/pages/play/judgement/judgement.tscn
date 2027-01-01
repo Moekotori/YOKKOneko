@@ -1,0 +1,490 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/play/judgement/judgement.gd" id="page"]
+[ext_resource type="Script" path="res://bridge/JudgementBridge.cs" id="model"]
+[ext_resource type="Theme" path="res://pages/song_select/theme.tres" id="theme"]
+[ext_resource type="Script" path="res://pages/song_select/action.gd" id="action"]
+[ext_resource type="Shader" path="res://pages/play/mods/shade.gdshader" id="shade"]
+[ext_resource type="PackedScene" path="res://pages/play/speed_rail.tscn" id="rail"]
+[ext_resource type="Script" path="res://pages/play/judgement/ruler.gd" id="ruler"]
+[ext_resource type="Script" path="res://pages/play/mods/switch.gd" id="switch"]
+[ext_resource type="Texture2D" path="res://pages/song_select/facets.svg" id="facets"]
+[ext_resource type="Script" path="res://pages/play/judgement/record.gd" id="record"]
+[ext_resource type="Script" path="res://pages/play/judgement/rule_icon.gd" id="icon"]
+
+[sub_resource type="Gradient" id="wash"]
+offsets = PackedFloat32Array(0, 0.54, 1)
+colors = PackedColorArray(0.42,0.23,0.46,1, 0.22,0.16,0.34,0.68, 0.13,0.1,0.23,0)
+
+[sub_resource type="GradientTexture2D" id="bloom"]
+gradient = SubResource("wash")
+width = 490
+height = 287
+fill = 1
+fill_from = Vector2(0.77, -0.16)
+fill_to = Vector2(0, 0.69)
+
+[sub_resource type="ShaderMaterial" id="blur"]
+shader = ExtResource("shade")
+
+[sub_resource type="StyleBoxFlat" id="surface"]
+bg_color = Color(0.106, 0.11, 0.196, 1)
+corner_radius_top_left = 26
+corner_radius_top_right = 26
+corner_radius_bottom_left = 26
+corner_radius_bottom_right = 26
+
+[node name="Judgement" type="Control"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+z_index = 6
+theme = ExtResource("theme")
+script = ExtResource("page")
+
+[node name="Model" type="Node" parent="."]
+script = ExtResource("model")
+
+[node name="Shade" type="ColorRect" parent="."]
+material = SubResource("blur")
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Body" type="Panel" parent="."]
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -708
+offset_top = -419
+offset_right = 708
+offset_bottom = 419
+pivot_offset = Vector2(708,419)
+clip_children = 2
+theme_override_styles/panel = SubResource("surface")
+
+[node name="Side" type="ColorRect" parent="Body"]
+offset_left = 0
+offset_top = 90
+offset_right = 490
+offset_bottom = 748
+mouse_filter = 2
+color = Color(0.083,0.084,0.164,1)
+
+[node name="Wash" type="TextureRect" parent="Body"]
+offset_top = 90
+offset_right = 490
+offset_bottom = 377
+texture = SubResource("bloom")
+mouse_filter = 2
+
+[node name="Record" type="Control" parent="Body"]
+offset_top = 90
+offset_right = 490
+offset_bottom = 250
+clip_contents = true
+mouse_filter = 2
+script = ExtResource("record")
+
+[node name="TopLine" type="ColorRect" parent="Body"]
+offset_left = 0
+offset_top = 89
+offset_right = 1416
+offset_bottom = 90
+mouse_filter = 2
+color = Color(0.77,0.8,1,0.12)
+
+[node name="Divider" type="ColorRect" parent="Body"]
+offset_left = 490
+offset_top = 90
+offset_right = 491
+offset_bottom = 748
+mouse_filter = 2
+color = Color(0.77,0.8,1,0.12)
+
+[node name="HoldLine" type="ColorRect" parent="Body"]
+offset_left = 38
+offset_top = 395
+offset_right = 452
+offset_bottom = 396
+mouse_filter = 2
+color = Color(0.77,0.8,1,0.12)
+
+[node name="Target" type="Control" parent="Body"]
+offset_left = 38
+offset_top = 25
+offset_right = 78
+offset_bottom = 65
+mouse_filter = 2
+script = ExtResource("icon")
+mark = 0
+
+[node name="HoldIcon" type="Control" parent="Body"]
+offset_left = 36
+offset_top = 421
+offset_right = 76
+offset_bottom = 461
+mouse_filter = 2
+script = ExtResource("icon")
+mark = 1
+
+[node name="MineIcon" type="Control" parent="Body"]
+offset_left = 36
+offset_top = 596
+offset_right = 76
+offset_bottom = 636
+mouse_filter = 2
+script = ExtResource("icon")
+mark = 2
+
+[node name="Title" type="Label" parent="Body"]
+offset_left = 90
+offset_top = 0
+offset_right = 295
+offset_bottom = 90
+text = "keys.judgement"
+theme_override_font_sizes/font_size = 31
+theme_type_variation = &"Heading"
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="Tabs" type="HBoxContainer" parent="Body"]
+offset_left = 270
+offset_top = 0
+offset_right = 1332
+offset_bottom = 90
+theme_override_constants/separation = 5
+mouse_filter = 2
+
+[node name="Close" type="BaseButton" parent="Body"]
+offset_left = 1339
+offset_top = 16
+offset_right = 1397
+offset_bottom = 74
+script = ExtResource("action")
+mouse_default_cursor_shape = 2
+caption = ""
+glyph = "x"
+kind = ""
+font_size = 22
+pixels = 24
+
+[node name="Preset" type="Label" parent="Body"]
+offset_left = 38
+offset_top = 106
+offset_right = 310
+offset_bottom = 165
+theme_override_font_sizes/font_size = 38
+theme_override_colors/font_color = Color(1,0.953,0.99,1)
+theme_type_variation = &"Heading"
+horizontal_alignment = 0
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="Matching" type="Label" parent="Body"]
+offset_left = 39
+offset_top = 160
+offset_right = 307
+offset_bottom = 210
+autowrap_mode = 3
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(1,0.72,0.83,1)
+vertical_alignment = 1
+mouse_filter = 1
+
+[node name="Description" type="Label" parent="Body"]
+offset_left = 39
+offset_top = 220
+offset_right = 451
+offset_bottom = 312
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.82,0.84,0.94,1)
+horizontal_alignment = 0
+vertical_alignment = 1
+autowrap_mode = 3
+theme_override_constants/line_spacing = 3
+
+[node name="Variants" type="HBoxContainer" parent="Body"]
+offset_left = 38
+offset_top = 320
+offset_right = 452
+offset_bottom = 372
+theme_override_constants/separation = 5
+mouse_filter = 2
+
+[node name="Scoring" type="Label" parent="Body"]
+offset_left = 39
+offset_top = 318
+offset_right = 451
+offset_bottom = 371
+theme_type_variation = &"Heading"
+theme_override_colors/font_color = Color(0.84,0.78,1,1)
+theme_override_font_sizes/font_size = 19
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="TailLabel" type="Label" parent="Body"]
+offset_left = 84
+offset_top = 417
+offset_right = 373
+offset_bottom = 465
+text = "judge.tails"
+theme_override_font_sizes/font_size = 23
+theme_type_variation = &"Heading"
+vertical_alignment = 1
+
+[node name="Tails" type="CheckButton" parent="Body"]
+offset_left = 394
+offset_top = 417
+offset_right = 462
+offset_bottom = 465
+script = ExtResource("switch")
+
+[node name="HoldHint" type="Label" parent="Body"]
+offset_left = 39
+offset_top = 474
+offset_right = 451
+offset_bottom = 562
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.75,0.77,0.88,1)
+autowrap_mode = 3
+theme_override_constants/line_spacing = 3
+
+[node name="MineLine" type="ColorRect" parent="Body"]
+offset_left = 38
+offset_top = 570
+offset_right = 452
+offset_bottom = 571
+mouse_filter = 2
+color = Color(0.77,0.8,1,0.12)
+
+[node name="MineLabel" type="Label" parent="Body"]
+offset_left = 84
+offset_top = 592
+offset_right = 373
+offset_bottom = 640
+text = "judge.mines"
+theme_override_font_sizes/font_size = 23
+theme_type_variation = &"Heading"
+vertical_alignment = 1
+
+[node name="Mines" type="CheckButton" parent="Body"]
+offset_left = 394
+offset_top = 592
+offset_right = 462
+offset_bottom = 640
+script = ExtResource("switch")
+
+[node name="MineHint" type="Label" parent="Body"]
+text = "judge.mine_hint"
+offset_left = 39
+offset_top = 649
+offset_right = 451
+offset_bottom = 740
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.75,0.77,0.88,1)
+autowrap_mode = 3
+theme_override_constants/line_spacing = 3
+
+[node name="Heading" type="Label" parent="Body"]
+offset_left = 534
+offset_top = 100
+offset_right = 965
+offset_bottom = 155
+text = "judge.windows"
+theme_override_font_sizes/font_size = 24
+theme_type_variation = &"Heading"
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="Levels" type="HBoxContainer" parent="Body"]
+offset_left = 534
+offset_top = 159
+offset_right = 1374
+offset_bottom = 209
+theme_override_constants/separation = 4
+mouse_filter = 2
+
+[node name="Od" type="Control" parent="Body"]
+offset_left = 534
+offset_top = 159
+offset_right = 1374
+offset_bottom = 209
+mouse_filter = 2
+
+[node name="Title" type="Label" parent="Body/Od"]
+anchor_bottom = 1.0
+offset_right = 48
+text = "OD"
+theme_type_variation = &"Heading"
+vertical_alignment = 1
+
+[node name="Slider" parent="Body/Od" instance=ExtResource("rail")]
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 58
+offset_right = -82
+max_value = 10.0
+step = 0.1
+accessibility_name = "select.od"
+
+[node name="Value" type="Label" parent="Body/Od"]
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -72
+theme_type_variation = &"Heading"
+theme_override_colors/font_color = Color(1,0.51,0.67,1)
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 24
+
+[node name="Reset" type="BaseButton" parent="Body"]
+offset_left = 1208
+offset_top = 102
+offset_right = 1386
+offset_bottom = 154
+script = ExtResource("action")
+mouse_default_cursor_shape = 2
+caption = "judge.reset_level"
+glyph = "history"
+pixels = 21
+font_size = 18
+accessibility_name = "judge.reset_level"
+
+[node name="Ruler" type="Control" parent="Body"]
+offset_left = 534
+offset_top = 224
+offset_right = 1374
+offset_bottom = 354
+script = ExtResource("ruler")
+focus_mode = 2
+mouse_default_cursor_shape = 2
+tooltip_text = "judge.probe_hint"
+
+[node name="Readout" type="Label" parent="Body/Ruler"]
+offset_left = 164
+offset_top = 1
+offset_right = 676
+offset_bottom = 44
+theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(1,0.51,0.67,1)
+theme_type_variation = &"Heading"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Grade" type="Label" parent="Body"]
+offset_left = 572
+offset_top = 359
+offset_right = 740
+offset_bottom = 403
+text = "judge.grade"
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(0.686,0.706,0.812,1)
+horizontal_alignment = 0
+vertical_alignment = 1
+
+[node name="Early" type="Label" parent="Body"]
+offset_left = 686
+offset_top = 359
+offset_right = 850
+offset_bottom = 403
+text = "judge.early"
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(0.686,0.706,0.812,1)
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Late" type="Label" parent="Body"]
+offset_left = 1022
+offset_top = 359
+offset_right = 1186
+offset_bottom = 403
+text = "judge.late"
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(0.686,0.706,0.812,1)
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Rows" type="VBoxContainer" parent="Body"]
+offset_left = 534
+offset_top = 405
+offset_right = 1374
+offset_bottom = 691
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="Timeout" type="Label" parent="Body"]
+offset_left = 546
+offset_top = 692
+offset_right = 1374
+offset_bottom = 738
+theme_override_font_sizes/font_size = 17
+theme_override_colors/font_color = Color(0.686,0.706,0.812,1)
+horizontal_alignment = 0
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="Footer" type="ColorRect" parent="Body"]
+offset_left = 0
+offset_top = 748
+offset_right = 1416
+offset_bottom = 838
+mouse_filter = 2
+color = Color(0.0745,0.0784,0.157,1)
+
+[node name="Facets" type="TextureRect" parent="Body"]
+offset_left = 885
+offset_top = 748
+offset_right = 1416
+offset_bottom = 838
+mouse_filter = 2
+texture = ExtResource("facets")
+expand_mode = 1
+modulate = Color(1,1,1,0.04)
+
+[node name="BottomLine" type="ColorRect" parent="Body"]
+offset_left = 0
+offset_top = 748
+offset_right = 1416
+offset_bottom = 749
+mouse_filter = 2
+color = Color(0.77,0.8,1,0.12)
+
+[node name="Status" type="Label" parent="Body"]
+offset_left = 38
+offset_top = 750
+offset_right = 990
+offset_bottom = 835
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.686,0.706,0.812,1)
+horizontal_alignment = 0
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="Cancel" type="BaseButton" parent="Body"]
+offset_left = 1018
+offset_top = 759
+offset_right = 1151
+offset_bottom = 827
+script = ExtResource("action")
+mouse_default_cursor_shape = 2
+caption = "judge.cancel"
+glyph = ""
+kind = ""
+font_size = 22
+
+[node name="Apply" type="BaseButton" parent="Body"]
+offset_left = 1160
+offset_top = 748
+offset_right = 1416
+offset_bottom = 838
+script = ExtResource("action")
+mouse_default_cursor_shape = 2
+caption = "judge.apply"
+glyph = "check"
+kind = "start"
+font_size = 28

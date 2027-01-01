@@ -1,0 +1,543 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://gameplay/PlayField.cs" id="field"]
+[ext_resource type="Shader" path="res://gameplay/lane_blur.gdshader" id="lane_blur"]
+[ext_resource type="Script" path="res://gameplay/ScoreDifference.cs" id="difference"]
+[ext_resource type="Script" path="res://gameplay/TimingReadout.cs" id="timing"]
+[ext_resource type="Theme" path="res://gameplay/hud/counters.tres" id="type"]
+[ext_resource type="FontVariation" path="res://themes/fonts/display.tres" id="display"]
+[ext_resource type="Script" path="res://gameplay/hud/O2Pills.cs" id="pills"]
+[ext_resource type="Script" path="res://gameplay/hud/GradeTally.cs" id="grades"]
+[ext_resource type="PackedScene" path="res://gameplay/hud/hit_error_bar.tscn" id="errors"]
+
+[ext_resource type="PackedScene" path="res://gameplay/hud/metric.tscn" id="metric"]
+[ext_resource type="Script" path="res://gameplay/hud/KeyStrip.cs" id="keys"]
+[ext_resource type="Script" path="res://gameplay/hud/HudImage.cs" id="picture"]
+[ext_resource type="Script" path="res://gameplay/hud/HudText.cs" id="text"]
+[ext_resource type="Script" path="res://gameplay/hud/KeyFlow.cs" id="flow"]
+[ext_resource type="Script" path="res://gameplay/hud/training/TargetPanel.cs" id="training_Target"]
+[ext_resource type="Script" path="res://gameplay/hud/training/CurvePanel.cs" id="training_Curve"]
+[ext_resource type="Script" path="res://gameplay/hud/training/LoadPanel.cs" id="training_Load"]
+[ext_resource type="Script" path="res://gameplay/hud/training/BiasPanel.cs" id="training_Bias"]
+[ext_resource type="Script" path="res://gameplay/hud/training/RunPanel.cs" id="training_Run"]
+[ext_resource type="Script" path="res://gameplay/hud/ResumeCountdown.cs" id="countdown"]
+[ext_resource type="FontFile" path="res://assets/fonts/nunito.ttf" id="round"]
+
+[sub_resource type="ShaderMaterial" id="lane_blur"]
+resource_local_to_scene = true
+shader = ExtResource("lane_blur")
+
+[sub_resource type="FontVariation" id="count_type"]
+base_font = ExtResource("round")
+variation_opentype = {2003265652: 1000.0}
+variation_transform = Transform2D(1, 0, 0.1, 1, 0, 0)
+
+[sub_resource type="StyleBoxFlat" id="rail"]
+bg_color = Color(0.07, 0.08, 0.13, 0.5)
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+
+[sub_resource type="StyleBoxFlat" id="elapsed"]
+resource_local_to_scene = true
+bg_color = Color(1, 0.615, 0.757, 1)
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+
+[sub_resource type="StyleBoxEmpty" id="percent_inset"]
+content_margin_right = 3
+
+[sub_resource type="StyleBoxFlat" id="bar"]
+bg_color = Color(0.078, 0.067, 0.137, 0.737)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+shadow_color = Color(0.035, 0.03, 0.12, 0.4)
+shadow_size = 3
+
+[sub_resource type="StyleBoxFlat" id="health"]
+resource_local_to_scene = true
+bg_color = Color(0.376, 0.953, 0.878, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[node name="Field" type="Control" node_paths=PackedStringArray("Score", "Accuracy", "Combo", "Rating", "Countdown", "Difference")]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = ExtResource("type")
+script = ExtResource("field")
+Score = NodePath("Score")
+Accuracy = NodePath("Accuracy")
+Difference = NodePath("Difference")
+Combo = NodePath("Combo")
+Rating = NodePath("Rating")
+Countdown = NodePath("Countdown")
+
+[node name="DeckBackdrop" type="Control" parent="."]
+show_behind_parent = true
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="PlayArea" type="Control" parent="."]
+show_behind_parent = true
+clip_contents = true
+mouse_filter = 2
+
+[node name="LaneBackdrop" type="ColorRect" parent="PlayArea"]
+visible = false
+material = SubResource("lane_blur")
+mouse_filter = 2
+
+[node name="Lanes" type="Control" parent="PlayArea"]
+mouse_filter = 2
+
+[node name="StoryOverlay" type="Control" parent="."]
+visible = false
+mouse_filter = 2
+clip_contents = true
+
+[node name="Progress" type="ProgressBar" parent="."]
+anchor_right = 1.0
+offset_bottom = 4
+mouse_filter = 2
+theme_override_styles/background = SubResource("rail")
+theme_override_styles/fill = SubResource("elapsed")
+max_value = 1.0
+step = 0.0
+show_percentage = false
+
+[node name="Health" type="ProgressBar" parent="."]
+offset_left = 22
+offset_top = 24
+offset_right = 362
+offset_bottom = 34
+mouse_filter = 2
+theme_override_styles/background = SubResource("bar")
+theme_override_styles/fill = SubResource("health")
+max_value = 1.0
+step = 0.0
+show_percentage = false
+
+[node name="Pills" type="Control" parent="Health"]
+visible = false
+offset_top = 15
+offset_right = 340
+offset_bottom = 50
+mouse_filter = 2
+script = ExtResource("pills")
+
+[node name="Clock" type="Label" parent="."]
+visible = false
+auto_translate_mode = 2
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -344
+offset_top = -120
+offset_right = -70
+offset_bottom = -58
+mouse_filter = 2
+horizontal_alignment = 2
+vertical_alignment = 1
+clip_text = true
+theme_type_variation = &"HudCounter"
+theme_override_font_sizes/font_size = 34
+theme_override_colors/font_outline_color = Color(0.03, 0.06, 0.13, 0.86)
+theme_override_constants/outline_size = 4
+
+[node name="Track" type="Label" parent="."]
+visible = false
+auto_translate_mode = 2
+offset_left = 70
+offset_top = 68
+offset_right = 538
+offset_bottom = 158
+mouse_filter = 2
+vertical_alignment = 1
+clip_text = true
+max_lines_visible = 2
+text_overrun_behavior = 3
+theme_override_font_sizes/font_size = 28
+theme_override_colors/font_outline_color = Color(0.03, 0.06, 0.13, 0.88)
+theme_override_constants/outline_size = 5
+
+[node name="Bpm" parent="." instance=ExtResource("metric")]
+offset_left = 70
+offset_top = 177
+offset_right = 258
+offset_bottom = 231
+theme_override_font_sizes/font_size = 32
+theme_override_colors/font_color = Color(0.53,0.94,0.94,1)
+
+[node name="Rate" parent="." instance=ExtResource("metric")]
+offset_left = 266
+offset_top = 177
+offset_right = 362
+offset_bottom = 231
+theme_override_font_sizes/font_size = 32
+theme_override_colors/font_color = Color(0.88,0.88,1,1)
+
+[node name="MaxCombo" parent="." instance=ExtResource("metric")]
+offset_left = 70
+offset_top = 270
+offset_right = 380
+offset_bottom = 324
+theme_override_font_sizes/font_size = 27
+theme_override_colors/font_color = Color(1,0.94,0.88,1)
+
+[node name="Misses" parent="." instance=ExtResource("metric")]
+offset_left = 70
+offset_top = 319
+offset_right = 294
+offset_bottom = 373
+theme_override_font_sizes/font_size = 27
+theme_override_colors/font_color = Color(1,0.57,0.69,1)
+
+[node name="Remaining" parent="." instance=ExtResource("metric")]
+anchor_left = 1
+anchor_right = 1
+anchor_top = 1
+anchor_bottom = 1
+horizontal_alignment = 2
+offset_left = -252
+offset_top = -181
+offset_right = -70
+offset_bottom = -127
+theme_override_font_sizes/font_size = 36
+theme_override_colors/font_color = Color(1,0.98,1,1)
+
+[node name="Percent" parent="." instance=ExtResource("metric")]
+anchor_left = 1
+anchor_right = 1
+anchor_top = 1
+anchor_bottom = 1
+horizontal_alignment = 2
+offset_left = -252
+offset_top = -238
+offset_right = -70
+offset_bottom = -184
+theme_override_font_sizes/font_size = 34
+theme_override_colors/font_color = Color(1,0.63,0.76,1)
+
+[node name="PP" parent="." instance=ExtResource("metric")]
+anchor_left = 1
+anchor_top = 0.5
+anchor_right = 1
+anchor_bottom = 0.5
+offset_left = -285
+offset_top = -87
+offset_right = -70
+offset_bottom = -31
+horizontal_alignment = 2
+theme_override_font_sizes/font_size = 34
+theme_override_colors/font_color = Color(1,0.65,0.8,1)
+
+[node name="UR" parent="." instance=ExtResource("metric")]
+anchor_left = 1
+anchor_top = 0.5
+anchor_right = 1
+anchor_bottom = 0.5
+offset_left = -285
+offset_top = -9
+offset_right = -70
+offset_bottom = 47
+horizontal_alignment = 2
+theme_override_font_sizes/font_size = 34
+theme_override_colors/font_color = Color(0.56,0.96,0.92,1)
+
+[node name="CPS" parent="." instance=ExtResource("metric")]
+anchor_left = 1
+anchor_top = 0.5
+anchor_right = 1
+anchor_bottom = 0.5
+offset_left = -285
+offset_top = 69
+offset_right = -70
+offset_bottom = 125
+horizontal_alignment = 2
+theme_override_font_sizes/font_size = 34
+theme_override_colors/font_color = Color(1,0.87,0.61,1)
+
+[node name="Flow" type="Control" parent="."]
+visible = false
+anchor_top = 1
+anchor_bottom = 1
+offset_left = 66
+offset_right = 466
+offset_top = -390
+offset_bottom = -206
+mouse_filter = 2
+script = ExtResource("flow")
+
+[node name="Text" type="Label" parent="."]
+script = ExtResource("text")
+visible = false
+auto_translate_mode = 2
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -344
+offset_right = 344
+offset_top = 50
+offset_bottom = 112
+mouse_filter = 2
+horizontal_alignment = 1
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+theme_override_font_sizes/font_size = 32
+theme_override_colors/font_outline_color = Color(0.03,0.06,0.13,0.86)
+theme_override_constants/outline_size = 5
+
+[node name="Image" type="TextureRect" parent="."]
+script = ExtResource("picture")
+visible = false
+offset_left = 390
+offset_right = 710
+offset_top = 235
+offset_bottom = 435
+expand_mode = 1
+stretch_mode = 5
+mouse_filter = 2
+
+[node name="Keys" type="Control" parent="."]
+visible = false
+anchor_top = 1
+anchor_bottom = 1
+offset_left = 66
+offset_right = 466
+offset_top = -197
+offset_bottom = -129
+mouse_filter = 2
+script = ExtResource("keys")
+
+[node name="Grades" type="Control" parent="."]
+visible = false
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = 70
+offset_top = -132
+offset_right = 360
+offset_bottom = 132
+mouse_filter = 2
+script = ExtResource("grades")
+
+[node name="HitError" parent="." instance=ExtResource("errors")]
+
+[node name="Score" type="Label" parent="."]
+anchor_left = 1
+anchor_top = 0
+anchor_right = 1
+anchor_bottom = 0
+offset_left = -278
+offset_top = 27
+offset_right = -30
+offset_bottom = 81
+text = "0000000"
+vertical_alignment = 1
+horizontal_alignment = 2
+clip_text = true
+text_overrun_behavior = 3
+theme_override_font_sizes/font_size = 48
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_type_variation = &"HudDigits"
+
+[node name="Accuracy" type="Label" parent="."]
+anchor_left = 1
+anchor_top = 0
+anchor_right = 1
+anchor_bottom = 0
+offset_left = -162
+offset_top = 81
+offset_right = -30
+offset_bottom = 105
+text = "100.00%"
+vertical_alignment = 1
+horizontal_alignment = 2
+clip_text = true
+text_overrun_behavior = 3
+theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(0.624, 0.929, 0.882, 1)
+theme_override_styles/normal = SubResource("percent_inset")
+theme_type_variation = &"HudDigits"
+
+[node name="Target" type="Control" parent="."]
+visible = false
+mouse_filter = 2
+offset_left = 38
+offset_top = 135
+offset_right = 442
+offset_bottom = 219
+script = ExtResource("training_Target")
+
+[node name="Curve" type="Control" parent="."]
+visible = false
+mouse_filter = 2
+offset_left = 38
+offset_top = 255
+offset_right = 478
+offset_bottom = 359
+script = ExtResource("training_Curve")
+
+[node name="Load" type="Control" parent="."]
+visible = false
+mouse_filter = 2
+offset_left = 38
+offset_top = 400
+offset_right = 478
+offset_bottom = 524
+script = ExtResource("training_Load")
+
+[node name="Bias" type="Control" parent="."]
+visible = false
+mouse_filter = 2
+offset_left = 38
+offset_top = 565
+offset_right = 478
+offset_bottom = 689
+script = ExtResource("training_Bias")
+
+[node name="Run" type="Control" parent="."]
+visible = false
+mouse_filter = 2
+offset_left = 38
+offset_top = 730
+offset_right = 442
+offset_bottom = 868
+script = ExtResource("training_Run")
+
+[node name="Ceiling" type="Label" parent="."]
+visible = false
+auto_translate_mode = 2
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -326
+offset_top = 120
+offset_right = -30
+offset_bottom = 160
+mouse_filter = 2
+horizontal_alignment = 2
+vertical_alignment = 1
+theme_type_variation = &"HudDigits"
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.88, 0.94, 1, 0.92)
+text = "MAX  100.00%"
+
+[node name="Difference" type="Label" parent="."]
+visible = false
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -403
+offset_top = 263
+offset_right = -70
+offset_bottom = 399
+mouse_filter = 2
+horizontal_alignment = 2
+auto_translate_mode = 2
+theme_override_fonts/font = ExtResource("display")
+theme_override_font_sizes/font_size = 23
+theme_override_colors/font_outline_color = Color(0.01, 0.02, 0.09, 0.65)
+theme_override_constants/outline_size = 5
+script = ExtResource("difference")
+
+[node name="Combo" type="Label" parent="."]
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -168
+offset_top = -230
+offset_right = 168
+offset_bottom = -118
+text = ""
+vertical_alignment = 1
+horizontal_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+theme_override_font_sizes/font_size = 93
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0.031, 0.086, 0.192, 0.82)
+theme_override_constants/outline_size = 4
+theme_type_variation = &"HudCounter"
+
+[node name="Rating" type="Label" parent="."]
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -240
+offset_top = -120
+offset_right = 240
+offset_bottom = -48
+text = ""
+vertical_alignment = 1
+horizontal_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+theme_override_font_sizes/font_size = 56
+theme_override_colors/font_color = Color(0.439, 0.953, 0.875, 1)
+theme_override_colors/font_outline_color = Color(0.031, 0.086, 0.192, 0.88)
+theme_override_constants/outline_size = 3
+theme_type_variation = &"HudCounter"
+
+[node name="Countdown" type="Label" parent="."]
+visible = false
+script = ExtResource("countdown")
+mouse_filter = 2
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -80
+offset_top = -80
+offset_right = 80
+offset_bottom = 80
+pivot_offset = Vector2(80, 80)
+text = ""
+vertical_alignment = 1
+horizontal_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+theme_override_font_sizes/font_size = 106
+theme_override_colors/font_color = Color(1, 0.98, 0.94, 1)
+theme_override_colors/font_outline_color = Color(0.075, 0.06, 0.13, 0.98)
+theme_override_constants/outline_size = 8
+theme_override_colors/font_shadow_color = Color(1, 0.58, 0.58, 1)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 5
+theme_override_constants/shadow_outline_size = 5
+theme_override_fonts/font = SubResource("count_type")
+
+[node name="Beats" type="Control" parent="Countdown"]
+show_behind_parent = true
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Timing" type="Label" parent="."]
+script = ExtResource("timing")
+visible = false
+auto_translate_mode = 2
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -532.0
+offset_top = -272.0
+offset_right = -70.0
+offset_bottom = -169.0
+grow_horizontal = 0
+grow_vertical = 0
+mouse_filter = 2
+horizontal_alignment = 2
+vertical_alignment = 1
+theme_override_colors/font_color = Color(0.79, 0.98, 1, 1)
+theme_override_colors/font_outline_color = Color(0.03, 0.06, 0.13, 0.94)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 20

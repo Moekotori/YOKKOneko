@@ -1,0 +1,139 @@
+[gd_resource type="Theme" format=3]
+
+[ext_resource type="Texture2D" path="res://pages/settings/symbols.svg" id="icons"]
+[ext_resource type="FontVariation" path="res://themes/fonts/body.tres" id="text"]
+
+[sub_resource type="AtlasTexture" id="space"]
+atlas = ExtResource("icons")
+region = Rect2(119, 60, 54, 22)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="knob"]
+atlas = ExtResource("icons")
+region = Rect2(2, 62, 50, 20)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="knob_hot"]
+atlas = ExtResource("icons")
+region = Rect2(58, 62, 50, 20)
+filter_clip = true
+
+[sub_resource type="StyleBoxEmpty" id="plain"]
+
+[sub_resource type="StyleBoxFlat" id="hot"]
+expand_margin_left = 6
+expand_margin_right = 6
+bg_color = Color(1, 1, 1, 0.051)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_left = 5
+corner_radius_bottom_right = 5
+
+[sub_resource type="StyleBoxFlat" id="focus"]
+border_width_bottom = 2
+border_color = Color(1, 0.569, 0.714, 1)
+bg_color = Color(1, 1, 1, 0.039)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_left = 4
+corner_radius_bottom_right = 4
+
+[sub_resource type="StyleBoxFlat" id="track"]
+content_margin_left = 0
+content_margin_top = 3
+content_margin_right = 0
+content_margin_bottom = 3
+bg_color = Color(0.07, 0.083, 0.15, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_left = 3
+corner_radius_bottom_right = 3
+
+[sub_resource type="StyleBoxFlat" id="fill"]
+bg_color = Color(1, 0.4, 0.608, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_left = 3
+corner_radius_bottom_right = 3
+
+[sub_resource type="StyleBoxFlat" id="fill_hot"]
+bg_color = Color(1, 0.569, 0.714, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_left = 3
+corner_radius_bottom_right = 3
+
+[sub_resource type="StyleBoxEmpty" id="gutter"]
+content_margin_left = 5
+content_margin_top = 0
+content_margin_right = 0
+content_margin_bottom = 0
+
+[sub_resource type="StyleBoxFlat" id="scroll"]
+content_margin_left = 3
+content_margin_top = 0
+content_margin_right = 2
+content_margin_bottom = 0
+bg_color = Color(0.78, 0.784, 0.878, 0.259)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_left = 2
+corner_radius_bottom_right = 2
+
+[resource]
+default_font = ExtResource("text")
+default_font_size = 20
+Label/colors/font_color = Color(0.937, 0.937, 0.976, 1)
+Caption/base_type = &"Label"
+Caption/font_sizes/font_size = 16
+Caption/fonts/font = ExtResource("text")
+Caption/colors/font_color = Color(0.694, 0.737, 0.88, 1)
+HSlider/colors/reference = Color(0.90, 0.91, 1.0, 0.80)
+HSlider/colors/graduation = Color(0.69, 0.76, 0.95, 0.65)
+HSlider/colors/passed = Color(1, 0.59, 0.74, 0.92)
+HSlider/icons/grabber = SubResource("knob")
+HSlider/icons/grabber_highlight = SubResource("knob_hot")
+HSlider/styles/slider = SubResource("track")
+HSlider/styles/grabber_area = SubResource("fill")
+HSlider/styles/grabber_area_highlight = SubResource("fill_hot")
+HSlider/styles/focus = SubResource("focus")
+VScrollBar/styles/scroll = SubResource("gutter")
+VScrollBar/styles/grabber = SubResource("scroll")
+VScrollBar/styles/grabber_highlight = SubResource("fill_hot")
+VScrollBar/styles/grabber_pressed = SubResource("fill")
+Button/styles/normal = SubResource("plain")
+Button/styles/hover = SubResource("hot")
+Button/styles/pressed = SubResource("plain")
+Button/styles/hover_pressed = SubResource("hot")
+Button/styles/focus = SubResource("focus")
+Button/styles/disabled = SubResource("plain")
+Button/colors/font_color = Color(0.937, 0.937, 0.976, 1)
+Button/colors/font_hover_color = Color(0.98, 0.976, 1, 1)
+Button/colors/font_focus_color = Color(0.98, 0.976, 1, 1)
+Button/colors/font_pressed_color = Color(0.937, 0.937, 0.976, 1)
+Button/colors/font_hover_pressed_color = Color(0.98, 0.976, 1, 1)
+Button/colors/font_disabled_color = Color(0.694, 0.737, 0.88, 1)
+Button/colors/icon_normal_color = Color(0.694, 0.737, 0.88, 1)
+Button/colors/icon_hover_color = Color(0.98, 0.976, 1, 1)
+Button/colors/icon_focus_color = Color(0.98, 0.976, 1, 1)
+Button/colors/icon_pressed_color = Color(0.98, 0.976, 1, 1)
+Button/colors/icon_hover_pressed_color = Color(0.98, 0.976, 1, 1)
+Button/colors/icon_disabled_color = Color(0.694, 0.737, 0.88, 1)
+CheckButton/styles/normal = SubResource("plain")
+CheckButton/colors/off = Color(0.63, 0.665, 0.855, 1)
+CheckButton/colors/well = Color(0.075, 0.08, 0.14, 1)
+CheckButton/colors/on = Color(1, 0.4, 0.608, 1)
+CheckButton/colors/hover = Color(1, 0.569, 0.714, 1)
+CheckButton/styles/hover = SubResource("plain")
+CheckButton/styles/pressed = SubResource("plain")
+CheckButton/styles/hover_pressed = SubResource("plain")
+CheckButton/styles/focus = SubResource("focus")
+CheckButton/styles/disabled = SubResource("plain")
+CheckButton/colors/font_color = Color(0.937, 0.937, 0.976, 1)
+CheckButton/colors/font_hover_color = Color(0.98, 0.976, 1, 1)
+CheckButton/colors/font_focus_color = Color(0.98, 0.976, 1, 1)
+CheckButton/colors/font_pressed_color = Color(0.937, 0.937, 0.976, 1)
+CheckButton/colors/font_hover_pressed_color = Color(0.98, 0.976, 1, 1)
+CheckButton/colors/font_disabled_color = Color(0.694, 0.737, 0.88, 1)
+CheckButton/icons/checked = SubResource("space")
+CheckButton/icons/unchecked = SubResource("space")

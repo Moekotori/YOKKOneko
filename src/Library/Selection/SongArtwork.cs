@@ -1,0 +1,42 @@
+using System.Buffers;
+using YokkoNeko.Import;
+
+namespace YokkoNeko.Library.Selection;
+
+public static class SongArtwork
+{
+    // At most two concurrent cover decoders. Don't retain exceptionally large files.
+    private static readonly ArrayPool<byte> Buffers = ArrayPool<byte>.Create(2 * 1024 * 1024, 2);
+    public delegate T Decoder<T>(ReadOnlySpan<byte> data);
+
+    public static byte[] Read(LibraryFile source, CancellationToken token) =>
+        Read(source, token, static data => data.ToArray());
+
+    public static T Read<T>(LibraryFile source, CancellationToken token, Decoder<T> decode)
+    {
+        token.ThrowIfCancellationRequested();
+        using var input = File.OpenRead(source.Path);
+        using var archive = ChartArchive.Open(input, source, token);
+        var entry = archive?.GetEntry(source.Entry!);
+        if (archive != null && entry == null) throw new InvalidDataException("issue.image.missing");
+        long size = entry?.Length ?? input.Length;
+        if (size is <= 0 or > 16 * 1024 * 1024) throw new InvalidDataException("issue.image.size");
+        using var member = entry?.Open();
+        var buffer = Buffers.Rent((int)size);
+        try
+        {
+            var data = buffer.AsSpan(0, (int)size);
+            for (int i = 0; i < data.Length; i += 65536)
+            {
+                token.ThrowIfCancellationRequested();
+                (member ?? input).ReadExactly(data.Slice(i, Math.Min(data.Length - i, 65536)));
+            }
+            token.ThrowIfCancellationRequested();
+            var (w, h) = RasterHeader.Size(data);
+            if (w is <= 0 or > 16384 || h is <= 0 or > 16384 || (long)w * h > 16L << 20)
+                throw new InvalidDataException("issue.image.dimensions");
+            return decode(data);
+        }
+        finally { Buffers.Return(buffer); }
+    }
+}

@@ -1,0 +1,37 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://components/transitions/previous_frame.gd" id="frame"]
+[ext_resource type="Shader" path="res://components/transitions/previous_frame.gdshader" id="blend"]
+
+[sub_resource type="ShaderMaterial" id="material"]
+resource_local_to_scene = true
+shader = ExtResource("blend")
+
+[node name="PreviousFrame" type="CanvasLayer"]
+process_mode = 3
+layer = 32
+script = ExtResource("frame")
+
+[node name="Capture" type="SubViewport" parent="."]
+disable_3d = true
+gui_disable_input = true
+size = Vector2i(2, 2)
+render_target_update_mode = 0
+
+[node name="Source" type="TextureRect" parent="Capture"]
+mouse_filter = 2
+expand_mode = 1
+texture_filter = 2
+
+[node name="Picture" type="TextureRect" parent="."]
+material = SubResource("material")
+mouse_filter = 2
+expand_mode = 1
+texture_filter = 2
+
+[node name="Release" type="Timer" parent="."]
+wait_time = 0.6
+one_shot = true
+ignore_time_scale = true
+
+[connection signal="timeout" from="Release" to="." method="finish"]

@@ -1,0 +1,64 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/settings/osu_sync/offer.gd" id="offer"]
+[ext_resource type="Theme" path="res://pages/settings/panel.tres" id="theme"]
+
+[sub_resource type="StyleBoxFlat" id="paper"]
+bg_color = Color(0.114, 0.11, 0.145, 0.98)
+corner_radius_top_left = 20
+corner_radius_top_right = 20
+corner_radius_bottom_right = 20
+corner_radius_bottom_left = 20
+content_margin_left = 24
+content_margin_right = 14
+content_margin_top = 14
+content_margin_bottom = 14
+shadow_color = Color(0.015, 0.011, 0.035, 0.42)
+shadow_size = 16
+
+[node name="OsuOffer" type="PanelContainer"]
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = -380.0
+offset_right = 380.0
+offset_top = -139.0
+offset_bottom = -45.0
+theme = ExtResource("theme")
+theme_override_styles/panel = SubResource("paper")
+script = ExtResource("offer")
+
+[node name="Line" type="HBoxContainer" parent="."]
+theme_override_constants/separation = 14
+
+[node name="Copy" type="VBoxContainer" parent="Line"]
+size_flags_horizontal = 3
+size_flags_vertical = 4
+
+[node name="Title" type="Label" parent="Line/Copy"]
+theme_type_variation = &"SectionTitle"
+text = "sync.detected"
+
+[node name="Guide" type="Label" parent="Line/Copy"]
+theme_type_variation = &"Caption"
+autowrap_mode = 2
+text = "sync.offer"
+
+[node name="Configure" type="Button" parent="Line"]
+unique_name_in_owner = true
+size_flags_vertical = 4
+custom_minimum_size = Vector2(162, 50)
+theme_type_variation = &"Primary"
+mouse_default_cursor_shape = 2
+text = "sync.open"
+
+[node name="Later" type="Button" parent="Line"]
+unique_name_in_owner = true
+size_flags_vertical = 4
+custom_minimum_size = Vector2(46, 46)
+theme_type_variation = &"Link"
+mouse_default_cursor_shape = 2
+text = "×"
+tooltip_text = "common.close"
+accessibility_name = "common.close"

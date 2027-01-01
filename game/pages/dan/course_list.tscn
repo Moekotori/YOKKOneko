@@ -1,0 +1,103 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/dan/course_list.gd" id="list"]
+[ext_resource type="Script" path="res://pages/song_select/action.gd" id="action"]
+[ext_resource type="Script" path="res://pages/dan/course_rows.gd" id="rows"]
+
+[node name="Courses" type="Control"]
+offset_right = 876.0
+offset_bottom = 990.0
+script = ExtResource("list")
+
+[node name="Search" type="LineEdit" parent="."]
+offset_left = 74.0
+anchor_right = 1.0
+offset_top = 89.0
+offset_right = -40.0
+offset_bottom = 151.0
+placeholder_text = "dan.search"
+theme_override_font_sizes/font_size = 22
+theme_override_colors/font_placeholder_color = Color(0.76,0.78,0.86,1)
+max_length = 128
+clear_button_enabled = true
+
+[node name="Icon" type="BaseButton" parent="Search"]
+offset_left = 6.0
+offset_right = 62.0
+anchor_bottom = 1.0
+focus_mode = 0
+mouse_filter = 2
+script = ExtResource("action")
+glyph = "search"
+pixels = 26
+modulate = Color(1,0.62,0.77,1)
+
+[node name="Separator" type="ColorRect" parent="Search"]
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -175.0
+offset_top = 16.0
+offset_right = -174.0
+offset_bottom = -16.0
+mouse_filter = 2
+color = Color(0.77,0.79,1,0.27)
+
+[node name="Count" type="Label" parent="."]
+offset_top = 89.0
+offset_bottom = 151.0
+offset_left = 664.0
+offset_right = 833.0
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(1,0.69,0.81,1)
+vertical_alignment = 1
+horizontal_alignment = 1
+mouse_filter = 2
+
+[node name="Rows" type="Control" parent="."]
+clip_contents = true
+offset_left = 38.0
+offset_right = 836.0
+offset_top = 172.0
+offset_bottom = 916.0
+mouse_filter = 2
+script = ExtResource("rows")
+
+[node name="Previous" type="BaseButton" parent="."]
+offset_top = 918.0
+offset_left = 296.0
+offset_right = 384.0
+anchor_bottom = 1.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+glyph = "back"
+pixels = 24
+tooltip_text = "dan.previous"
+accessibility_name = "dan.previous"
+
+[node name="Page" type="Label" parent="."]
+offset_top = 918.0
+anchor_bottom = 1.0
+offset_left = 384.0
+offset_right = 533.0
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 20
+vertical_alignment = 1
+horizontal_alignment = 1
+
+[node name="Next" type="BaseButton" parent="."]
+offset_top = 918.0
+offset_left = 533.0
+offset_right = 621.0
+anchor_bottom = 1.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+glyph = "back"
+pivot_offset = Vector2(44,36)
+rotation = 3.14159
+pixels = 24
+tooltip_text = "dan.next"
+accessibility_name = "dan.next"

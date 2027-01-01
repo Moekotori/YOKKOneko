@@ -1,0 +1,97 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/song_select/song_card.gd" id="card"]
+[ext_resource type="PackedScene" path="res://pages/song_select/sv_badge.tscn" id="sv"]
+[ext_resource type="Script" path="res://pages/song_select/card_motion.gd" id="motion"]
+[ext_resource type="Shader" path="res://pages/song_select/jacket.gdshader" id="surface"]
+
+[sub_resource type="ShaderMaterial" id="jacket"]
+resource_local_to_scene = true
+shader = ExtResource("surface")
+
+[sub_resource type="Gradient" id="pending_colors"]
+colors = PackedColorArray(0.22, 0.24, 0.34, 1, 0.14, 0.15, 0.25, 1)
+
+[sub_resource type="GradientTexture2D" id="pending"]
+gradient = SubResource("pending_colors")
+width = 16
+height = 9
+fill_to = Vector2(1, 0.5)
+
+[node name="SongCard" type="BaseButton"]
+offset_right = 798.0
+offset_bottom = 112.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("card")
+
+[node name="Motion" type="Node" parent="."]
+script = ExtResource("motion")
+
+[node name="Jacket" type="TextureRect" parent="."]
+anchor_right = 1
+anchor_bottom = 1
+offset_left = 0
+offset_top = 0
+offset_right = 0
+offset_bottom = 0
+material = SubResource("jacket")
+texture = SubResource("pending")
+mouse_filter = 2
+expand_mode = 1
+
+[node name="Stripe" type="Control" parent="."]
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = -104
+offset_top = -36
+offset_bottom = 36
+mouse_filter = 2
+
+[node name="Pulse" type="Node2D" parent="Stripe"]
+visible = false
+
+[node name="Title" type="Label" parent="."]
+auto_translate_mode = 2
+anchor_top = 0.5
+anchor_bottom = 0.5
+anchor_right = 1.0
+offset_left = 212
+offset_top = -40
+offset_right = -105
+offset_bottom = 4
+mouse_filter = 2
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+horizontal_alignment = 0
+theme_override_font_sizes/font_size = 34
+theme_type_variation = &"Heading"
+
+[node name="SV" parent="." instance=ExtResource("sv")]
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = -157.0
+offset_right = -113.0
+offset_top = 5.0
+offset_bottom = 33.0
+
+[node name="Artist" type="Label" parent="."]
+auto_translate_mode = 2
+anchor_top = 0.5
+anchor_bottom = 0.5
+anchor_right = 1.0
+offset_left = 213
+offset_top = 3
+offset_right = -105
+offset_bottom = 39
+mouse_filter = 2
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+horizontal_alignment = 0
+theme_override_font_sizes/font_size = 21

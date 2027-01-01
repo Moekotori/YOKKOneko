@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../src/Runtime/YokkoNeko.Runtime.csproj" />
+    <PackageReference Include="Microsoft.ClearScript.V8" Version="7.5.1.1" />
+    <PackageReference Include="Microsoft.ClearScript.V8.Native.win-x64" Version="7.5.1.1" GeneratePathProperty="true" />
+    <EmbeddedResource Include="estimate.js;vendor/*.js;vendor/*.bin;vendor/*.wasm" LogicalName="%(Filename)%(Extension)" />
+    <None Update="vendor/*.txt" Link="Mixed/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(PkgMicrosoft_ClearScript_V8_Native_win-x64)/licenses/**/*"
+          Link="Mixed/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../native/minacalc/vendor/etterna/LICENSE" Link="Mixed/Etterna-LICENSE.txt"
+          CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

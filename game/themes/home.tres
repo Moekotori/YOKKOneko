@@ -1,0 +1,17 @@
+[gd_resource type="Theme" format=3]
+
+[ext_resource type="FontFile" path="res://assets/fonts/outfit.ttf" id="1"]
+[ext_resource type="FontFile" path="res://assets/fonts/han.ttf" id="2"]
+[ext_resource type="FontVariation" path="res://themes/fonts/ja_ko_bold.tres" id="ja_ko"]
+[ext_resource type="FontFile" path="res://assets/fonts/MiSansVF.ttf" id="han"]
+
+[sub_resource type="FontVariation" id="Body"]
+base_font = ExtResource("1")
+variation_opentype = {2003265652: 650.0}
+fallbacks = Array[Font]([ExtResource("ja_ko"), ExtResource("2"), ExtResource("han")])
+
+[resource]
+default_font = SubResource("Body")
+default_font_size = 26
+Label/colors/font_color = Color(0.0667, 0.153, 0.38, 1)
+Button/colors/font_color = Color(0.0667, 0.153, 0.38, 1)

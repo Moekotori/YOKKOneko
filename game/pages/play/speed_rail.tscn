@@ -1,0 +1,26 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/play/speed_rail.gd" id="slider"]
+
+[sub_resource type="StyleBoxEmpty" id="clear"]
+
+[sub_resource type="Gradient" id="alpha"]
+colors = PackedColorArray(0,0,0,0, 0,0,0,0)
+
+[sub_resource type="GradientTexture2D" id="thumb"]
+gradient = SubResource("alpha")
+width = 16
+height = 16
+
+[node name="SpeedRail" type="HSlider"]
+custom_minimum_size = Vector2(0, 48)
+mouse_default_cursor_shape = 2
+scrollable = false
+theme_override_icons/grabber = SubResource("thumb")
+theme_override_icons/grabber_highlight = SubResource("thumb")
+theme_override_icons/grabber_disabled = SubResource("thumb")
+theme_override_styles/slider = SubResource("clear")
+theme_override_styles/grabber_area = SubResource("clear")
+theme_override_styles/grabber_area_highlight = SubResource("clear")
+theme_override_styles/focus = SubResource("clear")
+script = ExtResource("slider")

@@ -1,0 +1,301 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://components/dropdown/field.tscn" id="choice"]
+[ext_resource type="Script" path="res://components/formatted_label.gd" id="formatted"]
+
+[ext_resource type="Script" path="res://components/audio_output/output.gd" id="output"]
+[ext_resource type="Script" path="res://components/audio_output/device_picker.gd" id="picker"]
+[ext_resource type="Script" path="res://components/audio_output/sheet.gd" id="sheet"]
+[ext_resource type="PackedScene" path="res://components/audio_output/modes.tscn" id="modes"]
+[ext_resource type="Theme" path="res://pages/settings/drawer_panel.tres" id="theme"]
+[ext_resource type="Script" path="res://pages/settings/section.gd" id="section"]
+[ext_resource type="Script" path="res://pages/settings/switch.gd" id="switch"]
+[ext_resource type="Texture2D" path="res://pages/settings/symbols.svg" id="icons"]
+[ext_resource type="Texture2D" path="res://pages/play/offset/icons.svg" id="actions"]
+
+[sub_resource type="AtlasTexture" id="back"]
+atlas = ExtResource("icons")
+region = Rect2(0, 0, 48, 48)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="wave"]
+atlas = ExtResource("actions")
+region = Rect2(96, 0, 48, 48)
+filter_clip = true
+
+[sub_resource type="StyleBoxFlat" id="readout"]
+bg_color = Color(0.092, 0.088, 0.123, 1)
+content_margin_left = 24.0
+content_margin_right = 24.0
+content_margin_top = 16.0
+content_margin_bottom = 18.0
+corner_radius_top_left = 18
+corner_radius_top_right = 18
+corner_radius_bottom_left = 18
+corner_radius_bottom_right = 18
+
+[sub_resource type="StyleBoxFlat" id="primary"]
+bg_color = Color(1, 0.51, 0.667, 1)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_left = 16
+corner_radius_bottom_right = 16
+
+[sub_resource type="StyleBoxFlat" id="hot"]
+bg_color = Color(1, 0.65, 0.76, 1)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_left = 16
+corner_radius_bottom_right = 16
+
+[sub_resource type="StyleBoxFlat" id="pressed"]
+bg_color = Color(0.94, 0.4, 0.58, 1)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_left = 16
+corner_radius_bottom_right = 16
+
+[sub_resource type="StyleBoxFlat" id="disabled"]
+bg_color = Color(0.196, 0.188, 0.239, 1)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_left = 16
+corner_radius_bottom_right = 16
+
+[node name="Output" type="Window"]
+title = "audio.output"
+visible = false
+transient = true
+exclusive = true
+borderless = true
+unresizable = true
+transparent = true
+transparent_bg = true
+theme = ExtResource("theme")
+script = ExtResource("output")
+
+[node name="Sheet" type="ColorRect" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.08, 0.07, 0.12, 0.32)
+script = ExtResource("sheet")
+
+[node name="Drawer" type="Panel" parent="Sheet"]
+anchor_bottom = 1.0
+offset_right = 688.0
+theme_type_variation = &"DrawerPanel"
+
+[node name="Content" type="Control" parent="Sheet/Drawer"]
+unique_name_in_owner = true
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Scroll" type="ScrollContainer" parent="Sheet/Drawer/Content"]
+unique_name_in_owner = true
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_bottom = -116.0
+horizontal_scroll_mode = 0
+vertical_scroll_mode = 1
+follow_focus = true
+
+[node name="Body" type="VBoxContainer" parent="Sheet/Drawer/Content/Scroll"]
+size_flags_horizontal = 3
+theme_override_constants/separation = 0
+
+[node name="Header" type="Control" parent="Sheet/Drawer/Content/Scroll/Body"]
+custom_minimum_size = Vector2(0, 106)
+
+[node name="Close" type="Button" parent="Sheet/Drawer/Content/Scroll/Body/Header"]
+unique_name_in_owner = true
+offset_left = 32.0
+offset_top = 26.0
+offset_right = 96.0
+offset_bottom = 90.0
+mouse_default_cursor_shape = 2
+tooltip_text = "common.back"
+accessibility_name = "common.back"
+icon = SubResource("back")
+icon_alignment = 1
+theme_override_constants/icon_max_width = 38
+theme_override_colors/icon_normal_color = Color(1, 0.51, 0.667, 1)
+theme_override_colors/icon_hover_color = Color(1, 0.74, 0.84, 1)
+
+[node name="Title" type="Label" parent="Sheet/Drawer/Content/Scroll/Body/Header"]
+offset_left = 108.0
+offset_top = 22.0
+offset_bottom = 94.0
+theme_type_variation = &"DrawerTitle"
+text = "audio.output"
+vertical_alignment = 1
+
+[node name="Readout" type="MarginContainer" parent="Sheet/Drawer/Content/Scroll/Body"]
+theme_override_constants/margin_left = 42
+theme_override_constants/margin_right = 42
+theme_override_constants/margin_bottom = 10
+
+[node name="StatusPanel" type="PanelContainer" parent="Sheet/Drawer/Content/Scroll/Body/Readout"]
+custom_minimum_size = Vector2(0, 126)
+theme_override_styles/panel = SubResource("readout")
+
+[node name="Info" type="VBoxContainer" parent="Sheet/Drawer/Content/Scroll/Body/Readout/StatusPanel"]
+theme_override_constants/separation = 5
+
+[node name="Line" type="HBoxContainer" parent="Sheet/Drawer/Content/Scroll/Body/Readout/StatusPanel/Info"]
+theme_override_constants/separation = 8
+
+[node name="Wave" type="TextureRect" parent="Sheet/Drawer/Content/Scroll/Body/Readout/StatusPanel/Info/Line"]
+custom_minimum_size = Vector2(26, 26)
+size_flags_vertical = 4
+texture = SubResource("wave")
+expand_mode = 1
+self_modulate = Color(0.545, 0.902, 0.969, 1)
+
+[node name="Title" type="Label" parent="Sheet/Drawer/Content/Scroll/Body/Readout/StatusPanel/Info/Line"]
+theme_type_variation = &"LaneCount"
+theme_override_colors/font_color = Color(0.545, 0.902, 0.969, 1)
+text = "audio.current"
+
+[node name="Status" type="Label" parent="Sheet/Drawer/Content/Scroll/Body/Readout/StatusPanel/Info"]
+script = ExtResource("formatted")
+mirror_tooltip = true
+mouse_filter = 1
+unique_name_in_owner = true
+size_flags_vertical = 3
+autowrap_mode = 3
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 19
+
+[node name="Main" type="MarginContainer" parent="Sheet/Drawer/Content/Scroll/Body"]
+theme_override_constants/margin_left = 9
+theme_override_constants/margin_right = 32
+theme_override_constants/margin_bottom = 16
+
+[node name="ModeSection" type="PanelContainer" parent="Sheet/Drawer/Content/Scroll/Body/Main"]
+unique_name_in_owner = true
+theme_type_variation = &"Section"
+script = ExtResource("section")
+
+[node name="Fields" type="VBoxContainer" parent="Sheet/Drawer/Content/Scroll/Body/Main/ModeSection"]
+theme_override_constants/separation = 14
+
+[node name="Title" type="Label" parent="Sheet/Drawer/Content/Scroll/Body/Main/ModeSection/Fields"]
+theme_type_variation = &"GroupTitle"
+text = "audio.mode"
+
+[node name="Mode" parent="Sheet/Drawer/Content/Scroll/Body/Main/ModeSection/Fields" instance=ExtResource("modes")]
+unique_name_in_owner = true
+
+[node name="ModeHint" type="Label" parent="Sheet/Drawer/Content/Scroll/Body/Main/ModeSection/Fields"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 54)
+theme_type_variation = &"Caption"
+autowrap_mode = 3
+
+[node name="Fields" type="MarginContainer" parent="Sheet/Drawer/Content/Scroll/Body"]
+theme_override_constants/margin_left = 42
+theme_override_constants/margin_right = 42
+theme_override_constants/margin_bottom = 24
+
+[node name="Options" type="VBoxContainer" parent="Sheet/Drawer/Content/Scroll/Body/Fields"]
+theme_override_constants/separation = 28
+
+[node name="OutputDevice" type="VBoxContainer" parent="Sheet/Drawer/Content/Scroll/Body/Fields/Options"]
+theme_override_constants/separation = 12
+
+[node name="Label" type="Label" parent="Sheet/Drawer/Content/Scroll/Body/Fields/Options/OutputDevice"]
+text = "audio.device"
+
+[node name="Device" parent="Sheet/Drawer/Content/Scroll/Body/Fields/Options/OutputDevice" instance=ExtResource("choice")]
+script = ExtResource("picker")
+unique_name_in_owner = true
+auto_translate_mode = 2
+custom_minimum_size = Vector2(0, 62)
+fit_to_longest_item = false
+clip_text = true
+text_overrun_behavior = 3
+accessibility_name = "audio.device"
+
+[node name="Warning" type="Label" parent="Sheet/Drawer/Content/Scroll/Body/Fields/Options/OutputDevice"]
+unique_name_in_owner = true
+visible = false
+theme_type_variation = &"Caption"
+theme_override_colors/font_color = Color(1, 0.639, 0.757, 1)
+text = "audio.disconnected"
+autowrap_mode = 3
+
+[node name="Format" type="HBoxContainer" parent="Sheet/Drawer/Content/Scroll/Body/Fields/Options"]
+theme_override_constants/separation = 22
+
+[node name="Sample" type="VBoxContainer" parent="Sheet/Drawer/Content/Scroll/Body/Fields/Options/Format"]
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+
+[node name="Label" type="Label" parent="Sheet/Drawer/Content/Scroll/Body/Fields/Options/Format/Sample"]
+text = "audio.rate"
+
+[node name="Rate" parent="Sheet/Drawer/Content/Scroll/Body/Fields/Options/Format/Sample" instance=ExtResource("choice")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 62)
+accessibility_name = "audio.rate"
+
+[node name="Buffer" type="VBoxContainer" parent="Sheet/Drawer/Content/Scroll/Body/Fields/Options/Format"]
+size_flags_horizontal = 3
+theme_override_constants/separation = 12
+
+[node name="Label" type="Label" parent="Sheet/Drawer/Content/Scroll/Body/Fields/Options/Format/Buffer"]
+text = "audio.buffer_size"
+
+[node name="Frames" parent="Sheet/Drawer/Content/Scroll/Body/Fields/Options/Format/Buffer" instance=ExtResource("choice")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 62)
+accessibility_name = "audio.buffer_size"
+
+[node name="Rule" type="ColorRect" parent="Sheet/Drawer/Content/Scroll/Body/Fields/Options"]
+custom_minimum_size = Vector2(0, 1)
+mouse_filter = 2
+color = Color(1, 1, 1, 0.10)
+
+[node name="Gameplay" type="VBoxContainer" parent="Sheet/Drawer/Content/Scroll/Body/Fields/Options"]
+unique_name_in_owner = true
+theme_override_constants/separation = 6
+
+[node name="PlayExclusive" type="CheckButton" parent="Sheet/Drawer/Content/Scroll/Body/Fields/Options/Gameplay"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 52)
+mouse_default_cursor_shape = 2
+text = "audio.play_exclusive"
+alignment = 0
+script = ExtResource("switch")
+
+[node name="Hint" type="Label" parent="Sheet/Drawer/Content/Scroll/Body/Fields/Options/Gameplay"]
+theme_type_variation = &"Caption"
+text = "audio.exclusive_hint"
+autowrap_mode = 3
+
+[node name="Footer" type="Panel" parent="Sheet/Drawer/Content"]
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -116.0
+theme_type_variation = &"DrawerHeader"
+
+[node name="Apply" type="Button" parent="Sheet/Drawer/Content/Footer"]
+unique_name_in_owner = true
+anchor_right = 1.0
+offset_left = 42.0
+offset_right = -42.0
+offset_top = 22.0
+offset_bottom = 90.0
+theme_type_variation = &"KeyAction"
+theme_override_font_sizes/font_size = 23
+theme_override_colors/font_color = Color(0.18, 0.076, 0.14, 1)
+theme_override_colors/font_focus_color = Color(0.18, 0.076, 0.14, 1)
+theme_override_colors/font_hover_color = Color(0.18, 0.076, 0.14, 1)
+theme_override_colors/font_pressed_color = Color(0.18, 0.076, 0.14, 1)
+theme_override_styles/normal = SubResource("primary")
+theme_override_styles/hover = SubResource("hot")
+theme_override_styles/pressed = SubResource("pressed")
+theme_override_styles/disabled = SubResource("disabled")
+mouse_default_cursor_shape = 2
+text = "audio.apply"

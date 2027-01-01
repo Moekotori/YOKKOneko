@@ -1,0 +1,38 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://components/tooltip/seek.gd" id="script"]
+[ext_resource type="Theme" path="res://components/tooltip/theme.tres" id="theme"]
+
+[node name="Cue" type="PanelContainer"]
+visible = false
+z_index = 5
+mouse_filter = 2
+mouse_behavior_recursive = 1
+theme = ExtResource("theme")
+theme_type_variation = &"HintSurface"
+script = ExtResource("script")
+
+[node name="Body" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 3
+
+[node name="Readout" type="HBoxContainer" parent="Body"]
+layout_mode = 2
+theme_override_constants/separation = 15
+alignment = 1
+
+[node name="Time" type="Label" parent="Body/Readout"]
+layout_mode = 2
+auto_translate_mode = 2
+theme_type_variation = &"SeekTime"
+
+[node name="Stats" type="Label" parent="Body/Readout"]
+layout_mode = 2
+auto_translate_mode = 2
+theme_type_variation = &"TooltipLabel"
+
+[node name="Guide" type="Label" parent="Body"]
+layout_mode = 2
+theme_type_variation = &"Detail"
+theme_override_font_sizes/font_size = 16
+horizontal_alignment = 1

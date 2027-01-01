@@ -1,0 +1,202 @@
+[gd_resource type="Theme" format=3]
+
+[ext_resource type="Texture2D" path="res://components/dropdown/marks.svg" id="marks"]
+[ext_resource type="FontVariation" path="res://themes/fonts/semibold.tres" id="label"]
+
+[sub_resource type="AtlasTexture" id="down"]
+atlas = ExtResource("marks")
+region = Rect2(0, 0, 24, 24)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="up"]
+atlas = ExtResource("marks")
+region = Rect2(24, 0, 24, 24)
+filter_clip = true
+
+[sub_resource type="StyleBoxFlat" id="rest"]
+content_margin_left = 15
+content_margin_right = 13
+content_margin_top = 0
+content_margin_bottom = 0
+bg_color = Color(0.67, 0.68, 0.88, 0.14)
+corner_radius_top_left = 11
+corner_radius_top_right = 11
+corner_radius_bottom_right = 11
+corner_radius_bottom_left = 11
+
+[sub_resource type="StyleBoxFlat" id="hover"]
+content_margin_left = 15
+content_margin_right = 13
+content_margin_top = 0
+content_margin_bottom = 0
+bg_color = Color(0.7, 0.71, 0.92, 0.24)
+corner_radius_top_left = 11
+corner_radius_top_right = 11
+corner_radius_bottom_right = 11
+corner_radius_bottom_left = 11
+
+[sub_resource type="StyleBoxFlat" id="open"]
+content_margin_left = 15
+content_margin_right = 13
+content_margin_top = 0
+content_margin_bottom = 0
+bg_color = Color(1, 0.51, 0.67, 0.16)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1, 0.55, 0.7, 0.65)
+corner_radius_top_left = 11
+corner_radius_top_right = 11
+corner_radius_bottom_right = 11
+corner_radius_bottom_left = 11
+
+[sub_resource type="StyleBoxFlat" id="focus"]
+draw_center = false
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.68, 0.8, 1)
+corner_radius_top_left = 11
+corner_radius_top_right = 11
+corner_radius_bottom_right = 11
+corner_radius_bottom_left = 11
+
+[sub_resource type="AtlasTexture" id="check"]
+atlas = ExtResource("marks")
+region = Rect2(48, 0, 24, 24)
+filter_clip = true
+
+[sub_resource type="AtlasTexture" id="blank"]
+atlas = ExtResource("marks")
+region = Rect2(72, 0, 24, 24)
+filter_clip = true
+
+[sub_resource type="StyleBoxFlat" id="panel"]
+content_margin_left = 8
+content_margin_top = 8
+content_margin_right = 8
+content_margin_bottom = 8
+bg_color = Color(0.115, 0.114, 0.18, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.84, 0.82, 1, 0.22)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+shadow_color = Color(0.018, 0.014, 0.055, 0.52)
+shadow_size = 10
+shadow_offset = Vector2(0, 3)
+
+[sub_resource type="StyleBoxFlat" id="highlight"]
+content_margin_left = 12
+content_margin_right = 16
+bg_color = Color(1, 0.51, 0.67, 0.16)
+corner_radius_top_left = 9
+corner_radius_top_right = 9
+corner_radius_bottom_right = 9
+corner_radius_bottom_left = 9
+
+[sub_resource type="StyleBoxLine" id="rule"]
+color = Color(0.85, 0.82, 1, 0.2)
+thickness = 1
+
+[sub_resource type="StyleBoxEmpty" id="row"]
+content_margin_left = 12
+content_margin_right = 16
+
+[sub_resource type="StyleBoxFlat" id="row_focus"]
+draw_center = false
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.69, 0.82, 0.8)
+corner_radius_top_left = 9
+corner_radius_top_right = 9
+corner_radius_bottom_right = 9
+corner_radius_bottom_left = 9
+
+[sub_resource type="StyleBoxEmpty" id="track"]
+content_margin_left = 5
+content_margin_right = 3
+
+[sub_resource type="StyleBoxFlat" id="thumb"]
+bg_color = Color(0.76, 0.74, 0.9, 0.45)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="drag"]
+bg_color = Color(1, 0.55, 0.7, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[resource]
+OptionButton/styles/normal = SubResource("rest")
+OptionButton/styles/hover = SubResource("hover")
+OptionButton/styles/pressed = SubResource("open")
+OptionButton/styles/hover_pressed = SubResource("open")
+OptionButton/styles/focus = SubResource("focus")
+OptionButton/styles/disabled = SubResource("rest")
+OptionButton/icons/arrow = SubResource("down")
+OptionButton/icons/arrow_up = SubResource("up")
+OptionButton/constants/arrow_margin = 10
+OptionButton/constants/h_separation = 6
+OptionButton/constants/modulate_arrow = 1
+OptionButton/colors/font_color = Color(0.95, 0.945, 0.99, 1)
+OptionButton/colors/font_hover_color = Color(1, 1, 1, 1)
+OptionButton/colors/font_focus_color = Color(1, 1, 1, 1)
+OptionButton/colors/font_pressed_color = Color(1, 0.73, 0.83, 1)
+OptionButton/colors/font_hover_pressed_color = Color(1, 0.73, 0.83, 1)
+OptionButton/colors/font_disabled_color = Color(0.65, 0.64, 0.72, 1)
+PopupMenu/fonts/font = ExtResource("label")
+PopupMenu/font_sizes/font_size = 20
+PopupMenu/styles/panel = SubResource("panel")
+PopupMenu/styles/hover = SubResource("highlight")
+PopupMenu/styles/separator = SubResource("rule")
+PopupMenu/constants/item_start_padding = 12
+PopupMenu/constants/item_end_padding = 20
+PopupMenu/constants/h_separation = 12
+PopupMenu/constants/v_separation = 24
+PopupMenu/icons/radio_checked = SubResource("check")
+PopupMenu/icons/radio_unchecked = SubResource("blank")
+PopupMenu/icons/radio_checked_disabled = SubResource("check")
+PopupMenu/icons/radio_unchecked_disabled = SubResource("blank")
+PopupMenu/icons/checked = SubResource("check")
+PopupMenu/icons/unchecked = SubResource("blank")
+PopupMenu/icons/checked_disabled = SubResource("check")
+PopupMenu/icons/unchecked_disabled = SubResource("blank")
+PopupMenu/colors/font_color = Color(0.89, 0.89, 0.96, 1)
+PopupMenu/colors/font_hover_color = Color(1, 0.78, 0.86, 1)
+PopupMenu/colors/font_disabled_color = Color(0.58, 0.57, 0.68, 1)
+PopupMenu/colors/font_accelerator_color = Color(0.74, 0.72, 0.82, 1)
+ChoiceMenu/base_type = &"PanelContainer"
+ChoiceMenu/styles/panel = SubResource("panel")
+ChoiceRow/base_type = &"Button"
+ChoiceRow/fonts/font = ExtResource("label")
+ChoiceRow/font_sizes/font_size = 18
+ChoiceRow/styles/normal = SubResource("row")
+ChoiceRow/styles/hover = SubResource("highlight")
+ChoiceRow/styles/pressed = SubResource("highlight")
+ChoiceRow/styles/hover_pressed = SubResource("highlight")
+ChoiceRow/styles/focus = SubResource("row_focus")
+ChoiceRow/constants/icon_max_width = 22
+ChoiceRow/constants/h_separation = 10
+ChoiceRow/colors/font_color = Color(0.89, 0.89, 0.96, 1)
+ChoiceRow/colors/font_hover_color = Color(1, 0.78, 0.86, 1)
+ChoiceRow/colors/font_pressed_color = Color(1, 0.78, 0.86, 1)
+ChoiceRow/colors/font_hover_pressed_color = Color(1, 0.78, 0.86, 1)
+ChoiceRow/colors/icon_pressed_color = Color(1, 1, 1, 1)
+ChoiceRow/colors/icon_hover_pressed_color = Color(1, 1, 1, 1)
+VScrollBar/styles/scroll = SubResource("track")
+VScrollBar/styles/grabber = SubResource("thumb")
+VScrollBar/styles/grabber_highlight = SubResource("drag")
+VScrollBar/styles/grabber_pressed = SubResource("drag")

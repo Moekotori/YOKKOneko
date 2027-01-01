@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="660" height="600" viewBox="0 0 220 200">
+  <defs>
+    <linearGradient id="gold" x2="0.27" y2="1">
+      <stop stop-color="#fffbd1"/><stop offset=".38" stop-color="#ffdc81"/>
+      <stop offset=".67" stop-color="#ffad64"/><stop offset="1" stop-color="#fff0a7"/>
+    </linearGradient>
+    <linearGradient id="rose" x2=".27" y2="1">
+      <stop stop-color="#ffb5cf"/><stop offset=".55" stop-color="#ff649d"/><stop offset="1" stop-color="#ca295f"/>
+    </linearGradient>
+    <linearGradient id="night" x2=".3" y2="1">
+      <stop stop-color="#494774"/><stop offset="1" stop-color="#1a1434"/>
+    </linearGradient>
+  </defs>
+  <!-- Wing tips and the folded ends of the ribbon. -->
+  <g stroke="#211b3b" stroke-width="5" stroke-linejoin="round">
+    <path fill="url(#gold)" d="M64 59 6 39Q9 61 31 72L14 68Q20 85 41 92L26 90Q38 113 69 112ZM156 59 214 39Q211 61 189 72L206 68Q200 85 179 92L194 90Q182 113 151 112Z"/>
+    <path fill="url(#rose)" d="M20 119 76 126 69 172 9 166 27 145ZM200 119 144 126 151 172 211 166 193 145Z"/>
+  </g>
+  <path fill="#fff8cf" d="M10 43 60 61 59 68 15 51ZM210 43 160 61 161 68 205 51Z"/>
+  <path fill="#812445" d="M38 155 68 171 69 149ZM182 155 152 171 151 149Z"/>
+  <g stroke-linejoin="round">
+    <path fill="#16152e" stroke="#16152e" stroke-width="11" d="M110 20 180 44 173 116Q167 156 110 190Q53 156 47 116L40 44Z"/>
+    <path fill="url(#gold)" stroke="#ffefb5" stroke-width="2" d="M110 17 180 41 173 113Q167 153 110 187Q53 153 47 113L40 41Z"/>
+    <path fill="#ed9056" d="M110 187 110 161 172 112Q167 153 110 187Z"/>
+    <path fill="url(#rose)" stroke="#492340" stroke-width="3" d="M110 26 172 47 165 111Q160 147 110 177Q60 147 55 111L48 47Z"/>
+    <path fill="url(#night)" stroke="#fff1d3" stroke-width="2" d="M110 35 163 53 157 108Q153 139 110 167Q67 139 63 108L57 53Z"/>
+    <path fill="#fff" opacity=".065" d="M59 54 111 36 141 47 73 117 64 101Z"/>
+    <!-- Crown -->
+    <path fill="url(#gold)" stroke="#241831" stroke-width="4" d="M78 12 97 22 110 5 123 22 142 12 135 40Q110 34 85 40Z"/>
+    <path fill="#fffad7" d="M83 17 97 24 110 9 123 24 137 17 130 30 90 30Z"/>
+    <path fill="#ff568a" d="M110 18 116 26 110 34 104 26Z"/>
+    <!-- Key count is typeset in the scene. -->
+    <path fill="#211b3b" stroke="#211b3b" stroke-width="6" d="M34 122Q110 109 186 122L181 156Q110 145 39 156Z"/>
+    <path fill="url(#rose)" stroke="#fff0da" stroke-width="2" d="M34 120Q110 107 186 120L181 154Q110 143 39 154Z"/>
+    <path fill="#ffbfd4" d="M37 122Q110 110 183 122L182 125Q110 113 38 125Z"/>
+  </g>
+  <path fill="#fff8cf" d="m58 126 3 6 7 1-5 5 1 6-6-3-6 3 1-6-5-5 7-1Zm104 0 3 6 7 1-5 5 1 6-6-3-6 3 1-6-5-5 7-1Z"/>
+  <path fill="#fffdf5" d="M44 22Q45 37 59 39 45 41 44 56 42 41 29 39 42 37 44 22ZM174 85Q175 96 185 97 175 98 174 109 173 98 163 97 173 96 174 85Z"/>
+  <path fill="#ffdf8f" d="M182 9Q183 18 191 19 183 20 182 29 181 20 173 19 181 18 182 9ZM110 155 115 162 110 169 105 162Z"/>
+</svg>

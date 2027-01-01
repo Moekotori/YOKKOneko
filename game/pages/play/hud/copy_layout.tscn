@@ -1,0 +1,223 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/play/hud/copy_layout.gd" id="copy"]
+[ext_resource type="Script" path="res://pages/play/hud/glyph.gd" id="glyph"]
+[ext_resource type="Theme" path="res://pages/skins/picker.tres" id="picker"]
+[ext_resource type="PackedScene" path="res://pages/skins/browser.tscn" id="browser"]
+
+[sub_resource type="ButtonGroup" id="modes"]
+resource_local_to_scene = true
+
+[node name="CopyLayout" type="Control"]
+anchor_right = 1
+anchor_bottom = 1
+offset_top = 88
+script = ExtResource("copy")
+
+[node name="Route" type="Control" parent="."]
+anchor_right = 1.0
+offset_left = 32
+offset_right = -712
+offset_top = 14
+offset_bottom = 78
+mouse_filter = 2
+
+[node name="Source" type="Control" parent="Route"]
+anchor_left = 0
+anchor_right = 0.5
+anchor_bottom = 1
+offset_right = -38
+mouse_filter = 2
+
+[node name="Caption" type="Label" parent="Route/Source"]
+anchor_right = 1
+offset_top = 1
+offset_bottom = 27
+theme_type_variation = &"Caption"
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.74,0.73,0.81,1)
+text_overrun_behavior = 3
+vertical_alignment = 1
+
+[node name="Name" type="Label" parent="Route/Source"]
+auto_translate_mode = 2
+anchor_right = 1
+offset_top = 26
+offset_bottom = 62
+theme_type_variation = &"GroupTitle"
+theme_override_font_sizes/font_size = 23
+text_overrun_behavior = 3
+vertical_alignment = 1
+mouse_filter = 1
+
+[node name="Arrow" type="Control" parent="Route"]
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -15
+offset_right = 15
+offset_top = 17
+offset_bottom = 47
+modulate = Color(1,0.58,0.73,1)
+mouse_filter = 2
+script = ExtResource("glyph")
+glyph = "arrow"
+
+[node name="Target" type="Control" parent="Route"]
+anchor_left = 0.5
+anchor_right = 1
+anchor_bottom = 1
+offset_left = 38
+mouse_filter = 2
+
+[node name="Caption" type="Label" parent="Route/Target"]
+anchor_right = 1
+offset_top = 1
+offset_bottom = 27
+theme_type_variation = &"Caption"
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(1,0.62,0.77,1)
+text_overrun_behavior = 3
+vertical_alignment = 1
+
+[node name="Name" type="Label" parent="Route/Target"]
+auto_translate_mode = 2
+anchor_right = 1
+offset_top = 26
+offset_bottom = 62
+theme_type_variation = &"GroupTitle"
+theme_override_font_sizes/font_size = 23
+text_overrun_behavior = 3
+vertical_alignment = 1
+mouse_filter = 1
+
+[node name="Compare" type="Button" parent="."]
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -688
+offset_right = -456
+offset_top = 18
+offset_bottom = 76
+focus_mode = 0
+theme_type_variation = &"Watch"
+theme_override_font_sizes/font_size = 19
+text = "hud.compare"
+mouse_default_cursor_shape = 2
+
+[node name="Note" type="Label" parent="."]
+anchor_top = 1
+anchor_bottom = 1
+anchor_right = 1
+offset_left = 32
+offset_right = -905
+offset_top = -74
+theme_type_variation = &"Caption"
+text = "hud.copy_hint"
+autowrap_mode = 3
+vertical_alignment = 1
+
+[node name="Summary" type="Label" parent="."]
+anchor_left = 1
+anchor_right = 1
+anchor_top = 1
+anchor_bottom = 1
+offset_left = -890
+offset_right = -456
+offset_top = -74
+theme_override_colors/font_color = Color(1,0.68,0.79,1)
+theme_override_font_sizes/font_size = 18
+horizontal_alignment = 2
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="Panel" type="ColorRect" parent="."]
+anchor_left = 1
+anchor_right = 1
+anchor_bottom = 1
+offset_left = -424
+color = Color(0.106,0.105,0.143,1)
+theme = ExtResource("picker")
+
+[node name="Title" type="Label" parent="Panel"]
+offset_left = 24
+offset_right = 238
+offset_top = 14
+offset_bottom = 68
+text = "hud.copy_source"
+theme_type_variation = &"GroupTitle"
+theme_override_font_sizes/font_size = 23
+vertical_alignment = 1
+
+[node name="Legend" type="Label" parent="Panel"]
+offset_left = 230
+offset_right = 400
+offset_top = 14
+offset_bottom = 68
+text = "hud.copy_edited"
+theme_type_variation = &"Caption"
+theme_override_colors/font_color = Color(1,0.66,0.79,1)
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="Modes" type="Panel" parent="Panel"]
+offset_left = 22
+offset_right = 402
+offset_top = 76
+offset_bottom = 134
+theme_type_variation = &"Inset"
+
+[node name="Four" type="Button" parent="Panel/Modes"]
+offset_left = 5
+offset_top = 5
+offset_right = 126
+offset_bottom = 53
+text = "4K"
+toggle_mode = true
+button_group = SubResource("modes")
+theme_type_variation = &"KeyMode"
+focus_mode = 0
+mouse_default_cursor_shape = 2
+
+[node name="Seven" type="Button" parent="Panel/Modes"]
+offset_left = 129
+offset_top = 5
+offset_right = 250
+offset_bottom = 53
+text = "7K"
+toggle_mode = true
+button_group = SubResource("modes")
+theme_type_variation = &"KeyMode"
+focus_mode = 0
+mouse_default_cursor_shape = 2
+
+[node name="Other" type="Button" parent="Panel/Modes"]
+offset_left = 253
+offset_top = 5
+offset_right = 374
+offset_bottom = 53
+text = "hud.other"
+toggle_mode = true
+button_group = SubResource("modes")
+theme_type_variation = &"KeyMode"
+focus_mode = 0
+mouse_default_cursor_shape = 2
+
+[node name="Browser" parent="Panel" instance=ExtResource("browser")]
+anchor_right = 1
+anchor_bottom = 1
+offset_left = 22
+offset_top = 150
+offset_right = -22
+offset_bottom = -24
+
+[node name="Empty" type="Label" parent="Panel"]
+visible = false
+anchor_right = 1
+anchor_bottom = 1
+offset_left = 40
+offset_right = -40
+offset_top = 212
+text = "hud.copy_empty"
+theme_type_variation = &"Caption"
+autowrap_mode = 3
+horizontal_alignment = 1
+vertical_alignment = 1

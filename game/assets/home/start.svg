@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1376" height="284" viewBox="0 0 688 142">
+<defs><linearGradient id="sea" x2="1" y2="0.4"><stop stop-color="#15297f"/><stop offset="1" stop-color="#1156d9"/></linearGradient></defs>
+<g transform="translate(25,8) skewX(-9)">
+<rect x="0" y="9" width="650" height="116" rx="26" fill="#0088c7" stroke="#fff" stroke-width="10"/>
+<rect width="650" height="113" rx="24" fill="url(#sea)" stroke="white" stroke-width="10"/>
+<path d="M447 5h53l-57 103h-53zm68 0h17l-57 103h-17z" fill="#fff" opacity=".065"/>
+<path d="M54 32Q54 27 60 30L103 54Q109 57 103 61L60 85Q54 88 54 82Z" fill="#ffdc39" stroke="#ffdc39" stroke-width="6"/>
+<path d="M560 38l18 18-18 18M588 38l18 18-18 18" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="10" fill="none"/>
+</g></svg>
