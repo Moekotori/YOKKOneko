@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    name: Windows x64
+    runs-on: windows-2022
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+
+      - name: Build WASAPI and run offline audio tests
+        run: ./scripts/build-audio.ps1 -WasapiOnly -Test
+
+      - name: Build MinaCalc
+        run: ./scripts/build-minacalc.ps1
+
+      - name: Build Godot C# project
+        run: dotnet build game/YokkoNeko.csproj -c Debug
+
+      - name: Build server
+        run: dotnet build server -c Release
+
+      - name: Check input
+        run: dotnet run --project tests/Play -c Release -- --input
+
+      - name: Check judgement
+        run: dotnet run --project tests/Play -c Release --no-build -- --judgement
+
+      - name: Check replays
+        run: dotnet run --project tests/Play -c Release --no-build -- --replay
