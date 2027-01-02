@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://pages/song_select/header.gd" id="header"]
 [ext_resource type="Script" path="res://pages/song_select/bar_button.gd" id="button"]
 [ext_resource type="PackedScene" path="res://pages/song_select/player_plate.tscn" id="profile"]
+[ext_resource type="FontVariation" path="res://pages/song_select/bar_type.tres" id="type"]
 
 [node name="Header" type="Control"]
 texture_filter = 4
@@ -14,17 +15,6 @@ offset_bottom = 71
 script = ExtResource("header")
 
 [node name="Profile" parent="." instance=ExtResource("profile")]
-
-[node name="Brand" type="BaseButton" parent="."]
-offset_left = 368
-offset_top = 0
-offset_right = 450
-offset_bottom = 71
-focus_mode = 0
-mouse_default_cursor_shape = 2
-script = ExtResource("button")
-kind = "brand"
-tooltip_text = "select.art"
 
 [node name="All" type="BaseButton" parent="."]
 offset_left = 480
@@ -74,32 +64,6 @@ accessibility_name = "select.recent"
 font_size = 18
 caption = "select.recent_short"
 
-[node name="Open" type="BaseButton" parent="."]
-offset_left = 1008
-offset_top = 0
-offset_right = 1062
-offset_bottom = 71
-focus_mode = 0
-mouse_default_cursor_shape = 2
-script = ExtResource("button")
-glyph = "folder"
-pixels = 22
-tooltip_text = "select.sources"
-accessibility_name = "library.manage"
-
-[node name="Downloads" type="BaseButton" parent="."]
-visible = false
-offset_left = 1062
-offset_right = 1116
-offset_bottom = 71
-focus_mode = 0
-mouse_default_cursor_shape = 2
-accessibility_name = "download.title"
-script = ExtResource("button")
-glyph = "download"
-pixels = 22
-tooltip_text = "download.title"
-
 [node name="Dan" type="BaseButton" parent="."]
 visible = false
 offset_left = 1116
@@ -139,7 +103,7 @@ mouse_filter = 2
 vertical_alignment = 1
 clip_text = true
 text_overrun_behavior = 3
-theme_type_variation = &"Heading"
+theme_override_fonts/font = ExtResource("type")
 theme_override_font_sizes/font_size = 18
 
 [node name="Offset" type="BaseButton" parent="."]
@@ -262,4 +226,4 @@ text_overrun_behavior = 3
 horizontal_alignment = 1
 theme_override_font_sizes/font_size = 18
 theme_override_colors/font_color = Color(0.73, 0.73, 0.76, 1)
-theme_type_variation = &"Heading"
+theme_override_fonts/font = ExtResource("type")

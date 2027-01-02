@@ -53,6 +53,12 @@ func _run() -> void:
 	_page.configure({"gain": 0.0, "muted": true, "motion": false})
 	_page.chosen.connect(func(index: int, data: Dictionary) -> void:
 		_launches.append([index, data.get("autoplay", false)]))
+	var header: Control = _page.bars.get_node("Header")
+	for removed in ["Open", "Downloads", "Artwork"]:
+		_check(not header.has_node(removed), "No extra header action: " + removed)
+	_click(header.get_node("All"))
+	_check(_page.popups.get_node("Sources/Downloads").is_visible_in_tree(), "Active ALL opens sources")
+	_page.popups.close()
 	_footer(demo.get_node("Mods"))
 	_browse()
 	await _artwork()
@@ -69,11 +75,15 @@ func _footer(mods: Control) -> void:
 		and player.get_node("Listen").get_script() == null, "No transport icons in the footer")
 	var wave := player.get_node("Seek") as Control
 	_check(not footer.has_node("Skins") and _page.bars.has_node("Header/Skins"), "One skin picker in the header")
-	_check(wave.size.x <= 420 and wave.size.x > 0 and wave.global_position.x > footer.get_node("Judgement").get_global_rect().end.x,
+	_check(wave.size.x <= 360 and wave.size.x > 0 and wave.global_position.x > footer.get_node("Judgement").get_global_rect().end.x,
 			"Waveform stays compact and clear of judgement")
 	_check(footer.size.y == _page.bars.get_node("Header").size.y, "Both selection bars have the same height")
 	var clock := player.get_node("Listen") as Control
 	var practice := player.get_node("Practice") as Control
+	if footer.size.x >= 1920:
+		var preview := wave.get_global_rect().merge(clock.get_global_rect())
+		_check(absf(preview.get_center().x - footer.get_global_rect().get_center().x) <= 1.0,
+				"Waveform and time are centered together")
 	_check(wave.get_global_rect().end.x < clock.global_position.x and clock.get_global_rect().end.x <= practice.global_position.x,
 			"Seek, playback and practice have separate hit areas")
 	_page.rate_requested.emit(1.25)
@@ -139,10 +149,12 @@ func _artwork() -> void:
 	_check(not art.viewing and _page.carousel.is_processing_input(), "Switching windows releases the preview")
 	_button(blank, MOUSE_BUTTON_LEFT, false)
 	_page.notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
-	_page.bars.art_requested.emit()
+	_click(_page.bars.get_node("Header/Display"))
+	_click(_page.popups.get_node("Display/Artwork"))
 	_button(blank, MOUSE_BUTTON_LEFT, false)
-	_check(art.viewing, "An explicit artwork toggle survives mouse release")
-	_page.bars.art_requested.emit()
+	_check(art.viewing, "The artwork button opens the illustration and survives mouse release")
+	_click(_page)
+	_check(not art.viewing, "Clicking the illustration returns to selection")
 
 func _launch() -> void:
 	var chart: int = _page._chart.index

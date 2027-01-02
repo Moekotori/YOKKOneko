@@ -6,7 +6,8 @@ internal static class IndexSnapshot
 {
     private const int MaxCharts = 500_000, MaxCollections = 100_000, MaxMembers = 2_000_000;
 
-    public static void Write(IndexOutput w, string root, ScanResult scan, CancellationToken token)
+    public static void Write(IndexOutput w, string root, ScanResult scan, CancellationToken token,
+        IndexBasis.Links? references = null)
     {
         if (scan.Charts.Count > MaxCharts || scan.Collections.Count > MaxCollections ||
             scan.Issues.Count > MaxCharts || scan.SkippedFiles.Count > MaxCharts)
@@ -20,14 +21,22 @@ internal static class IndexSnapshot
         foreach (var chart in scan.Charts)
         {
             token.ThrowIfCancellationRequested();
-            rows.Add(chart, rows.Count);
-            IndexChart.Write(w, chart);
+            int i = rows.Count;
+            rows.Add(chart, i);
+            if (references != null) w.Write(references.Rows[i]);
+            if (references == null || references.Rows[i] == 0) IndexChart.Write(w, chart);
             CheckSize();
         }
         w.Write(scan.Sets.Count);
         foreach (var set in scan.Sets)
         {
             token.ThrowIfCancellationRequested();
+            if (references != null)
+            {
+                int position = references.Sets.GetValueOrDefault(set);
+                w.Write(position);
+                if (position != 0) continue;
+            }
             w.Text(set.Key);
             w.Write(set.Difficulties.Count);
             foreach (var chart in set.Difficulties) w.Write(rows[chart]);
@@ -68,7 +77,8 @@ internal static class IndexSnapshot
         }
     }
 
-    public static ScanResult Read(IndexInput r, string root, CancellationToken token, bool legacy)
+    public static ScanResult Read(IndexInput r, string root, CancellationToken token, bool legacy,
+        IndexBasis? basis = null)
     {
         if (r.Required() != root) throw new InvalidDataException("issue.library.index");
         string resolved = r.Required();
@@ -76,10 +86,21 @@ internal static class IndexSnapshot
         if (!Path.IsPathFullyQualified(resolved) || database != null && database != resolved)
             throw new InvalidDataException("issue.library.index");
         var charts = new IndexedChart[r.Count(MaxCharts)];
+        var retained = basis == null ? null :
+            new Dictionary<IndexedChart, int>(charts.Length, ReferenceEqualityComparer.Instance);
+        int last = 0;
         for (int i = 0; i < charts.Length; i++)
         {
             token.ThrowIfCancellationRequested();
-            charts[i] = IndexChart.Read(r, database, i == 0 ? null : charts[i - 1]);
+            int row = basis == null ? 0 : r.Count(basis.Charts.Count);
+            if (row == 0) charts[i] = IndexChart.Read(r, database, i == 0 ? null : charts[i - 1]);
+            else
+            {
+                if (row <= last || database != null) throw new InvalidDataException("issue.library.index");
+                charts[i] = basis!.Charts[row - 1];
+                retained!.Add(charts[i], i);
+                last = row;
+            }
         }
         var sets = new BeatmapSet[r.Count(charts.Length)];
         var seen = new bool[charts.Length];
@@ -87,6 +108,19 @@ internal static class IndexSnapshot
         for (int i = 0; i < sets.Length; i++)
         {
             token.ThrowIfCancellationRequested();
+            if (basis != null && r.Count(basis.Sets.Count) is > 0 and var position)
+            {
+                var set = basis.Sets[position - 1];
+                foreach (var chart in set.Difficulties)
+                {
+                    if (!retained!.TryGetValue(chart, out int id) || seen[id])
+                        throw new InvalidDataException("issue.library.index");
+                    seen[id] = true;
+                }
+                remaining -= set.Difficulties.Count;
+                sets[i] = set;
+                continue;
+            }
             string key = r.Required();
             var members = new IndexedChart[r.Count(remaining)];
             if (members.Length == 0) throw new InvalidDataException("issue.library.index");

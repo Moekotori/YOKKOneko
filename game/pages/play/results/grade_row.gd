@@ -7,13 +7,13 @@ func present(row: Dictionary, total: int, by_bpm: bool) -> void:
 	var slot: int = row.get("slot", Ruler.COLORS.size())
 	var color: Color = Ruler.COLORS[slot] if slot < Ruler.COLORS.size() else Ruler.MISS
 	$Name.text = row.grade
-	$Name.modulate = color
+	$Mark.color = color
 	var window := _window(row, by_bpm)
 	$Window.text = window + " ms" if row.has("early") and not by_bpm else window
 	$Count.text = str(row.count)
 	var ratio := float(row.count) / maxi(1, total)
 	$Rail/Bar.value = ratio
-	$Rail/Bar.modulate = color
+	$Rail/Bar.modulate = color.lerp(Color("aaadb4"), 0.25)
 	$Share.text = "%.2f%%" % (100 * ratio) if total > 0 else "—"
 
 func _window(row: Dictionary, by_bpm: bool) -> String:

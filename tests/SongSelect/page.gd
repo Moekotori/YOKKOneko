@@ -58,7 +58,9 @@ func _run() -> void:
 	page.configure({"gain": 0.0, "muted": true, "motion": false})
 	_check(page._count == 9 and page._chart.index == 31, "initial chart")
 	_check(scores._total == 10 and scores._rows.size() == 8 and scores._rows[0].best, "personal scores")
-	_check(scores._views[0].position.y == 0, "Scores start without a header")
+	var table := scores.get_node("Table") as Control
+	_check(table.visible and table.position.y + scores.table_header_height() == scores._views[0].position.y,
+		"The standings heading ends at the first score")
 	_check(not scores.has_node("Replays"), "The standings replace the separate replay button")
 	scores.scroll(9)
 	_check(scores._first == 2 and scores._rows.size() == 8, "end of history")

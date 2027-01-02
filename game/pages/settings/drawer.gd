@@ -155,20 +155,11 @@ func _practice_seven() -> void:
 
 func _test_keys() -> void:
 	var scene := load("res://pages/settings/key_test/key_test.tscn") as PackedScene
-	_editor = scene.instantiate()
-	_editor.profile = shortcuts
-	PageTurn.dissolve(self, %Motion.button_pressed)
-	$Drawer.process_mode = PROCESS_MODE_DISABLED
-	$Drawer.hide()
-	add_child(_editor)
-	_editor.closed.connect(func() -> void:
-		PageTurn.dissolve(self, %Motion.button_pressed)
-		_editor.queue_free()
-		_editor = null
-		$Drawer.show()
-		$Drawer.process_mode = PROCESS_MODE_INHERIT
-		%TestKeys.grab_focus()
-	)
+	var panel := scene.instantiate()
+	panel.profile = shortcuts
+	# The probe starts its session in _ready() only when already visible.
+	_open_play_editor(panel, true)
+	panel.closed.connect(_close_play_editor.bind(%TestKeys))
 
 func _show_offsets() -> void:
 	var hit := tuning.value("global")
@@ -215,15 +206,16 @@ func _edit_hud(reset := false) -> void:
 	if reset:
 		_editor.reset_all()
 
-func _open_play_editor(panel: Control) -> void:
-	PageTurn.dissolve(self, %Motion.button_pressed)
+func _open_play_editor(panel: Control, show_on_ready := false) -> void:
+	PageTurn.section(self, %Motion.button_pressed, true)
 	_editor = panel
-	_editor.hide()
+	_editor.visible = show_on_ready
 	$Drawer.process_mode = PROCESS_MODE_DISABLED
 	$Drawer.hide()
 	add_child(_editor)
 
 func _close_play_editor(button: Button) -> void:
+	PageTurn.section(self, %Motion.button_pressed, false)
 	_editor.queue_free()
 	_editor = null
 	$Drawer.show()

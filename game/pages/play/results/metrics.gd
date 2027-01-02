@@ -1,7 +1,8 @@
 extends Control
 
 const UI := preload("res://pages/song_select/palette.gd")
-const MINT := Color("7df1db")
+const MINT := Color("87c7d1")
+const WARNING := Color("eda398")
 var _best := false
 
 func present(result: Dictionary, watching: bool, failed: bool) -> void:
@@ -9,11 +10,11 @@ func present(result: Dictionary, watching: bool, failed: bool) -> void:
 	$ScoreLabel.text = "O2Jam" if result.get("o2_score", -1) >= 0 else "results.score"
 	$Combo.text = "%d×" % result.combo if result.combo >= 0 else "—"
 	$Breaks.text = str(result.get("miss", "—"))
-	$Breaks.modulate = UI.PINK if result.get("miss", 0) else Color.WHITE
+	$Breaks.modulate = WARNING if result.get("miss", 0) else Color.WHITE
 	var notice: Label = $Comparison
 	_best = false
 	queue_redraw()
-	notice.modulate = UI.MUTED
+	notice.modulate = Color("c9cbd2")
 	if result.get("history", false):
 		var parts := PackedStringArray()
 		if result.get("game", ""):
@@ -27,7 +28,7 @@ func present(result: Dictionary, watching: bool, failed: bool) -> void:
 			parts.append(Time.get_datetime_string_from_unix_time(local, true))
 		notice.text = "   ·   ".join(parts)
 	elif result.score_warning or result.warning:
-		notice.modulate = UI.PINK
+		notice.modulate = WARNING
 		var issues := PackedStringArray()
 		if result.score_warning:
 			issues.append(tr("studio.score_failed"))
@@ -52,10 +53,13 @@ func present(result: Dictionary, watching: bool, failed: bool) -> void:
 			notice.text = "%s   %07d     %+d" % [tr("results.personal_best"), result.previous, difference]
 	if result.get("o2_score", -1) >= 0 and result.score >= 0:
 		notice.text = "YOKKO  %07d    ·    %s" % [result.score, notice.text]
+	var width := notice.get_theme_font("font").get_string_size(notice.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
+	var available := notice.size.x - (38.0 if _best else 0.0)
+	notice.add_theme_font_size_override("font_size", clampi(floori(18 * available / maxf(width, 1.0)), 15, 18))
 
 func _draw() -> void:
 	if _best:
 		var label: Label = $Comparison
 		var width := label.get_theme_font("font").get_string_size(label.text,
 				HORIZONTAL_ALIGNMENT_LEFT, -1, label.get_theme_font_size("font_size")).x
-		UI.icon(self, "trophy", Vector2(size.x - width - 24, label.size.y * 0.5), 24, MINT)
+		UI.icon(self, "trophy", Vector2(size.x - minf(width, label.size.x) - 24, label.size.y * 0.5), 24, MINT)

@@ -6,6 +6,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <None Update="fixtures/*" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="../../src/Library/YokkoNeko.Library.csproj" />
   </ItemGroup>
 </Project>

@@ -26,16 +26,26 @@
 - [下载入口](../../game/app/ChartDownloader.cs)沿用[下载页的镜像偏好、队列与校验](downloads.md)。传输单位为整包。底栏可看进度、取消或重试。下载中返回会打开队列。任务结束后，曲库合并已登记的来源和下载目录，重建段位列表，保留段位键数、系列与搜索条件。普通选曲的活动来源会切到全部来源。
 - [曲包存储](../../src/Library/Selection/DownloadedCharts.cs)检查所列各难度与音频成员。已有完整包直接登记。旧包缺难度时保留旧文件，完整新版另存。镜像缺图、谱包改版或没有可辨分曲边界都可能影响可用性。
 
+## 拖入段位
+
+**Alt+D → 导入段位** 可选文件夹、多选谱面和曲包。也能直接拖到段位页，任何键数和系列都能接收。支持 [RAR、7z、ZIP、OSZ、MCZ、QP、SMZIP 与各类单谱](charts.md)。扫描时再拖入的文件会排队，已挂载的曲库一起参与识别。[导入菜单](../../game/pages/dan/course_import.gd)也能重新识别已有曲库。曲库保存原路径，保留原文件。最多登记 32 个来源，大批曲包可以只拖上层文件夹。
+
+[分卷与加密包](library.md#分卷与加密包)适用于所有段位系列。各卷放在同一文件夹，保留原有编号，拖入任意一卷即可。遇到加密包时输入密码并回车，输错可以重试，取消只跳过当前包。
+
+[识别结果](../../src/Library/Dans/DanImportSnapshot.cs)按谱面内容与分曲顺序比较导入前后的段位。4K 和 7K 使用已有[段位规则](../../src/Library/Dans/DanRecognition.cs)，BMS 使用[课程表与采样检查](../../src/Library/Dans/Bms/BmsGradeCatalog.cs)。新段位被当前筛选挡住时会自动切换到能显示它的列表。普通单曲可以加入曲库，只有符合段位规则的谱面才会显示为段位。压缩包读取和限制见[拖拽导入](library.md#拖拽导入)。
+
 ## BMS 段位
 
 **Alt+D → BMS** 只列 BMS 课程。右侧计数是当前能挑战的段位，左侧列出缺谱段位。点段位名看[逐曲详情](../../game/pages/dan/bms_songs.gd)，可按曲补齐或从作品页查看来源。点 **补齐** 后，已齐的段位出现在右侧，直接点 **开始挑战**。没装齐时保留已入库的曲目。
 
-- [内置曲序](../../src/Library/Dans/Bms/Grades.json)共 15 个系列、159 段，每段 4 曲。124 段单盘、35 段双盘。YOKKO SP 01–06 由项目编排。早期段位、LR2IR 2009、GENOSIDE 2012 和 2018 单盘来自[通常表](https://miraiscarlet.github.io/bms/table/genocide_normal/header_normal.json)和[发狂表](https://miraiscarlet.github.io/bms/table/genocide_insane/header_insane.json)，另含 [NEW GENERATION](https://rattoto10.github.io/second_table/insane_header.json)。2007 只收录表内的发狂十段和皆传。
+- [内置曲序](../../src/Library/Dans/Bms/Grades.json)共 18 个系列、189 段，每段 4 曲。154 段单盘、35 段双盘。YOKKO SP 01–06 由项目编排。早期段位、LR2IR 2009、GENOSIDE 2012 和 2018 单盘来自[通常表](https://miraiscarlet.github.io/bms/table/genocide_normal/header_normal.json)和[发狂表](https://miraiscarlet.github.io/bms/table/genocide_insane/header_insane.json)，另含[第二通常表](https://rattoto10.github.io/second_table/header.json)的 2015、2018 和 NEW GENERATION 通常段位，以及 [NEW GENERATION 发狂](https://rattoto10.github.io/second_table/insane_header.json)。2007 只收录表内的发狂十段和皆传。
 - [Satellite v2、Stella v4 和 DP Satellite](https://stellabms.xyz/skill-simulator)各 13 段。曲序和谱面编号取自[难度表镜像](https://zris.work/bmstable.htm)的 [sl](https://zris.work/bmstable/satellite/header.json)、[st](https://zris.work/bmstable/stella/header.json)、[DPsl](https://zris.work/bmstable/dp_satellite/header.json)。GENOSIDE 2018 双盘的[通常](https://zris.work/bmstable/dp_normal/header.json)和[发狂](https://zris.work/bmstable/dp_insane/header.json)按各曲 SHA-256 核对。按谱面摘要结合 [BMS SEARCH](https://bmssearch.net/) 和 [Mocha-Repository](https://mocha-repository.info/) 补全元数据，仓库不含这些作品的谱面和音乐。
 - [搜索与本地识别](../../src/Library/Dans/Bms/BmsGradeCatalog.cs)支持「发狂初段」「發狂皆傳」「GENOCIDE 2018 10段」「DPsl1」和谱面摘要前缀。按指定谱面摘要匹配，只解析命中的候选。每曲都需有可用音符及可读采样。Alt+O 导入的[本地难度表](song-select.md#bms-难度表)可额外提供段位，[曲序解析](../../src/Import/Tables/TableCourses.cs)也读取 charts 数组和副标题，不使用本地表提供的网址。osu!mania 的 BMS Overjoy 仍归属 osu!mania 谱包。
-- [补齐](../../game/bridge/DanDownloadShelf.cs)按作品合并缺少的难度，逐一校验。YOKKO SP 全系列的 24 张谱面合为 12 个作品。整批能放入队列时才提供补齐系列。点击下载才[查询作者的下载地址](../../platform/online/Downloads/BmsGradeDownloads.cs)。跳过标为「差分页」和「手动导入」的谱面。请把差分和本体采样放在同一目录再导入。
-- GENOSIDE 详情点 **整包来源**，可打开 [2018](https://nekokan.dyndns.info/~lobsak/genocide/grade.html) 或 [2012](https://nekokan.dyndns.info/~lobsak/genoside/) 发布页。注意同时查看 Append，部分 2018 曲目还需要前一期曲包。部分系列有[逐段索引](https://srdbms.otodo.net/)或 **段位来源**。浏览器打开发布页后需自行取得、解压和导入。
-- [逐曲来源菜单](../../game/pages/dan/bms_links.gd)覆盖 607 张不同谱面，283 张关联 Manbow 活动页，261 张可复制难度表或存档中的本体链接。327 张标为独立差分，其中 315 张可复制差分链接。缺少作品编号或需要差分时，还可按 MD5 查看 Mocha-Repository 和 LR2DB。旧站地址只复制，页面和文件可能已失效，来源数不代表成功下载数。
+- 标有「手动导入」的曲目也可打开[导入菜单](../../game/pages/dan/course_import.gd)，有下载地址的曲目同样能从顶栏导入或直接拖入。
+- [导入前后对比](../../src/Library/Dans/Bms/BmsImportSnapshot.cs)覆盖内置与本地段位，显示进度变化和新可挑战的段数。优先回到正在查看的段位，缺谱时保留分曲清单。谱面摘要命中但采样不齐会单独标记。单独的差分可[匹配本体采样](../../src/Library/BmsSampleBank.cs)，优先用本目录，缺失时检查已入库的同作者、同曲名谱面所在目录或 ZIP，曲名可去掉末尾的括号难度。只接受唯一能提供全部引用采样的来源。超过 16 个候选目录、作者未知或存在歧义时，请将差分放进本体目录再识别。
+- [补齐](../../game/bridge/DanDownloadShelf.cs)按作品合并缺少的难度，逐一校验。YOKKO SP 全系列的 24 张谱面合为 12 个作品。整批能放入队列时才提供补齐系列。点击下载才[查询作者的下载地址](../../platform/online/Downloads/BmsGradeDownloads.cs)。跳过标为「差分页」和「手动导入」的谱面。在线补齐与手动导入共用段位谱面和采样校验。
+- GENOSIDE 详情点 **整包来源**，可打开 [2018](https://nekokan.dyndns.info/~lobsak/genocide/grade.html) 或 [2012](https://nekokan.dyndns.info/~lobsak/genoside/) 发布页。注意同时查看 Append，部分 2018 曲目还需要前一期曲包。部分系列有[逐段索引](https://srdbms.otodo.net/)或 **段位来源**。从发布页取得曲包后，可直接拖到段位页。
+- [逐曲来源菜单](../../game/pages/dan/bms_links.gd)覆盖 720 张不同谱面，350 张关联 Manbow 活动页，302 张可复制难度表或存档中的本体链接。328 张标为独立差分，其中 321 张可复制差分链接。缺少作品编号或需要差分时，还可按 MD5 查看 Mocha-Repository 和 [LR2DB](https://lr2db.congenial-spirits.com/)。旧站地址只复制，页面和文件可能已失效，来源数不代表成功下载数。[下载请求](../../platform/online/Downloads/ChartHttp.cs)排除已跳转至博彩站的旧域名 csport.me。
 - 正式挑战固定从第一曲开始，手动搓盘，逐曲使用谱面的 BMS 判定设置。每曲结束后[自动接续](../../src/Library/Dans/DanProgress.cs)并[继承血量及已完成曲目的成绩](../../src/Core/Dans/BmsCourseRun.cs)。[段位血条](../../src/Core/Dans/BmsGradeGauge.cs)参照 beatoraja 的 [CLASS_LR2](https://github.com/exch-bms2/beatoraja/blob/master/src/bms/player/beatoraja/play/GaugeProperty.java)，起始 100%，30% 及以下减轻扣血。归零失败，暂停取消资格，重试从第一曲开始。选中其他曲目只影响试听和单曲练习。
 - 最后一曲完成才记过段，记录按有序谱面摘要和镜像限制区分。结算主面板显示当前曲，段位栏显示已打曲目的准确率、MISS、剩余血量及总进度。这里是本地挑战，未验证与原客户端完全一致。
 
@@ -99,6 +109,9 @@
 - `dotnet run --project tests/Dans` 中的[目录短测](../../tests/Dans/PackChecks.cs)核对系列、难度、空曲库和阈值。可用 `dotnet run --project tests/Downloads` 运行[镜像替身短测](../../tests/Downloads/DanDownloadChecks.cs)，验证错包换站、旧包保留和重新登记。
 - 同两条命令覆盖 [BMS 段位规则和本地表缓存](../../tests/Dans/BmsCourseChecks.cs)、[本机 HTTPS 两包下载和入库](../../tests/Downloads/BmsGradeChecks.cs)，包含错谱、缺采样及同作品少难度的拒收路径。
 - [备用来源短测](../../tests/Downloads/BmsSourceChecks.cs)使用本地样包检查旧 Dropbox、活动页、换源、错谱拒收。运行 `godot --headless --path game --script ../tests/Dans/bms_links.gd` 检查[来源菜单](../../tests/Dans/bms_links.gd)，覆盖整包入口、本体链接、差分索引和本地表隔离，不打开浏览器或改动剪贴板。
+- [分卷短测](../../tests/Dans/VolumeChecks.cs)覆盖 RAR、7z、ZIP 的非首卷、缺卷、加密重试、嵌套谱包和音频读取。用下方隔离环境运行 [密码弹窗](../../tests/Dans/archive_password.gd) 检查选曲页取消保留原曲库、段位页错误密码重试与多卷去重。
+- [混合压缩包短测](../../tests/Dans/ArchiveImportChecks.cs)覆盖 RAR、7z、内嵌 OSZ、重开、损坏包和跨筛选自动定位。使用下方隔离环境运行 [窗口拖放](../../tests/Dans/drop.gd) 检查首页和选曲页。静音场景用 `--archives` 验证从 BMS 筛选拖入 RAR 后切换到 4K 并开局，用 `--import --7z --finish` 验证差分配对与两曲结算。
+- [手动导入短测](../../tests/Dans/BmsImportChecks.cs)随段位规则运行，覆盖递归目录、错版、部分采样、多来源合并、重复导入、重开曲库、采样歧义。下方静音场景加 `--import --capture --finish` 可验证无效拖放、单独差分、ZIP 本体、重扫和整段结算。通过窗口拖放信号和文件选择回调注入路径，未操作系统原生选择框。
 - Windows 2K 在全新临时目录同时设置 `APPDATA` 和 `NEKO_ISOLATED_DAN` 后运行 `godot --path game --audio-driver Dummy --script ../tests/Dans/bms.gd -- --capture --finish --tap`。[两曲静音样例](../../tests/Dans/bms.gd)已验证页面补齐未登记的 ZIP、7K+1S、R3 → R1、模拟键盘与搓盘、血量继承和结算返回。不加 `--finish` 验证中途重试。YOKKO SP 12 个线上 ZIP 已核对文件目录中的谱面名、大小及音频条目，未从外站下载完整音乐包，实体输入和移动端待测。
 - Windows 2K 用空临时目录同时设置 `APPDATA` 和 `NEKO_ISOLATED_DAN`，编译游戏后运行 `godot --path game --audio-driver Dummy --script ../tests/Dans/download.gd -- --capture`。已用[本地合成 OSZ](../../tests/Dans/download.gd)通过单包导入、补齐系列、原页刷新、挑战和返回。
 - Windows 2K 实谱短测覆盖 Celestial Beginner I（2255469）、Jinjin Regular Phase I（450069）和 LN Dan v2 FINAL（1116467）。临时测试适配器从 Sayobot 分段读取 ZIP 目录和 `.osu`，校验 CRC 后配上本机曲库音频和背景。段位页自动入库，三包各验证一次试听解码、开打、模拟按键计分和返回。移除适配器后重启，7 个段位均能进入手动挑战。未验证外站连同音频的整包传输、实体键盘或移动端。

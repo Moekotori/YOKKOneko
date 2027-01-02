@@ -2,6 +2,8 @@ extends SceneTree
 ## A silent, two-stage BMS course. The second stage is in the managed ZIP store
 ## but has not been registered. No HTTP request is needed for this test.
 
+var loose := ""
+var archive := ""
 var page: Node
 var limit := 0
 
@@ -71,9 +73,18 @@ func _fixture() -> String:
 		{"title":"Quiet Coast", "md5":first.md5_text()}, {"title":"Sunlit Water", "md5":second.md5_text()}]}]}))
 	file.close()
 	var folder := base.path_join("Downloads/bms-" + second.md5_text())
+	if "--import" in OS.get_cmdline_user_args():
+		folder = OS.get_user_data_dir().path_join("manual")
+		DirAccess.make_dir_recursive_absolute(folder)
+		loose = folder.path_join("sabun.bme")
+		file = FileAccess.open(loose, FileAccess.WRITE)
+		file.store_string(second)
+		file.close()
+		second = text % ["Sunlit Water [NORMAL]", 3]
+	archive = folder.path_join("stage.zip")
 	DirAccess.make_dir_recursive_absolute(folder)
 	var zip := ZIPPacker.new()
-	zip.open(folder.path_join("stage.zip"))
+	zip.open(archive)
 	zip.start_file("b.bme")
 	zip.write_file(second.to_utf8_buffer())
 	zip.close_file()
@@ -143,11 +154,66 @@ func _run() -> void:
 		push_error("Only the missing work should be requested")
 		quit(1)
 		return
-	_click(row.get_node("Get"))
+	if "--archives" in OS.get_cmdline_user_args():
+		_click(row.get_node("Contents"))
+		var path := ProjectSettings.globalize_path("res://../tests/Dans/fixtures/mixed.rar").simplify_path()
+		root.files_dropped.emit(PackedStringArray([path, path]))
+		limit = Time.get_ticks_msec() + 4500
+		if not await _wait(func(): return detail.visible and list._count == 1 and header.keys == 0, "4K RAR from BMS filter"): return
+		if not detail.get_node("Name").text.contains("Aurora"):
+			push_error("Did not focus the imported non-BMS course")
+			quit(1)
+			return
+		await _capture("rar")
+		_click(detail.get_node("Start"))
+		if not await _wait(func(): return page._state == "playing", "RAR nested OSZ play"): return
+		print("RAR nested OSZ started ", model.Position().title)
+		model.Leave()
+		quit(0)
+		return
+	if loose:
+		_click(row.get_node("Contents"))
+		var panel := packs.get_node("BmsSongs")
+		var importer := dan.get_node("Frame/Import")
+		_click(importer)
+		if not await _wait(func(): return importer.busy(), "import menu"): return
+		await _capture("import")
+		importer.get_popup().hide()
+		await process_frame
+		root.files_dropped.emit(PackedStringArray([archive + ".rar"]))
+		if not await _wait(func(): return panel.visible and importer.get_node("Report").visible, "invalid drop"): return
+		if panel._grade.installed != 1 or not importer.get_node("Report").text.contains("RAR"):
+			push_error("Failed import lost progress or format hint")
+			quit(1)
+			return
+		root.files_dropped.emit(PackedStringArray([loose]))
+		if not await _wait(func(): return panel.visible and panel._grade.stages[1].missing_samples, "missing samples"): return
+		if panel._grade.installed != 1 or list._count != 0:
+			push_error("A silent sabun must not unlock a course")
+			quit(1)
+			return
+		await _capture("partial")
+		if "--7z" in OS.get_cmdline_user_args():
+			var path := ProjectSettings.globalize_path("res://../tests/Dans/fixtures/mixed.7z").simplify_path()
+			root.files_dropped.emit(PackedStringArray([path]))
+		else:
+			importer.get_node("Choose").files_selected.emit(PackedStringArray([archive]))
+	else:
+		_click(row.get_node("Get"))
 	limit = Time.get_ticks_msec() + 5000
 	if not await _wait(func(): return detail.visible and list._count == 1 and packs._total == 0, "activate installed ZIP"): return
+	if loose:
+		var importer := dan.get_node("Frame/Import")
+		await _capture("ready")
+		importer.get_popup().index_pressed.emit(3)
+		if not await _wait(func(): return detail.visible and list._count == 1 and importer.get_node("Report").visible, "rescan"): return
+		if not importer.get_node("Report").text.contains("没有新增"):
+			push_error("Rescan counted an installed chart again")
+			quit(1)
+			return
 	print("BMS imported ", detail.get_node("Name").text)
-	await _capture("ready")
+	if not loose:
+		await _capture("ready")
 	# Listening to a later stage must not let a challenge skip the opener.
 	detail.get_node("Tracks").move(1)
 	_click(detail.get_node("Start"))

@@ -3,18 +3,29 @@
 [ext_resource type="Script" path="res://pages/song_select/score_row.gd" id="row"]
 [ext_resource type="Shader" path="res://pages/song_select/score_surface.gdshader" id="surface"]
 [ext_resource type="Texture2D" path="res://assets/home/avatar.png" id="portrait"]
+[ext_resource type="FontVariation" path="res://pages/song_select/bar_type.tres" id="type"]
+[ext_resource type="FontFile" path="res://assets/fonts/montserrat.ttf" id="latin"]
+[ext_resource type="Shader" path="res://pages/song_select/score_grade.gdshader" id="grade"]
 [ext_resource type="Texture2D" path="res://pages/song_select/facets.svg" id="facets"]
+
+[sub_resource type="FontVariation" id="letter"]
+base_font = ExtResource("latin")
+variation_opentype = {2003265652: 900.0}
+spacing_glyph = -1
+
+[sub_resource type="ShaderMaterial" id="crystal"]
+shader = ExtResource("grade")
+shader_parameter/facets = ExtResource("facets")
 
 [sub_resource type="ShaderMaterial" id="paint"]
 resource_local_to_scene = true
 shader = ExtResource("surface")
 shader_parameter/portrait = ExtResource("portrait")
-shader_parameter/facets = ExtResource("facets")
 
 [node name="ScoreRow" type="Control"]
 anchor_right = 1.0
 offset_right = -16.0
-offset_bottom = 68.0
+offset_bottom = 64.0
 mouse_filter = 2
 script = ExtResource("row")
 
@@ -23,19 +34,17 @@ show_behind_parent = true
 material = SubResource("paint")
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = 3.0
-offset_bottom = -3.0
 mouse_filter = 2
 
 [node name="Player" type="Label" parent="."]
-offset_left = 128.0
+offset_left = 116.0
 offset_top = 5.0
-offset_right = 263.0
+offset_right = 243.0
 offset_bottom = 37.0
 mouse_filter = 2
 auto_translate_mode = 2
-theme_type_variation = &"Heading"
-theme_override_font_sizes/font_size = 20
+theme_override_fonts/font = ExtResource("type")
+theme_override_font_sizes/font_size = 18
 vertical_alignment = 1
 clip_text = true
 text_overrun_behavior = 3
@@ -43,9 +52,9 @@ text_overrun_behavior = 3
 [node name="Mods" type="Label" parent="."]
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -187.0
+offset_left = -185.0
 offset_top = 36.0
-offset_right = -76.0
+offset_right = -66.0
 offset_bottom = 60.0
 mouse_filter = 2
 auto_translate_mode = 2
@@ -53,5 +62,21 @@ horizontal_alignment = 2
 vertical_alignment = 1
 clip_text = true
 text_overrun_behavior = 3
+theme_override_fonts/font = ExtResource("type")
 theme_override_font_sizes/font_size = 14
 theme_override_colors/font_color = Color(0.88, 0.89, 0.95, 1)
+
+[node name="Grade" type="Label" parent="."]
+material = SubResource("crystal")
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -58
+offset_right = -6
+mouse_filter = 2
+auto_translate_mode = 2
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_fonts/font = SubResource("letter")
+theme_override_font_sizes/font_size = 34
+theme_override_colors/font_color = Color(1, 1, 1, 1)

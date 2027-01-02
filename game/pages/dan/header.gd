@@ -65,6 +65,13 @@ func set_locked(locked: bool) -> void:
 func drop_down_open() -> bool:
 	return _menu.get_popup().visible
 
+func close_menu() -> void:
+	_menu.get_popup().hide()
+
+func reset_for_import(bms: bool) -> void:
+	_select(WIDTHS.find(-1) if bms else 0, false)
+	_menu.select(0)
+
 func _choose(index: int) -> void:
 	_select(index, Motion.of(self).enabled)
 	width_changed.emit(keys)

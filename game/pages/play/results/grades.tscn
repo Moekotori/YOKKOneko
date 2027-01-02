@@ -28,15 +28,15 @@ vertical_alignment = 1
 clip_text = true
 text_overrun_behavior = 3
 offset_bottom = 38
-theme_override_colors/font_color = Color(0.77, 0.79, 0.89, 1)
+theme_override_colors/font_color = Color(0.67, 0.68, 0.71, 1)
 theme_override_font_sizes/font_size = 20
 
 [node name="Rows" type="VBoxContainer" parent="."]
 anchor_right = 1.0
 theme_override_constants/separation = 0
 mouse_filter = 2
-offset_top = 48
-offset_bottom = 318
+offset_top = 68
+offset_bottom = 396
 
 [node name="Message" type="Label" parent="."]
 visible = false
@@ -50,9 +50,9 @@ theme_override_font_sizes/font_size = 22
 [node name="Line" type="ColorRect" parent="."]
 anchor_right = 1.0
 mouse_filter = 2
-color = Color(0.76, 0.79, 1, 0.18)
-offset_top = -13
-offset_bottom = -12
+color = Color(1, 1, 1, 0.11)
+offset_top = 53
+offset_bottom = 54
 
 [node name="Summary" type="Label" parent="."]
 autowrap_mode = 3
@@ -61,7 +61,7 @@ auto_translate_mode = 2
 vertical_alignment = 1
 clip_text = true
 text_overrun_behavior = 3
-offset_top = 322
-offset_bottom = 370
-theme_override_colors/font_color = Color(0.68, 0.71, 0.82, 1)
+offset_top = 400
+offset_bottom = 448
+theme_override_colors/font_color = Color(0.8, 0.81, 0.83, 1)
 theme_override_font_sizes/font_size = 17

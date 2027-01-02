@@ -52,6 +52,9 @@ Check(Identify("星空段位", "七段 合格 94.50% 禁止暂停") is
 AttemptChecks.Run(jinjin, ln);
 PackChecks.Run();
 await BmsCourseChecks.Run();
+await BmsImportChecks.Run();
+await ArchiveImportChecks.Run();
+await VolumeChecks.Run();
 await CatalogChecks.Run();
 Console.WriteLine("Dan rules, scoring and directory passed.");
 

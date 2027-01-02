@@ -1,0 +1,37 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/song_select/selection_status.gd" id="status"]
+[ext_resource type="PackedScene" path="res://components/notifications/card.tscn" id="card"]
+
+[node name="Status" type="VBoxContainer"]
+anchor_left = 0.5
+anchor_right = 0.5
+anchor_top = 1.0
+anchor_bottom = 1.0
+offset_left = -262.0
+offset_right = 54.0
+offset_top = -126.0
+offset_bottom = -126.0
+grow_vertical = 0
+mouse_filter = 2
+theme_override_constants/separation = 10
+alignment = 2
+script = ExtResource("status")
+
+[node name="Save" parent="." instance=ExtResource("card")]
+layout_mode = 2
+
+[node name="Catalog" parent="." instance=ExtResource("card")]
+layout_mode = 2
+
+[node name="Scan" parent="." instance=ExtResource("card")]
+layout_mode = 2
+
+[node name="Rating" parent="." instance=ExtResource("card")]
+layout_mode = 2
+
+[node name="Replay" parent="." instance=ExtResource("card")]
+layout_mode = 2
+
+[node name="Action" parent="." instance=ExtResource("card")]
+layout_mode = 2

@@ -7,10 +7,11 @@ const TILES := [
 	"clock", "star", "volume", "mute", "expand", "shrink",
 	"skin", "sliders", "gear", "library_on", "favourites_on", "recent_on",
 	"back", "mods", "speed", "timing", "practice", "forward",
+	"artwork",
 ]
 const CELL := 96
 const COLUMNS := 6
-const TYPE := preload("res://themes/fonts/semibold.tres")
+const TYPE := preload("res://pages/song_select/bar_type.tres")
 const BASE := Color("161619")
 const PAPER := Color("fafafc")
 const DIVIDER := Color("ffffff21")
@@ -18,6 +19,9 @@ const GAP := 8.0
 const IDLE := Color("a3a4aa")
 const TOOL := Color("b5b6bc")
 const ACCENT := Color("66d9e9")
+
+func _init() -> void:
+	_over.set_corner_radius_all(7)
 
 func label_width() -> float:
 	return ceilf(TYPE.get_string_size(_label(), HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x)
@@ -37,11 +41,12 @@ func _draw_icon(key: String, center: Vector2, ink: Color) -> void:
 func _draw() -> void:
 	var hover := 0.0 if disabled else amount
 	var center := size * 0.5
+	if hover > 0.0 and size.x > 12 and size.y > 6:
+		var strength := 0.12 if is_pressed() else 0.065
+		_over.bg_color = Color(ACCENT, strength * hover)
+		var height := minf(size.y - 6, 46)
+		draw_style_box(_over, Rect2(4, center.y - height * 0.5, size.x - 8, height))
 	center.y += 1.5 if is_pressed() else 0.0
-	if kind == "brand":
-		draw_set_transform(center + Vector2(1, 6 - hover * 5), 0.16 - hover * 0.16)
-		draw_texture_rect(NEKO, Rect2(-30, -25, 60, 50), false)
-		return
 	if kind == "breadcrumb":
 		_draw_icon("back", Vector2(22 - 3 * hover, center.y), TOOL.lerp(Color.WHITE, hover))
 		return
@@ -61,5 +66,4 @@ func _draw() -> void:
 	if show_label:
 		var baseline := roundf(center.y + (TYPE.get_ascent(font_size) - TYPE.get_descent(font_size)) * 0.5)
 		var start := Vector2(icon.x + pixels * 0.5 + GAP, baseline)
-		var text_ink := TOOL.lerp(Color.WHITE, hover) if glyph == "star" else ink
-		draw_string(TYPE, start, _label(), HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, text_ink)
+		draw_string(TYPE, start, _label(), HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, ink)

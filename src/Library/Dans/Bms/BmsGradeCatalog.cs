@@ -10,6 +10,7 @@ namespace YokkoNeko.Library.Dans;
 
 public sealed record BmsGrade(int Id, BmsCourse Course, int[] Indices, int Keys)
 {
+    public bool[] MissingSamples { get; init; } = [];
     public bool BuiltIn { get; init; }
     public int Installed => Indices.Count(i => i >= 0);
     public bool Complete => Installed == Indices.Length;
@@ -41,6 +42,7 @@ public sealed class BmsGradeCatalog
         return JsonSerializer.Deserialize<BmsCourse[]>(input)!;
     });
     private readonly BmsGrade[] grades;
+    internal IReadOnlyList<BmsGrade> Grades => grades;
     public DanEntry[] Playable { get; }
 
     internal BmsGradeCatalog(IndexedChart[] charts, BmsCourse[] local, CancellationToken token)
@@ -61,8 +63,10 @@ public sealed class BmsGradeCatalog
         }
 
         var tracks = new Dictionary<int, DanTrack?>();
-        int Resolve(BmsCourseSong song, int keys)
+        var silent = new HashSet<int>();
+        int Resolve(BmsCourseSong song, int keys, out bool noSamples)
         {
+            noSamples = false;
             // Prefer the exact SHA when available, including an older index without MD5.
             string digest = song.Sha256.Length == 64 ? song.Sha256 : song.Hash;
             if (!byHash.TryGetValue(digest, out var ids)) return -1;
@@ -71,8 +75,13 @@ public sealed class BmsGradeCatalog
                 var chart = charts[id];
                 if (keys != 0 && chart.Metadata.Keys != keys) continue;
                 if (!tracks.TryGetValue(id, out var track))
-                    tracks[id] = track = ReadTrack(id, chart, token);
-                if (track != null) return id;
+                    tracks[id] = track = ReadTrack(id, chart, silent, token);
+                if (track != null)
+                {
+                    noSamples = false;
+                    return id;
+                }
+                noSamples |= silent.Contains(id);
             }
             return -1;
         }
@@ -82,10 +91,16 @@ public sealed class BmsGradeCatalog
         foreach (var course in BuiltIn.Value.Concat(local))
         {
             token.ThrowIfCancellationRequested();
-            int[] indices = Array.ConvertAll(course.Songs, song => Resolve(song, course.Keys));
+            var indices = new int[course.Songs.Length];
+            var missing = new bool[indices.Length];
+            for (int slot = 0; slot < indices.Length; slot++)
+                indices[slot] = Resolve(course.Songs[slot], course.Keys, out missing[slot]);
             int first = Array.FindIndex(indices, i => i >= 0);
             int keys = first < 0 ? course.Keys : charts[indices[first]].Metadata.Keys!.Value;
-            var grade = new BmsGrade(-1 - rows.Count, course, indices, keys) { BuiltIn = rows.Count < BuiltIn.Value.Length };
+            var grade = new BmsGrade(-1 - rows.Count, course, indices, keys)
+            {
+                BuiltIn = rows.Count < BuiltIn.Value.Length, MissingSamples = missing
+            };
             rows.Add(grade);
             if (!grade.Complete) continue;
             var parts = indices.Select((index, slot) => tracks[index]! with { Number = slot + 1 }).ToArray();
@@ -104,11 +119,12 @@ public sealed class BmsGradeCatalog
         Playable = playable.ToArray();
     }
 
-    private static DanTrack? ReadTrack(int index, IndexedChart chart, CancellationToken token)
+    private static DanTrack? ReadTrack(int index, IndexedChart chart, HashSet<int> silent, CancellationToken token)
     {
         try
         {
             var notes = PlayFiles.ReadWithMusic(chart, token);
+            if (notes == null) silent.Add(index);
             if (notes == null || notes.Count == 0) return null;
             return new(index, 0, chart.Metadata.Title, notes.EndMs, notes.Count,
                 ChartPreview.Build(notes, notes.EndMs + 1d, token, includeTimes: false).Density);

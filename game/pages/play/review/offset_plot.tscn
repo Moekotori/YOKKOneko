@@ -3,53 +3,103 @@
 [ext_resource type="PackedScene" path="res://components/dropdown/field.tscn" id="choice"]
 [ext_resource type="Script" path="res://pages/play/review/offset_plot.gd" id="plot"]
 [ext_resource type="Script" path="res://pages/play/review/offset_graph.gd" id="graph"]
+[ext_resource type="Script" path="res://pages/play/review/graph_guide.gd" id="guide"]
+[ext_resource type="Theme" path="res://pages/play/results/detail.tres" id="theme"]
+[ext_resource type="Theme" path="res://pages/play/results/actions.tres" id="actions"]
+[ext_resource type="Script" path="res://pages/play/results/action.gd" id="action"]
 
 [node name="OffsetPlot" type="VBoxContainer"]
+offset_right = 1664
+offset_bottom = 875
+size_flags_vertical = 3
+theme = ExtResource("theme")
 theme_override_constants/separation = 16
 script = ExtResource("plot")
 
-[node name="Controls" type="HFlowContainer" parent="."]
-theme_override_constants/h_separation = 14
-theme_override_constants/v_separation = 8
+[node name="Surface" type="PanelContainer" parent="."]
+size_flags_vertical = 3
 
-[node name="RangeLabel" type="Label" parent="Controls"]
-custom_minimum_size = Vector2(286, 52)
-theme_override_font_sizes/font_size = 22
+[node name="Inset" type="MarginContainer" parent="Surface"]
+theme_override_constants/margin_left = 30
+theme_override_constants/margin_right = 30
+theme_override_constants/margin_top = 22
+theme_override_constants/margin_bottom = 26
+
+[node name="Body" type="VBoxContainer" parent="Surface/Inset"]
+theme_override_constants/separation = 14
+
+[node name="Controls" type="HBoxContainer" parent="Surface/Inset/Body"]
+theme_override_constants/separation = 18
+
+[node name="RangeLabel" type="Label" parent="Surface/Inset/Body/Controls"]
+unique_name_in_owner = true
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 25
 vertical_alignment = 1
 auto_translate_mode = 2
 
-[node name="Kind" parent="Controls" instance=ExtResource("choice")]
-custom_minimum_size = Vector2(210, 52)
-theme_override_font_sizes/font_size = 20
-
-[node name="Lane" parent="Controls" instance=ExtResource("choice")]
-custom_minimum_size = Vector2(178, 52)
-theme_override_font_sizes/font_size = 20
-
-[node name="Reset" type="Button" parent="Controls"]
-custom_minimum_size = Vector2(138, 52)
-theme_override_font_sizes/font_size = 20
+[node name="Reset" type="Button" parent="Surface/Inset/Body/Controls"]
+unique_name_in_owner = true
+theme = ExtResource("actions")
+theme_type_variation = &"Inline"
+custom_minimum_size = Vector2(156, 54)
 mouse_default_cursor_shape = 2
 text = "scatter.all_time"
+script = ExtResource("action")
+symbol = "retry"
 
-[node name="Graph" type="Control" parent="."]
+[node name="Space" type="Control" parent="Surface/Inset/Body/Controls"]
+size_flags_horizontal = 3
+mouse_filter = 2
+
+[node name="Kind" parent="Surface/Inset/Body/Controls" instance=ExtResource("choice")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(216, 54)
+theme_override_font_sizes/font_size = 20
+
+[node name="Lane" parent="Surface/Inset/Body/Controls" instance=ExtResource("choice")]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(184, 54)
+theme_override_font_sizes/font_size = 20
+
+[node name="Graph" type="Control" parent="Surface/Inset/Body"]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 365)
+size_flags_vertical = 3
 mouse_default_cursor_shape = 2
 focus_mode = 2
 script = ExtResource("graph")
 
-[node name="Range" type="Control" parent="Graph"]
+[node name="Range" type="Control" parent="Surface/Inset/Body/Graph"]
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 
-[node name="Stats" type="GridContainer" parent="."]
-columns = 6
-theme_override_constants/h_separation = 12
-theme_override_constants/v_separation = 6
+[node name="Guide" type="Control" parent="Surface/Inset/Body/Graph"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("guide")
 
-[node name="Legend" type="Label" parent="."]
-theme_override_font_sizes/font_size = 18
-theme_override_colors/font_color = Color(0.68, 0.71, 0.81, 1)
-autowrap_mode = 3
-text = "scatter.legend"
+[node name="Stats" type="GridContainer" parent="Surface/Inset/Body"]
+unique_name_in_owner = true
+columns = 6
+custom_minimum_size = Vector2(0, 108)
+theme_override_constants/h_separation = 16
+
+[node name="Footer" type="HBoxContainer" parent="."]
+custom_minimum_size = Vector2(0,98)
+theme_override_constants/separation = 32
+
+[node name="Back" type="Button" parent="Footer"]
+theme = ExtResource("actions")
+script = ExtResource("action")
+text = "trial.return"
+custom_minimum_size = Vector2(190,70)
+size_flags_vertical = 4
+mouse_default_cursor_shape = 2
+
+[node name="Legend" type="HBoxContainer" parent="Footer"]
+size_flags_horizontal = 3
+alignment = 2
+theme_override_constants/separation = 40

@@ -13,6 +13,7 @@ internal sealed class LibraryWatcher : IDisposable
     private readonly Timer? timer;
     private volatile byte[]? header;
     private int overflow;
+    private long lastWrite;
     private int lost;
     public string Resolved { get; }
 
@@ -54,7 +55,7 @@ internal sealed class LibraryWatcher : IDisposable
             }
             else if (resolved.EndsWith(".osb", StringComparison.OrdinalIgnoreCase))
                 Watch(Path.GetDirectoryName(resolved)!, "*", false);
-            else Watch(Path.GetDirectoryName(resolved)!, Path.GetFileName(resolved), false);
+            else Watch(Path.GetDirectoryName(resolved)!, ArchiveVolumes.WatchFilter(resolved), false);
         }
         catch
         {
@@ -112,7 +113,26 @@ internal sealed class LibraryWatcher : IDisposable
 
     private void Enqueue(string path)
     {
+        Volatile.Write(ref lastWrite, Environment.TickCount64);
         if (!pending.Writer.TryWrite(path)) Interlocked.Exchange(ref overflow, 1);
+    }
+
+    // Small folder drops settle quickly. A client unpacking a large batch still
+    // gets the old coalescing window, bounded even under continuous writes.
+    private async Task WaitForBatch(CancellationToken token)
+    {
+        if (database != null)
+        {
+            await Task.Delay(150, token).ConfigureAwait(false);
+            return;
+        }
+        long limit = Environment.TickCount64 + 150;
+        while (true)
+        {
+            long wait = Math.Min(limit, Volatile.Read(ref lastWrite) + 40) - Environment.TickCount64;
+            if (wait <= 0) return;
+            await Task.Delay((int)wait, token).ConfigureAwait(false);
+        }
     }
 
     public bool Lost => Volatile.Read(ref lost) != 0;
@@ -140,7 +160,7 @@ internal sealed class LibraryWatcher : IDisposable
             if (reconcile || !mount.Snapshot.IsComplete) Enqueue("");
             while (await pending.Reader.WaitToReadAsync(token).ConfigureAwait(false))
             {
-                await Task.Delay(150, token).ConfigureAwait(false);
+                await WaitForBatch(token).ConfigureAwait(false);
                 var changes = new HashSet<string>(OperatingSystem.IsWindows()
                     ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
                 while (changes.Count < 1024 && pending.Reader.TryRead(out var path))

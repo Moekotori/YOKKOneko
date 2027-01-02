@@ -131,16 +131,16 @@ msgid "dan.pack_title"
 msgstr "未取得のパック"
 
 msgid "dan.pack_hint"
-msgstr "足りない譜面をダウンロードすると、ここで挑戦できます。"
+msgstr "ダウンロードするか、フォルダー・RAR・7z・ZIP・譜面をドロップして段位を照合します。"
 
 msgid "dan.bms_title"
 msgstr "BMS 段位認定"
 
 msgid "dan.bms_hint"
-msgstr "段位名で曲目と配布元を表示します。差分は手動での導入が必要な場合があります。"
+msgstr "段位名で不足曲を確認。フォルダー・RAR・7z・ZIP・譜面をドロップできます。"
 
 msgid "dan.bms_sources"
-msgstr "直リンクがない場合は作品ページへ。差分は差分ページから入手し、本体と同じフォルダに入れて読み込んでください。"
+msgstr "譜面や曲パックをドロップするか、上の「段位取込」を選択。音源がない場合は本体に差分を入れて再スキャンしてください。"
 
 msgid "dan.bms_diff"
 msgstr "差分ページ"
@@ -150,6 +150,36 @@ msgstr "パッケージ配布元"
 
 msgid "dan.bms_index"
 msgstr "段位の出典"
+
+msgid "dan.course_import"
+msgstr "段位取込"
+
+msgid "dan.course_drop"
+msgstr "フォルダー・曲パック・譜面をドロップ。分割ファイルは同じフォルダーに置き、いずれか一つをドロップします。"
+
+msgid "dan.course_files"
+msgstr "譜面・曲パックを選択（複数可）"
+
+msgid "dan.course_folder"
+msgstr "楽曲フォルダーを選択"
+
+msgid "dan.course_rescan"
+msgstr "ライブラリを再スキャン"
+
+msgid "dan.course_matched"
+msgstr "%d 段位に譜面を追加 · 新たに %d 段位がプレイ可能"
+
+msgid "dan.bms_samples"
+msgstr "譜面に必要な音源がありません。本体を取り込むか、本体フォルダーに差分を置いて再スキャンしてください。"
+
+msgid "dan.bms_no_audio"
+msgstr "音源不足 · 本体を取り込んでください"
+
+msgid "dan.course_unchanged"
+msgstr "段位の追加はありません。譜面の版や不足曲をご確認ください。導入済みの段位は重複して数えません。"
+
+msgid "dan.course_unsupported"
+msgstr "対応譜面がありません。フォルダー・RAR・7z・ZIP・曲パック・譜面を指定してください。"
 
 msgid "dan.bms_manual"
 msgstr "手動導入"
@@ -191,7 +221,7 @@ msgid "dan.pack_owned"
 msgstr "%d/%d 取得済み"
 
 msgid "dan.pack_empty"
-msgstr "該当する段位がありません。\n左のパックを取得すると、ここに段位が表示されます。"
+msgstr "該当する段位がありません。\n譜面・曲パック・フォルダーをドロップしてください。"
 
 msgid "dan.pack_invalid"
 msgstr "取り込んだ譜面に遊べる段位がありません。パックのバージョンを確認してください。"
@@ -915,6 +945,9 @@ msgstr "読み込み中  %d / %d"
 
 msgid "replays.summary"
 msgstr "再生可 %d / %d"
+
+msgid "replays.imported"
+msgstr "新しいリプレイ %d 件\n重複 %d 件 · スキップ %d 件"
 
 msgid "replays.result"
 msgstr "追加 %d    重複 %d    スキップ %d"
@@ -2884,11 +2917,14 @@ msgstr "現在のライブラリ    %d 曲    ·    %d 譜面（4K %d、7K %d）
 msgid "library.scanning"
 msgstr "ライブラリをスキャン中。%d 件確認済み…"
 
+msgid "library.synced"
+msgstr "ライブラリを更新しました · %d 曲 · プレイ可能な譜面 %d 件"
+
 msgid "library.checking"
-msgstr "前回のライブラリを読み込みました。バックグラウンドで更新を確認中…"
+msgstr "ライブラリを読み込みました。更新を確認中…"
 
 msgid "library.partial"
-msgstr "読み込み済みの曲からプレイできます。バックグラウンドで %d 件確認済み…"
+msgstr "読み込み済みの曲からプレイ可能\n%d 件確認済み"
 
 msgid "library.hint"
 msgstr "osu! ライブラリは読み取り専用で接続し、新曲を自動同期します。譜面、曲パック、フォルダーもドロップできます。接続を外しても元のファイルは残ります。"
@@ -5201,10 +5237,37 @@ msgid "issue.archive.nested_missing"
 msgstr "アーカイブ内の譜面パックが見つかりません。"
 
 msgid "issue.archive.nested_size"
-msgstr "内部パックのサイズが正しくありません。上限は 64 MiB です。"
+msgstr "内蔵パックのサイズが無効です。"
 
 msgid "issue.archive.nested_length"
 msgstr "内部パックの長さがヘッダーと一致しません。"
+
+msgid "issue.archive.encrypted"
+msgstr "パスワードが必要です。ライブラリまたは段位から再度取り込んでください。"
+
+msgid "issue.archive.expanded"
+msgstr "展開サイズが 8 GiB を超えます。"
+
+msgid "issue.archive.unreadable"
+msgstr "曲パックを読み込めません。破損や欠落をご確認ください。"
+
+msgid "archive.title"
+msgstr "曲パックのパスワード"
+
+msgid "archive.open"
+msgstr "解除して取り込む"
+
+msgid "archive.private"
+msgstr "パスワードはディスクに保存しません。キャンセルでこの曲パックをスキップします。"
+
+msgid "archive.retry"
+msgstr "パスワードが違うか、ファイルが破損しています。再度お試しください。"
+
+msgid "issue.archive.skipped"
+msgstr "暗号化されたパックをスキップしました。"
+
+msgid "issue.archive.volume"
+msgstr "分割ファイルが不足または破損しています。すべて同じフォルダーに置いてください。"
 
 msgid "issue.archive.entries"
 msgstr "アーカイブ内のファイルが多すぎます。"

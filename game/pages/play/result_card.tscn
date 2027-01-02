@@ -1,9 +1,8 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://pages/play/result_card.gd" id="card"]
-[ext_resource type="Theme" path="res://pages/song_select/theme.tres" id="theme"]
+[ext_resource type="Theme" path="res://pages/play/results/detail.tres" id="theme"]
 [ext_resource type="Theme" path="res://pages/play/results/actions.tres" id="actions"]
-[ext_resource type="FontVariation" path="res://themes/fonts/italic.tres" id="display"]
 [ext_resource type="Script" path="res://components/formatted_label.gd" id="formatted"]
 [ext_resource type="Script" path="res://components/issue_label.gd" id="issue"]
 [ext_resource type="PackedScene" path="res://pages/play/results/board/board.tscn" id="board"]
@@ -13,6 +12,7 @@
 [ext_resource type="PackedScene" path="res://pages/play/results/grades.tscn" id="grades"]
 [ext_resource type="PackedScene" path="res://pages/play/results/timing.tscn" id="timing"]
 [ext_resource type="Script" path="res://pages/play/results/action.gd" id="action"]
+[ext_resource type="Script" path="res://pages/play/results/inspect.gd" id="inspect"]
 
 [node name="Card" type="Control"]
 offset_right = 1664
@@ -23,62 +23,76 @@ script = ExtResource("card")
 [node name="Chart" parent="." instance=ExtResource("chart")]
 
 [node name="Heading" type="Label" parent="."]
-offset_bottom = 41
+offset_bottom = 55
 theme_type_variation = &"Heading"
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 32
 vertical_alignment = 1
 text = "play.results"
-offset_left = 138
-offset_right = 728
+offset_left = 1090
+offset_right = 1664
+offset_top = 1
+horizontal_alignment = 2
+clip_text = true
+text_overrun_behavior = 3
 
 [node name="Rank" type="Control" parent="."]
 mouse_filter = 2
 script = ExtResource("rank")
-pivot_offset = Vector2(108, 82)
-offset_left = 1490
-offset_top = 29
-offset_right = 1664
-offset_bottom = 186
+pivot_offset = Vector2(78, 69)
+offset_left = 569
+offset_top = 540
+offset_right = 725
+offset_bottom = 678
 
 [node name="Metrics" parent="." instance=ExtResource("metrics")]
-offset_left = 852
-offset_top = 0
-offset_right = 1664
-offset_bottom = 288
+offset_left = 35
+offset_top = 504
+offset_right = 725
+offset_bottom = 826
 
 [node name="Score" type="Label" parent="."]
-theme_override_fonts/font = ExtResource("display")
 auto_translate_mode = 2
 vertical_alignment = 1
 clip_text = true
 text_overrun_behavior = 3
-pivot_offset = Vector2(110, 80)
-offset_left = 844
-offset_top = 29
-offset_right = 1485
-offset_bottom = 186
-theme_override_font_sizes/font_size = 126
+pivot_offset = Vector2(110, 69)
+offset_left = 30
+offset_top = 540
+offset_right = 567
+offset_bottom = 678
+theme_override_font_sizes/font_size = 104
+theme_type_variation = &"Points"
 
 [node name="Timing" parent="." instance=ExtResource("timing")]
-offset_left = 852
-offset_top = 650
-offset_right = 1664
-offset_bottom = 845
+offset_left = 816
+offset_top = 543
+offset_right = 1628
+offset_bottom = 838
 
 [node name="Grades" parent="." instance=ExtResource("grades")]
-offset_left = 852
-offset_top = 314
-offset_right = 1664
-offset_bottom = 682
+offset_left = 816
+offset_top = 129
+offset_right = 1628
+offset_bottom = 525
+
+[node name="InspectScore" type="BaseButton" parent="."]
+script = ExtResource("inspect")
+focus_mode = 0
+mouse_default_cursor_shape = 2
+accessibility_name = "studio.report"
+offset_top = 489
+offset_right = 760
+offset_bottom = 854
 
 [node name="Inspect" type="BaseButton" parent="."]
+script = ExtResource("inspect")
 anchor_right = 1.0
 focus_mode = 0
 mouse_default_cursor_shape = 2
 accessibility_name = "studio.report"
-offset_left = 823
-offset_top = 0
-offset_bottom = 850
+offset_left = 780
+offset_top = 105
+offset_bottom = 854
 
 [node name="Error" type="Label" parent="."]
 visible = false
@@ -153,7 +167,7 @@ theme_override_font_sizes/font_size = 20
 
 [node name="Settings" type="Label" parent="."]
 mouse_filter = 1
-theme_override_colors/font_color = Color(0.75, 0.76, 0.87, 1)
+theme_override_colors/font_color = Color(0.76, 0.78, 0.81, 1)
 auto_translate_mode = 2
 vertical_alignment = 1
 clip_text = true

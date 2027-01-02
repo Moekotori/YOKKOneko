@@ -41,23 +41,32 @@ public sealed class SongIndex
     public LibraryFile? CoverOf(int chart) => Charts[chart].Background ?? covers[groupByChart[chart]];
 
     public SongIndex(ScanResult scan, CancellationToken token = default, string rootName = "")
-        : this(scan, CombinedSongs.IfDuplicates(scan, token), token, rootName) { }
+        : this(scan, token, rootName, null) { }
 
-    private SongIndex(ScanResult scan, CombinedSongs? merged, CancellationToken token, string rootName)
-        : this(merged?.Sets(token) ?? scan.Sets, token)
+    internal SongIndex(ScanResult scan, CancellationToken token, string rootName, SongIndex? previous)
+        : this(scan, CombinedSongs.IfDuplicates(scan, token), token, rootName, previous) { }
+
+    private SongIndex(ScanResult scan, CombinedSongs? merged, CancellationToken token, string rootName, SongIndex? previous)
+        : this(merged?.Sets(token) ?? scan.Sets, token, previous)
     {
         Packs = merged?.Packs(this, token, rootName) ?? SongPacks.Build(scan, this, token, rootName);
     }
 
-    public static SongIndex Combine(IReadOnlyList<ScanResult> scans, CancellationToken token = default)
+    public static SongIndex Combine(IReadOnlyList<ScanResult> scans, CancellationToken token = default) =>
+        Combine(scans, token, null);
+
+    internal static SongIndex Combine(IReadOnlyList<ScanResult> scans, CancellationToken token, SongIndex? previous)
     {
         var merged = new CombinedSongs(scans, token);
-        var index = new SongIndex(merged.Sets(token), token);
+        var index = new SongIndex(merged.Sets(token), token, previous);
         index.Packs = merged.Packs(index, token);
         return index;
     }
 
     public SongIndex(IEnumerable<BeatmapSet> sets, CancellationToken token = default)
+        : this(sets, token, null) { }
+
+    private SongIndex(IEnumerable<BeatmapSet> sets, CancellationToken token, SongIndex? previous)
     {
         List<IndexedChart> charts = [];
         List<SongGroup> groups = [];
@@ -68,12 +77,20 @@ public sealed class SongIndex
             foreach (var chart in set.Difficulties)
                 if (PlayFiles.Supported(chart)) charts.Add(chart);
             if (charts.Count == start) continue;
+            if (previous != null && groups.Count < previous.Groups.Length &&
+                previous.Groups[groups.Count] is var old && old.Key == set.Key &&
+                old.Charts.Length == charts.Count - start && old.Charts[0] == start)
+            {
+                groups.Add(old);
+                continue;
+            }
             var ids = new int[charts.Count - start];
             for (int i = 0; i < ids.Length; i++) ids[i] = start + i;
             groups.Add(new(groups.Count, set.Key, ids));
         }
         Groups = groups.ToArray();
         Charts = charts.ToArray();
+        BmsSampleBank.Link(Charts, token);
         Visuals = new(Charts);
         groupByChart = new int[Charts.Length];
         covers = new LibraryFile?[Groups.Length];
@@ -86,7 +103,7 @@ public sealed class SongIndex
             }
         Grouping = new(this);
         singles = new SongGroup[Charts.Length];
-        Search = new(this, token);
+        Search = new(this, token, previous?.Search);
     }
 
     public SongPack[] QueryPacks(string search, int keys, PackKind kind, CancellationToken token = default,

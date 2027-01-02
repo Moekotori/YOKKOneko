@@ -22,6 +22,7 @@ public partial class SongCatalog : Node
     [Signal] public delegate void LibraryUpdateAvailableEventHandler();
     [Signal] public delegate void StarsLoadedEventHandler();
     [Signal] public delegate void StarProgressEventHandler(int done, int total);
+    internal ArchivePasswordScope.Prompt? AskPassword { get; set; }
     private IProgress<MountedSongs> updates = null!;
     private CancellationTokenSource? scan, search;
     private SongIndex source = new([]);
@@ -210,6 +211,12 @@ public partial class SongCatalog : Node
     public void ScanDanDownloads(string identity) =>
         BeginScan(DownloadedCharts.Folder(ProjectSettings.GlobalizePath("user://song-select")), "@add", identity);
 
+    public void ScanDanFiles(string[] paths)
+    {
+        if (paths.Length == 0) BeginScan("@courses-rescan", "@add", null);
+        else BeginScan("@courses", "@add", null, paths);
+    }
+
     public void ScanDropped(string[] paths, bool add, int skipped) =>
         BeginScan("@drop", add ? "@add" : "", null, paths, skipped);
 
@@ -250,20 +257,23 @@ public partial class SongCatalog : Node
         {
             var (result, records, settings) = await Task.Run<(SongSnapshot?, SongHistory, LibrarySources)>(async () =>
             {
+                using var access = new ArchivePasswordScope(AskPassword);
                 var state = current ?? LibrarySources.Read(directory);
                 if (osu != null) state = state.MountOsu(osu, request.Token);
                 else if (dropped != null)
                 {
+                    dropped = DroppedFiles.GroupVolumes(dropped);
                     (next, accepted, full, warning) = await MountedSongs.OpenDropAsync(directory, state, dropped,
-                        rootName == "@add", counter, request.Token);
+                        rootName == "@add", counter, request.Token, courseImport: path == "@courses");
                     if (next != null) state = next.Sources;
                     else if (mounted != null) return (null, history, state);
                 }
+                else if (path == "@courses-rescan") state = state.Select(LibrarySources.All);
                 else if (!refresh && path is not ("@restore" or "@verify" or "@rebuild"))
                     state = state.Select(rootName == "YOKKO Originals" ? LibrarySources.BuiltIn : path, rootName == "@add");
                 if (!string.IsNullOrEmpty(downloaded)) state = state with { Focus = downloaded };
                 var mode = path == "@rebuild" ? LibraryOpenMode.Rebuild :
-                    path == "@verify" || downloaded != null && rootName != "@add" ? LibraryOpenMode.Verify : LibraryOpenMode.Browse;
+                    path is "@verify" or "@courses-rescan" || downloaded != null && rootName != "@add" ? LibraryOpenMode.Verify : LibraryOpenMode.Browse;
                 next ??= refresh ? mounted! : await MountedSongs.OpenAsync(directory, state, demos, request.Token,
                     mode, counter, cached);
                 var delay = path == "@restore" ? TimeSpan.FromSeconds(1) : TimeSpan.Zero;
@@ -299,10 +309,10 @@ public partial class SongCatalog : Node
                     StoreFocus();
                 }
             }
-            DropAccepted = accepted > 0;
+            DropAccepted = accepted > 0 || path == "@courses-rescan" && source.Charts.Length != 0;
             message = (warning ?? result?.Warning) is { } reason ? Core.Issue.With("issue.join", "select.incomplete", reason) :
                 source.Charts.Length == 0 || dropped != null && !DropAccepted ? "select.no_supported" : SaveError();
-            if (dropped != null && DropAccepted &&
+            if (dropped != null && DropAccepted && (path != "@courses" || accepted < dropped.Length) &&
                 (dropped.Length + skipped > 1 || !LibraryPartial() && !LibraryChecking()))
             {
                 var summary = Core.Issue.With("library.dropped", $"{accepted}", $"{dropped.Length - accepted + skipped}");

@@ -59,6 +59,7 @@ internal sealed class FolderSource(ChartIndexer index, ScanBuilder scan, Cancell
 
     private void WalkSets(Stack<DirectoryInfo> folders)
     {
+        if (folders.Count >= 256) scan.PrepareCovers(token);
         var options = new ParallelOptions
         {
             MaxDegreeOfParallelism = Math.Clamp(Environment.ProcessorCount / 2, 1, 4),
@@ -102,8 +103,13 @@ internal sealed class FolderSource(ChartIndexer index, ScanBuilder scan, Cancell
     public bool Visit(FileInfo file, LocalAssets assets)
     {
         string ext = file.Extension;
-        if (ChartArchive.IsPackage(ext))
-            ChartArchive.Read(file, index, scan, token);
+        if (ChartArchive.IsPackage(ext) || ArchiveVolumes.IsNumbered(file.Name))
+        {
+            var primary = ArchiveVolumes.Primary(file.FullName);
+            if (Selection.LibrarySources.Paths.Equals(primary, file.FullName))
+                ChartArchive.Read(file, index, scan, token);
+            else if (!File.Exists(primary)) scan.Warning(new(primary), "issue.archive.volume");
+        }
         else if (ChartReader.IsPlayableFormat(ext))
             index.ReadChart(ChartSource.Local, new(file.FullName), file, ext, null, assets.Resolve, assets.SingleTrack);
         else return false;
@@ -126,7 +132,8 @@ internal sealed class FolderSource(ChartIndexer index, ScanBuilder scan, Cancell
         {
             if (entry.IsDirectory) return true;
             var extension = Path.GetExtension(entry.FileName);
-            if (IsChart(extension)) return true;
+            if (IsChart(extension) || extension.Length is >= 4 and <= 6 && char.IsAsciiDigit(extension[1]) &&
+                ArchiveVolumes.IsNumbered(entry.FileName.ToString())) return true;
             if (!multiple && PlayFiles.IsAudioExtension(extension))
             {
                 if (firstAudio == null) firstAudio = entry.FileName.ToString();

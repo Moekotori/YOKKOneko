@@ -12,11 +12,14 @@ internal sealed class SongSearch
     private readonly SongPostings? postings;
     private readonly SongGroup[]?[] views = new SongGroup[15][];
 
-    public SongSearch(SongIndex index, CancellationToken token)
+    internal int ReusedTextRows => postings?.ReusedRows ?? 0;
+
+    public SongSearch(SongIndex index, CancellationToken token, SongSearch? previous = null)
     {
         this.index = index;
         views[0] = index.Groups;
-        if (index.Charts.Length >= 512) postings = new(index.Charts, token);
+        if (index.Charts.Length >= 512)
+            postings = new(index.Charts, token, previous?.postings);
     }
 
     public SongGroup[] Query(SongTerm[] terms, int keys, SongShelf shelf, SongOrder order, SongHistory history,

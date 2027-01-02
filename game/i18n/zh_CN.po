@@ -131,16 +131,16 @@ msgid "dan.pack_title"
 msgstr "可下载的谱包"
 
 msgid "dan.pack_hint"
-msgstr "下载缺少的谱面，导入后即可在这里挑战。"
+msgstr "从左侧下载，或直接拖入文件夹、RAR、7z、ZIP 和谱面，自动识别段位。"
 
 msgid "dan.bms_title"
 msgstr "BMS 段位"
 
 msgid "dan.bms_hint"
-msgstr "点段位名查看曲目和来源。补齐只下载缺少的曲包，部分差分需手动安装。"
+msgstr "点段位名查看缺曲。可直接拖入文件夹、RAR、7z、ZIP 或谱面，自动识别段位。"
 
 msgid "dan.bms_sources"
-msgstr "没有直链时可查看作品页。独立差分请从差分页获取，与本体放在同一目录后导入。"
+msgstr "可拖入曲包或差分，也可点顶栏「导入段位」。缺采样时，将差分放到本体目录后重新识别。"
 
 msgid "dan.bms_diff"
 msgstr "差分页"
@@ -150,6 +150,36 @@ msgstr "整包来源"
 
 msgid "dan.bms_index"
 msgstr "段位来源"
+
+msgid "dan.course_import"
+msgstr "导入段位"
+
+msgid "dan.course_drop"
+msgstr "拖入文件夹、曲包或谱面即可识别段位。分卷放在同一目录，拖入其中一卷即可。"
+
+msgid "dan.course_files"
+msgstr "选择谱面或曲包（可多选）"
+
+msgid "dan.course_folder"
+msgstr "选择曲库文件夹"
+
+msgid "dan.course_rescan"
+msgstr "重新识别已有曲库"
+
+msgid "dan.course_matched"
+msgstr "已补充 %d 个段位，其中 %d 个已可挑战"
+
+msgid "dan.bms_samples"
+msgstr "已找到指定谱面，但缺少采样。请导入本体，或把差分放到本体目录后重新识别。"
+
+msgid "dan.bms_no_audio"
+msgstr "缺少采样 · 请导入本体"
+
+msgid "dan.course_unchanged"
+msgstr "没有新增段位。请检查谱面版本和分曲是否齐全，已收录的段位不会重复计入。"
+
+msgid "dan.course_unsupported"
+msgstr "未找到可用谱面。支持文件夹、RAR、7z、ZIP、原生曲包及单谱。"
 
 msgid "dan.bms_manual"
 msgstr "手动导入"
@@ -191,7 +221,7 @@ msgid "dan.pack_owned"
 msgstr "已有 %d/%d"
 
 msgid "dan.pack_empty"
-msgstr "还没有匹配的本地段位。\n从左侧下载后，段位会出现在这里。"
+msgstr "还没有匹配的本地段位。\n拖入谱面、曲包或文件夹，补齐后即可挑战。"
 
 msgid "dan.pack_invalid"
 msgstr "已入库，未识别到可挑战的段位。请检查谱包版本。"
@@ -916,6 +946,9 @@ msgstr "正在读取  %d / %d"
 msgid "replays.summary"
 msgstr "%d / %d 份可播放"
 
+msgid "replays.imported"
+msgstr "新增 %d 份回放\n重复 %d  ·  跳过 %d"
+
 msgid "replays.result"
 msgstr "新增 %d    重复 %d    跳过 %d"
 
@@ -1478,13 +1511,13 @@ msgid "results.grades"
 msgstr "Judgements"
 
 msgid "results.early"
-msgstr "Early  %d"
+msgstr "FAST  %d"
 
 msgid "results.median"
 msgstr "Median  %+d ms"
 
 msgid "results.late"
-msgstr "Late  %d"
+msgstr "LATE  %d"
 
 msgid "results.personal_best"
 msgstr "Personal Best"
@@ -2885,11 +2918,14 @@ msgstr "当前曲库    %d 首歌曲    ·    %d 张谱面（4K %d 张，7K %d �
 msgid "library.scanning"
 msgstr "正在扫描曲库，已检查 %d 项…"
 
+msgid "library.synced"
+msgstr "曲库已更新 · %d 首歌曲\n%d 张可玩谱面"
+
 msgid "library.checking"
-msgstr "已载入上次的曲库，正在后台检查更新…"
+msgstr "已载入曲库，正在检查更新…"
 
 msgid "library.partial"
-msgstr "首批歌曲已可游玩，后台扫描已检查 %d 项…"
+msgstr "首批歌曲已可游玩\n后台已检查 %d 项"
 
 msgid "library.hint"
 msgstr "只读挂载 osu! 曲库，新歌自动同步。也可拖入谱面、曲包或文件夹。移除来源会保留原文件。"
@@ -5202,10 +5238,37 @@ msgid "issue.archive.nested_missing"
 msgstr "找不到内嵌谱面包。"
 
 msgid "issue.archive.nested_size"
-msgstr "内嵌谱面包大小无效，最大为 64 MiB。"
+msgstr "内嵌曲包大小无效。"
 
 msgid "issue.archive.nested_length"
 msgstr "内嵌谱面包的实际长度与记录不符。"
+
+msgid "issue.archive.encrypted"
+msgstr "此曲包需要密码，请在曲库或段位页重新导入。"
+
+msgid "issue.archive.expanded"
+msgstr "曲包展开后超过 8 GiB。"
+
+msgid "issue.archive.unreadable"
+msgstr "无法读取曲包，请检查文件是否完整。"
+
+msgid "archive.title"
+msgstr "输入曲包密码"
+
+msgid "archive.open"
+msgstr "解锁并导入"
+
+msgid "archive.private"
+msgstr "密码不会保存到磁盘。取消可跳过这个曲包。"
+
+msgid "archive.retry"
+msgstr "密码不正确或曲包损坏，请检查后重试。"
+
+msgid "issue.archive.skipped"
+msgstr "已跳过加密曲包。"
+
+msgid "issue.archive.volume"
+msgstr "分卷缺失或不完整。请将所有分卷放在同一目录。"
 
 msgid "issue.archive.entries"
 msgstr "压缩包文件过多"

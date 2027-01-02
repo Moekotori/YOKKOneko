@@ -21,10 +21,6 @@ script = ExtResource("bridge")
 one_shot = true
 wait_time = 0.45
 
-[node name="ImportDelay" type="Timer" parent="."]
-one_shot = true
-wait_time = 0.22
-
 [node name="IssuesDialog" parent="." instance=ExtResource("issues")]
 title = "replays.issues"
 

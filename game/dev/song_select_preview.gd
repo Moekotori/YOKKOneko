@@ -73,7 +73,6 @@ func _ready() -> void:
 	$Options.bind($Select, $Mods, $Judgement)
 	$Offsets.bind($Options.drawer.tuning, $Select, $OffsetPanel)
 	$Select.preview_only(_notice)
-	$Notice.timeout.connect(func() -> void: $Select.status.hide())
 	$Select.bind(self)
 	if start_in_mods:
 		await get_tree().create_timer(0.4).timeout
@@ -109,9 +108,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 func _notice() -> void:
-	$Select.status.text = "select.demo_only"
-	$Select.status.show()
-	$Notice.start()
+	$Select.show_status("select.demo_only")
 
 func Scan(_path: String, _root_name := "") -> void:
 	Scanned.emit("")

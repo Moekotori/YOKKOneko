@@ -27,7 +27,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		return
 	if $Overlay.report.visible:
 		if event.keycode == KEY_ESCAPE:
-			$Overlay.report.close()
+			$Overlay.report.back()
 		return
 	if event.keycode in [KEY_UP, KEY_DOWN]:
 		_index = wrapi(_index + (1 if event.keycode == KEY_DOWN else -1), 0, _styles.size())

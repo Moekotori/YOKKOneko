@@ -26,7 +26,8 @@ func _listen(setting: Motion.Setting) -> void:
 	if setting:
 		setting.stopped.connect(finish)
 
-func capture(direction: float, duration: float, hold: float, region: Rect2, setting: Motion.Setting) -> void:
+func capture(direction: float, duration: float, hold: float, region: Rect2,
+		setting: Motion.Setting, in_place: bool) -> void:
 	_listen(setting)
 	# ViewportTexture.get_size() includes canvas stretch again on a scaled window.
 	var view := get_viewport()
@@ -45,6 +46,7 @@ func capture(direction: float, duration: float, hold: float, region: Rect2, sett
 	if _travel:
 		_travel.kill()
 	ink.set_shader_parameter(&"direction", direction)
+	ink.set_shader_parameter(&"in_place", in_place)
 	ink.set_shader_parameter(&"progress", 0.0)
 	_travel = create_tween().set_ignore_time_scale(true)
 	_travel.tween_property(ink, "shader_parameter/progress", 1.0, duration).set_delay(hold)

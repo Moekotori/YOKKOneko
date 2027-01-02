@@ -1,5 +1,6 @@
 using System.IO.Compression;
 using YokkoNeko.Library;
+using YokkoNeko.Library.Index;
 using YokkoNeko.Library.Selection;
 
 internal static class IndexChecks
@@ -93,6 +94,28 @@ internal static class IndexChecks
             var delta = warm.Read(focus);
             Check(delta is { Warning: null, Reused: 514, Songs.Charts.Length: 515 } &&
                 delta.Songs.Charts[^1].Metadata.Title == "Zulu", "sibling edit reopened the locked archive");
+            string patch = cache + ".delta";
+            Check(File.GetLastWriteTimeUtc(cache) == stamp && new FileInfo(patch).Length < new FileInfo(cache).Length,
+                "small import replaced the entire cache");
+            var restored = SongIndexCache.Read(profile, source.FullName, default)!;
+            Check(new SongIndex(restored).Charts.SequenceEqual(delta.Songs.Charts), "delta restore changed the list");
+            string second = Path.Combine(packs.FullName, "second.osu");
+            File.WriteAllText(second, mania.Replace("Title: Sample", "Title: Aardvark")
+                .Replace("BeatmapSetID: 45", "BeatmapSetID: 46"));
+            while (!warm.PrepareUpdate()) await Task.Delay(5, timeout.Token);
+            var twice = warm.Read(focus);
+            var restart = SongIndexCache.Read(profile, source.FullName, default)!;
+            Check(twice.Songs.Charts.Length == 516 && twice.Songs.Charts[0].Metadata.Title == "Aardvark" &&
+                new SongIndex(restart).Charts.SequenceEqual(twice.Songs.Charts) && File.GetLastWriteTimeUtc(cache) == stamp,
+                "successive imports were not cumulative");
+            var bytes = File.ReadAllBytes(patch);
+            bytes[^1] ^= 1;
+            File.WriteAllBytes(patch, bytes);
+            Check(SongIndexCache.Read(profile, source.FullName, default)?.Charts.Count == 514,
+                "corrupt update did not fall back to the full snapshot");
+            bytes[^1] ^= 1;
+            File.WriteAllBytes(patch, bytes);
+            File.Delete(second);
         }
         File.Delete(sibling);
         File.WriteAllText(file, mania.Replace("Title: Sample", "Title: Revised"));
@@ -104,7 +127,8 @@ internal static class IndexChecks
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(3));
             while (!update.PrepareUpdate()) await Task.Delay(1, timeout.Token);
             var after = update.Read(focus);
-            Check(before.Songs.Charts[0].Metadata.Title == "Sample" && after.Songs.Charts[0].Metadata.Title == "Revised"
+            Check(before.Songs.Charts[0].Metadata.Title == "Aardvark" && before.Songs.Charts[1].Metadata.Title == "Sample"
+                && after.Songs.Charts[0].Metadata.Title == "Revised"
                 && after.Focus == 513 && after.Reused == 513 && !update.Changed, "atomic replacement or focus");
             _ = PlayFiles.ReadNotes(after.Songs.Charts[^1], default);
         }

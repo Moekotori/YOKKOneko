@@ -2,6 +2,7 @@ extends RefCounted
 ## One pointer owns the list until release or cancellation. A canceled gesture
 ## must never turn a late button-up into a card click.
 signal dragged(pixels: float)
+signal grabbed
 signal sought(fraction: float)
 signal options_requested(row: int, level: int)
 signal released(flick: int)
@@ -18,6 +19,10 @@ var _card := NO_CARD
 var _last_y := 0.0
 var _time := 0
 var _velocity := 0.0
+
+func flick_speed() -> float:
+	# Convert the release sample from pixels/ms to pixels/s.
+	return absf(_velocity) * 1000.0
 
 func cancel(keep_drag := false) -> void:
 	if _pointer == NONE:
@@ -82,6 +87,7 @@ func handle(event: InputEvent, area: Control, motion: bool) -> void:
 				_last_y = event.position.y
 				_velocity = 0.0
 				_time = Time.get_ticks_msec()
+				grabbed.emit()
 		elif _pointer == pointer:
 			_release(motion)
 	elif event is InputEventMouseMotion and _pointer == MOUSE:
@@ -93,7 +99,7 @@ func handle(event: InputEvent, area: Control, motion: bool) -> void:
 		_move(event.position.y)
 
 func _release(motion: bool) -> void:
-	# Only a touch flick can complete an unfinished step after release.
+	# A held finger and mouse drags settle at the nearest row.
 	var flick := 0
 	if _pointer != MOUSE and motion and Time.get_ticks_msec() - _time < 72 and absf(_velocity) > 1.05:
 		flick = 1 if _velocity < 0 else -1
@@ -108,6 +114,8 @@ func _move(y: float) -> void:
 	suppress_click = true
 	if _pointer != MOUSE:
 		var now := Time.get_ticks_msec()
+		if delta * _velocity < 0.0:
+			_velocity = 0.0
 		_velocity = lerpf(_velocity, delta / maxi(1, now - _time), 0.35)
 		_time = now
 	_last_y = y

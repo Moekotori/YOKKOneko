@@ -5,7 +5,6 @@ signal analysis_requested
 signal retry_requested
 signal watch_requested
 signal leave_requested
-signal summary_changed(visible: bool, detail: bool)
 
 const Navigation := preload("res://pages/play/menu_navigation.gd")
 const PageTurn := preload("res://components/transitions/page_turn.gd")
@@ -18,6 +17,7 @@ var _motion := false
 var _player_name := ""
 
 func set_cover(texture: Texture2D) -> void:
+	$Chart.set_cover(texture)
 	$Board.set_cover(texture)
 
 func _ready() -> void:
@@ -32,10 +32,13 @@ func _ready() -> void:
 	)
 	$Return.pressed.connect(leave_requested.emit)
 	$Analysis.pressed.connect(analysis_requested.emit)
-	$Inspect.pressed.connect(func() -> void:
-		$Analysis.grab_focus()
-		analysis_requested.emit()
-	)
+	for area: BaseButton in [$Inspect, $InspectScore]:
+		area.pressed.connect(_inspect)
+		$Analysis.link_area(area)
+
+func _inspect() -> void:
+	$Analysis.grab_focus()
+	analysis_requested.emit()
 
 func clear() -> void:
 	_result = {}
@@ -54,14 +57,13 @@ func _editing(value: bool) -> void:
 func _switch_board() -> void:
 	if not _result.get("history", false) and $Board.layout.save(not $Board.visible) != OK:
 		push_warning(tr("studio.save_error"))
-	PageTurn.dissolve(self, _motion)
+	PageTurn.section(self, _motion, not $Board.visible)
 	_show_board(not $Board.visible)
 
 func _show_board(value: bool) -> void:
 	$Board.visible = value
-	summary_changed.emit(not value, value)
 	$BoardSwitch.text = "board.classic" if value else "board.open"
-	for node: Control in [$Chart, $Heading, $Rank, $Score, $Metrics, $Grades, $Timing, $Inspect]:
+	for node: Control in [$Chart, $Heading, $Rank, $Score, $Metrics, $Grades, $Timing, $Inspect, $InspectScore]:
 		node.visible = not value
 	$Timing.visible = not value and not _result.get("history_status", "")
 	queue_redraw()
@@ -96,7 +98,7 @@ func present(r: Dictionary, watching: bool, message: String, motion := false) ->
 	failed = available and not watching and not history and r.failure != "None"
 	failure_heading = "mods.fail." + r.failure if failed and r.failure != "Health" else ""
 	for node: Control in [$Chart, $Rank, $Score, $Metrics, $Grades, $Timing, $ModSummary, $Settings,
-			$Inspect, $Analysis, $Continue]:
+			$Inspect, $InspectScore, $Analysis, $Continue]:
 		node.visible = available
 	$Track.visible = not available
 	$Details.visible = not available
@@ -105,7 +107,6 @@ func present(r: Dictionary, watching: bool, message: String, motion := false) ->
 	$Details.display("" if available else message)
 	queue_redraw()
 	if not available:
-		summary_changed.emit(false, false)
 		$Score.text = ""
 		return
 	$Heading.text = failure_heading if failure_heading else ("replays.results" if watching else "play.results")
@@ -118,9 +119,11 @@ func present(r: Dictionary, watching: bool, message: String, motion := false) ->
 	$Analysis.text = "select.score_actions" if history else "studio.report"
 	$Analysis.symbol = "sliders" if history else "chart"
 	$Inspect.accessibility_name = $Analysis.text
+	$InspectScore.accessibility_name = $Analysis.text
 	$Rank.present("F" if failed else r.get("grade", ""))
 	var points: int = r.o2_score if r.get("o2_score", -1) >= 0 else r.score
 	$Score.text = "%07d" % points if points >= 0 else "—"
+	$Score.add_theme_font_size_override("font_size", 104 if $Score.text.length() <= 7 else 85)
 	_translate(r)
 	_show_board(not history and $BoardSwitch.visible and $Board.layout.enabled)
 
@@ -137,12 +140,9 @@ func _translate(r: Dictionary) -> void:
 	elif r.practice:
 		var mode := "studio.practice" if r.get("from", -1) >= 0 else "results.drill"
 		performer = ("NSV" if r.get("nsv", false) else tr(mode)) + "     /     " + performer
-	var title: Label = $Heading
-	var width := title.get_theme_font("font").get_string_size(tr(title.text), HORIZONTAL_ALIGNMENT_LEFT,
-			-1, title.get_theme_font_size("font_size")).x
 	if r.has("performance"):
 		$Board.present(r, performer, failure_heading)
-	$Chart.present(r, title.position.x + width, performer)
+	$Chart.present(r, performer)
 	$Metrics.present(r, _watching, failed)
 	$Grades.present(r)
 	$Timing.offset_top = $Grades.offset_bottom + 18.0

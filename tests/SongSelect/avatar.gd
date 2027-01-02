@@ -67,8 +67,14 @@ func _edit_name(demo: Node) -> void:
 	_check(scores._views[1].get_node("Player").text == NICKNAME, "Reused rows keep the nickname")
 	var nickname: Label = demo.get_node("Select/Surface/Bars/Header/Profile/Nickname")
 	_check(nickname.text == NICKNAME, "Changing the nickname updates the player plate")
+	var profile: Control = nickname.get_parent()
+	var all_tab: Control = demo.get_node("Select/Surface/Bars/Header/All")
+	var gap := all_tab.position.x - profile.get_rect().end.x
+	_check(gap >= 0 and gap <= 16, "Library tabs sit next to the visible profile")
 	_fill(input, "select.personal_best")
 	save.pressed.emit()
+	_check(is_equal_approx(all_tab.position.x - profile.get_rect().end.x, gap),
+			"Renaming the player shifts the tabs with the profile")
 	_check(nickname.text == "select.personal_best" and not nickname.can_auto_translate(),
 			"Player names remain literal on the plate")
 	var label: Label = scores._views[0].get_node("Player")

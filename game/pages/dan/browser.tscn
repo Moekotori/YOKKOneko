@@ -16,6 +16,8 @@
 [ext_resource type="Texture2D" path="res://assets/home/blue-signal.png" id="default"]
 [ext_resource type="Script" path="res://pages/song_select/footer_button.gd" id="footer"]
 
+[ext_resource type="PackedScene" path="res://pages/dan/course_import.tscn" id="import"]
+
 [sub_resource type="ShaderMaterial" id="shade"]
 resource_local_to_scene = true
 shader = ExtResource("vignette")
@@ -36,6 +38,9 @@ script = ExtResource("browser")
 
 [node name="Bridge" type="Node" parent="."]
 script = ExtResource("bridge")
+
+[node name="ScanProgress" type="Timer" parent="."]
+wait_time = 0.25
 
 [node name="Audition" type="Timer" parent="."]
 wait_time = 0.13
@@ -143,3 +148,5 @@ autowrap_mode = 2
 horizontal_alignment = 1
 vertical_alignment = 1
 text = "dan.pack_empty"
+
+[node name="Import" parent="Frame" instance=ExtResource("import")]

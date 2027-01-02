@@ -1,5 +1,5 @@
 extends ColorRect
-## Detail views share one full-window crop behind the score sheet.
+## All result pages share one full-window crop behind the score sheet.
 
 signal failure_skipped
 
@@ -10,8 +10,6 @@ var _last := Vector2.ZERO
 @onready var card := $Card
 @onready var report := $Report
 var _hidden_rows: Array[Control] = []
-var _summary := false
-var _detail := false
 
 func _ready() -> void:
 	$Art.material.set_shader_parameter("soft", $Soft.get_texture())
@@ -27,10 +25,6 @@ func _ready() -> void:
 	$Fall.coverage_changed.connect(func(opacity: float) -> void:
 		self_modulate.a = 1.0 if opacity >= 1.0 else 0.0
 		$Art.modulate.a = opacity)
-	card.summary_changed.connect(func(active: bool, detail: bool) -> void:
-		_summary = active
-		_detail = detail
-		_backdrop())
 	$Rotation.visibility_changed.connect(_layout)
 	$Rotation.resized.connect(_layout)
 	$Rotation.size.x = $Card.size.x
@@ -47,16 +41,10 @@ func _switch_page() -> void:
 		for row in _hidden_rows:
 			row.show()
 		_hidden_rows.clear()
-	_backdrop()
 	_layout()
 
-func _backdrop() -> void:
-	$Art.material.set_shader_parameter("summary", _summary and not report.visible)
-	$Art.material.set_shader_parameter("detail", _detail or report.visible)
-	_frame_cover()
-
 func _frame_cover() -> void:
-	$Soft.frame($Art.texture if _detail or report.visible else null, size)
+	$Soft.frame($Art.texture if $Art.visible else null, size)
 
 func fit_safe_area(first: Vector2, last: Vector2) -> void:
 	_first = first
@@ -76,6 +64,7 @@ func present(result: Dictionary, message: String, texture: Texture2D, motion: bo
 		frozen_field: Control = null) -> void:
 	$Entrance.finish()
 	report.close(false)
+	$Art.visible = not result.is_empty()
 	set_cover(texture)
 	preload("res://components/motion/preference.gd").apply(self, motion)
 	$Card.present(result, result.get("from_replay", false), message, motion)
@@ -127,9 +116,6 @@ func _layout() -> void:
 	var center := _first + available * 0.5
 	sheet.scale = Vector2.ONE * zoom
 	sheet.position = center - Vector2(sheet.size.x, height) * 0.5 * zoom
-	var origin := sheet.position / size
-	var span := sheet.size * zoom / size
-	$Art.material.set_shader_parameter("sheet", Vector4(origin.x, origin.y, span.x, span.y))
 	var bottom := sheet.position.y + sheet.size.y * zoom
 	for row in rows:
 		if row.visible:

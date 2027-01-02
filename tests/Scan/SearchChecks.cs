@@ -142,6 +142,41 @@ internal static class SearchChecks
             !Find("4097").Contains(4096) || Find("ma").Length != index.Charts.Length ||
             !Find("xz keys=7 bpm>0").SequenceEqual(targets.Where(i => (i & 1) != 0)))
             throw new Exception("Compressed search pages lost a sparse, dense or numeric result");
+
+        var added = sets[0].Difficulties[0] with
+        {
+            File = new("new.osu"), OsuMd5 = new string('c', 32),
+            Metadata = sets[0].Metadata with { Title = "Xz Arrival", BeatmapId = 991111 }
+        };
+        var edits = sets.ToList();
+        var previous = index;
+        edits.Insert(0, new("arrival", [added]));
+        VerifyDelta();
+        edits.RemoveAt(1320);
+        VerifyDelta();
+        edits.RemoveAt(0);
+        VerifyDelta();
+        var replaced = edits[0].Difficulties.ToArray();
+        replaced[0] = replaced[0] with { Metadata = added.Metadata };
+        edits[0] = edits[0] with { Difficulties = replaced };
+        VerifyDelta();
+        if (!Find("xz").SequenceEqual(targets)) throw new Exception("Old search view mutated");
+
+        void VerifyDelta()
+        {
+            var scan = new ScanResult(edits.SelectMany(s => s.Difficulties).ToArray(), [], default, true)
+                { Sets = edits.ToArray() };
+            var next = new SongIndex(scan, default, "", previous);
+            var rebuilt = new SongIndex(scan);
+            if (next.Search.ReusedTextRows < 4096) throw new Exception("Small edit rebuilt the search index");
+            foreach (var term in new[] { "xz", "音符", "ma", "98377", "id=8194", "xz keys=7 bpm>0", "arrival", "991111", "id=991111" })
+            {
+                IEnumerable<int> Matches(SongIndex songs) => songs.Query(term, 0, SongShelf.All, SongOrder.Title, history)
+                    .SelectMany(g => g.Charts);
+                if (!Matches(next).SequenceEqual(Matches(rebuilt))) throw new Exception("Shifted postings: " + term);
+            }
+            previous = next;
+        }
     }
 
     private static void CheckGrouping(SongIndex index, SongHistory history, string directory)

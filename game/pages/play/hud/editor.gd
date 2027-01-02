@@ -118,7 +118,7 @@ func _fit() -> void:
 	_refresh()
 
 func _preview(full: bool) -> void:
-	PageTurn.dissolve(self, _motion)
+	PageTurn.section(self, _motion, full)
 	_fullscreen = full
 	for node in [$Body/Header, $Body/Tools, $Body/Foot, %Inspector, %Handles, %SkinChooser, %Preset]:
 		node.visible = not full
@@ -207,7 +207,7 @@ func _preset(index: int) -> void:
 		_replace(-1 - index if index in [1, 2] else int(source))
 
 func _copy_controls(copying: bool) -> void:
-	PageTurn.dissolve(self, _motion)
+	PageTurn.section(self, _motion, copying)
 	for node in [$Body/Header/Modes, %Share, $Body/Tools, $Body/Foot, %Inspector, %Handles, %SkinChooser, %Preset]:
 		node.visible = not copying
 	$Body/Header/Title.text = "hud.copy_layout" if copying else "hud.title"

@@ -105,6 +105,12 @@ public sealed class PlayFiles : IDisposable
         if (chart.UsesOjm) return Readable(Find(archive, chart.Audio!)) ? notes : null;
         if (!chart.UsesSampleTrack) return Readable(Find(archive, chart.Audio!)) ? notes : null;
         var assets = new PlayAssets(chart, archive, token);
+        if (chart.Metadata.Format == ChartFormat.Bms)
+        {
+            if (BmsSampleBank.Complete(assets, notes.Samples.Files, token)) return notes;
+            using var bank = BmsSampleBank.Find(chart, notes.Samples.Files, token);
+            return bank == null ? null : notes;
+        }
         foreach (string raw in notes.Samples.Files)
         {
             token.ThrowIfCancellationRequested();
@@ -201,7 +207,12 @@ public sealed class PlayFiles : IDisposable
                 using var bank = entry?.Open() ?? File.OpenRead(audio.Path);
                 result.ResolveOjm(bank, entry?.Length ?? bank.Length, token);
             }
-            else if (chart.UsesSampleTrack) result.ResolveSamples(chart, assets!, token);
+            else if (chart.UsesSampleTrack)
+            {
+                using var bank = chart.BmsBanks != null && !BmsSampleBank.Complete(assets!, notes.Samples.Files, token)
+                    ? BmsSampleBank.Find(chart, notes.Samples.Files, token) : null;
+                result.ResolveSamples(bank?.Source ?? chart, bank?.Assets ?? assets!, token);
+            }
             // Some DJMAX exports contain only the full mix. Use it if no instrument resolved.
             bool standalone = chart.Metadata.Format == ChartFormat.Djmax && chart.Audio != null &&
                 IsAudio(TrackName(chart)) && !result.SamplePaths.Any(p => p.Length > 0);
@@ -309,7 +320,7 @@ public sealed class PlayFiles : IDisposable
         }
     }
 
-    private static IEnumerable<string> SampleNames(string raw, bool byStem)
+    internal static IEnumerable<string> SampleNames(string raw, bool byStem)
     {
         if (LibraryPaths.RelativeName(raw) is not { } name) yield break;
         if (IsAudio(name)) yield return name;

@@ -25,19 +25,29 @@ Windows 上按首页 **B** 打开「我的曲库」。[发现节点](../../game/
 
 ## 拖拽导入
 
-Windows 正式入口的[首页](../../game/app/windows.gd)和[选曲页](../../game/pages/song_select/song_select.gd)接收窗口的 `files_dropped` 信号。拖入一个[谱面、曲包或目录](charts.md)可直接浏览。多个有效来源一起拖入，或在曲库管理面板拖入，会与已保存的来源合并浏览。曲库记录原路径，不复制或解压曲包。大量曲包可放进同一个文件夹再拖入，只占一个来源。
+Windows 正式入口的[首页](../../game/app/windows.gd)、[选曲页](../../game/pages/song_select/song_select.gd)和[段位页](dans.md#拖入段位)接收窗口的 `files_dropped` 信号。拖入一个[谱面、曲包或目录](charts.md)可直接浏览。多个有效来源一起拖入，或在曲库管理面板拖入，会与已保存的来源合并浏览。段位页拖入始终与已保存来源合并。曲库记录原路径，原文件需留在原处。大量曲包可放进同一个文件夹再拖入，只占一个来源。
 
+- RAR、7z、分卷及加密 ZIP 由 [SharpCompress 读取模块](../../src/Import/PackedCharts.cs)在后台按顺序解码，生成可随机访问的[临时缓存](../../src/Library/PackedChartCache.cs)。原文件名、大小、修改时间和内包位置用于复用，缓存文件名由程序生成，包内文件名只用于查找。单包展开上限 8 GiB，最多保留 48 个缓存，总量目标 8 GiB。缓存淘汰或退出后由系统关闭并释放，转换期间和正在播放时可能额外占用临时空间。全组各卷的大小或修改时间变化时会重新读取。
 - [拖放桥](../../game/bridge/FileDrop.cs)在后台[识别文件](../../src/Library/DroppedFiles.cs)，新请求会取消尚未完成的识别。目录、ZIP 与 SMZIP 按谱面和皮肤文件名区分。OSK、Quaver QS 和单独的 skin.ini、skin.yml、metrics.ini、NoteSkin.lua 进入皮肤导入。单独拖入[皮肤](skins.md)打开皮肤面板，与谱面混拖时优先打开谱面并统计跳过项。皮肤面板和快捷键编辑器保留各自的导入入口。
 - [OpenDropAsync](../../src/Library/Selection/MountedSongs.cs)复用扫描和挂载，按拖入顺序接收可玩来源，同一路径不重复添加。没有可用来源时保留原曲库。可附带多份回放或混合目录，[选曲请求](../../game/pages/song_select/catalog_browser.gd)等曲库核对和筛选完成后将整批交给[回放导入](replays.md)。单拖回放目录保留当前曲库。游玩、暂停和结算中不换库。
 - 先按[选曲短测](song-select.md#快速验证)设置临时用户目录，再运行 `godot --headless --path game --audio-driver Dummy --script ../tests/SongSelect/drop.gd`。[窗口信号短测](../../tests/SongSelect/drop.gd)覆盖中文路径、混合拖入、无效曲包、合并去重、皮肤和重开。Windows x64 Debug 已通过，未验证资源管理器手动拖放和移动端。
+
+## 分卷与加密包
+
+- [分卷识别](../../src/Library/ArchiveVolumes.cs)按同一目录、前缀和编号归组。支持 `.part1.rar`、`.part01.rar`、`.rar + .r00`、`.z01 + .zip`、`.7z.001`、`.zip.001`、`.rar.001` 和原生 ZIP 曲包的数字分卷。可拖其中一卷或多卷，整组只登记一次。分卷需位于文件系统同一目录，最多扫描 4096 个编号，缺卷时请补齐后再拖入。
+- 曲库扫描通过[密码请求](../../src/Library/ArchivePasswordScope.cs)和[窗口桥接](../../game/bridge/ArchivePrompt.cs)唤起[输入框](../../game/pages/song_select/archive_password.gd)。后台等候期间不占用解包锁。可重试或跳过当前包，密码不写入配置或索引。解锁后的内容以明文临时文件供试听和游玩，缓存释放后可能需要重新导入。磁盘索引排除已解锁曲包中的谱面，重启后需再次输入密码。
 
 ## 索引与查询
 
 [选曲分组](../../src/Library/Selection/SongGrouping.cs)在后台按难度构建视图。lazer 有对应字段时读取添加日期、上榜日期、排名状态和上次游玩。缺少添加时间的来源使用文件修改时间，缺少排名信息时归入未知。游玩记录合并曲库时间与本机成绩。用户创建的收藏夹随 `shelves.json` 保存难度标识，未挂载的成员仍然保留。
 
-[磁盘索引](../../src/Library/Index/SongIndexCache.cs)保存在 `user://song-select/index/*.ynlib`。按来源独立写临时文件，再原子替换。[快照](../../src/Library/Index/IndexSnapshot.cs)保存[难度摘要](../../src/Library/Index/IndexChart.cs)、资源位置、谱集、收藏夹引用和诊断，重复文本使用[文件内字符串表](../../src/Library/Index/IndexStream.cs)。只保存扫描完整的结果。每来源上限 192 MiB、50 万张谱、10 万个收藏夹和 200 万条收藏关联。超过上限或用户目录不可写时仍可使用内存曲库。不兼容版本、长度或校验和不符时重建。v7 兼容 v3 至 v6 旧索引，首次核对普通 ZIP 时[重新枚举成员](../../src/Library/ArchiveSeed.cs)，复用已知谱面并补入原先未识别的 [PMS](charts.md#pms)、[DJMAX](charts.md#djmax) 和 [O2Jam](charts.md#o2jam)。[混合曲包短测](../../tests/Downloads/PmsIndexChecks.cs)检查首次补入与再次复用。旧索引中的 SSC 在首次核对时按[版本对应的跳拍规则](charts.md#跨格式变速)重新读取，保留同包其他格式的摘要。新版摘要带有版本标记，后续同步可以[直接复用](../../tests/Play/SimfileScrollIndexChecks.cs)。旧版 JSONL 摘要首次使用时重新生成，来源设置、收藏和成绩独立保留。
+[磁盘索引](../../src/Library/Index/SongIndexCache.cs)保存在 `user://song-select/index/*.ynlib`。按来源独立写临时文件，再原子替换。[快照](../../src/Library/Index/IndexSnapshot.cs)保存[难度摘要](../../src/Library/Index/IndexChart.cs)、资源位置、谱集、收藏夹引用和诊断，重复文本使用[文件内字符串表](../../src/Library/Index/IndexStream.cs)。只保存扫描完整的结果。每来源上限 192 MiB、50 万张谱、10 万个收藏夹和 200 万条收藏关联。超过上限或用户目录不可写时仍可使用内存曲库。不兼容版本、长度或校验和不符时重建。v8 兼容 v3 至 v7 旧索引，首次核对普通 ZIP 时[重新枚举成员](../../src/Library/ArchiveSeed.cs)，复用已知谱面并补入内嵌的 RAR、7z 和原先未识别的 [PMS](charts.md#pms)、[DJMAX](charts.md#djmax) 和 [O2Jam](charts.md#o2jam)。[混合曲包短测](../../tests/Downloads/PmsIndexChecks.cs)检查首次补入与再次复用。旧索引中的 SSC 在首次核对时按[版本对应的跳拍规则](charts.md#跨格式变速)重新读取，保留同包其他格式的摘要。新版摘要带有版本标记，后续同步可以[直接复用](../../tests/Play/SimfileScrollIndexChecks.cs)。旧版 JSONL 摘要首次使用时重新生成，来源设置、收藏和成绩独立保留。
 
-[检索](../../src/Library/Selection/SongSearch.cs)以可玩难度为单位。少于 512 张直接匹配。较大曲库用[位图](../../src/Library/Selection/SongPostings.cs)按字符、相邻字符和在线 ID 缩小范围，[每页最多 4096 张](../../src/Library/Selection/PostingPage.cs)，只存非零的 64 位块。[键数、格式和转盘](../../src/Library/Selection/SongFacets.cs)用独立位图。组合查询中一至两个英文字母的普通词可以直接命中。普通词如 `mani`、`7k` 可由格式名或键数确认，其他候选继续按[查询条件](../../src/Library/Selection/SongTerm.cs)核对[原字段](../../src/Library/Selection/SongText.cs)。多个条件须在同一难度成立，包名可单独满足文本条件。
+挂载中的本地来源使用 v8 且至少有 512 张谱面时，小批更新通过[基准索引](../../src/Library/Index/IndexBasis.cs)复用未变的难度和谱集。每个来源只保留一份累计的 `.ynlib.delta`，原子替换，和主文件摘要绑定。新增或移除的记录累计超过基准的八分之一或 512 张时重写主文件。增量损坏或不匹配时先显示主文件，随后后台核对。未完成的扫描不写入缓存。
+
+[检索](../../src/Library/Selection/SongSearch.cs)以可玩难度为单位。少于 512 张直接匹配。较大曲库用[位图](../../src/Library/Selection/SongPostings.cs)按字符、相邻字符和在线 ID 缩小范围，[每页最多 2048 张](../../src/Library/Selection/PostingPage.cs)，只存非零的 64 位块。[键数、格式和转盘](../../src/Library/Selection/SongFacets.cs)用独立位图。组合查询中一至两个英文字母的普通词可以直接命中。普通词如 `mani`、`7k` 可由格式名或键数确认，其他候选继续按[查询条件](../../src/Library/Selection/SongTerm.cs)核对[原字段](../../src/Library/Selection/SongText.cs)。多个条件须在同一难度成立，包名可单独满足文本条件。
+
+[搜索分页](../../src/Library/Selection/PostingLayout.cs)复用未变化的连续文本与在线 ID 位图。曲目插入导致整页位置偏移时，查询按当前行号对齐位图。合并副本、键数统计、曲包成员和当前筛选结果仍按最新列表计算。[短测](../../tests/Scan/SearchChecks.cs)将连续插入、删除和原位修改后的检索结果与完整重建对照。
 
 BPM、时长、来源星级、CS、AR、OD、HP 的[连续数值列](../../src/Library/Selection/SongNumbers.cs)按需建立。首次比较时若候选不超过全库的 1/32，直接读取候选的元数据。
 
@@ -49,7 +59,7 @@ BPM、时长、来源星级、CS、AR、OD、HP 的[连续数值列](../../src/L
 
 ## 调用入口
 
-[LibraryMount](../../src/Library/LibraryMount.cs) 每个实例挂一个来源，默认自动同步。stable 和 lazer 可同时挂载，各自保留原有曲包和收藏夹。后台只读本机曲库，不登录、不复制曲包、不落盘解压、不改写源库。
+[LibraryMount](../../src/Library/LibraryMount.cs) 每个实例挂一个来源，默认自动同步。stable 和 lazer 可同时挂载，各自保留原有曲包和收藏夹。后台只读本机曲库，不登录、不改写源库。部分压缩包使用临时缓存。
 
 ```csharp
 using var mount = await LibraryMount.MountAsync(path, cancellationToken: token);
@@ -78,7 +88,7 @@ if (sets.Count > 0)
 
 - [Sets](../../src/Library/BeatmapSet.cs) 对应谱集，按标题排序。lazer 使用本地谱集 GUID。挂有 stable 数据库的本地 osu! 谱面按实际曲包目录归组。BMS 按目录归组。SM / SSC 按目录、艺人和标题归组，同一首曲子的不同难度可以使用不同音轨。其余散谱和曲包按格式、所在目录及谱集 ID 区分，缺少 ID 时按艺人、标题和音频名分组。难度按模式、键数、已有星级、OD、级别和物件数排列。
 - [Collections](../../src/Library/OsuCollection.cs) 从 stable 的 collection.db 或 lazer 的 BeatmapCollection 读取。按 osu! MD5 精确匹配难度，保留原顺序和缺失项校验值，优先绑定可玩副本。可直接选择安装目录下由 BeatmapDirectory 指定的一级子目录。跨盘或多级自定义目录请挂载安装目录或数据库，以便同时找到配置和收藏夹。
-- [文件监听](../../src/Library/LibraryWatcher.cs)合并约 150 ms 内的通知。[目录增量](../../src/Library/FolderDelta.cs)仅访问变动的顶层曲包，重查资源，将新行排序后[合并](../../src/Library/ScanOrder.cs)到未变的有序列表。溢出、路径变化或根目录散谱变化可触发完整核对。启动时路径不可用会重试挂载，间隔从 500 ms 逐步增长至 30 秒，恢复后重新核对一次。释放挂载时同时取消重试。
+- [文件监听](../../src/Library/LibraryWatcher.cs)对本地来源在最后一次写入后等 40 ms，连续写入最多合并 150 ms，lazer 仍合并 150 ms。[目录增量](../../src/Library/FolderDelta.cs)仅访问变动的顶层曲包，重查资源，将新行排序后[合并](../../src/Library/ScanOrder.cs)到未变的有序列表。Songs 根目录的单个 OSZ 可单独增删。stable 缩略图变化按谱集 ID 回查对应曲包。溢出、路径变化或根目录散谱变化可触发完整核对。启动时路径不可用会重试挂载，间隔从 500 ms 逐步增长至 30 秒，恢复后重新核对一次。释放挂载时同时取消重试。
 - lazer 监听数据库和 files，每 500 ms 额外检查 32 字节数据库头，覆盖只有内存映射提交的情况。变动后重读 Realm 的谱集、难度、元数据和资源引用。[增量检查](../../src/Library/LazerDelta.cs)在连续监听时复用未变的谱面与资源文件记录。遇目录事件、存储迁移或通知丢失时重新核对文件。监听间隔不含实际扫描耗时。
 - 核对时按路径、大小和修改时间复用本地摘要，仍检查外部资源。上次完整读取且没有警告、跳过项或变动通知的[压缩包](../../src/Library/ArchiveSeed.cs)可整包复用，含嵌套成员。离线替换且大小和时间戳都保持不变时，普通核对无法识别所有变化。用「重新扫描」触发 `LibraryOpenMode.Rebuild`，重读本地谱面和压缩包，绕过 stable 摘要。lazer 仍从 Realm 读取。
 
@@ -90,7 +100,9 @@ if (sets.Count > 0)
 
 - 可挂载安装目录、Songs、osu!.exe、osu!.db 或 collection.db。自定义曲库优先选择安装目录或数据库。监听曲包文件、配置、数据库、收藏夹和已存在的 Data/bt 缩略图目录。大目录最多四个后台任务并行，按曲包批次合并结果。
 - [StableReader](../../src/Library/StableReader.cs) 按 [osu! 数据库格式](https://github.com/ppy/osu/wiki/Legacy-database-file-structure) 解析新旧星级字段。[StableDatabase](../../src/Library/StableDatabase.cs) 以磁盘文件为准，只有路径和修改时间匹配才直接使用摘要。实际编辑、时间不符或尚未入库的谱面单独解析，按 MD5 关联已知状态。初次加载遇到损坏的数据库可回退到文件扫描。
-- 单独更新 osu!.db 时，[目录增量](../../src/Library/FolderDelta.cs)会重新检查摘要失效、音频引用或谱集 ID 变化的曲包。仅星级和偏移变更可复用原文件记录。
+- 有完整缓存时，[后台核对](../../src/Library/StableCatchUp.cs)先比较 Songs 一级目录和数据库路径，优先检查新增、移除和摘要失效的曲包。涉及超过 256 个目录时直接走并行遍历。中间结果只供选曲，保留原缓存供失败回退。随后仍核对所有目录、压缩包和资源，完整结果才能写入索引。
+- 单独更新 osu!.db 时，[目录增量](../../src/Library/FolderDelta.cs)按实际上次收录的文件核对数据库路径。即使路径早已登记、文件稍后才出现，也能在下次数据库更新时补收。摘要失效、音频引用或谱集 ID 变化时重新检查对应曲包。完整解析过的散谱与同时间戳的数据库记录校验值冲突时重读文件。见[临时库短测](../../tests/Scan/StableFixture.cs)。
+- 并行遍历至少 256 个一级目录时，[扫描批次](../../src/Library/ScanBuilder.cs)共享本轮 Data/bt 缩略图文件名表，超过十万条或无法枚举时回退到按谱集查询。增量更新不沿用旧表。
 - 缓存命中时 `Sha256` 为空，`OsuMd5` 来自 stable。每个工作批次按谱集复用 Data/bt 缩略图查询，[完整曲绘](../../game/bridge/SongCovers.cs)按需解析原谱背景。调用 `ReadDetailsAsync` 校验 MD5，返回包含 SHA-256、原始背景和时间信息的新记录。文件时间戳相同的离线替换仍须核对正文。数据库里的无 Mod 星级、排名状态、游玩标志、评级、音频偏移和下落速度见 `Metadata.Osu.Stable`，默认不应用偏移，可在[偏移面板](studio.md#偏移调节)中启用。
 - `StableSync` 统计对应路径、缺失路径、无法索引的记录、额外散谱和直接使用数据库的数量。OSZ 单独计数。扩展名为 .osz 的 HTTP 错误响应在 `SkippedFiles` 中可查。空白草稿可浏览，不能当作有音符的可玩谱。
 
@@ -99,7 +111,7 @@ if (sets.Count > 0)
 | 入口 | 输入和处理 |
 | --- | --- |
 | [路径解析](../../src/Library/LibraryPaths.cs) · [目录遍历](../../src/Library/FolderSource.cs) | 指定曲库目录、单个文件、osu!stable 安装目录或 Songs。安装目录优先读当前用户配置，其次读最近修改的 osu!.*.cfg 中的 BeatmapDirectory。递归时跳过重解析点和无关文件。 |
-| [本地索引](../../src/Library/ChartIndexer.cs) · [压缩包](../../src/Library/ChartArchive.cs) | 复用缓冲区。单谱上限 16 MiB，外包与内包合计最多 10 万项、128 MiB 谱面。通用 ZIP 允许一层内包，单个内包最多 64 MiB，内包合计最多 2 GiB。包内各谱面独立索引，不接受越界路径。 |
+| [本地索引](../../src/Library/ChartIndexer.cs) · [压缩包](../../src/Library/ChartArchive.cs) | 复用缓冲区。单谱上限 16 MiB，外包与内包合计最多 10 万项、128 MiB 谱面。通用 ZIP、RAR、7z 允许一层内包，内包合计最多 2 GiB。大于 64 MiB 的内包通过临时文件读取。包内各谱面独立索引，不接受越界路径。 |
 | [可玩格式与曲包](charts.md) · [统一入口](../../src/Import/ChartReader.cs) | BMS 家族（含 BMSON 和 PMS）、DJMAX、O2Jam、Malody Key、Etterna / StepMania、Quaver 与 osu!mania 共用索引。SM / SSC 和 OJN 同一文件按原始难度编号分别缓存、检索和开局。 |
 | [Quaver YAML](../../src/Import/QuaverDocument.cs) · [转换](../../src/Import/QuaverReader.cs) | .qua 或 .qp 中的 4K / 7K 无转盘谱。扫描时读取音符摘要和主 BPM，选曲分析或开局时解析[分组变速与长条](play.md#quaver-变速)。用 `format=Quaver sv=yes` 筛选有 [SV 标记](song-select.md#sv-标记)的难度。 |
 | [osu!](../../src/Import/OsuReader.cs) | osu!mania 从 CircleSize 取键数，osu!standard 单列且键数留空。太鼓和接水果按原模式收录。空白草稿标记 IsEmpty。记录初始 BPM 和最后物件时间，未推算 standard 滑条尾。 |
@@ -136,7 +148,11 @@ dotnet run --project tests/Scan -c Release --no-build -- --perf
 | 三来源缓存副本，34,768 张可玩谱 | 首页预读和合并完成后，回收后存活的托管内存增量从 64.5 降至 60.9 MiB。首次载入星级缓存的累计分配从 32.8 降至 19.4 MiB。独立曲库进程测量，未启动 Godot 或重新扫描原库 |
 | lazer 实库 3,156 首、7,554 张可玩谱 | 首批 185 ms，全量约 1.72 秒，重开 25 ms，含后台核对约 541 ms，索引约 3.44 MiB。首批切到完整列表后选中难度保留 |
 | stable 实库首次打开 | 约 277 ms 列出首批 45 首、139 张可玩谱。本轮短测未等到大库全量完成 |
+| stable 机械硬盘与旧缓存副本 | Windows x64 Release，7,911 个曲包目录。两次从打开到选曲索引可读为 282–385 ms，含 1 秒避让后 1.90–2.12 秒补入 5 张新谱。临时结果未写盘。未计 Godot 绘制，未等待全盘核对 |
+| stable 临时库在线新增 | Windows x64，Godot 4.6.3 .NET Debug 无窗口，7,500 首、30,000 张谱，试听替身。从写完文件到选曲列表更新，单首 273–316 → 99–121 ms，已有歌曲加难度 282 → 97 ms，批量 10 首 263 → 104 ms。累计新增 14 张谱后主文件 9,000,453 字节未重写，增量 158,251 字节 |
+| stable 数据库事件回放 | Windows x64 Release，用实库旧索引和新数据库补入 5 张，3 次从处理事件到选曲索引可读为 284–561 ms，含写缓存 8–20 ms。30,277 张可选谱中复用 28,672 张的文本索引。不含监听等待与界面绘制 |
+| stable b20261228.1 客户端连续导入 | Windows x64，机械硬盘上的独立客户端副本，Godot 4.6.3 .NET Debug 无窗口选曲页，试听替身。另挂 3 万谱面的模拟库。间隔 464–518 ms 交给客户端 5 个 OSZ，合计 7 张 4K、7K 谱。从提交到列表更新 352–422 ms，从 Songs 出现 OSZ 到更新 167–198 ms。选中项保持，30,028 → 30,035 张。解包后 7 张 MD5、音频路径和读谱均通过，重开选曲页仍各出现一次。独立客户端数据库和磁盘均为 97 张 |
 
 Windows x64 上另用 Godot 4.6.3 .NET Debug 无窗口运行选曲页，临时配置同时挂载本机三个来源。两次测量中发现耗时约 30 ms，点击「全部挂载」到第一首可选为 105–138 ms，约 1.27–1.55 秒时可选 3,199 首，仍在扫描。临时 stable 写入到页面更新约 185 ms。独立进程只提交 Realm 的 Release 短测约 0.66 秒进入曲库快照。
 
-上述实库结果受存储、文件缓存、曲库内容和并发负载影响。未验证真实客户端持续并发写入、移动端授权、Realm 导出或 AOT。
+上述实库结果受存储、文件缓存、曲库内容和并发负载影响。连续导入只测了短批次，未验证真实客户端长时间并发写入、移动端授权、Realm 导出或 AOT。

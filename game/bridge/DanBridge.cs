@@ -25,6 +25,7 @@ public partial class DanBridge : Node
     private DanProgress? history;
     private int[] matches = [];
     private DanDownloadShelf? shelf;
+    private DanImportSnapshot? importing;
     private ManiaModSet initial = ManiaModSet.Empty, mods = ManiaModSet.Empty;
     private CancellationTokenSource? pending;
     private CancellationTokenSource? ratingJob;
@@ -62,6 +63,23 @@ public partial class DanBridge : Node
     public string[] CourseSeries(int keys) => Current ? directory!.Series(keys) : [];
     public int FilterPacks(string query, int keys, string series) => Current ? shelf!.Filter(query, keys, series) : 0;
     public Array<Dictionary> ReadPacks(int first, int count) => Current ? shelf!.Page(first, count) : [];
+    public void RememberCourses(int inspecting) =>
+        importing = Current ? new DanImportSnapshot(directory!, inspecting) : null;
+
+    public Dictionary RecognizedCourses(string query, int keys, string series)
+    {
+        var before = importing;
+        importing = null;
+        if (before == null || !Current) return new();
+        var result = before.Compare(directory!, query, keys, series);
+        return new()
+        {
+            ["focus"] = result.Grade, ["chart"] = result.Chart, ["improved"] = result.Improved, ["completed"] = result.Completed,
+            ["silent"] = result.Silent, ["outside"] = result.Outside
+        };
+    }
+
+    public int MissingGradePosition(int id) => Current ? shelf!.Position(id) : -1;
     public int[] MissingSets() => Current ? shelf!.Batch : [];
     public int MissingPackageCount() => Current ? shelf!.PackageCount : 0;
     public bool BmsPacks() => Current && shelf!.BmsOnly;

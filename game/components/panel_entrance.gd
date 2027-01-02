@@ -28,13 +28,11 @@ func play(enabled: bool) -> void:
 	_setting.stopped.connect(settle)
 	_opened_at = Engine.get_frames_drawn()
 	_panel.pivot_offset = _panel.size * Vector2(0.5, 0.88)
-	_panel.scale = Vector2.ONE * 0.972
+	_panel.scale = Vector2.ONE * 0.986
 	_layer.modulate.a = 0.0
-	_panel.modulate.a = 0.0
 	_reveal = _layer.create_tween().set_parallel().set_ease(Tween.EASE_OUT)
-	_reveal.tween_property(_layer, "modulate:a", 1.0, 0.105).set_trans(Tween.TRANS_QUAD)
-	_reveal.tween_property(_panel, "modulate:a", 1.0, 0.13).set_trans(Tween.TRANS_SINE).set_delay(0.022)
-	_reveal.tween_property(_panel, "scale", Vector2.ONE, 0.24).set_trans(Tween.TRANS_QUART)
+	_reveal.tween_property(_layer, "modulate:a", 1.0, 0.17).set_trans(Tween.TRANS_SINE)
+	_reveal.tween_property(_panel, "scale", Vector2.ONE, 0.205).set_trans(Tween.TRANS_CUBIC)
 
 func _hidden() -> void:
 	# Hiding the parent page already has its own transition.

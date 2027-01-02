@@ -142,7 +142,7 @@ func anchor_sources(button: Control) -> void:
 	_place_sources(button)
 
 func _place_sources(button: Control) -> void:
-	$Sources.position.x = roundf(button.get_rect().get_center().x - $Sources.size.x * 0.5)
+	$Sources.position.x = maxf(12, roundf(button.get_rect().get_center().x - $Sources.size.x * 0.5))
 
 func offer_options(chart: Dictionary) -> bool:
 	if not tuning or not tuning.value("preplay_prompt"):

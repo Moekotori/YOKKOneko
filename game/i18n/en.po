@@ -131,16 +131,16 @@ msgid "dan.pack_title"
 msgstr "Available packs"
 
 msgid "dan.pack_hint"
-msgstr "Download missing charts to play the courses here."
+msgstr "Download a pack or drop folders, RAR, 7z, ZIP or charts to find courses."
 
 msgid "dan.bms_title"
 msgstr "BMS courses"
 
 msgid "dan.bms_hint"
-msgstr "Select a course for sources. Some alternate charts need manual installation."
+msgstr "Select a course for missing songs. Drop folders, RAR, 7z, ZIP or charts."
 
 msgid "dan.bms_sources"
-msgstr "No direct link? Open the work page. For a sabun, get the chart from its page and import it alongside the original samples."
+msgstr "Drop charts or packs, or use Import. If samples are missing, put the chart in the base folder and rescan."
 
 msgid "dan.bms_diff"
 msgstr "Sabun"
@@ -150,6 +150,36 @@ msgstr "Course packs"
 
 msgid "dan.bms_index"
 msgstr "Course sources"
+
+msgid "dan.course_import"
+msgstr "Import"
+
+msgid "dan.course_drop"
+msgstr "Drop folders, packs or charts. Keep all volumes together and drop any one."
+
+msgid "dan.course_files"
+msgstr "Choose charts or packs"
+
+msgid "dan.course_folder"
+msgstr "Choose a song folder"
+
+msgid "dan.course_rescan"
+msgstr "Rescan library"
+
+msgid "dan.course_matched"
+msgstr "Progress in %d courses · %d newly playable"
+
+msgid "dan.bms_samples"
+msgstr "Chart found without samples. Import the base work or put the chart in its folder and rescan."
+
+msgid "dan.bms_no_audio"
+msgstr "Missing samples · Import base work"
+
+msgid "dan.course_unchanged"
+msgstr "No new courses. Check the chart version and missing stages. Existing courses are counted once."
+
+msgid "dan.course_unsupported"
+msgstr "No supported charts found. Drop a folder, RAR, 7z, ZIP, song pack or chart."
 
 msgid "dan.bms_manual"
 msgstr "Manual"
@@ -191,7 +221,7 @@ msgid "dan.pack_owned"
 msgstr "%d/%d installed"
 
 msgid "dan.pack_empty"
-msgstr "No matching local courses.\nDownload a pack on the left to see its courses here."
+msgstr "No matching local courses.\nDrop charts, packs or folders to complete a course."
 
 msgid "dan.pack_invalid"
 msgstr "Imported, but no playable course was found. Check the pack version."
@@ -916,6 +946,9 @@ msgstr "Reading  %d / %d"
 msgid "replays.summary"
 msgstr "%d / %d playable"
 
+msgid "replays.imported"
+msgstr "New replays: %d\nDuplicates: %d · Skipped: %d"
+
 msgid "replays.result"
 msgstr "%d new    %d duplicates    %d skipped"
 
@@ -1478,13 +1511,13 @@ msgid "results.grades"
 msgstr "Judgements"
 
 msgid "results.early"
-msgstr "Early  %d"
+msgstr "FAST  %d"
 
 msgid "results.median"
 msgstr "Median  %+d ms"
 
 msgid "results.late"
-msgstr "Late  %d"
+msgstr "LATE  %d"
 
 msgid "results.personal_best"
 msgstr "Personal Best"
@@ -2885,11 +2918,14 @@ msgstr "Current library    %d songs    ·    %d charts (4K %d, 7K %d)"
 msgid "library.scanning"
 msgstr "Scanning library, %d items checked…"
 
+msgid "library.synced"
+msgstr "Library updated · %d songs · %d playable charts"
+
 msgid "library.checking"
-msgstr "Library restored. Checking for changes in the background…"
+msgstr "Library restored. Checking for updates…"
 
 msgid "library.partial"
-msgstr "First songs ready to play. Scanning in the background, %d items checked…"
+msgstr "First songs ready to play\n%d items checked"
 
 msgid "library.hint"
 msgstr "Mount osu! libraries read-only to sync new songs. Drop charts, packs or folders here. Removing a source keeps its files."
@@ -5202,10 +5238,37 @@ msgid "issue.archive.nested_missing"
 msgstr "Nested chart package not found."
 
 msgid "issue.archive.nested_size"
-msgstr "Invalid nested package size. The limit is 64 MiB."
+msgstr "Invalid embedded pack size."
 
 msgid "issue.archive.nested_length"
 msgstr "The nested package length does not match its header."
+
+msgid "issue.archive.encrypted"
+msgstr "This pack needs a password. Import it again from the library or courses."
+
+msgid "issue.archive.expanded"
+msgstr "The unpacked data exceeds 8 GiB."
+
+msgid "issue.archive.unreadable"
+msgstr "Cannot read this pack. Check for missing or damaged files."
+
+msgid "archive.title"
+msgstr "Enter pack password"
+
+msgid "archive.open"
+msgstr "Unlock and import"
+
+msgid "archive.private"
+msgstr "Passwords are not saved to disk. Cancel to skip this pack."
+
+msgid "archive.retry"
+msgstr "Wrong password or damaged archive. Check and try again."
+
+msgid "issue.archive.skipped"
+msgstr "Skipped encrypted pack."
+
+msgid "issue.archive.volume"
+msgstr "Missing or incomplete volumes. Keep all parts in the same folder."
 
 msgid "issue.archive.entries"
 msgstr "Too many files in the archive."

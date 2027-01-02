@@ -25,7 +25,7 @@ internal static class StableFixture
         string md5 = Convert.ToHexString(MD5.HashData(File.ReadAllBytes(chart))).ToLowerInvariant();
         long ticks = File.GetLastWriteTimeUtc(chart).Ticks;
 
-        void WriteDatabase(int build, double stars, string audio = "music.ogg")
+        void WriteDatabase(int build, double stars, string audio = "music.ogg", string folder = "pack")
         {
             using var output = new BinaryWriter(File.Create(db));
             void Text(string value) { output.Write((byte)11); output.Write(value); }
@@ -78,7 +78,7 @@ internal static class StableFixture
             output.Write(false);
             output.Write(42L);
             output.Write(false);
-            Text("pack");
+            Text(folder);
             output.Write(new byte[17]);
             output.Write((byte)24);
             output.Write(1);
@@ -117,6 +117,64 @@ internal static class StableFixture
         if (updated.Audio != null || updated.Metadata.AudioName != "gone.ogg" || item.Audio == null)
             throw new Exception("database-only update kept stale audio or mutated the previous snapshot");
         mount.Dispose();
+        // Deliver only the database event, regardless of native watcher timing.
+        using (var isolated = await LibraryMount.MountAsync(db, autoSync: false))
+        {
+            string package = Path.Combine(custom, "incoming.osz");
+            var unchanged = isolated.Snapshot.Sets.Single();
+            using (var zip = System.IO.Compression.ZipFile.Open(package, System.IO.Compression.ZipArchiveMode.Create))
+            {
+                using var writer = new StreamWriter(zip.CreateEntry("map.osu").Open());
+                writer.Write(mania.Replace("Title: Sample", "Title: Package"));
+            }
+            var withPackage = await isolated.SynchronizeAsync([package], default);
+            var addedSet = withPackage.Sets.Single(s => s.Metadata.Title == "Package");
+            if (!withPackage.Sets.Any(s => ReferenceEquals(s, unchanged)))
+                throw new Exception("root OSZ import revisited unrelated stable folders");
+            File.Delete(cover);
+            var withoutCover = await isolated.SynchronizeAsync([cover], default);
+            if (!withoutCover.Sets.Any(s => ReferenceEquals(s, addedSet)) ||
+                withoutCover.Charts.Single(c => c.File.Path == chart).Background != null)
+                throw new Exception("stable cover update missed the affected set or reopened the package");
+            File.WriteAllText(cover, "");
+            File.Delete(package);
+            await isolated.SynchronizeAsync([package, cover], default);
+            var cached = isolated.Snapshot with { Stable = null, RefreshZipMembers = true };
+            var added = root.CreateSubdirectory("maps/new");
+            string imported = Path.Combine(added.FullName, "test.osu");
+            File.Copy(chart, imported);
+            WriteDatabase(20261118, 5.5, folder: "new");
+            string loose = Path.Combine(root.CreateSubdirectory("maps/loose").FullName, "extra.osu");
+            File.WriteAllText(loose, mania);
+            string late = Path.Combine(added.FullName, "late.osu");
+            ScanResult? early = null;
+            var verifiedImport = await ChartScanner.ScanAsync(db, cached, new StableCatchUp(null, batch =>
+            {
+                early = batch;
+                File.WriteAllText(late, mania);
+            }));
+            if (early is not { IsComplete: false, RefreshZipMembers: true } ||
+                !early.Charts.Any(c => c.File.Path == imported) || !early.Charts.Any(c => c.File.Path == loose) ||
+                !verifiedImport.IsComplete || verifiedImport.RefreshZipMembers ||
+                !verifiedImport.Charts.Any(c => c.File.Path == late) ||
+                !verifiedImport.Charts.Where(c => c.File.Path != late).SequenceEqual(early.Charts) || cached.Charts.Count != 2)
+                throw new Exception("provisional stable import or final verification lost a new pack");
+            File.Delete(late);
+            File.Delete(loose);
+            var delta = await isolated.SynchronizeAsync([db], default);
+            if (!delta.IsComplete || !delta.Charts.Any(c => c.File.Path == imported && c.Metadata.Osu?.StarRating == 5.5)
+                || !delta.Charts.Any(c => c.File.Path == chart))
+                throw new Exception("database-only import missed a new folder or dropped an existing loose file");
+            File.Delete(imported);
+            WriteDatabase(20261118, 5.75, folder: "new");
+            var missing = await isolated.SynchronizeAsync([db], default);
+            if (missing.Charts.Any(c => c.File.Path == imported)) throw new Exception("deleted summary retained");
+            File.Copy(chart, imported);
+            WriteDatabase(20261118, 5.25, folder: "new");
+            if (!(await isolated.SynchronizeAsync([db], default)).Charts.Any(c => c.File.Path == imported))
+                throw new Exception("restored file ignored because its database path was already registered");
+            File.Delete(imported);
+        }
         WriteDatabase(20261118, 6.25);
         await IndexChecks.RoundTrip(db);
         var fresh = await ChartScanner.ScanAsync(root.FullName);
@@ -135,8 +193,17 @@ internal static class StableFixture
         File.WriteAllText(chart, mania.Replace("Title: Sample", "Title: Edited"));
         File.SetLastWriteTimeUtc(chart, new(ticks, DateTimeKind.Utc));
         using (var rebuilt = await LibraryMount.MountAsync(db, autoSync: false, seed: fresh, rebuild: true))
+        {
             if (!rebuilt.Snapshot.Charts.Any(c => c.Metadata is { Title: "Edited", Osu.Stable: null } &&
                 c.Sha256 != null)) throw new Exception("rebuild reused a stale stable summary");
+            File.WriteAllText(chart, mania);
+            File.SetLastWriteTimeUtc(chart, new(ticks, DateTimeKind.Utc));
+            WriteDatabase(20261118, 4.5);
+            var restored = await rebuilt.SynchronizeAsync([db], default);
+            if (!restored.Charts.Any(c => c.Metadata is { Title: "Sample", Osu.StarRating: 4.5 } &&
+                string.Equals(c.OsuMd5, md5, StringComparison.OrdinalIgnoreCase)))
+                throw new Exception("same-size local row masked the registered checksum");
+        }
         File.AppendAllText(chart, "\n320,192,2500,1,0");
         File.SetLastWriteTimeUtc(chart, new DateTime(ticks + TimeSpan.TicksPerSecond, DateTimeKind.Utc));
         var edited = await ChartScanner.ScanAsync(root.FullName, fresh);

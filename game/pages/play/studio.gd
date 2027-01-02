@@ -11,7 +11,6 @@ const Take := preload("res://components/replay_export.gd")
 const ReplaySeek := preload("res://pages/play/replay_seek.tscn")
 var settings: Tuning
 const Trial := preload("res://pages/play/review/trial.tscn")
-const OffsetPlot := preload("res://pages/play/review/offset_plot.tscn")
 const Rating := preload("res://components/difficulty/rating_sheet.gd")
 var _report: Control
 var _sheet: Control
@@ -74,14 +73,8 @@ func _try_changes(result: Dictionary) -> void:
 
 func _offsets() -> void:
 	var data: RefCounted = _round.OffsetPlot()
-	if not data:
-		return
-	_sheet.present("scatter.title", "scatter.hint", Vector2(1180, 856), false)
-	var view := OffsetPlot.instantiate()
-	_sheet.items.add_child(view)
-	_sheet.dismissed.connect(view.queue_free, CONNECT_ONE_SHOT)
-	view.present(data)
-	_sheet.action("trial.return", _sheet.close, true)
+	if data:
+		_report.open_offsets(data)
 
 func _rating(result: Dictionary) -> void:
 	Rating.round_score(_sheet, result)

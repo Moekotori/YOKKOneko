@@ -4,8 +4,30 @@
 [ext_resource type="Script" path="res://pages/song_select/card_fonts.gd" id="card_fonts"]
 [ext_resource type="Script" path="res://pages/song_select/difficulty_window.gd" id="levels"]
 [ext_resource type="Script" path="res://pages/song_select/action.gd" id="action"]
+[ext_resource type="FontVariation" path="res://pages/song_select/bar_type.tres" id="heading"]
+[ext_resource type="FontFile" path="res://assets/fonts/montserrat.ttf" id="latin"]
+[ext_resource type="FontVariation" path="res://themes/fonts/body.tres" id="fallback"]
+
+[sub_resource type="FontVariation" id="credit"]
+base_font = ExtResource("latin")
+variation_opentype = {2003265652: 510.0}
+fallbacks = Array[Font]([ExtResource("fallback")])
+
+[sub_resource type="FontVariation" id="rating"]
+base_font = ExtResource("latin")
+variation_opentype = {2003265652: 630.0}
+spacing_glyph = -1
+fallbacks = Array[Font]([ExtResource("heading")])
+
+[sub_resource type="Theme" id="list_type"]
+Heading/base_type = &"Label"
+Heading/fonts/font = ExtResource("heading")
+Label/fonts/font = SubResource("credit")
+Song/fonts/body = SubResource("credit")
+Song/fonts/strong = SubResource("rating")
 
 [node name="Carousel" type="Control"]
+theme = SubResource("list_type")
 offset_right = 897.0
 offset_bottom = 810.0
 clip_contents = true

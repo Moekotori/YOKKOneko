@@ -52,7 +52,7 @@ func _run() -> void:
 		_check(page.popups.get_node("Scroll/Od/Entry").tooltip_text == tr("select.od_hint") % "OD9", "OD hint")
 		_check(page.bars.get_node("Footer/Mods").tooltip_text == "HD\n" + tr("select.clear_mods"), "Active Mod hint")
 		_check(page.bars.get_node("Footer/Start").caption == "select.launch", "Launch caption")
-		_check(page.bars.get_node("Header/Open").tooltip_text == tr("select.sources") % page.shortcuts.label("sources"),
+		_check(page.bars.source_button.tooltip_text == tr("select.sources") % page.shortcuts.label("sources"),
 				"Open hint " + locale)
 		_check(page.bars.get_node("Footer/Speed").tooltip_text == tr("select.speed") % ["Ctrl+↑", "Ctrl+↓"],
 				"Speed hint " + locale)

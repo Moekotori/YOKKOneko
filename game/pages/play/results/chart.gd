@@ -4,18 +4,25 @@ extends Control
 const UI := preload("res://pages/song_select/palette.gd")
 var _rating: Dictionary
 
-func present(result: Dictionary, heading_end: float, player: String) -> void:
-	$Status.offset_left = heading_end + 15
-	$Status.text = "·    " + _line(player) if player else ""
+func _ready() -> void:
+	$Rating.draw.connect(_draw_rating)
+
+func set_cover(texture: Texture2D) -> void:
+	$Cover.texture = texture
+	$Artwork.texture = texture
+
+func present(result: Dictionary, player: String) -> void:
+	$Status.text = _line(player)
 	$Status.tooltip_text = player
-	$Status.modulate = UI.LIGHT
 	var title := _line(result.get("title", ""))
-	var wrap: bool = _width($Title, title, 34) > $Title.size.x - 5
+	var wrap: bool = _width($Title, title, 25) > $Title.size.x - 5
 	$Title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if wrap else TextServer.AUTOWRAP_OFF
-	_fit($Title, title, 66, 32)
+	$Title.offset_bottom = 62 if wrap else 55
+	$Credits.offset_top = 62 if wrap else 51
+	_fit($Title, title, 36, 22)
 	var artist := _line(result.get("artist", ""))
 	var creator := _line(result.get("creator", ""))
-	_fit($Credits, tr("select.artist") % [artist if artist else "—", creator] if creator else artist, 25, 19)
+	_fit($Credits, tr("select.artist") % [artist if artist else "—", creator] if creator else artist, 19, 16)
 	var layout := _line(result.get("layout", ""))
 	var difficulty := _line(result.get("version", ""))
 	var level := _line(result.get("play_level", ""))
@@ -47,8 +54,8 @@ func present(result: Dictionary, heading_end: float, player: String) -> void:
 	if result.star_system and result.star_system != source:
 		facts.append(result.star_system)
 	_fit($Difficulty, name.strip_edges(), 26, 19)
-	_fit($Stats, "   ·   ".join(facts), 20, 16)
-	queue_redraw()
+	_fit($Stats, "  ·  ".join(facts), 19, 16)
+	$Rating.queue_redraw()
 
 static func _line(value: String) -> String:
 	return value.replace("\n", " ").replace("\r", " ").strip_edges()
@@ -62,7 +69,7 @@ static func _fit(label: Label, value: String, maximum: int, minimum: int) -> voi
 	var px := clampi(floori(maximum * (label.size.x - 5) / maxf(1, _width(label, value, maximum))), minimum, maximum)
 	label.add_theme_font_size_override("font_size", px)
 
-func _draw() -> void:
+func _draw_rating() -> void:
 	if _rating.is_empty():
 		return
-	UI.badge(self, Rect2(0, $Difficulty.position.y + 6, 100, 36), _rating, false)
+	UI.badge($Rating, Rect2(Vector2.ZERO, $Rating.size), _rating, false)

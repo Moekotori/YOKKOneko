@@ -6,6 +6,7 @@ signal copy_mods(preset: String)
 signal rival_requested(index: int, path: String)
 
 const Overlay := preload("res://pages/play/results/overlay.tscn")
+const PageTurn := preload("res://components/transitions/page_turn.gd")
 const ScoreRow := preload("res://pages/song_select/score_row.gd")
 const Actions := preload("res://pages/song_select/score_details.gd")
 var _actions: Actions
@@ -41,7 +42,7 @@ func present(row: Dictionary, chart: Dictionary, cover: Texture2D, catalog: Node
 		_overlay = Overlay.instantiate()
 		add_child(_overlay)
 		_overlay.fit_safe_area(_first, _last)
-		_overlay.card.leave_requested.connect(close)
+		_overlay.card.leave_requested.connect(_back)
 		_overlay.card.watch_requested.connect(_watch)
 		_overlay.card.analysis_requested.connect(_more)
 	_row = row
@@ -65,7 +66,9 @@ func present(row: Dictionary, chart: Dictionary, cover: Texture2D, catalog: Node
 	}, true)
 	if chart.get("taps", -1) >= 0 and chart.get("holds", -1) >= 0:
 		_snapshot.objects = chart.taps + chart.holds
-	show()
+	if not visible:
+		PageTurn.forward(self, motion)
+		show()
 	_overlay.present(_snapshot, "", cover, motion)
 	if path:
 		_reader.Read(catalog, chart.index, path)
@@ -98,6 +101,11 @@ func _watch() -> void:
 	close()
 	watch_requested.emit(path)
 
+func _back() -> void:
+	if visible:
+		PageTurn.back(self, _motion)
+		close()
+
 func close() -> void:
 	if not visible:
 		return
@@ -111,12 +119,12 @@ func handle(event: InputEvent) -> bool:
 	if _overlay.card.editing_layout():
 		return _overlay.card.editor_input(event)
 	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_XBUTTON1:
-		close()
+		_back()
 		return true
 	if event is InputEventKey and event.pressed:
 		if event.keycode == KEY_ESCAPE:
 			if not event.echo:
-				close()
+				_back()
 			return true
 		return _overlay.card.navigate(event)
 	return false

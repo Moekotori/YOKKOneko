@@ -24,6 +24,8 @@ public sealed record IndexedChart(
     Guid? LazerSetId = null)
 {
     internal string Extension => Source == ChartSource.Lazer ? ".osu" : Path.GetExtension(File.Entry ?? File.Path);
+    // Snapshot-local only, never serialized into a source index.
+    internal LibraryFile[]? BmsBanks { get; init; }
     internal string? LazerDatabase { get; init; }
     internal string? SelectedStoryboard { get; init; }
     internal bool NeedsFormatRefresh { get; init; }
@@ -52,6 +54,7 @@ public sealed record ScanResult(IReadOnlyList<IndexedChart> Charts, IReadOnlyLis
 {
     internal bool IsOpening { get; init; }
     internal bool RefreshZipMembers { get; init; }
+    internal Index.IndexBasis? CacheBasis { get; init; }
     internal bool IsOffline { get; init; }
     internal string? LazerDatabase { get; init; }
     internal string? ResolvedPath { get; init; }

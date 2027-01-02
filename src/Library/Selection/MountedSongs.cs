@@ -14,6 +14,7 @@ public sealed class MountedSongs : IDisposable
     private readonly CancellationTokenSource lifetime = new();
     private sealed record Prepared(int Revision, bool Partial, SongIndex Index, string? Warning, int Reused);
     private Task<Prepared>? pending;
+    private SongIndex? displayed;
     private bool restorePending;
     private SourceOpening? verification;
     private LibraryProgress? openingProgress;
@@ -78,12 +79,15 @@ public sealed class MountedSongs : IDisposable
     }
 
     private async Task<MountedSource> AttachAsync(string root, bool external, bool single, LibraryOpenMode mode,
-        LibraryProgress? progress, CancellationToken token)
+        LibraryProgress? progress, CancellationToken token, bool requireIndex = false)
     {
         token.ThrowIfCancellationRequested();
         var seed = external ? SongIndexCache.Read(directory, root, token) : null;
         var source = new MountedSource(root, seed, Refreshed);
         mounts.Add(source);
+        // A newly imported difference needs its previously mounted base in the same
+        // snapshot. Let cached sources validate in the background as usual.
+        if (requireIndex && !source.HasIndex) mode = LibraryOpenMode.Verify;
         if (mode == LibraryOpenMode.Browse && (!single || source.HasIndex))
         {
             openingProgress = progress;
@@ -104,19 +108,27 @@ public sealed class MountedSongs : IDisposable
     // validation never requires a second scan and failed paths do not consume source slots.
     public static async Task<(MountedSongs? Library, int Accepted, bool Full, string? Warning)> OpenDropAsync(
         string directory, LibrarySources saved, string[] paths, bool combine, LibraryProgress progress,
-        CancellationToken token)
+        CancellationToken token, bool courseImport = false)
     {
         var library = new MountedSongs(directory, saved);
         try
         {
             var accepted = new HashSet<string>(LibrarySources.Paths);
-            bool single = paths.Length == 1 && !combine;
+            bool single = paths.Length == 1 && !combine && !courseImport;
             bool full = false;
             string? focus = null, warning = null;
             foreach (string path in paths)
             {
                 token.ThrowIfCancellationRequested();
-                var candidate = library.Sources.TrySelectPath(path, combine || accepted.Count > 0, out var root);
+                if (!Path.IsPathFullyQualified(path)) continue;
+                var primary = Directory.Exists(path) ? path : ArchiveVolumes.Primary(path);
+                if (!LibrarySources.Paths.Equals(primary, path) && !File.Exists(primary))
+                {
+                    warning ??= Core.Issue.With("issue.file", Path.GetFileName(primary), "issue.archive.volume");
+                    continue;
+                }
+                if (courseImport && !IsCourseSource(primary)) continue;
+                var candidate = library.Sources.TrySelectPath(primary, combine || accepted.Count > 0, out var root);
                 if (accepted.Contains(root)) continue;
                 if (candidate == null)
                 {
@@ -146,11 +158,21 @@ public sealed class MountedSongs : IDisposable
             if (library.Sources.Active == LibrarySources.All)
                 foreach (string root in saved.Roots)
                     if (!accepted.Contains(root))
-                        await library.AttachAsync(root, true, false, LibraryOpenMode.Browse, progress, token)
+                        await library.AttachAsync(root, true, false, LibraryOpenMode.Browse, progress, token,
+                            requireIndex: courseImport)
                             .ConfigureAwait(false);
             return (library, accepted.Count, full, warning);
         }
         catch { library.Dispose(); throw; }
+    }
+
+    private static bool IsCourseSource(string path)
+    {
+        if (!Path.IsPathFullyQualified(path)) return false;
+        if (Directory.Exists(path)) return true;
+        var extension = Path.GetExtension(path.AsSpan());
+        return File.Exists(path) && (ChartArchive.IsPackage(extension) || ArchiveVolumes.IsNumbered(path) ||
+            Import.ChartReader.IsPlayableFormat(extension));
     }
 
     private void Refreshed()
@@ -203,7 +225,8 @@ public sealed class MountedSongs : IDisposable
             };
         bool partial = scans.Any(s => s.IsOpening);
         var index = scans.Length == 1 ? new SongIndex(scans[0], token,
-            Sources.Active == LibrarySources.BuiltIn ? "YOKKO Originals" : "") : SongIndex.Combine(scans, token);
+            Sources.Active == LibrarySources.BuiltIn ? "YOKKO Originals" : "", displayed)
+            : SongIndex.Combine(scans, token, displayed);
         return new(version, partial, index, warning, scans.Sum(s => s.Progress.Reused));
     }
 
@@ -215,6 +238,7 @@ public sealed class MountedSongs : IDisposable
         // The user may have selected a different difficulty while the replacement was built.
         int selected = SongHistory.Find(view.Index.Charts, focus, token);
         ShowingBatch = view.Partial;
+        displayed = view.Index;
         Volatile.Write(ref applied, view.Revision);
         if (restorePending)
         {
@@ -229,6 +253,7 @@ public sealed class MountedSongs : IDisposable
     {
         if (lifetime.IsCancellationRequested) return;
         UpdateAvailable = null;
+        displayed = null;
         lifetime.Cancel();
         foreach (var mount in mounts) mount.Dispose();
         lifetime.Dispose();

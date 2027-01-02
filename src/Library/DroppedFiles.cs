@@ -12,6 +12,10 @@ public sealed record DroppedFiles(string[] Songs, string[] Skins, string Replay,
 {
     public string[] Replays { get; init; } = [];
 
+    // Keep the original path for missing-first-volume diagnostics.
+    public static string[] GroupVolumes(IEnumerable<string> paths) =>
+        paths.DistinctBy(path => Directory.Exists(path) ? path : ArchiveVolumes.Primary(path), LibrarySources.Paths).ToArray();
+
     public static DroppedFiles Identify(IEnumerable<string> paths, CancellationToken token)
     {
         var seen = new HashSet<string>(LibrarySources.Paths);
@@ -37,6 +41,14 @@ public sealed record DroppedFiles(string[] Songs, string[] Skins, string Replay,
                     continue;
                 }
                 if (!File.Exists(path)) { skipped++; continue; }
+                var primary = ArchiveVolumes.Primary(path);
+                if (!LibrarySources.Paths.Equals(path, primary) || ArchiveVolumes.IsNumbered(path) ||
+                    path.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) && ArchiveVolumes.HasParts(path))
+                {
+                    if (LibrarySources.Paths.Equals(primary, path) || seen.Add(primary))
+                        songs.Add(File.Exists(primary) ? primary : path);
+                    continue;
+                }
                 var extension = Path.GetExtension(path).ToLowerInvariant();
                 if (ReplayReader.Supports(path)) replays.Add(path);
                 else if (extension is ".osk" or ".qs" || SkinSource.IsConfiguration(Path.GetFileName(path)) ||
@@ -76,7 +88,7 @@ public sealed record DroppedFiles(string[] Songs, string[] Skins, string Replay,
             token.ThrowIfCancellationRequested();
             string name = Path.GetFileName(file);
             var extension = Path.GetExtension(name.AsSpan());
-            song |= ChartReader.IsPlayableFormat(extension) || ChartArchive.IsPackage(extension);
+            song |= ChartReader.IsPlayableFormat(extension) || ChartArchive.IsPackage(extension) || ArchiveVolumes.IsNumbered(file);
             replay |= ReplayReader.Supports(name);
             skin = skin || SkinSource.IsConfiguration(name) || SkinSource.IsNoteAsset(name) ||
                 !song && SkinSource.IsPlayJson(name, () => File.OpenRead(file), ref jsonBudget);
@@ -88,7 +100,7 @@ public sealed record DroppedFiles(string[] Songs, string[] Skins, string Replay,
     private static bool IsSkinArchive(string path, CancellationToken token)
     {
         using var zip = ZipFile.OpenRead(path);
-        if (zip.Entries.Count > 20_000) return false;
+        if (zip.Entries.Count > 20_000 || zip.Entries.Any(entry => entry.IsEncrypted)) return false;
         int jsonBudget = 8 << 20;
         bool skin = false;
         foreach (var entry in zip.Entries)

@@ -13,7 +13,7 @@ internal static class BmsCourseChecks
     {
         var directory = new DanDirectory([], JudgeStyle.OsuStable);
         var missing = directory.Bms.Missing("", BmsGradeCatalog.Filter, "");
-        Check(missing.Length == 159 && directory.Series(-1).Length == 15 &&
+        Check(missing.Length == 189 && directory.Series(-1).Length == 18 &&
             missing.DistinctBy(g => (g.Course.Series, g.Course.Rank)).Count() == missing.Length &&
             missing.DistinctBy(g => string.Join("/", g.Course.Songs.Select(s => s.Hash))).Count() == missing.Length &&
             missing.All(g => g.BuiltIn && g.Installed == 0 && g.Course.Songs.Length == 4 &&
@@ -24,6 +24,7 @@ internal static class BmsCourseChecks
             directory.Bms.Missing("genocide2018 发狂1段", 7, "").Single().Course.Songs[0].Title == "SOLROS [MX]" &&
             directory.Bms.Missing("發狂皆傳", 14, "").Single().Course.Rank == "皆伝" &&
             directory.Bms.Missing("发狂入门", -1, "").Single().Course.Rank == "入門" &&
+            directory.Bms.Missing("第2通常2018 五段", 7, "").Single().Course.Songs[0].Title == "Spectacles Bridge" &&
             directory.Bms.Missing("DPsl1 Prismrose", 14, "").Single().Course.Songs[3].Hash == "d02c8e12c4678a01566f42937444eb79" &&
             directory.Bms.Missing("42a12b5e42b79a86", 7, "").Single().Course.Rank == "sl0",
             "SP and DP search, rank variants and chart identity");
@@ -32,14 +33,14 @@ internal static class BmsCourseChecks
             sp.All(s => s.Work != "" && s.Sha256.Length == 64 && s.Level > 0 && s.Artist != "") &&
             directory.Bms.Missing("Bathurst", 7, "").Length == 2, "curated BMS works, search and versions");
         var songs = missing.SelectMany(g => g.Course.Songs).DistinctBy(s => s.Hash).ToArray();
-        Check(songs.Length == 607 && songs.Count(s => s.Difference) == 327 && songs.Count(s => s.Manual) == 9 &&
+        Check(songs.Length == 720 && songs.Count(s => s.Difference) == 328 && songs.Count(s => s.Manual) == 15 &&
             songs.All(s => s.Work != "" || s.Festival > 0 || s.WorkUrl != "") &&
             songs.All(s => s.ManualOnly || s.Work != "" || s.Festival > 0), "chart identity and source availability");
-        Check(songs.Count(s => s.Festival > 0) == 283 && songs.All(s => (s.Festival > 0) == (s.Entry > 0)),
+        Check(songs.Count(s => s.Festival > 0) == 350 && songs.All(s => (s.Festival > 0) == (s.Entry > 0)),
             "curated event entries");
         static bool Link(string link) => link == "" || Uri.TryCreate(link, UriKind.Absolute, out var url)
             && url is { Scheme: "http" or "https", UserInfo.Length: 0, IsDefaultPort: true };
-        Check(songs.Count(s => s.SabunUrl != "") == 315 && songs.Count(s => s.WorkUrl != "") == 261 &&
+        Check(songs.Count(s => s.SabunUrl != "") == 321 && songs.Count(s => s.WorkUrl != "") == 302 &&
             songs.All(s => (s.Difference || s.SabunUrl == "") && Link(s.SabunUrl) && Link(s.WorkUrl)),
             "copy-only links for original works and sabun");
         Gauge();

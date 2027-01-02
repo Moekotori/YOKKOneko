@@ -11,12 +11,16 @@ static func prepare(host: Node, motion: bool) -> void:
 		primer.warm_up()
 
 static func forward(source: Node, motion: bool) -> void:
-	_play(source, motion, 1.0, 0.265)
+	_play(source, motion, 1.0, 0.25)
 
 static func back(source: Node, motion: bool) -> void:
-	_play(source, motion, -1.0, 0.225)
+	_play(source, motion, -1.0, 0.215)
 
-static func dissolve(source: Node, motion: bool, hold := 0.0, duration := 0.135) -> void:
+## Related views share the same backdrop and controls. Blend them in place.
+static func section(source: Node, motion: bool, entering: bool) -> void:
+	_play(source, motion, 1.0 if entering else -1.0, 0.225 if entering else 0.19, 0.0, Rect2(), true)
+
+static func dissolve(source: Node, motion: bool, hold := 0.0, duration := 0.15) -> void:
 	_play(source, motion, 0.0, duration, hold)
 
 static func popover(panel: Control, motion: bool) -> void:
@@ -43,7 +47,7 @@ static func _active(view: Viewport) -> Frame:
 	return null
 
 static func _play(source: Node, motion: bool, direction: float, duration: float,
-		hold := 0.0, region := Rect2()) -> void:
+		hold := 0.0, region := Rect2(), in_place := false) -> void:
 	if not motion:
 		finish(source)
 		return
@@ -58,4 +62,4 @@ static func _play(source: Node, motion: bool, direction: float, duration: float,
 	if not frame:
 		frame = FRAME.instantiate()
 		view.add_child(frame)
-	frame.capture(direction, duration, hold, region, setting)
+	frame.capture(direction, duration, hold, region, setting, in_place)

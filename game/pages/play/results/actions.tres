@@ -16,6 +16,13 @@ expand_margin_right = -24
 
 [sub_resource type="StyleBoxEmpty" id="step"]
 
+[sub_resource type="StyleBoxFlat" id="step_hover"]
+bg_color = Color(0.59, 0.85, 0.89, 0.095)
+corner_radius_top_left = 7
+corner_radius_top_right = 7
+corner_radius_bottom_left = 7
+corner_radius_bottom_right = 7
+
 [sub_resource type="StyleBoxFlat" id="inline_focus"]
 draw_center = false
 border_width_bottom = 2
@@ -44,7 +51,7 @@ Inline/font_sizes/font_size = 19
 Step/base_type = &"Button"
 Step/styles/focus = SubResource("inline_focus")
 Step/styles/normal = SubResource("step")
-Step/styles/hover = SubResource("step")
-Step/styles/pressed = SubResource("step")
+Step/styles/hover = SubResource("step_hover")
+Step/styles/pressed = SubResource("step_hover")
 Step/styles/disabled = SubResource("step")
 Step/font_sizes/font_size = 34

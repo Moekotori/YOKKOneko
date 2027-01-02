@@ -64,15 +64,20 @@ internal sealed class ChartIndexer(ScanBuilder scan, CancellationToken token,
         try
         {
             long size = container.Length, ticks = container.LastWriteTimeUtc.Ticks;
-            if (cache.TryGetValue(file, out var old) && old.FileSize == size &&
+            var row = source == ChartSource.Local ? scan.Stable?.Find(file.Path, ticks) : null;
+            cache.TryGetValue(file, out var old);
+            // Stable can register a new checksum even after a same-size copy that
+            // preserved the timestamp. Resolve conflicting hashes from the file.
+            bool conflict = old?.OsuMd5 != null && row != null &&
+                !row.Md5.Equals(old.OsuMd5, StringComparison.OrdinalIgnoreCase);
+            if (!conflict && old != null && old.FileSize == size &&
                 old.LastWriteUtcTicks == ticks && old.Source == source)
             {
                 Reuse(old);
                 if (extras.TryGetValue(file, out var more))
                     foreach (var sibling in more) Reuse(sibling);
             }
-            else if (source == ChartSource.Local && size is > 0 and <= MaxChartBytes &&
-                scan.Stable?.Find(file.Path, ticks) is { } row && !scan.ForceRead(file.Path))
+            else if (!conflict && row != null && size is > 0 and <= MaxChartBytes && !scan.ForceRead(file.Path))
             {
                 Add(row.Metadata, null, row.Md5);
             }

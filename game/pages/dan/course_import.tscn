@@ -1,0 +1,42 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/dan/course_import.gd" id="import"]
+
+[node name="Import" type="MenuButton"]
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = 290.0
+offset_right = 434.0
+offset_top = 12.0
+offset_bottom = 59.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+text = "dan.course_import"
+tooltip_text = "dan.course_drop"
+theme_override_font_sizes/font_size = 19
+flat = false
+script = ExtResource("import")
+
+[node name="Choose" type="FileDialog" parent="."]
+mode_overrides_title = false
+access = 2
+use_native_dialog = true
+size = Vector2i(1050, 650)
+
+[node name="Report" type="Label" parent="."]
+visible = false
+auto_translate_mode = 2
+offset_left = -185.0
+offset_right = 602.0
+offset_top = 899.0
+offset_bottom = 967.0
+grow_vertical = 0
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 22
+autowrap_mode = 2
+mouse_filter = 2
+
+[node name="Timeout" type="Timer" parent="."]
+one_shot = true
+wait_time = 6.0

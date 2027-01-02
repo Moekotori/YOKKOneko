@@ -2,7 +2,12 @@ extends "res://components/formatted_button.gd"
 ## The left margin reserves the icon and gap beside the translated label.
 
 const UI := preload("res://pages/song_select/palette.gd")
+const Hover := preload("res://pages/play/results/hover.gd")
+@onready var _motion := Hover.new(self)
 @export_enum("back", "layout", "chart", "retry", "play", "sliders", "scatter", "trophy", "download", "clock", "loop", "pulse") var symbol := "back"
+
+func link_area(area: BaseButton) -> void:
+	_motion.watch(area)
 
 func _draw() -> void:
 	var style := get_theme_stylebox("normal")
@@ -21,6 +26,13 @@ func _draw() -> void:
 		color = get_theme_color("font_pressed_color")
 	elif is_hovered() or has_focus():
 		color = get_theme_color("font_hover_color")
+	if not disabled and _motion.amount > 0:
+		var strength := _motion.amount
+		color = color.lerp(Hover.ACCENT, strength)
+		if not has_focus():
+			var inset := 6.0 if theme_type_variation == &"Inline" else 12.0
+			var span := minf(width + reserved, size.x - left) * (0.35 + 0.65 * strength)
+			draw_rect(Rect2(left, size.y - inset - 2, span, 2), Color(Hover.ACCENT, strength * 0.86))
 	if symbol == "scatter":
 		for point in [Vector2(-8, 4), Vector2(-4, -4), Vector2(0, 1), Vector2(4, 6), Vector2(8, -6)]:
 			draw_circle(center + point, 1.8, color, true, -1, true)

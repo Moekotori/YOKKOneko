@@ -8,8 +8,10 @@ internal sealed class MountedSource(string root, ScanResult? seed, Action change
 {
     private readonly object gate = new();
     private LibraryMount? mount;
+    private ScanResult? interim;
     private ScanResult? fallback = seed;
     private ScanResult? saved = seed;
+    private IndexBasis? basis = seed?.CacheBasis;
     private string? failure;
     private bool disposed;
     private static readonly ScanResult Waiting = new([], [], default, false) { IsOpening = true };
@@ -27,7 +29,7 @@ internal sealed class MountedSource(string root, ScanResult? seed, Action change
         lock (gate)
         {
             if (mount != null || disposed) return;
-            fallback = batch;
+            interim = batch;
             changed();
         }
     }
@@ -36,6 +38,8 @@ internal sealed class MountedSource(string root, ScanResult? seed, Action change
         IProgress<ScanProgress>? progress = null, bool rebuild = false)
     {
         var previous = fallback;
+        if (background && HasIndex && previous?.LazerDatabase == null)
+            progress = new StableCatchUp(progress, Preview);
         var next = await LibraryMount.MountAsync(root, progress, autoSync: watch, seed: previous,
             cancellationToken: token, rebuild: rebuild).ConfigureAwait(false);
         try
@@ -47,7 +51,8 @@ internal sealed class MountedSource(string root, ScanResult? seed, Action change
                 if (disposed) { next.Dispose(); return; }
                 next.Refreshed += Refreshed;
                 var current = next.Snapshot;
-                same &= ReferenceEquals(first, current);
+                same &= ReferenceEquals(first, current) && interim == null;
+                interim = null;
                 if (current.IsComplete)
                 {
                     fallback = null;
@@ -105,6 +110,7 @@ internal sealed class MountedSource(string root, ScanResult? seed, Action change
         lock (gate)
         {
             if (disposed) return;
+            interim = null;
             failure = message;
             if (fallback is not { IsComplete: true })
                 fallback = new([], [new(new(root), message)], default, false);
@@ -116,19 +122,25 @@ internal sealed class MountedSource(string root, ScanResult? seed, Action change
     {
         ScanResult scan;
         ScanResult? last;
+        IndexBasis? previous;
         lock (gate)
         {
             ObjectDisposedException.ThrowIf(disposed, this);
-            scan = fallback ?? mount?.Snapshot ?? Waiting;
+            scan = interim ?? fallback ?? mount?.Snapshot ?? Waiting;
             warning ??= failure ?? FirstIssue(scan) ?? mount?.WatchError;
             if (failure != null) return scan with { IsOffline = true };
             last = saved;
+            previous = basis;
             if (directory == null || !scan.IsComplete || ReferenceEquals(scan, last)) return scan;
         }
         if (last == null || !IndexSnapshot.Same(last, scan, token))
-            SongIndexCache.Save(directory, root, scan, token);
+            previous = SongIndexCache.Save(directory, root, scan, token, previous);
         lock (gate)
-            if (!disposed && ReferenceEquals(mount?.Snapshot, scan)) saved = scan;
+            if (!disposed && ReferenceEquals(mount?.Snapshot, scan))
+            {
+                saved = scan;
+                basis = previous;
+            }
         return scan;
     }
 
@@ -139,7 +151,8 @@ internal sealed class MountedSource(string root, ScanResult? seed, Action change
             disposed = true;
             if (mount != null) mount.Refreshed -= Refreshed;
             mount?.Dispose();
-            fallback = saved = null;
+            interim = fallback = saved = null;
+            basis = null;
         }
     }
 }

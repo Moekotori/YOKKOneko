@@ -41,8 +41,12 @@ func _run() -> void:
 	panel.present(grade)
 	panel.update_state({}, {})
 	var guide: Button = panel.get_node("Guide")
-	if not guide.visible or not panel.get_node("All").disabled or not row.get_node("Get").disabled:
-		push_error("Manual-only DP stage should point to the pack")
+	var imports := []
+	panel.manual_requested.connect(func() -> void: imports.append(true))
+	panel.get_node("All").pressed.emit()
+	row.get_node("Get").pressed.emit()
+	if not guide.visible or panel.get_node("All").disabled or row.get_node("Get").disabled or imports.size() != 2:
+		push_error("Manual-only DP stage and course must both offer import")
 		quit(1)
 		return
 	guide.pressed.emit()

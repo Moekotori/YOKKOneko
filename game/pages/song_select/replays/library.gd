@@ -20,10 +20,6 @@ func _ready() -> void:
 	$Folders.folders_changed.connect(_folders_changed)
 	%Records.Progressed.connect(_progress)
 	%Records.Listed.connect(_unmatched)
-	$ImportDelay.timeout.connect(func() -> void:
-		if %Records.Busy and not _sheet.visible:
-			notice.emit("replays.scanning", [])
-	)
 
 func bind(catalog: Node, sheet: Control) -> void:
 	_catalog = catalog
@@ -34,12 +30,14 @@ func schedule() -> void:
 	$Sync.schedule()
 
 func release() -> void:
-	$ImportDelay.stop()
+	if $Sync.importing:
+		notice.emit("", [])
 	close()
 	$Sync.release()
 
 func park() -> void:
-	$ImportDelay.stop()
+	if $Sync.importing:
+		notice.emit("", [])
 	close()
 	$Sync.park()
 
@@ -56,8 +54,8 @@ func rival(index: int, path: String) -> void:
 func import_files(paths: PackedStringArray, motion: bool, direct := false) -> void:
 	_motion = motion
 	$Sync.import_files(paths, direct and paths.size() == 1)
-	if not _options:
-		$ImportDelay.start()
+	if $Sync.importing and not _sheet.visible:
+		notice.emit("replays.scanning", [])
 
 func editing() -> bool:
 	return _options != null
@@ -94,7 +92,8 @@ func _progress(done: int, total: int) -> void:
 		_options.progress(done, total)
 
 func _changed(data: Dictionary, manual: bool) -> void:
-	$ImportDelay.stop()
+	if manual:
+		notice.emit("", [])
 	rankings_changed.emit()
 	var problem: bool = data.has("failure") or data.get("pending", false) or data.get("skipped", 0) > 0
 	if not manual or (_options and problem and not data.get("file", "")):
@@ -123,6 +122,7 @@ func _unmatched(rows: Array, total: int) -> void:
 func _scan() -> void:
 	if %Records.Busy:
 		$Sync.cancel()
+		notice.emit("", [])
 		_options.stopped()
 	else:
 		$Sync.refresh(true)

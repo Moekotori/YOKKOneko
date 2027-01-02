@@ -152,6 +152,8 @@ func _run() -> void:
 	_page._browser.scan("@rebuild")
 	await _ready_list()
 	_check(_page._count == 2 and _page._chart.get("identity") == focus, "Manual refresh lost focus")
+	var synced := _page.status.get_node("Catalog") as Control
+	_check(synced.visible and synced.message.text == tr("library.synced") % [2, 4], "Manual refresh summary")
 	var original := FileAccess.get_file_as_string(directory.path_join("blue_signal_4k.osu"))
 	var stops := _preview.stops
 	var started := Time.get_ticks_msec()
@@ -163,6 +165,7 @@ func _run() -> void:
 	_check(_page._count == 3 and _page._chart.get("identity") == focus and _page._chart.get("keys") == 7,
 		"File notification did not update the list and restore the selected difficulty")
 	_check(_preview.updates > 0 and _preview.stops == stops, "Live update forcibly stopped the preview")
+	_check(synced.visible and synced.message.text == tr("library.synced") % [3, 5], "Live refresh summary")
 	print("Stable file to updated list %d ms" % (Time.get_ticks_msec() - started))
 	await _close()
 	print("Library bridge, panel, fast typing, restart and live update checks: %d errors" % _errors)

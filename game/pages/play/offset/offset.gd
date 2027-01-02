@@ -86,13 +86,13 @@ func _notification(what: int) -> void:
 func _measure() -> void:
 	if not _can_leave_field():
 		return
-	PageTurn.dissolve(self, _motion)
+	PageTurn.section(self, _motion, true)
 	_measure_hint()
 	%Manual.hide()
 	%Measurement.begin(_draft.global, bool(_settings.value("raw")), _motion)
 
 func _return_to_editor() -> void:
-	PageTurn.dissolve(self, _motion)
+	PageTurn.section(self, _motion, false)
 	%Measurement.hide()
 	%Manual.show()
 	%Editor.ruler.grab_focus()

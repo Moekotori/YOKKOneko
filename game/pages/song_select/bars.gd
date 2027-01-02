@@ -5,9 +5,7 @@ signal options_requested
 signal group_requested
 signal close_pack
 signal popup_requested(panel: String)
-signal downloads_requested
 signal dan_requested
-signal art_requested
 signal fullscreen_requested
 signal settings_requested
 signal offset_requested
@@ -32,13 +30,13 @@ var motion := true:
 			$Footer/NSV.settle()
 @onready var query: LineEdit = search.query
 @onready var player := $Footer/Player
-@onready var source_button: Control = $Header/Open
+@onready var source_button: Control = $Header/All
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	hidden.connect(_settle)
 	$Clock.timeout.connect(update_clock)
-	$Header/Open.pressed.connect(popup_requested.emit.bind("Sources"))
+	$Header.sources_requested.connect(popup_requested.emit.bind("Sources"))
 	$Header/Volume.pressed.connect(popup_requested.emit.bind("Sound"))
 	$Header/Display.pressed.connect(popup_requested.emit.bind("Display"))
 	$Header/Settings.pressed.connect(settings_requested.emit)
@@ -50,9 +48,7 @@ func _ready() -> void:
 	search.group_button.pressed.connect(group_requested.emit)
 	search.sort_button.pressed.connect(popup_requested.emit.bind("Sort"))
 	$Footer/Speed.pressed.connect(popup_requested.emit.bind("Scroll"))
-	$Header/Downloads.pressed.connect(downloads_requested.emit)
 	$Header/Dan.pressed.connect(dan_requested.emit)
-	$Header/Brand.pressed.connect(art_requested.emit)
 	$Header/Fullscreen.pressed.connect(fullscreen_requested.emit)
 	$Header/Skins.pressed.connect(skins_requested.emit)
 	$Header/Offset.pressed.connect(offset_requested.emit)
@@ -73,9 +69,7 @@ func bind_keys(profile: Profile) -> void:
 	$Header/Settings.tooltip_text = tr("home.settings_hint") % "Ctrl+O"
 	player.mark_key = profile.label("startpos")
 	player.listen_hint = tr("select.listen") % (Profile.caption(KEY_SPACE) + " / " + profile.label("playback"))
-	$Header/Brand.tooltip_text = tr("select.art") % profile.label("art")
-	$Header/Open.tooltip_text = tr("select.sources") % profile.label("sources")
-	$Header/Downloads.tooltip_text = tr("download.title") + "\tCtrl+B"
+	$Header.set_source_hint(tr("select.sources") % profile.label("sources"))
 	$Header/Dan.tooltip_text = tr("dan.mode") + "\tAlt+D"
 	$Header/Volume.tooltip_text = tr("select.volume") % profile.label("mute")
 	if not $Footer/Mods.active:
@@ -101,9 +95,6 @@ func set_actions(stars: bool, profile: bool, timing: bool) -> void:
 
 func set_timing_offset(ms: int) -> void:
 	$Header.set_timing_offset(ms)
-
-func set_downloads(enabled: bool) -> void:
-	$Header.set_downloads(enabled)
 
 func set_dan(enabled: bool) -> void:
 	$Header.set_dan(enabled)

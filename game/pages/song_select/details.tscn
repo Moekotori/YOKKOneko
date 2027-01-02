@@ -8,6 +8,8 @@
 [ext_resource type="PackedScene" path="res://pages/song_select/sv_badge.tscn" id="sv"]
 [ext_resource type="Script" path="res://pages/song_select/action.gd" id="action"]
 [ext_resource type="Script" path="res://pages/song_select/scores.gd" id="scores"]
+[ext_resource type="Script" path="res://pages/song_select/score_table.gd" id="table"]
+[ext_resource type="FontVariation" path="res://pages/song_select/bar_type.tres" id="type"]
 [ext_resource type="PackedScene" path="res://pages/song_select/chart_preview.tscn" id="keys"]
 [ext_resource type="PackedScene" path="res://pages/song_select/pattern.tscn" id="pattern"]
 
@@ -125,8 +127,8 @@ anchor_bottom = 1.0
 vertical_alignment = 1
 clip_text = true
 text_overrun_behavior = 3
-theme_type_variation = &"Heading"
-theme_override_font_sizes/font_size = 21
+theme_override_fonts/font = ExtResource("type")
+theme_override_font_sizes/font_size = 20
 
 [node name="Parameters" type="Label" parent="Info/Stats"]
 auto_translate_mode = 2
@@ -134,9 +136,9 @@ anchor_bottom = 1.0
 vertical_alignment = 1
 clip_text = true
 text_overrun_behavior = 3
-theme_type_variation = &"Heading"
-theme_override_colors/font_color = Color(1, 0.72, 0.82, 1)
-theme_override_font_sizes/font_size = 20
+theme_override_fonts/font = ExtResource("type")
+theme_override_colors/font_color = Color(0.72, 0.73, 0.76, 1)
+theme_override_font_sizes/font_size = 18
 
 
 [node name="Pattern" parent="Info" instance=ExtResource("pattern")]
@@ -149,6 +151,16 @@ offset_top = 250
 offset_right = 640
 offset_bottom = 826
 script = ExtResource("scores")
+
+[node name="Table" type="Control" parent="Scores"]
+visible = false
+show_behind_parent = true
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = -16
+offset_bottom = 5
+mouse_filter = 2
+script = ExtResource("table")
 
 [node name="Keys" parent="Scores" instance=ExtResource("keys")]
 offset_bottom = 510

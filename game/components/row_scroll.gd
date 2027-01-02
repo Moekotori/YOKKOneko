@@ -55,11 +55,14 @@ func moving() -> bool:
 	return cursor != target
 
 func advance(delta: float) -> void:
+	_advance_spring(delta, RESPONSE)
+
+func _advance_spring(delta: float, response: float) -> void:
 	# Exact critically damped step, independent of display refresh rate.
 	var error := cursor - target
-	var drift := (_velocity + RESPONSE * error) * delta
-	var decay := exp(-RESPONSE * delta)
-	_velocity = (_velocity - RESPONSE * drift) * decay
+	var drift := (_velocity + response * error) * delta
+	var decay := exp(-response * delta)
+	_velocity = (_velocity - response * drift) * decay
 	var offset := (error + drift) * decay
 	if absf(offset) < 0.001 or offset * error <= 0.0:
 		cursor = target

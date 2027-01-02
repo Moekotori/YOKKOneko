@@ -7,6 +7,7 @@ const BEAT_HEIGHTS := [5.0, 10.0, 16.0, 8.0, 5.0]
 var row := -1
 var chart := -1
 var group := -1
+var rating_ids := PackedInt32Array()
 var _expanded := false
 var _collection := false
 var _songs := 0
@@ -68,6 +69,7 @@ func configure(index: int, data: Dictionary, selected: bool, art: Texture2D, mot
 	row = index
 	chart = data.index
 	group = data.id
+	rating_ids = data.get("rating_ids", PackedInt32Array())
 	_collection = data.has("kind")
 	_count = count
 	_expanded = expanded
@@ -156,12 +158,16 @@ func _hover(value: float) -> void:
 	else:
 		_roll = value
 
-func place(target: Vector2, height: float, opacity: float, fresh: bool, distance: int, initial: bool, browsing := false) -> void:
+func fit_height(height: float) -> void:
 	if size.y != height:
+		if (size.y < 90.0) != (height < 90.0):
+			_title_px = 0
 		size.y = height
 		_surface.set_shader_parameter(&"rect_size", size)
-		_title_px = 0
 	_fit_labels()
+
+func place(target: Vector2, height: float, opacity: float, fresh: bool, distance: int, initial: bool, browsing := false) -> void:
+	fit_height(height)
 	$Motion.move_to(target, opacity, _motion and not browsing, fresh, distance, initial)
 
 func _notification(what: int) -> void:

@@ -92,7 +92,7 @@ func _run() -> void:
 	_press(KEY_F11)
 	_press(KEY_F7)
 	await process_frame
-	var notice: Label = controls.get_node("Notice/Mode")
+	var notice: Control = controls.get_node("Notice")
 	_check(notice.is_visible_in_tree() and notice.get_viewport_rect().encloses(notice.get_global_rect()),
 		"mode notice stays on screen when the caption changes")
 	_check(root.mode == window_mode and not meter.is_processing() and not meter.visible, "Ctrl+F11 leaves fullscreen alone")

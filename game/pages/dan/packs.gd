@@ -4,6 +4,8 @@ extends Control
 
 signal downloads_changed(count: int, opened: bool)
 signal browse_changed(open: bool)
+signal manual_requested
+signal transfer_changed(active: bool)
 signal imported(identity: String, set_id: int)
 const Row := preload("res://pages/dan/pack_row.tscn")
 const PAGE := 6
@@ -27,6 +29,7 @@ func _ready() -> void:
 		$Shelf/Rows.add_child(row)
 		row.requested.connect(_install)
 		row.inspected.connect(_inspect)
+	$BmsSongs.manual_requested.connect(manual_requested.emit)
 	$BmsSongs.requested.connect(_install)
 	$BmsSongs.back.connect(back_from_songs)
 	$Shelf/All.toggle_mode = false
@@ -66,6 +69,25 @@ func _inspect(grade: Dictionary) -> void:
 	$Shelf.hide()
 	$BmsSongs.present(grade)
 	$BmsSongs.update_state($Transfer.states(), _saved)
+
+func inspecting() -> int:
+	return $BmsSongs.inspected_id()
+
+func restore_import(id: int, local: bool) -> void:
+	if not _bridge or not (local or id):
+		return
+	if local or _bridge.HasCourses(id):
+		if browsing() and select_local():
+			browse_changed.emit(false)
+		return
+	var index: int = _bridge.MissingGradePosition(id)
+	if index < 0:
+		return
+	_first = floori(index / float(PAGE)) * PAGE
+	_manual = true
+	_display(true)
+	browse_changed.emit(true)
+	_inspect(_bridge.ReadPacks(index, 1)[0])
 
 func back_from_songs() -> bool:
 	if not $BmsSongs.visible:
@@ -194,6 +216,7 @@ func _update_rows(states: Dictionary) -> void:
 			row.update_state(states, _saved)
 
 func _changed(states: Dictionary) -> void:
+	transfer_changed.emit(active())
 	_update_rows(states)
 	# Publish a single replacement snapshot at the end of the batch, including
 	# partial success followed by cancellation or a failed mirror.

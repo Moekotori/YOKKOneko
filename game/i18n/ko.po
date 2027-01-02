@@ -131,16 +131,16 @@ msgid "dan.pack_title"
 msgstr "다운로드 가능한 팩"
 
 msgid "dan.pack_hint"
-msgstr "없는 채보를 다운로드하면 여기서 바로 도전할 수 있어요."
+msgstr "팩을 받거나 폴더, RAR, 7z, ZIP, 채보를 끌어오면 자동으로 단위를 찾습니다."
 
 msgid "dan.bms_title"
 msgstr "BMS 단위인정"
 
 msgid "dan.bms_hint"
-msgstr "단위명을 누르면 곡과 출처가 표시돼요. 일부 차분은 직접 설치해야 해요."
+msgstr "단위명을 눌러 누락된 곡을 확인하세요. 폴더, RAR, 7z, ZIP, 채보를 끌어오세요."
 
 msgid "dan.bms_sources"
-msgstr "직접 링크가 없으면 작품 페이지를 확인하세요. 차분은 차분 페이지에서 받아 원본과 같은 폴더에 넣고 가져오세요."
+msgstr "곡 팩이나 차분을 끌어오거나 위의 단위 추가를 누르세요. 음원이 없으면 원본 폴더에 차분을 넣고 다시 검색하세요."
 
 msgid "dan.bms_diff"
 msgstr "차분 페이지"
@@ -150,6 +150,36 @@ msgstr "패키지 출처"
 
 msgid "dan.bms_index"
 msgstr "단위 출처"
+
+msgid "dan.course_import"
+msgstr "단위 추가"
+
+msgid "dan.course_drop"
+msgstr "폴더, 곡 팩 또는 채보를 끌어오세요. 분할 파일은 한 폴더에 모아 하나만 끌어오세요."
+
+msgid "dan.course_files"
+msgstr "채보 또는 곡 팩 선택 (여러 개 가능)"
+
+msgid "dan.course_folder"
+msgstr "곡 폴더 선택"
+
+msgid "dan.course_rescan"
+msgstr "라이브러리 다시 검색"
+
+msgid "dan.course_matched"
+msgstr "단위 %d개에 채보 추가 · %d개 새로 플레이 가능"
+
+msgid "dan.bms_samples"
+msgstr "채보에 필요한 음원이 없습니다. 원본을 추가하거나 차분을 원본 폴더에 넣고 다시 검색하세요."
+
+msgid "dan.bms_no_audio"
+msgstr "음원 누락 · 원본을 추가하세요"
+
+msgid "dan.course_unchanged"
+msgstr "추가된 단위가 없습니다. 채보 버전과 누락된 곡을 확인하세요. 기존 단위는 중복으로 집계되지 않습니다."
+
+msgid "dan.course_unsupported"
+msgstr "지원하는 채보가 없습니다. 폴더, RAR, 7z, ZIP, 곡 팩 또는 채보를 선택하세요."
 
 msgid "dan.bms_manual"
 msgstr "수동 추가"
@@ -191,7 +221,7 @@ msgid "dan.pack_owned"
 msgstr "%d/%d 설치됨"
 
 msgid "dan.pack_empty"
-msgstr "일치하는 로컬 코스가 없어요.\n왼쪽에서 팩을 받으면 여기에 코스가 표시됩니다."
+msgstr "일치하는 로컬 코스가 없어요.\n채보, 곡 팩 또는 폴더를 끌어오세요."
 
 msgid "dan.pack_invalid"
 msgstr "가져온 팩에서 플레이 가능한 코스를 찾지 못했어요. 팩 버전을 확인해 주세요."
@@ -915,6 +945,9 @@ msgstr "읽는 중  %d / %d"
 
 msgid "replays.summary"
 msgstr "%d / %d개 재생 가능"
+
+msgid "replays.imported"
+msgstr "새 리플레이 %d개\n중복 %d개 · 건너뜀 %d개"
 
 msgid "replays.result"
 msgstr "추가 %d    중복 %d    건너뜀 %d"
@@ -2884,11 +2917,14 @@ msgstr "현재 라이브러리    %d곡    ·    채보 %d개 (4K %d개, 7K %d�
 msgid "library.scanning"
 msgstr "라이브러리 검색 중. %d개 확인됨…"
 
+msgid "library.synced"
+msgstr "라이브러리 업데이트 완료 · %d곡 · 플레이 가능한 채보 %d개"
+
 msgid "library.checking"
-msgstr "이전 라이브러리를 불러왔습니다. 백그라운드에서 변경 사항 확인 중…"
+msgstr "라이브러리를 불러왔습니다. 변경 사항 확인 중…"
 
 msgid "library.partial"
-msgstr "먼저 불러온 곡부터 플레이할 수 있습니다. 백그라운드에서 %d개 확인됨…"
+msgstr "불러온 곡부터 플레이 가능\n%d개 확인됨"
 
 msgid "library.hint"
 msgstr "osu! 라이브러리를 읽기 전용으로 연결해 새 곡을 자동 동기화합니다. 채보, 곡 팩, 폴더를 끌어 놓을 수도 있습니다. 연결을 해제해도 원본 파일은 유지됩니다."
@@ -5201,10 +5237,37 @@ msgid "issue.archive.nested_missing"
 msgstr "압축 파일 안의 채보 패키지를 찾을 수 없습니다."
 
 msgid "issue.archive.nested_size"
-msgstr "내부 패키지 크기가 잘못되었습니다. 최대 64 MiB입니다."
+msgstr "내부 곡 팩 크기가 잘못되었습니다."
 
 msgid "issue.archive.nested_length"
 msgstr "내부 패키지 크기가 헤더와 일치하지 않습니다."
+
+msgid "issue.archive.encrypted"
+msgstr "비밀번호가 필요합니다. 라이브러리 또는 단위에서 다시 가져오세요."
+
+msgid "issue.archive.expanded"
+msgstr "압축을 푼 크기가 8 GiB를 넘습니다."
+
+msgid "issue.archive.unreadable"
+msgstr "곡 팩을 읽을 수 없습니다. 파일 누락 또는 손상을 확인하세요."
+
+msgid "archive.title"
+msgstr "곡 팩 비밀번호 입력"
+
+msgid "archive.open"
+msgstr "잠금 해제 및 추가"
+
+msgid "archive.private"
+msgstr "비밀번호는 디스크에 저장되지 않습니다. 취소하면 이 팩을 건너뜁니다."
+
+msgid "archive.retry"
+msgstr "비밀번호가 틀렸거나 파일이 손상되었습니다. 확인 후 다시 시도하세요."
+
+msgid "issue.archive.skipped"
+msgstr "암호화된 팩을 건너뛰었습니다."
+
+msgid "issue.archive.volume"
+msgstr "분할 파일이 누락되었거나 불완전합니다. 모든 파일을 같은 폴더에 두세요."
 
 msgid "issue.archive.entries"
 msgstr "압축 파일에 항목이 너무 많습니다."

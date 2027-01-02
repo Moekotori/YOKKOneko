@@ -1,0 +1,15 @@
+[gd_resource type="FontVariation" format=3]
+
+[ext_resource type="FontFile" path="res://assets/fonts/montserrat.ttf" id="latin"]
+[ext_resource type="FontFile" path="res://assets/fonts/MiSansVF.ttf" id="han"]
+[ext_resource type="FontVariation" path="res://themes/fonts/ja_ko_bold.tres" id="ja_ko"]
+
+[sub_resource type="FontVariation" id="chinese"]
+base_font = ExtResource("han")
+variation_opentype = {2003265652: 500.0}
+
+[resource]
+base_font = ExtResource("latin")
+variation_opentype = {2003265652: 630.0}
+opentype_features = {1953396077: 1}
+fallbacks = Array[Font]([ExtResource("ja_ko"), SubResource("chinese")])

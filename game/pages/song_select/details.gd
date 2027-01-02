@@ -80,7 +80,8 @@ func _layout_shelf() -> void:
 	var preview: bool = $Scores/Keys.visible
 	start_pos.visible = not _covered and not $Scores/Keys.button_pressed
 	start_pos.position.y = 250.0 + ($Scores/Keys.size.y + 12.0 if preview else 0.0)
-	$Scores.position.y = 250.0 if preview else 308.0
+	start_pos.size.x = $Scores/Keys.size.x if preview else $Scores.table_width()
+	$Scores.position.y = 250.0 if preview else 308.0 + $Scores.table_header_height()
 	if not _covered:
 		$Scores.visible = preview or not start_pos.is_expanded()
 	elif not preview and start_pos.is_expanded():

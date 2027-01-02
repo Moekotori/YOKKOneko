@@ -8,6 +8,7 @@ signal section_requested(index: int, practice: bool)
 const PageTurn := preload("res://components/transitions/page_turn.gd")
 const UI := preload("res://pages/song_select/palette.gd")
 const Action := preload("res://pages/play/results/action.gd")
+const OffsetPage := preload("res://pages/play/review/offset_plot.tscn")
 const SYMBOLS := {
 	"scatter.title": "scatter", "trial.title": "sliders", "studio.watch": "play",
 	"take.export": "download", "take.failed": "download", "studio.correct": "clock",
@@ -16,6 +17,8 @@ const IssueText := preload("res://components/issue_text.gd")
 @onready var actions: HFlowContainer = $Footer/Actions
 var _motion := false
 var _origin: Control
+var _offsets: Control
+var _plot_origin: Control
 
 func set_cover(texture: Texture2D) -> void:
 	$Header/Cover.texture = texture
@@ -32,15 +35,16 @@ func _rule(section: Control) -> void:
 	section.draw_line(Vector2(24, -6), Vector2(section.size.x - 24, -6), Color("ffffff1c"))
 
 func present(result: Dictionary, motion: bool) -> void:
+	_leave_offsets(false)
 	_motion = motion
 	if not visible:
 		_origin = get_viewport().gui_get_focus_owner()
-		PageTurn.forward(self, motion)
+		PageTurn.section(self, motion, true)
 		show()
 		page_changed.emit()
 	var track := PackedStringArray()
 	for field in ["title", "layout", "version", "judgement"]:
-		if result.get(field, ""):
+		if result.get(field, "") and not (field == "version" and result[field] == result.get("layout", "")):
 			track.append(result[field])
 	track.append("%s  %s" % [result.get("star_system", "YOKKO"), UI.rating_text(UI.score_rating(result))])
 	$Header/Track.text = "   ·   ".join(track).replace("\n", " ")
@@ -78,6 +82,44 @@ func present(result: Dictionary, motion: bool) -> void:
 	%Scroll.scroll_vertical = 0
 	$Footer/Back.grab_focus()
 
+func open_offsets(data: RefCounted) -> void:
+	if _offsets or not visible:
+		return
+	PageTurn.section(self, _motion, true)
+	_plot_origin = get_viewport().gui_get_focus_owner()
+	%Scroll.hide()
+	$Status.hide()
+	$Footer.hide()
+	$Header/Title.text = "scatter.title"
+	_offsets = OffsetPage.instantiate()
+	add_child(_offsets)
+	_offsets.back_requested.connect(back)
+	_offsets.present(data)
+
+func back() -> void:
+	if _offsets:
+		PageTurn.section(self, _motion, false)
+		_leave_offsets(true)
+	else:
+		close()
+
+func _leave_offsets(restore_focus: bool) -> void:
+	if not _offsets:
+		return
+	remove_child(_offsets)
+	_offsets.queue_free()
+	_offsets = null
+	$Header/Title.text = "studio.report"
+	%Scroll.show()
+	$Footer.show()
+	$Status.visible = not $Status.text.is_empty()
+	if restore_focus:
+		if is_instance_valid(_plot_origin) and _plot_origin.is_visible_in_tree():
+			_plot_origin.grab_focus()
+		else:
+			$Footer/Back.grab_focus()
+	_plot_origin = null
+
 func action(caption: String, handler: Callable, _highlight := false, fields: Array = []) -> Button:
 	var button := Action.new()
 	button.symbol = SYMBOLS.get(caption, "trophy")
@@ -94,7 +136,7 @@ func action(caption: String, handler: Callable, _highlight := false, fields: Arr
 
 func status(message: String, fields: Array = []) -> void:
 	$Status.display(message, fields)
-	$Status.visible = not message.is_empty()
+	$Status.visible = not _offsets and not message.is_empty()
 
 func clear_actions() -> void:
 	for child in actions.get_children():
@@ -105,7 +147,8 @@ func close(animate := true) -> void:
 	if not visible:
 		return
 	if animate:
-		PageTurn.back(self, _motion)
+		PageTurn.section(self, _motion, false)
+	_leave_offsets(false)
 	hide()
 	page_changed.emit()
 	if is_instance_valid(_origin) and _origin.is_visible_in_tree():

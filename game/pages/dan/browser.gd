@@ -2,7 +2,7 @@ extends Control
 ## The suspended song picker retains its own filters, focus and mod preferences.
 
 signal closed
-signal import_requested(identity: String)
+signal import_requested(identity: String, paths: PackedStringArray)
 signal skins_requested(chart: Dictionary, motion: bool)
 signal launch(index: int, details: Dictionary)
 
@@ -10,6 +10,7 @@ signal launch(index: int, details: Dictionary)
 @onready var _courses := $Frame/Courses
 @onready var _detail := $Frame/Detail
 @onready var _packs := $Frame/Packs
+@onready var _manual := $Frame/Import
 var returning := false
 var _first := Vector2.ZERO
 var _last := Vector2.ZERO
@@ -21,6 +22,7 @@ var _catalog: Node
 var _downloader: Node
 var _mods: Node
 var _judge: Node
+var _manual_scan := false
 var _importing := false
 var _downloaded_set := 0
 var _import_message := ""
@@ -37,6 +39,11 @@ func _ready() -> void:
 	$Bridge.CourseRatingReady.connect(_courses.show_rating)
 	_packs.browse_changed.connect(_browse)
 	_packs.imported.connect(_import)
+	_packs.manual_requested.connect(_manual.offer)
+	_packs.transfer_changed.connect(_manual.set_transferring)
+	_manual.selected.connect(_import_files)
+	_manual.rescan.connect(_rescan)
+	$ScanProgress.timeout.connect(_progress)
 	_header.width_changed.connect(_width)
 	_header.filter_changed.connect(_filter)
 	_courses.search_changed.connect(_filter)
@@ -67,6 +74,8 @@ func bind_downloads(model: Node) -> void:
 
 func open(catalog: Node, mods: Node, judge: Node, preview: Node, focus: int, motion: bool) -> void:
 	_catalog = catalog
+	_manual_scan = false
+	_manual.set_available(false)
 	_downloaded_set = 0
 	_import_message = ""
 	_mods = mods
@@ -112,7 +121,7 @@ func _appear() -> void:
 		_transition.tween_property($Frame, "modulate:a", 1.0, 0.18).from(0.4)
 
 func close() -> void:
-	if returning or not visible or _importing:
+	if returning or not visible or _importing or _manual.busy():
 		return
 	if _packs.back_from_songs():
 		return
@@ -141,10 +150,24 @@ func _loaded(series: PackedStringArray, error: String) -> void:
 	if error:
 		_status(error)
 		return
+	var connected := import_requested.has_connections()
+	_manual.set_available(connected, connected and not _catalog.Folders().is_empty())
+	var result := {}
+	if _manual_scan:
+		result = $Bridge.RecognizedCourses(_courses.query(), _header.keys, _header.selected_series())
+		_downloaded_set = result.get("focus", 0)
+		_focus = result.get("chart", -1)
+		if result.get("outside", false):
+			_header.reset_for_import(_downloaded_set < 0)
+			_courses.reset()
 	_courses.set_locked(false)
-	_header.enable($Bridge.CourseSeries(_header.keys) if _downloaded_set else series)
+	_header.enable($Bridge.CourseSeries(_header.keys) if _downloaded_set or _manual_scan else series)
 	_filter()
-	if _downloaded_set and not $Bridge.HasCourses(_downloaded_set):
+	if _manual_scan:
+		_manual_scan = false
+		_packs.restore_import(_downloaded_set, result.get("chart", -1) >= 0)
+		_manual.report(result, _import_message, _catalog.DropAccepted)
+	elif _downloaded_set and not $Bridge.HasCourses(_downloaded_set):
 		var issue := "dan.bms_partial" if _downloaded_set < 0 else "dan.pack_invalid"
 		_packs.show_problem(_import_message if _import_message else issue)
 	_downloaded_set = 0
@@ -152,8 +175,23 @@ func _loaded(series: PackedStringArray, error: String) -> void:
 func _width(keys: int) -> void:
 	_header.enable($Bridge.CourseSeries(keys))
 
-func _import(identity: String, set_id: int) -> void:
+func _rescan() -> void:
+	_import_files(PackedStringArray())
+
+func _import_files(paths: PackedStringArray) -> void:
+	if _importing or returning:
+		return
+	_header.close_menu()
+	if _packs.active():
+		_packs.show_queue()
+		return
+	$Bridge.RememberCourses(_packs.inspecting())
+	_import("@courses", 0, paths)
+
+func _import(identity: String, set_id: int, paths := PackedStringArray()) -> void:
 	_importing = true
+	_manual.set_available(false)
+	_manual_scan = identity == "@courses"
 	_downloaded_set = set_id
 	_packs.reset()
 	$Frame/Empty.hide()
@@ -162,10 +200,18 @@ func _import(identity: String, set_id: int) -> void:
 	_courses.set_locked(true)
 	_header.set_locked(true)
 	_status("dan.scanning")
+	$ScanProgress.start()
 	_catalog.Scanned.connect(_scanned, CONNECT_ONE_SHOT)
-	import_requested.emit(identity)
+	import_requested.emit(identity, paths)
+
+func _progress() -> void:
+	var count: int = _catalog.ScanCount()
+	if count > 0:
+		$Frame/Status.text = tr("library.scanning") % count
 
 func _scanned(message: String) -> void:
+	$ScanProgress.stop()
+	$Frame/Status.text = tr("dan.scanning")
 	_import_message = message
 	$Bridge.OpenCourses(_catalog, _mods, _judge)
 
@@ -284,7 +330,7 @@ func resume() -> void:
 	_courses.refresh()
 
 func _input(event: InputEvent) -> void:
-	if returning or _importing or not is_visible_in_tree() or _header.drop_down_open() or _packs.queue_open():
+	if returning or _importing or _manual.busy() or not is_visible_in_tree() or _header.drop_down_open() or _packs.queue_open():
 		return
 	if event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_XBUTTON1:

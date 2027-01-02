@@ -44,7 +44,3 @@ script = ExtResource("options")
 
 [node name="SkinPicker" parent="." instance=ExtResource("skins")]
 visible = false
-
-[node name="Notice" type="Timer" parent="."]
-one_shot = true
-wait_time = 2.0

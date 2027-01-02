@@ -14,13 +14,11 @@ var _bound := PackedInt32Array()
 var _keys := Profile.new()
 const Reveal := preload("res://components/motion/reveal.gd")
 @onready var _board_in := Reveal.new($Board)
-@onready var _notice_in := Reveal.new($Notice)
 
 func setup(bridge: Node, offsets: Node, field: Control) -> void:
 	_bridge = bridge
 	_offsets = offsets
 	_field = field
-	$NoticeTime.timeout.connect($Notice.hide)
 	$IntroSkip.pressed.connect(_skip_intro)
 
 func prepare(keys: Profile, solo: bool, scores: Array, lanes: int, mania := false) -> void:
@@ -44,7 +42,7 @@ func running(active: bool, motion := true, watching := false, dan: Dictionary = 
 	cancel()
 	visible = active
 	$DanHud.bind(_bridge, dan if active else {})
-	$Notice.hide()
+	$Notice.clear()
 	if not active or not _solo:
 		$IntroSkip.reset()
 	elif not _skipping:
@@ -111,10 +109,7 @@ func _input(event: InputEvent) -> void:
 		var value: Variant = _offsets.adjust(step)
 		if value == null:
 			return
-		$Notice.display("select.round_offset", [value])
-		$Notice.show()
-		_notice_in.play(0.56, 0.115)
-		$NoticeTime.start()
+		$Notice.post("select.round_offset", [value], $Notice.Kind.INFO, 1.5)
 	else:
 		return
 	get_viewport().set_input_as_handled()

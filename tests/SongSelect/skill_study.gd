@@ -154,13 +154,28 @@ func _review() -> bool:
 	_page.card.analysis_requested.emit()
 	var sheet := _page.get_node("Sheet")
 	var report := _page.get_node("Overlay/Report")
+	var history := report.get_node("%History")
+	var cursor: int = history.selected
 	if not _button(report.actions, "scatter.title"):
 		return false
 	await process_frame
-	var plot: Control = sheet.items.get_node("OffsetPlot")
-	var graph: Control = plot.get_node("Graph")
+	await process_frame
+	var plot: Control = report.get_node("OffsetPlot")
+	_check(not sheet.visible and not report.get_node("%Scroll").visible and not report.actions.is_visible_in_tree(),
+		"standalone scatter page")
+	var graph: Control = plot.get_node("%Graph")
+	await _capture("scatter-all")
 	var n: int = plot._values[0].text.to_int()
 	_check(n >= 20 and plot.kind.visible, "offset samples and tails")
+	var hover := InputEventMouseMotion.new()
+	hover.position = graph.get_global_transform_with_canvas() * graph._area().get_center()
+	root.push_input(hover, true)
+	_check(not graph.get_node("Guide")._caption.is_empty() and graph._mark.is_empty() and
+		plot._values[0].text.to_int() == n, "hover reads axes without selecting a hit or changing the range")
+	await _capture("scatter-hover")
+	hover.position = Vector2(8, 8)
+	root.push_input(hover, true)
+	_check(graph.get_node("Guide")._caption.is_empty(), "scatter hover clears on exit")
 	var batches: Array = plot._data.Marks(-1, 0, graph._area(), graph._limit)
 	for batch: PackedVector2Array in batches:
 		if batch.size() >= 2:
@@ -171,6 +186,7 @@ func _review() -> bool:
 				event.position = graph.get_global_transform_with_canvas() * at
 				root.push_input(event, true)
 			_check(not graph._mark.is_empty(), "touch an individual offset")
+			await _capture("scatter-point")
 			break
 	_click(graph, .78, true)
 	_click(graph, .25, false)
@@ -182,9 +198,38 @@ func _review() -> bool:
 	plot.kind.select(2)
 	plot.kind.item_selected.emit(2)
 	_check(plot._values[0].text.to_int() < partial, "lane and tail filter")
-	plot.get_node("Controls/Reset").pressed.emit()
+	plot.get_node("%Reset").pressed.emit()
 	_check(plot._values[0].text.to_int() > 0, "all tails")
-	if not _button(sheet.actions, "trial.return") or not _button(report.actions, "SSR"):
+	if not _button(plot, "trial.return"):
+		return false
+	_check(report.visible and report.get_node("%Scroll").visible and not report.has_node("OffsetPlot"),
+		"back restores analysis")
+	for keyboard in [true, false]:
+		if not _button(report.actions, "scatter.title"):
+			return false
+		await process_frame
+		if keyboard:
+			root.size = Vector2i(1280,720)
+			TranslationServer.set_locale("en")
+			await _capture("scatter-small")
+			var key := InputEventKey.new()
+			key.keycode = KEY_ESCAPE
+			key.pressed = true
+			root.push_input(key, true)
+			key.pressed = false
+			root.push_input(key, true)
+		else:
+			var mouse := InputEventMouseButton.new()
+			mouse.button_index = MOUSE_BUTTON_XBUTTON1
+			mouse.pressed = true
+			root.push_input(mouse, true)
+			mouse.pressed = false
+			root.push_input(mouse, true)
+		_check(report.visible and not report.has_node("OffsetPlot") and history.selected == cursor,
+			"return from scatter keeps the analysis cursor")
+	root.size = Vector2i(2560,1440)
+	TranslationServer.set_locale("zh_CN")
+	if not _button(report.actions, "SSR"):
 		return false
 	await _capture("skill-round")
 	_check(sheet.items.get_child_count() >= 8, "score axes")

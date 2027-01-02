@@ -37,13 +37,14 @@ func _run() -> void:
 		quit(1)
 		return
 	root.size = Vector2i(2560, 1440)
+	var app := load("res://app/windows.tscn").instantiate() as Node
+	root.add_child(app)
+	app.get_node("Home")._level(0.0, true, false)
+	# Measure the drop from a ready window, including any in-flight menu audio open.
 	_deadline = Time.get_ticks_msec() + 4500
 	create_timer(5.0).timeout.connect(func() -> void:
 		push_error("Missing drop completion")
 		quit(1))
-	var app := load("res://app/windows.tscn").instantiate() as Node
-	root.add_child(app)
-	app.get_node("Home")._level(0.0, true, false)
 	var folder := profile.path_join("散谱")
 	DirAccess.make_dir_recursive_absolute(folder)
 	var chart := folder.path_join("waterfall.osu")
@@ -60,6 +61,10 @@ func _run() -> void:
 	root.files_dropped.emit(PackedStringArray([other]))
 	if not await _wait(func(): return app.get_node("DropNotice").visible, "Unsupported drop was silent"):
 		return
+	# Registered after the window's handler. A menu stream still opening must
+	# not defer navigation until its audio completion signal.
+	app.get_node("Drop").Identified.connect(func(_files: Dictionary) -> void:
+		_check(app._play != null, "Picker waited for home autoplay"), CONNECT_ONE_SHOT)
 	root.files_dropped.emit(PackedStringArray([pack, folder, bad, other, pack]))
 	if not await _wait(func(): return app._play != null, "Home drop did not open PLAY"):
 		return
@@ -70,7 +75,9 @@ func _run() -> void:
 		return
 	_check(catalog.ActiveSource() == "@all" and catalog.Folders().size() == 2, "Invalid or duplicate source persisted")
 	_check(page._count == 2 and page._chart.get("title") == "Blue Signal", "Failed to focus the first dropped song")
-	_check(page.status.text.contains("2"), "Missing batch feedback")
+	var feedback := page.status.get_node("Catalog") as Control
+	_check(feedback.visible and feedback.message.text.contains("2") and feedback.message.text.contains("bad.osz"),
+		"Missing batch totals or failed archive")
 	root.files_dropped.emit(PackedStringArray([bad]))
 	await catalog.Scanned
 	await catalog.Listed

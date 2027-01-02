@@ -33,6 +33,8 @@ internal sealed class ChartHttp : IDisposable
     public static bool Allowed(Uri url) =>
         url is { IsAbsoluteUri: true, Scheme: "https", IsLoopback: false, UserInfo.Length: 0 } &&
         url.AbsoluteUri.Length <= 4096 && url.HostNameType == UriHostNameType.Dns && url.Host.Contains('.') &&
+        // This former BMS host now redirects ZIP links to a gambling site.
+        !url.IdnHost.TrimEnd('.').Equals("csport.me", StringComparison.OrdinalIgnoreCase) &&
         (url.IsDefaultPort || url.Host.EndsWith(".sayobot.cn", StringComparison.OrdinalIgnoreCase));
 
     // Artist-provided URLs and every redirect use the actual, checked addresses for the socket.

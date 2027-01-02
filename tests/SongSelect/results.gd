@@ -90,12 +90,13 @@ func _check_backdrop(overlay: Control, result: Dictionary) -> void:
 	var art: TextureRect = overlay.get_node("Art")
 	var rank: Control = overlay.get_node("Card/Rank")
 	_check(art.texture == ART and rank.modulate.a == 1.0, "Instant backdrop and rank")
-	_check(art.material.get_shader_parameter("summary"), "Expose artwork on standard results")
+	_check(art.visible and overlay.get_node("Soft/Crop").texture == ART and
+			overlay.get_node("Card/Chart/Artwork").texture == ART, "Soft backdrop and sharp chart artwork")
 	overlay.present(result, "", null, true)
 	_check(art.texture != ART and art.texture != null, "Fallback backdrop")
 	_check(rank.modulate.a == 0.0, "Rank starts faded out")
 	overlay.set_cover(ART)
-	_check(art.texture == ART, "Late cover update")
+	_check(art.texture == ART and overlay.get_node("Card/Chart/Cover").texture == ART, "Late cover update")
 	overlay.hide()
 	_check(rank.modulate.a == 1.0 and art.texture == null, "Interrupted reveal settles and releases art")
 	overlay.show()
@@ -177,7 +178,8 @@ func _states(overlay: Control, sample: RefCounted) -> void:
 	_check(issues.contains(tr("studio.score_failed")) and issues.contains(tr("studio.trace_failed")), "Save failures")
 	_failure_motion(overlay, data)
 	overlay.present({}, "error", null, false)
-	_check(not overlay.get_node("Art").material.get_shader_parameter("summary"), "Keep art behind errors subdued")
+	_check(not overlay.get_node("Art").visible and overlay.get_node("Soft/Crop").texture == null,
+			"Keep art behind errors subdued")
 	_check(not card.get_node("Chart").visible and not card.get_node("Grades").visible and
 			card.get_node("Score").text.is_empty() and card.get_node("Return").visible, "Stale score after error")
 	overlay.hide()

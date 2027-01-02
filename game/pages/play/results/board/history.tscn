@@ -3,6 +3,7 @@
 [ext_resource type="Theme" path="res://pages/play/results/actions.tres" id="actions"]
 [ext_resource type="Script" path="res://pages/play/results/action.gd" id="action"]
 [ext_resource type="Script" path="res://pages/play/results/board/history.gd" id="timeline"]
+[ext_resource type="Script" path="res://pages/play/review/graph_guide.gd" id="guide"]
 
 [node name="History" type="Control"]
 custom_minimum_size = Vector2(0, 296)
@@ -11,6 +12,12 @@ offset_bottom = 296
 focus_mode = 2
 mouse_default_cursor_shape = 2
 script = ExtResource("timeline")
+
+[node name="Guide" type="Control" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("guide")
 
 [node name="Worst" type="Button" parent="."]
 theme = ExtResource("actions")

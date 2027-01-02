@@ -12,7 +12,7 @@ internal static class ChartArchive
         ext.Equals(".mcz", StringComparison.OrdinalIgnoreCase) ||
         ext.Equals(".qp", StringComparison.OrdinalIgnoreCase) ||
         ext.Equals(".smzip", StringComparison.OrdinalIgnoreCase) ||
-        ext.Equals(".zip", StringComparison.OrdinalIgnoreCase);
+        ext.Equals(".zip", StringComparison.OrdinalIgnoreCase) || PackedCharts.Supports(ext);
 
     private static bool Contains(string package, string ext) => package switch
     {
@@ -28,24 +28,37 @@ internal static class ChartArchive
     internal static ZipArchive? Open(Stream input, LibraryFile file, CancellationToken token)
     {
         if (file.Entry == null) return null;
-        if (file.Container == null) return OpenFile(input, file.Path);
-        using var outer = OpenFile(input, file.Path);
+        if (file.Container == null) return OpenFile(input, file.Path, token);
+        using var outer = OpenFile(input, file.Path, token);
         var member = outer.GetEntry(file.Container) ?? throw new InvalidDataException("issue.archive.nested_missing");
-        return OpenInner(member, token);
+        return OpenInner(member, file.Path, token);
     }
 
-    private static ZipArchive OpenFile(Stream input, string path)
+    private static ZipArchive OpenFile(Stream input, string path, CancellationToken token)
     {
+        if (PackedCharts.Supports(Path.GetExtension(path)) || ArchiveVolumes.HasParts(path))
+            return PackedChartCache.Open(path, null, token);
         var zip = new ZipArchive(input, ZipArchiveMode.Read, leaveOpen: true);
-        if (!path.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) return zip;
         try
         {
-            if (LegacyEncoding(zip) is not { } encoding) return zip;
+            if (Encrypted(zip))
+            {
+                zip.Dispose();
+                return PackedChartCache.Open(path, null, token);
+            }
+            if (!path.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) ||
+                LegacyEncoding(zip) is not { } encoding) return zip;
             zip.Dispose();
             input.Position = 0;
             return new ZipArchive(input, ZipArchiveMode.Read, leaveOpen: true, encoding);
         }
         catch { zip.Dispose(); throw; }
+    }
+
+    private static bool Encrypted(ZipArchive archive)
+    {
+        if (archive.Entries.Count > 100_000) throw new InvalidDataException("issue.archive.entries");
+        return archive.Entries.Any(entry => entry.IsEncrypted);
     }
 
     // Only reconsider unflagged names in a legacy package that failed UTF-8
@@ -76,9 +89,39 @@ internal static class ChartArchive
         }
     }
 
-    private static ZipArchive OpenInner(ZipArchiveEntry member, CancellationToken token)
+    private static ZipArchive OpenInner(ZipArchiveEntry member, string path, CancellationToken token)
     {
-        if (member.Length is <= 0 or > 64 * 1024 * 1024)
+        if (PackedCharts.Supports(Path.GetExtension(member.Name)))
+            return PackedChartCache.Open(path, member, token);
+        var archive = OpenZipMember(member, token);
+        try
+        {
+            if (!Encrypted(archive)) return archive;
+        }
+        catch { archive.Dispose(); throw; }
+        archive.Dispose();
+        return PackedChartCache.Open(path, member, token);
+    }
+
+    private static ZipArchive OpenZipMember(ZipArchiveEntry member, CancellationToken token)
+    {
+        if (member.Length > 64 * 1024 * 1024)
+        {
+            var file = PackedChartCache.CopyInner(member, token);
+            try
+            {
+                Encoding? legacy = null;
+                if (member.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
+                {
+                    using var directory = new ZipArchive(file, ZipArchiveMode.Read, leaveOpen: true);
+                    legacy = LegacyEncoding(directory);
+                    file.Position = 0;
+                }
+                return new ZipArchive(file, ZipArchiveMode.Read, leaveOpen: false, legacy);
+            }
+            catch { file.Dispose(); throw; }
+        }
+        if (member.Length <= 0)
             throw new InvalidDataException("issue.archive.nested_size");
         token.ThrowIfCancellationRequested();
         int length = (int)member.Length;
@@ -109,7 +152,7 @@ internal static class ChartArchive
     {
         try
         {
-            if (index.ReusePackage(package)) return;
+            if (!ArchiveVolumes.HasParts(package.FullName) && index.ReusePackage(package)) return;
             using var input = package.OpenRead();
             Span<byte> prefixBytes = stackalloc byte[5];
             if (input.Read(prefixBytes) == 5 && prefixBytes.SequenceEqual("HTTP/"u8))
@@ -118,7 +161,7 @@ internal static class ChartArchive
                 return;
             }
             input.Position = 0;
-            using var zip = OpenFile(input, package.Name);
+            using var zip = OpenFile(input, package.FullName, token);
             long charts = 128L << 20;
             int members = 100_000;
             IndexArchive(zip, package, null, index, scan, token, ref charts, ref members);
@@ -134,7 +177,7 @@ internal static class ChartArchive
         ScanBuilder scan, CancellationToken token, ref long chartBudget, ref int memberBudget)
     {
         LibraryFile FileFor(string entry) => new(package.FullName, entry) { Container = nested };
-        string format = Path.GetExtension(nested ?? package.Name).ToLowerInvariant();
+        string format = Path.GetExtension(nested ?? ArchiveVolumes.LogicalName(package.Name)).ToLowerInvariant();
         var source = format == ".osz" ? ChartSource.Osz : ChartSource.Archive;
         var members = new Dictionary<string, ZipArchiveEntry>(StringComparer.OrdinalIgnoreCase);
         var tracks = new Dictionary<string, LibraryFile?>(StringComparer.OrdinalIgnoreCase);
@@ -156,13 +199,13 @@ internal static class ChartArchive
         {
             token.ThrowIfCancellationRequested();
             string extension = Path.GetExtension(name);
-            if (nested == null && format == ".zip" && IsPackage(extension))
+            if (nested == null && (format == ".zip" || PackedCharts.Supports(format)) && IsPackage(extension))
             {
                 if (member.Length > packageBudget) throw new InvalidDataException("issue.archive.pack_size");
                 packageBudget -= member.Length;
                 try
                 {
-                    using var inner = OpenInner(member, token);
+                    using var inner = OpenInner(member, package.FullName, token);
                     IndexArchive(inner, package, member.FullName, index, scan, token, ref chartBudget, ref memberBudget);
                 }
                 catch (Exception ex) when (ScanBuilder.FileError(ex) && chartBudget >= 0 && memberBudget >= 0)

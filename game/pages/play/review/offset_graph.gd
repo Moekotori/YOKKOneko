@@ -2,9 +2,9 @@ extends Control
 ## Note targets on the horizontal axis, signed chart milliseconds vertically.
 ## Range feedback lives on a separate canvas to keep the dot batches cached.
 signal selected(first: int, last: int)
-const UI := preload("res://pages/song_select/palette.gd")
-const INKS := [Color("6fdfedcb"), Color("ff94c1cb"), Color("fff3c4d8"), Color("ff664d")]
-const GRID := Color("c6c9f020")
+const MUTED := Color("aaadb4")
+const INKS := [Color("87c7d1"), Color("e6b1bc"), Color("eee3a6"), Color("f47c66")]
+const GRID := Color("ffffff19")
 const ALL := -1
 var _data: RefCounted
 var _limit := 50.0
@@ -64,28 +64,27 @@ func _draw() -> void:
 	if not _data:
 		return
 	var box := _area()
-	var font := get_theme_default_font()
-	draw_rect(Rect2(Vector2.ZERO, size), Color("0e102275"))
+	var font := get_theme_font("body", "Song")
 	for i in range(-2, 3):
 		var y := box.get_center().y - i * box.size.y / 4.0
 		var value := "%+d" % roundi(i * _limit / 2.0) if i else "0"
 		draw_line(Vector2(box.position.x, y), Vector2(box.end.x, y),
-			Color("cad7fe70") if i == 0 else GRID, 1.5 if i == 0 else 1.0)
-		draw_string(font, Vector2(4, y + 6), value, HORIZONTAL_ALIGNMENT_RIGHT, 58, 18, UI.MUTED)
-	draw_string(font, Vector2(0, 18), "ms", HORIZONTAL_ALIGNMENT_RIGHT, 60, 15, UI.MUTED)
-	var ticks := clampi(floori(box.size.x / 145.0), 2, 8)
+			Color("e1e3e77a") if i == 0 else GRID, 1.5 if i == 0 else 1.0)
+		draw_string(font, Vector2(4, y + 6), value, HORIZONTAL_ALIGNMENT_RIGHT, 58, 18, MUTED)
+	draw_string(font, Vector2(0, 18), "ms", HORIZONTAL_ALIGNMENT_RIGHT, 60, 15, MUTED)
+	var ticks := clampi(floori(box.size.x / 165.0), 2, 8)
 	for i in ticks + 1:
 		var x := box.position.x + box.size.x * i / ticks
 		draw_line(Vector2(x, box.position.y), Vector2(x, box.end.y), GRID)
 		var at := _time(x)
 		var stamp := timestamp(at, _data.LastMs - _data.FirstMs < 12000)
-		draw_string(font, Vector2(x - 50, box.end.y + 30), stamp, HORIZONTAL_ALIGNMENT_CENTER, 99, 16, UI.MUTED)
+		draw_string(font, Vector2(x - 50, box.end.y + 30), stamp, HORIZONTAL_ALIGNMENT_CENTER, 99, 16, MUTED)
 	var groups: Array = _data.Marks(_lane, _kind, box, _limit)
 	for i in groups.size():
 		var lines: PackedVector2Array = groups[i]
 		if lines.size() <= 512:
 			for j in range(0, lines.size(), 2):
-				draw_circle((lines[j] + lines[j + 1]) * 0.5, 3.2, INKS[i], true, -1, true)
+				draw_circle((lines[j] + lines[j + 1]) * 0.5, 4.5, INKS[i], true, -1, true)
 		else:
 			draw_multiline(groups[i], INKS[i], 3.0)
 
@@ -95,37 +94,39 @@ func _draw_selection() -> void:
 	var layer: Control = $Range
 	var box := _area()
 	if has_focus():
-		layer.draw_rect(Rect2(Vector2.ONE, size - Vector2.ONE * 2), Color("a3aff255"), false, 1.5)
+		layer.draw_line(Vector2(box.position.x, box.end.y), box.end, Color("87c7d1a0"), 1.5)
 	var first := mini(_anchor, _cursor)
 	var last := maxi(_anchor, _cursor)
 	if not _mark.is_empty():
 		var pos := Vector2(_x(_mark.time), box.get_center().y - _mark.error * box.size.y / (2 * _limit))
-		layer.draw_circle(pos, 7, UI.LIGHT, false, 1.6, true)
+		layer.draw_circle(pos, 7, Color("e1e3e7"), false, 1.6, true)
 		var note := "%s    ·    %s    ·    %+.2f ms" % [tr("scatter.lane") % (_mark.lane + 1), timestamp(_mark.time), _mark.error]
 		if _mark.tail:
 			note += "    ·    " + tr("scatter.tail")
-		layer.draw_string(get_theme_default_font(), Vector2(0, 21), note, HORIZONTAL_ALIGNMENT_CENTER, size.x, 17)
+		layer.draw_string(get_theme_font("body", "Song"), Vector2(0, 21), note, HORIZONTAL_ALIGNMENT_CENTER, size.x, 17)
 	if first == _data.FirstMs and last == _data.LastMs and not _drag:
 		return
 	var a := _x(first)
 	var b := _x(last)
-	layer.draw_rect(Rect2(box.position, Vector2(a - box.position.x, box.size.y)), Color("06071a99"))
-	layer.draw_rect(Rect2(b, box.position.y, box.end.x - b, box.size.y), Color("06071a99"))
-	layer.draw_rect(Rect2(a, box.position.y, b - a, box.size.y), Color("9db3ff16"))
+	layer.draw_rect(Rect2(box.position, Vector2(a - box.position.x, box.size.y)), Color("0e1015a3"))
+	layer.draw_rect(Rect2(b, box.position.y, box.end.x - b, box.size.y), Color("0e1015a3"))
+	layer.draw_rect(Rect2(a, box.position.y, b - a, box.size.y), Color("87c7d116"))
 	for x in [a, b]:
-		layer.draw_line(Vector2(x, box.position.y), Vector2(x, box.end.y), Color("f2eefa"), 1.6)
+		layer.draw_line(Vector2(x, box.position.y), Vector2(x, box.end.y), Color("c1e1e6"), 1.6)
 		layer.draw_circle(Vector2(x, box.position.y), 4.0, Color.WHITE, true, -1, true)
 	if _drag:
 		var text := "%s   –   %s" % [timestamp(first), timestamp(last)]
 		var left := clampf((a + b) * 0.5 - 130, 0, maxf(0, size.x - 260))
-		layer.draw_string(get_theme_default_font(), Vector2(left, 21), text, HORIZONTAL_ALIGNMENT_CENTER, 260, 17)
+		layer.draw_string(get_theme_font("body", "Song"), Vector2(left, 21), text, HORIZONTAL_ALIGNMENT_CENTER, 260, 17)
 
 func _commit() -> void:
+	$Guide.clear()
 	_pending = false
 	$Range.queue_redraw()
 	selected.emit(mini(_anchor, _cursor), maxi(_anchor, _cursor))
 
 func _begin(x: float) -> void:
+	$Guide.clear()
 	_mark.clear()
 	grab_focus()
 	_drag = true
@@ -171,8 +172,16 @@ func _gui_input(event: InputEvent) -> void:
 			_begin(event.position.x)
 		elif _drag:
 			_end(event.position)
-	elif event is InputEventMouseMotion and _drag and _finger < 0:
-		_move(event.position.x)
+	elif event is InputEventMouseMotion and _finger < 0:
+		if _drag:
+			_move(event.position.x)
+		elif event.device != InputEvent.DEVICE_ID_EMULATION:
+			var box := _area()
+			if box.has_point(event.position):
+				var ms := roundi((box.get_center().y - event.position.y) * 2.0 * _limit / box.size.y)
+				$Guide.show_at(box, event.position, "%s    %+d ms" % [timestamp(_time(event.position.x)), ms], true)
+			else:
+				$Guide.clear()
 	elif event is InputEventKey and event.pressed:
 		if event.keycode == KEY_HOME:
 			reset()

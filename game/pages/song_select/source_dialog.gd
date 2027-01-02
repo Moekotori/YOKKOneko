@@ -1,5 +1,7 @@
 extends FileDialog
 
+const ARCHIVES := "*.zip,*.rar,*.7z,*.7z.???,*.zip.???,*.rar.???,*.001,*.0??,*.r??,*.z??"
+
 signal folder_selected(path: String, add: bool)
 signal replays_selected(paths: PackedStringArray)
 var _adding_folder := false
@@ -32,14 +34,14 @@ func choose(source: int) -> void:
 	var folder := source == 1 or _adding_folder
 	file_mode = FileDialog.FILE_MODE_OPEN_DIR if folder else FileDialog.FILE_MODE_OPEN_FILE
 	filters = PackedStringArray() if folder else PackedStringArray([
-		"*.osu,*.osz,*.osb,*.mc,*.mcz,*.qua,*.qp,*.sm,*.ssc,*.bms,*.bme,*.bml,*.bmson,*.pms,*.pt,*.bytes,*.ojn,*.smzip,*.zip,client.realm,client_*.realm,storage.ini,osu!.db,collection.db,osu!.exe ; osu!mania / Malody / Quaver / Etterna / BMS / PMS / DJMAX / O2Jam",
-		"*.osu,*.osz,*.osb,client.realm,client_*.realm,storage.ini,osu!.db,collection.db,osu!.exe ; osu!mania",
-		"*.mc,*.mcz ; Malody Key",
-		"*.qua,*.qp ; Quaver",
-		"*.pt,*.bytes,*.zip ; DJMAX",
-		"*.ojn,*.zip ; O2Jam",
-		"*.bms,*.bme,*.bml,*.bmson,*.pms,*.zip ; BMS / PMS",
-		"*.sm,*.ssc,*.smzip,*.zip ; Etterna / StepMania"
+		"*.osu,*.osz,*.osb,*.mc,*.mcz,*.qua,*.qp,*.sm,*.ssc,*.bms,*.bme,*.bml,*.bmson,*.pms,*.pt,*.bytes,*.ojn,*.smzip," + ARCHIVES + ",client.realm,client_*.realm,storage.ini,osu!.db,collection.db,osu!.exe ; osu!mania / Malody / Quaver / Etterna / BMS / PMS / DJMAX / O2Jam",
+		"*.osu,*.osz,*.osb," + ARCHIVES + ",client.realm,client_*.realm,storage.ini,osu!.db,collection.db,osu!.exe ; osu!mania",
+		"*.mc,*.mcz," + ARCHIVES + " ; Malody Key",
+		"*.qua,*.qp," + ARCHIVES + " ; Quaver",
+		"*.pt,*.bytes," + ARCHIVES + " ; DJMAX",
+		"*.ojn," + ARCHIVES + " ; O2Jam",
+		"*.bms,*.bme,*.bml,*.bmson,*.pms," + ARCHIVES + " ; BMS / PMS",
+		"*.sm,*.ssc,*.smzip," + ARCHIVES + " ; Etterna / StepMania"
 	])
 	title = tr("select.browse") if folder else tr("select.file")
 	popup_centered()

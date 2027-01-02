@@ -211,6 +211,7 @@ func _bind_keys(profile: Profile) -> void:
 		widget.bind_keys(profile)
 
 func _ready() -> void:
+	$ArchivePassword.bind($Catalog)
 	$Round.BindField($Field)
 	$CacheTimeout.timeout.connect($Catalog.ReleaseCache)
 	$Controllers.Command.connect(_device_command)
@@ -765,7 +766,7 @@ func _round_action(action: String, press: InputEvent = null) -> bool:
 			if not $PauseMenu.close_adjustments():
 				_continue()
 		elif $Overlay.report.visible:
-			$Overlay.report.close()
+			$Overlay.report.back()
 		elif _state in ["results", "error"]:
 			$Round.Leave()
 	else:

@@ -35,6 +35,12 @@ internal sealed class DanDownloadShelf(DanDirectory directory)
         return count;
     }
 
+    internal int Position(int id)
+    {
+        int index = System.Array.FindIndex(grades, grade => grade.Id == id);
+        return index < 0 ? -1 : packs.Length + index;
+    }
+
     public int ForKey(string key) => requested.TryGetValue(key, out int id) ? id :
         DanPacks.All.FirstOrDefault(p => ChartOffer.OsuKey(p.SetId) == key)?.SetId ?? 0;
 
@@ -83,7 +89,7 @@ internal sealed class DanDownloadShelf(DanDirectory directory)
                 stages.Add(new()
                 {
                     ["title"] = song.Title, ["artist"] = song.Artist, ["installed"] = grade.Indices[j] >= 0,
-                    ["hash"] = song.Hash, ["key"] = offer.PackageKey, ["level"] = song.Level,
+                    ["missing_samples"] = grade.MissingSamples[j], ["hash"] = song.Hash, ["key"] = offer.PackageKey, ["level"] = song.Level,
                     ["difference"] = song.Difference ? BmsGradeDownloads.PatternPage(song).AbsoluteUri : "",
                     ["event_page"] = BmsGradeDownloads.EventPage(song)?.AbsoluteUri ?? "",
                     ["sabun_url"] = song.SabunUrl,

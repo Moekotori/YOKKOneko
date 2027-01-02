@@ -33,6 +33,12 @@ func _run() -> void:
 	page.color = Color.RED
 	page.gui_input.connect(_click)
 	root.add_child(page)
+	# An unchanged rule should remain sharp at exactly the same position.
+	var rule := ColorRect.new()
+	rule.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rule.position = Vector2(480, 0)
+	rule.size = Vector2(6, 1080)
+	page.add_child(rule)
 	Turn.prepare(page, true)
 	await _frames(3)
 	var mid := root.size / 2
@@ -42,6 +48,9 @@ func _run() -> void:
 	var frame := Turn._active(root)
 	var image := root.get_texture().get_image()
 	var mixed := image.get_pixelv(mid)
+	var line_x := roundi(rule.get_rect().get_center().x * image.get_width() / page.size.x)
+	_check(image.get_pixel(line_x, mid.y).g > 0.98 and image.get_pixel(line_x - 6, mid.y).g < 0.02,
+			"Shared controls stay aligned throughout the turn")
 	_check(image.get_pixel(30, mid.y).r > 0.99 and image.get_pixel(root.size.x - 30, mid.y).b > 0.99
 			and mixed.r > 0.1 and mixed.b > 0.1, "The incoming page leads from the right")
 	frame.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
@@ -67,6 +76,7 @@ func _run() -> void:
 			"The return leads from the left")
 	await _frames(10)
 	_check(is_instance_valid(frame) and not frame.visible, "The transition finishes without blocking the view")
+	rule.queue_free()
 
 	var menu := ColorRect.new()
 	menu.color = Color.RED

@@ -123,14 +123,14 @@ func _offer(path: String, ids: PackedStringArray, labels: PackedStringArray) -> 
 			configurations.set_item_auto_translate_mode(i, Node.AUTO_TRANSLATE_MODE_ALWAYS)
 	%Source.text = path.replace("\\", "/").get_file()
 	configurations.select(0)
-	PageTurn.dissolve(self, _motion)
+	PageTurn.section(self, _motion, true)
 	$Panel.hide()
 	$Choices.show()
 	configurations.grab_focus()
 	configurations.ensure_current_is_visible()
 
 func _dismiss_offer() -> void:
-	PageTurn.dissolve(self, _motion)
+	PageTurn.section(self, _motion, false)
 	$Choices.hide()
 	$Panel.show()
 	_package = ""

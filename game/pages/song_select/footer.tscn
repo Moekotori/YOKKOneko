@@ -7,12 +7,7 @@
 [ext_resource type="Script" path="res://pages/song_select/transport.gd" id="player"]
 [ext_resource type="PackedScene" path="res://pages/song_select/transport_wave.tscn" id="wave"]
 [ext_resource type="PackedScene" path="res://components/tooltip/seek.tscn" id="cue"]
-[ext_resource type="FontFile" path="res://assets/fonts/outfit.ttf" id="latin"]
-
-[sub_resource type="FontVariation" id="digits"]
-base_font = ExtResource("latin")
-variation_opentype = {2003265652: 660.0}
-opentype_features = {1953396077: 1}
+[ext_resource type="FontVariation" path="res://pages/song_select/bar_type.tres" id="type"]
 
 [sub_resource type="StyleBoxFlat" id="scrub"]
 bg_color = Color(0.086, 0.086, 0.098, 0.97)
@@ -42,7 +37,7 @@ focus_mode = 0
 mouse_default_cursor_shape = 2
 script = ExtResource("button")
 glyph = "back"
-pixels = 28
+pixels = 25
 kind = "back"
 caption = ""
 font_size = 18
@@ -51,7 +46,7 @@ tooltip_text = "select.home"
 [node name="Mods" type="BaseButton" parent="."]
 offset_left = 96
 offset_top = 0
-offset_right = 248
+offset_right = 236
 anchor_bottom = 1.0
 focus_mode = 0
 mouse_default_cursor_shape = 2
@@ -64,9 +59,9 @@ font_size = 18
 tooltip_text = "select.mods"
 
 [node name="Speed" type="BaseButton" parent="."]
-offset_left = 248
+offset_left = 236
 offset_top = 0
-offset_right = 374
+offset_right = 348
 anchor_bottom = 1.0
 focus_mode = 0
 mouse_default_cursor_shape = 2
@@ -87,7 +82,7 @@ offset_top = -88
 offset_right = 98
 offset_bottom = -26
 mouse_filter = 2
-theme_type_variation = &"Heading"
+theme_override_fonts/font = ExtResource("type")
 theme_override_styles/normal = SubResource("scrub")
 theme_override_font_sizes/font_size = 24
 theme_override_colors/font_color = Color(1, 1, 1, 1)
@@ -95,9 +90,9 @@ horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="Judgement" type="BaseButton" parent="."]
-offset_left = 374
+offset_left = 348
 offset_top = 0
-offset_right = 598
+offset_right = 548
 anchor_bottom = 1.0
 focus_mode = 0
 mouse_default_cursor_shape = 2
@@ -110,8 +105,8 @@ font_size = 18
 
 [node name="NSV" type="BaseButton" parent="."]
 visible = false
-offset_left = 598
-offset_right = 598
+offset_left = 548
+offset_right = 548
 anchor_bottom = 1.0
 focus_mode = 0
 mouse_filter = 2
@@ -133,15 +128,15 @@ focus_mode = 0
 mouse_default_cursor_shape = 2
 script = ExtResource("start")
 kind = "start"
-pixels = 27
+pixels = 24
 caption = "select.launch"
-font_size = 28
+font_size = 27
 tooltip_text = "select.start"
 
 [node name="Player" type="Control" parent="."]
 anchor_right = 1.0
-offset_left = 750
-offset_right = -225
+offset_left = 704
+offset_right = -218
 anchor_bottom = 1.0
 script = ExtResource("player")
 mouse_filter = 2
@@ -169,7 +164,7 @@ color = Color(0.79, 0.81, 0.92, 0.25)
 visible = false
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -140
+offset_left = -160
 anchor_bottom = 1.0
 focus_mode = 0
 mouse_default_cursor_shape = 2
@@ -194,14 +189,14 @@ size_flags_horizontal = 3
 horizontal_alignment = 2
 vertical_alignment = 1
 clip_text = true
-theme_override_fonts/font = SubResource("digits")
+theme_override_fonts/font = ExtResource("type")
 theme_override_font_sizes/font_size = 17
 theme_override_colors/font_color = Color(0.94, 0.94, 0.95, 1)
 
 [node name="Slash" type="Label" parent="Player/Stamp"]
 text = "/"
 vertical_alignment = 1
-theme_override_fonts/font = SubResource("digits")
+theme_override_fonts/font = ExtResource("type")
 theme_override_font_sizes/font_size = 17
 theme_override_colors/font_color = Color(0.39, 0.39, 0.43, 1)
 
@@ -209,7 +204,7 @@ theme_override_colors/font_color = Color(0.39, 0.39, 0.43, 1)
 size_flags_horizontal = 3
 vertical_alignment = 1
 clip_text = true
-theme_override_fonts/font = SubResource("digits")
+theme_override_fonts/font = ExtResource("type")
 theme_override_font_sizes/font_size = 17
 theme_override_colors/font_color = Color(0.64, 0.64, 0.67, 1)
 
@@ -223,6 +218,7 @@ vertical_alignment = 1
 clip_text = true
 text_overrun_behavior = 3
 horizontal_alignment = 0
+theme_override_fonts/font = ExtResource("type")
 theme_override_font_sizes/font_size = 18
 theme_override_colors/font_color = Color(0.63, 0.66, 0.77, 1)
 visible = false

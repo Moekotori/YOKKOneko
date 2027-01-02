@@ -2,8 +2,9 @@ extends Control
 ## Difficulty-specific row below the artist. OD and HP always come from the chart.
 
 const UI := preload("res://pages/song_select/palette.gd")
+const TYPE := preload("res://pages/song_select/bar_type.tres")
 const GAP := 18.0
-var _strip := UI.panel(Color("101327c7"), 12, Color("c2c9e42e"))
+var _strip := UI.panel(Color("1b1b1ff7"), 8)
 var _chart: Dictionary
 var _rate := 1.0
 var _judge_family := ""
@@ -46,7 +47,7 @@ func _measure(chart: Dictionary, rate: float) -> void:
 	_metrics = [["clock", time, ""], ["pulse", bpm, "BPM"],
 		["", str(chart.taps) if chart.taps >= 0 else "–", tr("select.tap")],
 		["", str(chart.holds) if chart.holds >= 0 else "–", tr("select.hold")]]
-	var font := get_theme_font("strong", "Song")
+	var font := TYPE
 	_metrics_width = 0.0
 	for stat in _metrics:
 		stat.append(_metrics_width)
@@ -133,16 +134,16 @@ func _draw() -> void:
 	var mid := size.y * 0.5
 	var end := _metrics_x + _metrics_width * _metrics_scale + GAP
 	draw_style_box(_strip, Rect2(0, 0, end, size.y))
-	UI.badge(self, Rect2(6, mid - 18, 100, 36), _chart)
+	UI.badge(self, Rect2(10, mid - 16, 94, 32), _chart, false)
 	var edge := _metrics_x - GAP
-	draw_line(Vector2(edge, mid - 10), Vector2(edge, mid + 10), Color("e2e3f94d"), 2.0)
+	draw_line(Vector2(edge, mid - 10), Vector2(edge, mid + 10), Color("ffffff38"), 1.0)
 	draw_set_transform(Vector2(_metrics_x, mid), 0, Vector2.ONE * _metrics_scale)
-	var font := get_theme_font("strong", "Song")
+	var font := TYPE
 	for stat in _metrics:
 		var x: float = stat[3]
 		if stat[0]:
-			UI.icon(self, stat[0], Vector2(x + 11, 0), 22, UI.LIGHT)
+			UI.icon(self, stat[0], Vector2(x + 11, 0), 20, Color("adaeb5"))
 			x += 29
 		draw_string(font, Vector2(x, 7), stat[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 20)
 		if stat[2]:
-			draw_string(font, Vector2(stat[4], 6), stat[2], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("cbcde1"))
+			draw_string(font, Vector2(stat[4], 6), stat[2], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, Color("a4a5ac"))

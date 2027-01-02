@@ -70,6 +70,8 @@ internal static class SongPacks
 
         var members = combined?.Members(source, index, token) ??
             index.Groups.Select(group => (group, index.Charts[group.Charts[0]]));
+        string? prefix = scan.ResolvedPath;
+        if (prefix != null && !Path.EndsInDirectorySeparator(prefix)) prefix += Path.DirectorySeparatorChar;
         foreach (var (group, first) in members)
         {
             token.ThrowIfCancellationRequested();
@@ -86,9 +88,12 @@ internal static class SongPacks
             // A pack directory can hold subdirectories per track or many individual archives.
             // Directly opened files and archives at the library root need no duplicate folder.
             if (scan.ResolvedPath is not { } root || file == root) continue;
-            string relative = Path.GetRelativePath(root, file);
+            // Scanner paths are already absolute. Avoid normalizing both paths
+            // and allocating the whole relative file name for every set.
+            var relative = file.StartsWith(prefix!, StringComparison.Ordinal)
+                ? file.AsSpan(prefix!.Length) : Path.GetRelativePath(root, file).AsSpan();
             int slash = relative.IndexOf(Path.DirectorySeparatorChar);
-            if (slash > 0) Append(folders, relative[..slash], group);
+            if (slash > 0) Append(folders, relative[..slash].ToString(), group);
             else if (first.File.Entry == null) Append(folders, "", group);
         }
         foreach (var (name, songs) in folders.OrderBy(p => p.Key, StringComparer.OrdinalIgnoreCase))

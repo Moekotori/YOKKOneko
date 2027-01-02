@@ -78,6 +78,7 @@ func _replays() -> void:
 	var first: Control = scores._views[0]
 	_check(first._recording and first.display_name() == "Rin" and first.over_play(Vector2(610, 34)),
 		"Imported recording plays from the right edge of the existing card")
+	_check(not first.get_node("Grade").visible, "Recordings leave the grade column to playback")
 	var running: Tween = scores._shift
 	scores.refresh_rankings()
 	_check(scores._shift == running, "Background refresh preserves row motion")
@@ -88,6 +89,8 @@ func _replays() -> void:
 	await _frames(2)
 	_check(first.playback_path() == "@local:mine" and first.display_name() == "Neko" and
 		first.over_play(Vector2(136, 47)), "A reused row restores the local name and play target")
+	_check(first.get_node("Grade").visible and first.get_node("Grade").text == local.grade,
+		"A reused row restores the local grade")
 	_check(scores._views[1].position.y < scores.STEP, "Replay and local score move together when sorted")
 	scores.sort_scores(false)
 	await _frames(24)

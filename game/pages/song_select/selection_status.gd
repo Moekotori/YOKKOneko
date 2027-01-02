@@ -1,35 +1,54 @@
-extends "res://components/issue_label.gd"
-## Share the existing status line. A temporary import notice must never clear a catalog error.
-var _catalog_message := ""
-var _catalog_fields: Array = []
-@onready var _arrival := preload("res://components/motion/reveal.gd").new(self)
+extends VBoxContainer
+## Keep task lifetimes independent. An import, a star query and an I/O failure can coexist.
+const Kind := preload("res://components/notifications/card.gd").Kind
 
-func _ready() -> void:
-	$Dismiss.timeout.connect(_restore)
-	hidden.connect(func() -> void:
-		if not $Dismiss.is_stopped():
-			_restore()
-	)
+func reset() -> void:
+	for card in get_children():
+		card.clear()
 
-func present(message: String, fields: Array = []) -> void:
-	_catalog_message = message
-	_catalog_fields = fields
-	if $Dismiss.is_stopped() or message not in ["", "select.star_progress"]:
-		_restore()
+func begin(updating: bool) -> void:
+	$Rating.clear()
+	$Catalog.clear()
+	if not updating:
+		$Replay.clear()
+		$Action.clear()
+		$Scan.clear()
+		$Scan.post("select.loading", [], Kind.PROGRESS)
 
-func notice(message: String, fields: Array) -> void:
-	if visible and mouse_filter != MOUSE_FILTER_IGNORE:
+func catalog(key: String, fields: Array) -> void:
+	if key in ["library.scanning", "library.partial", "library.checking"]:
+		$Scan.post(key, fields, Kind.PROGRESS)
 		return
-	_show_line(message, fields)
-	$Dismiss.start()
+	$Scan.clear()
+	if key.begins_with('["library.dropped"'):
+		$Action.post(key, fields, Kind.INFO)
+	elif key == "library.synced":
+		$Catalog.post(key, fields, Kind.SUCCESS)
+	elif key:
+		$Catalog.post(key, fields, Kind.ERROR, 0.0)
 
-func _restore() -> void:
-	$Dismiss.stop()
-	_show_line(_catalog_message, _catalog_fields)
+func rating(done: int, total: int) -> void:
+	if total > 0:
+		$Rating.post("select.star_progress", [done, total], Kind.PROGRESS, 0.0, float(done) / total)
+	else:
+		$Rating.clear()
 
-func _show_line(message: String, fields: Array) -> void:
-	var entering := not visible
-	display(message, fields)
-	visible = message != ""
-	if entering and visible:
-		_arrival.play(0.24, 0.14)
+func save_problem(key: String) -> void:
+	$Save.post(key, [], Kind.ERROR, 0.0)
+
+func present(key: String, fields: Array = []) -> void:
+	if key == "studio.save_error":
+		$Save.post(key, fields, Kind.ERROR, 0.0)
+	else:
+		$Action.post(key, fields, Kind.WARNING if key == "library.unsupported" else Kind.INFO)
+
+func notice(key: String, fields: Array) -> void:
+	match key:
+		"replays.scanning":
+			$Replay.post(key, fields, Kind.PROGRESS)
+		"replays.partial":
+			$Replay.post(key, fields, Kind.WARNING, 6.0)
+		"replays.result":
+			$Replay.post("replays.imported", fields, Kind.WARNING if fields[2] else Kind.SUCCESS)
+		_:
+			$Replay.post(key, fields, Kind.SUCCESS)

@@ -18,6 +18,11 @@ public static class ChartScanner
         try
         {
             root = LibraryPaths.ResolveRoot(path);
+            if (File.Exists(root))
+            {
+                root = ArchiveVolumes.Primary(root);
+                if (!File.Exists(root)) throw new InvalidDataException("issue.archive.volume");
+            }
             if (progress is OpeningScan opening) opening.Root = root;
             if (LibraryPaths.IsLazerDatabase(root))
             {
@@ -46,6 +51,8 @@ public static class ChartScanner
                     changes?.Remove(stableDb);
                     if (!FolderDelta.TryApply(root, previous, changes, source, index, scan, token))
                     {
+                        if (progress is StableCatchUp early && previous != null && scan.Stable != null)
+                            early.Offer(root, collection, scan.Stable, previous, token);
                         index.Seed(previous, changes);
                         source.Walk(root, parallel: true);
                     }

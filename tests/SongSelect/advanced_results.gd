@@ -22,6 +22,33 @@ func _shot(label: String) -> void:
 		await RenderingServer.frame_post_draw
 		_check(root.get_texture().get_image().save_png("user://" + label + ".png") == OK, "capture " + label)
 
+func _check_sections(overlay: Control, data: Dictionary) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	const Turn := preload("res://components/transitions/page_turn.gd")
+	const Motion := preload("res://components/motion/preference.gd")
+	_check(not Turn._active(root), "disabled motion leaves no overlay")
+	overlay.present(data, "", ART, true)
+	await RenderingServer.frame_post_draw
+	overlay.card.get_node("BoardSwitch").pressed.emit()
+	var layer := Turn._active(root)
+	_check(layer != null and layer.visible, "board transition starts")
+	if not layer:
+		return
+	var ink: ShaderMaterial = layer.get_node("Picture").material
+	_check(ink.get_shader_parameter("in_place") and ink.get_shader_parameter("direction") == 1.0,
+		"detail view keeps the footer in place")
+	await process_frame
+	overlay.report.present(data, true)
+	await process_frame
+	overlay.report.back()
+	_check(overlay.card.visible and Turn._active(root) == layer and ink.get_shader_parameter("direction") == -1.0,
+		"rapid return reuses the frame and restores input immediately")
+	Turn.back(overlay, true)
+	_check(not ink.get_shader_parameter("in_place"), "regular navigation restores full page motion")
+	Motion.apply(overlay, false)
+	_check(not Turn._active(root), "disabling motion clears an unfinished turn")
+
 func _check_backdrop(overlay: Control) -> void:
 	if DisplayServer.get_name() == "headless":
 		return
@@ -47,6 +74,11 @@ func _click(point: Vector2) -> void:
 		event.pressed = down
 		event.position = point
 		root.push_input(event, true)
+
+func _hover(point: Vector2) -> void:
+	var event := InputEventMouseMotion.new()
+	event.position = point
+	root.push_input(event, true)
 
 func _drag(first: Vector2, last: Vector2) -> void:
 	var touch := InputEventScreenTouch.new()
@@ -116,6 +148,15 @@ func _run() -> void:
 	overlay.present(data, "", ART, false)
 	await _shot("summary")
 	_check(not board.visible and card.get_node("BoardSwitch").visible, "original results remain the default")
+	var analysis := card.get_node("Analysis")
+	var action_rect: Rect2 = analysis.get_global_rect()
+	for path in ["Inspect", "InspectScore"]:
+		var area := card.get_node(path)
+		_hover(area.get_global_rect().get_center())
+		_check(area._motion.amount == 1.0 and analysis._motion.amount == 1.0,
+			"hover links the score and judgement regions to analysis even with motion off")
+	_hover(Vector2(8, 8))
+	_check(analysis._motion.amount == 0.0 and analysis.get_global_rect() == action_rect, "hover preserves layout")
 	_click(card.get_node("BoardSwitch").get_global_rect().get_center())
 	await _shot("board")
 	_check(board.visible and board.layout.items.size() == 8, "eight panels")
@@ -125,6 +166,11 @@ func _run() -> void:
 	var at: int = history._times[history.selected]
 	_check(absi(at - data.performance.worst) < 2, "focus worst life change")
 	var box: Rect2 = history.get_global_rect()
+	_hover(box.get_center())
+	_check(not history.get_node("Guide")._caption.is_empty() and history._times[history.selected] == at,
+		"previewing another sample does not move the replay target")
+	_hover(Vector2(8, 8))
+	_check(history.get_node("Guide")._caption.is_empty(), "leaving the graph clears its readout")
 	_click(box.position + box.size * Vector2(0.23, 0.4))
 	_check(history._times[history.selected] != at, "select another moment")
 	var chosen: int = history.selected
@@ -241,5 +287,6 @@ func _run() -> void:
 	_check(not compact.get_node("Worst").get_rect().intersects(watch) and not watch.intersects(loop)
 		and loop.end.x <= compact.size.x and loop.end.y <= compact.size.y, "narrow report actions")
 	compact.queue_free()
+	await _check_sections(overlay, data)
 	print("Advanced result layout and curve: ", _issues, " errors")
 	quit(int(_issues > 0))

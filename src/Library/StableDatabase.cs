@@ -18,6 +18,25 @@ internal sealed class StableDatabase
     public int Version { get; }
     public int EntryCount { get; }
 
+    // The filesystem watcher can coalesce a whole import into a database write.
+    public IEnumerable<string> AddedPaths(ScanResult previous, CancellationToken token)
+    {
+        // Compare with actual indexed files. A previous database row may have been
+        // written before the file arrived, even if the database key never changed.
+        var indexed = new HashSet<string>(previous.Charts.Count, rows.Comparer);
+        foreach (var chart in previous.Charts)
+        {
+            token.ThrowIfCancellationRequested();
+            if (chart.Source == ChartSource.Local && chart.OsuMd5 != null)
+                indexed.Add(chart.File.Path);
+        }
+        foreach (string key in rows.Keys)
+        {
+            token.ThrowIfCancellationRequested();
+            if (!indexed.Contains(key)) yield return key;
+        }
+    }
+
     private StableDatabase(FileInfo file, string root, ScanResult? seed, ScanBuilder scan, CancellationToken token)
     {
         songs = root;
@@ -130,11 +149,43 @@ internal sealed class StableDatabase
     public StableRow? Find(string name, long ticks) =>
         rows.TryGetValue(name, out var row) && row.Modified == ticks ? row : null;
 
-    public LibraryFile? Cover(int? id)
+    // The client also writes small thumbnails here. Only the large variant
+    // participates in the library's cover lookup.
+    public bool IsCoverChange(string file, out int setId)
+    {
+        setId = 0;
+        if (!rows.Comparer.Equals(Path.GetDirectoryName(file), covers)) return false;
+        var name = Path.GetFileName(file.AsSpan());
+        if (name.EndsWith("l.jpg", StringComparison.OrdinalIgnoreCase))
+            int.TryParse(name[..^5], out setId);
+        return true;
+    }
+
+    // Snapshot only for this walk. The next watcher update must see new thumbnails
+    // even when osu!.db has not changed.
+    public HashSet<string>? ListCovers(CancellationToken token)
+    {
+        var files = new HashSet<string>(rows.Comparer);
+        try
+        {
+            foreach (string file in Directory.EnumerateFiles(covers, "*l.jpg", new EnumerationOptions
+                { AttributesToSkip = FileAttributes.ReparsePoint, IgnoreInaccessible = false }))
+            {
+                token.ThrowIfCancellationRequested();
+                if (files.Count >= 100_000) return null;
+                files.Add(file);
+            }
+            return files;
+        }
+        catch (DirectoryNotFoundException) { return []; }
+        catch (Exception error) when (ScanBuilder.FileError(error)) { return null; }
+    }
+
+    public LibraryFile? Cover(int? id, HashSet<string>? files)
     {
         if (id is not > 0) return null;
         string image = Path.Combine(covers, $"{id}l.jpg");
-        return File.Exists(image) ? new(image) : null;
+        return (files?.Contains(image) ?? File.Exists(image)) ? new(image) : null;
     }
 }
 

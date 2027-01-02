@@ -4,7 +4,7 @@
 
 ## 使用
 
-首页点 **DOWNLOAD 下载** 或按 **D** 直接打开。可玩谱包校验通过后自动导入曲库，页面可以继续浏览。关闭时如有成功入库的任务，进入选曲并定位到最后导入的难度，否则返回首页。选曲时点顶栏文件夹右侧的下载图标或按 **Ctrl+B**。也可从来源菜单（**Alt+O**）或 **管理曲库** 进入。输入内容稍停即查，按 Enter 或点搜索可立即查询。Ctrl + F 聚焦搜索，Alt + ← / → 翻页。页面打开期间各来源分别保留搜索词，关闭即清空。
+首页点 **DOWNLOAD 下载** 或按 **D** 直接打开。可玩谱包校验通过后自动导入曲库，页面可以继续浏览。关闭时如有成功入库的任务，进入选曲并定位到最后导入的难度，否则返回首页。选曲时按 **Ctrl+B**，也可从来源菜单（再次点击已选中的 **ALL** 或按 **Alt+O**）或 **管理曲库** 进入。输入内容稍停即查，按 Enter 或点搜索可立即查询。Ctrl + F 聚焦搜索，Alt + ← / → 翻页。页面打开期间各来源分别保留搜索词，关闭即清空。
 
 点标题旁的[游戏名](../../game/pages/downloads/game_picker.gd)切换七个来源，osu!mania 另有图包标签页。下方搜索框可直接粘贴链接。结果上方显示本页可见项数、翻页箭头和[视图切换](../../game/pages/downloads/card_density.gd)。每页最多 32 项，切换密度和调整窗口时[网格](../../game/pages/downloads/results_grid.gd)复用卡片并保留浏览位置。开启界面动效时，[滚轮滚动](../../game/pages/downloads/result_scroll.gd)按时间平滑移动，反向滚动会取消之前的剩余位移。拖动滚动条、触控和关闭动效时保留系统原有操作。[无结果时](../../game/pages/downloads/empty.gd)可继续翻页、重置筛选或修改搜索。目录超时可在原页重试。[小猫唱片图标](../../game/pages/downloads/empty_symbol.gd)随加载、搜索、筛选和连接状态变化。
 
@@ -86,7 +86,7 @@ StepMania 先用主站，再尝试 SMO 镜像。BMS 和 PMS 先尝试作者提�
 - 每个难度独立匹配所有条件。点卡片打开详情，选择难度后下载完整曲包，回到选曲时定位到指定难度。直接点卡片上的下载图标会使用包内首个符合条件且可玩的难度。
 - osu!mania 1K–20K 均可自动入库。单曲详情里选中的难度通过校验后，进入选曲可直接[开局](play.md)。
 - osu!mania 按目录显示精度核对，排除转换谱。BMS 筛选使用 [BMS SEARCH 难度目录](https://api.bmssearch.net/v1/patterns/search?limit=1)，仅列有作品归属且随包附带的 BMS、BME、BML、BMSON、PMS。目录未收录难度的作品仍可通过不带条件的搜索查找。筛选后在下载时才解析作者的链接。某页无匹配时可继续翻页。
-- 谱集编号、作品页可配合对应来源的筛选。使用公开 HTTPS 曲包直链前清除筛选。`.osz`、`.qp`、`.smzip`、`.mcz` 按扩展名切换游戏。粘贴 `.zip` 时，osu!mania 图包页或 `packs.ppy.sh` 地址按 osu! 图包识别，Etterna 和 StepMania 按 SM / SSC 曲包处理，Quaver 和 Malody 分别查找 `.qua` 和 `.mc`，PMS 要求包中有可玩的九键谱，其他来源默认识别为 BMS。osu!mania 缺少主音频时可用[虚拟音轨](charts.md#osumania-虚拟音轨)入库。若多个难度都符合条件，优先定位能找到主音频的难度。Quaver 和 Malody 等需要主音频的格式仍会提示缺少音频并拒绝入库。其他文件服务链接按当前游戏处理。直链不会作为搜索词发送。单包上限 512 MiB，ZIP 内每个嵌套 OSZ 上限 64 MiB，暂不支持 RAR、7z 和断点续传。
+- 谱集编号、作品页可配合对应来源的筛选。使用公开 HTTPS 曲包直链前清除筛选。`.osz`、`.qp`、`.smzip`、`.mcz` 按扩展名切换游戏。粘贴 `.zip` 时，osu!mania 图包页或 `packs.ppy.sh` 地址按 osu! 图包识别，Etterna 和 StepMania 按 SM / SSC 曲包处理，Quaver 和 Malody 分别查找 `.qua` 和 `.mc`，PMS 要求包中有可玩的九键谱，其他来源默认识别为 BMS。osu!mania 缺少主音频时可用[虚拟音轨](charts.md#osumania-虚拟音轨)入库。若多个难度都符合条件，优先定位能找到主音频的难度。Quaver 和 Malody 等需要主音频的格式仍会提示缺少音频并拒绝入库。其他文件服务链接按当前游戏处理。直链不会作为搜索词发送。单包上限 512 MiB，嵌套包按[曲库限制](library.md#拖拽导入)读取。直链下载暂不支持 RAR、7z 和断点续传，已有的本地 RAR、7z 可直接拖入。
 - 下载完成后点 **去选曲**、**已下载** 或关闭面板可切换到下载目录，默认定位最后成功入库的谱面。未下载就直接关闭会保留原来的选曲。**管理曲库** 可切回原有来源或合并浏览。
 - 下载目录为 `user://song-select/Downloads`。osu! 与 Quaver 的谱集编号按游戏区分。其余条目按作品页或直链标识。同一来源重复打开会重新检查本地包，已有曲包不会被替换。曲库移除只解除挂载。更换直链或使用不同来源可能保留多份副本。
 
@@ -100,7 +100,7 @@ StepMania 先用主站，再尝试 SMO 镜像。BMS 和 PMS 先尝试作者提�
 
 1. [游玩页](../../game/pages/play/play.gd)连接选曲和[下载面板](../../game/pages/downloads/downloads.gd)。[应用装配](../../game/app/ChartDownloader.cs)注入网络和曲库实现。[桥接节点](../../game/bridge/DownloadBridge.cs)管理当前查询与包内单曲，按曲库共用的 `ChartOffer.PackageKey` 更新安装状态，退树取消请求并释放连接。[下载队列](../../src/Runtime/Downloads/DownloadQueue.cs)保留独立于当前页的任务，负责去重、顺序传输、限频回报进度、取消和重试。
 2. [运行时](../../src/Runtime/Downloads/ChartDownloads.cs)在后台协调[搜索](../../platform/online/Downloads/ChartFeed.cs)和[链接识别](../../platform/online/Downloads/ChartLinks.cs)。[osu!](../../platform/online/Downloads/OsuCatalog.cs)、[BMS / PMS](../../platform/online/Downloads/BmsCatalog.cs)、[Quaver](../../platform/online/Downloads/QuaverCatalog.cs)、[Etterna](../../platform/online/Downloads/EtternaCatalog.cs) 和 [StepMania](../../platform/online/Downloads/StepManiaCatalog.cs) 各自处理目录数据。StepMania 使用 [SMO CSV](https://stepmaniaonline.net/api/packs)，在内存缓存五分钟，按名称和分类本地分页。[传输流程](../../src/Runtime/Downloads/ChartTransfer.cs)按选择尝试 [osu! 镜像](../../platform/online/Downloads/OsuMirrors.cs)或作品地址。[网络客户端](../../platform/online/Downloads/ChartHttp.cs)不带账号或 Cookie，逐跳检查 HTTPS 域名与实际连接地址，最多五次跳转，不读取网页中的脚本或确认表单。
-3. [曲包存储](../../src/Library/Selection/DownloadedCharts.cs)写入同一用户目录下的 `incoming`，用 [ChartScanner](../../src/Library/ChartScanner.cs) 和 [PlayFiles](../../src/Library/PlayFiles.cs) 检查格式、可玩谱面正文和可读音频成员。有目录数量的 osu! 图包还会按内层 OSZ 或平铺谱集编号检查数量，缺曲时拒绝入库。至少一个匹配难度通过才移动原包，不落盘解压。取消或异常会清理临时文件。校验不解码整首音频，也不保证每个难度或全部键音完整。
+3. [曲包存储](../../src/Library/Selection/DownloadedCharts.cs)写入同一用户目录下的 `incoming`，用 [ChartScanner](../../src/Library/ChartScanner.cs) 和 [PlayFiles](../../src/Library/PlayFiles.cs) 检查格式、可玩谱面正文和可读音频成员。有目录数量的 osu! 图包还会按内层 OSZ 或平铺谱集编号检查数量，缺曲时拒绝入库。至少一个匹配难度通过才移动原包，大型内包可使用临时缓存。取消或异常会清理临时文件。校验不解码整首音频，也不保证每个难度或全部键音完整。
 4. [自动导入](../../src/Library/Selection/DownloadImport.cs)在传输前检查来源容量和配置可读性。曲包移入目标后，在最终路径核对选中的难度并更新下载目录的磁盘索引。有可用索引时仅复查刚改动的子目录。[来源配置](../../src/Library/Selection/LibrarySources.cs)合并原有路径并保存当前来源和难度后，队列才通知页面成功。移入后注册失败时保留已校验的包，下次重试可直接重新登记。
 5. [SongCatalog.ScanDownloads](../../game/bridge/SongCatalog.cs) 在离开下载页时核对并显示下载目录，按内容标识定位到已入库的难度。判定、试听与开局沿用本地流程。
 

@@ -902,10 +902,10 @@ func _run() -> void:
 		pane.bind_mirrors(offline)
 	select._set_motion(false, false)
 	await process_frame
-	var button := select.get_node("Surface/Bars/Header/Downloads") as BaseButton
-	_check(button.is_visible_in_tree() and button.glyph == "download" and button.caption.is_empty()
-			and button.accessibility_name == tr("download.title"), "icon-only header entry")
-	_click(button)
+	_click(select.bars.get_node("Header/All"))
+	var download := select.popups.get_node("Sources/Downloads") as BaseButton
+	_check(download.is_visible_in_tree(), "Active ALL opens the sources menu")
+	_click(download)
 	_check(pane.visible and not select.can_process(), "opens above selection")
 	if live:
 		var page: Array = await client.Results

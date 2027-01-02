@@ -12,6 +12,8 @@ internal sealed class ScanBuilder(IProgress<ScanProgress>? progress, HashSet<str
     private bool complete = true;
     public CollectionIndex Collections { get; } = new();
     public StableDatabase? Stable { get; set; }
+    private HashSet<string>? coverFiles;
+    public void PrepareCovers(CancellationToken token) => coverFiles = Stable?.ListCovers(token);
     private readonly Dictionary<int, LibraryFile?> thumbnails = [];
     // One filesystem probe per set in this worker. Cache misses too, but never
     // retain them across refreshes when stable may have written a new thumbnail.
@@ -19,11 +21,11 @@ internal sealed class ScanBuilder(IProgress<ScanProgress>? progress, HashSet<str
     {
         if (Stable == null || setId is not > 0) return null;
         if (!thumbnails.TryGetValue(setId.Value, out var file))
-            thumbnails[setId.Value] = file = Stable.Cover(setId);
+            thumbnails[setId.Value] = file = Stable.Cover(setId, coverFiles);
         return file;
     }
     public bool ForceRead(string path) => readFiles || changes?.Contains(path) == true;
-    public ScanBuilder Worker() => new(null, changes, readFiles) { Stable = Stable };
+    public ScanBuilder Worker() => new(null, changes, readFiles) { Stable = Stable, coverFiles = coverFiles };
 
     private ScanProgress Status => new(examined, charts.Count, reused, unsupported, issues.Count);
 

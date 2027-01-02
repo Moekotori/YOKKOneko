@@ -2,7 +2,7 @@
 
 [返回项目地图](../../MAP.md) · [曲库与同步](library.md) · [Windows 开局](play.md#windows-开局)
 
-在 Windows 的 PLAY 选曲页打开谱面、曲包或曲库，也可从首页或选曲页[批量拖入文件和目录](library.md#拖拽导入)。输入 `osu`、`Malody`、`Quaver`、`Etterna`、`StepMania`、`BMS`、`BMSON`、`PMS`、`DJMAX`、`O2Jam` 可按来源搜索，也可与曲名和 `4K`、`7K` 或 `9K` 组合。保留谱面和音频的相对目录结构，曲包无需手动解压。
+在 Windows 的 PLAY 选曲页打开谱面、曲包或曲库，也可从首页、选曲页或段位页[批量拖入文件和目录](library.md#拖拽导入)。输入 `osu`、`Malody`、`Quaver`、`Etterna`、`StepMania`、`BMS`、`BMSON`、`PMS`、`DJMAX`、`O2Jam` 可按来源搜索，也可与曲名和 `4K`、`7K` 或 `9K` 组合。保留谱面和音频的相对目录结构，曲包无需手动解压。
 
 可直接拖入下表中的单谱和曲包、`.osb`、普通谱面目录或 osu! 曲库目录和数据库。`.zip`、`.smzip` 与普通目录会根据其中的文件名区分谱面和[皮肤](skins.md)。
 
@@ -17,7 +17,7 @@
 | [DJMAX](#djmax) | `.pt`、`.bytes` | `.zip` | [二进制读取](../../src/Import/DjmaxBinary.cs)和[轨道转换](../../src/Import/DjmaxReader.cs)支持未加密的 Online 和 RESPECT 系列键盘谱。 |
 | [PMS 九键](#pms) | `.pms` | `.zip` | [PmsChannels](../../src/Import/PmsChannels.cs) 将两种排布映射到九个普通按键，沿用 BMS 的时间轴、采样和背景。 |
 
-通用 `.zip` 可混放上述散谱，也可包含一层 `.osz`、`.mcz`、`.qp`、`.smzip` 或 `.zip`。[选曲页](song-select.md)直接列出包内歌曲，曲绘、试听、开局按内包分别读取。扫描和读取限额见[曲库地图](library.md)。专用曲包只读取对应格式。暂不支持 7z、RAR。
+通用 `.zip`、`.rar` 和 `.7z` 可混放上表全部格式的散谱，也可包含一层 OSZ、MCZ、QP、SMZIP、ZIP、RAR 或 7z。[选曲页](song-select.md)直接列出包内歌曲，曲绘、试听、开局按内包分别读取。扫描和读取限额见[曲库地图](library.md)。专用曲包只读取对应格式。本地 RAR、7z、ZIP 支持[分卷与加密包](library.md#分卷与加密包)，无需外部解压软件。
 
 osu!mania 和 [SM / SSC](#stepmania) 支持 1K–20K，按原谱键数游玩。Quaver、Malody Key 支持 4K / 7K 无转盘键谱，主音轨可用 MP3、Ogg Vorbis 或 WAV。Windows 上 osu!mania 的 `AudioFilename` 也可明确指定[带音频流的 MP4](audio.md)，背景视频不会自动当作伴奏。osu!mania 和 BMS 的普通单音和长条支持同轨重叠，每组连续重叠最多 4,096 个物件。暂不支持 osu!standard 自动转谱。
 

@@ -1,5 +1,7 @@
 [gd_scene format=3]
 
+[ext_resource type="PackedScene" path="res://components/notifications/card.tscn" id="notice_card"]
+
 [ext_resource type="PackedScene" path="res://pages/online/online.tscn" id="community"]
 [ext_resource type="Script" path="res://components/formatted_label.gd" id="formatted_label"]
 
@@ -15,6 +17,7 @@
 [ext_resource type="Script" path="res://bridge/PauseSkins.cs" id="pause_skins"]
 [ext_resource type="PackedScene" path="res://pages/skins/chart_picker.tscn" id="chart_picker"]
 [ext_resource type="Script" path="res://bridge/SongSkins.cs" id="song_skins"]
+[ext_resource type="PackedScene" path="res://pages/song_select/archive_password.tscn" id="archive_password"]
 [ext_resource type="Script" path="res://bridge/SongCatalog.cs" id="catalog"]
 [ext_resource type="Script" path="res://app/WindowsRound.cs" id="bridge"]
 [ext_resource type="Script" path="res://app/ControllerInput.cs" id="controllers"]
@@ -125,6 +128,8 @@ script = ExtResource("page")
 
 [node name="Catalog" type="Node" parent="."]
 script = ExtResource("catalog")
+
+[node name="ArchivePassword" parent="." instance=ExtResource("archive_password")]
 
 [node name="CacheTimeout" type="Timer" parent="."]
 process_mode = 3
@@ -267,23 +272,15 @@ anchor_bottom = 1.0
 mouse_filter = 2
 script = ExtResource("round_keys")
 
-[node name="NoticeTime" type="Timer" parent="RoundControls"]
-one_shot = true
-wait_time = 1.5
-
-[node name="Notice" type="Label" parent="RoundControls"]
-script = ExtResource("formatted_label")
-visible = false
-anchor_left = 0.5
-anchor_right = 0.5
-offset_left = -300
-offset_right = 300
-offset_top = 72
-offset_bottom = 132
-horizontal_alignment = 1
-mouse_filter = 2
-theme_override_font_sizes/font_size = 28
-theme_override_constants/outline_size = 8
+[node name="Notice" parent="RoundControls" instance=ExtResource("notice_card")]
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -400.0
+offset_right = -32.0
+offset_top = 108.0
+offset_bottom = 108.0
+grow_vertical = 1
+passive = true
 
 [node name="Board" type="Label" parent="RoundControls"]
 script = ExtResource("formatted_label")

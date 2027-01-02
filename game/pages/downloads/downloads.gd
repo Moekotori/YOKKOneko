@@ -97,6 +97,7 @@ func _source(game: String) -> void:
 	if game == %Games.game:
 		%Browse.present(game, false)
 		return
+	PageTurn.dissolve(self, _motion)
 	_show_source(game)
 	%Transfer.clear_notice()
 	%Filters.select_source(game)
@@ -145,7 +146,7 @@ func _art_changed(index: int, texture: Texture2D) -> void:
 
 func _song(index: int, data: Dictionary, context: Dictionary) -> void:
 	if not %Song.visible:
-		PageTurn.forward(self, _motion)
+		PageTurn.section(self, _motion, true)
 	%Details.hide()
 	%Song.open(index, data, data.get("art"), _motion)
 	%Song.show_jobs(%Transfer.states())
@@ -156,7 +157,7 @@ func _browse_song(position: int) -> void:
 	%Details.move_track(position)
 
 func _return_to_pack(_index: int) -> void:
-	PageTurn.back(self, _motion)
+	PageTurn.section(self, _motion, false)
 	%Details.restore_pack()
 
 func _return_to_list(index: int) -> void:

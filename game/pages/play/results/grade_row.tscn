@@ -18,21 +18,22 @@ script = ExtResource("script")
 
 [node name="Name" type="Label" parent="."]
 anchor_bottom = 1.0
-offset_right = 183
+offset_right = 178
 offset_bottom = 0
 theme_type_variation = &"Heading"
 auto_translate_mode = 2
 vertical_alignment = 1
 clip_text = true
 text_overrun_behavior = 3
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 20
+offset_left = 19
 
 [node name="Window" type="Label" parent="."]
 anchor_bottom = 1.0
 offset_left = 185
 offset_right = 365
 offset_bottom = 0
-theme_override_colors/font_color = Color(0.75, 0.76, 0.86, 1)
+theme_override_colors/font_color = Color(0.67, 0.68, 0.71, 1)
 auto_translate_mode = 2
 vertical_alignment = 1
 clip_text = true
@@ -44,7 +45,7 @@ anchor_top = 0.5
 anchor_bottom = 0.5
 anchor_right = 1.0
 theme_override_styles/panel = SubResource("bar")
-self_modulate = Color(0.72, 0.77, 1.0, 0.13)
+self_modulate = Color(1, 1, 1, 0.085)
 mouse_filter = 2
 offset_top = -3
 offset_bottom = 3
@@ -79,10 +80,18 @@ anchor_bottom = 1.0
 offset_left = 711
 offset_right = 812
 offset_bottom = 0
-theme_override_colors/font_color = Color(0.8, 0.81, 0.91, 1)
+theme_override_colors/font_color = Color(0.8, 0.81, 0.83, 1)
 auto_translate_mode = 2
 horizontal_alignment = 2
 vertical_alignment = 1
 clip_text = true
 text_overrun_behavior = 3
 theme_override_font_sizes/font_size = 19
+
+[node name="Mark" type="ColorRect" parent="."]
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_top = -4
+offset_right = 8
+offset_bottom = 4
+mouse_filter = 2

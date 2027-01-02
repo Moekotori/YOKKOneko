@@ -62,21 +62,16 @@ func _input(event: InputEvent) -> void:
 		return
 	if code == KEY_F11:
 		if _tuning.frame_shortcut("fps_counter", 1 - _tuning.value("fps_counter"), _pacing.playing) != OK:
-			_notice(tr("studio.save_error"))
+			$Notice.post("studio.save_error", [], $Notice.Kind.ERROR, 4.0)
 		return
 	var modes := Pacing.OPTIONS.keys()
 	var mode: int = modes[(modes.find(_tuning.value("frame_mode")) + 1) % modes.size()]
 	if _tuning.frame_shortcut("frame_mode", mode, _pacing.playing) != OK:
-		_notice(tr("studio.save_error"))
+		$Notice.post("studio.save_error", [], $Notice.Kind.ERROR, 4.0)
 		return
 	var caption := Pacing.caption(mode, Pacing.screen_rate(get_window()),
 		_tuning.value("custom_fps"), not _pacing.playing or _lanes > 0)
-	_notice("%s   %s" % [tr("studio.fps"), caption])
-
-func _notice(message: String) -> void:
-	$Notice/Mode.text = message
-	$Notice.show()
-	$Timeout.start()
+	$Notice.post("%s   %s", [&"studio.fps", caption], $Notice.Kind.INFO, 1.5)
 
 func _flush() -> void:
 	if _tuning and _tuning.flush_frames() != OK:

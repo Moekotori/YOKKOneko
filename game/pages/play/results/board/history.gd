@@ -39,6 +39,7 @@ func _fit() -> void:
 
 func present(snapshot: Dictionary) -> void:
 	super(snapshot)
+	$Guide.clear()
 	_finger = -1
 	_mouse = false
 	_times = stats.get("times", PackedInt32Array())
@@ -62,6 +63,7 @@ func _update_caption() -> void:
 	$Worst.tooltip_text = tr("board.history_hint")
 
 func _worst() -> void:
+	$Guide.clear()
 	if $Worst.disabled:
 		return
 	var index: int = stats.get("worst_index", -1)
@@ -75,17 +77,35 @@ func _jump(practice: bool) -> void:
 	if selected >= 1:
 		moment_requested.emit(_times[selected], practice)
 
+func _nearest(at: float) -> int:
+	# The initial state at index zero is not a replay target. Prefer the later
+	# sample at a tie, including simultaneous judgements.
+	var after := _times.bsearch(floori(at), false)
+	var before := clampi(after - 1, 1, _times.size() - 1)
+	if after < _times.size() and _times[after] - at <= absf(at - _times[before]):
+		return _times.bsearch(_times[after], false) - 1
+	return before
+
 func _select_time(at: float) -> void:
-	if _times.size() < 2:
-		return
-	var nearest := 1
-	for i in range(2, _times.size()):
-		if absf(_times[i] - at) <= absf(_times[nearest] - at):
-			nearest = i
-	selected = nearest
+	selected = _nearest(at)
 	queue_redraw()
 
+func _area() -> Rect2:
+	var top := TOP + (33.0 if _compact else 0.0)
+	return Rect2(LEFT, top, size.x - LEFT - PAD, size.y - top - (167.0 if _compact else 104.0))
+
+func _preview(at: Vector2) -> void:
+	var box := _area()
+	if not box.has_point(at):
+		$Guide.clear()
+		return
+	var index := _nearest(lerpf(_times[0], _times[-1], (at.x - LEFT) / box.size.x))
+	at.x = LEFT + box.size.x * (_times[index] - _times[0]) / maxf(1, _times[-1] - _times[0])
+	$Guide.show_at(box, at, "%s    HP %.1f%%    ACC %.2f%%" % [
+		UI.clock_ms(_times[index]), _life[index] * 100, _accuracy[index] * 100])
+
 func _choose(x: float) -> void:
+	$Guide.clear()
 	grab_focus()
 	var ratio := clampf((x - LEFT) / (size.x - LEFT - PAD), 0, 1)
 	_select_time(lerpf(_times[0], _times[-1], ratio))
@@ -94,6 +114,7 @@ func _gui_input(event: InputEvent) -> void:
 	if _times.size() < 2:
 		return
 	if event is InputEventKey and event.pressed:
+		$Guide.clear()
 		match event.keycode:
 			KEY_LEFT, KEY_RIGHT:
 				selected = clampi(selected + (1 if event.keycode == KEY_RIGHT else -1), 1, _times.size() - 1)
@@ -111,8 +132,11 @@ func _gui_input(event: InputEvent) -> void:
 			_choose(event.position.x)
 			if event.double_click and $Watch.visible:
 				_jump(false)
-	elif event is InputEventMouseMotion and _mouse:
-		_choose(event.position.x)
+	elif event is InputEventMouseMotion:
+		if _mouse:
+			_choose(event.position.x)
+		elif _finger < 0 and event.device != InputEvent.DEVICE_ID_EMULATION:
+			_preview(event.position)
 	elif event is InputEventScreenTouch:
 		if event.pressed and _finger < 0:
 			_finger = event.index
@@ -133,10 +157,11 @@ func paint() -> void:
 	if selected < 1:
 		put(tr("studio.empty"), PAD, 145, size.x - 2 * PAD, 19, MUTED, HORIZONTAL_ALIGNMENT_CENTER)
 		return
-	var width := size.x - LEFT - PAD
+	var box := _area()
+	var width := box.size.x
 	var end := size.x - PAD
-	var top := TOP + (33.0 if _compact else 0.0)
-	var height := size.y - top - (167.0 if _compact else 104.0)
+	var top := box.position.y
+	var height := box.size.y
 	var metric_y := 76.0 if _compact else 40.0
 	var column := (end - PAD - 12) * 0.5 if _compact else 200.0
 	put(UI.clock_ms(_times[selected]), end - (124 if _compact else 490), 40, 124, 18, MUTED, HORIZONTAL_ALIGNMENT_RIGHT)

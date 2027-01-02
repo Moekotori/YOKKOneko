@@ -10,7 +10,7 @@
 [ext_resource type="PackedScene" path="res://components/audio_output/output.tscn" id="settings"]
 [ext_resource type="PackedScene" path="res://pages/skins/skins.tscn" id="skins"]
 [ext_resource type="Script" path="res://bridge/FileDrop.cs" id="drop"]
-[ext_resource type="Theme" path="res://themes/overlay.tres" id="theme"]
+[ext_resource type="PackedScene" path="res://components/notifications/card.tscn" id="notice"]
 
 [node name="Windows" type="Node"]
 script = ExtResource("app")
@@ -33,22 +33,14 @@ script = ExtResource("backup")
 [node name="Drop" type="Node" parent="."]
 script = ExtResource("drop")
 
-[node name="DropNotice" type="Label" parent="."]
-visible = false
-anchor_right = 1.0
-offset_top = 42
-offset_bottom = 96
-mouse_filter = 2
-theme = ExtResource("theme")
-theme_override_colors/font_outline_color = Color(0.067, 0.059, 0.106, 0.95)
-theme_override_constants/outline_size = 8
-horizontal_alignment = 1
-vertical_alignment = 1
-text = "library.unsupported"
-
-[node name="Timeout" type="Timer" parent="DropNotice"]
-wait_time = 3.0
-one_shot = true
+[node name="DropNotice" parent="." instance=ExtResource("notice")]
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -254.0
+offset_top = 92.0
+offset_right = 254.0
+offset_bottom = 92.0
+grow_vertical = 1
 
 [node name="Output" parent="." instance=ExtResource("settings")]
 

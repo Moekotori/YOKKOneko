@@ -70,6 +70,7 @@ public sealed record LibrarySources(string[] Roots, string Active, string? Focus
     internal LibrarySources? TrySelectPath(string path, bool combine, out string root)
     {
         string normalized = Path.TrimEndingDirectorySeparator(Path.GetFullPath(path));
+        if (!Directory.Exists(normalized)) normalized = ArchiveVolumes.Primary(normalized);
         var existing = Array.Find(Roots, source => Paths.Equals(source, normalized)) ??
             OsuLibraryLocations.ExistingRoot(Roots, normalized);
         root = existing ?? normalized;

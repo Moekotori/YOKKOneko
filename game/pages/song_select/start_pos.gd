@@ -22,8 +22,8 @@ var _end := 0
 var _ranges: Dictionary = {}
 var _page := 0
 var _confirm := EMPTY
-var _bar := UI.panel(Color("11121df0"), 10)
-var _hover := UI.panel(Color("ffffff10"), 10)
+var _bar := UI.panel(Color("1b1b1ff7"), 8)
+var _hover := UI.panel(Color("ffffff10"), 8)
 
 func _ready() -> void:
 	$Body.resized.connect(queue_redraw)
@@ -145,7 +145,7 @@ func _refresh() -> void:
 	var saved := span in _ranges
 	$Heading/Title.text = "StartPos" + ("   %d" % _ranges.size() if _ranges else "")
 	$Heading/Range.text = _label(span) if span.x >= 0 else tr("startpos.mark") % shortcut
-	$Heading/Range.modulate = UI.PINK if span.x >= 0 else UI.MUTED
+	$Heading/Range.modulate = Color("76e5d5") if span.x >= 0 else Color("a4a5ac")
 	$Save.visible = span.y >= 0 and _catalog != null and _catalog.has_method("EditPractice")
 	$Heading/Range.offset_right = -146 if $Save.visible else -47
 	$Save.disabled = saved
@@ -180,7 +180,7 @@ func _draw() -> void:
 	draw_style_box(_bar, $Heading.get_rect())
 	if $Heading.is_hovered():
 		draw_style_box(_hover, $Heading.get_rect())
-	UI.icon(self, "clock", Vector2(21, 23), 25)
+	UI.icon(self, "clock", Vector2(26, 23), 22, Color("c6c6cd"))
 	UI.icon(self, "up" if $Body.visible else "down", Vector2(size.x - 23, 23), 21, UI.MUTED)
 	if $Body.visible:
 		draw_style_box(_bar, $Body.get_rect())

@@ -17,14 +17,16 @@ internal static class BmsSourceChecks
         mock.Content = () => new StringContent("""
             [{"id":"old","downloads":[{"url":"http://dl.dropbox.com/u/123/demo%20a.zip?key=private"}]},
              {"id":"entry","downloads":[{"url":"http://manbow.nothing.sh/event/event.cgi?event=103&num=17&action=More_def"}]},
-             {"id":"fake","relatedLinks":[{"url":"https://manbow.nothing.sh.fake.org/event/event.cgi?action=More_def&num=17&event=103"}]},
+             {"id":"retired","downloads":[{"url":"https://csport.me/test.zip"}]},
+            {"id":"fake","relatedLinks":[{"url":"https://manbow.nothing.sh.fake.org/event/event.cgi?action=More_def&num=17&event=103"}]},
              {"id":"backup","downloads":[{"url":"https://example.org/stale.zip"}],
               "relatedLinks":[{"url":"https://manbow.nothing.sh/event/event.cgi?action=More_def&num=17&event=103"}]}]
             """);
         var page = await downloads.SearchAsync(ChartFormat.Bms, "", 0, default);
         ChartOffer Offer(string name) => page.Items.Single(i => i.Page!.Segments[^1] == name);
         if (mock.Calls != 1 || Offer("old").File?.AbsoluteUri != "https://dropbox.bms.ms/u/123/demo%20a.zip" ||
-            !Offer("entry").CanDownload || Offer("entry").BmsEvent?.AbsoluteUri != entry || Offer("fake").CanDownload)
+            !Offer("entry").CanDownload || Offer("entry").BmsEvent?.AbsoluteUri != entry || Offer("fake").CanDownload ||
+            Offer("retired").CanDownload)
             throw new Exception("BMS public paths, event identity or lazy lookup");
         const string html = """
             <a href="https://bad.example.org/unrelated.zip">cover</a>

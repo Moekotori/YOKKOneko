@@ -92,7 +92,7 @@ func _run() -> void:
 		editor.get_node("%Apply").pressed.emit()
 		await process_frame
 		_key(KEY_ESCAPE)
-		_check(page.shortcuts.label("sources") == "Alt+I" and page.bars.get_node("Header/Open").tooltip_text.ends_with("Alt+I"),
+		_check(page.shortcuts.label("sources") == "Alt+I" and page.bars.source_button.tooltip_text.ends_with("Alt+I"),
 			"Applying bindings refreshes shortcuts and hints")
 	_key(KEY_I, false, true)
 	_check(page.popups.visible, "Remapped source key applies immediately")

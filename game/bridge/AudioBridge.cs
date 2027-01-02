@@ -35,6 +35,10 @@ public abstract partial class AudioBridge : Node
 
     public bool Busy() => !operation.IsCompleted;
 
+    // Only the serialized preview queue can move to song selection while opening.
+    // Direct device changes, calibration and seeks must finish under their owner.
+    public bool CanHandOffPreview() => !Measuring && operation == Menu.Pending;
+
     public string ErrorMessage() => AudioOutputMessage.Error(operation.Exception);
 
     private void Submit(Func<CancellationToken, ValueTask> action)

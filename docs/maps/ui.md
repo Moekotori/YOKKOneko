@@ -64,10 +64,11 @@ Windows 在空的临时目录中将 `APPDATA` 和 `NEKO_ISOLATED_LIBRARY` 指向
 - [动效偏好](../../game/components/motion/preference.gd)沿界面树生效，关闭时通知正在播放的控件直接复位。[原生控件反馈](../../game/components/motion/control_style.gd)在第一次悬停、聚焦或按下时按需创建，保留自绘按钮的反馈。内嵌[弹出菜单](../../game/components/motion/popup_fade.gd)在原位淡入，关闭时只淡出菜单所在区域。系统文件对话框沿用平台行为。
 - 首页[切歌](../../game/pages/home/track_motion.gd)衔接曲绘、标题和播放按钮。手动切换排名顺序时从卡片当前位置移动。新导入的回放在各自行内滑入，避免旧的点击区域越过其他名次。Mod 标签刷新保留焦点，下载列表只在切换内容时做入场。[段位曲包](../../game/pages/dan/packs.gd)和 [BMS 曲目](../../game/pages/dan/bms_songs.gd)切换时短暂淡入。[短淡入](../../game/components/motion/reveal.gd)用于状态提示、表格和分析结果。[编辑器](../../game/pages/editor/edit_pulse.gd)在落键或擦除成功后短暂标记对应区域。
 - Windows 已用[控件短测](../../tests/Home/control_motion.gd)、[弹窗实窗短测](../../tests/Home/popup_motion.gd)和[内容动效短测](../../tests/SongSelect/content_motion.gd)检查关闭动效、中断、控件复用和换序。移动端真机待验。
-- [页面转场](../../game/components/transitions/page_turn.gd)负责首页、选曲、下载详情、段位和编辑器的前进与返回。前进从右侧展开，耗时 265 毫秒，返回从左侧展开，耗时 225 毫秒。[斜向边缘](../../game/components/transitions/previous_frame.gdshader)只混合交界处。[上一帧](../../game/components/transitions/previous_frame.gd)由子视口在 GPU 上采样一次，快速反向时接续当前画面。画面最多保留 2560×1440 个像素，结束后可复用 0.6 秒。桌面切窗时按[后台帧率](pacing.md#选择帧率)完成转场。调整窗口大小、应用挂起、移动端失焦或关闭动效时立即移除。
+- [页面转场](../../game/components/transitions/page_turn.gd)负责首页、选曲、[历史成绩](../../game/pages/song_select/score_report.gd)、下载详情、段位和编辑器的前进与返回。前进从右侧展开，耗时 250 毫秒，返回从左侧展开，耗时 215 毫秒。[渐变](../../game/components/transitions/previous_frame.gdshader)只改变各处的透明度，文字和控件不随转场缩放或偏移。[上一帧](../../game/components/transitions/previous_frame.gd)由子视口在 GPU 上采样一次，快速反向时接续当前画面。画面最多保留 2560×1440 个像素，结束后可复用 0.6 秒。桌面切窗时按[后台帧率](pacing.md#选择帧率)完成转场。调整窗口大小、应用挂起、移动端失焦或关闭动效时立即移除。
+- [标准结算和详细面板](../../game/pages/play/result_card.gd)、[演奏分析和偏差散点图](../../game/pages/play/review/report.gd)以及设置子页、下载包内单曲、HUD 预览、偏移测量和皮肤配置选择共用原位渐变。前进从右向左，耗时 225 毫秒，返回从左向右，耗时 190 毫秒。共用的曲绘、页头和操作栏保持原位。快速切换时接续当前画面，输入和焦点立即交给目标页。Windows 已用[结算短测](../../tests/SongSelect/advanced_results.gd)检查中断、关闭动效和恢复普通转场，移动端待验。
 - 从选曲页确认开局时，[退场动画](../../game/pages/song_select/launch.tres)和停止试听同时开始。菜单向外展开并在 220 毫秒内淡出，曲绘轻推后在 360 毫秒内淡出。[开局衔接](../../game/pages/play/chart_entry.gd)让轨道就绪后立即在原位淡入，耗时 190 毫秒。加载快时菜单在轨道下方完成退场，加载慢时保留局内曲绘。重试和继续不重播入场。Windows 2K 已用内置谱静音检查切歌、开局与返回，移动端待验。
 - [对局状态切换](../../game/pages/play/round_transition.gd)在暂停和结算准备时最多停留 120 毫秒后淡出。进入暂停页时曲绘与菜单分层淡入。继续时若有[准备倒数](play.md#暂停与准备时间)，暂停画面在第一拍内淡出，最长 160 毫秒。没有倒数时首帧移除转场，输入、音频和判定都不等待动画。
-- [首页菜单](../../game/pages/home/menu_motion.gd)统一控制开场、返回和收起菜单。设置、选曲和 Mod 通过[分类标记](../../game/components/tab_motion.gd)从当前两端位置滑向新目标。首页对话框、通用工具面板、Mod、皮肤、判定和偏移共用[弹窗进出场](../../game/components/panel_entrance.gd)。关闭时立即归还焦点，画面淡出 135 毫秒。选曲小菜单仅在菜单附近淡出 105 毫秒。
+- [首页菜单](../../game/pages/home/menu_motion.gd)统一控制开场、返回和收起菜单。设置、选曲和 Mod 通过[分类标记](../../game/components/tab_motion.gd)从当前两端位置滑向新目标。首页对话框、通用工具面板、Mod、皮肤、判定和偏移共用[弹窗进出场](../../game/components/panel_entrance.gd)。面板从 98.6% 轻微放大，和遮罩一起淡入。关闭时立即归还焦点，画面淡出 150 毫秒。[工具面板](../../game/components/studio_sheet.gd)切换不同尺寸的子页时叠化，刷新同一页不重复播放。选曲小菜单仅在菜单附近淡出 105 毫秒。
 - [选曲曲绘](../../game/pages/song_select/artwork.gd)用同一进度控制画幅、遮罩和菜单。[背景](../../game/pages/song_select/wallpaper.gd)在切回上一张时保留两图混合比例。点选或键盘切歌时，[曲目信息](../../game/pages/song_select/details.gd)从左滑入，[难度列表](../../game/pages/song_select/carousel.gd)逐行展开。滚轮浏览时整列一起移动。同曲切难度时箭头从当前位置滑向新行，曲名保持原位。
 - [暂停](../../game/pages/play/pause/entrance.tres)和[结算](../../game/pages/play/results_entrance.tres)可在各自的 Entrance 节点调整。关闭动效或中途隐藏时，[播放器](../../game/components/panel_sequence.gd)直接定位到末帧。暂停和结算的按钮不随入场移动。[结算预览](../../game/dev/results_preview.tscn)展示分数轻微放大、评级与统计淡入，↑ / ↓ 切换判定预设。
 - [血量耗尽转场](../../game/pages/play/results/fall.tres)保留最后一次判定。[舞台](../../game/pages/play/results/fall.gd)短暂泛红、缩小倾斜，[可见音符](../../game/gameplay/FailureFall.cs)沿各自轨迹下落，长条整体移动。分数和评级直接淡入，全程约 0.94 秒，不显示心跳线或血量耗尽提示。其他失败原因沿用约 1.08 秒的[提示动画](../../game/pages/play/results/failure.tres)。[跳过、重试与返回](play.md#重试与结算)均不等待动画。Windows 2K 已检查 [7K 静音短局](../../tests/SongSelect/health_failure.gd)，[结算短测](../../tests/SongSelect/results.gd)覆盖关闭动效、跳过、中断和回放，移动端待验。
@@ -81,7 +82,18 @@ Windows 在空的临时目录中将 `APPDATA` 和 `NEKO_ISOLATED_LIBRARY` 指向
 
 Windows 用 Godot .NET 运行 `--headless --path game --audio-driver Dummy --script ../tests/Home/dropdown.gd`。[短测](../../tests/Home/dropdown.gd)覆盖段位选项、禁用行、键盘确认和取消、2K 与 720p 的长列表边界和下载镜像。已检查 2K 段位、设置、分组、流速和 Mod 画面，移动端触控待真机验证。
 
+## 通知
+
+[通知卡片](../../game/components/notifications/card.tscn)由所在场景持有。首页拖放、选曲、帧率快捷键和局内偏移共用[显示与计时逻辑](../../game/components/notifications/card.gd)。帧率和偏移提示不接收鼠标或触摸。下载队列、弹窗内的表单反馈和需要回应的邀请仍由各自面板处理。
+
+[选曲通知](../../game/pages/song_select/selection_status.tscn)在成绩榜和曲目列表之间向上排列。[各任务](../../game/pages/song_select/selection_status.gd)只更新自己的卡片。进度延迟 320 ms 显示，关闭进度不取消任务。普通结果会自动收起，悬停时暂停计时。曲库和保存错误可手动关闭，点带有[结构化错误](../../game/components/issue_label.gd)的正文可读完整原因。[曲库浏览](../../game/pages/song_select/catalog_browser.gd)在挂载 osu!、手动重扫或监听到可玩谱面总数变化后显示当前曲库的歌曲和可玩谱面总数。
+
+Windows 2K 已用[独立样例](../../tests/SongSelect/notifications.gd)检查并行通知、关闭进度、切换四语和两侧列表遮挡。运行 `godot --path game --audio-driver Dummy --script ../tests/SongSelect/notifications.gd`。移动端真机待验。
+
 ## 悬停提示
+
+- [选曲栏](../../game/pages/song_select/bar_button.gd)悬停时提亮按钮底色。标准结算的[分数和判定区](../../game/pages/play/results/inspect.gd)与「演奏分析」按钮[联动高亮](../../game/pages/play/results/hover.gd)，图标和下划线随指针进入、离开渐变，关闭动效后即时切换。键盘焦点沿用原有焦点线。
+- [演奏曲线](../../game/pages/play/results/board/history.gd)悬停显示邻近采样的时间、血量和准确率。[偏差散点图](../../game/pages/play/review/offset_graph.gd)悬停显示光标在两轴上的时间和偏差，点击才查询实际音符。[临时读数层](../../game/pages/play/review/graph_guide.gd)独立重绘，移开即消失，保留回看选点和统计范围。Windows 已用[结算](../../tests/SongSelect/advanced_results.gd)和 [7K 样例](../../tests/SongSelect/skill_study.gd)短测，移动端待验。
 
 - 控件继续提供 `tooltip_text` 或 `_get_tooltip()`。[工程设置](../../game/project.godot)统一等待 340 毫秒，由 Godot 处理离开和点击取消。[样式入口](../../game/components/tooltip/popup.gd)只接入 `TooltipPanel`，不保存悬停状态。主窗口的[提示层](../../game/components/tooltip/layer.gd)跟随弹窗创建和释放，直接在页面画布上绘制，避开控件和窗口边缘。绘制多行的列表可用 `tooltip_anchor()` 返回当前行的局部矩形。
 - [内容布局](../../game/components/tooltip/content.gd)按首行标题、后续说明排版。带快捷键的词条用 `操作\t快捷键`，多个按键用 ` / ` 分隔，多项操作用 `\n` 分行。外观统一改[提示主题](../../game/components/tooltip/theme.tres)。[下载难度表](../../game/pages/downloads/difficulty_tip.tscn)保留自定义内容。首页和选曲的波形共用[即时读数](../../game/components/tooltip/seek.tscn)，由进度条事件驱动。
@@ -89,7 +101,7 @@ Windows 用 Godot .NET 运行 `--headless --path game --audio-driver Dummy --scr
 
 ## 界面字体
 
-[首页主题](../../game/themes/home.tres)保留原有英文字体和中文字形，并接入日韩字体。[工程默认字体](../../game/project.godot)、[首页弹窗和通知主题](../../game/themes/overlay.tres)、选曲和游玩共用[字体资源](../../game/themes/fonts/)。英文和数字默认用 Outfit，中文用 MiSans。[详细面板和演奏分析](../../game/pages/play/results/detail.tres)的内容区使用 Montserrat，表格使用等宽数字，大号成绩使用比例数字，沿用原有中日韩字体回退。日文界面优先使用 Noto Sans JP 的日文字形，韩文音节使用 Noto Sans KR。随包字体都没有的字符再交给系统。正文用 [body](../../game/themes/fonts/body.tres)，强调文字用 semibold 或 bold，大号标题和数字用 display，斜体用 italic。选曲左上角的曲名和设置页标题共用[圆体标题字体](../../game/themes/fonts/round_display.tres)，评级仍沿用[选曲主题](../../game/pages/song_select/theme.tres)的斜体。
+[首页主题](../../game/themes/home.tres)保留原有英文字体和中文字形，并接入日韩字体。[工程默认字体](../../game/project.godot)、[首页弹窗和通知主题](../../game/themes/overlay.tres)、选曲和游玩共用[字体资源](../../game/themes/fonts/)。英文和数字默认用 Outfit，中文用 MiSans。[标准结算、详细面板、演奏分析和散点图](../../game/pages/play/results/detail.tres)的内容区使用 Montserrat，表格使用等宽数字，大号成绩使用比例数字，沿用原有中日韩字体回退。日文界面优先使用 Noto Sans JP 的日文字形，韩文音节使用 Noto Sans KR。随包字体都没有的字符再交给系统。正文用 [body](../../game/themes/fonts/body.tres)，强调文字用 semibold 或 bold，大号标题和数字用 display，斜体用 italic。选曲左上角的曲名和设置页标题共用[圆体标题字体](../../game/themes/fonts/round_display.tres)，选曲列表的评级仍沿用[选曲主题](../../game/pages/song_select/theme.tres)的斜体。
 
 设置抽屉和快捷键面板用 [Yokko Round](../../game/assets/fonts/yokko-round.ttf) 排印常用中、英、日文与数字，韩文通过共用字体回退。预览时按 **O** 搜索 `Noto`、`MiSans` 或 `Yokko Round` 可查看字体署名。来源、许可和生成方式见[素材说明](../art/home.md)。
 

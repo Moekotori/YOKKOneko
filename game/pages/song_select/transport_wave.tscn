@@ -19,15 +19,17 @@ offset_bottom = 61
 script = ExtResource("wave")
 mouse_default_cursor_shape = 2
 playhead = NodePath("Playhead")
-played_color = Color(0.95,0.95,0.97,1)
-remaining_color = Color(0.62,0.62,0.66,0.73)
+played_color = Color(1,0.65,0.77,1)
+remaining_color = Color(0.62,0.62,0.65,0.61)
 preview_color = Color(0.62,0.90,0.94,1)
-spacing = 5.0
-amplitude = 0.25
+spacing = 3.6
+amplitude = 0.17
 
 [node name="Playhead" type="Panel" parent="."]
 visible = false
 anchor_bottom = 1.0
-offset_right = 2.5
+offset_top = 9.0
+offset_bottom = -9.0
+offset_right = 2.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("needle")

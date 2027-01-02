@@ -31,8 +31,10 @@ var _marked: BaseButton:
 	get: return $Rows.marked
 var _motion := true
 var _covers := PackedInt32Array()
+var _level_ids := PackedInt32Array()
 
 func _ready() -> void:
+	_drag.grabbed.connect(_grab)
 	_drag.dragged.connect(drag_requested.emit)
 	_drag.sought.connect(seek_requested.emit)
 	_drag.options_requested.connect(options_requested.emit)
@@ -44,7 +46,7 @@ func _ready() -> void:
 		card.hide()
 		card.pressed.connect(_pick.bind(card, false))
 		card.gui_input.connect(_options.bind(card, false))
-		card.item_rect_changed.connect(_fit_levels.bind(card))
+		card.item_rect_changed.connect(_card_moved.bind(card))
 	for row in $Rows.get_children():
 		row.pressed.connect(_pick.bind(row, true))
 		row.gui_input.connect(_options.bind(row, true))
@@ -127,7 +129,14 @@ func browse(step: float, current: int, count: int) -> void:
 func drag(pixels: float, current: int, count: int) -> void:
 	if not _start_scroll(-pixels, current, count):
 		return
-	_scroll.drag(pixels, count)
+	_scroll.drag(pixels / get_global_transform().get_scale().y, count)
+	_update_scroll()
+
+func pan(rows: float, current: int, count: int) -> void:
+	if not _start_scroll(rows, current, count, true):
+		return
+	# The trackpad already supplies a continuous gesture and its own momentum.
+	_scroll.drag(-rows * _scroll.pitch, count)
 	_update_scroll()
 
 func seek(row: int, current: int, count: int) -> void:
@@ -143,13 +152,25 @@ func _start_scroll(direction: float, current: int, count: int, wheel := false) -
 		return false
 	if not wheel:
 		levels_folded = true
-	_scroll.begin(current, _active, _following, not levels_folded and _marked != null)
+	_scroll.begin(current, _cards, not levels_folded and _marked != null)
 	return true
 
 func _settle(flick: int) -> void:
 	if viewport_row >= 0:
-		_scroll.release(flick)
+		if flick:
+			_scroll.fling(flick * _drag.flick_speed() / get_global_transform().get_scale().y)
+		else:
+			_scroll.release(0)
 		_update_scroll()
+
+func _grab() -> void:
+	if viewport_row < 0:
+		return
+	# Tapping to brake a fling must not activate the song under the finger.
+	if _scroll.coasting():
+		_drag.suppress_click = true
+	_scroll.stop()
+	_update_scroll()
 
 func _process(delta: float) -> void:
 	_scroll.advance(delta)
@@ -165,6 +186,13 @@ func _update_scroll() -> void:
 	for card in _cards:
 		if card.visible:
 			card.position.y = _scroll.top(card.row)
+			var height := _scroll.height(card.row)
+			if card.size.y != height:
+				card.fit_height(height)
+			var opacity := _scroll.opacity(card.row)
+			if card.modulate.a != opacity:
+				card.modulate.a = opacity
+	_fit_levels()
 
 func _input(event: InputEvent) -> void:
 	if is_visible_in_tree():
@@ -190,8 +218,14 @@ func _bind_card(card: BaseButton, catalog: Node, row: int, data: Dictionary,
 	var pending: bool = not art and catalog.ThumbnailPending(data.index)
 	card.configure(row, data, selected, art, _motion, expanded, pending)
 
-func _fit_levels(card: BaseButton) -> void:
-	if not _active or not _marked or (card != _active and card != _following):
+func _card_moved(card: BaseButton) -> void:
+	# Explicit selections animate separately. During browsing both edges move
+	# together, so fit the rows just once after positioning the entire window.
+	if _window < 0 and (card == _active or card == _following):
+		_fit_levels()
+
+func _fit_levels() -> void:
+	if not _active or not _marked:
 		return
 	var bottom := _following.position.y - GAP if _following else INF
 	$Rows.fit_between(_active.position.y + _active.size.y, bottom)
@@ -208,7 +242,8 @@ func _show_count(difficulty: int, total: int) -> void:
 	if overflow:
 		$Count.text = "%d/%d" % [difficulty + 1, total]
 
-func present(catalog: Node, count: int, position_index: int, difficulty: int, info: Dictionary, motion: bool, resolve: Callable, samples: Array) -> void:
+func present(catalog: Node, count: int, position_index: int, difficulty: int, info: Dictionary,
+		motion: bool, resolve: Callable, samples: Array, scrolling := false) -> void:
 	_motion = motion
 	var packs := info.has("kind")
 	if packs != _pack_mode:
@@ -238,10 +273,16 @@ func present(catalog: Node, count: int, position_index: int, difficulty: int, in
 	if browsing:
 		span = _scroll.span
 		pitch = _scroll.pitch
-		if total == 0:
-			row_height = pitch - GAP
 	elif count < 5:
 		center += clampf((2 * anchor + 1 - count) * 60.5, -115.0, 115.0)
+	# Only a viewport shift guarantees unchanged row identities. Search batches,
+	# settings and explicit selections always refresh data, even at the same index.
+	var folding := levels_folded and _marked != null
+	var previous: Dictionary[int, BaseButton] = {}
+	if scrolling:
+		for card in _cards:
+			if card.visible:
+				previous[card.row] = card
 	var wanted := {}
 	_covers.clear()
 	for delta in range(-span, span + 1):
@@ -255,16 +296,15 @@ func present(catalog: Node, count: int, position_index: int, difficulty: int, in
 			top += row_height + level_height + GAP - pitch
 		if not browsing and (top < -52 or top > size.y - 55):
 			continue
-		var data: Dictionary = info if row == position_index else catalog.Row(row)
+		var data: Dictionary
+		if not previous.has(row) or (row == position_index and folding):
+			data = info if row == position_index else catalog.Row(row)
 		wanted[row] = [row, delta, top, data]
-		_covers.push_back(data.index)
+		_covers.push_back(previous[row].chart if data.is_empty() else data.index)
 	var free: Array = []
 	var retained := {}
-	var rating_ids := PackedInt32Array()
-	if count > 0:
-		rating_ids.append(info.index)
 	for card in _cards:
-		if card.visible and wanted.has(card.row) and wanted[card.row][3].id == card.group:
+		if card.visible and wanted.has(card.row) and (scrolling or wanted[card.row][3].id == card.group):
 			retained[card.row] = card
 		else:
 			card.hide()
@@ -280,14 +320,19 @@ func present(catalog: Node, count: int, position_index: int, difficulty: int, in
 		var target := Vector2(LIST_X, spec[2])
 		card.show()
 		var selected: bool = spec[0] == position_index
-		var opacity := 1.0 if browsing or selected or distance < 2 else 0.94
+		var opacity := 1.0 if selected or distance < 2 else 0.94
+		var height := row_height if selected else pitch - GAP
+		if browsing:
+			height = _scroll.height(id)
+			opacity = _scroll.opacity(id)
 		if selected:
 			_active = card
 		elif spec[0] == position_index + 1:
 			_following = card
-		_bind_card(card, catalog, spec[0], spec[3], selected, selected and total > 0, resolve)
+		if not spec[3].is_empty():
+			_bind_card(card, catalog, spec[0], spec[3], selected, selected and total > 0, resolve)
 		card.z_index = 1 if distance == 0 else 0
-		card.place(target, row_height if selected else pitch - GAP, opacity, fresh, spec[1], _last == -1, browsing)
+		card.place(target, height, opacity, fresh, spec[1], _last == -1, browsing)
 	# Only a recycled header during free scrolling brings its rows in already open.
 	# An explicit song choice always unfolds the new difficulties.
 	var replacing: bool = browsing and (changed or not _marked)
@@ -295,14 +340,24 @@ func present(catalog: Node, count: int, position_index: int, difficulty: int, in
 		$Rows.clear()
 	_show_count(difficulty, total if _active else 0)
 	if total > 0 and _active:
-		$Rows.present(catalog, position_index, difficulty, total, LIST_X, motion, rating_ids, replacing)
-		_fit_levels(_active)
+		if not scrolling or replacing:
+			_level_ids.clear()
+			_level_ids.append(info.index)
+			$Rows.present(catalog, position_index, difficulty, total, LIST_X, motion, _level_ids, replacing)
+		_fit_levels()
 	else:
-		$Rows.collapse(motion and levels_folded and not browsing)
+		_level_ids.clear()
+		if not scrolling or _marked:
+			$Rows.collapse(motion and levels_folded and not browsing)
 	_last = info.get("id", -1)
 	if catalog.has_method("RequestStars"):
-		for spec: Array in wanted.values():
-			for id: int in spec[3].get("rating_ids", PackedInt32Array()):
+		var rating_ids := _level_ids.duplicate()
+		if count and rating_ids.is_empty():
+			rating_ids.append(info.index)
+		for card in _cards:
+			if not card.visible:
+				continue
+			for id: int in card.rating_ids:
 				if not rating_ids.has(id):
 					rating_ids.append(id)
 		catalog.RequestStars(rating_ids)
@@ -334,6 +389,7 @@ func clear() -> void:
 	reset_browse()
 	_window = -1
 	_covers.clear()
+	_level_ids.clear()
 	_last = -1
 	_active = null
 	_following = null

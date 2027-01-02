@@ -5,6 +5,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="YokkoNeko.Scan.Tests" />
     <Compile Remove="Skins/**/*.cs" />
     <EmbeddedResource Include="Dans/Bms/Grades.json" LogicalName="YokkoNeko.BmsGrades" />
     <ProjectReference Include="../Import/YokkoNeko.Import.csproj" />

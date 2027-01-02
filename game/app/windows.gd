@@ -102,7 +102,6 @@ func _ready() -> void:
 	$Home.bind_skins($Skins.open)
 	$Skins.visibility_changed.connect(_skin_visibility)
 	$Drop.Identified.connect(_identified)
-	$DropNotice/Timeout.timeout.connect($DropNotice.hide)
 	get_window().files_dropped.connect(_drop_file)
 	$Home.play_requested.connect(_enter_play)
 	$Home.library_requested.connect(_enter_play.bind("", true))
@@ -220,7 +219,7 @@ func _drop_file(paths: PackedStringArray) -> void:
 		return
 	if not $Home.visible or not $Home.can_process():
 		return
-	$DropNotice.hide()
+	$DropNotice.clear()
 	$Drop.Cancel()
 	$Drop.Inspect(paths)
 
@@ -232,8 +231,7 @@ func _identified(files: Dictionary) -> void:
 	elif files.skins:
 		$Skins.import_files(files.skins)
 	else:
-		$DropNotice.show()
-		$DropNotice/Timeout.start()
+		$DropNotice.post("library.unsupported", [], $DropNotice.Kind.WARNING)
 
 func _play_skins(paths: PackedStringArray, page: Control) -> void:
 	move_child($Skins, -1)
@@ -249,11 +247,17 @@ func _gain() -> float:
 func _leave_menu(to_picker := false) -> bool:
 	$Music.CancelPick()
 	$Drop.Cancel()
-	$DropNotice.hide()
+	$DropNotice.clear()
 	$Home.process_mode = Node.PROCESS_MODE_DISABLED
 	$Watch.stop()
 	_queued_start = -1.0
-	if _working:
+	if _working and to_picker and not $Output.visible and $Audio.CanHandOffPreview():
+		# The picker will cancel this open through PreviewSession, then queue its
+		# own track. Do not let the old completion start the home player again.
+		set_process(false)
+		_working = false
+		_opening_library_track = false
+	elif _working:
 		await state_changed
 		$Watch.stop()
 	if $Output.visible:

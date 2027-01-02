@@ -5,9 +5,10 @@ signal watch_requested(path: String)
 
 const PageTurn := preload("res://components/transitions/page_turn.gd")
 const ScoreRow := preload("res://pages/song_select/score_row.gd")
+const Table := preload("res://pages/song_select/score_table.gd")
 const ROW_SCENE := preload("res://pages/song_select/score_row.tscn")
 const PAGE := 8
-const STEP := 68
+const STEP := Table.STEP
 var _catalog: Node
 var _chart := -1
 var _recent := false
@@ -48,7 +49,14 @@ func set_player_name(value: String) -> void:
 func _display_name() -> String:
 	return tr("profile.player") if _player_name.is_empty() else _player_name
 
+func table_width() -> float:
+	return $Table.size.x
+
+func table_header_height() -> int:
+	return Table.HEADER
+
 func _ready() -> void:
+	$Table.offset_top = -Table.HEADER
 	mouse_exited.connect(func() -> void:
 		_cancel_press()
 		_highlight(-1)
@@ -84,6 +92,7 @@ func clear() -> void:
 	_rows = []
 	_first = 0
 	_total = 0
+	$Table.hide()
 	$Keys.reset(4)
 
 func enable_motion(enabled: bool) -> void:
@@ -183,6 +192,7 @@ func _refresh(animate := false, reorder := false, direction := 0, only_if_change
 		var duration := 0.16 if direction else 0.21 if only_if_changed else 0.36
 		_shift.tween_method(_position_rows, 0.0, 1.0, duration)
 	_rows = data.rows
+	$Table.present(_rows)
 	while _views.size() < _rows.size():
 		var view := ROW_SCENE.instantiate() as ScoreRow
 		add_child(view)

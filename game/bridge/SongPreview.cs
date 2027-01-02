@@ -45,7 +45,7 @@ public partial class SongPreview : Node
         audioOwner = audio;
         player = audio.Menu;
         // The initial scan stops the home track through the same queue as subsequent selections.
-        ownsOutput = player.HasTrack;
+        ownsOutput = player.Busy || player.HasTrack;
         mix = audio.MixTrack;
         catalog = songs;
         mods = modSelector;

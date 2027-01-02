@@ -213,7 +213,8 @@ func _run() -> void:
 		return
 	_check(sync.report.ready == 7 and sync.report.duplicates == 3 and sync.report.skipped == 1, "Bad import counts")
 	_check(not imports.editing() and not tools.visible and scores.visible, "A mixed drop never covers playable rows")
-	_check(selection.status.visible and selection.status.text == "replays.partial", "Mixed import notice under the rankings")
+	var feedback := selection.status.get_node("Replay") as Control
+	_check(feedback.visible and feedback.message.text == "replays.partial", "Mixed import notice under the rankings")
 	for i in scores._rows.size():
 		_check(scores._row_at(Vector2(310, (i + 0.5) * scores.STEP)) == i,
 			"An incoming batch never covers another rank during its reveal")

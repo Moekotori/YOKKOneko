@@ -2,6 +2,7 @@ extends ColorRect
 ## Modal frame for menu tools. Each owner supplies its own rows and actions.
 signal dismissed
 const UI := preload("res://pages/song_select/palette.gd")
+const PageTurn := preload("res://components/transitions/page_turn.gd")
 const FormattedLabel := preload("res://components/formatted_label.gd")
 const FormattedButton := preload("res://components/formatted_button.gd")
 @onready var items: VBoxContainer = $Panel/Column/Scroll/Items
@@ -27,6 +28,12 @@ func add_header_action(control: Control) -> void:
 	$Panel/Column/HeaderActions.show()
 
 func present(title: String, hint := "", dimensions := Vector2(970,716), motion := true) -> void:
+	var opening := not visible
+	var switching := not opening and (_section != title or _desired != dimensions)
+	# Preserve the old bounds when changing between sheets of different sizes.
+	# The opening preference also applies to subpages opened without an entrance.
+	if switching and is_visible_in_tree() and _desired != dimensions:
+		PageTurn.dissolve(self, true)
 	clear_rows()
 	for child in actions.get_children():
 		actions.remove_child(child)
@@ -37,7 +44,6 @@ func present(title: String, hint := "", dimensions := Vector2(970,716), motion :
 	note.visible = not hint.is_empty()
 	$Panel/Column/Scroll.scroll_vertical = 0
 	_desired = dimensions
-	var opening := not visible
 	if opening:
 		_origin = get_viewport().gui_get_focus_owner()
 	show()
@@ -46,8 +52,8 @@ func present(title: String, hint := "", dimensions := Vector2(970,716), motion :
 	# must not restart its entrance or discard the opening motion preference.
 	if opening:
 		_entrance.play(motion)
-	elif _section != title:
-		_content.play(0.28)
+	elif switching:
+		_content.play(0.55, 0.18)
 	_section = title
 	$Panel/Column/Top/Close.grab_focus()
 

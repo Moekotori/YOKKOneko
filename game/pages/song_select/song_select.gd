@@ -83,7 +83,9 @@ func _ready() -> void:
 	$Listen.timeout.connect(_listen)
 	_browser.scan_started.connect(_clear_selection)
 	_browser.source_ready.connect(_source_ready)
-	_browser.status_changed.connect(show_status)
+	_browser.status_changed.connect(status.catalog)
+	_browser.rating_progress.connect(status.rating)
+	_browser.save_problem.connect(status.save_problem)
 	_browser.replay_requested.connect(func(path: String) -> void: _import_replays(PackedStringArray([path])))
 	_browser.replay_batch_requested.connect(_import_replays)
 	replays.watch_requested.connect(_replay)
@@ -152,9 +154,7 @@ func _ready() -> void:
 	popups.anchor_sources(bars.source_button)
 	popups.anchor_filters(bars.search)
 	speed.visibility_changed.connect(func() -> void: bars.set_speed_open(speed.is_visible_in_tree()))
-	bars.downloads_requested.connect(_downloads)
 	bars.dan_requested.connect(_open_dan)
-	bars.art_requested.connect(_view)
 	artwork.viewing_changed.connect(_update_drag)
 	hidden.connect(artwork.cancel_hold)
 	bars.fullscreen_requested.connect(_fullscreen)
@@ -297,6 +297,7 @@ func park() -> void:
 	bars.query.release_focus()
 	navigation.order = 0
 	_clear_selection(true)
+	status.reset()
 	artwork.clear()
 
 func can_sync_osu() -> bool:
@@ -328,8 +329,11 @@ func downloads_closed(browse: bool, identity: String) -> void:
 	if browse:
 		_browser.scan("@downloads", false, identity)
 
-func import_dan(identity: String) -> void:
-	_browser.scan("@downloads", true, identity)
+func import_dan(identity: String, paths := PackedStringArray()) -> void:
+	if identity == "@courses":
+		_browser.import_courses(paths)
+	else:
+		_browser.scan("@downloads", true, identity)
 
 func fit_safe_area(first: Vector2, last: Vector2) -> void:
 	_score_details.fit_safe_area(first, last)
@@ -454,7 +458,7 @@ func _clear_selection(updating: bool) -> void:
 		else:
 			_preview.StopPreview()
 	bars.loading()
-	show_status("select.loading")
+	status.begin(updating)
 
 func _source_ready(builtin: bool, group: int, chart: int) -> void:
 	artwork.builtin = builtin
@@ -652,7 +656,6 @@ func _filter(target := Navigation.KEEP_FOCUS, chart := -1, start := -1) -> void:
 	var browsing := navigation.browsing()
 	bars.pack_mode(browsing, navigation.pack_name, navigation.grouping if navigation.shelf == Navigation.COLLECTIONS else 0,
 			_browser.can_return_to_library)
-	bars.set_downloads(navigation.pack_name.is_empty() and downloads_requested.has_connections())
 	bars.filters(navigation.shelf, navigation.mode, navigation.order,
 			navigation.pack >= 0 or navigation.shelf == 2, navigation.chart_format)
 	bars.search.stars.present(navigation.star_limits, navigation.star_step)
@@ -728,7 +731,7 @@ func _drag_list(pixels: float) -> void:
 
 func _scroll_window() -> void:
 	if not _browser.loading and not _browser.filtering and _count:
-		_layout_list()
+		_layout_list(false, true)
 
 func _song(step: int, scrolling := false, factor := 1.0) -> void:
 	if _busy() or not _count:
@@ -819,7 +822,7 @@ func _scroll_pack() -> void:
 	carousel.retain_covers(_catalog, _group.index, tracks)
 	summary.present(_group, tracks, artwork.thumbnail, _motion)
 
-func _layout_list(difficulty_only := false) -> Array:
+func _layout_list(difficulty_only := false, scrolling := false) -> Array:
 	var active := _group.duplicate()
 	var tracks: Array = []
 	if _count and navigation.browsing():
@@ -829,14 +832,14 @@ func _layout_list(difficulty_only := false) -> Array:
 		active.title = _chart.title
 		active.artist = _chart.artist
 	if not difficulty_only or not carousel.select_difficulty(_catalog, _level, active, _chart, artwork.thumbnail):
-		carousel.present(_catalog, _count, _position, _level, active, _motion, artwork.thumbnail, tracks)
+		carousel.present(_catalog, _count, _position, _level, active, _motion, artwork.thumbnail, tracks, scrolling)
 	return tracks
 
 func _layout(difficulty_only := false) -> void:
 	var tracks := _layout_list(difficulty_only)
 	if not difficulty_only and _count and is_visible_in_tree() and not _suspended \
 			and ((tracks and info.visible) or (not tracks and summary.visible)):
-		PageTurn.dissolve(self, _motion)
+		PageTurn.section(self, _motion, info.visible)
 	if tracks:
 		info.hide()
 		summary.present(_group, tracks, artwork.thumbnail, _motion)
@@ -1190,6 +1193,12 @@ func _input(event: InputEvent) -> void:
 		if event.button_index == MOUSE_BUTTON_LEFT:
 			_view()
 		get_viewport().set_input_as_handled()
+		return
+	if event is InputEventPanGesture and not popups.visible and not artwork.viewing:
+		if not _busy() and _count and event.delta.y and carousel.get_global_rect().has_point(event.position):
+			carousel.cancel_drag()
+			carousel.pan(event.delta.y * 0.25, _position, _count)
+			get_viewport().set_input_as_handled()
 		return
 	if event is InputEventMouseButton and event.pressed and not popups.visible and not artwork.viewing:
 		if event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:

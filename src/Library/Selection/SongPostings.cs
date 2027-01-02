@@ -10,40 +10,54 @@ internal sealed class SongPostings
     private const int Letters = 26, Singles = Letters + 128, Pairs = Letters * Letters + 256, Online = 128;
     private const int Columns = Singles + Pairs + Online;
     private readonly int blocks;
-    private readonly PostingPage[] pages;
+    private readonly PostingLayout[] pages;
+    private readonly IndexedChart[] source;
+    public int ReusedRows { get; }
     private readonly SongFacets facets;
     private readonly SongNumbers numbers;
     private readonly ulong tail;
 
-    public SongPostings(IndexedChart[] charts, CancellationToken token)
+    public SongPostings(IndexedChart[] charts, CancellationToken token, SongPostings? previous = null)
     {
+        source = charts;
         blocks = (charts.Length + 63) >> 6;
         tail = ulong.MaxValue >> (-charts.Length & 63);
         numbers = new(charts);
         facets = new(blocks);
-        pages = new PostingPage[(blocks + PostingPage.Blocks - 1) / PostingPage.Blocks];
+        pages = PostingLayout.Plan(charts, previous?.source, previous?.pages, token).ToArray();
+        for (int i = 0; i < charts.Length; i++)
+        {
+            if ((i & 1023) == 0) token.ThrowIfCancellationRequested();
+            facets.Add(charts[i], i >> 6, 1UL << i);
+        }
         // All writes for 64 neighbouring difficulties stay in one small row.
         var buffer = ArrayPool<ulong>.Shared.Rent(Columns * Math.Min(blocks, PostingPage.Blocks));
         try
         {
             for (int page = 0; page < pages.Length; page++)
             {
-                int first = page * PostingPage.Blocks;
-                int count = Math.Min(blocks - first, PostingPage.Blocks);
+                var layout = pages[page];
+                if (layout.Cached != null)
+                {
+                    ReusedRows += layout.Count;
+                    continue;
+                }
+                int count = (layout.Count + 63) >> 6;
+                var slice = charts.AsSpan(layout.First, layout.Count);
                 var rows = buffer.AsSpan(0, count * Columns);
                 rows.Clear();
                 for (int j = 0; j < count; j++)
                 {
                     token.ThrowIfCancellationRequested();
-                    Fill(charts, first + j, rows.Slice(j * Columns, Columns));
+                    Fill(slice, j, rows.Slice(j * Columns, Columns));
                 }
-                pages[page] = new(rows, Columns);
+                pages[page] = layout with { Cached = new(rows, Columns) };
             }
         }
         finally { ArrayPool<ulong>.Shared.Return(buffer); }
     }
 
-    private void Fill(IndexedChart[] charts, int block, Span<ulong> row)
+    private static void Fill(ReadOnlySpan<IndexedChart> charts, int block, Span<ulong> row)
     {
         int end = Math.Min((block + 1) * 64, charts.Length);
         for (int i = block * 64; i < end; i++)
@@ -51,7 +65,6 @@ internal sealed class SongPostings
             var chart = charts[i];
             var m = chart.Metadata;
             ulong bit = 1UL << i;
-            facets.Add(chart, block, bit);
             if (m.Osu != null)
             {
                 if (m.BeatmapId is int id) row[OnlineId(id)] |= bit;
@@ -166,11 +179,8 @@ internal sealed class SongPostings
 
     private void Intersect(ulong[] bits, int column, int alternative = -1)
     {
-        for (int page = 0; page < pages.Length; page++)
-        {
-            int start = page * PostingPage.Blocks;
-            pages[page].Intersect(bits.AsSpan(start, Math.Min(PostingPage.Blocks, blocks - start)), column, alternative);
-        }
+        Span<ulong> scratch = stackalloc ulong[PostingPage.Blocks];
+        foreach (var page in pages) page.Intersect(bits, column, alternative, scratch);
     }
 
     internal readonly struct Candidates(ulong[]? bits, int blocks, bool unfiltered, ulong[]? confirmed = null) : IDisposable

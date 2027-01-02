@@ -3,7 +3,9 @@ extends Control
 
 signal clear_mods_requested
 
-const MAX_WAVE := 420.0
+const MAX_WAVE := 360.0
+const CLOCK_WIDTH := 136.0
+const CLOCK_GAP := 14.0
 const UI := preload("res://pages/song_select/palette.gd")
 const BarButton := preload("res://pages/song_select/bar_button.gd")
 const Profile := preload("res://app/shortcuts.gd")
@@ -29,17 +31,19 @@ func _mods_input(event: InputEvent) -> void:
 		clear_mods_requested.emit()
 
 func _fit() -> void:
-	# Center the waveform even when NSV opens. Keep the clock with the waveform.
-	$Player.offset_left = maxf($NSV.offset_right + 20.0, roundf((size.x - MAX_WAVE) * 0.5))
-	$Player.offset_right = $Start.offset_left - 17.0
-	var stack: bool = $Player.size.x < 450
-	var gap: float = maxf(0.0, $Player.size.x - 308 - MAX_WAVE)
-	var rail_end := -150.0 if stack else -308.0 - gap
+	# Keep the whole preview centered until the left tools need the space.
+	var span := MAX_WAVE + CLOCK_GAP + CLOCK_WIDTH
+	$Player.offset_left = maxf($NSV.offset_right + 20, roundf((size.x - span) * 0.5))
+	$Player.offset_right = $Start.offset_left - 10
+	var room: float = $Player.size.x + $Player/Practice.offset_left
+	var stack := room < CLOCK_WIDTH + CLOCK_GAP + 120
+	var wave_width := minf(MAX_WAVE, room if stack else room - CLOCK_WIDTH - CLOCK_GAP)
+	var rail_end: float = wave_width - $Player.size.x
 	$Player/Seek.offset_right = rail_end
 	$Player/Outgoing.offset_right = rail_end
-	var clock_end := -2.0 if stack else -152.0 - gap
+	var clock_end := -12.0 if stack else rail_end + CLOCK_GAP + CLOCK_WIDTH
 	for clock: Control in [$Player/Stamp, $Player/Listen]:
-		clock.offset_left = clock_end - 136
+		clock.offset_left = clock_end - CLOCK_WIDTH
 		clock.offset_right = clock_end
 		clock.offset_bottom = -37 if stack else 0
 	$Player/Practice.offset_top = 34 if stack else 0
@@ -53,7 +57,7 @@ func extend_background(first: Vector2, last: Vector2) -> void:
 func _draw() -> void:
 	var rect := Rect2(-_first.x, 0, size.x + _first.x + _last.x, size.y + _last.y)
 	draw_rect(rect, BarButton.BASE)
-	for x in [$Back.offset_right, $NSV.offset_right]:
+	for x in [$Back.offset_right, $Start.position.x - 1]:
 		draw_line(Vector2(x, 24), Vector2(x, size.y - 24), BarButton.DIVIDER)
 
 func set_judgement_caption(caption: String) -> void:

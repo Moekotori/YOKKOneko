@@ -18,6 +18,10 @@ Windows 已验证[原生分频和归零](../../native/audio/tests/audio_core_tes
 
 ## 启动与选择输出
 
+[首页](../../game/app/windows.gd)在自动播放打开输出期间允许进入选曲。[AudioBridge](../../game/bridge/AudioBridge.cs)确认当前操作属于同一条试听队列后，[选曲试听](../../game/bridge/SongPreview.cs)接管尚在打开的音轨，串行取消、释放再开始试听。切换设备、直接定位和校准仍各自等待完成。此改动只解除页面等待，原生输出仍需完成设备初始化。
+
+Windows 共享输出静音短测中，解码与预填约 47–63 ms，打开输出约 1.25–1.30 秒。窗口就绪后立即[拖入谱面](../../tests/SongSelect/drop.gd)，选曲页约 73 ms 打开。未测实际出声延迟或移动端。
+
 Windows 选曲页点顶栏扬声器，在三路音量下方展开[设备列表](../../game/components/audio_output/quick_output.tscn)。切换 **WASAPI**（共享）、**Exclusive**（固定独占）或 **ASIO** 标签只浏览设备，点设备行才应用。前两组可跟随系统默认，没有 ASIO 驱动时隐藏该标签。[列表](../../game/components/audio_output/device_list.gd)与音量面板同宽，最多显示五行，其余滚动查看。Esc 先收起列表，再关闭面板。[输出偏好](../../game/app/output_preferences.gd)保留缓冲大小和指定采样率，从「跟随设备」切到 ASIO 时使用 48 kHz。选择固定独占或 ASIO 会关闭「手动打歌时优先独占」。移动端隐藏设备列表。
 
 运行 [启动游戏.bat](../../启动游戏.bat) 或 `./scripts/preview.ps1 -NativeAudio`，进入 **设置 → 音频输出**。Windows 首次默认用系统默认设备、**WASAPI 共享 → 跟随设备 → 自动低延迟**。已保存的采样率和缓冲帧数继续有效，想使用新默认值时在面板中选择这两项。共享和独占都可跟随设备，切换这两种模式会保留所选输出。所选设备断开时需重新选择后才能应用。
