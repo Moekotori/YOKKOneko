@@ -17,7 +17,7 @@ internal static class EtternaReplay
     internal static bool IsChartKey(string name) => IsKey(name, 'X');
 
     // InputData v3 includes actual key transitions. ReplaysV2 note offsets alone do not.
-    public static PlayReplay Read(Stream stream, CancellationToken token)
+    public static ReplayRecording Read(Stream stream, CancellationToken token)
     {
         bool gzip = stream.ReadByte() == 31 && stream.ReadByte() == 139;
         stream.Position = 0;
@@ -50,7 +50,11 @@ internal static class EtternaReplay
                 throw new InvalidDataException("issue.etterna.input_invalid");
             events.Add(new((Number(fields[2]) + offset) * 1000, lane, fields[1] == "1"));
         }
-        return new(ChartFormat.Etterna, header[0], "", null, profile,
+        var replay = new PlayReplay(ChartFormat.Etterna, header[0], "", null, profile,
             WithRate(mods, rate), CollectionsMarshal.AsSpan(events));
+        return ReplayRecording.Direct(ReplaySource.Etterna, replay) with
+        {
+            EtternaFileName = gzip ? header[1] + "z" : header[1]
+        };
     }
 }

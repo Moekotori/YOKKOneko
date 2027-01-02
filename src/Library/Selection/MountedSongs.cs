@@ -30,6 +30,11 @@ public sealed class MountedSongs : IDisposable
     }
     public bool ShowingBatch { get; private set; }
     public bool Watching(string path) => mounts.Any(source => source.Watching(path));
+    internal ScanResult? Snapshot(string path, CancellationToken token)
+    {
+        string? warning = null;
+        return mounts.Find(m => LibrarySources.Paths.Equals(m.Root, path))?.Read(null, ref warning, token);
+    }
     public LibrarySources Sources { get; private set; }
     private MountedSongs(string directory, LibrarySources sources) => (this.directory, Sources) = (directory, sources);
 
@@ -135,8 +140,8 @@ public sealed class MountedSongs : IDisposable
                     full = true;
                     continue;
                 }
-                var mode = single && (Directory.Exists(root) || LibraryPaths.IsLibraryFile(root))
-                    ? LibraryOpenMode.Browse : LibraryOpenMode.Verify;
+                bool libraryRoot = Directory.Exists(root) || LibraryPaths.IsLibraryFile(root);
+                var mode = single && libraryRoot ? LibraryOpenMode.Browse : LibraryOpenMode.Verify;
                 var source = await library.AttachAsync(root, true, single, mode, progress, token).ConfigureAwait(false);
                 var scan = source.Read(null, ref warning, token);
                 if (scan.Charts.FirstOrDefault(PlayFiles.Supported) is not { } first)
@@ -147,14 +152,13 @@ public sealed class MountedSongs : IDisposable
                 }
                 accepted.Add(root);
                 focus ??= SongHistory.Identity(first);
-                library.Sources = candidate;
+                library.Sources = libraryRoot ? candidate with { Focus = focus } : candidate.WithImportedChart(focus);
             }
             if (accepted.Count == 0)
             {
                 library.Dispose();
                 return (null, 0, full, warning);
             }
-            library.Sources = library.Sources with { Focus = focus };
             if (library.Sources.Active == LibrarySources.All)
                 foreach (string root in saved.Roots)
                     if (!accepted.Contains(root))

@@ -17,6 +17,7 @@ public sealed record ChartProgress(double DurationMs, float[] Press, float[] Rel
     // Subset of Press: heads that share their exact timestamp with another key.
     public float[] ChordPress { get; init; } = [];
     public float[] Bpm { get; init; } = [];
+    public ChartBreak[] Rests { get; init; } = [];
 
     public static ChartProgress Build(PlayChart chart, ManiaModSet mods, double audioMs, CancellationToken token = default)
     {
@@ -27,6 +28,7 @@ public sealed record ChartProgress(double DurationMs, float[] Press, float[] Rel
         var press = new float[count];
         var release = new float[count];
         var chords = new float[count];
+        var rests = new PracticeRests(chart.Breaks);
         var bpm = chart.Timing == ChartTiming.Default ? [] : new float[count];
         int Bin(double ms) => Math.Clamp((int)(ms / width), 0, count - 1);
 
@@ -47,6 +49,7 @@ public sealed record ChartProgress(double DurationMs, float[] Press, float[] Rel
                     if ((scanned++ & 511) == 0) token.ThrowIfCancellationRequested();
                     ref readonly var note = ref notes[i++];
                     if (note.Kind == NoteKind.Mine) continue;
+                    rests.Observe(at, note.EndMs);
                     if (note.Kind != NoteKind.Lift) heads++;
                     if (note.Kind == NoteKind.Lift || note.IsHold) release[Bin(note.EndMs)]++;
                 }
@@ -69,7 +72,8 @@ public sealed record ChartProgress(double DurationMs, float[] Press, float[] Rel
             if (bpm.Length != 0) bpm[i] = (float)(60000 * rate / chart.Timing.PeriodAt(mid));
         }
 
-        var profile = new ChartProgress(duration, press, release, [], []) { ChordPress = chords, Bpm = bpm };
+        var profile = new ChartProgress(duration, press, release, [], [])
+            { ChordPress = chords, Bpm = bpm, Rests = rests.Finish() };
         if (mods.Contains(ManiaModId.ConstantSpeed)) return profile;
         float[] low = new float[count], high = new float[count];
         Array.Fill(low, float.PositiveInfinity);

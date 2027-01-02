@@ -8,7 +8,6 @@
 [ext_resource type="PackedScene" path="res://pages/song_select/sv_badge.tscn" id="sv"]
 [ext_resource type="Script" path="res://pages/song_select/action.gd" id="action"]
 [ext_resource type="Script" path="res://pages/song_select/scores.gd" id="scores"]
-[ext_resource type="Script" path="res://pages/song_select/score_table.gd" id="table"]
 [ext_resource type="FontVariation" path="res://pages/song_select/bar_type.tres" id="type"]
 [ext_resource type="PackedScene" path="res://pages/song_select/chart_preview.tscn" id="keys"]
 [ext_resource type="PackedScene" path="res://pages/song_select/pattern.tscn" id="pattern"]
@@ -151,16 +150,6 @@ offset_top = 250
 offset_right = 640
 offset_bottom = 826
 script = ExtResource("scores")
-
-[node name="Table" type="Control" parent="Scores"]
-visible = false
-show_behind_parent = true
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_right = -16
-offset_bottom = 5
-mouse_filter = 2
-script = ExtResource("table")
 
 [node name="Keys" parent="Scores" instance=ExtResource("keys")]
 offset_bottom = 510

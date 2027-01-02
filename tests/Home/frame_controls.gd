@@ -99,6 +99,14 @@ func _run() -> void:
 	_check(drawer.get_node("%FrameMode").get_selected_id() == Mode.AUTO and not drawer.get_node("%FpsCounter").button_pressed,
 		"open drawer tracks external changes")
 	_check(Engine.max_fps == menu and Tuning.new().value("frame_mode") == Mode.AUTO, "menu shortcuts save immediately")
+	if DisplayServer.get_name() != "headless":
+		var options := drawer.get_node("%FrameMode") as OptionButton
+		controls.round_activity(true, 4)
+		for pair: Array in [[159.975, 480], [319.95, 640], [159.975, 480]]:
+			pacing._apply(pair[0])
+			_check(Engine.max_fps == pair[1] and options.get_item_text(options.selected).contains(str(pair[1]))
+					and options.tooltip_text.contains(str(roundi(pair[0])) + " Hz"), "Retarget the open drawer and play limit")
+		controls.round_activity(false, 0)
 	controls.free()
 	drawer.free()
 	pacing.free()

@@ -12,7 +12,7 @@ Windows 进入 PLAY，选择 4K 或 7K 的 osu!mania 难度。直接拖入 `.osu
 - osu!mania 优先按 `Video` 或 `1` 事件的时间和偏移播放。没有这类事件时，使用 `Background` 或 `0` 指向的视频，最后才尝试 Windows 上谱面明确指定的 MP4 主音轨。音画同文件时只解包一次。Quaver、Malody、SM / SSC 的单张背景字段直接指向视频时从音轨零点播放。视频不额外混入声音。
 - BMS、PMS 和 BMSON 的 BGA 图片及 GIF 跟随「故事板」，视频层跟随「背景视频」。
 - 「游玩背景暗度」默认 70%，每次调节 1%。0% 保持原亮度，100% 背景全黑。暗度作用于静态曲绘、视频和故事板，轨道、音符与 HUD 保持原亮度。**F1 → 影院** 隐藏轨道并临时使用 0% 暗度，仍遵循这两个开关。
-- 静态曲绘、视频、故事板或全屏 BGA 铺在轨道下方时，[轨道区域](../../game/gameplay/hud/PlayArea.cs)自动显示[柔化压暗的背景](../../game/gameplay/lane_blur.gdshader)，保留皮肤底色的 22% 不透明度。范围跟随轨道移动和缩放，两侧画面、音符、判定线和 Overlay 不参与模糊。[曲绘](../../game/pages/play/play.gd)加载完成后即可启用，无需开启视频或故事板。仅有菜单壁纸、侧窗 BGA、影院或暗度 100% 时关闭效果。
+- [内置音符皮肤](skins.md#内置音符皮肤)的轨道保持纯黑，关闭轨道背景模糊。其他皮肤在静态曲绘、视频、故事板或全屏 BGA 铺在轨道下方时，[轨道区域](../../game/gameplay/hud/PlayArea.cs)自动显示[柔化压暗的背景](../../game/gameplay/lane_blur.gdshader)，保留皮肤底色的 22% 不透明度。范围跟随轨道移动和缩放，两侧画面、音符、判定线和 Overlay 不参与模糊。[曲绘](../../game/pages/play/play.gd)加载完成后即可启用，无需开启视频或故事板。仅有菜单壁纸、侧窗 BGA、影院或暗度 100% 时关闭效果。
 - 暗度为 100% 时，[画布](../../game/gameplay/StoryboardCanvas.cs)跳过精灵绘制、视频帧上传和 BGA 合成。开局仍准备素材，有触发事件的谱面继续按显示时间处理已发布的事件。暂停时调亮，继续游玩即可恢复画面。
 - 选曲页滑杆按钮中的「选曲背景暗度」默认 17%，只影响选曲页，范围 0–70%。`user://play-visuals.cfg` 用 `display.dim` 保存游玩暗度，`display.menu_dim` 单独保存选曲暗度。已保存的值继续生效，只有游玩暗度的旧配置沿用该值作为两者的初始值。独立选曲预览不写玩家设置。
 
@@ -46,7 +46,7 @@ Windows 进入 PLAY，选择 4K 或 7K 的 osu!mania 难度。直接拖入 `.osu
 6. [视频调度](../../src/Runtime/Play/VideoSequence.cs)按表现时间二分查找片段，使用片段内时间定位。[各视频层](../../src/Runtime/Play/VideoTracks.cs)分别保留当前段和下一段的缓冲，后台打开文件，跳转或重试时丢弃旧帧。osu! 的 Video 事件按时间切换，同一时刻优先难度内事件。[BMS 及 BMSON](charts.md#bmson) 的背景、叠加层和失误层独立切换，图片和空引用都会结束同层旧视频。重复引用只提取一次，每次进入从片头播放。
 
 7. 视频下的变换与精灵共用谱面时间和触发器，位置相对画面中心。默认保持比例铺满画面，存在 `S` 指令时按原始分辨率缩放。单段 osu! 视频没有指定透明度时默认用 500 ms 淡入淡出，短片最多占各半段，未知时长时只淡入。多段视频按谱面直接切换。
-8. [单局会话](../../src/Runtime/Play/PlaySession.cs) 根据最早可见变换、负时间[采样](../../src/Runtime/Play/ChartSoundBank.cs)、音符和 `AudioLeadIn` 预留开场。视觉时间含谱面及显示偏移，采样使用音频时钟，恢复时不重播。视频偏移与未触发的窗口不单独延长开场。结算等待片尾与末次采样，循环按首轮结束时间计算，影院至少保留主音轨时长。故事板最多延长到音轨结束后 3 秒，练习仍以所选区间为准。
+8. [单局会话](../../src/Runtime/Play/PlaySession.cs) 根据最早可见变换、负时间[采样](../../src/Runtime/Play/ChartSoundBank.cs)、音符和 `AudioLeadIn` 预留开场。视觉时间含谱面及显示偏移，采样使用音频时钟，恢复时不重播。视频偏移与未触发的窗口不单独延长开场。影院模式保留主音轨和片尾，循环按首轮结束时间计算，故事板和末次采样最多延长到音轨结束后 3 秒。普通游玩和练习见[结算时机](play.md#重试与结算)。
 
 ## osu! 图像与逐帧对照
 
@@ -74,6 +74,6 @@ Windows 进入 PLAY，选择 4K 或 7K 的 osu!mania 难度。直接拖入 `.osu
 - 仓库根目录运行 `dotnet run --project tests/Play -- --storyboard`。可追加少量本地 `.osu`、`.osb` 或曲包路径，抽读每个来源的首个可玩难度。[短测](../../tests/Play/StoryboardChecks.cs)覆盖指令、图层、时间边界、采样、触发器、压缩包、视频定位和重试。[曲库测试](../../tests/Scan/Program.cs)覆盖 stable 摘要及临时 Realm 资源。
 - [时序短测](../../tests/Play/StoryboardTimingChecks.cs)随上述命令运行，覆盖嵌套循环、动画相位、触发器分组、视频指令、长开场、变速与片尾。Windows Debug 抽读三张 4K / 7K 实谱，58 个图片引用全部解析，跳过指令数为 0。未逐帧对照全部客户端，未验证移动端与导出包。
 - [osu! 视频静音短局](../../tests/SongSelect/storyboard.gd)需隔离 APPDATA，设置 `NEKO_ISOLATED_ROUND=1`，`NEKO_STORY_MOVIE` 指向 320×180、上红下蓝、至少两秒的无声 H.264 MP4。增量构建后运行 Godot .NET，参数为 `--path game --audio-driver Dummy --script <测试脚本绝对路径>`，需要图形输出。Windows 2560×1440 已检查半像素覆盖、奇数尺寸贴图缩小、半透明加色、纵向翻转、偏移、缩放、Overlay、切段与退出清理。另验证影院原亮度、65% 暗度下两层同时显示、35% 暗度下分别单独显示视频或故事板，以及两者关闭时的全黑背景。
-- 同一视频短测在 Windows 2K 默认 4K 轨道上检查了轨道内外红蓝交界的清晰度、曲绘延迟加载与移除、影院和暂停调暗后的关闭与恢复。另用内置插画分别作为静态曲绘和故事板查看了音符与判定反馈。自定义皮肤和移动端的模糊效果待验证。
+- 同一视频短测在 Windows 2K 默认 4K 轨道上检查了红蓝视频下的纯黑底色、两侧画面、曲绘延迟加载与移除、影院和暂停调暗后的关闭与恢复。自定义皮肤和移动端的模糊效果待验证。
 - [BMSON 静音短局](../../tests/SongSelect/bmson.gd)使用隔离的 APPDATA、`NEKO_ISOLATED_ROUND=1` 和临时目录 `NEKO_MOVIE_FIXTURES`，目录内放两段一秒以上、宽度分别为 96 与 128 的无声 H.264 文件 `one.mp4` 和 `two.mp4`。测试会写入静音 WAV 和测试谱。Windows Godot .NET 无界面已验证背景按 96 → 128 → 96 切换、叠加层独立关闭和退出释放纹理。
 - [BGA 规则与资源短测](../../tests/Play/BgaChecks.cs)随 `dotnet run --project tests/Play -- --bms` 运行，连同 [SWBGA](../../tests/Play/KeyAnimationChecks.cs) 和 [GIF](../../tests/Play/BgaGifChecks.cs) 覆盖裁切、时钟、失误重触发、回放跳转、同名替代和临时文件清理。[BMS 像素短测](../../tests/SongSelect/bga.gd)沿用上面的隔离环境和红蓝无声视频。Windows 2560×1440 下 H.264 MP4 与 MPEG-1 MPG 均通过裁切叠加、抠黑、半透明、失误视频方向与遮挡、恢复底图、04 切换至视频后继续叠加 07 图片、GIF 换帧、触控触发和释放、退出释放检查。 设置 `NEKO_DECK_THEME=aerial` 可在同一脚本检查方形图集、宽屏视频与 GIF 之间切换时衬底是否贴合。

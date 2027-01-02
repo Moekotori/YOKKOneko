@@ -38,6 +38,10 @@ func _run() -> void:
 	_check(Pacing.play_limit(Mode.QUAD, 144, 0) == 576, "4x")
 	_check(Pacing.play_limit(Mode.EIGHT, 144, 0) == 1152, "8x above 1000")
 	_check(Pacing.play_limit(Mode.EIGHT, 159.975, 0) == 1280, "fractional refresh")
+	_check(Pacing.refresh_rate(-1, 159.975) == 159.975 and Pacing.refresh_rate(NAN, 320.0) == 320.0,
+		"Keep the last valid rate while the panel reconfigures")
+	_check(Pacing.play_limit(Mode.AUTO, 319.95, 0) == 640 and Pacing.play_limit(Mode.DOUBLE, 319.95, 0) == 640
+			and Pacing.play_limit(Mode.CUSTOM, 319.95, 777) == 777, "320 Hz dual mode")
 	_check(Pacing.play_limit(Mode.EIGHT, 239.76, 0) == 1918, "round after multiplying")
 	_check(Pacing.play_limit(Mode.QUAD, 360, 0) == 1440, "4x high refresh")
 	_check(Pacing.play_limit(Mode.CUSTOM, 60, 3) == 60 and Pacing.play_limit(Mode.CUSTOM, 60, 1350) == 1350
@@ -59,6 +63,7 @@ func _window() -> void:
 	pacing.notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
 	var expected := Pacing.menu_limit(sync, Pacing.screen_rate(root))
 	var background := Pacing.background_limit(sync, Pacing.screen_rate(root))
+	var unsynced := Pacing.background_limit(DisplayServer.VSYNC_DISABLED, Pacing.screen_rate(root))
 	_check(Engine.max_fps == expected, "foreground menu")
 	pacing.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
 	_check(Engine.max_fps == background and DisplayServer.window_get_vsync_mode() == sync, "visible background menu")
@@ -75,7 +80,7 @@ func _window() -> void:
 	pacing._apply(159.975)
 	_check(Engine.max_fps == 80, "only the unfocused window uses the half-rate limit at 160 Hz")
 	pacing._check_display()
-	_check(Engine.max_fps == (0 if root.has_focus() else background), "reconcile stale focus after display change")
+	_check(Engine.max_fps == (0 if root.has_focus() else unsynced), "reconcile stale focus after display change")
 	pacing.notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
 	_check(Engine.max_fps == 0 and pacing.target_fps == 0, "restore unlimited menu after focus loss")
 	pacing.round_activity(true, true)
@@ -90,10 +95,10 @@ func _window() -> void:
 	# as the display timer. A background test window can have a different cap.
 	OS.delay_msec(505)
 	pacing._check_display()
-	_check(Engine.max_fps == (target if root.has_focus() else background), "slow draws must not lower the automatic target")
+	_check(Engine.max_fps == (target if root.has_focus() else unsynced), "slow draws must not lower the automatic target")
 	pacing.set_mode(Mode.CUSTOM, 1000)
 	pacing._check_display()
-	_check(Engine.max_fps == (1000 if root.has_focus() else background), "custom target after display check")
+	_check(Engine.max_fps == (1000 if root.has_focus() else unsynced), "custom target after display check")
 	pacing.notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
 	_check(Engine.max_fps == 1000, "retain the player's high FPS setting")
 	pacing.set_mode(Mode.EIGHT, 0)
@@ -101,10 +106,13 @@ func _window() -> void:
 	pacing.set_mode(Mode.UNLIMITED, 0)
 	_check(Engine.max_fps == 0 and DisplayServer.window_get_vsync_mode() == DisplayServer.VSYNC_DISABLED
 		and pacing.target_fps == 0 and not Input.use_accumulated_input, "unlimited means no sync or timer")
-	pacing.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
-	_check(Engine.max_fps == background and Input.use_accumulated_input, "unlimited background")
-	pacing.notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
-	_check(Engine.max_fps == 0 and not Input.use_accumulated_input, "restore unlimited on focus")
+	for i in 8:
+		pacing.notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_OUT if i % 2 else Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+		_check(Engine.max_fps == unsynced and Input.use_accumulated_input
+				and DisplayServer.window_get_vsync_mode() == DisplayServer.VSYNC_DISABLED, "stable background presentation")
+		pacing.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+		pacing.notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN if i % 2 else Node.NOTIFICATION_WM_WINDOW_FOCUS_IN)
+		_check(Engine.max_fps == 0 and not Input.use_accumulated_input, "restore unlimited on focus")
 	pacing.set_mode(Mode.VSYNC, 0)
 	_check(Engine.max_fps == 0 and DisplayServer.window_get_vsync_mode() == DisplayServer.VSYNC_ENABLED
 		and pacing.target_fps == roundi(Pacing.screen_rate(root)), "VSync has a screen target")
@@ -123,11 +131,11 @@ func _window() -> void:
 	pacing.set_mode(Mode.CUSTOM, 327)
 	_check(Engine.max_fps == 327 and not Input.use_accumulated_input, "manual round")
 	pacing.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
-	_check(Engine.max_fps == (background if background > 0 else 360) and Input.use_accumulated_input, "focus loss")
+	_check(Engine.max_fps == mini(360, unsynced) and Input.use_accumulated_input, "focus loss")
 	pacing.notification(Node.NOTIFICATION_APPLICATION_PAUSED)
 	_check(Engine.max_fps == 15 and pacing.is_stopped(), "suspended")
 	pacing.notification(Node.NOTIFICATION_APPLICATION_RESUMED)
-	_check(Engine.max_fps == (background if background > 0 else 360), "resumed without focus")
+	_check(Engine.max_fps == mini(360, unsynced), "resumed without focus")
 	pacing.notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
 	_check(Engine.max_fps == 327 and not Input.use_accumulated_input, "resume")
 	pacing.set_mode(Mode.CUSTOM, 800)

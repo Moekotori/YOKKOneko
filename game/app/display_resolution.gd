@@ -23,6 +23,28 @@ static func suggested(limit: Vector2i) -> Vector2i:
 			return PRESETS[i]
 	return PRESETS[0].min(limit)
 
+static func release_stale_bounds(window: Window) -> void:
+	# Reassigning the same mode is a no-op in Godot. Only leave it if the
+	# desktop changed and the OS did not already resize the native window.
+	var screen := window.current_screen
+	var desktop := Rect2i(DisplayServer.screen_get_position(screen), DisplayServer.screen_get_size(screen))
+	match window.mode:
+		Window.MODE_FULLSCREEN:
+			if Rect2i(window.position, window.size) == desktop:
+				return
+		Window.MODE_MAXIMIZED:
+			var area := DisplayServer.screen_get_usable_rect(screen)
+			if window.position.x == area.position.x and window.size.x == area.size.x \
+					and window.position.y + window.size.y == area.end.y:
+				return
+		Window.MODE_EXCLUSIVE_FULLSCREEN:
+			pass
+		_:
+			return
+	window.mode = Window.MODE_WINDOWED
+	if window.current_screen != screen:
+		window.current_screen = screen
+
 static func place(window: Window, pixels: Vector2i) -> void:
 	var area := available(window)
 	if not area.has_area():
@@ -33,6 +55,22 @@ static func place(window: Window, pixels: Vector2i) -> void:
 		return
 	window.size = pixels
 	window.position = area.position + (area.size - window.size) / 2
+
+static func place_borderless(window: Window, pixels: Vector2i) -> void:
+	var area := DisplayServer.screen_get_usable_rect(window.current_screen)
+	# An exact monitor-sized Win32 rectangle is detected as exclusive by Godot.
+	# Use its non-exclusive path for desktop size, including auto-hidden taskbars.
+	if not fits(pixels, area.size) or pixels == area.size:
+		if window.mode != Window.MODE_FULLSCREEN:
+			window.mode = Window.MODE_FULLSCREEN
+		window.borderless = true
+		return
+	if window.mode != Window.MODE_WINDOWED:
+		window.mode = Window.MODE_WINDOWED
+	if not window.borderless:
+		window.borderless = true
+	window.size = pixels
+	window.position = area.position + (area.size - pixels) / 2
 
 static func render(window: Window, pixels: Vector2i) -> void:
 	var rid := window.get_viewport_rid()

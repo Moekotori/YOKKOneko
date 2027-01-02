@@ -82,9 +82,8 @@ func _switch(mode: int) -> void:
 	var edited: Array[Dictionary] = []
 	var defaults: Array[Dictionary] = []
 	var counts := {}
-	var builtin := {"id": "", "name": "YOKKO", "format": tr("skins.default"), "author": ""}
-	for item: Dictionary in [builtin] + _catalog:
-		if item.id and not _supports_group(item.keys, mode):
+	for item: Dictionary in _catalog:
+		if not _supports_group(item.keys, mode):
 			continue
 		var title := SkinList.title_for(item, counts, true)
 		if item.id == _draft.skin and mode == _draft.mode:

@@ -60,6 +60,35 @@ internal static class ManiaSkinChecks
         Check(seven.Mode.Lanes[0] is { Tap.Flip: true, Head.Flip: false, Key.Flip: true, Pressed.Flip: false }
             && seven.Mode.Lanes[3].Tap is { HiDpi: true } && seven.Mode.Hint!.Flip, "upscroll fallback and HD tap");
         CheckMetrics();
+        CheckShortHolds();
+    }
+
+    private static void CheckShortHolds()
+    {
+        var mode = SkinMode.Default(4);
+        var lane = mode.Lanes[0] with { BodyStyle = 3, Body = new([0]), Tail = new([1]) };
+        mode.Lanes[0] = lane;
+        mode.Lanes[1] = lane with { Tail = new([2]) };
+        mode.Lanes[2] = lane with { BodyStyle = 0 };
+        var images = new Dictionary<int, SkinPixels>
+        {
+            [0] = PixelBox(138, 512, 17, 95, 121, 512),
+            [1] = PixelBox(256, 82, 0, 0, 0, 0),
+            [2] = PixelBox(256, 82, 0, 0, 256, 82)
+        };
+        var padding = ManiaDisplay.Measure(mode, images, null, default).HoldPadding!;
+        float gap = 95f * 210 / 138;
+        Check(Math.Abs(padding.Skip(0, 210, 204, 140) - gap) < .01f &&
+            padding.Skip(0, 210, 204, 800) == 0, "short LN reclaims empty rows, long LN retains padding");
+        Check(!padding.HasGap(1) && !padding.HasGap(2) && !padding.HasGap(3),
+            "visible caps, stretch and fallback retain their geometry");
+        float previous = float.NegativeInfinity;
+        for (int span = 1; span <= 520; span++)
+        {
+            float visible = span - gap + padding.Skip(0, 210, 204, span);
+            Check(visible > previous && visible <= span + .01f, "cap travels continuously inside its span");
+            previous = visible;
+        }
     }
 
     private static SkinPixels PixelBox(int width, int height, int left, int top, int end, int bottom)
@@ -81,11 +110,14 @@ internal static class ManiaSkinChecks
         var images = new Dictionary<int, SkinPixels> { [0] = PixelBox(20, 44, 2, 14, 18, 32),
             [1] = PixelBox(4098, 44, 2, 14, 22, 32), [2] = background };
         ManiaDisplay Measure() => ManiaDisplay.Measure(mode, images, null, default);
-        Check(Measure() is { ModernMeter: false, Score: { PercentEnd: > 0 and < .01f, MaxOverlap: 2 },
+        Check(Measure() is { ModernMeter: false, Score: { PercentEnd: > 0 and < .01f, MaxOverlap: 2,
+                LeftInset: 1.25f, RightInset: 1.25f },
             Panels: { Score.Center: 32, Accuracy.Center: 84 } }, "isolate percent, preserve digit ink and fit panels");
         images[1] = PixelBox(4098, 44, 4000, 0, 4098, 44);
         Check(Measure().Score!.PercentEnd == 0, "right-edge decoration cannot displace digits");
         images[1] = PixelBox(4098, 44, 0, 0, 4098, 44);
         Check(Measure() is { Score.PercentEnd: -1, Panels: null }, "opaque banner retains native fallback");
+        images[1] = PixelBox(32, 44, 4, 14, 24, 32);
+        Check(Measure().Score!.PercentEnd == .75f, "align a padded percent to the visible score edge");
     }
 }

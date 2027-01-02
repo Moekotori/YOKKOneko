@@ -88,6 +88,21 @@ func _run() -> void:
 		push_error("Opening the picker must resume the skin preview")
 		quit(1)
 		return
+	var bundled := ["Frost Brick", "Soda Dot", "Lilac Arrow"]
+	if panel.list.item_count != bundled.size() or not panel.list.is_selected(0) or panel.browser.active.info.name != bundled[0]:
+		push_error("Fresh profiles must start on Frost Brick")
+		quit(1)
+		return
+	for i in bundled.size():
+		if panel.list.get_item_text(i) != "[DEFAULT]  " + bundled[i]:
+			quit(1)
+			return
+	panel.list.item_selected.emit(2)
+	var arrow_error: String = await panel.library.Finished
+	if arrow_error or panel.get_node("%Remove").visible or panel.browser.active.info.name != "Lilac Arrow":
+		push_error("Bundled arrow preview failed")
+		quit(1)
+		return
 	var panel_width: float = panel.get_node("Panel").size.x
 	var compare: Button = panel.get_node("%Compare")
 	compare.button_pressed = true
@@ -160,17 +175,17 @@ func _run() -> void:
 	print("Etterna model ", checked_model, ", gameplay-only preview and unchanged menu ", checked_menu)
 	var items := []
 	var labels := []
-	for i in range(1, panel.list.item_count):
+	for i in panel.list.item_count:
 		items.append(panel.list.get_item_metadata(i))
 		labels.append(panel.list.get_item_text(i))
 	var picker := preload("res://pages/skins/chart_picker.tscn").instantiate()
 	root.add_child(picker)
 	picker.listed(items, 4, "4K")
-	picker.previewed("", 0.0, panel.display.values(), PackedStringArray(), "")
+	picker.previewed(items[0].id, 0.0, panel.display.values(), PackedStringArray(), "")
 	var pause_list: ItemList = picker.list
-	var valid := labels.size() == 2 and "[Quaver]  Pulse" in labels and "[Etterna]  Pulse" in labels
+	var valid := labels.size() == bundled.size() + 2 and "[Quaver]  Pulse" in labels and "[Etterna]  Pulse" in labels
 	for i in labels.size():
-		valid = valid and labels[i] == pause_list.get_item_text(i + 1)
+		valid = valid and labels[i] == pause_list.get_item_text(i)
 	picker.queue_free()
 	await process_frame
 	if DisplayServer.get_name() != "headless":
@@ -179,15 +194,16 @@ func _run() -> void:
 	panel.get_node("%Seven").pressed.emit()
 	await panel.library.Finished
 	await process_frame
-	valid = valid and panel.list.item_count == 2 and panel.list.get_item_text(1) == "[Quaver]  Pulse"
+	var imported := bundled.size()
+	valid = valid and panel.list.item_count == imported + 1 and panel.list.get_item_text(imported) == "[Quaver]  Pulse"
 	if valid:
-		panel.list.item_selected.emit(1)
+		panel.list.item_selected.emit(imported)
 		var error: String = await panel.library.Finished
 		await process_frame
-		valid = error.is_empty() and panel.list.is_selected(1)
+		valid = error.is_empty() and panel.list.is_selected(imported)
 	print("Skin source labels ", labels, ", 7K filter and pause picker ", valid)
 	if valid:
-		valid = await _check_picker(panel)
+		valid = await _check_picker(panel, imported)
 		print("Skin search, keyboard, independent covers and trim ", valid)
 	quit(0 if valid and checked_model and checked_menu else 1)
 
@@ -200,7 +216,7 @@ func _key(code: Key, ctrl := false, unicode := 0) -> void:
 		event.pressed = down
 		root.push_input(event, true)
 
-func _check_picker(panel: Control) -> bool:
+func _check_picker(panel: Control, imported: int) -> bool:
 	var list: ItemList = panel.list
 	var search: LineEdit = panel.browser.search
 	var sheet: Rect2 = panel.get_node("Panel").get_global_rect()
@@ -222,20 +238,20 @@ func _check_picker(panel: Control) -> bool:
 	search.text_changed.emit(search.text)
 	valid = valid and list.item_count == 0 and panel.get_node("%Active").text == "Pulse"
 	_key(KEY_ESCAPE)
-	valid = valid and panel.visible and search.text.is_empty() and list.is_selected(1)
+	valid = valid and panel.visible and search.text.is_empty() and list.is_selected(imported)
 	search.grab_focus()
-	search.text = "Yokko"
+	search.text = "default"
 	search.text_changed.emit(search.text)
 	_key(KEY_ENTER)
 	if panel._busy:
 		await panel.library.Finished
-	valid = valid and list.item_count == 1 and list.is_selected(0) and panel.get_node("%Remove").disabled
+	valid = valid and list.item_count == imported and list.is_selected(0) and panel.get_node("%Remove").disabled
 	for child in ["Variants", "Top", "Bottom", "Cut"]:
 		valid = valid and display.get_node(child).is_visible_in_tree()
 	display.get_node("Top").value = 26
 	display.get_node("Bottom").value = 70
 	display.get_node("Cut").value = 0.4
-	valid = valid and display.values().top == 20 and search.text == "Yokko"
+	valid = valid and display.values().top == 20 and search.text == "default"
 	_key(KEY_ESCAPE)
 	valid = valid and display.is_visible_in_tree() and search.text.is_empty() and list.is_selected(0)
 	# Switching before the delayed save must commit both covers and trim to 7K.

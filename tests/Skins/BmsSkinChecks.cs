@@ -67,9 +67,9 @@ internal static class BmsSkinChecks
             && deck.Images[deck.Mode.Lanes[0].Body!.Frames[0]].Height == 18, "GenericTheme hell charge");
         session = new SkinSession(store);
         Require(session.PrepareRound(dp, default).Skin?.Bms is GenericArtwork, "restore alternative");
-        Require(session.SelectRound(dp, Guid.Empty, default).Skin == null, "classic switch");
+        Require(session.SelectRound(dp, Guid.Empty, default).Skin?.Id == store.BmsThemes[0].Id, "legacy stage switch");
         session = new SkinSession(store);
-        Require(session.PrepareRound(dp, default).Skin == null &&
+        Require(session.PrepareRound(dp, default).Skin?.Id == store.BmsThemes[0].Id &&
             session.PrepareRound(Chart(new(7, true, true)), default).Skin?.Bms != null, "restore by group");
         Require(session.SelectRound(dp, store.BmsThemes[0].Id, default).Skin?.Mode.Keys == 16 &&
             store.Restore() with { Bms = default } == original, "restore bundled without menu changes");

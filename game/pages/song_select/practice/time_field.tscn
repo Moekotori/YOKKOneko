@@ -1,0 +1,48 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/song_select/practice/time_field.gd" id="code"]
+
+[node name="TimeField" type="VBoxContainer"]
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+script = ExtResource("code")
+
+[node name="Header" type="HBoxContainer" parent="."]
+theme_override_constants/separation = 12
+
+[node name="Key" type="Label" parent="Header"]
+custom_minimum_size = Vector2(30,30)
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 19
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Caption" type="Label" parent="Header"]
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(0.76,0.76,0.78,1)
+
+[node name="Stamp" type="Label" parent="Header"]
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 24
+
+[node name="Edit" type="HBoxContainer" parent="."]
+theme_override_constants/separation = 8
+
+[node name="Earlier" type="Button" parent="Edit"]
+custom_minimum_size = Vector2(78,52)
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 19
+text = "−0.1"
+
+[node name="Mark" type="Button" parent="Edit"]
+custom_minimum_size = Vector2(166,52)
+size_flags_horizontal = 3
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 18
+
+[node name="Later" type="Button" parent="Edit"]
+custom_minimum_size = Vector2(78,52)
+mouse_default_cursor_shape = 2
+theme_override_font_sizes/font_size = 19
+text = "+0.1"

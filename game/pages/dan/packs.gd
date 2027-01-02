@@ -1,18 +1,22 @@
 extends Control
-## Only the visible six packs own controls. The shared queue owns transfers,
-## including retries and downloads from previous filters.
+## The queue outlives the visible cards and the current catalog filter.
 
 signal downloads_changed(count: int, opened: bool)
 signal browse_changed(open: bool)
+signal illustration_changed(art: Texture2D)
 signal manual_requested
 signal transfer_changed(active: bool)
 signal imported(identity: String, set_id: int)
-const Row := preload("res://pages/dan/pack_row.tscn")
-const PAGE := 6
+const AVAILABILITY := ["", "direct", "partial", "manual"]
+@onready var _rows := $Shelf/Rows
+@onready var _filter: OptionButton = $Shelf/Availability
 var _model: Node
 var _bridge: Node
 var _total := 0
-var _first := 0
+var _query := ""
+var _keys := 0
+var _motion := true
+var _problem := false
 var _series := ""
 var _has_local := false
 var _manual := false
@@ -21,25 +25,24 @@ var _set_id := 0
 var _batch := PackedInt32Array()
 var _saved := {}
 
-@onready var _shelf_in := preload("res://components/motion/reveal.gd").new($Shelf)
-
 func _ready() -> void:
-	for i in PAGE:
-		var row := Row.instantiate()
-		$Shelf/Rows.add_child(row)
-		row.requested.connect(_install)
-		row.inspected.connect(_inspect)
+	for key in ["dan.filter_all", "dan.filter_direct", "dan.filter_partial", "dan.filter_manual"]:
+		_filter.add_item(key)
+	_filter.item_selected.connect(_refilter)
+	_rows.requested.connect(_install)
+	_rows.selected.connect(_select)
+	_rows.window_requested.connect(_read_window)
+	_rows.top_changed.connect(_position)
+	$Shelf/Bar.value_changed.connect(_rows.seek)
+	$Detail.requested.connect(_install)
 	$BmsSongs.manual_requested.connect(manual_requested.emit)
 	$BmsSongs.requested.connect(_install)
-	$BmsSongs.back.connect(back_from_songs)
-	$Shelf/All.toggle_mode = false
 	$Shelf/All.pressed.connect(_install_series)
-	$Shelf/Previous.pressed.connect(_turn.bind(-1))
-	$Shelf/Next.pressed.connect(_turn.bind(1))
 	$Transfer.saved.connect(_published)
 	$Transfer.jobs_changed.connect(_changed)
 
 func bind(model: Node, bridge: Node, motion: bool) -> void:
+	_motion = motion
 	_model = model
 	_bridge = bridge
 	$Transfer.bind(model)
@@ -57,18 +60,42 @@ func release() -> void:
 	reset()
 
 func reset() -> void:
+	_filter.get_popup().hide()
+	_filter.select(0)
+	_rows.release()
+	$Detail.hide()
 	$BmsSongs.clear()
 	downloads_changed.emit(0, false)
 	$Shelf.hide()
 	$Transfer.hide()
 
 func browsing() -> bool:
-	return $Shelf.visible or $BmsSongs.visible
+	return $Shelf.visible
 
-func _inspect(grade: Dictionary) -> void:
-	$Shelf.hide()
-	$BmsSongs.present(grade)
-	$BmsSongs.update_state($Transfer.states(), _saved)
+func _read_window(first: int, limit: int) -> void:
+	_rows.show_window(first, _bridge.ReadPacks(first, limit), _series)
+	_rows.update_state($Transfer.states(), _saved)
+
+func _position(first: int) -> void:
+	$Shelf/Bar.set_value_no_signal(first)
+	$Shelf/Position.text = "%d – %d    /    %d" % [first + 1, mini(first + _rows.PAGE_SIZE, _total), _total]
+
+func _select(index: int) -> void:
+	$BmsSongs.clear()
+	$Detail.hide()
+	const Art := preload("res://pages/dan/artwork.gd")
+	if index < 0:
+		illustration_changed.emit(Art.WALL)
+		return
+	var pack: Dictionary = _bridge.ReadPacks(index, 1)[0]
+	illustration_changed.emit(Art.package_art(pack))
+	if not _problem:
+		$Shelf/Hint.display("dan.bms_sources" if pack.has("stages") else "dan.pack_hint")
+	if pack.has("stages"):
+		$BmsSongs.present(pack)
+	else:
+		$Detail.present(pack, _bridge.ReadPackMaps(pack.id))
+	_update_rows($Transfer.states())
 
 func inspecting() -> int:
 	return $BmsSongs.inspected_id()
@@ -83,16 +110,14 @@ func restore_import(id: int, local: bool) -> void:
 	var index: int = _bridge.MissingGradePosition(id)
 	if index < 0:
 		return
-	_first = floori(index / float(PAGE)) * PAGE
 	_manual = true
-	_display(true)
+	_display(true, index)
 	browse_changed.emit(true)
-	_inspect(_bridge.ReadPacks(index, 1)[0])
 
-func back_from_songs() -> bool:
-	if not $BmsSongs.visible:
+func back_to_local() -> bool:
+	if not browsing() or not _has_local or active():
 		return false
-	_display(true)
+	toggle(false)
 	return true
 
 func active() -> bool:
@@ -108,36 +133,50 @@ func filter(query: String, keys: int, series: String, local: bool) -> void:
 	if not _model:
 		return
 	_has_local = local
-	_total = _bridge.FilterPacks(query, keys, series)
+	_query = query
+	_keys = keys
 	_series = series
-	_first = 0
-	var bms: bool = _bridge.BmsPacks()
-	$Shelf/Title.text = tr("dan.bms_title") + "  ·  %d" % _total if bms else "dan.pack_title"
-	$Shelf/Hint.display("dan.bms_hint" if bms else "dan.pack_hint")
+	_refresh_filter()
+	_display(_manual or (not local and (_total > 0 or browsing())) or $Transfer.has_jobs())
+
+func _refilter(_index: int) -> void:
+	_manual = true
+	_refresh_filter()
+	_display(true)
+
+func _refresh_filter() -> void:
+	_total = _bridge.FilterPacks(_query, _keys, _series, AVAILABILITY[_filter.selected])
+	_problem = false
+	$Shelf/Hint.display("")
 	$Shelf/Hint.modulate = Color.WHITE
-	_batch = _bridge.MissingSets() if series and not query and _total > 1 else PackedInt32Array()
-	$Shelf/All.text = tr("dan.pack_all") % _bridge.MissingPackageCount()
+	_batch = _bridge.MissingSets()
+	$Shelf/All.present(tr("dan.pack_all") % _bridge.MissingPackageCount())
 	$Shelf/All.visible = not _batch.is_empty()
-	if not _total:
-		_manual = false
-	_display((_total > 0 and (_manual or not local)) or $Transfer.has_jobs())
 
 func show_problem(message: String) -> void:
+	_problem = true
 	$Shelf/Hint.display(message)
 	$Shelf/Hint.modulate = Color("ffcb81")
 	_display(true)
 	browse_changed.emit(true)
 
-func _display(open: bool) -> void:
-	$BmsSongs.clear()
-	var showing: bool = open and not $Shelf.visible
+func _display(open: bool, focus := 0) -> void:
 	$Shelf.visible = open
-	if showing:
-		_shelf_in.play()
-	downloads_changed.emit(_total if _has_local else 0, open)
+	downloads_changed.emit(_total, open)
 	$Transfer.visible = $Transfer.has_jobs()
 	if open:
-		_page()
+		$Shelf/NoPacks.visible = _total == 0
+		$Shelf/Position.visible = _total > 0
+		$Shelf/Bar.visible = _total > _rows.PAGE_SIZE
+		$Shelf/Bar.set_block_signals(true)
+		$Shelf/Bar.max_value = _total
+		$Shelf/Bar.page = mini(_total, _rows.PAGE_SIZE)
+		$Shelf/Bar.set_block_signals(false)
+		_rows.load_list(_total, focus, _motion)
+	else:
+		_rows.release()
+		$BmsSongs.clear()
+		$Detail.hide()
 
 func toggle(open: bool) -> void:
 	if active():
@@ -145,10 +184,12 @@ func toggle(open: bool) -> void:
 		show_queue()
 		return
 	_manual = open
-	if not _manual:
+	if not open:
 		$Transfer.clear()
-	_display(_manual)
-	browse_changed.emit(_manual)
+		_filter.select(0)
+		_refresh_filter()
+	_display(open)
+	browse_changed.emit(open)
 
 func select_local() -> bool:
 	if active():
@@ -160,33 +201,27 @@ func select_local() -> bool:
 		_display(false)
 	return true
 
-func _turn(step: int) -> void:
-	_shelf_in.play(0.52, 0.145)
-	_first = clampi(_first + step * PAGE, 0, maxi(0, floori((_total - 1) / float(PAGE)) * PAGE))
-	_page()
-
-func _page() -> void:
-	var packs: Array = _bridge.ReadPacks(_first, PAGE)
-	$Shelf/NoPacks.visible = _total == 0
-	for row in $Shelf/Rows.get_children():
-		var i := row.get_index()
-		row.visible = i < packs.size()
-		if row.visible:
-			row.present(packs[i], _series)
-	for control in [$Shelf/Previous, $Shelf/Page, $Shelf/Next]:
-		control.visible = _total > PAGE
-	$Shelf/Previous.disabled = _first == 0
-	$Shelf/Next.disabled = _first + PAGE >= _total
-	$Shelf/Page.text = "%02d    /    %02d" % [1 + floori(_first / float(PAGE)), ceili(_total / float(PAGE))]
-	_update_rows($Transfer.states())
+func pan(event: InputEventPanGesture) -> bool:
+	if not browsing() or not _total or not _rows.get_global_rect().has_point(event.position):
+		return false
+	_rows.wheel(event.delta.y * 0.25)
+	return true
 
 func wheel(event: InputEventMouseButton) -> bool:
-	if not $Shelf.visible or not $Shelf.get_global_rect().has_point(event.position):
+	if not browsing() or not _rows.get_global_rect().has_point(event.position):
 		return false
 	if event.button_index not in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 		return false
-	_turn(-1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1)
+	if _total:
+		var direction := 1 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1
+		_rows.wheel(direction * (event.factor if event.factor > 0 else 1.0))
 	return true
+
+func handle(event: InputEventKey) -> bool:
+	return browsing() and _rows.handle(event)
+
+func filter_open() -> bool:
+	return _filter.get_popup().visible
 
 func _install_series() -> void:
 	if _bridge.BmsPacks():
@@ -211,9 +246,8 @@ func _published(key: String, identity: String, _visit: bool) -> void:
 func _update_rows(states: Dictionary) -> void:
 	$Shelf/All.disabled = active()
 	$BmsSongs.update_state(states, _saved)
-	for row in $Shelf/Rows.get_children():
-		if row.visible:
-			row.update_state(states, _saved)
+	$Detail.update_state(states, _saved)
+	_rows.update_state(states, _saved)
 
 func _changed(states: Dictionary) -> void:
 	transfer_changed.emit(active())

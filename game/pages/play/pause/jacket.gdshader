@@ -3,6 +3,7 @@ render_mode unshaded, blend_premul_alpha;
 
 uniform sampler2D soft : filter_linear, repeat_disable;
 uniform float arrival : hint_range(0.0, 1.0) = 0.0;
+uniform float brightness = 1.0;
 uniform vec4 haze;
 uniform vec4 middle;
 uniform vec4 shadow;
@@ -48,5 +49,8 @@ void fragment() {
 			+ vec3(0.024, 0.074, 0.099) * cool;
 		plate = mix(vec4(base, 1.0), plate, arrival);
 	}
+	// Scale both the premultiplied veil and the original art visible through it.
+	plate.rgb *= brightness;
+	plate.a = 1.0 - (1.0 - plate.a) * brightness;
 	COLOR = plate * opacity;
 }

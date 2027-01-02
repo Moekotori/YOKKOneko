@@ -7,56 +7,59 @@
 [ext_resource type="Script" path="res://pages/play/hud/colors.gd" id="colors"]
 [ext_resource type="Script" path="res://pages/settings/switch.gd" id="switch"]
 [ext_resource type="AtlasTexture" path="res://pages/settings/restore.tres" id="restore"]
-[ext_resource type="Theme" path="res://pages/skins/picker.tres" id="tabs"]
+[ext_resource type="Theme" path="res://pages/play/hud/controls.tres" id="controls"]
+[ext_resource type="Script" path="res://pages/play/hud/tab_strip.gd" id="strip"]
 
 [ext_resource type="Script" path="res://pages/play/hud/glyph.gd" id="glyph"]
 [ext_resource type="PackedScene" path="res://pages/play/hud/percentage.tscn" id="percentage"]
 
-[sub_resource type="StyleBoxFlat" id="stage"]
-bg_color = Color(0.162,0.164,0.217,1)
-corner_radius_top_left = 10
-corner_radius_top_right = 10
-corner_radius_bottom_right = 10
-corner_radius_bottom_left = 10
-
-[sub_resource type="StyleBoxFlat" id="selected"]
-bg_color = Color(0.33,0.175,0.262,1)
-border_color = Color(1,0.525,0.69,1)
-border_width_left = 3
-corner_radius_top_left = 10
-corner_radius_top_right = 10
-corner_radius_bottom_right = 10
-corner_radius_bottom_left = 10
+[sub_resource type="StyleBoxFlat" id="counter"]
+bg_color = Color(1, 1, 1, 0.07)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_left = 6
+corner_radius_bottom_right = 6
 
 [sub_resource type="ButtonGroup" id="source"]
 resource_local_to_scene = true
 
 [node name="Inspector" type="ColorRect"]
 custom_minimum_size = Vector2(424,0)
-color = Color(0.109,0.109,0.148,1)
+color = Color(0.127,0.127,0.135,1)
 script = ExtResource("script")
 
+[node name="Layers" type="Control" parent="."]
+offset_left = 24
+offset_right = 48
+offset_top = 27
+offset_bottom = 51
+mouse_filter = 2
+script = ExtResource("glyph")
+glyph = "layers"
+modulate = Color(0.77, 0.8, 0.81, 1)
+
 [node name="Heading" type="Label" parent="."]
-offset_left = 29
+offset_left = 57
 offset_top = 16
-offset_right = 155
+offset_right = 151
 offset_bottom = 62
 text = "hud.items"
 theme_type_variation = &"GroupTitle"
 vertical_alignment = 1
-theme_override_font_sizes/font_size = 23
+theme_override_font_sizes/font_size = 18
 
 [node name="Count" type="Label" parent="."]
 anchor_left = 0.0
 anchor_right = 0.0
-offset_left = 144
-offset_top = 17
-offset_right = 206
-offset_bottom = 63
+offset_left = 148
+offset_top = 25
+offset_right = 216
+offset_bottom = 54
 theme_type_variation = &"Caption"
-horizontal_alignment = 2
+horizontal_alignment = 1
 vertical_alignment = 1
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 14
+theme_override_styles/normal = SubResource("counter")
 
 [node name="PlayArea" type="Button" parent="."]
 anchor_right = 1
@@ -69,9 +72,7 @@ mouse_default_cursor_shape = 2
 toggle_mode = true
 accessibility_name = "hud.area"
 tooltip_text = "hud.area_hint"
-theme_override_styles/normal = SubResource("stage")
-theme_override_styles/pressed = SubResource("selected")
-theme_override_styles/hover_pressed = SubResource("selected")
+theme_type_variation = &"AreaRow"
 
 [node name="Glyph" type="Control" parent="PlayArea"]
 offset_left = 15
@@ -79,7 +80,7 @@ offset_top = 13
 offset_right = 39
 offset_bottom = 37
 mouse_filter = 2
-modulate = Color(1,0.61,0.75,1)
+modulate = Color(0.82,0.82,0.85,1)
 script = ExtResource("glyph")
 glyph = "PlayArea"
 
@@ -89,7 +90,7 @@ offset_left = 56
 offset_right = 226
 vertical_alignment = 1
 text = "hud.area"
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 18
 
 [node name="Size" type="Label" parent="PlayArea"]
 anchor_left = 1
@@ -102,68 +103,67 @@ vertical_alignment = 1
 horizontal_alignment = 2
 theme_override_font_sizes/font_size = 17
 
-[node name="Tabs" type="Panel" parent="."]
+[node name="Tabs" type="Control" parent="."]
 offset_top = 131
 offset_left = 16
 anchor_right = 1
 offset_right = -16
 offset_bottom = 175
-theme = ExtResource("tabs")
-theme_type_variation = &"Inset"
+script = ExtResource("strip")
 
 [node name="Stats" type="Button" parent="Tabs"]
 offset_left = 4
-offset_top = 4
+offset_top = 0
 anchor_right = 0.25
 offset_right = -1
-offset_bottom = 40
+offset_bottom = 44
 focus_mode = 0
 toggle_mode = true
 mouse_default_cursor_shape = 2
 text = "hud.stats"
-theme_type_variation = &"KeyMode"
+theme_type_variation = &"ModeTab"
 theme_override_font_sizes/font_size = 15
 
 [node name="Info" type="Button" parent="Tabs"]
 anchor_left = 0.25
 anchor_right = 0.50
 offset_left = 1
-offset_top = 4
+offset_top = 0
 offset_right = -1
-offset_bottom = 40
+offset_bottom = 44
 focus_mode = 0
 toggle_mode = true
 mouse_default_cursor_shape = 2
 text = "hud.info"
-theme_type_variation = &"KeyMode"
+theme_type_variation = &"ModeTab"
 theme_override_font_sizes/font_size = 15
 
 [node name="Extras" type="Button" parent="Tabs"]
 anchor_left = 0.5
-anchor_right = 0.75
+anchor_right = 0.79
 offset_left = 1
-offset_top = 4
+offset_top = 0
 offset_right = -1
-offset_bottom = 40
+offset_bottom = 44
 focus_mode = 0
 toggle_mode = true
 mouse_default_cursor_shape = 2
 text = "hud.extras"
-theme_type_variation = &"KeyMode"
+theme_type_variation = &"ModeTab"
 theme_override_font_sizes/font_size = 15
 
 [node name="Training" type="Button" parent="Tabs"]
-anchor_left = 0.75
+anchor_left = 0.79
 anchor_right = 1
 offset_left = 1
-offset_top = 4
+offset_top = 0
 offset_right = -4
-offset_bottom = 40
+offset_bottom = 44
 focus_mode = 0
 toggle_mode = true
 mouse_default_cursor_shape = 2
 text = "hud.training"
-theme_type_variation = &"KeyMode"
+theme_type_variation = &"ModeTab"
 theme_override_font_sizes/font_size = 15
 
 [node name="List" type="ScrollContainer" parent="."]
@@ -207,6 +207,14 @@ offset_top = -373
 offset_left = 29
 offset_right = -29
 
+[node name="Surface" type="ColorRect" parent="Edit"]
+anchor_right = 1
+anchor_bottom = 1
+offset_left = -29
+offset_right = 29
+mouse_filter = 2
+color = Color(0.15, 0.154, 0.164, 1)
+
 [node name="Rule" type="ColorRect" parent="Edit"]
 anchor_right = 1.0
 offset_bottom = 1.0
@@ -219,15 +227,16 @@ offset_top = 14
 offset_right = 261
 offset_bottom = 67
 theme_type_variation = &"GroupTitle"
-theme_override_font_sizes/font_size = 23
+theme_override_font_sizes/font_size = 20
 vertical_alignment = 1
 offset_left = 1
 text_overrun_behavior = 3
+theme_override_colors/font_color = Color(0.659, 0.933, 0.973, 1)
 
 [node name="Reset" type="Button" parent="Edit"]
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -74
+offset_left = -59
 offset_top = 14
 offset_bottom = 67
 focus_mode = 0
@@ -236,7 +245,11 @@ mouse_default_cursor_shape = 2
 text = "hud.reset_item"
 tooltip_text = "hud.reset_hint"
 alignment = 2
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 16
+icon = ExtResource("restore")
+theme_override_constants/icon_max_width = 18
+theme_override_constants/h_separation = 5
+grow_horizontal = 0
 
 [node name="Source" type="Panel" parent="Edit"]
 visible = false
@@ -244,7 +257,6 @@ offset_left = 132
 offset_top = 18
 offset_right = 289
 offset_bottom = 63
-theme = ExtResource("tabs")
 theme_type_variation = &"Inset"
 
 [node name="Skin" type="Button" parent="Edit/Source"]
@@ -324,7 +336,7 @@ offset_top = 307
 offset_bottom = 363
 focus_mode = 0
 mouse_default_cursor_shape = 2
-theme_override_font_sizes/font_size = 19
+theme_override_font_sizes/font_size = 17
 text = "hud.show_hit_ms"
 tooltip_text = "hud.hit_error_hint"
 script = ExtResource("switch")
@@ -335,8 +347,9 @@ anchor_right = 1.0
 offset_top = 307
 offset_bottom = 355
 focus_mode = 0
-theme_override_font_sizes/font_size = 19
+theme_override_font_sizes/font_size = 17
 accessibility_name = "hud.curve"
+theme = ExtResource("controls")
 
 [node name="Note" type="Label" parent="Edit"]
 anchor_right = 1.0
@@ -356,7 +369,7 @@ script = ExtResource("colors")
 [node name="Label" type="Label" parent="Edit/Colors"]
 size_flags_horizontal = 3
 text = "hud.color"
-theme_override_font_sizes/font_size = 19
+theme_override_font_sizes/font_size = 17
 
 [node name="Auto" type="Button" parent="Edit/Colors"]
 custom_minimum_size = Vector2(43, 44)

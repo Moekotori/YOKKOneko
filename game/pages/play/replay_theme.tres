@@ -1,0 +1,118 @@
+[gd_resource type="Theme" format=3]
+
+[ext_resource type="FontVariation" path="res://themes/fonts/semibold.tres" id="body"]
+[ext_resource type="FontFile" path="res://assets/fonts/montserrat.ttf" id="numbers"]
+
+[sub_resource type="FontVariation" id="clock"]
+base_font = ExtResource("numbers")
+variation_opentype = {2003265652: 680.0}
+opentype_features = {1953396077: 1}
+
+[sub_resource type="StyleBoxFlat" id="case"]
+bg_color = Color(0.117, 0.121, 0.14, 0.985)
+corner_radius_top_left = 7
+corner_radius_top_right = 7
+corner_radius_bottom_left = 7
+corner_radius_bottom_right = 7
+shadow_color = Color(0, 0.01, 0.04, 0.44)
+shadow_size = 15
+shadow_offset = Vector2(0, 5)
+
+[sub_resource type="StyleBoxFlat" id="transport"]
+bg_color = Color(0.075, 0.079, 0.094, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_left = 5
+corner_radius_bottom_right = 5
+
+[sub_resource type="StyleBoxEmpty" id="clear"]
+
+[sub_resource type="StyleBoxFlat" id="hover"]
+bg_color = Color(0.78, 0.93, 1, 0.085)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_left = 5
+corner_radius_bottom_right = 5
+
+[sub_resource type="StyleBoxFlat" id="down"]
+bg_color = Color(0.14, 0.84, 1, 0.16)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_left = 5
+corner_radius_bottom_right = 5
+
+[sub_resource type="StyleBoxEmpty" id="action"]
+content_margin_left = 12.0
+content_margin_right = 12.0
+
+[sub_resource type="StyleBoxFlat" id="line"]
+content_margin_top = 1.0
+bg_color = Color(1, 1, 1, 0.1)
+
+[sub_resource type="StyleBoxEmpty" id="row"]
+content_margin_left = 38.0
+content_margin_right = 8.0
+
+[sub_resource type="Gradient" id="clear_gradient"]
+colors = PackedColorArray(0, 0, 0, 0, 0, 0, 0, 0)
+
+[sub_resource type="GradientTexture2D" id="switch_space"]
+gradient = SubResource("clear_gradient")
+width = 44
+height = 24
+
+[resource]
+default_font = ExtResource("body")
+default_font_size = 18
+PanelContainer/styles/panel = SubResource("case")
+Transport/base_type = &"PanelContainer"
+Transport/styles/panel = SubResource("transport")
+Label/colors/font_color = Color(0.97, 0.98, 1, 1)
+Clock/base_type = &"Label"
+Clock/fonts/font = SubResource("clock")
+Clock/font_sizes/font_size = 32
+Button/colors/font_color = Color(0.82, 0.84, 0.88, 1)
+Button/colors/font_hover_color = Color(1, 1, 1, 1)
+Button/colors/font_pressed_color = Color(0.29, 0.9, 1, 1)
+Button/colors/font_disabled_color = Color(0.4, 0.42, 0.46, 1)
+Button/styles/normal = SubResource("clear")
+Button/styles/hover = SubResource("hover")
+Button/styles/pressed = SubResource("down")
+Button/styles/disabled = SubResource("clear")
+ReplayToggle/base_type = &"Button"
+ReplayToggle/styles/hover = SubResource("clear")
+ReplayToggle/styles/pressed = SubResource("clear")
+RateChoice/base_type = &"Button"
+RateChoice/font_sizes/font_size = 16
+RateChoice/styles/pressed = SubResource("clear")
+RateChoice/styles/hover_pressed = SubResource("clear")
+RateChoice/colors/font_hover_pressed_color = Color(0.42, 0.95, 1, 1)
+CueAction/base_type = &"Button"
+CueAction/styles/normal = SubResource("action")
+CueAction/styles/hover = SubResource("action")
+CueAction/styles/pressed = SubResource("action")
+CueAction/styles/disabled = SubResource("action")
+CueAction/colors/font_hover_color = Color(0.36, 0.89, 1, 1)
+CueAction/colors/icon_hover_color = Color(0.36, 0.89, 1, 1)
+CueAction/constants/icon_max_width = 18
+CueAction/constants/h_separation = 7
+CueAction/font_sizes/font_size = 16
+CueAction/colors/icon_normal_color = Color(0.65, 0.69, 0.75, 1)
+CueAction/colors/icon_disabled_color = Color(0.4, 0.42, 0.46, 1)
+Folded/base_type = &"Button"
+Folded/styles/normal = SubResource("case")
+Folded/styles/hover = SubResource("case")
+Folded/styles/pressed = SubResource("case")
+Folded/colors/font_hover_color = Color(0.29, 0.9, 1, 1)
+CheckButton/styles/normal = SubResource("row")
+CheckButton/styles/hover = SubResource("row")
+CheckButton/styles/pressed = SubResource("row")
+CheckButton/styles/hover_pressed = SubResource("row")
+CheckButton/colors/font_color = Color(0.79, 0.81, 0.85, 1)
+CheckButton/colors/font_hover_color = Color(1, 1, 1, 1)
+CheckButton/colors/font_pressed_color = Color(0.95, 0.97, 1, 1)
+CheckButton/colors/font_hover_pressed_color = Color(1, 1, 1, 1)
+CheckButton/icons/checked = SubResource("switch_space")
+CheckButton/icons/unchecked = SubResource("switch_space")
+HSeparator/styles/separator = SubResource("line")
+HSeparator/constants/separation = 1

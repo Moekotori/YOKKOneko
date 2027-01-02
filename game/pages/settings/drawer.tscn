@@ -5,6 +5,7 @@
 [ext_resource type="PackedScene" path="res://pages/settings/broadcast.tscn" id="broadcast"]
 [ext_resource type="PackedScene" path="res://pages/settings/discord.tscn" id="discord"]
 [ext_resource type="Script" path="res://pages/settings/play_preferences.gd" id="play_preferences"]
+[ext_resource type="Script" path="res://pages/settings/equalizer_header.gd" id="equalizer_header"]
 [ext_resource type="PackedScene" path="res://pages/settings/play_value.tscn" id="play_value"]
 [ext_resource type="Script" path="res://app/display_settings.gd" id="display_settings"]
 [ext_resource type="Script" path="res://pages/settings/display_options.gd" id="display_options"]
@@ -291,16 +292,55 @@ metadata/keywords = "游玩 局内 演奏 音乐 伴奏 音量 gameplay music mi
 unique_name_in_owner = true
 metadata/keywords = "游玩 局内 音量 按键 音效 键音 打击音 gameplay hitsounds keysounds mix キー音 ヒット音 効果音 音量 키음 타격음 효과음 볼륨"
 
+[node name="Equalizer" type="Button" parent="Drawer/Scroll/Inset/Sections/Audio/Fields/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 54)
+mouse_filter = 1
+mouse_default_cursor_shape = 2
+theme_type_variation = &"Link"
+theme_override_font_sizes/font_size = 21
+toggle_mode = true
+text = "audio.equalizer"
+alignment = 0
+metadata/keywords = "EQ 均衡器 equalizer イコライザー 이퀄라이저"
+script = ExtResource("equalizer_header")
+
+[node name="Summary" type="Label" parent="Drawer/Scroll/Inset/Sections/Audio/Fields/Rows/Equalizer"]
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -256.0
+offset_right = -34.0
+theme_override_font_sizes/font_size = 18
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="Arrow" type="TextureRect" parent="Drawer/Scroll/Inset/Sections/Audio/Fields/Rows/Equalizer"]
+anchor_left = 1.0
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_left = -22.0
+offset_top = -11.0
+offset_bottom = 11.0
+pivot_offset = Vector2(11, 11)
+mouse_filter = 2
+texture = SubResource("arrow")
+expand_mode = 1
+
 [node name="EqBass" parent="Drawer/Scroll/Inset/Sections/Audio/Fields/Rows" instance=ExtResource("play_value")]
 unique_name_in_owner = true
+visible = false
 metadata/keywords = "EQ 均衡器 低音 低频 equalizer bass low イコライザー 低音 이퀄라이저 저음"
 
 [node name="EqMid" parent="Drawer/Scroll/Inset/Sections/Audio/Fields/Rows" instance=ExtResource("play_value")]
 unique_name_in_owner = true
+visible = false
 metadata/keywords = "EQ 均衡器 中音 中频 equalizer mids イコライザー 中音 이퀄라이저 중음"
 
 [node name="EqTreble" parent="Drawer/Scroll/Inset/Sections/Audio/Fields/Rows" instance=ExtResource("play_value")]
 unique_name_in_owner = true
+visible = false
 metadata/keywords = "EQ 均衡器 高音 高频 equalizer treble high イコライザー 高音 이퀄라이저 고음"
 
 [node name="Video" type="PanelContainer" parent="Drawer/Scroll/Inset/Sections"]
@@ -345,7 +385,7 @@ alignment = 0
 unique_name_in_owner = true
 mouse_filter = 1
 custom_minimum_size = Vector2(0, 54)
-metadata/keywords = "显示模式 全屏模式 窗口化 最大化 fullscreen full screen windowed maximized f11 フルスクリーン 全画面 ウィンドウ 전체 화면 전체화면 창 모드"
+metadata/keywords = "显示模式 全屏模式 窗口化 最大化 无边框窗口 fullscreen full screen windowed maximized borderless alt+tab f11 フルスクリーン 全画面 ウィンドウ ボーダーレス 전체 화면 전체화면 창 모드 테두리 없는 창"
 script = ExtResource("display_options")
 
 [node name="Label" type="Label" parent="Drawer/Scroll/Inset/Sections/Video/Fields/Rows/WindowModeRow"]
@@ -445,6 +485,29 @@ metadata/keywords = "游玩 回放 个人最佳 分差 角逐 竞赛 score race 
 text = "studio.race"
 alignment = 0
 script = ExtResource("switch")
+
+[node name="ReplayFormatRow" type="Control" parent="Drawer/Scroll/Inset/Sections/Video/Fields/Rows"]
+unique_name_in_owner = true
+mouse_filter = 1
+custom_minimum_size = Vector2(0, 54)
+metadata/keywords = "导出回放 回放格式 自动转换 类型 replay format export convert ynr osr osu!mania qr Quaver Malody Key mr Etterna InputData ettr リプレイ 書き出し 리플레이 내보내기"
+
+[node name="Label" type="Label" parent="Drawer/Scroll/Inset/Sections/Video/Fields/Rows/ReplayFormatRow"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_right = -328.0
+text = "settings.replay_format"
+vertical_alignment = 1
+
+[node name="ReplayFormat" parent="Drawer/Scroll/Inset/Sections/Video/Fields/Rows/ReplayFormatRow" instance=ExtResource("choice")]
+unique_name_in_owner = true
+accessibility_name = "settings.replay_format"
+mouse_filter = 1
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -320.0
+alignment = 0
 
 [node name="Timing" type="CheckButton" parent="Drawer/Scroll/Inset/Sections/Video/Fields/Rows"]
 unique_name_in_owner = true
@@ -599,7 +662,7 @@ text_overrun_behavior = 3
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0, 54)
 mouse_filter = 1
-metadata/keywords = "游玩界面 局内 打歌 布局 自定义 分数 连击 准确率 判定 血条 歌曲 进度 显隐 hud ui gameplay layout score combo accuracy judgement progress health プレイ画面 レイアウト スコア コンボ 精度 플레이 화면 배치 점수 콤보 정확도"
+metadata/keywords = "游玩界面 局内 打歌 布局 自定义 分数 连击 准确率 判定 血条 歌曲 进度 显隐 实时段位 段位HUD hud ui gameplay layout score combo accuracy judgement progress health live dan プレイ画面 レイアウト スコア コンボ 精度 リアルタイム段位 플레이 화면 배치 점수 콤보 정확도 실시간 단위"
 
 [node name="Label" type="Label" parent="Drawer/Scroll/Inset/Sections/Appearance/Fields/Rows/HudRow"]
 anchor_right = 1.0

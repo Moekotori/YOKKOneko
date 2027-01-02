@@ -3,6 +3,7 @@ extends Timer
 ## Gameplay time and input timestamps never come from this timer.
 
 signal target_changed(fps: int)
+signal refresh_changed(hz: float)
 
 # These IDs are persisted in play-tuning.cfg. The menu and Ctrl+F7 use OPTIONS order.
 enum Mode { AUTO, VSYNC, VRR, DOUBLE, QUAD, EIGHT, CUSTOM, UNLIMITED }
@@ -27,12 +28,17 @@ var _manual := false
 var _mode: int = Mode.AUTO
 var _custom := 0
 var _refresh := 0.0
+var _screen := -1
+var _last_rate := 0.0
 
-static func screen_rate(window: Window) -> float:
-	return refresh_rate(DisplayServer.screen_get_refresh_rate(window.current_screen))
+static func screen_rate(window: Window, fallback := 60.0) -> float:
+	var screen := window.current_screen
+	if screen < 0 or screen >= DisplayServer.get_screen_count():
+		return fallback
+	return refresh_rate(DisplayServer.screen_get_refresh_rate(screen), fallback)
 
-static func refresh_rate(hz: float) -> float:
-	return hz if is_finite(hz) and hz >= 20 and hz <= MAX_REFRESH_HZ else 60.0
+static func refresh_rate(hz: float, fallback := 60.0) -> float:
+	return hz if is_finite(hz) and hz >= 20 and hz <= MAX_REFRESH_HZ else fallback
 
 static func menu_limit(sync: DisplayServer.VSyncMode, refresh: float) -> int:
 	# A second timer can miss presentation slots even when the GPU has headroom.
@@ -83,9 +89,23 @@ func _ready() -> void:
 		timeout.connect(_check_display)
 	_apply()
 
-func _visible_rate() -> float:
+func _visible_rate(reuse := false) -> float:
 	var window := get_window()
-	return screen_rate(window) if window.visible and window.mode != Window.MODE_MINIMIZED else 0.0
+	if not window.visible or window.mode == Window.MODE_MINIMIZED:
+		return 0.0
+	var screen := window.current_screen
+	if reuse and screen == _screen and _refresh > 0:
+		return _refresh
+	# A mode switch may temporarily report no active output or an invalid Hz.
+	_screen = screen
+	return screen_rate(window, _last_rate if _last_rate > 0 else 60.0)
+
+func desktop_changed() -> void:
+	if _active and not _paused:
+		_check_display()
+
+func current_rate() -> float:
+	return _last_rate if _last_rate > 0 else screen_rate(get_window())
 
 func _check_display() -> void:
 	# Recover from missed focus notifications during a window mode change.
@@ -113,22 +133,43 @@ func _notification(what: int) -> void:
 	if not _active:
 		return
 	match what:
-		NOTIFICATION_APPLICATION_FOCUS_OUT: _focused = false
-		NOTIFICATION_APPLICATION_FOCUS_IN: _focused = true
+		NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_FOCUS_IN:
+			_focus_changed(what == NOTIFICATION_APPLICATION_FOCUS_IN)
+			return
+		NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_WM_WINDOW_FOCUS_IN:
+			# Native activation and app focus may arrive in either order.
+			if not OS.has_feature("mobile"):
+				_focus_changed(what == NOTIFICATION_WM_WINDOW_FOCUS_IN)
+			return
 		NOTIFICATION_APPLICATION_PAUSED: _paused = true
 		NOTIFICATION_APPLICATION_RESUMED: _paused = false
 		_: return
 	_apply()
 
+func _focus_changed(focused: bool) -> void:
+	# Avoid querying the display driver on each edge of a rapid Alt+Tab.
+	var hz := _visible_rate(true) if not _paused and not OS.has_feature("mobile") else _refresh
+	if _focused == focused and hz == _refresh:
+		return
+	_focused = focused
+	_apply(hz)
+
 func _apply(hz := -1.0) -> void:
 	var desktop := not OS.has_feature("mobile")
 	if desktop and not _paused:
 		_refresh = hz if hz >= 0 else _visible_rate()
+		if _refresh > 0 and _refresh != _last_rate:
+			_last_rate = _refresh
+			refresh_changed.emit(_refresh)
 	var hidden := _paused or (desktop and _refresh == 0.0)
 	var foreground := _focused and not hidden
 	var in_round := foreground and playing
 	var sync := _initial_sync
 	var limit := _initial_limit
+	# Keep the presentation mode stable across focus changes. Only the CPU
+	# frame budget and input accumulation need to change while switching apps.
+	if desktop and not _paused and (playing or _mode == Mode.UNLIMITED):
+		sync = DisplayServer.VSYNC_ENABLED if _mode in [Mode.VSYNC, Mode.VRR] else DisplayServer.VSYNC_DISABLED
 	if hidden:
 		limit = 15
 	elif not _focused:
@@ -136,7 +177,6 @@ func _apply(hz := -1.0) -> void:
 	elif desktop:
 		if in_round or _mode == Mode.UNLIMITED:
 			limit = play_limit(_mode, _refresh, _custom, _manual)
-			sync = DisplayServer.VSYNC_ENABLED if _mode in [Mode.VSYNC, Mode.VRR] else DisplayServer.VSYNC_DISABLED
 		else:
 			limit = menu_limit(sync, _refresh)
 	if _initial_limit > 0:
@@ -153,7 +193,8 @@ func _apply(hz := -1.0) -> void:
 		target_fps = target
 		target_changed.emit(target)
 	if desktop and not _paused:
-		start()
+		if is_stopped():
+			start()
 	else:
 		stop()
 

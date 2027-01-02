@@ -2,34 +2,25 @@ extends Control
 ## One selection owns the report until it is closed. Present saved values
 ## immediately and fill in the breakdown without restarting the entrance.
 signal watch_requested(path: String)
-signal copy_mods(preset: String)
-signal rival_requested(index: int, path: String)
 
 const Overlay := preload("res://pages/play/results/overlay.tscn")
 const PageTurn := preload("res://components/transitions/page_turn.gd")
 const ScoreRow := preload("res://pages/song_select/score_row.gd")
-const Actions := preload("res://pages/song_select/score_details.gd")
-var _actions: Actions
+const ReplayExport := preload("res://components/replay_export.gd")
+const Kind := preload("res://components/notifications/card.gd").Kind
 var _overlay: Control
 var _reader := preload("res://bridge/ScoreReviewBridge.cs").new()
 var _first := Vector2.ZERO
 var _last := Vector2.ZERO
+var _exporter: ReplayExport
 var _row: Dictionary
 var _snapshot: Dictionary
-var _catalog: Node
 var _motion := false
 var player_name := ""
 
-func bind(sheet: Control) -> void:
+func _ready() -> void:
 	add_child(_reader)
 	_reader.Loaded.connect(_loaded)
-	_actions = Actions.new(sheet)
-	_actions.copy_mods.connect(func(preset: String) -> void:
-		close()
-		copy_mods.emit(preset))
-	_actions.rival_requested.connect(func(index: int, path: String) -> void:
-		close()
-		rival_requested.emit(index, path))
 
 func fit_safe_area(first: Vector2, last: Vector2) -> void:
 	_first = first
@@ -37,16 +28,19 @@ func fit_safe_area(first: Vector2, last: Vector2) -> void:
 	if _overlay:
 		_overlay.fit_safe_area(first, last)
 
-func present(row: Dictionary, chart: Dictionary, cover: Texture2D, catalog: Node, motion: bool) -> void:
+func present(row: Dictionary, chart: Dictionary, cover: Texture2D, catalog: Node, motion: bool,
+		tuning: ReplayExport.Tuning = null) -> void:
+	_exporter = ReplayExport.new(catalog, chart.index, tuning)
 	if not _overlay:
 		_overlay = Overlay.instantiate()
 		add_child(_overlay)
+		# Input follows tree order even when the notice draws above the full-screen card.
+		move_child($ExportNotice, -1)
 		_overlay.fit_safe_area(_first, _last)
 		_overlay.card.leave_requested.connect(_back)
 		_overlay.card.watch_requested.connect(_watch)
-		_overlay.card.analysis_requested.connect(_more)
+		_overlay.card.export_button.pressed.connect(_export_replay)
 	_row = row
-	_catalog = catalog
 	_motion = motion
 	var path := ScoreRow.path_for(row)
 	var name_on_card := player_name
@@ -93,8 +87,14 @@ func set_cover(index: int, texture: Texture2D) -> void:
 	if visible and _snapshot.index == index and texture:
 		_overlay.set_cover(texture)
 
-func _more() -> void:
-	_actions.present(_row, _snapshot.title, _motion, _snapshot.index, _catalog)
+func _export_replay() -> void:
+	var archived := _row.has("file")
+	_exporter.start(_overlay.card.export_button, _row.file if archived else _row.replay,
+			archived, _export_finished.bind(_snapshot))
+
+func _export_finished(message: String, fields: Array, snapshot: Dictionary) -> void:
+	if is_same(snapshot, _snapshot):
+		$ExportNotice.post(message, fields, Kind.SUCCESS if message == "take.saved" else Kind.ERROR)
 
 func _watch() -> void:
 	var path := ScoreRow.path_for(_row)
@@ -111,20 +111,19 @@ func close() -> void:
 		return
 	_reader.Cancel()
 	hide()
+	_exporter = null
 	_row = {}
 	_snapshot = {}
-	_catalog = null
+	$ExportNotice.clear()
 
 func handle(event: InputEvent) -> bool:
 	if _overlay.card.editing_layout():
 		return _overlay.card.editor_input(event)
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_XBUTTON1:
-		_back()
+	if not event.is_pressed():
+		return false
+	if (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_XBUTTON1) or \
+			(event is InputEventKey and event.keycode == KEY_ESCAPE):
+		if not event.is_echo() and not _overlay.card.back_to_summary():
+			_back()
 		return true
-	if event is InputEventKey and event.pressed:
-		if event.keycode == KEY_ESCAPE:
-			if not event.echo:
-				_back()
-			return true
-		return _overlay.card.navigate(event)
-	return false
+	return event is InputEventKey and _overlay.card.navigate(event)

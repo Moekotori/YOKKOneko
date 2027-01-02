@@ -34,9 +34,8 @@ public sealed class HomeSongs
     public static HomeSongs Read(string directory, IndexedChart? current, CancellationToken token,
         CachedSelection? selection = null)
     {
-        var sources = LibrarySources.Read(directory);
-        if (sources.Active == LibrarySources.BuiltIn) return new([], null);
-        string[] roots = sources.Active == LibrarySources.All ? sources.Roots : [sources.Active];
+        var roots = LibrarySources.Read(directory).Roots;
+        if (roots.Length == 0) return new([], null);
         var songs = new List<IndexedChart>(Limit);
         int seen = 0;
         foreach (string root in roots)

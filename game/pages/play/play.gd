@@ -64,13 +64,17 @@ func bind_skins(library: Node) -> void:
 	$PauseSkins.BindRound($Round, $Field)
 	$PauseMenu.bind_skins(library, $PauseSkins, $Round)
 	$SkinPicker.bind($SongSkins, library)
+	$SkinPicker.layout_requested.connect(func(editor: Control, keys: int, skin: String) -> void:
+		var selected: Dictionary = $SkinPicker.chart.merged({"keys": keys}, true)
+		editor.open(tuning, shortcuts, visuals, _motion, selected, null, library, null, skin))
+	$Scroll.selected_skin = $SongSkins.SelectedSkinId.bind($Catalog)
 	$Select.skins_requested.connect(_open_chart_skins.bind(_resume_selection_after_skins))
 	$Dan.skins_requested.connect(_open_chart_skins.bind($Dan.skins_closed))
 
 func _open_chart_skins(chart: Dictionary, motion: bool, resume_page: Callable) -> void:
 	$SongSkins.SelectChart($Catalog, chart.get("index", -1))
 	$SkinPicker.closed.connect(resume_page, CONNECT_ONE_SHOT)
-	$SkinPicker.open(motion)
+	$SkinPicker.open(motion, chart)
 
 func _resume_selection_after_skins() -> void:
 	$Select.process_mode = Node.PROCESS_MODE_INHERIT
@@ -190,7 +194,7 @@ func _sync_stars() -> void:
 	var system := tuning.value("stars")
 	$Select.popups.show_star_system(system)
 	if $Catalog.SetStarOptions(system, $Mods/Model, $Preview):
-		$Select.ratings_changed(system == Tuning.ETTERNA)
+		$Select.ratings_changed(system)
 
 func _open_profile(motion: bool) -> void:
 	$Profile.open(motion, tuning.value("stars"), $Catalog, $Preview)
@@ -292,6 +296,8 @@ func _ready() -> void:
 	_bind_keys(shortcuts)
 	$Scroll.direction_changed.connect($Field.SetScrollDirection)
 	$Scroll.bind($Field.ScrollSettings(), [$Select.speed, $PauseMenu.speed])
+	$SkinPicker.scroll = $Scroll
+	$PauseMenu.skin_picker.scroll = $Scroll
 	$Select.score_mods_requested.connect($Mods.use_score)
 	$Select.mod_requested.connect(_open_mods)
 	PlayOptions.bind($Select, $Mods, $Judgement, $Scroll)
@@ -393,7 +399,8 @@ func _prepare_hud(keys: int, skin: String) -> void:
 	var mania := Profile.mania_layout($Round.ChartFormatName)
 	$Field.BindLayout(shortcuts.lanes(keys, mania), shortcuts.center_alt(keys), shortcuts.additional(keys, mania))
 	tuning.hud.prepare_pictures(keys, skin)
-	$Round.ShowCurve = tuning.hud.uses_curve(keys, skin)
+	$Round.ShowCurve = tuning.hud.uses_panel(keys, skin, "Curve")
+	$Round.ShowDanMeter = tuning.hud.uses_panel(keys, skin, "DanMeter")
 
 func _begin(index: int, details: Dictionary) -> void:
 	if _state == "dan" and details.has("dan_ticket"):
@@ -427,7 +434,9 @@ func _begin(index: int, details: Dictionary) -> void:
 	tuning.apply($Field, $Round, details)
 	$Round.StartChart(_audio, $Catalog, index, _output.mode, _output.id, _output.hz, _output.frames,
 			details.get("replay_path", ""), shortcuts.auto_scratch, _output.get("play_exclusive", false),
-			details.get("autoplay", false), details.get("dan_ticket"))
+			details.get("autoplay", false), details.get("dan_ticket"),
+			not (details.get("match", false) or details.get("daily", false)
+				or details.get("event_round", false) or details.get("rotation", false)))
 
 func _review_moment(at: int, practice: bool) -> void:
 	_review_section(-1, practice, maxi(0, at))
@@ -483,7 +492,7 @@ func _show_state(state: String, message: String) -> void:
 	var on_field := state in ["playing", "replay_paused"]
 	var running: Dictionary = $Round.Position() if on_field else {}
 	if on_field:
-		$Scroll.enter_round(running)
+		$Scroll.enter_round(running, $Field.HudSkinId())
 		_watching = running.watch
 	if not on_field or not _watching:
 		$ReplayControls.dismiss()
@@ -503,6 +512,7 @@ func _show_state(state: String, message: String) -> void:
 	if state == "loading" and not _activity.accepts_input:
 		_apply_round_focus()
 	var playing := state == "playing"
+	$RoundCursor.set_active(playing and _activity.accepts_input)
 	round_activity.emit(playing, lanes)
 	var leaving_pause: bool = $PauseMenu.visible
 	if leaving_pause:
@@ -604,7 +614,9 @@ func _show_state(state: String, message: String) -> void:
 func _pause(press: InputEvent) -> void:
 	if _state not in ["playing", "replay_paused"] or not _activity.accepts_input:
 		return
-	if $Round.PausesLeft() > 0:
+	if press is InputEventKey and press.keycode == KEY_ESCAPE and $Round.ExitOnPause():
+		_quick_exit()
+	elif $Round.PausesLeft() > 0:
 		$Round.PauseRound()
 	elif press:
 		$QuickActions.hold_exit(press)
@@ -643,6 +655,7 @@ func _notification(what: int) -> void:
 		return
 	$Field.set_process_input(_activity.accepts_input)
 	$RoundControls.set_process_input(_activity.accepts_input)
+	$RoundCursor.set_active(_state == "playing" and _activity.accepts_input)
 	if not _activity.accepts_input:
 		if _state == "results":
 			$Round.SkipOutro()
@@ -732,7 +745,7 @@ func _round_key(event: InputEventKey) -> bool:
 	var action := shortcuts.action(event, Profile.ROUND)
 	if action:
 		return not event.echo and _round_action(action, event)
-	return _state == "paused" and event.get_modifiers_mask() == 0 and $PauseMenu.navigate(event)
+	return _state == "paused" and $PauseMenu.navigate(event)
 
 func _device_command(action: String) -> void:
 	if $Overlay.report.visible or (_state == "results" and card.editing_layout()):
@@ -767,6 +780,8 @@ func _round_action(action: String, press: InputEvent = null) -> bool:
 				_continue()
 		elif $Overlay.report.visible:
 			$Overlay.report.back()
+		elif _state == "results" and card.back_to_summary():
+			return true
 		elif _state in ["results", "error"]:
 			$Round.Leave()
 	else:

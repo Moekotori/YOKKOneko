@@ -61,7 +61,9 @@ public partial class DanBridge : Node
     }
 
     public string[] CourseSeries(int keys) => Current ? directory!.Series(keys) : [];
-    public int FilterPacks(string query, int keys, string series) => Current ? shelf!.Filter(query, keys, series) : 0;
+    public int FilterPacks(string query, int keys, string series, string availability = "") =>
+        Current ? shelf!.Filter(query, keys, series, availability) : 0;
+    public Array<Dictionary> ReadPackMaps(int setId) => Current ? shelf!.Maps(setId) : [];
     public Array<Dictionary> ReadPacks(int first, int count) => Current ? shelf!.Page(first, count) : [];
     public void RememberCourses(int inspecting) =>
         importing = Current ? new DanImportSnapshot(directory!, inspecting) : null;
@@ -174,11 +176,13 @@ public partial class DanBridge : Node
         result["mods"] = ModState();
         result["expected"] = entry.Definition.ExpectedSongs;
         result["missing"] = Math.Max(0, entry.Rules.Required - entry.Tracks.Length);
+        var records = DanSongHistory.Read(directory!, catalog!.History, entry, progress);
         Array<Dictionary> parts = [];
         for (int i = 0; i < entry.Songs.Length; ++i)
         {
             var part = DanReport.Song(entry.Songs[i], entry.Rules.Independent ? entry.Tracks[i].Number : i + 1);
-            part["best"] = entry.Rules.Independent ? progress.Best[i] * 100 : -1;
+            part["best"] = records[i].Accuracy < 0 ? -1 : records[i].Accuracy * 100;
+            part["passed"] = records[i].Passed;
             var track = entry.Tracks[entry.TrackSlot(i)];
             part["index"] = track.Index;
             part["separate"] = entry.Rules.SeparateFiles;

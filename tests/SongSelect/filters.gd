@@ -109,12 +109,27 @@ func _key(code: Key) -> void:
 		event.pressed = down
 		root.push_input(event, true)
 
+func _check_dropdown(menu: Control, anchor: Control, count: int) -> void:
+	var rows := menu.find_children("*", "Button", true, false)
+	_check(rows.size() == count and menu.size.x >= anchor.size.x
+			and menu.get_global_rect().end.x == anchor.get_global_rect().end.x,
+			"%s follows its anchor and fits its labels" % menu.name)
+	var scroll := menu.get_node_or_null("Scroll") as ScrollContainer
+	if scroll:
+		_check(scroll.get_v_scroll_bar().visible == (count > 6), "%s scrolls only when needed" % menu.name)
+	for i in rows.size():
+		var row := rows[i] as Button
+		_check(row.icon_alignment == HORIZONTAL_ALIGNMENT_RIGHT and row.has_theme_icon("icon")
+				and row.size.y == 30 and row.position.x == rows[0].position.x
+				and row.position.y == i * 32, "%s compact row %d" % [menu.name, i])
+
 func _chart_filters(page: Control) -> void:
 	var strip: Control = page.bars.search
 	var menu := page.popups.get_node("Filters") as Control
 	_click(strip.filter_button.get_global_rect().get_center())
 	await process_frame
 	_check(menu.is_visible_in_tree() and strip.filter_button.expanded, "Open chart filters")
+	_check_dropdown(menu, strip.filter_button, 5)
 	var all := menu.get_node("Rows/All") as Button
 	_check(all.button_pressed, "All is selected by default")
 	for field in ["Storyboard", "SV", "Video", "Dan"]:
@@ -192,7 +207,12 @@ func _run() -> void:
 	_click(sort.get_global_rect().get_center())
 	await process_frame
 	_check(sort.expanded and not page.carousel.is_processing_input(), "Sort captures navigation")
+	_check_dropdown(page.popups.get_node("Sort"), sort, sort.items.size())
+	var current := root.gui_get_focus_owner() as Button
+	_check(current.button_pressed and not current.has_focus(true), "Selection opens without a focus highlight")
 	_key(KEY_DOWN)
+	_check(current.button_pressed and root.gui_get_focus_owner() != current
+			and root.gui_get_focus_owner().has_focus(true), "Keyboard focus moves without changing selection")
 	_key(KEY_ENTER)
 	_check(page.navigation.order == 1 and sort.selected == 1 and not page.popups.visible,
 		"Selecting the next order by keyboard updates the header")
@@ -200,6 +220,7 @@ func _run() -> void:
 	_click(group.get_global_rect().get_center())
 	await process_frame
 	_check(menu.is_visible_in_tree() and not sort.expanded, "One click switches the open dropdown")
+	_check_dropdown(menu, group, group.items.size())
 	_check(menu.global_position.y >= group.get_global_rect().end.y, "Menu opens below its button")
 	_click(group.get_global_rect().get_center())
 	_check(not page.popups.visible, "Click the same selector to dismiss")
@@ -208,10 +229,32 @@ func _run() -> void:
 	_check(not menu.visible and page.carousel.is_processing_input(), "Escape releases focus and drag")
 	_click(strip.key_button.get_global_rect().get_center())
 	await process_frame
-	_check(page.popups.get_node("Keys").get_global_rect().end.x <= strip.get_global_rect().end.x,
-			"Key menu stays on screen at the right edge")
-	_key(KEY_DOWN)
-	_key(KEY_RIGHT)
+	var keys := page.popups.get_node("Keys") as Control
+	var scroll := keys.get_node("Scroll") as ScrollContainer
+	var rows := keys.find_children("*", "Button", true, false)
+	_check_dropdown(keys, strip.key_button, 21)
+	_check(keys.size.y == 200 and rows[0].button_pressed, "Key menu opens on All with six rows")
+	var wheel := InputEventMouseButton.new()
+	wheel.position = scroll.get_global_rect().get_center()
+	wheel.button_index = MOUSE_BUTTON_WHEEL_DOWN
+	for i in 32:
+		wheel.pressed = true
+		root.push_input(wheel, true)
+		wheel.pressed = false
+		root.push_input(wheel, true)
+	await process_frame
+	_check(keys.visible and scroll.scroll_vertical > 0 and page.navigation.mode == 0
+			and scroll.get_global_rect().encloses(rows[20].get_global_rect()), "Wheel reaches 20K without selecting")
+	_click(rows[20].get_global_rect().get_center())
+	_check(page.navigation.mode == 20 and not keys.visible, "Click a scrolled key count")
+	_click(strip.key_button.get_global_rect().get_center())
+	await process_frame
+	_check(rows[20].has_focus() and scroll.get_global_rect().encloses(rows[20].get_global_rect()),
+			"Reopen at the selected key count")
+	for i in 16:
+		_key(KEY_UP)
+	await process_frame
+	_check(scroll.get_global_rect().encloses(rows[4].get_global_rect()), "Scroll follows keyboard focus")
 	_key(KEY_ENTER)
 	_check(page.navigation.mode == 4 and page._count == 8, "Key filter")
 	_click(query.global_position + Vector2(query.size.x - 28, 25))
@@ -221,6 +264,7 @@ func _run() -> void:
 	_check(matches.text == tr("select.result_count") % 1, "Search within a key filter")
 	_click(strip.format_button.get_global_rect().get_center())
 	await process_frame
+	_check_dropdown(page.popups.get_node("Format"), strip.format_button, strip.format_button.items.size())
 	_key(KEY_DOWN)
 	_key(KEY_DOWN)
 	_key(KEY_ENTER)
@@ -238,13 +282,14 @@ func _run() -> void:
 			"BMS makes room for the scratch filter")
 	_click(strip.scratch_button.get_global_rect().get_center())
 	await process_frame
+	_check_dropdown(page.popups.get_node("Scratch"), strip.scratch_button, 3)
 	_key(KEY_DOWN)
 	_key(KEY_ENTER)
 	_check(page.navigation.search_text() == "format=BMS scratch=yes Blue" and strip.scratch_button.selected == 1,
 			"Scratch filter is independent of format and query")
 	_click(strip.key_button.get_global_rect().get_center())
 	await process_frame
-	_key(KEY_RIGHT)
+	_key(KEY_DOWN)
 	_key(KEY_ENTER)
 	_check(page.navigation.mode == 5 and strip.key_button.items[5] == "5K" and strip.key_button.items[7] == "7K"
 			and page.navigation.scratch == 1, "Select 5K with scratch separately from 7K")
@@ -267,10 +312,14 @@ func _run() -> void:
 			and strip.stars.offset_right == strip.filter_button.offset_left - 6,
 			"Returning to all modes clears scratch and restores the full star range width")
 	query.grab_focus()
-	var clear_x := query.get_global_rect().end.x - query.get_theme_stylebox("normal").content_margin_right
-	_check(query.get_theme_icon("clear").get_width() >= 40, "Clear includes padding on both sides")
-	_click(Vector2(clear_x - query.get_theme_icon("clear").get_width() * 0.5, query.get_global_rect().get_center().y))
-	_check(query.text.is_empty(), "The clear icon is clickable beside the result count")
+	var action := query.get_node("Action") as BaseButton
+	_check(action.glyph == "x" and action.size.x >= 40 and action.get_rect().position.x >= matches.get_rect().end.x,
+			"Clear stays to the right of the result count")
+	_click(matches.get_global_rect().get_center())
+	_check(query.text == "Blue", "Clicking the count does not clear the query")
+	_click(query.global_position + Vector2(query.size.x - 28, 25))
+	_check(query.text.is_empty() and query.has_focus() and action.glyph == "search",
+			"Clear restores the magnifier in place and keeps typing focus")
 	page._filter()
 	_click(options.get_global_rect().get_center())
 	_check(page.get_node("Tools").visible, "Beatmap options")
@@ -281,7 +330,7 @@ func _run() -> void:
 	var collection := root.gui_get_focus_owner() as Button
 	_check(collection != null and collection.text == "select.none", "Focus starts on the current group")
 	if collection:
-		_key(KEY_RIGHT)
+		_key(KEY_DOWN)
 		_key(KEY_ENTER)
 	_check(page.navigation.browsing() and group.selected == 3 and not sort.visible and not options.visible
 			and query.size.x > width, "Collection browsing expands the field and hides song-only actions")
@@ -299,10 +348,10 @@ func _run() -> void:
 	await process_frame
 	var input_style := query.get_theme_stylebox("normal")
 	_check(matches.position.x >= query.size.x - input_style.content_margin_right
-			and matches.get_rect().end.x <= query.size.x - 40
+			and matches.get_rect().end.x <= action.position.x and action.glyph == "x"
 			and matches.get_rect().get_center().y == query.size.y * 0.5
 			and input_style.content_margin_top == input_style.content_margin_bottom,
-			"Large counts stay inline between a long search and the magnifier")
+			"Large counts stay inline between a long search and the clear button")
 	page.navigation.reset()
 	_check(strip.format_button.selected == 0 and strip.key_button.selected == 0
 			and page.navigation.search_text().is_empty(), "Reset restores all formats and keys")

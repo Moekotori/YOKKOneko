@@ -7,5 +7,6 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../src/Library/YokkoNeko.Library.csproj" />
+    <Compile Include="../../platform/windows/Library/BmsDatabase.cs" Link="BmsDatabase.cs" />
   </ItemGroup>
 </Project>

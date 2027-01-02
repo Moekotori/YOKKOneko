@@ -17,10 +17,11 @@ const ROW := preload("res://pages/play/hud/item.tscn")
 const NOTES := {"Health": "hud.health_hint", "Difference": "hud.difference_hint", "Ceiling": "hud.ceiling_hint"}
 const HINTS := {"PP": "hud.pp_hint", "UR": "hud.ur_hint", "CPS": "hud.cps_hint",
 	"Flow": "hud.flow_hint", "Text": "hud.text_hint", "Image": "hud.image_hint",
-	"Target": "hud.target_hint", "Curve": "hud.curve_hint", "Load": "hud.load_hint",
+	"DanMeter": "hud.dan_meter_hint", "Target": "hud.target_hint", "Curve": "hud.curve_hint", "Load": "hud.load_hint",
 	"Bias": "hud.bias_hint", "Run": "hud.run_hint"}
 var _rows := {}
 var _page := 0
+var _motion := false
 var _syncing := false
 var _dragging := false
 var _selected := ""
@@ -143,6 +144,7 @@ func _tab(page: int) -> void:
 	_page = page
 	for i in $Tabs.get_child_count():
 		$Tabs.get_child(i).set_pressed_no_signal(page == i)
+	$Tabs.select($Tabs.get_child(page), _motion)
 	for id: String in _rows:
 		_rows[id].visible = _section(id) == page
 	$List.scroll_vertical = 0
@@ -180,6 +182,7 @@ func _option(enabled: bool, property: String) -> void:
 	ended.emit()
 
 func set_motion(enabled: bool) -> void:
+	_motion = enabled
 	$Edit/ShowMs.motion_enabled = enabled
 
 func sync(draft: Draft, bounds: Rect2, area: Vector2, artwork: bool, field_size: Vector2) -> void:
@@ -216,7 +219,7 @@ func sync(draft: Draft, bounds: Rect2, area: Vector2, artwork: bool, field_size:
 	if $Edit/Source.visible != show_source:
 		$Edit/Source.visible = show_source
 		$Edit/Title.offset_right = 128 if show_source else 280
-		$Edit/Title.add_theme_font_size_override("font_size", 20 if show_source else 23)
+		$Edit/Title.add_theme_font_size_override("font_size", 18 if show_source else 20)
 	$Edit/Source/Skin.set_pressed_no_signal(not builtin)
 	$Edit/Source/Builtin.set_pressed_no_signal(builtin)
 	$Edit/Reset.disabled = not draft.current.has(id)

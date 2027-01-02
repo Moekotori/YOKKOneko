@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="768" height="192" viewBox="0 0 256 64">
+  <defs>
+    <linearGradient id="tail">
+      <stop stop-color="#fff" stop-opacity="0"/>
+      <stop offset=".7" stop-color="#fff" stop-opacity=".36"/>
+      <stop offset="1" stop-color="#fff"/>
+    </linearGradient>
+    <radialGradient id="bloom">
+      <stop stop-color="#fff"/>
+      <stop offset=".22" stop-color="#fff" stop-opacity=".52"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <g fill="#fff">
+    <path transform="translate(24 32)" d="M0 -25Q2 -2 20 0Q2 2 0 25Q-2 2 -20 0Q-2 -2 0 -25Z"/>
+    <path transform="translate(64 16)" d="M-3 -12H3V-3H12V3H3V12H-3V3H-12V-3H-3Z"/>
+    <path transform="translate(66 37)" d="M0 0H11L-5 22H-16Z"/>
+  </g>
+  <path fill="url(#tail)" d="M84 32L229 30V34Z"/>
+  <circle cx="229" cy="32" r="24" fill="url(#bloom)"/>
+  <circle cx="229" cy="32" r="3.5" fill="#fff"/>
+</svg>

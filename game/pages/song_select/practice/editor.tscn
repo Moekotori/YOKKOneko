@@ -1,0 +1,254 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/song_select/practice/editor.gd" id="code"]
+[ext_resource type="Script" path="res://pages/song_select/practice/range_graph.gd" id="graph"]
+[ext_resource type="Script" path="res://pages/song_select/practice/play_button.gd" id="listen"]
+[ext_resource type="Script" path="res://pages/play/mods/switch.gd" id="toggle"]
+[ext_resource type="PackedScene" path="res://pages/play/speed_rail.tscn" id="rail"]
+[ext_resource type="Script" path="res://pages/song_select/preview_lanes.gd" id="lanes"]
+[ext_resource type="PackedScene" path="res://pages/song_select/practice/time_field.tscn" id="field"]
+[ext_resource type="PackedScene" path="res://pages/song_select/practice/rest_picker.tscn" id="rests"]
+
+[sub_resource type="StyleBoxFlat" id="timeline"]
+content_margin_left = 22
+content_margin_right = 22
+content_margin_top = 12
+content_margin_bottom = 14
+bg_color = Color(0.094,0.094,0.102,1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_left = 6
+corner_radius_bottom_right = 6
+
+[sub_resource type="StyleBoxFlat" id="deck"]
+content_margin_left = 14
+content_margin_right = 14
+content_margin_top = 14
+content_margin_bottom = 10
+bg_color = Color(0.074,0.074,0.083,1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_left = 6
+corner_radius_bottom_right = 6
+
+[sub_resource type="StyleBoxFlat" id="key"]
+content_margin_left = 9
+content_margin_right = 9
+content_margin_top = 3
+content_margin_bottom = 3
+bg_color = Color(1,1,1,0.09)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_left = 6
+corner_radius_bottom_right = 6
+
+[node name="PracticeEditor" type="HBoxContainer"]
+size_flags_horizontal = 3
+theme_override_constants/separation = 28
+script = ExtResource("code")
+
+[node name="Edit" type="VBoxContainer" parent="."]
+size_flags_horizontal = 3
+theme_override_constants/separation = 20
+
+[node name="Track" type="HBoxContainer" parent="Edit"]
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="Edit/Track"]
+size_flags_horizontal = 3
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 26
+text_overrun_behavior = 3
+auto_translate_mode = 2
+
+[node name="Length" type="Label" parent="Edit/Track"]
+theme_override_colors/font_color = Color(0.68,0.69,0.71,1)
+theme_override_font_sizes/font_size = 18
+text = "select.length"
+
+[node name="Duration" type="Label" parent="Edit/Track"]
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 23
+
+[node name="Timeline" type="PanelContainer" parent="Edit"]
+theme_override_styles/panel = SubResource("timeline")
+
+[node name="Body" type="VBoxContainer" parent="Edit/Timeline"]
+theme_override_constants/separation = 9
+
+[node name="Controls" type="HBoxContainer" parent="Edit/Timeline/Body"]
+theme_override_constants/separation = 12
+
+[node name="Play" type="BaseButton" parent="Edit/Timeline/Body/Controls"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(46,50)
+mouse_default_cursor_shape = 2
+script = ExtResource("listen")
+glyph = "play"
+pixels = 18
+
+[node name="Preview" type="Button" parent="Edit/Timeline/Body/Controls"]
+unique_name_in_owner = true
+theme_type_variation = &"Tool"
+theme_override_font_sizes/font_size = 19
+mouse_default_cursor_shape = 2
+text = "practice.preview"
+
+[node name="Space" type="Label" parent="Edit/Timeline/Body/Controls"]
+theme_override_styles/normal = SubResource("key")
+theme_override_colors/font_color = Color(0.68,0.69,0.71,1)
+theme_override_font_sizes/font_size = 15
+text = "Space"
+
+[node name="Position" type="Label" parent="Edit/Timeline/Body/Controls"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 1
+
+[node name="LoopText" type="Label" parent="Edit/Timeline/Body/Controls"]
+theme_override_font_sizes/font_size = 19
+text = "studio.loop"
+
+[node name="Loop" type="CheckButton" parent="Edit/Timeline/Body/Controls"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(56,52)
+mouse_default_cursor_shape = 2
+theme_override_colors/on = Color(0.53, 0.54, 0.56, 1)
+theme_override_colors/off = Color(0.48, 0.5, 0.53, 1)
+theme_override_colors/hover = Color(0.68, 0.69, 0.71, 1)
+theme_override_colors/well = Color(0.12, 0.13, 0.14, 1)
+accessibility_name = "studio.loop"
+script = ExtResource("toggle")
+
+[node name="PracticeGraph" type="Control" parent="Edit/Timeline/Body" node_paths=PackedStringArray("playhead")]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0,180)
+mouse_default_cursor_shape = 3
+script = ExtResource("graph")
+playhead = NodePath("Needle")
+spacing = 4.6
+
+[node name="Needle" type="ColorRect" parent="Edit/Timeline/Body/PracticeGraph"]
+visible = false
+show_behind_parent = true
+anchor_bottom = 1.0
+offset_right = 2.5
+mouse_filter = 2
+
+[node name="Pointer" type="Polygon2D" parent="Edit/Timeline/Body/PracticeGraph/Needle"]
+position = Vector2(1.25,0)
+polygon = PackedVector2Array(-7,-4, 7,-4, 0,6)
+
+[node name="Fallback" type="VBoxContainer" parent="Edit/Timeline/Body"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0,180)
+alignment = 1
+
+[node name="From" parent="Edit/Timeline/Body/Fallback" instance=ExtResource("rail")]
+accent = Color(0.94, 0.94, 0.95, 1)
+track_color = Color(0.28, 0.28, 0.3, 1)
+track_active_color = Color(0.39, 0.39, 0.41, 1)
+custom_minimum_size = Vector2(0,52)
+step = 0.001
+accessibility_name = "studio.from"
+
+[node name="To" parent="Edit/Timeline/Body/Fallback" instance=ExtResource("rail")]
+accent = Color(0.94, 0.94, 0.95, 1)
+track_color = Color(0.28, 0.28, 0.3, 1)
+track_active_color = Color(0.39, 0.39, 0.41, 1)
+custom_minimum_size = Vector2(0,52)
+min_value = 0.001
+step = 0.001
+accessibility_name = "studio.to"
+
+[node name="Ruler" type="Control" parent="Edit/Timeline/Body"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0,22)
+mouse_filter = 2
+
+[node name="Guide" type="HBoxContainer" parent="Edit/Timeline/Body"]
+theme_override_constants/separation = 14
+
+[node name="Caption" type="Label" parent="Edit/Timeline/Body/Guide"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.68,0.69,0.71,1)
+theme_override_font_sizes/font_size = 17
+text_overrun_behavior = 3
+text = "progress.legend"
+
+[node name="Legend" type="HBoxContainer" parent="Edit/Timeline/Body/Guide"]
+unique_name_in_owner = true
+visible = false
+theme_override_constants/separation = 16
+
+[node name="Press" type="Label" parent="Edit/Timeline/Body/Guide/Legend"]
+theme_override_font_sizes/font_size = 17
+text = "board.press"
+
+[node name="Release" type="Label" parent="Edit/Timeline/Body/Guide/Legend"]
+theme_override_font_sizes/font_size = 17
+text = "board.release"
+
+[node name="Speed" type="Label" parent="Edit/Timeline/Body/Guide/Legend"]
+theme_override_font_sizes/font_size = 17
+theme_override_colors/font_color = Color(1,0.85,0.52,1)
+text = "SV"
+
+[node name="Rests" parent="Edit/Timeline/Body" instance=ExtResource("rests")]
+unique_name_in_owner = true
+
+[node name="Bounds" type="HBoxContainer" parent="Edit"]
+theme_override_constants/separation = 32
+
+[node name="From" parent="Edit/Bounds" instance=ExtResource("field")]
+unique_name_in_owner = true
+
+[node name="To" parent="Edit/Bounds" instance=ExtResource("field")]
+unique_name_in_owner = true
+
+[node name="Save" type="HBoxContainer" parent="Edit"]
+theme_override_constants/separation = 22
+
+[node name="Label" type="Label" parent="Edit/Save"]
+text = "startpos.label"
+theme_override_font_sizes/font_size = 18
+
+[node name="Name" type="LineEdit" parent="Edit/Save"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0,52)
+max_length = 64
+placeholder_text = "startpos.name"
+theme_override_font_sizes/font_size = 18
+
+[node name="Deck" type="PanelContainer" parent="."]
+visible = false
+custom_minimum_size = Vector2(296,0)
+theme_override_styles/panel = SubResource("deck")
+
+[node name="Stack" type="VBoxContainer" parent="Deck"]
+theme_override_constants/separation = 16
+
+[node name="Header" type="HBoxContainer" parent="Deck/Stack"]
+theme_override_constants/separation = 8
+
+[node name="Label" type="Label" parent="Deck/Stack/Header"]
+size_flags_horizontal = 3
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 19
+text = "practice.chart"
+
+[node name="Keys" type="Label" parent="Deck/Stack/Header"]
+theme_override_styles/normal = SubResource("key")
+theme_override_font_sizes/font_size = 17
+
+[node name="Lanes" type="Control" parent="Deck/Stack"]
+unique_name_in_owner = true
+size_flags_vertical = 3
+clip_contents = true
+mouse_filter = 2
+script = ExtResource("lanes")

@@ -188,6 +188,13 @@ func _run() -> void:
 	_page._begin(chart.index,chart)
 	if not await _await_state("playing"):
 		return
+	var countdown := _page.get_node("Field/Countdown") as Label
+	var lanes: Rect2 = _page.get_node("Field").HudBounds("PlayArea")
+	var center := countdown.get_rect().get_center()
+	if not countdown.visible or countdown.text != "1.5" or not is_equal_approx(center.x, lanes.get_center().x) or center.y >= lanes.get_center().y:
+		push_error("Practice should start with 1.5 seconds above the lane midpoint")
+		quit(1)
+		return
 	var raw: bool = _page.get_node("Field").RawInputActive()
 	print("Keyboard adapter ", DisplayServer.get_name(), " / ", _page.get_node("Field").KeyboardStatus())
 	if DisplayServer.get_name() != "headless" and Input.use_accumulated_input:
@@ -256,8 +263,19 @@ func _run() -> void:
 		push_error("Paused scroll shortcuts should show the speed without moving the menu")
 		quit(1)
 		return
-	pause.get_node("%Tune").button_pressed = true
+	_key(KEY_O, false, true)
 	var dim: HSlider = pause.get_node("%Dim/Slider")
+	if not dim.is_visible_in_tree():
+		push_error("Ctrl+O should open pause settings")
+		quit(1)
+		return
+	pause.get_node("%Brightness/Slider").value = 38
+	_key(KEY_O, false, true)
+	if dim.is_visible_in_tree() or _page._state != "paused":
+		push_error("Ctrl+O should close settings without resuming")
+		quit(1)
+		return
+	_key(KEY_O, false, true)
 	dim.value = 76
 	_key(KEY_ESCAPE)
 	if _page._state != "paused" or dim.is_visible_in_tree() or not pause.get_node("%Jacket").is_visible_in_tree():
@@ -316,6 +334,14 @@ func _run() -> void:
 		push_error("Focus return should allow a fresh press on the same contact")
 		quit(1)
 		return
+	for i in 4:
+		_page.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+		_page.notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
+		if field.LanePressed(2) or field.RawInputActive() != raw or _page._state != "playing":
+			push_error("Rapid focus changes must clear old holds and restore keyboard capture")
+			quit(1)
+			return
+		_touch(field, 1, 77, true)
 	_page.notification(Node.NOTIFICATION_APPLICATION_PAUSED)
 	if not await _await_state("paused"):
 		return
@@ -328,6 +354,7 @@ func _run() -> void:
 		quit(1)
 		return
 	_page.notification(Node.NOTIFICATION_APPLICATION_RESUMED)
+	_page.get_node("PauseMenu/%CountIn").value = 1000
 	dim.value = 31
 	_page.get_node("PauseMenu/%Offset").pressed.emit()
 	_key(KEY_LEFT)
@@ -338,8 +365,12 @@ func _run() -> void:
 	if not await _await_state("playing"):
 		return
 	var visuals := preload("res://app/play_visuals.gd").new(true)
-	if not is_equal_approx(_page.get_node("Shade").color.a, 0.31) or visuals.dim != 31:
-		push_error("Resume should apply and save the paused gameplay dim")
+	if not countdown.visible or countdown.text != "1":
+		push_error("Resume should start at the selected one second")
+		quit(1)
+		return
+	if not is_equal_approx(_page.get_node("Shade").color.a, 0.31) or visuals.dim != 31 or visuals.pause_brightness != 38:
+		push_error("Resume should save independent gameplay and pause levels")
 		quit(1)
 		return
 	if model.Position().offset_ms != 6:
@@ -419,7 +450,6 @@ func _run() -> void:
 		push_error("Ctrl+Enter must expose playback controls even with NP selected")
 		quit(1)
 		return
-	var countdown := field.get_node("Countdown") as Label
 	if countdown.visible or not countdown.text.is_empty():
 		push_error("A normal intro should leave the lanes clear")
 		quit(1)

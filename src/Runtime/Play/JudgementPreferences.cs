@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using YokkoNeko.Core.Play;
@@ -11,9 +12,9 @@ internal sealed class JudgementChoices
         .Select(f => f == JudgeFamily.Osu ? JudgeStyle.OsuLazer : Styles.First(s => JudgementProfile.FamilyOf(s) == f)).ToArray();
 
     [JsonRequired] public JudgeStyle Selected { get; set; } = JudgeStyle.OsuLazer;
-    [JsonRequired] public JudgeStyle[] Variants { get; init; } = [.. Defaults];
-    [JsonRequired] public int?[] PresetOd { get; init; } = new int?[Styles.Length];
-    public int?[] NativeLevel { get; init; } = new int?[Styles.Length];
+    [JsonRequired] public JudgeStyle[] Variants { get; set; } = [.. Defaults];
+    [JsonRequired] public int?[] PresetOd { get; set; } = new int?[Styles.Length];
+    public int?[] NativeLevel { get; set; } = new int?[Styles.Length];
     // Ignore retired per-window drafts without losing the selected game and switches.
     [JsonIgnore] public JsonElement Windows { get; init; }
     [JsonRequired] public bool FollowBmsKeys { get; set; } = true;
@@ -21,8 +22,17 @@ internal sealed class JudgementChoices
     [JsonIgnore] public JudgementPreset Preset => new(Selected, PresetOd[(int)Selected],
         FollowBmsKeys && JudgementProfile.FamilyOf(Selected) == JudgeFamily.Bms, NativeLevel[(int)Selected]);
 
-    public bool Valid()
+    public bool UpgradeAndValidate()
     {
+        // Version 3 before StepMania stored dense arrays indexed by family and style.
+        if (Variants?.Length == (int)JudgeFamily.StepMania && PresetOd?.Length == (int)JudgeStyle.StepMania &&
+            (NativeLevel?.Length == (int)JudgeStyle.StepMania || NativeLevel?.Length == Styles.Length) &&
+            (int)Selected < (int)JudgeStyle.StepMania)
+        {
+            Variants = [.. Variants, JudgeStyle.StepMania];
+            PresetOd = [.. PresetOd, null];
+            if (NativeLevel.Length < Styles.Length) NativeLevel = [.. NativeLevel, null];
+        }
         if (!Enum.IsDefined(Selected) || Variants?.Length != Defaults.Length || PresetOd?.Length != Styles.Length ||
             NativeLevel?.Length != Styles.Length)
             return false;
@@ -43,13 +53,18 @@ internal sealed class JudgementChoices
 internal sealed record JudgementPreferences(int Version, JudgementChoices Regular, JudgementChoices Bms,
     [property: JsonRequired] bool JudgeTails, [property: JsonRequired] bool MinesEnabled, JudgementChoices? O2Jam = null)
 {
+    public ImmutableDictionary<JudgeFamily, bool> NoPause { get; init; } = ImmutableDictionary<JudgeFamily, bool>.Empty;
+    // Earlier builds exposed this switch only for Etterna.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? EtternaNoPause { get; init; }
+
     private sealed record Legacy(int Version, [property: JsonRequired] JudgeStyle Selected, JudgeStyle[] Variants,
         [property: JsonRequired] bool JudgeTails, [property: JsonRequired] bool MinesEnabled, int?[] PresetOd,
         bool? FollowBmsKeys = null);
 
     private static readonly JsonSerializerOptions json = new()
     {
-        Converters = { new JsonStringEnumConverter<JudgeStyle>() },
+        Converters = { new JsonStringEnumConverter<JudgeStyle>(), new JsonStringEnumConverter<JudgeFamily>() },
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow
     };
 
@@ -66,7 +81,9 @@ internal sealed record JudgementPreferences(int Version, JudgementChoices Regula
                 version.ValueKind != JsonValueKind.Number || !version.TryGetInt32(out int revision)) return null;
             var saved = revision == 3 ? root.Deserialize<JudgementPreferences>(json) : Upgrade(root, revision);
             return saved is { Version: 3, Regular: not null, Bms: not null } &&
-                saved.Regular.Valid() && saved.Bms.Valid() && saved.O2Jam?.Valid() != false ? saved : null;
+                saved.NoPause != null && saved.NoPause.Keys.All(Enum.IsDefined) &&
+                saved.Regular.UpgradeAndValidate() && saved.Bms.UpgradeAndValidate() &&
+                saved.O2Jam?.UpgradeAndValidate() != false ? saved : null;
         }
         catch (JsonException) { return null; }
     }
@@ -92,6 +109,7 @@ internal sealed record JudgementPreferences(int Version, JudgementChoices Regula
             (int)JudgeFamily.Ez2Ac => (int)JudgeStyle.Ez2Ac,
             (int)JudgeFamily.O2Jam => (int)JudgeStyle.O2Jam,
             _ when revision == 2 && p.PresetOd.Length == (int)JudgeStyle.OsuScoreV2 => (int)JudgeStyle.OsuScoreV2,
+            (int)JudgeFamily.StepMania => (int)JudgeStyle.StepMania,
             _ => styles.Length
         };
         if (p.Variants.Length > defaults.Length || (int)p.Selected >= priorStyles ||

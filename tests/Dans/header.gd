@@ -17,7 +17,8 @@ func _run() -> void:
 	root.size = Vector2i(2560, 1440)
 	var header := Header.instantiate()
 	root.add_child(header)
-	var title: Control = header.get_node("Title")
+	var title: Control = header.get_node("Brand")
+	var downloads: Control = header.get_node("Downloads")
 	var keys: Control = header.get_node("Keys")
 	var series: OptionButton = header.get_node("Series")
 	var long_name := "Very long course series ".repeat(4)
@@ -27,7 +28,9 @@ func _run() -> void:
 		TranslationServer.set_locale(locale)
 		await process_frame
 		await process_frame
-		_check(title.get_rect().end.x + 32 < keys.position.x, "Download overlaps tabs in " + locale)
+		_check(title.get_rect().end.x <= keys.position.x and keys.get_rect().end.x <= downloads.position.x,
+			"Title, tabs and downloads fit in " + locale)
+		_check(downloads.caption == tr("download.get") + "   143", "Localized download count in " + locale)
 		_check(series.get_item_text(0) == "dan.series", "Missing series label in " + locale)
 		series.select(1)
 		_check(series.get_item_text(1).ends_with("…") and header.selected_series() == long_name,
@@ -45,6 +48,6 @@ func _run() -> void:
 		_check(header._mark.bounds == Vector2(tab.position.x, tab.size.x), "Instant mark on " + tab.name)
 	header.reset(false)
 	_check(header.keys == 0 and keys.get_child(0).button_pressed, "Reset the active mode")
-	_check(not header.get_node("Skins").visible and not title.get_node("Toggle").visible, "Hide unavailable actions")
+	_check(not header.get_node("Skins").visible and not downloads.visible, "Hide unavailable actions")
 	print("Dan header checks: ", _errors, " errors")
 	quit(int(_errors != 0))

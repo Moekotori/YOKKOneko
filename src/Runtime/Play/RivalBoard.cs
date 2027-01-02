@@ -1,6 +1,7 @@
 namespace YokkoNeko.Runtime.Play;
 
 public enum RivalKind { Player, Best, Last, Guest, BestAndLast }
+public enum RivalIssue { None, Unreadable, Chart, Arrangement, Rate, Incomplete, Health, Failed }
 
 public sealed record ScoreRival(RivalKind Kind, ScoreTimeline Timeline, string Name = "");
 
@@ -11,13 +12,13 @@ public sealed class RivalBoard
     public const int Capacity = 4;
     private readonly ScoreRival[] rivals;
     public int Count => rivals.Length + 1;
-    public bool GuestUnavailable { get; }
+    public RivalIssue GuestIssue { get; }
     public ScoreRival this[int slot] => rivals[slot - 1];
 
-    public RivalBoard(IEnumerable<ScoreRival> entries, bool guestUnavailable = false)
+    public RivalBoard(IEnumerable<ScoreRival> entries, RivalIssue guestIssue = RivalIssue.None)
     {
         rivals = entries.Take(Capacity - 1).ToArray();
-        GuestUnavailable = guestUnavailable;
+        GuestIssue = guestIssue;
     }
 
     public readonly record struct Standing(int Slot, int Rank, int Score);

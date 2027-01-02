@@ -38,7 +38,7 @@ func _get_tooltip(_at_position: Vector2) -> String:
 
 func _draw() -> void:
 	var hover := 0.0 if disabled else amount
-	var push := 2.0 if is_pressed() else 0.0
+	var push := 2.0 * pressure
 	var branded := caption == "select.launch"
 	if _surface:
 		material = _surface if branded and motion and not disabled else null

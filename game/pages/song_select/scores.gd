@@ -1,14 +1,15 @@
 extends Control
 
 signal score_requested(score: Dictionary)
+signal menu_requested(score: Dictionary, point: Vector2)
+signal menu_invalidated
 signal watch_requested(path: String)
 
 const PageTurn := preload("res://components/transitions/page_turn.gd")
 const ScoreRow := preload("res://pages/song_select/score_row.gd")
-const Table := preload("res://pages/song_select/score_table.gd")
 const ROW_SCENE := preload("res://pages/song_select/score_row.tscn")
 const PAGE := 8
-const STEP := Table.STEP
+const STEP := 68
 var _catalog: Node
 var _chart := -1
 var _recent := false
@@ -49,14 +50,8 @@ func set_player_name(value: String) -> void:
 func _display_name() -> String:
 	return tr("profile.player") if _player_name.is_empty() else _player_name
 
-func table_width() -> float:
-	return $Table.size.x
-
-func table_header_height() -> int:
-	return Table.HEADER
-
 func _ready() -> void:
-	$Table.offset_top = -Table.HEADER
+	hidden.connect(menu_invalidated.emit)
 	mouse_exited.connect(func() -> void:
 		_cancel_press()
 		_highlight(-1)
@@ -83,6 +78,7 @@ func cover(progress: float) -> void:
 	mouse_behavior_recursive = MOUSE_BEHAVIOR_DISABLED if progress > 0.0 else MOUSE_BEHAVIOR_INHERITED
 
 func clear() -> void:
+	menu_invalidated.emit()
 	_cancel_press()
 	if _shift:
 		_shift.kill()
@@ -92,7 +88,6 @@ func clear() -> void:
 	_rows = []
 	_first = 0
 	_total = 0
-	$Table.hide()
 	$Keys.reset(4)
 
 func enable_motion(enabled: bool) -> void:
@@ -161,6 +156,7 @@ func _refresh(animate := false, reorder := false, direction := 0, only_if_change
 		data = _catalog.Scores(_chart, _recent, _first, PAGE)
 	if only_if_changed and _total == data.total and _rows == data.rows:
 		return
+	menu_invalidated.emit()
 	var last := maxi(0, data.total - PAGE)
 	if _first > last:
 		_first = last
@@ -192,7 +188,6 @@ func _refresh(animate := false, reorder := false, direction := 0, only_if_change
 		var duration := 0.16 if direction else 0.21 if only_if_changed else 0.36
 		_shift.tween_method(_position_rows, 0.0, 1.0, duration)
 	_rows = data.rows
-	$Table.present(_rows)
 	while _views.size() < _rows.size():
 		var view := ROW_SCENE.instantiate() as ScoreRow
 		add_child(view)
@@ -272,8 +267,17 @@ func _notification(what: int) -> void:
 	if what in [NOTIFICATION_DISABLED, NOTIFICATION_APPLICATION_FOCUS_OUT,
 			NOTIFICATION_WM_WINDOW_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED]:
 		_cancel_press()
+		menu_invalidated.emit()
 
 func _gui_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
+		accept_event()
+		if event.pressed and not event.canceled:
+			_cancel_press()
+			var index := _row_at(event.position)
+			if index >= 0:
+				menu_requested.emit(_rows[index], get_global_transform() * event.position)
+		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.canceled:
 			_cancel_press()

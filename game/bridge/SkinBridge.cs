@@ -15,6 +15,7 @@ public abstract partial class SkinBridge : Node
         float cut, string notice, Godot.Collections.Dictionary display, string[] variants);
     [Signal] public delegate void ConfigurationsFoundEventHandler(string path, string[] ids, string[] labels);
     [Signal] public delegate void LocalImportedEventHandler(int added, int duplicates, string[] errors);
+    [Signal] public delegate void ExportedEventHandler(string path);
     [Signal] public delegate void FinishedEventHandler(string error);
     [Export] public SkinField Preview { get; set; } = null!;
     private SkinSession session = null!;
@@ -35,6 +36,10 @@ public abstract partial class SkinBridge : Node
     protected void Bind(SkinSession value) => session = value;
     public void OpenLibrary() => Run(session.Open);
     public bool CanImportLocal() => session.CanImportLocal;
+    public bool CanExportSkin() => session.CanExport;
+    public void ExportSkin(string id, int keys, string path) =>
+        Run(t => { session.ExportCurrent(Guid.Parse(id), keys, path, t); return null; },
+            () => EmitSignal(SignalName.Exported, path));
     public void ImportLocal() => Run(t => session.ImportLocal(t));
     public void ImportFiles(string[] paths) => Run(t => session.ImportLocal(t, paths));
     public void ImportSkin(string path, string configuration = "")
@@ -80,7 +85,7 @@ public abstract partial class SkinBridge : Node
                 _ => ""
             };
             Guid id = view.OnDeckPage ? view.Skin.Id : view.Selection.Selected;
-            EmitSignal(SignalName.Loaded, SkinPresentation.Items(view.Installed), view.OnDeckPage ? 0 : view.Selection.Keys,
+            EmitSignal(SignalName.Loaded, SkinPresentation.Items(session.BrowserChoices(view)), view.OnDeckPage ? 0 : view.Selection.Keys,
                 id == Guid.Empty ? "" : id.ToString(),
                 view.Cut, notice, SkinPresentation.Display(view.Skin.Mode, layout),
                 SkinPresentation.Variants(view.Skin.Mode));

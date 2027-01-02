@@ -65,7 +65,7 @@ internal static class PracticePatterns
         return new(keys, output, chart.Timing, chart.DrainRate, chart.OverallDifficulty, chart.Samples)
         {
             Storyboard = chart.Storyboard, AudioLeadInMs = chart.AudioLeadInMs,
-            ReplayOffsetMs = chart.ReplayOffsetMs, ScrollProfile = chart.ScrollProfile
+            ReplayOffsetMs = chart.ReplayOffsetMs, ScrollProfile = chart.ScrollProfile, Breaks = chart.Breaks
         };
     }
 

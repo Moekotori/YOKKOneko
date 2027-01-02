@@ -38,16 +38,17 @@ void fragment() {
 	float cap = sliver(p - vec2(0.0, marker), width, min(8.0, step_x * 0.4), aa, true)
 		* smoothstep(0.02, 0.09, peak);
 
-	vec3 blue = vec3(0.04, 0.61, 0.99);
-	vec3 violet = vec3(0.35, 0.22, 0.94);
-	vec3 pink = vec3(1.0, 0.20, 0.57);
+	vec3 blue = vec3(0.13, 0.85, 1.0);
+	vec3 violet = vec3(0.48, 0.39, 1.0);
+	vec3 pink = vec3(1.0, 0.32, 0.67);
 	vec3 ink = mix(blue, violet, smoothstep(0.0, 0.52, u));
 	ink = mix(ink, pink, smoothstep(0.51, 0.98, u));
 	vec3 tips = mix(ink, vec3(0.96, 1.0, 1.0), smoothstep(0.40, 0.55, u));
 	float energy = max(0.0, texture(TEXTURE, vec2(u, 0.25)).r + gain);
 	float glow = 0.27 * energy * exp(-3.2 * (1.0 - UV.y));
 	vec4 color = vec4(ink, 1.0) * glow;
-	color = mix(color, vec4(ink, 1.0), body * 0.94);
+	float falloff = smoothstep(0.0, 1.0, p.y / max(1.0, h));
+	color = mix(color, vec4(ink, 1.0), body * (0.32 + 0.56 * falloff));
 	color = mix(color, vec4(tips, 1.0), cap);
 	COLOR = color * COLOR.a * fade;
 }

@@ -54,6 +54,9 @@ internal readonly record struct SkinDigits(DigitFont? Font, Vector2 Anchor, floa
         }
         if (Metrics != null)
         {
+            width -= Metrics.LeftInset;
+            if (text[^1] != '%') width -= Metrics.RightInset;
+            if (width <= 0) return default;
             // Keep a readable size for fonts with extensive vertical padding.
             height = Metrics.Height;
             scale = Math.Min(Scale * 1.45f, MaxHeight / height);
@@ -63,6 +66,8 @@ internal readonly record struct SkinDigits(DigitFont? Font, Vector2 Anchor, floa
         return new(Anchor.X - width * scale * (Right ? 1 : .5f), Anchor.Y - height * scale / 2,
             width * scale, height * scale);
     }
+
+    public float Width(SkinTextures textures, string text) => Measure(textures, text, out _).Size.X;
 
     public void Arrange(SkinTextures textures, HudWidget item, string sample)
     {
@@ -87,6 +92,7 @@ internal readonly record struct SkinDigits(DigitFont? Font, Vector2 Anchor, floa
     private void DrawRun(CanvasItem canvas, SkinTextures textures, string text, double time, HudWidget? item,
         float x, float scale, Color tint)
     {
+        if (Metrics != null) x -= Metrics.LeftInset * scale;
         Glyph previous = default;
         foreach (char c in text)
         {

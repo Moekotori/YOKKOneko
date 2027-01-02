@@ -49,11 +49,15 @@ func choose(index: int, immediate := false) -> void:
 	_slide = null
 	if motion and not immediate:
 		_slide = create_tween().set_parallel().set_trans(Tween.TRANS_QUART).set_ease(Tween.EASE_OUT)
+		_slide.tween_property($Cursor/Pointer, "position:x", 9.0, 0.13)
+		_slide.tween_property($Cursor/Pointer, "position:x", 0.0, 0.21).from(9.0).set_delay(0.13)
+	else:
+		$Cursor/Pointer.position.x = 0.0
 	_pose($Cursor, "position:y", entries[index].position.y)
 	for i in entries.size():
 		var caption := entries[i].get_node("Caption") as Control
 		var selected := i == index
-		var ink := Color("#12399f") if selected else Color("#365178")
+		var ink := Color("#f1faff") if selected else Color("#b1c5df")
 		_pose(caption, "modulate", ink)
 		var offset := 83.0
 		var scale_factor := 1.0
@@ -63,12 +67,10 @@ func choose(index: int, immediate := false) -> void:
 		var text_width := maxf(1.0, caption.get_combined_minimum_size().x)
 		var available := maxf(1.0, entries[i].size.x - offset - 12.0)
 		scale_factor = minf(scale_factor, available / text_width)
-		if selected:
-			_pose($Cursor, "size:x", offset + text_width * scale_factor + 6.0)
 		_pose(caption, "scale", Vector2.ONE * scale_factor)
 		_pose(caption, "position:x", offset)
 
-# Align text and underline before the first frame of a new locale.
+# Align text and selection before the first frame of a new locale.
 func _pose(item: Control, property: NodePath, value: Variant) -> void:
 	if _slide:
 		_slide.tween_property(item, property, value, 0.17)

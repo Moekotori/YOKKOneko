@@ -4,11 +4,10 @@ extends Control
 signal shelf_requested(index: int)
 signal sources_requested
 
-const UI := preload("res://pages/song_select/palette.gd")
 const BarButton := preload("res://pages/song_select/bar_button.gd")
 const TabMotion := preload("res://components/tab_motion.gd")
 @onready var _tabs := [$All, $Favourites, $Recent]
-@onready var _navigation := [$All, $Favourites, $Recent, $Dan]
+@onready var _navigation := [$All, $Favourites, $Recent, $Dan, $Library]
 @onready var _mark := TabMotion.new(self, Vector2($All.position.x, $All.size.x))
 var _first := Vector2.ZERO
 var _last := Vector2.ZERO
@@ -72,7 +71,10 @@ func set_timing_offset(ms: int) -> void:
 	$Offset.active_color = BarButton.ACCENT
 	$Offset.active = ms != 0
 	_offset_text = "%+d" % ms if ms else "0"
-	$Offset.set_caption(_offset_text + " ms")
+	var label := _offset_text + " ms"
+	if $Offset.caption != label:
+		$Offset.set_caption(label)
+		_fit()
 	$Offset.accessibility_name = tr("offset.entry") % _offset_text
 
 func clear_rating() -> void:
@@ -83,13 +85,13 @@ func clear_rating() -> void:
 	$Rating.tooltip_text = "studio.star_system"
 
 func show_rating(chart: Dictionary, tooltip: String) -> void:
-	var mania: bool = chart.star_system == "osu!mania"
-	var width := 132.0 if mania else 196.0
-	if not $Rating.visible or $Rating.size.x != width:
+	var label: String = "osu" if chart.star_system == "osu!mania" else chart.star_system
+	if not $Rating.visible or $Rating.caption != label:
+		$Rating.set_caption(label)
 		$Rating.show()
+		var width: float = $Rating.pixels + BarButton.GAP + $Rating.label_width() + 32
 		$Rating.offset_left = $Rating.offset_right - width
 		_fit()
-	$Rating.set_caption("%s %s" % ["osu" if mania else chart.star_system, UI.rating_text(chart)])
 	$Rating.tooltip_text = tr("studio.star_system") + "\n" + tooltip
 
 func set_dan(enabled: bool) -> void:
@@ -108,7 +110,10 @@ func set_pack(name_text: String, dynamic: bool) -> void:
 func _fit() -> void:
 	var right: Control = $Rating if $Rating.visible else $Volume
 	$Offset.offset_right = right.offset_left - 4
-	$Offset.offset_left = $Offset.offset_right - (54 if size.x < 1480 else 116)
+	var offset_width := 54.0
+	if size.x >= 1480:
+		offset_width = maxf(104, $Offset.pixels + BarButton.GAP + $Offset.label_width() + 28)
+	$Offset.offset_left = $Offset.offset_right - offset_width
 	_navigation_end = size.x + ($Offset.offset_left if $Offset.visible else right.offset_left) - 16
 	var available := _navigation_end - 8
 	if $PackBack.visible:

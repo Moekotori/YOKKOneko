@@ -1,22 +1,28 @@
 extends Control
-## A visual call and response. Only the order matters, never the timing of a tap.
+## Headset games share one card, input gate, three rounds and a crown.
 signal cue(side: int)
 signal won
 
-enum Phase { OFF, INVITE, SHOW, COPY, RESULT }
+const Challenge := preload("res://pages/home/cat/challenge.gd")
+enum Phase { OFF, SHOW, COPY, RESULT }
 const LEFT := Vector2(98, 190)
 const RIGHT := Vector2(402, 190)
 const NAVY := Color("212653")
 const MINT := Color("5ce5f3")
 const PINK := Color("ff97b7")
 const GOLD := Color("ffda59")
-const FINAL_LENGTH := 5
+const ROUNDS := 3
+const CARD := Rect2(86, -110, 328, 94)
 const ARROW := [Vector2(-10,-3), Vector2(1,-3), Vector2(1,-10), Vector2(12,0),
 	Vector2(1,10), Vector2(1,3), Vector2(-10,3)]
 
 @export var card: StyleBoxFlat
 var motion := true
 var phase := Phase.OFF
+var _game: Challenge
+var _remaining: Array[int] = []
+var _last_game := -1
+var _round := 1
 var _pattern: Array[int] = []
 var _arrow_points := PackedVector2Array(ARROW)
 var _count := 0
@@ -28,6 +34,13 @@ var _sequence: Tween
 var _tempo := 0.0
 var _beat: Callable
 
+func _ready() -> void:
+	for game: Challenge in $Header/Games.get_children():
+		game.prompt_changed.connect(_prompt)
+
+func _prompt(message: String) -> void:
+	$Header/Prompt.text = message
+
 func set_music(bpm: float, beat: Callable) -> void:
 	_tempo = bpm
 	_beat = beat
@@ -37,6 +50,8 @@ func place_card(below_face: bool) -> void:
 	queue_redraw()
 
 func ear_at(point: Vector2) -> int:
+	if _game and CARD.has_point(point - $Header.position):
+		return -1 if point.x < 250 else 1
 	if point.y >= 80 and point.y < 310 and absf(point.x - 250) > 116 and absf(point.x - 250) <= 185:
 		return -1 if point.x < 250 else 1
 	if point.distance_to(LEFT) <= 74:
@@ -44,13 +59,6 @@ func ear_at(point: Vector2) -> int:
 	if point.distance_to(RIGHT) <= 74:
 		return 1
 	return 0
-
-func invite() -> void:
-	phase = Phase.INVITE
-	$Header.hide()
-	_appear()
-	queue_redraw()
-	_schedule(2.5, cancel)
 
 func _appear() -> void:
 	if _entry:
@@ -65,6 +73,10 @@ func _appear() -> void:
 		_entry.tween_property(self, "scale", Vector2.ONE, 0.18).from(Vector2.ONE * 0.94)
 
 func cancel() -> void:
+	if _game:
+		_game.stop()
+		_game.hide()
+		_game = null
 	if _entry:
 		_entry.kill()
 	if _pulse:
@@ -76,12 +88,23 @@ func cancel() -> void:
 	hide()
 
 func start() -> void:
-	_pattern.clear()
-	for i in 3:
-		_append_note()
-	$Header.show()
+	# Zero is memory. Deal each game once and avoid repeats across shuffles.
+	if _remaining.is_empty():
+		_remaining.assign(range(1 + $Header/Games.get_child_count()))
+		_remaining.shuffle()
+		if _remaining.size() > 1 and _remaining.back() == _last_game:
+			_remaining.push_front(_remaining.pop_back())
+	_last_game = _remaining.pop_back()
 	_appear()
-	_show_pattern()
+	_round = 1
+	if _last_game == 0:
+		_pattern.clear()
+		for i in 3:
+			_append_note()
+	else:
+		_game = $Header/Games.get_child(_last_game - 1)
+		_game.show()
+	_begin_round()
 
 func _append_note() -> void:
 	var side := -1 if randi_range(0, 1) == 0 else 1
@@ -89,14 +112,20 @@ func _append_note() -> void:
 		side = -_pattern[-1]
 	_pattern.append(side)
 
-func _show_pattern() -> void:
-	phase = Phase.SHOW
+func _begin_round() -> void:
 	_wrong = false
 	_count = 0
 	_dim()
-	$Header/Prompt.text = "mascot.watch"
-	$Header/Round.text = "%d / 3" % (_pattern.size() - 2)
+	$Header/Prompt.remove_theme_color_override("font_color")
+	$Header/Round.text = "%d / %d" % [_round, ROUNDS]
 	queue_redraw()
+	if _game:
+		phase = Phase.COPY
+		_game.begin(_round, motion)
+		_schedule(8.0, cancel)
+		return
+	phase = Phase.SHOW
+	_prompt("mascot.watch")
 	# Align the first flash to the preview when available. The toy also works in silence.
 	var spacing := 0.56
 	var delay := 0.46
@@ -148,12 +177,19 @@ func _copy() -> void:
 func answer(side: int) -> void:
 	if phase != Phase.COPY:
 		return
-	_wrong = side != _pattern[_count]
+	if _game:
+		_game.stop()
+		_wrong = not _game.check(side)
+	else:
+		_wrong = side != _pattern[_count]
 	_flash(side)
-	if _wrong or _count == _pattern.size():
+	if _game or _wrong or _count == _pattern.size():
 		phase = Phase.RESULT
-		$Header/Prompt.text = "mascot.retry" if _wrong else "mascot.perfect"
-		_schedule(1.1 if _wrong else 0.62, _next)
+		if not _game:
+			_prompt("mascot.retry" if _wrong else "mascot.perfect")
+		$Header/Prompt.add_theme_color_override("font_color", Color("c12c57") if _wrong else Color("08775e"))
+		var success_delay := 0.85 if _game else 0.62
+		_schedule(1.1 if _wrong else success_delay, _next)
 	else:
 		_schedule(0.20, _dim)
 		_sequence.tween_interval(8.0)
@@ -161,12 +197,14 @@ func answer(side: int) -> void:
 
 func _next() -> void:
 	if not _wrong:
-		if _pattern.size() == FINAL_LENGTH:
+		if _round == ROUNDS:
 			cancel()
 			won.emit()
 			return
-		_append_note()
-	_show_pattern()
+		_round += 1
+		if not _game:
+			_append_note()
+	_begin_round()
 
 func _schedule(seconds: float, action: Callable) -> void:
 	if _sequence:
@@ -178,13 +216,13 @@ func _schedule(seconds: float, action: Callable) -> void:
 func _draw() -> void:
 	if phase == Phase.OFF:
 		return
-	if phase == Phase.INVITE:
-		_arrow(LEFT, -1, 18)
-		_arrow(RIGHT, 1, 18)
-		return
 	var dy: float = $Header.position.y
-	draw_style_box(card, Rect2(86, dy - 110, 328, 94))
+	draw_style_box(card, Rect2(CARD.position + $Header.position, CARD.size))
 	draw_line(Vector2(329, dy - 96), Vector2(329, dy - 76), Color("dbe7f6"), 2)
+	_arrow(LEFT, -1, 32, _lights.x)
+	_arrow(RIGHT, 1, 32, _lights.y)
+	if _game:
+		return
 	for i in _pattern.size():
 		var center := Vector2(250 + (i - (_pattern.size() - 1) * 0.5) * 50, dy - 45)
 		if _wrong and i == _count - 1:
@@ -197,8 +235,6 @@ func _draw() -> void:
 		else:
 			draw_circle(center, 14, Color("dce8f6"), true, -1, true)
 			draw_circle(center, 5, Color.WHITE, true, -1, true)
-	_arrow(LEFT, -1, 32, _lights.x)
-	_arrow(RIGHT, 1, 32, _lights.y)
 
 func _arrow(center: Vector2, side: int, radius: float, glow := 0.0) -> void:
 	var ink := MINT if side == -1 else PINK
@@ -214,3 +250,8 @@ func _arrow(center: Vector2, side: int, radius: float, glow := 0.0) -> void:
 	draw_set_transform(center, 0, Vector2(side, 1) * radius / 20)
 	draw_colored_polygon(_arrow_points, NAVY)
 	draw_set_transform(Vector2.ZERO)
+	if radius > 20 and not OS.has_feature("mobile"):
+		var key := center + Vector2(0, 49)
+		draw_circle(key, 13, Color.WHITE, true, -1, true)
+		draw_circle(key, 11, NAVY, true, -1, true)
+		draw_string(get_theme_default_font(), key + Vector2(-11, 6), "F" if side < 0 else "J", HORIZONTAL_ALIGNMENT_CENTER, 22, 16, Color.WHITE)

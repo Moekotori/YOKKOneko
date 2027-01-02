@@ -48,6 +48,7 @@ func _ready() -> void:
 		card.gui_input.connect(_options.bind(card, false))
 		card.item_rect_changed.connect(_card_moved.bind(card))
 	for row in $Rows.get_children():
+		row.press_invalidated.connect(cancel_drag)
 		row.pressed.connect(_pick.bind(row, true))
 		row.gui_input.connect(_options.bind(row, true))
 	$Reset.pressed.connect(reset_requested.emit)
@@ -97,13 +98,13 @@ func cancel_drag() -> void:
 func page_step() -> int:
 	return maxi(1, floori(size.y / (2.0 * SONG_STEP)))
 
-func reset_browse() -> void:
+func reset_browse(fold_levels := false) -> void:
 	set_process(false)
 	_scroll.reset()
 	_anchor = null
-	levels_folded = false
+	levels_folded = fold_levels
 
-func prepare_refresh(count: int, difficulty_only: bool) -> void:
+func prepare_refresh(count: int, difficulty_only: bool, same_selection: bool) -> void:
 	if count == 0:
 		reset_browse()
 	elif not difficulty_only and viewport_row >= 0:
@@ -112,13 +113,13 @@ func prepare_refresh(count: int, difficulty_only: bool) -> void:
 			if card.visible and card.row == _window:
 				_anchor = card
 				break
-	# A held click cannot confirm a recycled card. A drag can keep scrolling.
+	# Another rating batch can arrive between button down and button up.
+	if same_selection and _drag.pending_tap:
+		return
 	_drag.cancel(_anchor != null)
 
 func toggle_levels() -> void:
-	var fold := not levels_folded
-	reset_browse()
-	levels_folded = fold
+	reset_browse(not levels_folded)
 
 func browse(step: float, current: int, count: int) -> void:
 	if not _start_scroll(step, current, count, true):
@@ -200,7 +201,7 @@ func _input(event: InputEvent) -> void:
 
 func select_difficulty(catalog: Node, difficulty: int, info: Dictionary, chart: Dictionary, resolve: Callable) -> bool:
 	# Returning from a scrolled window also needs to recenter the song cards.
-	if _window >= 0 and viewport_row < 0:
+	if levels_folded or (_window >= 0 and viewport_row < 0):
 		return false
 	# All visible levels are already in the outstanding rating request.
 	var slot := _covers.find(_active.chart) if _active else -1
@@ -303,9 +304,15 @@ func present(catalog: Node, count: int, position_index: int, difficulty: int, in
 		_covers.push_back(previous[row].chart if data.is_empty() else data.index)
 	var free: Array = []
 	var retained := {}
+	var keep_tap := not scrolling and _drag.pending_tap
 	for card in _cards:
-		if card.visible and wanted.has(card.row) and (scrolling or wanted[card.row][3].id == card.group):
-			retained[card.row] = card
+		var row: int = card.row
+		if card.visible and keep_tap:
+			row = _matching_row(card, wanted)
+			if row < 0 and card.button_pressed:
+				cancel_drag()
+		if card.visible and wanted.has(row) and (scrolling or wanted[row][3].id == card.group):
+			retained[row] = card
 		else:
 			card.hide()
 			free.push_back(card)
@@ -334,7 +341,6 @@ func present(catalog: Node, count: int, position_index: int, difficulty: int, in
 		card.z_index = 1 if distance == 0 else 0
 		card.place(target, height, opacity, fresh, spec[1], _last == -1, browsing)
 	# Only a recycled header during free scrolling brings its rows in already open.
-	# An explicit song choice always unfolds the new difficulties.
 	var replacing: bool = browsing and (changed or not _marked)
 	if changed:
 		$Rows.clear()
@@ -352,6 +358,12 @@ func present(catalog: Node, count: int, position_index: int, difficulty: int, in
 	_last = info.get("id", -1)
 	if catalog.has_method("RequestStars"):
 		var rating_ids := _level_ids.duplicate()
+		if _active and _active.standalone:
+			rating_ids.append(_active.chart)
+		for card in _cards:
+			if card.visible and card.standalone and card != _active:
+				rating_ids.append(card.chart)
+		var pattern_count := rating_ids.size()
 		if count and rating_ids.is_empty():
 			rating_ids.append(info.index)
 		for card in _cards:
@@ -360,7 +372,15 @@ func present(catalog: Node, count: int, position_index: int, difficulty: int, in
 			for id: int in card.rating_ids:
 				if not rating_ids.has(id):
 					rating_ids.append(id)
-		catalog.RequestStars(rating_ids)
+		catalog.RequestStars(rating_ids, pattern_count)
+
+func _matching_row(card: BaseButton, wanted: Dictionary) -> int:
+	# Keep the button under the pointer even when earlier results shift its row.
+	for row in wanted:
+		var data: Dictionary = wanted[row][3]
+		if data.id == card.group and (not card.standalone or data.index == card.chart):
+			return row
+	return -1
 
 func update_stars(catalog: Node, position_index: int, difficulty: int) -> void:
 	if _pack_mode:

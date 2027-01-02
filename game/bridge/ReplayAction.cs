@@ -25,12 +25,18 @@ public partial class ReplayAction : Node
         }));
     }
 
-    public void Export(string id, bool archived)
+    public void Export(string id, bool archived, string format, Node source, int index)
     {
+        var chart = source switch
+        {
+            SongCatalog catalog => catalog.Selected(index),
+            PlayBridge round => round.CurrentChart,
+            _ => null
+        };
         string profile = ProjectSettings.GlobalizePath("user://song-select");
         string folder = System.IO.Path.Combine(OS.GetSystemDir(OS.SystemDir.Documents), "YOKKO", "Replays");
-        Complete(Task.Run(() => archived ? new ArchiveTransfer(profile).Export(id, folder)
-            : new ReplayStore(profile).Export(id, folder)));
+        Complete(Task.Run(() => archived ? new ArchiveTransfer(profile).Export(id, folder, format, chart)
+            : new ReplayStore(profile).Export(id, folder, format, chart)));
     }
 
     private async void Complete(Task<string>? job)

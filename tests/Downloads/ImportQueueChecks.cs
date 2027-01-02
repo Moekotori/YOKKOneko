@@ -17,7 +17,12 @@ internal static class ImportQueueChecks
         var service = new ChartDownloads(server.Feed, store);
         var queue = new DownloadQueue(service);
         string prior = Directory.CreateDirectory(Path.Combine(directory, "Mine")).FullName;
-        new LibrarySources([prior], prior, "previous").Save(directory);
+        var initial = new LibrarySources([prior], prior, "previous");
+        initial.Save(directory);
+        string previous = Path.Combine(prior, "previous.qp");
+        File.WriteAllBytes(previous, package("previous.qua", GameChecks.Quaver.Replace("Local Quaver", "Previous")));
+        using (var mounted = await MountedSongs.OpenAsync(directory, initial, "", token))
+            Check(mounted.Read(null, token).Songs.Charts.Length == 1, "index the existing library");
         string folder = DownloadedCharts.Folder(directory);
         const string site = "https://packages.example.org/";
         (ChartFormat Format, ChartListing Listing, string Path, byte[] Content)[] cases =
@@ -59,7 +64,7 @@ internal static class ImportQueueChecks
             "bad package isolated without blocking subsequent jobs");
         foreach (var (offer, song, state) in saved)
         {
-            Check(state.Roots.SequenceEqual([prior, folder]) && state.Active == folder && state.Focus == song.Identity,
+            Check(state.Roots.SequenceEqual([prior, folder]) && state.Active == LibrarySources.All && state.Focus == song.Identity,
                 "persistent focus before Saved for " + offer.Game);
             var path = Directory.GetFiles(Path.Combine(folder, offer.PackageKey)).Single();
             Check(File.ReadAllBytes(path).SequenceEqual(cases.Single(c => site + c.Path == offer.File!.AbsoluteUri).Content),
@@ -69,9 +74,10 @@ internal static class ImportQueueChecks
         var restore = LibrarySources.Read(directory);
         using var library = await MountedSongs.OpenAsync(directory, restore, "", token, LibraryOpenMode.Browse);
         var snapshot = library.Read(restore.Focus, token, TimeSpan.FromSeconds(2));
-        Check(!library.ShowingBatch && snapshot.Songs.Charts.Length == 10 && snapshot.Focus >= 0 &&
+        Check(!library.ShowingBatch && snapshot.Songs.Charts.Length == 11 && snapshot.Focus >= 0 &&
+            snapshot.Songs.Charts.Any(chart => chart.File.Path == previous) &&
             SongHistory.Identity(snapshot.Songs.Charts[snapshot.Focus]) == saved[^1].Song.Identity,
-            "all ten difficulties available from the saved index before background verification");
+            "existing chart and ten downloads available together before background verification");
         foreach (var chart in snapshot.Songs.Charts)
         {
             using var files = PlayFiles.Open(chart, token, storyboard: false);

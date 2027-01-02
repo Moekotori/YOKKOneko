@@ -15,6 +15,10 @@ internal static class HudChecks
     public static async Task Run()
     {
         Performance();
+        Check(DanPerformance.Fifths(17.8, .9202, 5000, 5000) == 79, "Theta mid-low at 92.02% gives Zeta mid-low");
+        Check(DanPerformance.Fifths(12, .96, 300, 1000) == 60, "reference accuracy keeps the map rank");
+        Check(DanPerformance.Fifths(12, 1, 1, 1000) == 60, "one hit cannot gain multiple ranks");
+        Check(DanPerformance.Fifths(12, .98, 100, 100) == 64, "no prior at the last note");
         await Edges();
         Console.WriteLine("HUD timed stars, performance, playback UR, input history and replay seek passed");
     }
@@ -53,6 +57,7 @@ internal static class HudChecks
         var profile = JudgementProfile.Preset(JudgeStyle.OsuLazer);
         await using var audio = new AudioSession(new Clock());
         var session = new PlaySession(chart, audio, track, mods, profile: profile);
+        session.PrepareDanMeter(null, null, default);
         await session.StartAsync(false, default);
         double start = session.PositionMs;
         long Stamp(int ms) => (long)Math.Round((ms - start) * Stopwatch.Frequency / 1500);
@@ -63,6 +68,8 @@ internal static class HudChecks
             driver.Input(new(Stamp(515), 1, true));
             driver.Update(Stamp(535));
             var frame = driver.Frame;
+            Check(frame.DanMeter is { Map: { Numeric: null }, EndMs: 3000 } meter &&
+                meter.Density.Equals(session.NoteDensity) && frame.TotalObjects == 3, "unrated chart retains the full curve");
             Check(frame.Keys.Count == 3 && frame.Keys.ClicksPerSecond() == 2 && frame.Keys.DownMask == 2 &&
                 frame.Keys.Recent(1) is { Lane: 0, Down: false }, "one sub-frame tap, one held key");
             Check(Math.Abs(frame.UnstableRate - 100) < .01, "one real-time standard deviation at 1.5x");
@@ -75,11 +82,13 @@ internal static class HudChecks
             Check(frame.Keys.ClicksPerSecond() == 1, "one real second excludes older presses");
             driver.Update(Stamp(2030));
             Check(frame.Keys.ClicksPerSecond() == 0 && frame.Keys.DownMask == 2, "holding does not repeat");
+            driver.Update(Stamp(3300));
+            Check(frame.MissMarkers == UInt128.One << 127, "last miss stays inside the graph");
         }
         await session.StopAsync();
         await session.StartAsync(false, default);
         using (var driver = new RoundDriver(session, null, []))
-            Check(driver.Frame.Keys.Count == 0 && driver.Frame.UnstableRate == 0, "retry clears history");
+            Check(driver.Frame.MissMarkers == 0 && driver.Frame.Keys.Count == 0 && driver.Frame.UnstableRate == 0, "retry clears history");
         await session.StopAsync();
         PlayInput[] edges = [new(485, 0, true), new(486, 0, false), new(515, 1, true),
             new PlayInput(620, 0, false) { RegripCode = 5 }, new(870, 2, false)];

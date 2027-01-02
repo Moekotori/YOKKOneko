@@ -2,6 +2,7 @@ extends SceneTree
 ## Run with temporary APPDATA and NEKO_ISOLATED_ROUND=1 on Windows.
 ## Pass --skin for a profile whose active skin has score digits.
 const Profiles := preload("res://app/hud_profiles.gd")
+const BRICK := "9626c431-655a-48cc-a86d-45391f3d87c4"
 var _page: Control
 var _limit: int
 var _errors := 0
@@ -41,7 +42,7 @@ func _key(code: Key, shift := false) -> void:
 	root.push_input(key, true)
 
 func _switch_to_builtin(pause: Control, field: Control, keys: int) -> void:
-	_check(_page.tuning.hud.save({keys: {"PlayArea": {"scale": 86}}}) == OK, "seed another layout")
+	_check(_page.tuning.hud.save({keys: {"PlayArea": {"scale": 86}}}, BRICK) == OK, "seed another layout")
 	var picker: Control = pause.skin_picker
 	pause.get_node("%Options").pressed.emit()
 	while picker._busy and Time.get_ticks_msec() < _limit:
@@ -49,6 +50,7 @@ func _switch_to_builtin(pause: Control, field: Control, keys: int) -> void:
 	if not picker.visible or not picker.list.item_count:
 		_check(false, "no skins in pause")
 		return
+	_check(picker.list.get_item_metadata(0).id == BRICK, "first default must be Frost Brick")
 	picker.list.select(0)
 	picker.list.item_selected.emit(0)
 	while picker._busy and Time.get_ticks_msec() < _limit:
@@ -56,7 +58,7 @@ func _switch_to_builtin(pause: Control, field: Control, keys: int) -> void:
 	picker.get_node("%Apply").pressed.emit()
 	while picker._busy and Time.get_ticks_msec() < _limit:
 		await process_frame
-	_check(not picker.visible and field.HudSkinId() == "", "switched to built-in while paused")
+	_check(not picker.visible and field.HudSkinId() == BRICK, "switched to built-in while paused")
 	_page._continue()
 	if not await _state("playing"):
 		return
@@ -115,7 +117,7 @@ func _run() -> void:
 		data.HitError = {"show_ms": true}
 	for id in ["Bpm", "Rate", "MaxCombo", "Misses", "Remaining", "Percent", "Keys"]:
 		data[id] = {"visible": true}
-	var expected_skin := ""
+	var expected_skin := BRICK
 	if "--skin" in OS.get_cmdline_user_args():
 		var choices: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("user://skins/selection.json"))
 		expected_skin = choices.Seven if keys == 7 else choices.Four
@@ -189,6 +191,17 @@ func _run() -> void:
 	if not await _state("paused"):
 		return
 	var pause := _page.get_node("PauseMenu")
+	pause.get_node("%Options").pressed.emit()
+	var picker: Control = pause.skin_picker
+	while picker._busy and Time.get_ticks_msec() < _limit:
+		await process_frame
+	picker.get_node("%EditHud").pressed.emit()
+	await process_frame
+	_check(pause.editing_hud and picker.has_node("HudEditor"), "pause skin picker opens the HUD editor")
+	_key(KEY_ESCAPE)
+	await process_frame
+	_check(not pause.editing_hud and picker.get_node("Panel").is_visible_in_tree(), "cancel returns to pause skins")
+	picker.close()
 	pause.get_node("%Tune").grab_focus()
 	_key(KEY_ENTER)
 	_check(pause.get_node("%EditHud").is_visible_in_tree(), "keyboard opens pause settings")
@@ -209,6 +222,10 @@ func _run() -> void:
 	_check(sample.HudBounds("PlayArea").is_equal_approx(stage), "paused editor uses the live playfield")
 	_check(sample.HudBounds("HitError").is_equal_approx(field.HudBounds("HitError")),
 		"paused editor and live field share the same timing rail")
+	var toggle: CheckButton = editor.get_node("%DanToggle")
+	toggle.pressed.emit()
+	_check(toggle.button_pressed and sample.get_node("DanMeter").visible and
+		editor.get_node("%Inspector/Tabs/Training").button_pressed, "pause enables and selects the live dan meter")
 	editor._pick("PlayArea")
 	editor._draft.begin()
 	editor._adjust("width", 90)
@@ -233,6 +250,8 @@ func _run() -> void:
 	await process_frame
 	_check(field.HudBounds("Score").get_center().distance_to(field.size * .5) < 1.0, "reflow on resume")
 	_check(field.HudUsesArtwork("Score") == skinned, "keep score style after editing")
+	_check(field.get_node("DanMeter").visible and _page.get_node("Round").ShowDanMeter and
+		field.get_node("DanMeter/Graph/Density").texture != null, "resume prepares live dan data")
 	_check(field.get_node("Image_2").visible and field.get_node("Image_2").texture != null,
 		"resume retains copied artwork")
 	_check(field.HudBounds("PlayArea").get_center().distance_to(field.size * .5) < 1 and
@@ -246,7 +265,7 @@ func _run() -> void:
 	_touch(field, corner, false)
 	if not await _state("paused"):
 		return
-	if expected_skin:
+	if expected_skin != BRICK:
 		await _switch_to_builtin(pause, field, keys)
 	_page.get_node("Round").Leave()
 	if not await _state("select"):

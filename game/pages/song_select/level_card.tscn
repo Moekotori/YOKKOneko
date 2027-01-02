@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://pages/song_select/level_card.gd" id="level"]
+[ext_resource type="PackedScene" path="res://pages/song_select/pattern_caption.tscn" id="pattern"]
 [ext_resource type="PackedScene" path="res://pages/song_select/sv_badge.tscn" id="sv"]
 [ext_resource type="Shader" path="res://pages/song_select/level_meter.gdshader" id="meter"]
 [ext_resource type="Shader" path="res://pages/song_select/level_surface.gdshader" id="surface"]
@@ -58,3 +59,9 @@ text_overrun_behavior = 3
 horizontal_alignment = 0
 theme_override_font_sizes/font_size = 23
 theme_type_variation = &"Heading"
+
+[node name="Pattern" parent="." instance=ExtResource("pattern")]
+offset_left = 212.0
+offset_right = 212.0
+offset_top = 35.0
+offset_bottom = 61.0

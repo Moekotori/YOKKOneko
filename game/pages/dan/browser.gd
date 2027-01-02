@@ -26,7 +26,6 @@ var _manual_scan := false
 var _importing := false
 var _downloaded_set := 0
 var _import_message := ""
-var _filtering := false
 
 func _ready() -> void:
 	$Frame/Back.pressed.connect(close)
@@ -34,6 +33,8 @@ func _ready() -> void:
 	_header.skins_requested.connect(_open_skins)
 	_header.downloads_requested.connect(_packs.toggle)
 	_packs.downloads_changed.connect(_header.set_downloads)
+	_packs.downloads_changed.connect(_courses.download_count)
+	_packs.illustration_changed.connect($Art.clear_focus)
 	$Bridge.CoursesReady.connect(_loaded)
 	$Bridge.RatingsReady.connect(_detail.show_ratings)
 	$Bridge.CourseRatingReady.connect(_courses.show_rating)
@@ -123,13 +124,13 @@ func _appear() -> void:
 func close() -> void:
 	if returning or not visible or _importing or _manual.busy():
 		return
-	if _packs.back_from_songs():
+	if _packs.back_to_local():
 		return
 	if _packs.active():
 		_packs.show_queue()
 		return
 	_packs.release()
-	$Frame/Empty.hide()
+	_courses.set_downloads(false)
 	$Bridge.CloseCourses()
 	$Audition.clear()
 	$Art.release()
@@ -194,7 +195,7 @@ func _import(identity: String, set_id: int, paths := PackedStringArray()) -> voi
 	_manual_scan = identity == "@courses"
 	_downloaded_set = set_id
 	_packs.reset()
-	$Frame/Empty.hide()
+	_courses.set_downloads(false)
 	$Bridge.CloseCourses()
 	_courses.populate(0, -1)
 	_courses.set_locked(true)
@@ -216,13 +217,15 @@ func _scanned(message: String) -> void:
 	$Bridge.OpenCourses(_catalog, _mods, _judge)
 
 func _browse(opened: bool) -> void:
+	_courses.set_downloads(opened)
 	if opened:
 		$Frame/Status.hide()
 		$Audition.clear()
 		_detail.clear()
-		$Art.clear_focus()
 	else:
 		_courses.refresh()
+		if _courses.selected_row() < 0:
+			_status("dan.no_matches")
 
 func _filter() -> void:
 	if _importing:
@@ -233,10 +236,8 @@ func _filter() -> void:
 	var found: Vector2i = $Bridge.FilterCourses(search, keys, series, _focus, _downloaded_set)
 	_focus = -1
 	_packs.filter(search, keys, series, found.x > 0)
-	_filtering = true
+	_courses.set_downloads(_packs.browsing())
 	_courses.populate(found.x, found.y)
-	_filtering = false
-	$Frame/Empty.visible = not found.x and _packs.browsing()
 	if _packs.browsing():
 		$Frame/Status.hide()
 		_browse(true)
@@ -249,17 +250,15 @@ func _read_window(first: int, limit: int) -> void:
 	_courses.show_window(rows)
 
 func _select(row: int) -> void:
-	if _packs.browsing() and (_filtering or not _packs.select_local()):
+	if _packs.browsing():
 		return
 	var data: Dictionary = $Bridge.InspectCourse(row)
 	if data.is_empty():
 		_status("issue.library.changed")
 		return
 	$Frame/Status.hide()
-	if _practice_song >= 0 and _practice_song < data.songs.size():
-		data.next = _practice_song
+	_detail.present(data, _motion, _practice_song)
 	_practice_song = -1
-	_detail.present(data, _motion)
 
 func _select_song(slot: int, song: Dictionary) -> void:
 	$Art.select(song.index, song.has_art)
@@ -330,15 +329,18 @@ func resume() -> void:
 	_courses.refresh()
 
 func _input(event: InputEvent) -> void:
-	if returning or _importing or _manual.busy() or not is_visible_in_tree() or _header.drop_down_open() or _packs.queue_open():
+	if returning or _importing or _manual.busy() or not is_visible_in_tree() or _header.drop_down_open() or _packs.filter_open() or _packs.queue_open():
 		return
-	if event is InputEventMouseButton and event.pressed:
+	if event is InputEventPanGesture:
+		if not _packs.pan(event):
+			return
+	elif event is InputEventMouseButton and event.pressed:
 		if event.button_index == MOUSE_BUTTON_XBUTTON1:
 			close()
 		elif not _packs.wheel(event) and not _courses.wheel(event):
 			return
 	elif event is InputEventKey and event.pressed:
-		if _courses.handle(event):
+		if _courses.handle(event) or (not _courses.searching() and _packs.handle(event)):
 			pass
 		elif event.keycode == KEY_ESCAPE and not event.echo:
 			close()

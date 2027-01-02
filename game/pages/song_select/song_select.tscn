@@ -5,6 +5,7 @@
 
 [ext_resource type="Script" path="res://pages/song_select/song_select.gd" id="page"]
 [ext_resource type="Script" path="res://pages/song_select/score_report.gd" id="score_report"]
+[ext_resource type="PackedScene" path="res://components/notifications/card.tscn" id="notice"]
 [ext_resource type="Script" path="res://pages/song_select/launch.gd" id="launch"]
 [ext_resource type="AnimationLibrary" path="res://pages/song_select/launch.tres" id="departure"]
 [ext_resource type="Script" path="res://pages/song_select/artwork.gd" id="viewer"]
@@ -22,7 +23,9 @@
 [ext_resource type="PackedScene" path="res://components/studio_sheet.tscn" id="sheet"]
 [ext_resource type="Script" path="res://pages/song_select/source_dialog.gd" id="dialog"]
 [ext_resource type="Script" path="res://pages/song_select/sources.gd" id="roots"]
-[ext_resource type="Script" path="res://bridge/OsuLocations.cs" id="osu_locations"]
+[ext_resource type="Script" path="res://bridge/LibraryLocations.cs" id="locations"]
+[ext_resource type="Script" path="res://bridge/LibraryInventory.cs" id="inventory"]
+[ext_resource type="PackedScene" path="res://pages/library/library.tscn" id="manager"]
 [ext_resource type="Script" path="res://bridge/FileDrop.cs" id="drop"]
 [ext_resource type="PackedScene" path="res://pages/song_select/replays/library.tscn" id="replays"]
 
@@ -151,6 +154,10 @@ anchor_bottom = 1.0
 
 [node name="Status" parent="Surface" instance=ExtResource("notifications")]
 
+[node name="LibraryPanel" parent="." instance=ExtResource("manager")]
+visible = false
+z_index = 2
+
 [node name="Popovers" parent="." instance=ExtResource("popovers")]
 
 [node name="Launch" type="AnimationPlayer" parent="." node_paths=PackedStringArray("surface")]
@@ -173,8 +180,15 @@ one_shot = true
 [node name="Library" type="Node" parent="."]
 script = ExtResource("roots")
 
-[node name="OsuLocations" type="Node" parent="Library"]
-script = ExtResource("osu_locations")
+[node name="Locations" type="Node" parent="Library"]
+script = ExtResource("locations")
+
+[node name="Inventory" type="Node" parent="Library"]
+script = ExtResource("inventory")
+
+[node name="Refresh" type="Timer" parent="Library"]
+wait_time = 0.15
+one_shot = true
 
 [node name="Drop" type="Node" parent="."]
 script = ExtResource("drop")
@@ -188,9 +202,15 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 script = ExtResource("score_report")
 
-[node name="Tools" parent="." instance=ExtResource("sheet")]
+[node name="ExportNotice" parent="ScoreReport" instance=ExtResource("notice")]
+z_index = 1
+anchor_left = 0.25
+anchor_right = 0.75
+anchor_top = 0.85
+anchor_bottom = 0.85
+offset_right = 0.0
 
-[node name="LibraryPanel" parent="." instance=ExtResource("sheet")]
+[node name="Tools" parent="." instance=ExtResource("sheet")]
 
 [node name="Replays" parent="." instance=ExtResource("replays")]
 

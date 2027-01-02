@@ -42,7 +42,7 @@ public static class ManiaBeatmapModTransformer
         return new(chart.Keys, notes, chart.Timing, chart.DrainRate, chart.OverallDifficulty, samples,
             allowStacks: chart.HasStacks, bms: bms, minimumEndMs: bms.Automatic ? chart.EndMs : 0)
             { Storyboard = chart.Storyboard?.RemapBgaKeys(lanes), AudioLeadInMs = chart.AudioLeadInMs, ReplayOffsetMs = chart.ReplayOffsetMs,
-                HoldMode = chart.HoldMode, ScrollProfile = chart.ScrollProfile };
+                HoldMode = chart.HoldMode, ScrollProfile = chart.ScrollProfile, Breaks = chart.Breaks };
     }
 
     public static bool SameArrangement(PlayChart chart, ManiaModSet mods, PlayReplay replay)

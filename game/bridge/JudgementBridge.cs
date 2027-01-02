@@ -25,6 +25,7 @@ public partial class JudgementBridge : Node
     public string Caption() => selection.Preview.Label;
     public void SetJudgeTails(bool enabled) => selection.SetJudgeTails(enabled);
     public void SetMinesEnabled(bool enabled) => selection.SetMinesEnabled(enabled);
+    public void SetNoPause(bool enabled) => selection.NoPause = enabled;
     public void SelectFamily(string family)
     {
         if (Enum.TryParse<JudgeFamily>(family, out var id)) selection.SelectFamily(id);
@@ -84,6 +85,7 @@ public partial class JudgementBridge : Node
             ["bpm"] = rules.PreviewBpm, ["pills"] = rules.O2Pills, ["o2_grid"] = Active.O2JamGrid,
             ["fixed_timing"] = Active.FixedTiming, ["tail_toggle"] = Active.SupportsTailToggle,
             ["judge_tails"] = Active.JudgeTails, ["mines_enabled"] = selection.MinesEnabled,
+            ["mine_toggle"] = Active.SupportsMines, ["no_pause"] = selection.NoPause,
             ["tail_early"] = rules.Release.Early,
             ["tail_late"] = rules.Release.Late, ["timed"] = rules.TimedRelease,
             ["grace"] = rules.HoldGraceMs, ["nr"] = rules.NoRelease,
@@ -118,6 +120,7 @@ public partial class JudgementBridge : Node
             if (count > 0) rows.Add(new() { ["grade"] = name, ["count"] = count, ["extra"] = true });
         }
         Extra("MISS", judge.Result.EmptyPresses);
+        Extra("HELD", judge.Result.Held);
         Extra("DROP", judge.Result.HoldDrops);
         Extra("MINE", judge.Result.MineHits);
         return rows;

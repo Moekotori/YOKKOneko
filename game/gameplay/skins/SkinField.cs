@@ -64,6 +64,18 @@ public partial class SkinField : Control
     protected int Direction => Upscroll ? -1 : 1;
     protected bool? DirectionOverride { get; set; }
     internal bool Upscroll => DirectionOverride ?? Mode.UpsideDown;
+    // The importer already oriented legacy stage art for the skin's authored direction.
+    internal bool FlipManiaStage => textures.Mania != null && Upscroll != Mode.UpsideDown;
+    public bool IsUpscroll() => Upscroll;
+    public void SetScrollDirection(int index)
+    {
+        bool? value = index switch { 1 => false, 2 => true, _ => null };
+        if (DirectionOverride == value) return;
+        DirectionOverride = value;
+        OnDirectionChanged();
+    }
+
+    protected virtual void OnDirectionChanged() => RedrawField();
     internal float LaneY(float y) => Upscroll ? Size.Y - y : y;
 
     // Only transform artwork authored in downscroll coordinates. Notes, arrow
@@ -198,6 +210,11 @@ public partial class SkinField : Control
             receptors.Background(origin, total, time, Layout.Plain, laneOpacity);
             return;
         }
+        if (Mode.SolidLanes)
+        {
+            Surface.DrawRect(new Rect2(origin, 0, total, laneArea.Y), new Color(Mode.Lanes[0].Color));
+            return;
+        }
         float x = origin;
         foreach (var lane in Mode.Lanes)
         {
@@ -261,9 +278,9 @@ public partial class SkinField : Control
     internal void FinishField(bool showHud = true)
     {
         // Legacy StageBottom and scorebar-bg can be intentional masks over the falling notes.
-        if (TopCover is { } top) textures.Draw(Surface, top, TopBounds(top), time);
-        if (BottomCover is { } bottom) textures.Draw(Surface, bottom, BottomBounds(bottom), time);
-        if (Mode.Hint is { } hint) textures.Draw(Surface, hint, HintBounds(hint), time);
+        if (TopCover is { } top) textures.Draw(Surface, top, TopBounds(top), time, flipY: FlipManiaStage);
+        if (BottomCover is { } bottom) textures.Draw(Surface, bottom, BottomBounds(bottom), time, flipY: FlipManiaStage);
+        if (Mode.Hint is { } hint) textures.Draw(Surface, hint, HintBounds(hint), time, flipY: FlipManiaStage);
         if (Mode.JudgementLine)
             Surface.DrawRect(new Rect2(origin, hit - 1, total, 2), new Color(Mode.JudgementColor));
         if (showHud && Hud is { } hud) hudMeter.DrawBackdrop(Surface, textures, hud, time);
@@ -336,9 +353,10 @@ public partial class SkinField : Control
             float edge = laneArea.Y * Mode.LightPosition / 480;
             float top = Upscroll ? laneArea.Y - edge : edge - height;
             textures.Draw(Surface, light, new Rect2(x - w / 2, top, w, height),
-                mania ? time - changed[i] : time, tint: new Color(lane.LightColor));
+                mania ? time - changed[i] : time, tint: new Color(lane.LightColor), flipY: FlipManiaStage);
         }
-        else if (down) Surface.DrawRect(new Rect2(x - w / 2, 0, w, laneArea.Y), new Color(new Color(lane.LightColor), .14f));
+        else if (down && !Mode.SolidLanes)
+            Surface.DrawRect(new Rect2(x - w / 2, 0, w, laneArea.Y), new Color(new Color(lane.LightColor), .14f));
     }
 
     internal Sprite? KeyImage(int i, bool down) => Layout.KeyImage(Mode, i, down);
@@ -381,7 +399,8 @@ public partial class SkinField : Control
                     trigger: down ? ActorEvent.Press : changed[i] > 0 ? ActorEvent.Lift : ActorEvent.Init,
                     age: time - changed[i]);
             }
-            else textures.Draw(Surface, key, box, textures.Mania != null ? time - changed[i] : time);
+            else textures.Draw(Surface, key, box, textures.Mania != null ? time - changed[i] : time,
+                flipY: FlipManiaStage);
         }
         else
         {
@@ -443,9 +462,11 @@ public partial class SkinField : Control
         (laneCanvas == null || laneCanvas.Scale == Vector2.One && laneCanvas.Position == Vector2.Zero) ? panels : null;
 
     private SkinCounterRuns runs;
+    internal float AccuracyWidth(string text) => runs.Accuracy.Width(textures, text);
 
     private SkinCounterRuns PlaceCounters(SkinHud hud, float margin) =>
-        SkinCounterRuns.Place(hud, textures, Elements, Size, margin, new(ComboX, ComboY), CounterPanels);
+        SkinCounterRuns.Place(hud, textures, Elements, Size, margin, new(ComboX, ComboY), CounterPanels,
+            FocusLanes && Upscroll);
 
     private protected void ArrangeArtwork(HudLayout widgets, float margin, Sprite? rating, Rect2 stage)
     {
@@ -478,7 +499,8 @@ public partial class SkinField : Control
         textures.Draw(Surface, image, new(x, Size.Y - h, w, h), elapsed, tint: new Color(1, 1, 1, amount), mirror: right);
     }
 
-    internal void Effect(int i, bool holding, double elapsed, bool roll = false, ActorEvent judgement = ActorEvent.W1)
+    internal void Effect(int i, bool holding, double elapsed, bool roll = false, ActorEvent judgement = ActorEvent.W1,
+        float opacity = 1)
     {
         var lane = Mode.Lanes[i];
         var effect = holding ? (roll ? lane.Special?.RollGlow : null) ?? lane.Glow : lane.Flash;
@@ -494,6 +516,7 @@ public partial class SkinField : Control
         }
         float h = w * textures.Aspect(effect);
         var tint = Colors.White;
+        tint.A = opacity;
         double frame = elapsed;
         if (textures.Mania != null && !holding)
         {
@@ -513,7 +536,7 @@ public partial class SkinField : Control
     }
 
     internal void DrawNote(int i, in NotePlacement path, int beat, bool hold, bool active,
-        NoteKind kind = NoteKind.Normal, float shift = 0, float rotation = 0)
+        NoteKind kind = NoteKind.Normal, float shift = 0, float rotation = 0, Color? holdTint = null)
     {
         var lane = Mode.Lanes[i];
         float x = LaneCenter(i) + shift, w = lane.Width * scale;
@@ -530,8 +553,11 @@ public partial class SkinField : Control
         float h = NoteHeight(i, sprite);
         float center = hit - Direction * (path.Head + (Mode.Centered ? 0 : h / 2));
         var accent = Accent(i, Mode.Keys);
-        if (hold)
+        // Once the tail has passed, only the gripped head remains. A taller
+        // cap must not protrude from underneath it while waiting for release.
+        if (hold && !(active && path == default))
         {
+            var tint = holdTint ?? Colors.White;
             var tail = (active ? roll?.ActiveRollTail : null) ?? roll?.RollTail ?? (active ? lane.ActiveTail : null) ?? lane.Tail;
             var body = (active ? roll?.ActiveRollBody : null) ?? roll?.RollBody ?? (active ? lane.ActiveBody : null) ?? lane.Body;
             bool hidden = Mode.Stage?.HideTail == true;
@@ -541,12 +567,21 @@ public partial class SkinField : Control
             float visual = hit - Direction * span.Tail;
             float from = hit - Direction * span.Min, to = hit - Direction * span.Max;
             if (span.Max > span.Min)
-                Body(body, lane.BodyStyle,
-                    x, Math.Min(from, to), w, Math.Max(from, to), accent, beat);
+            {
+                var padding = textures.Mania?.HoldPadding;
+                bool padded = padding != null && padding.HasGap(i) && path.Min == path.Head &&
+                    path.Max == path.Tail && ReferenceEquals(body, lane.Body) && ReferenceEquals(tail, lane.Tail);
+                float unit = Mode.HeightScale > 0 ? Mode.HeightScale * scale : w;
+                float skip = padded ? padding!.Skip(i, unit, h, span.Max - span.Min) : 0;
+                Body(body, lane.BodyStyle, x, Math.Min(from, to), w, Math.Max(from, to), accent, beat,
+                    tint, unit, skip, padded && FlipManiaStage);
+            }
             if (!hidden && visual >= -th && visual <= laneArea.Y + th)
             {
-                if (tail != null) ImageAt(tail, x, visual, w, th, beat, path.FlipTail);
-                else if (!Mode.Centered) Bar(x, visual, w, th, accent);
+                if (tail != null)
+                    DrawTail(tail, x, visual, w, th, center, beat, path.FlipTail ^ FlipManiaStage, tint,
+                        textures.Mania != null && path.Min == path.Head && path.Max == path.Tail);
+                else if (!Mode.Centered) Bar(x, visual, w, th, accent * tint);
             }
         }
         if (center < -h || center > laneArea.Y + h) return;
@@ -556,6 +591,20 @@ public partial class SkinField : Control
             else Bar(x, center, w, h, accent);
         }
         if (kind != NoteKind.Normal && special == null) DrawMarker(kind, x, center, w);
+    }
+
+    // Mask the legacy cap at the head centre as the remaining LN gets short.
+    // Crop the corresponding texels, preserving the skin's transparent padding.
+    private void DrawTail(Sprite tail, float x, float y, float width, float height, float head,
+        int beat, bool flip, Color tint, bool mask)
+    {
+        float crop = mask ? Math.Max(0, height / 2 - Direction * (head - y)) : 0;
+        if (crop >= height) return;
+        float top = y - height / 2 + (Upscroll ? crop : 0);
+        bool cropStart = Upscroll ^ tail.Flip ^ flip;
+        float fraction = crop / height;
+        textures.Draw(Surface, tail, new(x - width / 2, top, width, height - crop),
+            time, beat, cropStart ? fraction : 0, cropStart ? 1 : 1 - fraction, tint, flipY: flip);
     }
 
     // Keep non-tap instructions legible even on skins without matching sprites.
@@ -596,7 +645,8 @@ public partial class SkinField : Control
         Surface.DrawRect(new Rect2(x - w * .47f, y + h * .22f, w * .94f, h * .28f), color.Darkened(.23f));
     }
 
-    private void Body(Sprite? sprite, int style, float x, float y, float w, float end, Color accent, int beat)
+    private void Body(Sprite? sprite, int style, float x, float y, float w, float end, Color accent, int beat,
+        Color tint, float unit, float skip, bool mirror)
     {
         // Subtracting a large offscreen portion from the full height can erase
         // the visible part after a Quaver teleport. Clip each endpoint first.
@@ -605,35 +655,37 @@ public partial class SkinField : Control
         if (visible <= 0) return;
         if (sprite == null)
         {
-            Surface.DrawRect(new Rect2(x - w * .39f, from, w * .78f, visible), new Color(accent, .54f));
+            Surface.DrawRect(new Rect2(x - w * .39f, from, w * .78f, visible), new Color(accent * tint, .54f));
             return;
         }
         var rect = new Rect2(x - w / 2, from, w, visible);
-        float offset = sprite.Flip ? end - to : from - y;
-        float tile = textures.Aspect(sprite) * (Mode.HeightScale > 0 ? Mode.HeightScale * scale : w);
+        bool flip = sprite.Flip ^ mirror;
+        float offset = flip ? end - to : from - y;
+        float tile = textures.Aspect(sprite) * unit;
         if (style == 0 || tile < 1 || visible / tile > 512)
         {
             float h = end - y;
-            textures.Draw(Surface, sprite, rect, time, beat, offset / h, (offset + visible) / h);
+            textures.Draw(Surface, sprite, rect, time, beat, offset / h, (offset + visible) / h, tint, flipY: mirror);
             return;
         }
-        // RepeatBottom (3), used by Percy skins, keeps the first transparent rows at the visual tail.
+        // Only consume blank rows. Keep the tile scale and the actual tail position.
         float center = (y + end) / 2;
         float phase = style switch
         {
             2 => sprite.Flip ? y - to : from - end,
+            3 => offset + Math.Min(skip, Math.Max(0, tile - (end - y))),
             4 => tile / 2 + (sprite.Flip ? center - to : from - center),
             _ => offset
         };
         phase = Mathf.PosMod(phase, tile);
-        if (visible >= tile * 6 && textures.TryRepeatBody(Surface, sprite, rect, time, beat, tile, phase)) return;
+        if (!mirror && visible >= tile * 6 && textures.TryRepeatBody(Surface, sprite, rect, time, beat, tile, phase, tint)) return;
         float used = 0;
         for (int i = 0; used < visible && i < 514; i++)
         {
             float length = Math.Min(tile - phase, visible - used);
-            float top = rect.Position.Y + (sprite.Flip ? visible - used - length : used);
+            float top = rect.Position.Y + (flip ? visible - used - length : used);
             textures.Draw(Surface, sprite, new(rect.Position.X, top, w, length), time, beat,
-                phase / tile, (phase + length) / tile);
+                phase / tile, (phase + length) / tile, tint, flipY: mirror);
             phase = 0;
             used += length;
         }

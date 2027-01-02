@@ -9,6 +9,7 @@ class PulseSource extends Node:
 	var CountIn := 4
 	var Beats := 12
 	var MinimumHits := 8
+	var Bpm := 120
 	var current := 0
 	var taps := 0
 	var keys: PackedInt32Array
@@ -82,6 +83,7 @@ func _run() -> void:
 	settings.write({"global": -3, "visual": 5, "song": -10}, identity)
 	_key(KEY_F7)
 	await process_frame
+	await _capture("manual")
 	_key(KEY_RIGHT)
 	_click(panel.get_node("%Measure"))
 	probe.Completed.emit({}, "offset.muted")
@@ -103,7 +105,7 @@ func _run() -> void:
 		if i == 6:
 			await _capture("tapping")
 	_check(probe.taps == 12, "One tap per key, touch or click")
-	probe.Completed.emit({"offset": 18, "hits": 12, "kept": 11, "stable": true, "deviation": 2,
+	probe.Completed.emit({"offset": 18, "hits": 12, "kept": 11, "stable": true, "deviation": 1,
 			"accepted": 0xff7}, "")
 	await process_frame
 	_check(meter.get_node("%Use").visible and settings.value("global") == -3, "Review before adoption")
@@ -119,10 +121,18 @@ func _run() -> void:
 	_key(KEY_ESCAPE)
 	_check(not meter.visible and panel.visible and panel._draft.global == 18, "Esc returns to the same draft")
 	_click(panel.get_node("%Measure"))
-	probe.Completed.emit({"offset": 0, "hits": 3, "kept": 3, "accepted": 7, "stable": false}, "")
+	probe.Completed.emit({"offset": 0, "hits": 3, "kept": 3, "accepted": 7, "stable": false,
+			"issue": "offset.too_few"}, "")
 	_check(not meter.get_node("%Use").visible and meter.get_node("%Again").visible, "Insufficient data cannot be applied")
 	_key(KEY_R)
 	_check(meter.get_node("%TapPad").is_visible_in_tree(), "Retry without reopening the modal")
+	probe.Pulse.emit(probe.CountIn + 2)
+	_check(meter.get_node("%Counter").text.begins_with("00"), "Missed beats cannot inflate the recorded count")
+	probe.Completed.emit({"offset": 0, "hits": 12, "kept": 12, "accepted": 4095, "stable": false,
+			"issue": "offset.drift"}, "")
+	_check(not meter.get_node("%Use").visible and meter.get_node("%Suggested").text == "offset.drift",
+			"Timing drift blocks adoption even with twelve hits")
+	_key(KEY_R)
 	probe.current = 0
 	probe.Tapped.emit(0, -6)
 	probe.Completed.emit({"offset": -6, "hits": 12, "kept": 12, "accepted": 4095,

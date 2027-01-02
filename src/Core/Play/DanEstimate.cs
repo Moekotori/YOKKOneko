@@ -20,7 +20,7 @@ public readonly record struct DanEstimate(string? Reform, string? LongNote, stri
     ];
 
     public static DanEstimate Estimate(ChartPattern pattern, PatternRows rows, PlayChart chart, ManiaModSet mods,
-        ChartDifficulty rating, CancellationToken token)
+        ChartDifficulty? rating, CancellationToken token)
     {
         if (pattern.Primary == PatternSkill.None) return default;
         // Isolated holds on a rice chart are not a sample of LN technique.
@@ -35,8 +35,8 @@ public readonly record struct DanEstimate(string? Reform, string? LongNote, stri
         if (!rateHolds) return reform;
 
         // Only Sunny stars can be compared with the LN course thresholds.
-        double? sunny = rating.Algorithm == StarAlgorithm.Sunny
-            ? rating.Stars : SunnyStars.Calculate(chart, mods, token);
+        double? sunny = rating is { Algorithm: StarAlgorithm.Sunny } known
+            ? known.Stars : SunnyStars.Calculate(chart, mods, token);
         return sunny is > 0
             ? reform with { LongNote = DanCourse.Nearest(LongNoteCourses, sunny.Value + msd / 16) }
             : reform;

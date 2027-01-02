@@ -19,7 +19,7 @@ internal static class HoldTiles
     }
 
     public static void Draw(CanvasItem canvas, Texture2D texture, Rect2 rect, float tile, float phase, bool flip,
-        int width, int height)
+        int width, int height, Color tint)
     {
         // Stay in texture pixels for the tiled command. Draw clipped fragments
         // separately to keep the same UV clamping at both ends of the hold.
@@ -28,13 +28,13 @@ internal static class HoldTiles
         float start = phase == 0 ? 0 : tile - phase;
         float leading = start / tile * height;
         if (leading > 0)
-            canvas.DrawTextureRectRegion(texture, new(0, 0, width, leading), new(0, height - leading, width, leading));
+            canvas.DrawTextureRectRegion(texture, new(0, 0, width, leading), new(0, height - leading, width, leading), tint);
         float repeats = MathF.Floor((rect.Size.Y - start) / tile);
         float span = repeats * height;
-        canvas.DrawTextureRect(texture, new(0, leading, width, span), true);
+        canvas.DrawTextureRect(texture, new(0, leading, width, span), true, tint);
         float trailing = (rect.Size.Y - start - repeats * tile) / tile * height;
         if (trailing > 0)
-            canvas.DrawTextureRectRegion(texture, new(0, leading + span, width, trailing), new(0, 0, width, trailing));
+            canvas.DrawTextureRectRegion(texture, new(0, leading + span, width, trailing), new(0, 0, width, trailing), tint);
         canvas.DrawSetTransform(Vector2.Zero);
     }
 }

@@ -7,6 +7,15 @@ const ART := preload("res://assets/home/blue-signal.png")
 var _issues := 0
 var _actions: Array = []
 
+class Estimate:
+	signal Loaded(levels: Dictionary)
+	var requested := false
+	var cancelled := false
+	func Request() -> void:
+		requested = true
+	func Cancel() -> void:
+		cancelled = true
+
 func _initialize() -> void:
 	_run.call_deferred()
 
@@ -22,6 +31,33 @@ func _shot(label: String) -> void:
 		await RenderingServer.frame_post_draw
 		_check(root.get_texture().get_image().save_png("user://" + label + ".png") == OK, "capture " + label)
 
+func _check_entrance(overlay: Control, data: Dictionary) -> void:
+	var player: AnimationPlayer = overlay.get_node("Entrance")
+	var board := overlay.get_node("Card/Board")
+	var score := board.get_node("Canvas/Score")
+	var history := board.get_node("Canvas/History")
+	var bars := board.get_node("Canvas/Timing/Bars")
+	var retry := overlay.get_node("Card/Continue")
+	var target: Rect2 = retry.get_global_rect()
+	var saved: Rect2 = score.get_global_rect()
+	var width: float = history.get_node("Trace").size.x
+	overlay.present(data, "", ART, true)
+	player.advance(0.1)
+	_check(score.modulate.a > history.modulate.a and score.get_global_rect() == saved and
+		retry.get_global_rect() == target, "score leads without moving saved tiles or actions")
+	player.advance(0.13)
+	_check(bars.scale.y > 0 and bars.scale.y < 1 and history.trace > 0 and history.get_node("Trace").size.x < width,
+		"bars and curve reveal progressively")
+	board.edit()
+	_check(not player.is_playing() and history.get_node("Trace").size.x == width and bars.scale.y == 1 and
+		score.get_global_rect() == saved, "editing finishes the reveal without changing the layout")
+	board.cancel()
+	overlay.present(data, "", ART, true)
+	player.advance(0.12)
+	preload("res://components/motion/preference.gd").apply(overlay, false)
+	_check(not player.is_playing() and board.reveal == 1 and history.modulate.a == 1 and
+		overlay.get_node("Art").material.get_shader_parameter("approach") == 0, "motion off restores the full sheet")
+
 func _check_sections(overlay: Control, data: Dictionary) -> void:
 	if DisplayServer.get_name() == "headless":
 		return
@@ -30,7 +66,18 @@ func _check_sections(overlay: Control, data: Dictionary) -> void:
 	_check(not Turn._active(root), "disabled motion leaves no overlay")
 	overlay.present(data, "", ART, true)
 	await RenderingServer.frame_post_draw
+	var button := overlay.card.get_node("BoardSwitch") as Button
+	var bounds := button.get_global_rect()
+	button.button_down.emit()
+	await process_frame
+	await process_frame
+	var held: float = button._motion.pressure
+	button.button_up.emit()
+	_check(held > 0 and button._motion.pressure == held and button.get_global_rect() == bounds,
+		"release continues from the pressed icon without moving its hit target")
 	overlay.card.get_node("BoardSwitch").pressed.emit()
+	_check(not overlay.get_node("Entrance").is_playing() and overlay.card.get_node("Board/Canvas/History").trace == 1,
+		"switching views cuts the entrance short and restores the complete curve")
 	var layer := Turn._active(root)
 	_check(layer != null and layer.visible, "board transition starts")
 	if not layer:
@@ -38,15 +85,29 @@ func _check_sections(overlay: Control, data: Dictionary) -> void:
 	var ink: ShaderMaterial = layer.get_node("Picture").material
 	_check(ink.get_shader_parameter("in_place") and ink.get_shader_parameter("direction") == 1.0,
 		"detail view keeps the footer in place")
+	var guide := overlay.card.get_node("Board/Canvas/History/Guide") as Control
+	var box := Rect2(Vector2.ZERO, guide.size)
+	guide.show_at(box, box.get_center(), "test")
 	await process_frame
+	await process_frame
+	var opacity := guide.modulate.a
+	guide.dismiss()
+	guide.show_at(box, box.get_center(), "updated")
+	_check(opacity > 0 and guide.modulate.a == opacity and guide._caption == "updated",
+		"quick re-entry preserves guide opacity and picks up the new reading")
 	overlay.report.present(data, true)
+	_check(guide.modulate.a == 0 and guide._caption.is_empty(), "page switch clears the guide")
 	await process_frame
 	overlay.report.back()
 	_check(overlay.card.visible and Turn._active(root) == layer and ink.get_shader_parameter("direction") == -1.0,
 		"rapid return reuses the frame and restores input immediately")
 	Turn.back(overlay, true)
 	_check(not ink.get_shader_parameter("in_place"), "regular navigation restores full page motion")
+	button.button_down.emit()
 	Motion.apply(overlay, false)
+	_check(button._motion.pressure == 1, "motion off finishes the current press")
+	button.button_up.emit()
+	_check(button._motion.pressure == 0, "release is instant with motion off")
 	_check(not Turn._active(root), "disabling motion clears an unfinished turn")
 
 func _check_backdrop(overlay: Control) -> void:
@@ -142,12 +203,18 @@ func _run() -> void:
 	var board := card.get_node("Board")
 	var sample := Sample.new()
 	var data: Dictionary = sample.Play("OsuLazer")
+	var estimate := Estimate.new()
+	data.dan_source = estimate
 	data.review = true
 	data.can_loop = true
+	data.rival_notice = "race.health"
 	card.moment_requested.connect(func(at: int, practice: bool) -> void: _actions.append([at, practice]))
 	overlay.present(data, "", ART, false)
 	await _shot("summary")
+	var rival: Label = card.get_node("RivalNotice")
+	_check(rival.visible and rival.text.contains(tr("race.health")), "summary explains rival exclusion")
 	_check(not board.visible and card.get_node("BoardSwitch").visible, "original results remain the default")
+	_check(not estimate.requested, "summary skips dan analysis")
 	var analysis := card.get_node("Analysis")
 	var action_rect: Rect2 = analysis.get_global_rect()
 	for path in ["Inspect", "InspectScore"]:
@@ -158,7 +225,14 @@ func _run() -> void:
 	_hover(Vector2(8, 8))
 	_check(analysis._motion.amount == 0.0 and analysis.get_global_rect() == action_rect, "hover preserves layout")
 	_click(card.get_node("BoardSwitch").get_global_rect().get_center())
+	_check(estimate.requested, "detail sheet requests dan analysis")
+	estimate.Loaded.emit({"regular": "Gamma", "ln_dan": "10 mid/high"})
 	await _shot("board")
+	_check(rival.visible and not rival.get_global_rect().intersects(card.get_node("BoardSwitch").get_global_rect()),
+		"detail view keeps the same rival notice clear of actions")
+	var dans := board.get_node("Header/Heading/Dans")
+	_check(dans.visible and dans.get_node("CourseLabel").text == "pattern.regular" and
+			dans.get_node("LongNote").text == "≈ 10 mid/high", "7K regular and LN estimates")
 	_check(board.visible and board.layout.items.size() == 8, "eight panels")
 	_check(board.get_node("Breakdown").visible and board.get_node("Header/Cover").texture == ART, "grouped details with jacket")
 	var history := board.get_node("Canvas/History")
@@ -230,6 +304,7 @@ func _run() -> void:
 	await process_frame
 	_click(board.get_node("Header/Edit").get_global_rect().get_center())
 	await _shot("layout")
+	_check(not rival.visible, "rival notice hidden while editing")
 	var tile := board.get_node("Canvas/Score")
 	var old: Vector2 = tile.position
 	var center: Vector2 = tile.get_global_rect().get_center()
@@ -248,9 +323,16 @@ func _run() -> void:
 	board.get_node("%Visibility").pressed.emit()
 	board.save()
 	overlay.hide()
+	_check(estimate.cancelled and not dans.visible, "release the previous chart's estimate")
+	data.erase("dan_source")
 	_check(overlay.get_node("Soft/Crop").texture == null, "release blurred cover source")
 	_check(board.get_node("Header/Cover").texture == null and report.get_node("Header/Cover").texture == null,
 		"release both jackets when leaving results")
+	data.erase("rival_notice")
+	overlay.show()
+	overlay.present(data, "", ART, false)
+	_check(not rival.visible and rival.text.is_empty(), "next round clears rival notice")
+	overlay.hide()
 	overlay.queue_free()
 	await process_frame
 	overlay = Overlay.instantiate()
@@ -260,6 +342,7 @@ func _run() -> void:
 	overlay.present(data, "", ART, false)
 	_check(board.visible and board.get_node("Canvas/Score").scale.x < 1 and not board.get_node("Canvas/Accuracy").visible,
 		"layout persisted on the next result")
+	_check_entrance(overlay, data)
 	board.edit()
 	board.get_node("%Reset").pressed.emit()
 	board.save()
@@ -268,8 +351,26 @@ func _run() -> void:
 	root.size = Vector2i(1280, 720)
 	for locale in ["en", "ja", "ko", "zh_CN"]:
 		TranslationServer.set_locale(locale)
-		overlay.present(sample.Replay(), "", ART, false)
+		rival = card.get_node("RivalNotice")
+		for reason in ["health", "rate", "arrangement", "chart", "incomplete", "unreadable", "failed"]:
+			var key := "race." + str(reason)
+			var line := tr(key)
+			var font := rival.get_theme_font("font")
+			_check(line != key and font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1,
+				rival.get_theme_font_size("font_size")).x <= rival.size.x, "rival notice fits " + locale + key)
+		var replay: Dictionary = sample.Replay()
+		estimate = Estimate.new()
+		replay.dan_source = estimate
+		if locale != "en":
+			replay.title = "Very long song title ".repeat(8)
+		overlay.present(replay, "", ART, false)
+		estimate.Loaded.emit({"reform": "Epsilon mid", "ln_dan": "15 mid/high" if locale == "en" else ""})
 		await process_frame
+		dans = board.get_node("Header/Heading/Dans")
+		_check(dans.visible and dans.get_node("CourseLabel").text == "pattern.reform" and
+				dans.get_node("LongNote").visible == (locale == "en"), "4K optional LN " + locale)
+		_check(dans.get_global_rect().end.x <= board.get_node("Header/Notice").get_global_rect().position.x,
+				"dan labels fit beside the title " + locale)
 		if locale == "en":
 			await _shot("board-small")
 		_check(card.get_global_rect().end.x <= overlay.size.x and card.get_global_rect().end.y <= overlay.size.y,

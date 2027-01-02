@@ -37,7 +37,9 @@ func save_problem(key: String) -> void:
 	$Save.post(key, [], Kind.ERROR, 0.0)
 
 func present(key: String, fields: Array = []) -> void:
-	if key == "studio.save_error":
+	if key == "take.saved":
+		$Action.post(key, fields, Kind.SUCCESS)
+	elif key == "studio.save_error":
 		$Save.post(key, fields, Kind.ERROR, 0.0)
 	else:
 		$Action.post(key, fields, Kind.WARNING if key == "library.unsupported" else Kind.INFO)

@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/song_select/filter_menu.gd" id="filter"]
+[ext_resource type="Theme" path="res://pages/song_select/filter_menu.tres" id="menu"]
+
+[node name="FilterMenu" type="PanelContainer"]
+theme = ExtResource("menu")
+theme_type_variation = &"ChoiceMenu"
+script = ExtResource("filter")
+
+[node name="Scroll" type="ScrollContainer" parent="."]
+mouse_filter = 0
+mouse_force_pass_scroll_events = false
+horizontal_scroll_mode = 0
+follow_focus = true
+scroll_deadzone = 8
+
+[node name="Rows" type="VBoxContainer" parent="Scroll"]
+size_flags_horizontal = 3

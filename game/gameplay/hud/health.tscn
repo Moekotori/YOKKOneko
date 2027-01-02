@@ -1,0 +1,70 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://gameplay/hud/HealthGauge.cs" id="gauge"]
+[ext_resource type="Script" path="res://gameplay/hud/O2Pills.cs" id="pills"]
+[ext_resource type="Theme" path="res://gameplay/hud/counters.tres" id="theme"]
+
+[sub_resource type="StyleBoxFlat" id="track"]
+bg_color = Color(0.6, 0.6, 0.6, 0.32)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="fill"]
+bg_color = Color(1, 1, 1, 0.9)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[node name="Health" type="Control"]
+offset_right = 340
+offset_bottom = 36
+mouse_filter = 2
+theme = ExtResource("theme")
+script = ExtResource("gauge")
+
+[node name="HP" type="Label" parent="."]
+auto_translate_mode = 2
+offset_right = 28
+offset_bottom = 36
+mouse_filter = 2
+theme_type_variation = &"HudDigits"
+theme_override_font_sizes/font_size = 18
+theme_override_constants/outline_size = 2
+theme_override_constants/shadow_offset_y = 1
+text = "HP"
+vertical_alignment = 1
+
+[node name="Bar" type="ProgressBar" parent="."]
+offset_left = 36
+offset_top = 15
+offset_right = 280
+offset_bottom = 21
+mouse_filter = 2
+theme_override_styles/background = SubResource("track")
+theme_override_styles/fill = SubResource("fill")
+max_value = 1.0
+step = 0.0
+show_percentage = false
+
+[node name="Value" type="Label" parent="."]
+auto_translate_mode = 2
+offset_left = 292
+offset_right = 340
+offset_bottom = 36
+mouse_filter = 2
+theme_type_variation = &"HudDigits"
+theme_override_font_sizes/font_size = 19
+theme_override_constants/outline_size = 2
+theme_override_constants/shadow_offset_y = 1
+vertical_alignment = 1
+
+[node name="Pills" type="Control" parent="."]
+visible = false
+offset_top = 34
+offset_right = 340
+offset_bottom = 69
+mouse_filter = 2
+script = ExtResource("pills")

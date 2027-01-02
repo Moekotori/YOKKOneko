@@ -3,37 +3,31 @@
 [ext_resource type="PackedScene" path="res://pages/skins/picker.tscn" id="base"]
 [ext_resource type="Script" path="res://pages/skins/chart_picker.gd" id="picker"]
 
-[sub_resource type="StyleBoxFlat" id="apply"]
-bg_color = Color(1, 0.53, 0.69, 1)
-corner_radius_top_left = 13
-corner_radius_top_right = 13
-corner_radius_bottom_right = 13
-corner_radius_bottom_left = 13
-
 [node name="SkinPicker" instance=ExtResource("base")]
 z_index = 6
 script = ExtResource("picker")
 
 [node name="Mode" type="Label" parent="Panel"]
 unique_name_in_owner = true
-offset_left = 256
+offset_left = 268
 offset_top = 22
-offset_right = 436
-offset_bottom = 72
+offset_right = 444
+offset_bottom = 66
 horizontal_alignment = 2
 vertical_alignment = 1
 theme_type_variation = &"GroupTitle"
-theme_override_colors/font_color = Color(1, 0.59, 0.73, 1)
-theme_override_font_sizes/font_size = 23
+theme_override_colors/font_color = Color(0.48, 0.86, 0.97, 1)
+theme_override_font_sizes/font_size = 19
 
 [node name="Actions" type="HBoxContainer" parent="Panel/LibraryPane"]
-custom_minimum_size = Vector2(0, 50)
+custom_minimum_size = Vector2(0, 46)
 theme_override_constants/separation = 16
 
 [node name="Back" type="Button" parent="Panel/LibraryPane/Actions"]
 unique_name_in_owner = true
 size_flags_horizontal = 3
 mouse_default_cursor_shape = 2
+theme_type_variation = &"Secondary"
 text = "common.cancel"
 
 [node name="Apply" type="Button" parent="Panel/LibraryPane/Actions"]
@@ -42,10 +36,7 @@ size_flags_horizontal = 3
 size_flags_stretch_ratio = 1.6
 mouse_default_cursor_shape = 2
 text = "play.skin_apply"
-theme_type_variation = &"KeyMode"
-theme_override_styles/normal = SubResource("apply")
-theme_override_colors/font_color = Color(0.17, 0.085, 0.14, 1)
-theme_override_colors/font_focus_color = Color(0.17, 0.085, 0.14, 1)
+theme_type_variation = &"Primary"
 
 [node name="Current" type="Label" parent="Panel"]
 anchor_left = 1.0
@@ -53,11 +44,12 @@ anchor_right = 1.0
 unique_name_in_owner = true
 anchor_top = 1.0
 anchor_bottom = 1.0
-offset_left = -528
-offset_top = -76
-offset_right = -412
-offset_bottom = -26
-theme_type_variation = &"Caption"
+offset_left = -632
+offset_top = -66
+offset_right = -482
+offset_bottom = -22
+theme_type_variation = &"Readout"
+theme_override_font_sizes/font_size = 16
 text = "play.skin_active"
 horizontal_alignment = 2
 vertical_alignment = 1

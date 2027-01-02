@@ -107,6 +107,9 @@ func _motion_changed(enabled: bool) -> void:
 	_emphasize()
 
 func register_reset(row: Control, action: Callable) -> void:
+	_resets[row] = make_restore(row, action)
+
+func make_restore(row: Control, action: Callable) -> Button:
 	var button := Button.new()
 	button.name = "Restore"
 	button.theme_type_variation = &"Restore"
@@ -124,7 +127,7 @@ func register_reset(row: Control, action: Callable) -> void:
 	var line_height := 32.0 if row == %KeyRow else row.custom_minimum_size.y
 	button.position = Vector2(-36, (line_height - 44) * 0.5)
 	button.size = Vector2(36, 44)
-	_resets[row] = button
+	return button
 
 func changed(row: Control, modified: bool) -> void:
 	var button: Button = _resets[row]
@@ -147,6 +150,7 @@ func changed(row: Control, modified: bool) -> void:
 		refresh.call_deferred()
 
 func reset_for_open() -> void:
+	%Equalizer.button_pressed = false
 	clear(true)
 	# A fresh opening starts on Audio, even if the previous session ended on a different tab.
 	_indicator.settle()
@@ -176,6 +180,7 @@ func refresh() -> void:
 	_revision += 1
 	var terms := search.text.strip_edges().to_lower().split(" ", false)
 	var filtering := edited.button_pressed or not terms.is_empty()
+	%Equalizer.set_filtering(filtering)
 	if filtering and _return_y < 0:
 		_return_y = _target if _jump and _jump.is_running() else float(scroll_vertical)
 		_return_tab = _current
@@ -200,6 +205,8 @@ func refresh() -> void:
 					if term not in words:
 						show_row = false
 						break
+			elif row in %Equalizer.bands:
+				show_row = %Equalizer.button_pressed
 			if row.visible != show_row:
 				rearranged = true
 				if show_row:

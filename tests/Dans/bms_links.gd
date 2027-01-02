@@ -13,7 +13,7 @@ func _run() -> void:
 		"event_page":"https://manbow.nothing.sh/event/event.cgi?action=More_def&num=17&event=103",
 		"sabun_url":"https://example.org/chart.zip"
 	}
-	panel.present({"title":"Course", "total":1, "stages":[song]})
+	panel.present({"title":"Course", "keys":7, "total":1, "stages":[song]})
 	panel.update_state({}, {})
 	await process_frame
 	var menu: PopupMenu = panel.get_node("Links")
@@ -34,7 +34,7 @@ func _run() -> void:
 		return
 	menu.hide()
 	await process_frame
-	var grade := {"title":"DP", "series":"BMS · GENOSIDE 2018 DP", "total":1, "stages":[song], "built_in":true}
+	var grade := {"title":"DP", "keys":14, "series":"BMS · GENOSIDE 2018 DP", "total":1, "stages":[song], "built_in":true}
 	song.manual = true
 	song.difference = ""
 	song.work_url = "https://example.org/work"

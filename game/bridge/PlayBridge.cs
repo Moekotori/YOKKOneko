@@ -32,6 +32,7 @@ public partial class PlayBridge : Node
         Stopwatch.GetTimestamp() + Math.Min(remainingMs, 10000) * Stopwatch.Frequency / 1000 : 0;
     private ReplayStore traces = null!;
     private IndexedChart current = null!;
+    internal IndexedChart CurrentChart => current;
     public string ChartFormatName => current?.FormatName ?? "";
     private LocalScore? best, completed;
     private double goalReached;
@@ -80,6 +81,7 @@ public partial class PlayBridge : Node
             ["trace"] = ShowPresses, ["clip"] = s.ReviewTarget.HasValue,
             ["show_offsets"] = ShowReplayOffsets, ["has_offsets"] = s.ReplayOffsets is { Count: > 0 },
             ["automatic"] = s.Mods.IsAutomation, ["cinema"] = s.Mods.IsCinema, ["speed"] = s.ReplaySpeed,
+            ["momo"] = s.HasCustomAutoplay,
             ["replay_density"] = destination == "paused" ? s.ReplayDensity.ToArray() : Array.Empty<byte>(),
             ["offset_ms"] = s.Plan.OffsetMs, ["visual_ms"] = s.Plan.DisplayDelayMs,
             ["suggestion"] = destination == "paused" ? Suggestion(s) : default,
@@ -211,6 +213,7 @@ public partial class PlayBridge : Node
     internal int RawMask => driver?.RawMask ?? 0;
     public bool RawInputEnabled { get; set; } = true;
     public bool ShowTiming { get; set; }
+    public bool ShowDanMeter { get; set; }
     public bool ShowCurve { get; set; }
     public bool ShowRace { get; set; } = true;
     private bool showPresses;
@@ -262,7 +265,7 @@ public partial class PlayBridge : Node
 
     public void StartChart(AudioBridge output, SongCatalog catalog, int index, int mode, string device, int hz, int frames,
         string replayPath = "", bool autoScratch = false, bool preferExclusive = false, bool autoplay = false,
-        DanTicket? ticket = null)
+        DanTicket? ticket = null, bool localSolo = false)
     {
         audio = output.Session;
         this.catalog = catalog;
@@ -285,6 +288,16 @@ public partial class PlayBridge : Node
         EventRound = false;
         var configured = challenge ? ManiaModSet.Empty : plan.Dan?.Mods ?? ModSelector?.Active;
         var mods = ticket == null && !challenge ? ModSelector?.ForChart(index) : configured;
+        Func<PlayChart, ManiaModSet, CancellationToken, PlayInput[]?>? performer = null;
+#if GODOT_WINDOWS
+        if (localSolo && !challenge && ticket == null && replayPath.Length == 0 && plan.Practice == null &&
+            plan.Dan == null && mods?.IsCinema != true &&
+            Windows.Autoplay.MomoPlayer.Enabled(autoplay || mods?.IsDeveloperAutoplay == true))
+        {
+            autoplay = true;
+            performer = Windows.Autoplay.MomoPlayer.Generate;
+        }
+#endif
         if (!challenge && ticket == null && replayPath.Length == 0 && ModSelector?.IsNsvFor(index) == true)
             plan = plan with { MarkedSv = true };
         if (autoplay && replayPath.Length == 0 && ticket == null)
@@ -331,6 +344,7 @@ public partial class PlayBridge : Node
             var profile = challenge ? Runtime.Online.EventPage.Rules(SongHistory.Identity(chart)).Judge : plan.Dan?.Rules.Profile ??
                 judgement?.Resolve(YokkoNeko.Core.Play.JudgementSource.From(chart.Metadata,
                     chart.Metadata.Osu == null ? null : files.Chart.OverallDifficulty), mods);
+            plan = plan with { NoPause = challenge ? false : profile == null ? null : judgement?.NoPauseFor(profile.Family) };
             storyImages.Decode(files.TakeStoryboardImages(), token, files.Chart.Storyboard?.Bga != null);
             var track = new AudioEngineStartRequest(files.AudioPath, (AudioBackendKind)mode, device, hz, frames)
                 { PreferExclusive = preferExclusive, VirtualDurationMs = files.VirtualDurationMs };
@@ -339,7 +353,8 @@ public partial class PlayBridge : Node
                 ? ratings.Prepare(chartIndex, token, files.Chart) : null;
             var preparedDifficulty = playable != null ? ratings.Get(chartIndex)?.Difficulty : null;
             session = new(files.Chart, audio, track, mods, profile: profile, replay: replay, plan: plan,
-                preparedDifficulty: preparedDifficulty, preparedChart: playable, calculator: patternCalculator, token: token);
+                preparedDifficulty: preparedDifficulty, preparedChart: playable, calculator: patternCalculator,
+                token: token, autoplaySource: performer);
             var stage = skins?.PrepareRound(session.Chart, token) ?? default;
             var clearance = StageClearance.Measure(stage.Skin, stage.Layout, token);
             await session.PrepareSoundsAsync(skins, stage.Skin, token, files.SamplePaths,
@@ -412,6 +427,8 @@ public partial class PlayBridge : Node
         resuming = resume;
         long target = scheduled;
         scheduled = 0;
+        bool danMeter = ShowDanMeter;
+        var estimator = Preview?.DanEstimator;
         bool curve = ShowCurve || Broadcast?.Feed != null;
         var pressure = catalog.Pressure;
         var history = catalog.History;
@@ -422,6 +439,14 @@ public partial class PlayBridge : Node
             if (refreshTarget)
                 session!.SetPersonalTarget(new TrainingGoals(history).NextTarget(
                     SongHistory.Identity(current), session.Chart.Keys, session.Mods.PlaybackRate));
+            if (danMeter)
+            {
+                try { session!.PrepareDanMeter(estimator, patternCalculator, token); }
+                catch (Exception ex) when (ex is not OutOfMemoryException && !token.IsCancellationRequested)
+                {
+                    IssueLog.Warn(ex);
+                }
+            }
             if (curve && session!.Curve == null)
                 session.PrepareCurve(pressure, session.HasRecordedInput ? null :
                     chart => SectionHistory.Latest(history, traces, current, chart, session.Mods, token), token);
@@ -466,6 +491,7 @@ public partial class PlayBridge : Node
         interruption = "studio.interrupted";
         Stop("paused");
     }
+    public bool ExitOnPause() => Live != null && session!.ExitOnPause;
     public int PausesLeft() => Live == null ? int.MaxValue : session!.PausesLeft;
     public int DanStage() => Live?.DanStage ?? 0;
     public double DanGauge() => Live?.Health ?? 0;
@@ -536,6 +562,7 @@ public partial class PlayBridge : Node
                 {
                     Configuration = YokkoNeko.Core.Mods.ManiaModConfigurationCodec.Capture(s.Mods),
                     DanClear = s.Dan is { } attempt && attempt.Passed(s.Judge) ? attempt.Challenge.Rules.ClearKey : null,
+                    DanSongs = DanSongHistory.Capture(s.Judge, s.Dan),
                     O2JamScore = s.Judge.O2?.Score,
                     Judgement = s.Profile, JudgementLabel = s.Judge.Rules.Label,
                     JudgementFingerprint = s.Judge.Rules.Fingerprint, ReplayId = id,
@@ -730,6 +757,9 @@ public partial class PlayBridge : Node
                 // or an explicit warning. Never block Godot on the disk flush.
                 goalReached = new TrainingGoals(catalog.History).Reached(completed);
                 catalog.History.Record(completed);
+            }
+            if (completed != null || DanSongHistory.RecordPractice(catalog.History, current, session.Plan, session.Judge))
+            {
                 pending = catalog.History.FlushAsync();
                 destination = "scored";
                 return;
@@ -765,9 +795,11 @@ public partial class PlayBridge : Node
     {
         var data = RoundResults.Pack(session!, current, chartIndex, LayoutName(),
             best, completed, completed != null ? catalog.History.ScoreError ?? "" : "", saveWarning, Suggestion(session!));
+        ResultDan.Attach(data, session!.WholeChart, session.Mods, Preview?.DanEstimator, patternCalculator, session.Difficulty);
         if (failedReplay is { IsCompletedSuccessfully: true }) data["replay"] = failedReplay.Result;
         else data["can_save_failure"] = session is { CanRecord: true, Judge.Failed: true, Recording.Overflowed: false };
-        data["rival_unavailable"] = Rival?.GuestUnavailable == true;
+        if (Rival is { GuestIssue: not RivalIssue.None } board)
+            data["rival_notice"] = ScoreRace.Notice(board.GuestIssue);
         if (completed != null && goalReached > 0 && catalog.History.ScoreError == null)
             data["goal_reached"] = goalReached * 100;
         return data;

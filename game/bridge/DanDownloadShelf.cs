@@ -19,14 +19,28 @@ internal sealed class DanDownloadShelf(DanDirectory directory)
     internal int PackageCount { get; private set; }
     internal bool BmsOnly => packs.Length == 0 && grades.Length > 0;
 
-    public int Filter(string query, int keys, string series)
+    public int Filter(string query, int keys, string series, string availability)
     {
         packs = directory.Packs.Missing(query, keys, series);
         grades = directory.Bms.Missing(query, keys, series);
+        switch (availability)
+        {
+            case "direct":
+                grades = grades.Where(g => !g.NeedsManualFiles).ToArray();
+                break;
+            case "partial":
+                packs = packs.Where(p => directory.Packs.Installed(p) > 0).ToArray();
+                grades = grades.Where(g => g.Installed > 0).ToArray();
+                break;
+            case "manual":
+                packs = [];
+                grades = grades.Where(g => g.NeedsManualFiles).ToArray();
+                break;
+        }
         int count = packs.Length + grades.Length;
         Batch = [];
         PackageCount = 0;
-        if (series != "" && query == "" && count is > 1 and <= DownloadQueue.Capacity)
+        if (series != "" && query == "" && availability == "" && count is > 1 and <= DownloadQueue.Capacity)
         {
             PackageCount = BmsOnly ? Offers(0, -1, false).Length : packs.Length;
             if (PackageCount is > 0 and <= DownloadQueue.Capacity)
@@ -59,6 +73,18 @@ internal sealed class DanDownloadShelf(DanDirectory directory)
                     Difficulties = group.SelectMany(x => x.Item.Difficulties).Distinct().ToArray()
                 };
             }).ToArray();
+    }
+
+    public Array<Dictionary> Maps(int setId)
+    {
+        Array<Dictionary> maps = [];
+        if (packs.FirstOrDefault(p => p.SetId == setId) is not { } pack) return maps;
+        foreach (var map in pack.Maps)
+            maps.Add(new()
+            {
+                ["id"] = map.Id, ["version"] = map.Version, ["installed"] = directory.Packs.Installed(pack, map)
+            });
+        return maps;
     }
 
     public Array<Dictionary> Page(int first, int count)

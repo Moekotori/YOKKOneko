@@ -12,21 +12,24 @@ Windows 正式游戏首次启动默认最大化，后续恢复[显示模式与�
 
 - **F1** 开关可拖动的调试面板，调整看板娘、菜单比例和入场时间。只影响本次预览。满意后在 [Home](../../game/pages/home/home.tscn) 根节点保存对应导出属性。
 - **F2** 触发看板娘互动，**F3** 隐藏或显示看板娘，**F4** 重播入场。正式首页不加载该面板。
-- **F8** 在预览中切换 Audiowide、中文衬线标题和 Outfit。也可用 F1 面板切换。正式首页默认横排，英文主标题使用全大写 Audiowide，右侧简中标题使用 MiSans VF，日文和韩文标题使用[共用强调字体](../../game/themes/fonts/semibold.tres)，选中线随标题宽度伸缩。英语界面仅显示英文标题。默认样式见[导航脚本](../../game/pages/home/navigation.gd)的 `type_style`，字体搭配和字号见[菜单排版](../../game/pages/home/navigation_type.gd)。
-- **↑ / ↓** 或悬停切换主菜单选项，**Enter** 打开当前项。**空格** 或默认的 **S** 播放或暂停，**← / →** 切歌，**M** 静音，**F11** 切换全屏。Esc 优先关闭弹窗。在桌面端首页按住 Esc 0.5 秒退出，提前松开或窗口失焦会取消。
+- **F8** 在预览中切换 Audiowide、中文衬线标题和 Outfit。也可用 F1 面板切换。正式首页默认横排，英文主标题使用全大写 Audiowide，右侧简中标题使用 MiSans VF，日文和韩文标题使用[共用强调字体](../../game/themes/fonts/semibold.tres)，[双色箭头](../../game/assets/home/cursor.svg)跟随当前选项。英语界面仅显示英文标题。默认样式见[导航脚本](../../game/pages/home/navigation.gd)的 `type_style`，字体搭配和字号见[菜单排版](../../game/pages/home/navigation_type.gd)。
+- **↑ / ↓** 或悬停切换主菜单选项，**Enter** 打开当前项。**空格** 或默认的 **S** 播放或暂停，**← / →** 切歌，**M** 静音，**F11** 切换全屏。Esc 优先关闭弹窗。在桌面端首页按住 Esc 0.5 秒退出，按实际经过时间计时，提前松开或窗口失焦会取消。
 - **P** 选中 PLAY，再按一次进入选曲。**E** 编辑器，**B** 曲库，**O** 设置，**D** [下载谱面](downloads.md)。点字标收起菜单，再点或按 Esc 恢复。播放时[字标](../../game/pages/home/rhythm_logo.gd)依据当前曲目 BPM 和播放位置轻跳，暂停或关闭界面动效时停用。
 
 | 调整内容 | 负责位置 | 范围 |
 | --- | --- | --- |
 | 画面比例和菜单 | [首页脚本](../../game/pages/home/home.gd) | 1920×1080 基准，按宽高比重排。16:9 默认纸箱猫可见高度约占 56%，随桌面锚点缩放 |
-| 首页背景 | [青白舞台](../../game/assets/home/stage.svg) · [浅色字标](../../game/assets/home/stage-mark.svg) | 背景与字标独立缩放，始终使用内置素材 |
-| 主菜单 | [导航脚本](../../game/pages/home/navigation.gd) | 键鼠共享同一个选中项。菜单行隐藏按键提示，方向键、回车和自定义快捷键仍可使用 |
-| 右下角工具 | [工具栏场景](../../game/pages/home/tools.tscn) | 仅显示曲库、设置和退出，移动端隐藏退出。默认用深蓝图标，自定义背景用白色。每项点击区域为 68×80。音量和全屏可在设置中调整 |
+| 首页背景 | [暮色](../../game/pages/play/pause/dusk.tscn) · [半透明舞台](../../game/assets/home/stage.svg) · [浅色字标](../../game/assets/home/stage-mark.svg) | 与暂停页共用 ECHO 暮色滤镜，按当前封面取色、柔焦和压暗。[角色背光](../../game/pages/home/stage_light.gd)、播放按钮和波形共用这次取色，关闭动效时直接换色 |
+| 舞台动效 | [装饰绘制](../../game/pages/home/stage_accents.gd) · [小图集](../../game/assets/home/accents.svg) | 星光、十字和流光按播放位置变化，彩条按拍子依次抬起，超过 180 BPM 时逐次减半动效节奏。暂停、失焦、隐藏或关闭动效时停止更新。Windows 2K 已检查切歌和停用，移动端待验 |
+| 主菜单 | [导航脚本](../../game/pages/home/navigation.gd) | 键鼠共享同一个选中项。切换选项时箭头向右轻推再回位。菜单行隐藏按键提示，方向键、回车和自定义快捷键仍可使用 |
+| 右下角工具 | [工具栏场景](../../game/pages/home/tools.tscn) | 仅显示曲库、设置和退出，移动端隐藏退出。图标用浅蓝色。每项点击区域为 68×80。音量和全屏可在设置中调整 |
 | 选曲、下载、退出 | [正式装配](../../game/app/windows.gd) · [入口弹窗](../../game/pages/home/sheet.gd) | PLAY 进入[选曲](song-select.md)，DOWNLOAD 打开[下载页](downloads.md)。音乐盒、[退出确认](../../game/pages/home/quit_dialog.tscn)、[更新提示](../../game/components/update/update.tscn)和 F1 调试面板共用深色弹窗主题。退出时默认选中「取消」。独立首页用弹窗预览选曲 |
 | 谱面管理、编辑器 | [多来源](../../game/pages/song_select/sources.gd) · [编辑页面](../../game/pages/editor/editor.tscn) | 正式首页 B 管理曲库，E 编辑当前音乐并保存导出。旧[单小节草稿](../../game/pages/home/draft.gd)仅用于首页预览 |
 | 歌曲和看板娘 | [播放器](../../game/pages/home/player.gd) · [波形](../../game/pages/home/waveform.gd) · [互动](../../game/pages/home/mascot.gd) · [素材说明](../art/home.md) | 右上角显示歌名和 BPM，点封面或歌名进入音乐盒，拖动波形定位。更换样曲时更新对应的[波形数据](../../game/pages/home/envelopes.gd) |
 
 ### 首页音乐
+
+[播放器](../../game/pages/home/player.gd)通过 `cover_changed` 将当前歌曲的内置曲绘或异步到达的曲库缩略图交给[首页](../../game/pages/home/home.gd)，背景与播放器使用同一张封面。首次选定歌曲前、无图或等待加载时显示深色渐变，默认头像只出现在播放器。首页不受暂停背景亮度设置影响。用首页预览的 **← / →** 对比两首内置曲。Windows 2K 已检查内置曲、模拟缺图、纯白与暖色封面、关闭动效，并用本机曲库索引副本核对快速切歌。OSZ 返回首页的封面短测通过，完整续播测试曾在首次自动播放时超时。移动端待验。
 
 正式首页按 **F1** 上一首、**F3** 播放或暂停、**F5** 下一首，也支持键盘上的媒体键。播放位置达到 5 秒后，上一首按钮、F1 和上一首媒体键会先回到曲首，再按一次切到上一首。← / → 始终直接切歌。自定义首页键位优先，独立调试预览保留 F1、F3 的调试操作。选曲页的 F1、F3、F5 仍分别打开 Mod、谱面选项和练习。
 
@@ -40,7 +43,7 @@ Windows 在空的临时目录中将 `APPDATA` 和 `NEKO_ISOLATED_LIBRARY` 指向
 
 ### 首页底部频谱
 
-[底部频谱](../../game/pages/home/spectrum/bottom.gd)在工具栏前收低，高 154 个设计像素。[着色器](../../game/pages/home/spectrum/bottom.gdshader)绘制蓝紫粉渐变斜切柱、辉光和独立峰值标记。正式首页的内置曲、外部曲和选曲续播均读取[当前音频的 FFT](audio.md#试听频谱)，[显示包络](../../game/pages/home/spectrum/envelope.gd)根据实测电平平滑柱高和峰值。暂停时收拢淡出。无数据或静音段留空，静音、音量为零、隐藏首页或关闭界面动效时清空并停止读取。
+[底部频谱](../../game/pages/home/spectrum/bottom.gd)在工具栏前收低，高 154 个设计像素。[着色器](../../game/pages/home/spectrum/bottom.gdshader)绘制底部渐隐的青紫粉斜切柱、辉光和独立峰值标记。正式首页的内置曲、外部曲和选曲续播均读取[当前音频的 FFT](audio.md#试听频谱)，[显示包络](../../game/pages/home/spectrum/envelope.gd)根据实测电平平滑柱高和峰值。暂停时收拢淡出。无数据或静音段留空，静音、音量为零、隐藏首页或关闭界面动效时清空并停止读取。
 
 独立预览通过[专用 Godot 音频总线](../../game/app/home_preview_audio.gd)实时分析播放器输出。运行 `godot --headless --path game --audio-driver Dummy --script ../tests/Home/spectrum.gd` [检查](../../tests/Home/spectrum.gd)低音、高音、跳转、静音段和总线释放。Windows 已检查独立预览的 2560×1440 画面和原生内置曲、OSZ 续播数据。移动端待验证。
 
@@ -51,11 +54,15 @@ Windows 在空的临时目录中将 `APPDATA` 和 `NEKO_ISOLATED_LIBRARY` 指向
 - **击掌**　点箱沿的左爪或右爪，等她举起爪子后，在 2.5 秒内点[肉垫](../../game/pages/home/cat/paw.gd)。轻点额头会轮流提示玩法。
 - **接毛线球**　点纸箱爪印开局，点中[毛线球](../../game/pages/home/cat/yarn.gd) 5 次点亮金色爪印。球落定后仍能接，闲置 8 秒或点别处结束。关闭动效后球会直接移到下一个位置。
 - **换发卡、逗尾巴**　点发卡轮换爱心、蝴蝶结、星星和小花。点一下[尾巴](../../game/pages/home/cat/tail.gd)或左右拖动再松手。发卡和金色爪印只保留到当前首页实例结束。
-- **左右耳记忆挑战**　先点一次耳机，再点耳机或按 **F / J** 开始。看她按顺序点头，提示轮到你时点左耳或右耳，也可以按 **F** 左、**J** 右。三轮依次记 3、4、5 下。点错会重播，全部答对后她会戴上皇冠，保留到本次首页实例结束。点脸颊或答题时闲置 8 秒可退出。
+- **耳机小游戏**　点任一侧耳机直接随机开局。每四局随机排列四种玩法，前后两局不重复。点左右耳机或按 **F / J** 作答，答错重试当前轮，三轮通关后戴上皇冠，保留到本次首页实例结束。点脸颊或答题时闲置 8 秒即可退出。
+  1. **记顺序**　看她依次点头，轮到你时照着点。三轮依次记 3、4、5 下，点错重播。示范随首页曲速起拍，暂停时用固定间隔，只检查顺序。
+  2. **[抢小鱼](../../game/pages/home/cat/fishing.gd)**　等小鱼出现，选有鱼的一边。抢按或选中毛线球要重来，选对显示反应时间。
+  3. **[数星星](../../game/pages/home/cat/star_count.gd)**　选星星较多的一边，答完显示两侧数量。
+  4. **[金区急停](../../game/pages/home/cat/gold_stop.gd)**　指针进入金色区间时点任一耳。每轮加快移动并缩小目标，关闭动效后改为逐格亮起。
 - **喂鱼**　从光环拖出小鱼，左右移动逗她，移到嘴边松手。**纸箱弹跳**　按住纸箱往下拉，松手弹起，拉得越远跳得越高。也可连续敲三下，每次间隔小于 550 毫秒。
 - **摸头**　按住头顶左右滑动，或静按 0.65 秒看她挽留。关闭界面动效后仍可看对白和箭头完成互动。
 
-[看板娘场景](../../game/pages/home/mascot.tscn)可按 F6 单独运行。[手势脚本](../../game/pages/home/mascot.gd)按输入事件的实际落点触发互动。[角色动作](../../game/pages/home/mascot_motion.gd)在换动作时保留姿势和速度，[小鱼](../../game/pages/home/mascot_fish.gd)独立跟随和转身。隐藏或失焦时取消手势和挑战。[记忆挑战](../../game/pages/home/mascot_echo.gd)和[短时特效](../../game/pages/home/mascot_effects.gd)只处理首页反馈。首页播放样曲时示范按当前曲速起拍，暂停时用固定间隔。只检查左右顺序，不参与打歌判定。Windows 可运行 [Godot 输入短测](../../tests/Home/mascot.gd)，参数为 `--headless --fixed-fps 60 --path game --script ../tests/Home/mascot.gd`。触屏沿用 Godot 首指模拟鼠标，移动端真机待验证。
+[看板娘场景](../../game/pages/home/mascot.tscn)可按 F6 单独运行。[手势脚本](../../game/pages/home/mascot.gd)按输入事件的实际落点触发互动。[角色动作](../../game/pages/home/mascot_motion.gd)在换动作时保留姿势和速度，[小鱼](../../game/pages/home/mascot_fish.gd)独立跟随和转身。隐藏或失焦时取消手势和挑战。[耳机挑战](../../game/pages/home/mascot_echo.gd)管理轮次、记忆示范和退出，另三种玩法也可以直接点题卡作答。小游戏和[短时特效](../../game/pages/home/mascot_effects.gd)仅用于首页，不参与打歌判定。Windows 已检查 2560×1440 首页、[原有互动](../../tests/Home/mascot.gd)和[小游戏短测](../../tests/Home/headset.gd)。用 `--headless --fixed-fps 60 --path game --script ../tests/Home/headset.gd` 验证单击随机开局、轮换、重试、通关和取消。触屏沿用 Godot 首指模拟鼠标，移动端真机待验证。
 
 [猫爪和玩具短测](../../tests/Home/cat_toys.gd)使用 `--headless --fixed-fps 60 --path game --script ../tests/Home/cat_toys.gd`，覆盖互动、关闭动效、失焦和重新显示。
 
@@ -70,15 +77,16 @@ Windows 在空的临时目录中将 `APPDATA` 和 `NEKO_ISOLATED_LIBRARY` 指向
 - [对局状态切换](../../game/pages/play/round_transition.gd)在暂停和结算准备时最多停留 120 毫秒后淡出。进入暂停页时曲绘与菜单分层淡入。继续时若有[准备倒数](play.md#暂停与准备时间)，暂停画面在第一拍内淡出，最长 160 毫秒。没有倒数时首帧移除转场，输入、音频和判定都不等待动画。
 - [首页菜单](../../game/pages/home/menu_motion.gd)统一控制开场、返回和收起菜单。设置、选曲和 Mod 通过[分类标记](../../game/components/tab_motion.gd)从当前两端位置滑向新目标。首页对话框、通用工具面板、Mod、皮肤、判定和偏移共用[弹窗进出场](../../game/components/panel_entrance.gd)。面板从 98.6% 轻微放大，和遮罩一起淡入。关闭时立即归还焦点，画面淡出 150 毫秒。[工具面板](../../game/components/studio_sheet.gd)切换不同尺寸的子页时叠化，刷新同一页不重复播放。选曲小菜单仅在菜单附近淡出 105 毫秒。
 - [选曲曲绘](../../game/pages/song_select/artwork.gd)用同一进度控制画幅、遮罩和菜单。[背景](../../game/pages/song_select/wallpaper.gd)在切回上一张时保留两图混合比例。点选或键盘切歌时，[曲目信息](../../game/pages/song_select/details.gd)从左滑入，[难度列表](../../game/pages/song_select/carousel.gd)逐行展开。滚轮浏览时整列一起移动。同曲切难度时箭头从当前位置滑向新行，曲名保持原位。
-- [暂停](../../game/pages/play/pause/entrance.tres)和[结算](../../game/pages/play/results_entrance.tres)可在各自的 Entrance 节点调整。关闭动效或中途隐藏时，[播放器](../../game/components/panel_sequence.gd)直接定位到末帧。暂停和结算的按钮不随入场移动。[结算预览](../../game/dev/results_preview.tscn)展示分数轻微放大、评级与统计淡入，↑ / ↓ 切换判定预设。
-- [血量耗尽转场](../../game/pages/play/results/fall.tres)保留最后一次判定。[舞台](../../game/pages/play/results/fall.gd)短暂泛红、缩小倾斜，[可见音符](../../game/gameplay/FailureFall.cs)沿各自轨迹下落，长条整体移动。分数和评级直接淡入，全程约 0.94 秒，不显示心跳线或血量耗尽提示。其他失败原因沿用约 1.08 秒的[提示动画](../../game/pages/play/results/failure.tres)。[跳过、重试与返回](play.md#重试与结算)均不等待动画。Windows 2K 已检查 [7K 静音短局](../../tests/SongSelect/health_failure.gd)，[结算短测](../../tests/SongSelect/results.gd)覆盖关闭动效、跳过、中断和回放，移动端待验。
+- [暂停](../../game/pages/play/pause/entrance.tres)和[结算](../../game/pages/play/results_entrance.tres)可在各自的 Entrance 节点调整。关闭动效或中途隐藏时，[播放器](../../game/components/panel_sequence.gd)直接定位到末帧。暂停和结算的按钮不随入场移动。
+- 普通结算入场约 480 毫秒。曲绘轻微拉远，分数先于统计出现。[详细面板](../../game/pages/play/results/board/board.gd)按自定义位置依次淡入各项数据，[偏移柱](../../game/pages/play/results/board/timing.gd)从基线升起，[演奏曲线](../../game/pages/play/results/board/history.gd)从左到右展开。切换面板或编辑布局会立即结束入场。[结算预览](../../game/dev/results_preview.tscn)可切换面板后点「再玩一次」重播，↑ / ↓ 切换判定预设。
+- [血量耗尽转场](../../game/pages/play/results/fall.tres)保留最后一次判定。[舞台](../../game/pages/play/results/fall.gd)短暂泛红、缩小倾斜，[可见音符](../../game/gameplay/FailureFall.cs)沿各自轨迹下落，长条整体移动。下落持续 1.26 秒，结算从第 0.85 秒开始淡入，整段转场共 1.5 秒，不显示心跳线或血量耗尽提示。其他失败原因沿用约 1.08 秒的[提示动画](../../game/pages/play/results/failure.tres)。[跳过、重试与返回](play.md#重试与结算)均不等待动画。Windows 2K 已检查 [7K 静音短局](../../tests/SongSelect/health_failure.gd)，[结算短测](../../tests/SongSelect/results.gd)覆盖关闭动效、跳过、中断和回放，移动端待验。
 - Windows 上运行 `godot --headless --path game --audio-driver Dummy --fixed-fps 60 --script ../tests/SongSelect/transitions.gd` 做[切换短测](../../tests/SongSelect/transitions.gd)，覆盖连续反向、关闭动效、空列表提示、暂停按钮和结算中断。换用 `--windowed` 和 [page_turn.gd](../../tests/SongSelect/page_turn.gd) 检查实际像素、点击、窗口变化和首个可玩帧。Windows 兼容渲染器已通过，移动端待验。
 
 ## 下拉选择框
 
 单选下拉框使用[共用场景](../../game/components/dropdown/field.tscn)。各页面保留选项、ID、翻译和选择回调。[按钮](../../game/components/dropdown/field.gd)在展开时翻转箭头，粉色对勾表示当前值，移动焦点不改值。底栏可设 `prefer_above`。[弹窗定位](../../game/components/dropdown/menu.gd)按上下空间限制列表高度，避开打开按钮，长列表沿用 Godot 原生滚动。
 
-[下载页](../../game/pages/downloads/style.gd)与 HUD 分享菜单通过 `Menu.attach` 接入相同的[菜单主题](../../game/components/dropdown/menu.tres)。[选曲筛选菜单](../../game/pages/song_select/filter_menu.gd)共用面板、对勾和行样式，保留双列分组和顶栏连续切换。
+[下载页](../../game/pages/downloads/style.gd)与 HUD 分享菜单通过 `Menu.attach` 接入相同的[菜单主题](../../game/components/dropdown/menu.tres)。[选曲筛选栏](song-select.md#打开与操作)和顶栏星级算法使用[选曲菜单主题](../../game/pages/song_select/filter_menu.tres)，选中项右侧显示粉色对勾，浅色底表示悬停或键盘焦点。
 
 Windows 用 Godot .NET 运行 `--headless --path game --audio-driver Dummy --script ../tests/Home/dropdown.gd`。[短测](../../tests/Home/dropdown.gd)覆盖段位选项、禁用行、键盘确认和取消、2K 与 720p 的长列表边界和下载镜像。已检查 2K 段位、设置、分组、流速和 Mod 画面，移动端触控待真机验证。
 
@@ -92,8 +100,8 @@ Windows 2K 已用[独立样例](../../tests/SongSelect/notifications.gd)检查�
 
 ## 悬停提示
 
-- [选曲栏](../../game/pages/song_select/bar_button.gd)悬停时提亮按钮底色。标准结算的[分数和判定区](../../game/pages/play/results/inspect.gd)与「演奏分析」按钮[联动高亮](../../game/pages/play/results/hover.gd)，图标和下划线随指针进入、离开渐变，关闭动效后即时切换。键盘焦点沿用原有焦点线。
-- [演奏曲线](../../game/pages/play/results/board/history.gd)悬停显示邻近采样的时间、血量和准确率。[偏差散点图](../../game/pages/play/review/offset_graph.gd)悬停显示光标在两轴上的时间和偏差，点击才查询实际音符。[临时读数层](../../game/pages/play/review/graph_guide.gd)独立重绘，移开即消失，保留回看选点和统计范围。Windows 已用[结算](../../tests/SongSelect/advanced_results.gd)和 [7K 样例](../../tests/SongSelect/skill_study.gd)短测，移动端待验。
+- [选曲栏](../../game/pages/song_select/action.gd)和[结算按钮](../../game/pages/play/results/hover.gd)共用[可中断的悬停和按压反馈](../../game/components/motion/response.gd)。按下 75 毫秒，松开 140 毫秒，点击区域保持原位。关闭动效后即时切换，隐藏时清除。标准结算的[分数和判定区](../../game/pages/play/results/inspect.gd)与「演奏分析」按钮联动高亮，键盘焦点沿用原有焦点线。[失误列表](../../game/pages/play/review/miss_rows.gd)的高亮交替淡入淡出，回看和练习立即指向新片段。
+- [演奏曲线](../../game/pages/play/results/board/history.gd)悬停显示邻近采样的时间、血量和准确率。[临时读数层](../../game/pages/play/review/graph_guide.gd)单独淡入淡出，位置直接跟随指针，切页和开始选择时立即清除。[偏差散点图](../../game/pages/play/review/offset_graph.gd)悬停显示时间和偏差，按住时保留原统计，横向移动达到 3 个设计像素才开始框选，点按松开时查询实际音符。[切换筛选](../../game/pages/play/review/offset_plot.gd)时只调整图层透明度，不逐帧重新取数。Windows 已用[选曲](../../tests/SongSelect/motion.gd)、[结算](../../tests/SongSelect/advanced_results.gd)和 [7K 样例](../../tests/SongSelect/skill_study.gd)短测，移动端待验。
 
 - 控件继续提供 `tooltip_text` 或 `_get_tooltip()`。[工程设置](../../game/project.godot)统一等待 340 毫秒，由 Godot 处理离开和点击取消。[样式入口](../../game/components/tooltip/popup.gd)只接入 `TooltipPanel`，不保存悬停状态。主窗口的[提示层](../../game/components/tooltip/layer.gd)跟随弹窗创建和释放，直接在页面画布上绘制，避开控件和窗口边缘。绘制多行的列表可用 `tooltip_anchor()` 返回当前行的局部矩形。
 - [内容布局](../../game/components/tooltip/content.gd)按首行标题、后续说明排版。带快捷键的词条用 `操作\t快捷键`，多个按键用 ` / ` 分隔，多项操作用 `\n` 分行。外观统一改[提示主题](../../game/components/tooltip/theme.tres)。[下载难度表](../../game/pages/downloads/difficulty_tip.tscn)保留自定义内容。首页和选曲的波形共用[即时读数](../../game/components/tooltip/seek.tscn)，由进度条事件驱动。
@@ -139,10 +147,12 @@ Windows 2K 已用[独立样例](../../tests/SongSelect/notifications.gd)检查�
 桌面端在首页或选曲页按 **Ctrl+O → Ctrl+2**，也可搜「窗口化」或「分辨率」。[显示模式和分辨率下拉框](../../game/pages/settings/display_options.gd)选中即生效。**F11** 在全屏和进入全屏前的模式之间切换。
 
 - **窗口化**带标题栏，可以移动、拖动边框缩放。「窗口分辨率」指游戏内容区域的像素大小。预设只列出当前工作区能容纳的尺寸，手动缩放后显示实际大小。还原时按当前屏幕重新选取合适的窗口。
+- **无边框窗口**默认以非独占方式铺满当前显示器。也可在「窗口分辨率」选较小尺寸，窗口居中显示。两种窗口各自记住大小。按 **Alt+Tab** 切走时保留窗口，切回来恢复[前台帧率](pacing.md#选择帧率)，打歌时沿用[失焦暂停设置](play.md#失焦与后台运行)。
 - **最大化、全屏**共用「渲染分辨率」。自动档按当前窗口像素绘制。固定档按 16:9 等比显示，宽高比不匹配时留黑边。切换只影响游戏，不改系统桌面分辨率。
+- **双模显示器**建议使用「无边框窗口 → 自动」。通过显示器或 Windows 在 4K 160 Hz 和 1080p 320 Hz 间切换。[屏幕变化检测](../../game/app/desktop_watch.gd)在前台连续两次读到一致的有效桌面范围后重新适配。后台和最小化时等回到游戏再调整。超出当前屏幕的窗口尺寸和固定渲染分辨率临时回退，切回大屏后恢复偏好。只改变游戏渲染分辨率不会切换显示器档位。
 - [正式入口](../../game/app/windows.gd)启用[显示偏好](../../game/app/display_settings.gd)，将模式、退出全屏的去向、普通窗口大小和渲染分辨率保存到 `user://display.cfg`。[尺寸适配](../../game/app/display_resolution.gd)在原尺寸超出当前屏幕时回退。独立场景预览不读写这份配置。移动端隐藏这两项。
 
-Windows 已用实窗检查模式切换、F11、实际渲染尺寸、单项还原和配置恢复。将 `APPDATA` 与 `NEKO_ISOLATED_LIBRARY` 指向同一空临时目录，用 Godot .NET 执行 `--path game --audio-driver Dummy --script ../tests/Home/display.gd` 运行[显示短测](../../tests/Home/display.gd)。多显示器切换尚未实测。
+Windows 已用实窗检查四种模式切换、F11、实际渲染尺寸、单项还原和配置恢复。将 `APPDATA` 与 `NEKO_ISOLATED_LIBRARY` 指向同一空临时目录，用 Godot .NET 执行 `--path game --audio-driver Dummy --script ../tests/Home/display.gd` 运行[显示短测](../../tests/Home/display.gd)。已在 1080p 实窗上模拟双模切换、临时断连、窗口模式丢失和大尺寸回退。实体双模面板及多显示器切换尚未实测。
 
 ## 同步 osu!
 

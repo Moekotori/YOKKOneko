@@ -2,16 +2,19 @@
 
 [项目地图](../../MAP.md) · [选曲](song-select.md) · [游玩](play.md) · [Mod](mods.md) · [谱面导入](charts.md) · [回放](replays.md)
 
+[各游戏原版与参考实现对照](judgement-parity.md)列出具体输入、判定差异和待实机确认的行为。
+
 ## 选曲与设置
 
 选曲页按 **F6** 或点底栏「判定规则」，也可在设置中搜索「判定」「长条」或「炸弹」。点「应用」后保存。Esc、关闭和取消会还原打开时的选择。快捷键可在[快捷键设置](ui.md#快捷键)中改绑。
 
-- **游戏判定**在 BMS / BMSON 上默认使用 [beatoraja AUTO](#bms-beatoraja)，[OJN](charts.md#o2jam) 默认 O2Jam Normal，其他谱面默认 osu!mania lazer。选 **osu!mania** 后可切换 **stable / ScoreV2 / lazer**，三档各自记住手动 OD。也可切换 YOKKO、BMS、Malody、Etterna、Quaver、[EZ2AC FNEX](#ez2ac-fnex)、[O2Jam](#o2jam) 及其内置版本。BMS 5KEY、7KEY 只切换判定表，谱面键数不变。PgUp / PgDn 切换游戏。
-- **Long note**（长条尾判定）默认开启，按所选游戏的原生规则处理松键。关闭后，普通长条按到尾部自动完成，只保留头判，不额外计尾分。过早松开仍可能断条。Etterna 续按、滚条、抬键音符和 HCN 持续血量沿用各自规则。
-- **炸弹**默认开启。首页设置和选曲 F6 随时可开关，所有普通游玩共用该偏好。开启后，按实际读入的谱面显示并判定炸弹，无需等待曲库分析。关闭后炸弹不绘制、不触发音效、不参与判定和计数。切换到无炸弹谱面保留偏好，成绩指纹不受这个开关影响。
-- **判定档位**在 F6 面板上调节。osu!mania 用 OD 0–10 滑杆，步长 0.1。Etterna 选 J4–J9，BMS 选 R0–R4，Malody 选 A–E，YOKKO 和 Quaver 选 75%、90%、100%、110% 或 125%。EZ2AC 固定，O2Jam 跟随 BPM。`Judge / Fast / Late` 表格只读，行内色条与[时间尺](../../game/pages/play/judgement/ruler.gd)共用刻度，展示模组生效后的窗口。滑动时间尺时会高亮对应判定行。
-- 各版本分别记住手动档位。BMS AUTO 手动指定 RANK 后仍按谱面键数选表。倍速面板的 OD 换算和手动档位以最后一次选择为准。点「还原判定」恢复当前版本的自动匹配，保留其他版本、Long note 和炸弹设置。点「应用」后在[选曲栏](song-select.md#谱面参数)显示实际档位。
-- 判定表头为 Judge、Fast、Late。时间尺两端也标记 Fast、Late。时间尺和最右侧无标题列显示应用 Mod 后的谱面毫秒。滑动、点按或按左右键试判，Shift 微调 0.1 ms，Home 回到零点。试判不产生真实输入或成绩。
+- **游戏判定**在 BMS / BMSON 上默认使用 [beatoraja AUTO](#bms-beatoraja)，[OJN](charts.md#o2jam) 默认 O2Jam Normal，其他谱面默认 osu!mania lazer。选 **osu!mania** 后可切换 **stable / ScoreV2 / lazer**，三档各自记住手动 OD。也可切换 YOKKO、BMS、Malody、Etterna、StepMania、Quaver、[EZ2AC FNEX](#ez2ac-fnex)、[O2Jam](#o2jam) 及其内置版本。BMS 5KEY、7KEY 只切换判定表，谱面键数不变。点击[顶部标签](../../game/pages/play/judgement/rule_tabs.gd)或用 PgUp / PgDn 切换游戏。规则立即生效，文字和下划线平滑过渡。关闭界面动效后直接切换。
+- **尾判**默认开启，按所选游戏的原生规则处理松键。关闭后，普通长条按到尾部自动完成，只保留头判，不额外计尾分。过早松开仍可能断条。Etterna 续按、滚条、抬键音符和 HCN 持续血量沿用各自规则。
+- **炸弹**默认开启。首页设置和选曲 F6 仅在 BMS、Etterna、StepMania、Quaver 判定下显示整行开关。按模式显示，不依赖当前谱面是否含炸弹。所有普通游玩仍共用该偏好。开启后，按实际读入的谱面显示并判定炸弹，无需等待曲库分析。关闭后炸弹不绘制、不触发音效、不参与判定和计数。切换到无炸弹谱面保留偏好，成绩指纹不受这个开关影响。
+- **No Pause** 所有判定模式都可设置，只有 Etterna 和 StepMania 默认开启。每个模式独立保存，同模式下各版本共用。手动游玩时单按 Esc 直接退回当前选曲，点按分数区域仍需长按确认退出。关闭后恢复正常暂停。独立于 F1 的 NP 模组，不改变成绩指纹、回放、自动演奏、段位和系统挂起行为。[Windows 隔离短局](../../tests/SongSelect/no_pause.gd)验证了开关两种状态。
+- **判定档位**在 F6 面板上调节。osu!mania 用 OD 0–10 滑杆，步长 0.1。Etterna 选 J4–J9，StepMania 选 J1–J9，BMS 选 R0–R4，Malody 选 A–E，YOKKO 和 Quaver 选 75%、90%、100%、110% 或 125%。EZ2AC 固定，O2Jam 跟随 BPM。`Judge / Fast / Late` 表格只读，行内色条与[时间尺](../../game/pages/play/judgement/ruler.gd)共用刻度，展示模组生效后的窗口。滑动时间尺时会高亮对应判定行。
+- 各版本分别记住手动档位。BMS AUTO 手动指定 RANK 后仍按谱面键数选表。倍速面板的 OD 换算和手动档位以最后一次选择为准。点「还原判定」恢复当前版本的自动匹配，保留其他版本、尾判和炸弹设置。点「应用」后在[选曲栏](song-select.md#谱面参数)显示实际档位。
+- [判定表](../../game/pages/play/judgement/window_row.gd)的 Fast 和 Late 列显示原始窗口，时间尺和最右侧 Window 列显示应用 Mod 后的谱面毫秒。滑动、点按或按左右键试判，Shift 微调 0.1 ms，Home 回到零点。时间尺显示试判结果，表格同步高亮对应行。试判不产生真实输入或成绩。
 - 默认按谱面 OD 或 RANK 匹配。独立的倍速面板可用「判定 OD」选择标准档位（0–10，每格 0.1）。osu!mania 使用该 OD，EZ2AC 使用固定窗、O2Jam 跟随 BPM，两者都禁用 OD 调节，其余规则匹配最接近的预设。点数值旁的回转箭头恢复跟谱。
 
 ## 转换依据
@@ -25,12 +28,12 @@
 | osu!mania stable / ScoreV2 / lazer | 300 / 200 | OD9，37.5 / 70.5 ms |
 | BMS 7KEY / 5KEY | GREAT / GOOD | R1 / R2 |
 | Malody 4 PC / V / V Pro | BEST / COOL | C / D / C |
-| Etterna | PERFECT / GREAT | J5，37.8 / 75.6 ms |
+| Etterna、StepMania | PERFECT / GREAT | J5，37.8 / 75.6 ms |
 | YOKKO / Quaver | PERFECT / GREAT | 均为 90% |
 
 ## 判定与计分
 
-[JudgementProfile](../../src/Core/Play/JudgementProfile.cs) 表示单局配置。[JudgementRules](../../src/Core/Play/JudgementRules.cs) 编译早晚窗口、超时点和长条规则。[Judgement](../../src/Core/Play/Judgement.cs) 按有序输入与跨轨截止时间推进，边界本身算命中。[Result](../../src/Core/Play/Result.cs) 计算各档数量、连击与准确率。基础满分为 1,000,000，按项目的 Mod 倍率结算。osu!mania 和 EZ2AC 血量归零时失败，NF 允许继续游玩。下表列出两个开关都开启时的规则。
+[JudgementProfile](../../src/Core/Play/JudgementProfile.cs) 表示单局配置。[JudgementRules](../../src/Core/Play/JudgementRules.cs) 编译早晚窗口、超时点和长条规则。[Judgement](../../src/Core/Play/Judgement.cs) 按有序输入与跨轨截止时间推进，边界本身算命中。[Result](../../src/Core/Play/Result.cs) 计算各档数量、连击与准确率。基础满分为 1,000,000，按项目的 Mod 倍率结算。osu!mania、StepMania 和 EZ2AC 血量归零时失败，NF 允许继续游玩。下表列出两个开关都开启时的规则。
 
 | 规则 | 预设与权重 | 长条和特殊判定 |
 | --- | --- | --- |
@@ -41,11 +44,15 @@
 | [osu!mania lazer](https://github.com/ppy/osu/blob/master/osu.Game.Rulesets.Mania/Scoring/ManiaHitWindows.cs) | MAX 按 305 计算。两侧均可得 50 | 长条头尾各计一次，默认尾窗为头窗的 1.5 倍。早断后续按会限制尾判 |
 | Malody Key | A–E。BEST / COOL / GOOD / MISS 给 100% / 75% / 25% / 0%。C 档下 4 PC 和 V Pro 为 36 / 76 / 110 ms，V 为 45 / 85 / 130 ms | 尾窗内松开保留头判。采用[社区整理的判定数据](https://github.com/LeoBlackMT/osumania_map_analyser/blob/main/docs/features/malody-od.md)和 [V 版参考表](https://github.com/LeoBlackMT/osumania_map_analyser/blob/main/tools/malody-v-od-check/verify.py)，未获官方客户端逐项验证 |
 | [Etterna](https://github.com/etternagame/etterna/blob/master/src/Etterna/Singletons/GameState.h) | J4–J9（Justice），前四窗按等级缩放，默认第五窗 180 ms。[Wife3](https://github.com/etternagame/etterna/blob/master/src/RageUtil/Utils/RageUtil.h) 按偏差连续计分 | [非叠键轨道](../../src/Core/Play/EtternaLane.cs)优先命中最近的未判音符，等距取较晚者。默认松键后 250 ms 可续按，滚条 500 ms，地雷 75 ms。DROP 和 MINE 单列扣分，不增加准确率分母 |
+| [StepMania 5.1](https://github.com/stepmania/stepmania/blob/5_1-new/src/Player.cpp#L104-L132) | [J1–J9](https://github.com/stepmania/stepmania/blob/5_1-new/src/ScreenOptionsMasterPrefs.cpp#L466-L474) 缩放五档和特殊窗口。J4 为 ±22.5 / 45 / 90 / 135 / 180 ms。按 [Dance Points](https://github.com/stepmania/stepmania/blob/5_1-new/Themes/_fallback/metrics.ini#L1340-L1351) 逐音符给 3 / 2 / 1 / 0 / 0 分并折合百万分 | J4 续按 250 ms，滚条 500 ms，炸弹 ±90 ms，触雷扣 2 分。开启尾判时长条和滚条完成另得 3 分。使用 YOKKO 逐键连击和叠键规则。已做[合成谱短测](../../tests/Play/StepManiaChecks.cs)，未与原客户端逐谱对照 |
 | Quaver | Standard 预设，五档命中与 MISS | 长条分头尾，默认尾窗为头窗的 1.5 倍 |
 | [EZ2AC FNEX](#ez2ac-fnex) | KOOL / COOL / GOOD / MISS / FAIL，固定窗 | 头判一次，按住时每个十六分音符加连击，尾部无判定 |
 | [O2Jam](#o2jam) | COOL / GOOD / BAD / MISS，判定窗跟随 BPM | 默认头尾分判。OJN 按各自的节拍位置判定，其他格式沿用按下时的窗口 |
 
 - 固定倍速下，Malody 4 PC 保留谱面毫秒，其余预设按倍速缩放谱面窗口。osu!mania 的 DT / HT 在换算到谱面时间后取整。动态变速保持谱面窗。EZ / HR 放宽或收紧有效窗口。CL 作用于 YOKKO 和 osu!mania 的原生窗口。NR 在允许的尾窗内免除松键降档。
+- [同轨连打选音](../../src/Core/Play/HeadPriority.cs)在 YOKKO、O2Jam、Malody 和 Quaver 下优先取第一颗可得最高档的音符。只跳过已过最高档晚窗的单点，跳过的单点先记 MISS。没有最高档候选时保留原顺序。选音不消耗药丸。EZ2AC 仅在下一颗到达起点后才跳过前面的单点，保留叠键和条身规则。
+- O2Jam、Quaver、osu!mania stable 和 ScoreV2 下，长条已断且已到尾点时，下一颗落入最高档的按键可直接命中新头，断条按漏判结算。尾点前仍可按各预设续按。stable 关闭尾判或启用 NR 时仍保留提前命中的同轨锁定。
+- F6 新局和换规则试算由 [JudgementConversion](../../src/Core/Play/JudgementConversion.cs) 选择对应策略。回放按需记录 `PreferPerfectHead` 和 `IndependentHeadLock`，成绩指纹分别追加 `perfect-head` 和 `head-lock`。缺少标记的旧回放保持原顺序。[短测](../../tests/Play/HeadPriorityChecks.cs)随 `--judgement` 运行。Windows 已用六份 4K 回放交叉复算 15 个预设，并用合成谱检查跨 BPM、连打、断条和帧步长。未与原客户端实机比对。
 - [lazer 同轨顺序](../../src/Core/Play/LazerNoteLock.cs)会在命中下一颗后补判前面的漏键。未抓住的长条不能继承旧按键。提前松手可直接判尾部 MISS，过早断条后补按最多得 50，同一根长条的中段只断连一次。参考 [OrderedHitPolicy](https://github.com/ppy/osu/blob/master/osu.Game.Rulesets.Mania/UI/OrderedHitPolicy.cs) 和 [长条尾判](https://github.com/ppy/osu/blob/master/osu.Game.Rulesets.Mania/Objects/Drawables/DrawableHoldNoteTail.cs)。
 - [stable 长条](../../src/Core/Play/StableHolds.cs)单独处理续按、断条和超时。提前命中时，同轨锁定至该音符的起点。长条每满 [100 ms](https://osu.ppy.sh/wiki/en/Help_centre/Upgrading_to_lazer) 可加连击，计数点不影响判定数量。回放按[原采样帧](../../src/Core/Play/StableFrameClock.cs)确认按住，晚侧 100 档边界先处理超时。验证见 [ManiaReplayChecks](../../tests/Play/ManiaReplayChecks.cs) 和[实库对照](replays.md#原成绩与复算)。
 - [BMS HCN 血量](../../src/Core/Play/BmsChargeGauge.cs)参照 [beatoraja 的 JudgeManager](https://github.com/exch-bms2/beatoraja/blob/master/src/bms/player/beatoraja/play/JudgeManager.java)。按住和松开的谱面时间相互抵消，每积累 200 毫秒按本局血条 GREAT 回血量或 Miss 扣血量的一半结算，不额外增加 EX 或连击。短测见 [BmsChecks](../../tests/Play/BmsChecks.cs)。
@@ -108,6 +115,6 @@ BMS / BME / BML 和 BMSON 默认使用 **F6 → BMS → AUTO**，按原始键数
 
 1. [选曲条目](../../game/bridge/SongCatalog.cs)传递格式、OD、BMS RANK 和来源键数，炸弹开关不依赖后台读谱的结果。[面板](../../game/pages/play/judgement/judgement.tscn)通过 [JudgementBridge](../../game/bridge/JudgementBridge.cs) 调用 [JudgementSelection](../../src/Runtime/Play/JudgementSelection.cs)。[偏好](../../src/Runtime/Play/JudgementPreferences.cs)写入 `user://judgement.cfg`。v3 分开保存 BMS、OJN 与其他谱面的游戏、版本、手动 OD 和各版本的原生档位，尾判和炸弹开关共用。旧配置缺少 OJN 时从 O2Jam Normal 开始。升级时 BMS 从 AUTO 开始，其他谱面沿用 v1 游戏和版本或 v2 的完整设置。独立预览不写入。
 2. [PlayBridge](../../game/bridge/PlayBridge.cs) 在开局前捕获选择，读谱后按实际难度和炸弹音符确定本局配置。关闭炸弹时，[PlayChart.ForJudgement](../../src/Core/Play/PlayChart.cs)在准备阶段过滤炸弹，保留原谱时间轴。[PlaySession](../../src/Runtime/Play/PlaySession.cs) 的重试、自动输入和判定使用同一份配置。[回放](replays.md)优先采用已记录的规则，保留个人偏好。[本地成绩](../../src/Library/Selection/SongHistory.cs)附带配置、显示名和生效窗口指纹。
-3. 增量构建后运行 `dotnet run --project tests/Play --no-restore -- --judgement` 检查[边界、转换与短回放](../../tests/Play/JudgementChecks.cs)，含 [FNEX 计分、续按、YNR 读写和分差](../../tests/Play/Ez2AcChecks.cs)。用 Godot 4.6.3 .NET 执行 `--headless --path game --audio-driver Dummy --script ../tests/SongSelect/judgement.gd` 检查[OD 滑杆、J 档、选曲栏、还原、切换游戏、两个开关、取消与配置恢复](../../tests/SongSelect/judgement.gd)。
+3. 增量构建后运行 `dotnet run --project tests/Play --no-restore -- --judgement` 检查[边界、转换与短回放](../../tests/Play/JudgementChecks.cs)，含 [FNEX 计分、续按、YNR 读写和分差](../../tests/Play/Ez2AcChecks.cs)。用 Godot 4.6.3 .NET 执行 `--headless --path game --audio-driver Dummy --script ../tests/SongSelect/judgement.gd` 检查[OD 滑杆、J 档、选曲栏、还原、切换游戏、炸弹与 No Pause 显隐、取消与配置恢复](../../tests/SongSelect/judgement.gd)。
 
 Windows Debug 已检查 2560×1440 中文和 1280×720 英文界面、设置恢复与短回放。FNEX 另查了 2560×1440 中英日韩面板、4K 静音自动演奏和模拟结算，未做街机实机对照。用 `dotnet run --project tests/Play --no-restore -- --stars` 检查 Quaver 炸弹标记和缓存。Windows 2K 已用同一张 Quaver 4K 静音测试谱核对炸弹开关两种状态的局内显示。移动端真机与在线联机待验证。

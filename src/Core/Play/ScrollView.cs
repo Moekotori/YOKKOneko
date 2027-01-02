@@ -98,15 +98,16 @@ public sealed class ScrollView
     public ReadOnlySpan<int> VisibleNotes(int lane, int first, bool holding) =>
         VisibleNotes(lane, first, first + (holding ? 1 : 0));
 
-    public ReadOnlySpan<int> VisibleNotes(int lane, int first, int heldEnd)
+    public ReadOnlySpan<int> VisibleNotes(int lane, int first, int heldEnd, bool keepHead = false)
     {
         var notes = chart.Lane(lane);
         if (first >= notes.Length) return [];
         int count = 0;
         // A shorter nested hold or tap may have finished before the first hold.
-        // Only pin covered heads whose tails have not yet been consumed.
+        // An unbroken timed hold may still need its head while awaiting release.
         for (; first < heldEnd; first++)
-            if (notes[first].IsHold && EndTime(notes[first]) > now) visible[count++] = first;
+            if (notes[first].IsHold && (EndTime(notes[first]) > now || keepHead && first == heldEnd - 1))
+                visible[count++] = first;
         if (indices == null)
         {
             var row = linearNotes?[lane];
@@ -145,6 +146,18 @@ public sealed class ScrollView
     public NotePlacement Project(in Note note, bool holding)
     {
         return ProjectSpan(StartTime(note), EndTime(note), note.ScrollGroup, holding, note.IsHold);
+    }
+
+    // Only the already consumed part is masked. An early grip leaves the
+    // original head moving, and a break sends the remaining span past the line.
+    public NotePlacement ProjectHeldSpan(int lane, int index, double? displayBreakMs)
+    {
+        ref readonly var note = ref chart.Lane(lane)[index];
+        double start = StartTime(note);
+        if (now >= EndTime(note)) return default;
+        if (displayBreakMs is not double release || release >= now)
+            return Project(lane, index, now >= start);
+        return ProjectSpan(Math.Max(start, release), EndTime(note), note.ScrollGroup);
     }
 
     // Draw measured error relative to the visible edge. A zero-error mark

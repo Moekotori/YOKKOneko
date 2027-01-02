@@ -52,7 +52,10 @@ public readonly record struct ChartDifficulty(double Stars, double Density, doub
         CancellationToken token, MsdCalculator? calculator = null)
     {
         var rows = new PatternRows(chart, mods);
-        Summarize(chart, mods, token, rows, OrderedNotes(chart, token));
+        if (!mods.HasTimeRamp && !chart.HasStacks)
+            rows.ReadFixed(chart, token);
+        else
+            Summarize(chart, mods, token, rows, OrderedNotes(chart, token));
         token.ThrowIfCancellationRequested();
         return (rows, ChartPattern.Estimate(rows, calculator?.Invoke(rows, token)));
     }

@@ -84,7 +84,7 @@ func _run() -> void:
 	await catalog.Scanned
 	catalog.Scan("@restore", "")
 	await catalog.Scanned
-	catalog.Filter("", 0, 0, 0, -1, -1, 0, -1)
+	catalog.Filter("", 0, 0, 0, -1, -1, 0, -1, false)
 	await catalog.Listed
 	var seen := {}
 	for i in CHARTS.size():
@@ -121,7 +121,7 @@ func _run() -> void:
 			page.set_judgement(model.Selection())
 			_check(params.text == ("LN 50.0%" if format == "Malody" else "LN 0.0%"), "Fallback " + format)
 			if chart.unit == "pending":
-				catalog.RequestStars(PackedInt32Array([i]))
+				catalog.RequestStars(PackedInt32Array([i]), 0)
 				await catalog.StarsLoaded
 			page.info.update_stars(catalog.Level(slot.x, slot.y))
 			_check(params.text.begins_with("NPS "), "Rated " + format + " " + params.text)

@@ -178,6 +178,19 @@ offset_right = 775
 offset_bottom = 972
 theme_override_font_sizes/font_size = 18
 
+[node name="RivalNotice" type="Label" parent="."]
+visible = false
+mouse_filter = 2
+auto_translate_mode = 2
+offset_left = 785
+offset_top = 896
+offset_right = 1004
+offset_bottom = 970
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 18
+theme_override_colors/font_color = Color(0.85, 0.86, 0.9, 1)
+
 [node name="BoardSwitch" type="Button" parent="."]
 visible = false
 theme = ExtResource("actions")
@@ -201,6 +214,18 @@ offset_right = 1432
 offset_bottom = 970
 script = ExtResource("action")
 symbol = "chart"
+
+[node name="Export" type="Button" parent="."]
+visible = false
+theme = ExtResource("actions")
+mouse_default_cursor_shape = 2
+text = "take.export"
+offset_left = 1240
+offset_top = 896
+offset_right = 1432
+offset_bottom = 970
+script = ExtResource("action")
+symbol = "download"
 
 [node name="Continue" type="Button" parent="."]
 theme = ExtResource("actions")

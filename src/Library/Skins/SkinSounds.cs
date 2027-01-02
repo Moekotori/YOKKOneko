@@ -46,30 +46,37 @@ internal sealed class SkinSounds : ISkinSounds
         }
     }
 
+    internal static IEnumerable<(int Slot, string Name, byte[] Data)> Read(ZipArchive zip, CancellationToken token)
+    {
+        int remaining = 16 << 20;
+        for (int slot = 0; slot < names.Length; slot++)
+            foreach (string ext in extensions)
+            {
+                token.ThrowIfCancellationRequested();
+                string name = names[slot] + ext;
+                if (zip.GetEntry("sounds/" + name) is not { Length: > 0 and <= 4194304 } entry
+                    || entry.Length > remaining) continue;
+                remaining -= (int)entry.Length;
+                var data = new byte[entry.Length];
+                using (var input = entry.Open()) input.ReadExactly(data);
+                yield return (slot, name, data);
+                break;
+            }
+    }
+
     public static SkinSounds Open(string package, CancellationToken token)
     {
         var samples = new SkinSounds();
         try
         {
             using var zip = ZipFile.OpenRead(package);
-            int remaining = 16 << 20;
-            for (int slot = 0; slot < names.Length; slot++)
-                foreach (string ext in extensions)
-                {
-                    token.ThrowIfCancellationRequested();
-                    string name = names[slot] + ext;
-                    if (zip.GetEntry("sounds/" + name) is not { Length: > 0 and <= 4194304 } entry
-                        || entry.Length > remaining) continue;
-                    remaining -= (int)entry.Length;
-                    samples.folder ??= Directory.CreateTempSubdirectory("neko-hit-");
-                    string target = Path.Combine(samples.folder.FullName, name);
-                    using var input = entry.Open();
-                    var data = new byte[entry.Length];
-                    input.ReadExactly(data);
-                    File.WriteAllBytes(target, data);
-                    samples.files.Add(slot, target);
-                    break;
-                }
+            foreach (var (slot, name, data) in Read(zip, token))
+            {
+                samples.folder ??= Directory.CreateTempSubdirectory("neko-hit-");
+                string target = Path.Combine(samples.folder.FullName, name);
+                File.WriteAllBytes(target, data);
+                samples.files.Add(slot, target);
+            }
             return samples;
         }
         catch

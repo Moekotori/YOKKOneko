@@ -63,18 +63,18 @@ internal sealed class StageClearance
             float line = field.ReceptorLine(i);
             float reach = mode.Centered ? field.NoteHeight(i, mode.Lanes[i].Tap) / 2 : 0;
             edge = reverse ? Math.Min(edge, line - reach) : Math.Max(edge, line + reach);
-            Include(keys[2 * i].Crop(field.KeyBounds(i, field.KeyImage(i, false))));
-            Include(keys[2 * i + 1].Crop(field.KeyBounds(i, field.KeyImage(i, true))));
+            Include(keys[2 * i].Crop(field.KeyBounds(i, field.KeyImage(i, false)), field.FlipManiaStage));
+            Include(keys[2 * i + 1].Crop(field.KeyBounds(i, field.KeyImage(i, true)), field.FlipManiaStage));
         }
-        if (mode.Hint is { } image) Include(hint.Crop(field.HintBounds(image)));
+        if (mode.Hint is { } image) Include(hint.Crop(field.HintBounds(image), field.FlipManiaStage));
         return edge;
     }
 
     public Rect2 Top(SkinField field) => field.TopCover is { } image
-        ? top.Crop(field.TopBounds(image)) : default;
+        ? top.Crop(field.TopBounds(image), field.FlipManiaStage) : default;
 
     public Rect2 Bottom(SkinField field) => field.BottomCover is { } image
-        ? bottom.Crop(field.BottomBounds(image)) : default;
+        ? bottom.Crop(field.BottomBounds(image), field.FlipManiaStage) : default;
 
     public StageBorder.Projection Side(SkinField field, PlayArea area, bool onRight)
     {

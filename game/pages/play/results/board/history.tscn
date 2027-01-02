@@ -13,6 +13,13 @@ focus_mode = 2
 mouse_default_cursor_shape = 2
 script = ExtResource("timeline")
 
+[node name="Trace" type="Control" parent="."]
+anchor_bottom = 1.0
+clip_contents = true
+mouse_filter = 2
+
+[node name="Ink" type="Node2D" parent="Trace"]
+
 [node name="Guide" type="Control" parent="."]
 anchor_right = 1.0
 anchor_bottom = 1.0

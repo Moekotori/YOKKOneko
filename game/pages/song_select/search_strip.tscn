@@ -1,13 +1,14 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://pages/song_select/search_strip.gd" id="strip"]
+[ext_resource type="Script" path="res://pages/song_select/action.gd" id="action"]
 [ext_resource type="Script" path="res://pages/song_select/filter_button.gd" id="button"]
 [ext_resource type="PackedScene" path="res://pages/song_select/star_range.tscn" id="range"]
 [ext_resource type="Theme" path="res://pages/song_select/theme.tres" id="theme"]
 
 [sub_resource type="StyleBoxEmpty" id="input"]
 content_margin_left = 22.0
-content_margin_right = 180.0
+content_margin_right = 192.0
 
 [node name="Search" type="Control"]
 offset_right = 878
@@ -28,20 +29,34 @@ theme_override_styles/focus = SubResource("input")
 theme_override_font_sizes/font_size = 21
 theme_override_colors/caret_color = Color(1, 0.51, 0.67, 1)
 theme_override_colors/font_placeholder_color = Color(0.82, 0.83, 0.90, 0.88)
-clear_button_enabled = true
 caret_blink = true
 
 [node name="Matches" type="Label" parent="Query"]
 anchor_left = 1
 anchor_right = 1
 anchor_bottom = 1
-offset_left = -172
+offset_left = -184
 offset_right = -52
 mouse_filter = 2
 horizontal_alignment = 2
 vertical_alignment = 1
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 16
 theme_type_variation = &"Heading"
+
+[node name="Action" type="BaseButton" parent="Query"]
+anchor_left = 1
+anchor_right = 1
+anchor_bottom = 1
+offset_left = -50
+offset_top = 6
+offset_right = -6
+offset_bottom = -6
+focus_mode = 0
+mouse_default_cursor_shape = 2
+script = ExtResource("action")
+glyph = "search"
+pixels = 24
+accessibility_name = "select.find"
 
 [node name="Options" type="BaseButton" parent="."]
 offset_left = 796

@@ -11,6 +11,7 @@ func bind(display: DisplaySettings) -> void:
 	_display = display
 	_mode.add_item("settings.windowed", Window.MODE_WINDOWED)
 	_mode.add_item("settings.maximized", Window.MODE_MAXIMIZED)
+	_mode.add_item("settings.borderless", DisplaySettings.BORDERLESS)
 	_mode.add_item("settings.fullscreen", Window.MODE_FULLSCREEN)
 	_mode.item_selected.connect(func(index: int): display.select_mode(_mode.get_item_id(index)))
 	_resolution.item_selected.connect(func(index: int):
@@ -30,10 +31,12 @@ func sync() -> void:
 	if not _display:
 		return
 	var mode := _display.mode()
+	if mode == Window.MODE_MINIMIZED:
+		return
 	var windowed := mode == Window.MODE_WINDOWED
 	_mode.select(_mode.get_item_index(mode))
 	%Scroll.changed(self, mode != _display.default_mode())
-	var label := "settings.resolution" if windowed else "settings.render_resolution"
+	var label := "settings.resolution" if windowed or mode == DisplaySettings.BORDERLESS else "settings.render_resolution"
 	%ResolutionRow/Label.text = label
 	_resolution.accessibility_name = label
 	var current := _display.resolution()

@@ -8,6 +8,7 @@ var row := -1
 var chart := -1
 var group := -1
 var rating_ids := PackedInt32Array()
+var standalone := false
 var _expanded := false
 var _collection := false
 var _songs := 0
@@ -27,6 +28,7 @@ var _focus := 0.0:
 		_surface.set_shader_parameter(&"inset", _inset())
 		var ink := smoothstep(0.37, 0.54, value)
 		$Title.self_modulate = Color.WHITE.lerp(UI.INK, ink)
+		$Pattern.modulate = Color("ffc0d4").lerp(UI.INK, ink)
 		$Artist.self_modulate = (Color("ffb7ce") if _collection else Color("c4cae4")).lerp(Color("765269"), ink)
 var _active := false
 var _motion := true
@@ -45,6 +47,7 @@ func _ready() -> void:
 	mouse_entered.connect(_hover.bind(1.0))
 	mouse_exited.connect(_hover.bind(0.0))
 	$Stripe.draw.connect(_draw_stripe)
+	$Pattern.minimum_size_changed.connect(_fit_credit)
 	_pulse.draw.connect(_draw_pulse)
 	_surface.set_shader_parameter(&"accent", UI.PINK)
 	_surface.set_shader_parameter(&"rect_size", size)
@@ -79,7 +82,7 @@ func configure(index: int, data: Dictionary, selected: bool, art: Texture2D, mot
 		_surface.set_shader_parameter(&"sleeve", SLEEVES[data.title.hash() % SLEEVES.size()])
 		_title_px = 0
 	update_stars(data)
-	if not data.get("standalone", false) and (title_changed or _collection or $Artist.text != data.artist):
+	if not standalone and (title_changed or _collection or $Artist.text != data.artist):
 		if _collection:
 			_songs = data.songs
 			_charts = data.charts
@@ -121,16 +124,29 @@ func configure(index: int, data: Dictionary, selected: bool, art: Texture2D, mot
 		_shine = create_tween()
 		_shine.tween_method(_sweep, -0.20, 1.23, 0.52)
 
+func _fit_credit() -> void:
+	var right: float = $Title.offset_right - (64.0 if $SV.visible else 0.0)
+	var width: float = $Pattern.get_combined_minimum_size().x if $Pattern.visible else 0.0
+	$Pattern.offset_right = right
+	$Pattern.offset_left = right - width
+	$Artist.offset_right = right - (width + 14.0 if width > 0 else 0.0)
+	var artist_px := 18 if size.y < 90.0 or $Pattern.visible else 21
+	if _artist_px != artist_px:
+		_artist_px = artist_px
+		$Artist.add_theme_font_size_override(&"font_size", artist_px)
+
 func update_stars(data: Dictionary) -> void:
+	standalone = data.get("standalone", false)
 	$SV.visible = not _expanded and data.get("has_sv", false)
-	$Artist.offset_right = $Title.offset_right - (64.0 if $SV.visible else 0.0)
+	$Pattern.present(data)
+	_fit_credit()
 	var levels: PackedFloat32Array = data.get("levels", PackedFloat32Array())
 	var factor := UI.Difficulty.MSD_PER_STAR if data.get("msd", false) else 1.0
-	if data.get("standalone", false):
+	if standalone:
 		var unit := "MSD" if data.get("msd", false) else "★"
-		var rating := "%s %.2f    " % [unit, levels[0]] if _active and levels.size() and levels[0] > 0 else ""
+		var rating := "%s %.2f  " % [unit, levels[0]] if _active and levels.size() and levels[0] > 0 else ""
 		# A long artist credit must not push the only playable difficulty off the card.
-		var credit := "   ·   " + str(data.artist) if data.artist else ""
+		var credit := "  ·  " + str(data.artist) if data.artist else ""
 		$Artist.text = "%s[%s] %s%s" % [rating, data.layout, data.version, credit]
 		tooltip_text = data.title + "\n" + $Artist.text
 	if _levels == levels and _scale_factor == factor:
@@ -163,6 +179,7 @@ func fit_height(height: float) -> void:
 		if (size.y < 90.0) != (height < 90.0):
 			_title_px = 0
 		size.y = height
+		_fit_credit()
 		_surface.set_shader_parameter(&"rect_size", size)
 	_fit_labels()
 
@@ -179,7 +196,6 @@ func _notification(what: int) -> void:
 func _fit_labels() -> void:
 	var height := size.y
 	var small := height < 90.0
-	var artist_px := 18 if small else 21
 	if _title_px == 0:
 		_title_px = 26 if small else (36 if _active else 30)
 		var title: Label = $Title
@@ -190,9 +206,6 @@ func _fit_labels() -> void:
 		title.add_theme_font_size_override(&"font_size", _title_px)
 		title.position.y = height * 0.5 - (37 if small else 40)
 		$Artist.position.y = height * 0.5 + (0 if small else 3)
-	if _artist_px != artist_px:
-		_artist_px = artist_px
-		$Artist.add_theme_font_size_override(&"font_size", artist_px)
 
 func beat(phase: float) -> void:
 	if not _pulse.visible or phase == _phase:

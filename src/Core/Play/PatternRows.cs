@@ -44,6 +44,43 @@ public sealed class PatternRows
 
     private bool IsHead(in Note note) => note.Kind != NoteKind.Lift && !layout.IsScratch(note.Lane);
 
+    // The columns are already sorted. Fixed-rate pattern queries need neither
+    // star statistics nor a full copy and sort of every note. Without stacks
+    // there can be at most one head per lane at a given timestamp.
+    internal void ReadFixed(PlayChart chart, CancellationToken token)
+    {
+        Span<int> cursor = stackalloc int[chart.Keys];
+        cursor.Clear();
+        Span<Note> row = stackalloc Note[chart.Keys];
+        if (Keys == 7) SevenKeyNotes = new(chart.Count);
+        int at = chart.StartMs;
+        while (at != int.MaxValue)
+        {
+            token.ThrowIfCancellationRequested();
+            int width = 0, next = int.MaxValue;
+            for (int i = 0; i < cursor.Length; i++)
+            {
+                var lane = chart.Lane(i);
+                int pos = cursor[i];
+                if (pos == lane.Length) continue;
+                if (lane[pos].StartMs == at)
+                {
+                    ref readonly var note = ref lane[pos];
+                    if (note.Kind != NoteKind.Mine && IsHead(note))
+                    {
+                        row[width++] = note;
+                        SevenKeyNotes?.Add(note);
+                    }
+                    cursor[i] = ++pos;
+                    if (pos == lane.Length) continue;
+                }
+                next = Math.Min(next, lane[pos].StartMs);
+            }
+            if (width != 0) Add(row[..width], at);
+            at = next;
+        }
+    }
+
     internal void Add(ReadOnlySpan<Note> row, double milliseconds)
     {
         uint mask = 0, longKeys = 0, normalHolds = 0;

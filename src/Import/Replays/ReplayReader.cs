@@ -10,7 +10,7 @@ namespace YokkoNeko.Import.Replays;
 
 public static class ReplayReader
 {
-    internal const int MaxEvents = 1_000_000;
+    public const int MaxEvents = 1_000_000;
     public const int MaxBytes = 32 * 1024 * 1024;
 
     public static bool Supports(string path) => Path.GetExtension(path).ToLowerInvariant() is
@@ -50,7 +50,7 @@ public static class ReplayReader
                 ".ynr" => NekoReplay.Decode(stream, token),
                 ".brd" => BeatorajaReplay.Read(stream, token),
                 ".ykr" => YokkoReplay.Read(stream, token),
-                _ => ReplayRecording.Direct(ReplaySource.Etterna, EtternaReplay.Read(stream, token))
+                _ => EtternaReplay.Read(stream, token)
             };
         }
         catch (Exception ex) when (ex is IOException or FormatException or OverflowException or ArgumentException
@@ -59,6 +59,20 @@ public static class ReplayReader
         {
             throw new InvalidDataException("issue.replay.corrupt", ex);
         }
+    }
+
+    // Upgrade existing summaries without decompressing frames or reinterpreting lazer mods.
+    public static double ReadArchivedAccuracy(Stream stream, ReplayHeader header)
+    {
+        using var reader = new BinaryReader(stream, Encoding.UTF8, true);
+        if (header.Source == ReplaySource.Quaver)
+            return QuaverReplay.ReadPrefix(reader).Summary.Accuracy ?? -1;
+        if (header.Source != ReplaySource.Osu) return -1;
+        var hits = OsuReplay.ReadPrefix(reader).Hits;
+        if (hits.Judged == 0) return -1;
+        var style = header.Rules == JudgementProfile.Preset(JudgeStyle.OsuStable).Label()
+            ? JudgeStyle.OsuStable : JudgeStyle.OsuLazer;
+        return (hits with { Style = style }).Accuracy;
     }
 
     public static PlayReplay Read(Stream stream, string path, CancellationToken token = default)

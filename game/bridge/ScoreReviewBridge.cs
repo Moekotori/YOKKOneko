@@ -25,7 +25,9 @@ public partial class ScoreReviewBridge : Node
             var review = await Task.Run(() => ScoreReview.Read(entry, profile, path, settings.Algorithm,
                 settings.Calculator, request.Token), request.Token);
             if (pending != request) return;
-            EmitSignal(SignalName.Loaded, Pack(review));
+            var data = Pack(review);
+            ResultDan.Attach(data, review.Chart, review.Replay.Mods, catalog.DanEstimator, settings.Calculator, review.Rating);
+            EmitSignal(SignalName.Loaded, data);
         }
         catch (OperationCanceledException) when (request.IsCancellationRequested) { }
         catch (Exception e) when (e is not OutOfMemoryException)

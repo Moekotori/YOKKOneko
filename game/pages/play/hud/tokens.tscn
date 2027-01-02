@@ -1,10 +1,9 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://pages/play/hud/tokens.gd" id="script"]
-[ext_resource type="Theme" path="res://pages/skins/picker.tres" id="tabs"]
 
 [sub_resource type="StyleBoxFlat" id="token"]
-bg_color = Color(0.156,0.157,0.213,1)
+bg_color = Color(0.18,0.18,0.19,1)
 corner_radius_top_left = 8
 corner_radius_top_right = 8
 corner_radius_bottom_right = 8
@@ -16,7 +15,6 @@ script = ExtResource("script")
 
 [node name="Groups" type="HBoxContainer" parent="."]
 custom_minimum_size = Vector2(0,42)
-theme = ExtResource("tabs")
 theme_override_constants/separation = 6
 
 [node name="live" type="Button" parent="Groups"]
@@ -95,4 +93,4 @@ vertical_alignment = 1
 horizontal_alignment = 1
 text_overrun_behavior = 3
 theme_override_font_sizes/font_size = 13
-theme_override_colors/font_color = Color(1,0.64,0.78,1)
+theme_override_colors/font_color = Color(0.73,0.73,0.75,1)

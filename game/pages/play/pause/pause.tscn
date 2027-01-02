@@ -12,7 +12,7 @@
 [ext_resource type="Script" path="res://pages/play/pause/action.gd" id="action"]
 [ext_resource type="PackedScene" path="res://pages/skins/chart_picker.tscn" id="picker"]
 [ext_resource type="PackedScene" path="res://pages/play/pause/dusk.tscn" id="dusk"]
-[ext_resource type="Texture2D" path="res://pages/play/pause/wordmark.svg" id="stamp"]
+[ext_resource type="FontVariation" path="res://pages/song_select/bar_type.tres" id="stamp"]
 [ext_resource type="Script" path="res://pages/play/pause/dock.gd" id="dock"]
 [ext_resource type="Script" path="res://pages/play/pause/advice.gd" id="advice"]
 [ext_resource type="Script" path="res://gameplay/hud/KeyStrip.cs" id="regrip"]
@@ -85,19 +85,21 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 
-[node name="Stamp" type="TextureRect" parent="Safe/Body"]
+[node name="Stamp" type="Label" parent="Safe/Body"]
 unique_name_in_owner = true
-texture_filter = 4
+auto_translate_mode = 2
 anchor_top = 0.5
 anchor_bottom = 0.5
-offset_left = 102
-offset_right = 556
-offset_top = -446
+offset_left = 116
+offset_right = 570
+offset_top = -382
 offset_bottom = -224
-pivot_offset = Vector2(60, 168)
-texture = ExtResource("stamp")
-expand_mode = 1
-stretch_mode = 5
+pivot_offset = Vector2(48, 118)
+theme_override_fonts/font = ExtResource("stamp")
+theme_override_font_sizes/font_size = 110
+theme_override_colors/font_color = Color(0.98, 0.98, 0.99, 1)
+text = "PAUSE"
+vertical_alignment = 1
 mouse_filter = 2
 accessibility_name = "play.paused"
 
@@ -265,7 +267,7 @@ theme_override_styles/panel = SubResource("sheet")
 [node name="Row" type="VBoxContainer" parent="Safe/Body/Controls/Right/Dock/Sheet/Surface"]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 9
 
 [node name="Heading" type="HBoxContainer" parent="Safe/Body/Controls/Right/Dock/Sheet/Surface/Row"]
 layout_mode = 2
@@ -313,6 +315,11 @@ size_flags_vertical = 8
 [node name="Dim" parent="Safe/Body/Controls/Right/Dock/Sheet/Surface/Row" instance=ExtResource("dim")]
 unique_name_in_owner = true
 layout_mode = 2
+
+[node name="Brightness" parent="Safe/Body/Controls/Right/Dock/Sheet/Surface/Row" instance=ExtResource("dim")]
+unique_name_in_owner = true
+layout_mode = 2
+pause_brightness = true
 
 [node name="FooterRule" type="ColorRect" parent="Safe/Body/Controls/Right/Dock/Sheet/Surface/Row"]
 custom_minimum_size = Vector2(0, 1)

@@ -5,6 +5,7 @@ signal analysis_requested
 signal retry_requested
 signal watch_requested
 signal leave_requested
+signal view_changing
 
 const Navigation := preload("res://pages/play/menu_navigation.gd")
 const PageTurn := preload("res://components/transitions/page_turn.gd")
@@ -15,6 +16,7 @@ var _result: Dictionary
 var _watching := false
 var _motion := false
 var _player_name := ""
+@onready var export_button: Button = $Export
 
 func set_cover(texture: Texture2D) -> void:
 	$Chart.set_cover(texture)
@@ -23,7 +25,7 @@ func set_cover(texture: Texture2D) -> void:
 func _ready() -> void:
 	$BoardSwitch.pressed.connect(_switch_board)
 	$Board.moment_requested.connect(moment_requested.emit)
-	$Board.editing_changed.connect(_editing)
+	$Board.editing_changed.connect(_update_footer)
 	$Continue.pressed.connect(func() -> void:
 		if _result.get("history", false):
 			watch_requested.emit()
@@ -50,11 +52,28 @@ func editing_layout() -> bool:
 func editor_input(event: InputEvent) -> bool:
 	return $Board.handle(event)
 
-func _editing(value: bool) -> void:
-	for node: Control in [$Return, $Analysis, $Continue, $Settings, $ModSummary, $BoardSwitch]:
-		node.visible = not value
+func _update_footer(editing: bool) -> void:
+	if editing:
+		view_changing.emit()
+	var show_actions := not editing and not _result.is_empty()
+	var history: bool = _result.get("history", false)
+	$Return.visible = not editing
+	$Settings.visible = show_actions
+	$ModSummary.visible = show_actions
+	$RivalNotice.visible = show_actions and _result.has("rival_notice")
+	$BoardSwitch.visible = show_actions and _result.has("performance")
+	$Analysis.visible = show_actions and not history
+	export_button.visible = show_actions and history and _result.can_watch
+	$Continue.visible = show_actions and (not history or _result.can_watch)
+
+func back_to_summary() -> bool:
+	if not $Board.visible:
+		return false
+	_switch_board()
+	return true
 
 func _switch_board() -> void:
+	view_changing.emit()
 	if not _result.get("history", false) and $Board.layout.save(not $Board.visible) != OK:
 		push_warning(tr("studio.save_error"))
 	PageTurn.section(self, _motion, not $Board.visible)
@@ -63,8 +82,10 @@ func _switch_board() -> void:
 func _show_board(value: bool) -> void:
 	$Board.visible = value
 	$BoardSwitch.text = "board.classic" if value else "board.open"
-	for node: Control in [$Chart, $Heading, $Rank, $Score, $Metrics, $Grades, $Timing, $Inspect, $InspectScore]:
+	for node: Control in [$Chart, $Heading, $Rank, $Score, $Metrics, $Grades]:
 		node.visible = not value
+	for area: Control in [$Inspect, $InspectScore]:
+		area.visible = not value and not _result.get("history", false)
 	$Timing.visible = not value and not _result.get("history_status", "")
 	queue_redraw()
 
@@ -78,12 +99,12 @@ func set_track(title: String, fields: Array = []) -> void:
 func navigate(event: InputEventKey) -> bool:
 	if failed and event.keycode in [KEY_UP, KEY_DOWN]:
 		return Navigation.handle(event, [$Continue, $Return], $Analysis)
-	var order: Array = [$Return, $Analysis]
-	if $Continue.visible:
-		order.append($Continue)
-	if $BoardSwitch.visible:
-		order.insert(1, $BoardSwitch)
-	return Navigation.handle(event, order, $Analysis, true)
+	var order: Array = [$Return]
+	for button: Button in [$BoardSwitch, $Analysis, export_button, $Continue]:
+		if button.visible:
+			order.append(button)
+	var fallback := $Analysis if $Analysis.visible else ($Continue if $Continue.visible else $Return)
+	return Navigation.handle(event, order, fallback, true)
 
 func present(r: Dictionary, watching: bool, message: String, motion := false) -> void:
 	preload("res://components/motion/preference.gd").apply(self, motion)
@@ -92,14 +113,13 @@ func present(r: Dictionary, watching: bool, message: String, motion := false) ->
 	_watching = watching
 	$Board.cancel()
 	$Board.hide()
-	$BoardSwitch.visible = r.has("performance")
 	var available := not r.is_empty()
 	var history: bool = r.get("history", false)
 	failed = available and not watching and not history and r.failure != "None"
 	failure_heading = "mods.fail." + r.failure if failed and r.failure != "Health" else ""
-	for node: Control in [$Chart, $Rank, $Score, $Metrics, $Grades, $Timing, $ModSummary, $Settings,
-			$Inspect, $InspectScore, $Analysis, $Continue]:
+	for node: Control in [$Chart, $Rank, $Score, $Metrics, $Grades, $Timing, $Inspect, $InspectScore]:
 		node.visible = available
+	_update_footer(false)
 	$Track.visible = not available
 	$Details.visible = not available
 	$Error.visible = not available
@@ -113,13 +133,8 @@ func present(r: Dictionary, watching: bool, message: String, motion := false) ->
 	$Heading.modulate = UI.PINK if failure_heading else Color.WHITE
 	if history:
 		$Heading.text = "select.score_details"
-	$Continue.visible = not history or r.can_watch
 	$Continue.text = "studio.watch" if history else ("play.rewatch" if watching else "play.again")
 	$Continue.symbol = "play" if history else "retry"
-	$Analysis.text = "select.score_actions" if history else "studio.report"
-	$Analysis.symbol = "sliders" if history else "chart"
-	$Inspect.accessibility_name = $Analysis.text
-	$InspectScore.accessibility_name = $Analysis.text
 	$Rank.present("F" if failed else r.get("grade", ""))
 	var points: int = r.o2_score if r.get("o2_score", -1) >= 0 else r.score
 	$Score.text = "%07d" % points if points >= 0 else "—"
@@ -149,6 +164,7 @@ func _translate(r: Dictionary) -> void:
 	$Timing.present(r)
 	$ModSummary.text = r.mods if r.mods else tr("mods.none")
 	$ModSummary.tooltip_text = $ModSummary.text
+	$RivalNotice.text = tr("race.skipped") + "\n" + tr(r.rival_notice) if r.has("rival_notice") else ""
 	var rate: float = r.get("rate", 1.0)
 	var speed := "%s×" % String.num(rate, 4) if rate > 0 else tr("results.variable")
 	var settings: Label = $Settings

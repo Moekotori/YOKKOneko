@@ -38,6 +38,16 @@ public sealed class SkinSource : IDisposable
         Options = SkinConfiguration.Find(files.Keys, IsPlaySkin);
     }
 
+    // Projected packages use the same index, asset limits and configuration parser as disk imports.
+    public SkinSource(string name, IReadOnlyDictionary<string, byte[]> entries, CancellationToken token)
+    {
+        this.name = name;
+        this.token = token;
+        foreach (var (key, bytes) in entries)
+            Add(key, () => new MemoryStream(bytes, writable: false));
+        Options = SkinConfiguration.Find(files.Keys, IsPlaySkin);
+    }
+
     private void Add(string key, Func<Stream> read)
     {
         token.ThrowIfCancellationRequested();
@@ -69,7 +79,7 @@ public sealed class SkinSource : IDisposable
         else
         {
             string extension = Path.GetExtension(path).ToLowerInvariant();
-            if (extension is not (".zip" or ".osk" or ".smzip" or ".qs"))
+            if (extension is not (".zip" or ".osk" or ".smzip" or ".qs" or ".msz" or ".msp"))
                 throw new InvalidDataException("issue.skin.format");
             long maxSize = extension == ".zip" ? 1024 : 512;
             if (new FileInfo(path).Length > maxSize << 20) throw new InvalidDataException(Issue.With("issue.skin.size", $"{maxSize}"));
@@ -105,7 +115,10 @@ public sealed class SkinSource : IDisposable
         return BmsSkinFiles.Probe(stream, key, ref probeBudget);
     }
 
-    public static bool IsConfiguration(string name) => name.ToLowerInvariant() is "skin.ini" or "skin.yml" or "metrics.ini" or "noteskin.lua"
+    public static bool IsMalodyConfiguration(string name) =>
+        name.ToLowerInvariant() is "script-key-4k.mui" or "script-key-7k.mui" or "info.asm";
+    public static bool IsConfiguration(string name) => IsMalodyConfiguration(name) ||
+        name.ToLowerInvariant() is "skin.ini" or "skin.yml" or "metrics.ini" or "noteskin.lua"
         || name.EndsWith(".lr2skin", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".jsonskin", StringComparison.OrdinalIgnoreCase)
         || name.EndsWith(".luaskin", StringComparison.OrdinalIgnoreCase);
     public static bool IsPlayJson(string path, Func<Stream> open, ref int budget) =>
@@ -194,7 +207,8 @@ public sealed class SkinSource : IDisposable
     internal IEnumerable<string> Roots => Options.Select(c => c.Root);
     private string Container { get; } = "";
     internal string GameFolder => root.Length == 0 ? Container : name.ToLowerInvariant();
-    internal IEnumerable<string> IndexedNames => files.Keys;
+    public IEnumerable<string> IndexedNames => files.Keys;
+    public byte[] ReadEntry(string key, int limit) => Bytes(key, Math.Clamp(limit, 0, MaxImageBytes));
     internal int IndexedAsset(string path) => files.ContainsKey(path) ? Index(path) : throw new InvalidDataException("issue.skin.required");
     internal string Text(string key) => IndexedText(root + key);
 

@@ -80,7 +80,7 @@ func _draw() -> void:
 	if fade <= 0:
 		return
 	var center := size * 0.5
-	center.y += (1.5 if is_pressed() else 0.0) + 6.0 * (1.0 - t)
+	center.y += 1.5 * pressure + 6.0 * (1.0 - t)
 	draw_set_transform(center, 0, Vector2.ONE * (0.8 + 0.2 * t))
 	var ink := Color(TOOL.lerp(GOLD, _blend).lerp(Color.WHITE, amount), fade)
 	var y := -9.0 * _blend

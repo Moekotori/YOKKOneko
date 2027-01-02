@@ -1,19 +1,18 @@
 using System;
+using System.Globalization;
 using Godot;
 using YokkoNeko.Runtime.Play;
 
 namespace YokkoNeko.Gameplay;
 
-// All three beats, their accents and the hold markers read the same audio-clock
-// snapshot. Nothing here schedules a resume or submits input.
+// Digits, progress and hold markers share the audio-clock snapshot.
 public partial class ResumeCountdown : Label
 {
     private static readonly Color Ink = new("171324ef"), Pink = new("ff88b0"), Mint = new("7ff2dc"),
         Coral = new("ff9c9a"), Track = new("676375");
-    private static readonly string[] Digits = ["", "1", "2", "3"];
     private Control beats = null!;
-    private int digit;
-    private float progress, pulse;
+    private double shownSeconds;
+    private float remaining, pulse, halfWidth;
     private Color accent;
     [Export] public bool Motion { get; set; } = true;
 
@@ -25,33 +24,41 @@ public partial class ResumeCountdown : Label
 
     public override void _ExitTree() => beats.Draw -= DrawBeats;
 
+    internal void Arrange(Rect2 lanes, bool upscroll)
+    {
+        float inset = Math.Min(lanes.Size.Y / 2, Math.Max(76, lanes.Size.Y * .48f));
+        float y = upscroll ? lanes.End.Y - inset : lanes.Position.Y + inset;
+        Position = new Vector2(lanes.GetCenter().X, y) - Size / 2;
+    }
+
     internal void Present(PlayFrame frame)
     {
-        if (frame.CountdownMs <= 0 || frame.Mods.IsCinema)
+        double duration = frame.CountdownDurationMs;
+        double ms = Math.Min(frame.CountdownMs, duration);
+        if (ms <= 0 || frame.Mods.IsCinema)
         {
-            if (digit == 0) return;
-            digit = 0;
+            if (shownSeconds == 0) return;
+            shownSeconds = 0;
             Text = "";
             Hide();
             return;
         }
 
-        double duration = frame.ResumeLeadMs > 0 ? frame.ResumeLeadMs : PlaySession.DefaultLeadMs;
-        double fraction = Math.Min(1, frame.CountdownMs / duration);
-        int step = (int)Math.Ceiling(fraction * 3);
-        if (step != digit)
+        // A half-second setting starts with a short first beat (2.5 → 2 → 1).
+        double seconds = Math.Ceiling(ms / 1000);
+        double step = Math.Min(seconds, Math.Ceiling(duration / 500) / 2);
+        if (step != shownSeconds)
         {
-            digit = step;
-            Text = Digits[step];
+            shownSeconds = step;
+            Text = step.ToString("0.#", CultureInfo.InvariantCulture);
+            halfWidth = GetThemeFont("font").GetStringSize(Text, fontSize: GetThemeFontSize("font_size")).X / 2;
             Show();
         }
-        // Even a skipped frame goes straight to the correct part of this beat.
-        progress = (float)(step - fraction * 3);
+        remaining = (float)(ms / duration);
+        float progress = (float)((step - ms / 1000) / (step == seconds ? 1 : .5));
         pulse = Motion ? 1 - Mathf.SmoothStep(0, .52f, progress) : 0;
-        float release = Motion ? Mathf.SmoothStep(.8f, 1, progress) : 0;
-        Scale = Vector2.One * (1 + pulse * .14f - release * .09f);
-        Rotation = -.05f - .045f * pulse;
-        float alpha = Motion ? (float)Math.Min(1, frame.CountdownMs / Math.Min(100, duration / 6)) : 1;
+        Scale = Vector2.One * (1 + pulse * .08f);
+        float alpha = Motion ? (float)Math.Min(1, ms / Math.Min(100, duration / 6)) : 1;
         Modulate = new Color(Colors.White, alpha);
         accent = frame.RegripMask == 0 ? Coral : Mint;
         if (frame.RegripMask != 0)
@@ -67,19 +74,13 @@ public partial class ResumeCountdown : Label
     private void DrawBeats()
     {
         var center = beats.Size / 2;
-        // The three short strokes drain with the clock, leaving the notes visible.
-        for (int i = 0; i < 3; i++)
-        {
-            var start = center + new Vector2(-42 + i * 32, 58);
-            var end = start + new Vector2(20, 0);
-            float fill = Math.Clamp(digit - i - progress, 0, 1);
-            Stroke(start, end, fill >= 1 ? accent : Track);
-            if (fill is > 0 and < 1)
-                beats.DrawLine(start - Vector2.Right * 2, start.Lerp(end, fill), accent, 5, true);
-        }
+        var start = center + new Vector2(-48, 45);
+        var end = start + new Vector2(96, 0);
+        Stroke(start, end, Track);
+        Stroke(start, start.Lerp(end, remaining), accent);
         for (int side = -1; side <= 1; side += 2)
         {
-            var root = center + new Vector2(side * (45 + 5 * pulse), -4);
+            var root = center + new Vector2(side * (halfWidth + 14 + 4 * pulse), -4);
             Stroke(root, root + new Vector2(side * (15 + 7 * pulse), -8), accent);
             Stroke(root + new Vector2(0, 12), root + new Vector2(side * (11 + 5 * pulse), 15), accent);
         }

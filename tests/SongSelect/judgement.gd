@@ -46,9 +46,9 @@ func _run() -> void:
 	await process_frame
 	_check(panel.visible and panel.preview and not page.can_process() and panel._data.style == "OsuLazer", "F6 isolates selection")
 	var tails := panel.get_node("Body/Tails") as CheckButton
-	var mines := panel.get_node("Body/Mines") as CheckButton
+	var mines := panel.get_node("Body/MineOptions/Mines") as CheckButton
 	_check(panel._data.automatic and panel._data.source_od == 9 and tails.button_pressed
-		and not mines.disabled and mines.button_pressed, "mines default on even before chart analysis")
+		and not mines.is_visible_in_tree(), "osu!mania hides the mine row")
 	panel.for_chart({"bms_rank":-1, "source_keys":5}, null)
 	_check(panel._data.auto_keys and panel._data.style == "Bms5", "unranked BMS starts on beatoraja AUTO")
 	panel.for_chart({"bms_rank":1, "source_keys":7}, null)
@@ -60,7 +60,11 @@ func _run() -> void:
 	var od := panel.get_node("Body/Od/Slider") as HSlider
 	var levels := panel.get_node("Body/Levels")
 	_check(table.find_children("*", "LineEdit", true, false).is_empty() and reset.disabled and
-		panel.tr("judge.tails") == "Long note" and od.visible and od.value == 9, "OD control and read-only table")
+		od.visible and od.value == 9, "OD control and read-only table")
+	var tail_label: Label = panel.get_node("Body/TailLabel")
+	_check(tail_label.text == "judge.tails", "Tail judgement toggle label")
+	if TranslationServer.get_locale() == "zh_CN":
+		_check(tail_label.tr(tail_label.text) == "尾判", "Chinese tail judgement label")
 	od.value = 7.3
 	_check(panel.caption() == "osu!lazer OD7.3" and not reset.disabled and panel.model.Probe(16) == "MAX",
 		"OD changes the preset and preview")
@@ -95,6 +99,9 @@ func _run() -> void:
 	await process_frame
 	_click(tabs.get_child(4))
 	await process_frame
+	var no_pause := panel.get_node("Body/PauseOptions/NoPause") as CheckButton
+	_check(no_pause.is_visible_in_tree() and no_pause.button_pressed and mines.is_visible_in_tree(),
+		"Etterna offers mines and defaults to No Pause")
 	_check(levels.visible and levels.get_child_count() == 6 and levels.get_child(1).active, "Etterna follows J5")
 	_click(levels.get_child(3))
 	_check(panel.caption() == "Etterna J7" and table.get_child(0).get_node("Early").text == "11.25", "choose J7")
@@ -111,7 +118,18 @@ func _run() -> void:
 	_check(not panel._data.mines_enabled and not mines.button_pressed, "disable mines on an ordinary chart")
 	_click(mines)
 	_check(panel._data.mines_enabled and mines.button_pressed, "enable mines on an ordinary chart")
-	_click(tabs.get_child(6))
+	_click(tabs.get_child(5))
+	await process_frame
+	_check(panel.caption() == "StepMania J5" and levels.get_child_count() == 9 and mines.is_visible_in_tree()
+		and no_pause.is_visible_in_tree() and no_pause.button_pressed, "StepMania defaults to No Pause")
+	_click(levels.get_child(8))
+	_check(panel.caption() == "StepMania J9" and panel.model.Probe(36.01) == "MISS", "StepMania scales W5")
+	for family: String in panel.TABS:
+		panel._family(family)
+		_check(mines.is_visible_in_tree() == (family in ["Bms", "Quaver", "Etterna", "StepMania"])
+			and no_pause.is_visible_in_tree() and no_pause.button_pressed == (family in ["Etterna", "StepMania"]),
+			"options for " + family)
+	_click(tabs.get_child(7))
 	await process_frame
 	_check(panel.caption() == "EZ2AC FNEX" and panel._data.od == -1 and not tails.visible
 		and not panel._data.judge_tails and not panel.model.SetOd(80), "FNEX has no OD or tail switch")
@@ -128,7 +146,7 @@ func _run() -> void:
 			await RenderingServer.frame_post_draw
 			root.get_texture().get_image().save_png("user://ez2ac-" + language + ".png")
 		TranslationServer.set_locale(initial)
-	_click(tabs.get_child(7))
+	_click(tabs.get_child(8))
 	await process_frame
 	_check(panel.caption() == "O2Jam Normal" and panel._data.od == -1 and not panel.model.SetOd(70)
 		and panel._data.pills and not panel._data.fixed_timing and tails.visible
@@ -186,7 +204,7 @@ func _run() -> void:
 		and not panel.model.Summary().judge_tails, "cancel rolls back game and switch")
 	_press(KEY_F6)
 	await process_frame
-	_click(tabs.get_child(6))
+	_click(tabs.get_child(7))
 	_click(panel.get_node("Body/Apply"))
 	_press(KEY_UP)
 	_check(button.caption == "EZ2AC FNEX" and not page.popups.get_node("Scroll/Od/Slider").editable,
@@ -207,7 +225,8 @@ func _run() -> void:
 	root.add_child(drawer)
 	drawer.get_node("%EditJudgement").pressed.emit()
 	_check(drawer.editing_keys and drawer._editor.visible and not drawer.get_node("Drawer").visible, "settings entry")
-	_check(not drawer._editor.get_node("Body/Mines").disabled, "global settings have no chart restriction")
+	drawer._editor._family("Osu")
+	_check(not drawer._editor.get_node("Body/MineOptions").visible, "global settings respect the current game")
 	_press(KEY_ESCAPE)
 	_check(not drawer.editing_keys and drawer.get_node("Drawer").visible, "settings restore")
 	var live := PanelScene.instantiate()
@@ -215,10 +234,11 @@ func _run() -> void:
 	live.hide()
 	root.add_child(live)
 	live.for_chart({"has_mines": false}, null)
+	live.model.SelectFamily("Quaver")
 	drawer.judgement_model = live.model
 	drawer.get_node("%EditJudgement").pressed.emit()
-	var shared := drawer._editor.get_node("Body/Mines") as CheckButton
-	_check(not shared.disabled and shared.button_pressed, "shared settings allow toggling without mines")
+	var shared := drawer._editor.get_node("Body/MineOptions/Mines") as CheckButton
+	_check(shared.is_visible_in_tree() and shared.button_pressed, "shared settings allow toggling without mines")
 	_click(shared)
 	live.for_chart({"has_mines": true}, null)
 	_check(not shared.disabled and not shared.button_pressed, "late chart analysis preserves the toggle")
@@ -253,9 +273,14 @@ func _persistence() -> void:
 	root.add_child(panel)
 	panel.open({"od": 7.3, "has_mines": false}, false)
 	await process_frame
-	_check(not panel.get_node("Body/Mines").disabled and panel.get_node("Body/Mines").button_pressed,
+	panel._family("Etterna")
+	_click(panel.get_node("Body/PauseOptions/NoPause"))
+	_check(panel.get_node("Body/MineOptions/Mines").is_visible_in_tree() and panel.get_node("Body/MineOptions/Mines").button_pressed,
 		"mines default on without a mine chart")
-	_click(panel.get_node("Body/Mines"))
+	_click(panel.get_node("Body/MineOptions/Mines"))
+	panel._family("Osu")
+	await process_frame
+	_click(panel.get_node("Body/PauseOptions/NoPause"))
 	_click(panel.get_node("Body/Tails"))
 	_click(panel.get_node("Body/Variants").get_child(1))
 	panel.get_node("Body/Od/Slider").value = 8.6
@@ -268,12 +293,18 @@ func _persistence() -> void:
 	root.add_child(restored)
 	restored.open({"od": 5.0, "has_mines": false}, false)
 	_check(restored.caption() == "osu!ScoreV2 OD8.6" and not restored._data.automatic and not restored._data.judge_tails
-		and not restored._data.mines_enabled and not restored.get_node("Body/Mines").disabled,
+		and not restored._data.mines_enabled and not restored.get_node("Body/MineOptions").visible,
 		"saved OD, game and switches survive reload and changing OD")
 	_click(restored.get_node("Body/Reset"))
 	_check(restored.caption() == "osu!ScoreV2 OD5" and restored.model.Probe(12) == "MAX", "reset follows new OD")
 	restored.for_chart({"has_mines": true}, null)
-	var mines := restored.get_node("Body/Mines") as CheckButton
+	var pause := restored.get_node("Body/PauseOptions/NoPause") as CheckButton
+	_check(pause.button_pressed, "osu!mania opt-in persists across versions")
+	restored._family("StepMania")
+	_check(pause.button_pressed, "StepMania unaffected by Etterna opt-out")
+	restored._family("Etterna")
+	_check(not pause.button_pressed, "Etterna No Pause opt-out persists")
+	var mines := restored.get_node("Body/MineOptions/Mines") as CheckButton
 	_check(not mines.disabled and not mines.button_pressed, "reselecting a mine chart restores preference")
 	_click(mines)
 	_check(restored._data.mines_enabled, "mines can be re-enabled")

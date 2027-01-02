@@ -1,6 +1,7 @@
 extends Control
 ## A menu-only preview player. Gameplay timing never reads this node.
 signal playback_changed(active: bool)
+signal cover_changed(cover: Texture2D)
 signal level_changed
 signal shuffle_requested(step: int)
 const DEFAULT_GAIN := preload("res://app/play_volume.gd").DEFAULT_GAIN
@@ -95,7 +96,16 @@ func library_track(song: Dictionary, start := false) -> void:
 
 func set_cover(cover: Texture2D) -> void:
 	if index < 0:
-		_transition.cover(cover)
+		_show_cover(cover)
+
+func set_accent(accent: Color) -> void:
+	$Toggle/Disc.self_modulate = Color("2543ad").lerp(accent, 0.55)
+	$Seek.played_color = accent.lerp(Color.WHITE, 0.22)
+	$Seek.queue_redraw()
+
+func _show_cover(cover: Texture2D) -> void:
+	_transition.cover(cover if cover else preload("res://assets/home/avatar.png"))
+	cover_changed.emit(cover)
 
 func _present(start: bool) -> void:
 	$Seek.cancel_scrub()
@@ -105,7 +115,7 @@ func _present(start: bool) -> void:
 	$Pick/Title.text = track.title
 	$Pick.tooltip_text = track.title if index < 0 else "home.jukebox"
 	$Pick/Tempo.text = "%d BPM" % roundi(track.bpm) if track.bpm > 0 else ""
-	_transition.cover(track.get("cover", preload("res://assets/home/avatar.png")))
+	_show_cover(track.get("cover"))
 	$Seek.progress = 0
 	if start:
 		audio.play()
@@ -160,8 +170,8 @@ func _scrub(fraction: float) -> void:
 	else:
 		$Seek/Cue.hide()
 
-func visual_beat() -> float:
-	return visual_seconds() * (track.bpm / 60.0 if track.bpm > 0 else 1.0)
+func visual_beat(seconds := visual_seconds()) -> float:
+	return seconds * (track.bpm / 60.0 if track.bpm > 0 else 1.0)
 
 func visual_seconds() -> float:
 	return audio.get_playback_position()

@@ -4,11 +4,27 @@
 
 ## 正式选曲
 
-从首页曲库或选曲来源菜单打开[来源管理](../../game/pages/song_select/sources.gd)。[LibrarySources](../../src/Library/Selection/LibrarySources.cs)在 `user://song-select/sources.json` 保存最多 32 个本机来源、当前来源和最后一个难度标识。支持单独浏览、合并浏览、重新扫描和移除引用，移除不会删除原文件。首次使用内置曲目。从外部曲库切到内置曲目时另存先前的来源和难度，重启后仍能返回。旧配置没有记录返回来源或原挂载已被移除时，返回全部剩余挂载。Windows 已用[临时曲库](../../tests/SongSelect/drop.gd)验证单谱和合并曲库往返。移动设备只能挂载应用有权访问的路径。
+从选曲顶部「段位」右侧的「曲库」、首页 B 或选曲来源菜单进入[曲库管理](../../game/pages/library/library.tscn)。保留[选曲顶栏](../../game/pages/song_select/header.tscn)，只在顶栏下方[原位过渡](../../game/components/transitions/page_turn.gd)。再次点「曲库」或点左下角「返回」回到选曲。下载、重扫和添加目录在右下角。Windows 2K 已短测顶栏位置、音量弹窗和快速往返。
+
+打开时显示[全部曲库](../../game/pages/library/overview.gd)，默认不选中任何一行。「进入选曲」合并浏览，点具体来源后才切换到该库详情并提供移除操作。双击来源可直接单独浏览，点「浏览全部」恢复合并浏览。汇总优先用合并索引，只有各来源统计时标明未跨库去重。重扫针对正在使用的曲库，移除需确认且保留原文件。Esc 依次关闭顶栏弹窗、取消移除确认、返回选曲。
+
+[来源控制器](../../game/pages/song_select/sources.gd)将已保存来源与发现但尚未挂载的 osu! 安装分开。[统计桥接](../../game/bridge/LibraryInventory.cs)后台逐一读取[来源摘要](../../src/Library/Selection/SourceSummary.cs)，优先使用完整挂载快照，其余使用上次完整索引。关闭页面取消读取。歌曲和可玩谱面按来源独立去重，混合目录显示多种格式。离线来源的缓存可能已过期，缺少完整索引时显示破折号。Windows 2K 已检查四个来源的索引副本和[临时库短测](../../tests/SongSelect/library.gd)。[独立选曲预览](../../预览选曲.bat)使用[示例来源](../../game/dev/library_preview.gd)，不修改本机曲库。移动端管理页待验证。
+
+[LibrarySources](../../src/Library/Selection/LibrarySources.cs)在 `user://song-select/sources.json` 保存最多 32 个本机来源、当前来源和最后一个难度标识。从首页进入选曲或重启后默认合并全部已挂载来源，保留上次难度。没有挂载时使用内置曲目。本次选曲中切到内置曲目后可返回先前浏览的来源和难度。旧配置没有记录返回来源或原挂载已被移除时，返回全部剩余挂载。Windows 已用[临时曲库](../../tests/SongSelect/drop.gd)验证单谱和合并曲库往返。移动设备只能挂载应用有权访问的路径。
+
+### 自动发现本机曲库
+
+Windows 打开管理页即[后台查找](../../src/Library/Discovery/LocalLibraries.cs)，也可点「扫描本机」。[搜索范围](../../src/Library/Discovery/ClientInstallations.cs)含固定盘根目录、Games、Game、音游、BMS、常用用户目录、程序目录、Steam 库和已挂载来源附近。按客户端名筛选，独立 BMS 文件夹只做有限抽查。可发现 Quaver、Etterna、StepMania、OutFox、Malody、O2Jam 和 DJMAX 的常用谱面目录。未识别的便携版可点「定位客户端」指定安装目录，识别后在 `user://song-select/client-folders.json` 记住最多 32 个安装位置。已有谱面文件夹也能直接用「添加目录」挂载。
+
+[LR2 与 beatoraja 目录解析](../../src/Library/Discovery/BmsFolders.cs)检查 LR2 的 `LR2files/Config/config.xml`、beatoraja 的 [config_sys.json 或 config.json 中的 bmsroot](https://github.com/exch-bms2/beatoraja/blob/master/src/bms/player/beatoraja/Config.java)。无可用配置时通过 [Windows 自带 SQLite](../../platform/windows/Library/BmsDatabase.cs)只读查询 `LR2files/Database/song.db` 或 `songdata.db` 中的路径。嵌套歌包归入其父目录，两个客户端共用的相同目录只挂载一次。离线目录、非标准配置和未写回主数据库的更改可能无法识别。
+
+点「挂载」或「全部挂载」才加入曲库。使用中的目录由[文件监听](../../src/Library/LibraryWatcher.cs)同步增删改，管理页刷新统计，选曲页在空闲时接收合并索引。原客户端增设或迁移根目录后重新扫描并选择挂载，旧来源不会自动删除。同步仅针对本机谱面与关联资源，不修改第三方数据库、成绩和设置。
+
+[随机选曲绘](../../src/Library/Selection/SourceArtwork.cs)按歌曲取样，已知封面与待解析的 stable 谱面各最多保留 8 个候选。[全部曲库](../../game/bridge/LibraryInventory.cs)每次打开时随机安排来源读取顺序，列表顺序保持不变。[曲绘加载](../../game/bridge/LibraryJackets.cs)逐张尝试候选，成功后保留该图，选中单库后只显示该来源的曲绘。切换和关闭时取消旧请求，加载中或无可用曲绘时显示唱片。Windows 2K 示例预览和双库单封面短测已通过。Windows 2K 已检查实库索引副本切换。运行 `dotnet run --project tests/Scan -- --client-libraries` 验证临时配置、SQLite 样例、共用目录去重、曲绘和新增 BMS 同步。实际 LR2、beatoraja 客户端同时运行的情况待验证，移动端未接入此自动发现功能。
 
 ### 只读挂载 osu!
 
-Windows 上按首页 **B** 打开「我的曲库」。[发现节点](../../game/bridge/OsuLocations.cs)在后台探测[常用安装位置](../../src/Library/OsuInstallations.cs)，只检查已保存来源、用户目录、固定盘根目录及其 Games 下的已知目录名。发现后可单独「挂载」或「全部挂载」，也可手动选择自定义位置。关闭面板取消本轮探测。[来源识别](../../src/Library/OsuLibraryLocations.cs)按解析后的目标去重，保留第一次选择的入口以跟踪配置中的路径变化。
+Windows 上打开曲库管理时，[发现节点](../../game/bridge/LibraryLocations.cs)在后台探测 osu! 的[常用安装位置](../../src/Library/OsuInstallations.cs)，只检查已保存来源、用户目录、固定盘根目录及其 Games 下的已知目录名。发现后可单独「挂载」或「全部挂载」，也可手动选择自定义位置。关闭页面取消本轮探测。[来源识别](../../src/Library/OsuLibraryLocations.cs)按解析后的目标去重，保留第一次选择的入口以跟踪配置中的路径变化。
 
 - 选「浏览全部」时，[MountedSongs](../../src/Library/Selection/MountedSongs.cs)对每个来源建立独立的[只读挂载](../../src/Library/Selection/MountedSource.cs)，单独浏览时只监听当前来源。同步方向为本机 osu! → YOKKO。歌曲仍由原客户端管理，YOKKO 的索引、收藏、最近游玩、分数和回放保存在自己的用户目录。
 - 单库与多库的[选曲索引](../../src/Library/Selection/CombinedSongs.cs)按[物理位置](../../src/Library/Selection/SongLocation.cs)和 osu! MD5 去重。双方都有 SHA-256 时还需一致。[可玩副本](../../src/Library/OsuCopies.cs)优先选已连接的来源，再优先选择能找到主音轨的副本。同等条件下按散谱、lazer、压缩包的顺序选择。全部缺音频时，osu!mania 仍能使用[虚拟音轨](charts.md#osumania-虚拟音轨)进入选曲和回放。音频和采样跟随所选文件。选曲时可合用 stable 的偏移、lazer 的日期和排名信息，原始索引各自独立。不同版本保留各自难度。stable 与 lazer 的在线谱集 ID、艺人和标题一致时，分开保存的 4K、7K 也能合为一首。
@@ -25,10 +41,10 @@ Windows 上按首页 **B** 打开「我的曲库」。[发现节点](../../game/
 
 ## 拖拽导入
 
-Windows 正式入口的[首页](../../game/app/windows.gd)、[选曲页](../../game/pages/song_select/song_select.gd)和[段位页](dans.md#拖入段位)接收窗口的 `files_dropped` 信号。拖入一个[谱面、曲包或目录](charts.md)可直接浏览。多个有效来源一起拖入，或在曲库管理面板拖入，会与已保存的来源合并浏览。段位页拖入始终与已保存来源合并。曲库记录原路径，原文件需留在原处。大量曲包可放进同一个文件夹再拖入，只占一个来源。
+Windows 正式入口的[首页](../../game/app/windows.gd)、[选曲页](../../game/pages/song_select/song_select.gd)和[段位页](dans.md#拖入段位)接收窗口的 `files_dropped` 信号。拖入或用文件选择器打开单个[谱面或曲包](charts.md)时，选曲会定位到导入的难度，并与其他已保存来源合并浏览。重开后保留合并列表和选中的难度。要只看某个来源，在曲库管理中双击该来源。单独拖入目录或客户端数据库仍直接浏览该库。多个有效来源一起拖入，或在曲库管理面板、段位页拖入，始终合并浏览。曲库记录原路径，原文件需留在原处。大量曲包可放进同一个文件夹再拖入，只占一个来源。
 
 - RAR、7z、分卷及加密 ZIP 由 [SharpCompress 读取模块](../../src/Import/PackedCharts.cs)在后台按顺序解码，生成可随机访问的[临时缓存](../../src/Library/PackedChartCache.cs)。原文件名、大小、修改时间和内包位置用于复用，缓存文件名由程序生成，包内文件名只用于查找。单包展开上限 8 GiB，最多保留 48 个缓存，总量目标 8 GiB。缓存淘汰或退出后由系统关闭并释放，转换期间和正在播放时可能额外占用临时空间。全组各卷的大小或修改时间变化时会重新读取。
-- [拖放桥](../../game/bridge/FileDrop.cs)在后台[识别文件](../../src/Library/DroppedFiles.cs)，新请求会取消尚未完成的识别。目录、ZIP 与 SMZIP 按谱面和皮肤文件名区分。OSK、Quaver QS 和单独的 skin.ini、skin.yml、metrics.ini、NoteSkin.lua 进入皮肤导入。单独拖入[皮肤](skins.md)打开皮肤面板，与谱面混拖时优先打开谱面并统计跳过项。皮肤面板和快捷键编辑器保留各自的导入入口。
+- [拖放桥](../../game/bridge/FileDrop.cs)在后台[识别文件](../../src/Library/DroppedFiles.cs)，新请求会取消尚未完成的识别。目录、ZIP 与 SMZIP 按谱面和皮肤文件名区分。OSK、Quaver QS、[Malody MSZ / MSP](skins.md#导出与互转) 和单独的 skin.ini、skin.yml、metrics.ini、NoteSkin.lua 进入皮肤导入。单独拖入[皮肤](skins.md)打开皮肤面板，与谱面混拖时优先打开谱面并统计跳过项。皮肤面板和快捷键编辑器保留各自的导入入口。
 - [OpenDropAsync](../../src/Library/Selection/MountedSongs.cs)复用扫描和挂载，按拖入顺序接收可玩来源，同一路径不重复添加。没有可用来源时保留原曲库。可附带多份回放或混合目录，[选曲请求](../../game/pages/song_select/catalog_browser.gd)等曲库核对和筛选完成后将整批交给[回放导入](replays.md)。单拖回放目录保留当前曲库。游玩、暂停和结算中不换库。
 - 先按[选曲短测](song-select.md#快速验证)设置临时用户目录，再运行 `godot --headless --path game --audio-driver Dummy --script ../tests/SongSelect/drop.gd`。[窗口信号短测](../../tests/SongSelect/drop.gd)覆盖中文路径、混合拖入、无效曲包、合并去重、皮肤和重开。Windows x64 Debug 已通过，未验证资源管理器手动拖放和移动端。
 

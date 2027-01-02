@@ -11,7 +11,10 @@
     <ProjectReference Include="../platform/windows/Updates/YokkoNeko.Updates.csproj" />
     <ProjectReference Include="../platform/windows/Broadcast/YokkoNeko.Broadcast.csproj" />
     <ProjectReference Include="../platform/windows/Mixed/YokkoNeko.Mixed.csproj" />
+    <ProjectReference Include="../platform/windows/Watari/YokkoNeko.Watari.csproj" />
     <Compile Include="../platform/windows/Input/*.cs" Link="Platform/Input/%(Filename)%(Extension)" />
+    <Compile Include="../platform/windows/Autoplay/*.cs" Link="Platform/Autoplay/%(Filename)%(Extension)" />
+    <Compile Include="../platform/windows/Library/*.cs" Link="Platform/Library/%(Filename)%(Extension)" />
     <Compile Include="../platform/windows/Discord/*.cs" Link="Platform/Discord/%(Filename)%(Extension)" />
     <Compile Include="../platform/windows/Video/*.cs" Link="Platform/Video/%(Filename)%(Extension)" />
     <PackageReference Include="NAudio.Wasapi" Version="2.2.1" />

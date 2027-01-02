@@ -54,9 +54,17 @@ func _run() -> void:
 	for i in 5:
 		songs.append({"number": i + 1, "title": "Song %d" % i, "notes": 123, "skill": "",
 			"start": 0, "end": 10000, "duration": 10000, "best": -1, "density": PackedByteArray()})
-	tracks.populate(songs, 0, true, true)
+	songs[0].best = 100.0
+	songs[0].passed = true
+	songs[1].best = 0.0
+	tracks.populate(songs, 0, true, true, 50000)
 	await process_frame
 	await process_frame
+	var first := rows.get_child(0)
+	_check(first.get_node("Record/Pass").is_visible_in_tree() and first.get_node("Record/Best").text == "100.00%" and
+		first.get_node("Record").get_rect().end.x < first.get_node("Challenge").position.x, "Pass beside trophy")
+	_check(rows.get_child(1).get_node("Record/Best").text == "0.00%" and
+		not rows.get_child(1).get_node("Record/Pass").visible, "Zero is a record, not a pass")
 	var point: Vector2 = rows.get_child(1).get_global_rect().get_center()
 	_check(bar.visible and bar.page == 4 and bar.size.x > 0 and bar.position.x == rows.size.x, "Four visible songs")
 	_click(point, false, 1.0)
@@ -95,7 +103,7 @@ func _run() -> void:
 	await create_timer(0.25).timeout
 	_check(rows.position.y == -115 and tracks.selected == 4, "Keyboard reveal")
 	_click(point, false, -1.0)
-	tracks.populate(songs, 4, true, false)
+	tracks.populate(songs, 4, true, false, 50000)
 	_check(rows.position.y == -115 and not scroll.is_processing(), "Restore last song without stale motion")
 	_click(point, false, -1.0)
 	_check(rows.position.y == 0 and not scroll.is_processing(), "Motion disabled")
@@ -116,7 +124,25 @@ func _run() -> void:
 	touch.pressed = false
 	root.push_input(touch, true)
 	_check(rows.position.y == -115 and tracks.selected == 4 and _starts.size() == 2, "Touch release")
-	tracks.populate(songs.slice(0, 3), 0, false, true)
+	tracks.activate(false)
+	_check(not tracks.get_node("Full").visible and _starts.back() == Vector2i(4, 0), "Independent challenge")
+	tracks.populate([songs[2], songs[0], songs[1]], -1, false, true, 30000)
+	await process_frame
+	_check(not first.get_node("Record").visible and not "PASS" in first.accessibility_name and
+		rows.get_child(1).get_node("Record/Pass").is_visible_in_tree() and "–" in rows.get_child(1).get_node("Time").text,
+		"Reuse clears the previous score and preserves marathon timestamps")
 	_check(not bar.visible and rows.position.y == 0, "Short list reset")
+	var full := tracks.get_node("Full")
+	_check(full.visible and full._selected and _chosen.back() == 0, "Full course previews opener")
+	tracks.move(1)
+	_click(detail.get_node("Start").get_global_rect().get_center())
+	_check(not full._selected and _starts.back() == Vector2i(0, 1), "First song is distinct from full course")
+	var search := LineEdit.new()
+	root.add_child(search)
+	search.grab_focus()
+	_click(full.get_global_rect().get_center())
+	_check(not search.has_focus(), "Enter should reach the clicked selection after searching")
+	_click(detail.get_node("Start").get_global_rect().get_center())
+	_check(full._selected and _starts.back() == Vector2i(0, 0), "Play full course after reselecting it")
 	print("Dan track scroll checks: ", _errors, " errors")
 	quit(int(_errors != 0))

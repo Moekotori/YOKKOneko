@@ -60,17 +60,37 @@ func _fixture(directory: String) -> void:
 		FileAccess.open(directory.path_join(stem + ".ogg"), FileAccess.WRITE).close()
 
 func _find_row(key: String) -> Control:
-	for row in _page.get_node("LibraryPanel").items.get_children():
+	for row in _page.get_node("LibraryPanel/%Discovery").get_children():
 		for item in row.get_children():
 			if (item is Label or item is Button) and item.text == key:
 				return item
 	return null
 
+func _click(tab: Control) -> void:
+	for pressed in [true, false]:
+		var click := InputEventMouseButton.new()
+		click.button_index = MOUSE_BUTTON_LEFT
+		click.position = tab.get_global_transform_with_canvas() * (tab.size * 0.5)
+		click.pressed = pressed
+		root.push_input(click, true)
+
+func _escape() -> void:
+	for pressed in [true, false]:
+		var key := InputEventKey.new()
+		key.keycode = KEY_ESCAPE
+		key.pressed = pressed
+		root.push_input(key, true)
+
 func _picker() -> void:
-	_page.manage_library()
-	while _find_row("library.osu.searching") and Time.get_ticks_msec() < _deadline:
+	var header: Control = _page.bars.get_node("Header")
+	var before := header.get_global_rect()
+	_click(header.get_node("Library"))
+	var sheet: Control = _page.get_node("LibraryPanel")
+	_check(sheet.visible and header.get_global_rect() == before and is_equal_approx(sheet.global_position.y, before.end.y),
+		"Library must start below the unchanged selection header")
+	while _find_row("library.detecting") and Time.get_ticks_msec() < _deadline:
 		await process_frame
-	_check(not _find_row("library.osu.searching"), "osu! discovery timed out")
+	_check(not _find_row("library.detecting"), "Library discovery timed out")
 
 # Explicit opt-in only, on a Windows machine with both clients and a clean test profile.
 func _real_osu() -> void:
@@ -128,12 +148,35 @@ func _run() -> void:
 	await _ready_list()
 	_check(_page._count == 2 and _page.info.visible, "Return to songs from an empty collection list")
 	await _picker()
-	_check(_find_row("library.osu.live") != null, "Mounted stable source did not report live sync")
 	var sheet := _page.get_node("LibraryPanel")
-	var status: Label = sheet.get_node("Panel/Column/Status")
-	_check(sheet.visible and status.visible and status.text.contains("4K") and status.text.contains("7K"),
+	var detail := sheet.get_node("%Detail")
+	while detail.get_node("%Charts").text == "—" and Time.get_ticks_msec() < _deadline:
+		await process_frame
+	var row := sheet.get_node("%Rows").get_child(0)
+	_check(sheet.selected_index() == -1 and not row.selected and not detail.get_node("%Remove").visible and
+		detail.get_node("%Title").text == tr("library.overview") and detail.get_node("%Charts").text == "4",
+		"Management should start on all libraries without selecting a row")
+	row.pressed.emit()
+	_check(detail.get_node("%Status").text == "library.osu.live", "Mounted stable source did not report live sync")
+	var keys: Label = detail.get_node("%Keys")
+	_check(sheet.visible and sheet.get_node("%Rows").get_child_count() == 1 and
+		detail.get_node("%Title").text == "osu!stable" and detail.get_node("%Songs").text == "2" and
+		detail.get_node("%Charts").text == "4" and keys.text.contains("4K") and keys.text.contains("7K"),
 		"Library panel did not show the indexed key counts")
-	sheet.close()
+	detail.get_node("%Remove").pressed.emit()
+	_check(detail.get_node("%Question").visible, "Removal requires confirmation")
+	_click(_page.bars.get_node("Header/Volume"))
+	_check(_page.popups.sound_open() and sheet.visible, "Header mixer opens above management")
+	_escape()
+	_check(not _page.popups.visible and detail.get_node("%Question").visible, "Escape closes mixer first")
+	_escape()
+	_check(sheet.visible and not detail.get_node("%Question").visible, "Escape cancels removal")
+	_click(_page.bars.get_node("Header/Library"))
+	_check(not sheet.visible and _catalog.Folders().size() == 1, "Closing after cancellation preserves sources")
+	_click(_page.bars.get_node("Header/Library"))
+	_check(sheet.selected_index() == -1 and not detail.get_node("%Remove").visible, "Reopen resets source selection")
+	_escape()
+	_check(not sheet.visible, "Escape returns to selection after quick reopen")
 	_page.bars.query.text = "blue"
 	_page._filter()
 	_page.bars.query.text = "waterfall 7k"
@@ -144,7 +187,7 @@ func _run() -> void:
 	var focus: String = _page._chart.get("identity", "")
 	await _close()
 	await _open("")
-	_check(_page._count == 2 and _page._chart.get("identity") == focus and not focus.is_empty(),
+	_check(_catalog.ActiveSource() == "@all" and _page._count == 2 and _page._chart.get("identity") == focus and not focus.is_empty(),
 		"Restored source or focused difficulty changed")
 	while _catalog.LibraryChecking() and Time.get_ticks_msec() < _deadline:
 		await process_frame
@@ -167,6 +210,39 @@ func _run() -> void:
 	_check(_preview.updates > 0 and _preview.stops == stops, "Live update forcibly stopped the preview")
 	_check(synced.visible and synced.message.text == tr("library.synced") % [3, 5], "Live refresh summary")
 	print("Stable file to updated list %d ms" % (Time.get_ticks_msec() - started))
+	var other := profile.path_join("extra-library")
+	DirAccess.make_dir_recursive_absolute(other)
+	var other_chart := original.replace("Title:Blue Signal", "Title:Other").replace(
+		"[TimingPoints]", "[Events]\n0,0,\"cover.png\",0,0\n\n[TimingPoints]")
+	var art := Image.create(96, 64, false, Image.FORMAT_RGB8)
+	art.fill(Color.CORNFLOWER_BLUE)
+	_check(art.save_png(other.path_join("cover.png")) == OK, "Temporary jacket")
+	FileAccess.open(other.path_join("other.osu"), FileAccess.WRITE).store_string(other_chart)
+	FileAccess.open(other.path_join("blue_signal.ogg"), FileAccess.WRITE).close()
+	_page._browser.scan(other)
+	await _ready_list()
+	_check(_page._count == 1 and _catalog.Folders().size() == 2, "Explicit single source should remain available")
+	_page.park()
+	_catalog.Park()
+	_page.enter("", {})
+	await _ready_list()
+	_check(_catalog.ActiveSource() == "@all" and _page._count == 4 and _page._chart.get("title") == "Other",
+		"Re-entering Play should merge both sources while preserving the focused chart")
+	_page.manage_library()
+	sheet = _page.get_node("LibraryPanel")
+	detail = sheet.get_node("%Detail")
+	_check(sheet.selected_index() == -1 and detail.get_node("%Songs").text == "4",
+		"Overview should use the merged library without selecting a source")
+	var jacket: TextureRect = detail.get_node("%Jacket")
+	while not jacket.texture and Time.get_ticks_msec() < _deadline:
+		await process_frame
+	_check(jacket.visible and jacket.texture and jacket.texture.get_size() == Vector2(96, 64)
+		and not detail.get_node("%Fallback").visible and sheet.selected_index() == -1,
+		"Overview should find the only available song jacket across both sources")
+	detail.get_node("%Open").pressed.emit()
+	_check(not jacket.texture, "Closing the overview releases its jacket")
+	await _ready_list()
+	_check(_catalog.ActiveSource() == "@all" and _page._count == 4, "Overview opens the combined list")
 	await _close()
 	print("Library bridge, panel, fast typing, restart and live update checks: %d errors" % _errors)
 	quit(1 if _errors else 0)

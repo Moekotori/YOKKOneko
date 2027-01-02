@@ -2,6 +2,7 @@ extends SceneTree
 ## Silent 7K autoplay. Exercise the actual scene, keyboard and pause menu with isolated APPDATA.
 const FirstChord := preload("res://../tests/SongSelect/first_chord.gd")
 var _profile_chord := "--first-chord" in OS.get_cmdline_user_args()
+var _momo := "--momo" in OS.get_cmdline_user_args()
 var _page: Control
 var _deadline: int
 var _errors := 0
@@ -24,6 +25,7 @@ func _chart() -> String:
 	audio.save_to_wav(OS.get_user_data_dir().path_join("silent.wav"))
 	var path := OS.get_user_data_dir().path_join("first-chord.osu" if _profile_chord else "autoplay.osu")
 	var chart := FileAccess.open(path, FileAccess.WRITE)
+	var keys := 4 if _momo and "--four" in OS.get_cmdline_user_args() else 7
 	chart.store_string("""osu file format v14
 [General]
 Mode: 3
@@ -32,13 +34,13 @@ AudioFilename: silent.wav
 Artist: Test
 Title: Autoplay
 Creator: Test
-Version: 7K
+Version: %dK
 [Difficulty]
-CircleSize: 7
+CircleSize: %d
 [TimingPoints]
 0,500,4,1,0,100,1,0
 [HitObjects]
-""")
+""" % [keys, keys])
 	chart.store_string(FirstChord.NOTES if _profile_chord else """32,192,8000,1,0,0:0:0:0:
 256,192,8000,128,0,9500:0:0:0:0:
 480,192,9000,1,0,0:0:0:0:
@@ -100,13 +102,23 @@ func _run() -> void:
 		return
 	var index: int = picker._chart.index
 	mods.ResetMods()
-	mods.ToggleMod("autoplay")
+	if not _momo:
+		mods.ToggleMod("autoplay")
 	_page._begin(index, picker._chart)
 	if not await _state("playing"):
 		return
 	_page.notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
-	_check(controls.get_node("%Mini").text.contains(tr("mods.AD")) and model.IntroSkipMs() > 0,
-		"Autoplay badge and skippable intro")
+	_check(model.IntroSkipMs() > 0, "Skippable intro")
+	if _momo:
+		_check(model.Position().momo and not controls.visible and not controls.get_node("%Mini").visible,
+				"No persistent playback overlay")
+		_mouse(MOUSE_BUTTON_LEFT)
+		_check(controls.get_node("%Panel").is_visible_in_tree() and controls.get_node("%Ribbon").mode == "AUTO",
+				"Click reveals ordinary autoplay controls")
+		controls.get_node("%Fold").pressed.emit()
+		_check(not controls.visible, "Fold hides all controls")
+	else:
+		_check(controls.get_node("%Mini").text.contains(tr("mods.AD")), "Autoplay badge")
 	_key(KEY_SPACE)
 	if not await _state("replay_paused"):
 		return
@@ -114,6 +126,24 @@ func _run() -> void:
 		"Space freezes the intro without skipping it or hiding the lanes")
 	_check(controls.get_node("%Panel").is_visible_in_tree() and not controls.get_node("%Trace").is_visible_in_tree(),
 		"Autoplay does not offer recorded traces")
+	if _momo:
+		controls.get_node("%Speed").value = .75
+		controls.get_node("%Seek").drag_started.emit()
+		controls.get_node("%Seek").value = 9250
+		controls.get_node("%Seek").drag_ended.emit(true)
+		if not await _state("replay_paused"):
+			return
+		_check(is_equal_approx(model.ReplayRate, .75) and model.Position().at >= 9200, "Model seek and speed")
+		controls.get_node("%Toggle").pressed.emit()
+		_check(not controls.visible, "Resume without playback overlay")
+		if not await _state("results"):
+			return
+		var summary: Dictionary = model.Results()
+		_check(summary.watched and not summary.replay and not summary.review and
+				_page.get_node("Catalog").Scores(index, false, 0, 5).total == 0, "No personal score")
+		print("MOMO single player · ", summary.accuracy, "% · errors ", _errors)
+		quit(int(_errors != 0))
+		return
 	if _profile_chord:
 		var probe := FirstChord.new()
 		_check(await probe.measure(model, field, controls, _state), "Measure a first chord and its repeat")

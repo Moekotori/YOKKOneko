@@ -93,4 +93,18 @@ func _check_settings(art: Texture2D) -> void:
 	var bright := view.get_texture().get_image()
 	_check(bright.get_pixel(935, 540) == before and absf(bright.get_pixelv(centre).r - Color("f69062").r) < 0.02,
 		"0% reveals the raw thumbnail without changing the background")
+	var slider: HSlider = menu.get_node("%Brightness/Slider")
+	slider.value = 0
+	await RenderingServer.frame_post_draw
+	var black := view.get_texture().get_image()
+	_check(black.get_pixel(935, 540).r < 0.01 and black.get_pixelv(centre) == bright.get_pixelv(centre),
+		"zero brightness blacks out the pause cover but leaves the gameplay preview visible")
+	slider.value = 100
+	await RenderingServer.frame_post_draw
+	_check(view.get_texture().get_image().get_pixel(935, 540).r > before.r,
+		"maximum brightness lifts the pause cover above its default")
+	menu.get_node("%Brightness/Row/Trailing/Reset").pressed.emit()
+	await RenderingServer.frame_post_draw
+	_check(view.get_texture().get_image().get_pixel(935, 540) == before and menu.visuals.dim == 0,
+		"reset restores the original pause cover without changing gameplay dim")
 	view.free()

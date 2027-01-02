@@ -194,7 +194,11 @@ func _run() -> void:
 	_key(KEY_Y, true)
 	_check(reading.visible and show_ms.button_pressed, "redo millisecond reading")
 	_check(not editor.get_node("%Field").is_processing() and field.get_node("Combo").visible, "static sample")
+	# Test free dragging independently of nearby judgement edges. The
+	# following touch and edge cases exercise snapping with it restored.
+	handles.snapping = false
 	_drag(handles, combo.get_center(), Vector2(320, 390))
+	handles.snapping = true
 	var moved: Rect2 = field.HudBounds("Combo")
 	_check(moved.get_center().distance_to(Vector2(320,390)) < 1, "drag lands at cursor")
 	_key(KEY_Z, true)

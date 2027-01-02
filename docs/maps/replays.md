@@ -6,33 +6,47 @@
 
 手动通过后，点结算分析中的观看按钮，或点左侧带回放的本机成绩，在详情里选择观看。观看中可随时[暂停、定位和调速](#回放操作)。观看、练习、自动演奏和失败不新增成绩。回放依赖原谱与音轨。
 
-- 点选曲成绩行打开[成绩详情](../../game/pages/song_select/score_report.gd)，复用[结算页](../../game/pages/play/results/overlay.tscn)。先显示原始记录，再由[读取桥](../../game/bridge/ScoreReviewBridge.cs)在后台[按回放复算](../../src/Library/Selection/ScoreReview.cs)判定和误差分布。原记录有分数和连击时优先保留这些值。缺少回放时仅显示已保存的数据。底部「观看回放」播放该条记录，Esc 返回原难度。
-- 在[更多操作](../../game/pages/song_select/score_details.gd)点 **套用这局模组** 恢复组合、倍率和参数。外部回放只能使用读取器能还原的模组。按 **F3 → 只看当前模组成绩** 按完整配置指纹筛选本机成绩，再点 **显示全部成绩** 取消。外部回放与缺少指纹的旧记录不参与精确筛选。
+- 点选曲成绩行打开[成绩详情](../../game/pages/song_select/score_report.gd)，复用[结算页](../../game/pages/play/results/overlay.tscn)。先显示原始记录，再由[读取桥](../../game/bridge/ScoreReviewBridge.cs)在后台[按回放复算](../../src/Library/Selection/ScoreReview.cs)判定和误差分布。原记录有分数和连击时优先保留这些值。缺少回放时仅显示已保存的数据。底部「观看回放」播放该条记录。详细面板按 Esc 回到标准结算，再按 Esc 返回原难度。
+- 在[成绩右键菜单](../../game/pages/song_select/score_menu.gd)点 **套用这局模组** 恢复组合、倍率和参数。外部回放只能使用读取器能还原的模组。按 **F3 → 只看当前模组成绩** 按完整配置指纹筛选本机成绩，再点 **显示全部成绩** 取消。外部回放与缺少指纹的旧记录不参与精确筛选。
 - 失败后进入 **结算分析 → 保存失败回放**。同一局只保存一次，可立即观看或导出。YNR 的可选 `StoppedAtMs` 记录判定停止时刻，和弦中途失败也立即停判。未通关的回放不参与对手竞赛和个人最佳。
-- 在结算分析或选曲成绩详情的「更多操作」点 **导出回放**，保存至系统文档目录的 `YOKKO/Replays`。本机格式为 `.ynr`，导入记录按[归档副本](../../src/Library/Replays/ArchiveTransfer.cs)原样导出，重名另存。文件不含谱面和音频。Windows 已短测[失败后观看](../../tests/SongSelect/health_failure.gd)和[导出读回](../../tests/Play/ReplayTransferChecks.cs)，移动端目录权限待验。
+- 结算分析、选曲成绩详情和成绩右键菜单都支持[导出回放](#导出回放)。
 - [录制缓存](../../src/Runtime/Play/RoundPlan.cs)在开局前分配，最多 200 万条输入。记录按下、松开和暂停续按掩码。溢出时提示本局无法保存回放，仍可保存成绩。
 - [ReplayStore](../../src/Library/Selection/ReplayStore.cs)在 `user://song-select/replays` 下写入带完整性校验的 YNR 文件，再用唯一编号关联本机成绩。回读核对谱面内容和难度、键数、时间顺序和判定配置。校验用于检测损坏。
+- [回放索引](../../src/Library/Replays/ReplayArchive.cs)统一目录路径格式。刷新时若归档副本与本机 YNR 内容相同，优先关联本机文件，排名只显示一次已关联的成绩，保留归档文件。Windows 已用隔离副本验证旧索引恢复和重启，移动端待验。
 - 7 轨及以下保留 YNR1。更宽的 [BMS 布局](charts.md#bms)使用 YNR2，支持 16 轨和完整续按掩码。手动盘和自动盘成绩按实际轨数分开，旧自动盘回放按原布局打开。
 - 本地记录存的是已映射的判定时间，观看时恢复原来的有效偏移。倍速改变播放速度，保持输入在同一谱面时刻生效。测试见 [StudioChecks](../../tests/Play/StudioChecks.cs)。
 
+## 导出回放
+
+按 **Ctrl+O** 搜索「导出回放格式」。[设置抽屉](../../game/pages/settings/play_preferences.gd)通过[游玩偏好](../../game/app/play_tuning.gd)保存选择。下次点 **导出回放** 时，[导出入口](../../game/components/replay_export.gd)将回放写入系统文档目录的 `YOKKO/Replays`，重名另存。桌面端点击[成功提示](../../game/components/export_location.gd)可打开所在文件夹，点 × 只关闭提示。
+
+- 默认「保留原格式」。本机为 `.ynr`，导入记录按[归档副本](../../src/Library/Replays/ArchiveTransfer.cs)原样复制。选择与来源相同的格式也直接复制。
+- [后台转换](../../src/Library/Replays/ReplayConversion.cs)先核对原谱和难度。`.ynr` 保存映射到谱面时间的输入。[osu!mania](../../src/Library/Replays/OsuExport.cs) `.osr` 需要 osu!mania 原谱。[Quaver](../../src/Library/Replays/QuaverExport.cs) `.qr` 支持 4K / 7K 的 Quaver、osu!mania 和 Etterna 谱面。
+- [Malody Key](../../src/Library/Replays/MalodyExport.cs) `.mr` 需要原始 `.mc` 谱面。使用 Malody 4.x PC 的 A–E 判定档，其他判定转为 C。支持镜像、恒速、隐藏和 0.8 / 1 / 1.2 / 1.5 倍速。负时间输入和取整后会颠倒松按顺序的短按无法转出。
+- [Etterna](../../src/Library/Replays/EtternaExport.cs) 需要带 ChartKey 的 `.sm` 或 `.ssc` 难度。按 [InputData v3](https://github.com/etternagame/etterna/blob/master/src/Etterna/Models/HighScore/Replay.cpp) 写入压缩文件 `S…z`，保留小数秒、谱面偏移、固定倍率、镜像和去雷。按 J4 复算[断条、踩雷和漏击标记](../../src/Library/Replays/EtternaMarkers.cs)，不写入 Etterna 成绩库。断条（H）使用判定生效行，整根漏按使用尾行，滚条另记类型。踩雷（M）使用雷所在行，去雷后不写。已用[短谱](../../tests/Play/EtternaMarkerChecks.cs)检查镜像、续按、滚条、提前踩雷和最后一次输入后的断条与踩雷。已导入的 InputData 选择 Etterna 时恢复原生文件名，重名时另建子目录保留两份。
+- OSR、QR 和 MR 按整数毫秒写入，判定统计由 YOKKO 复算，其他客户端的分数可能不同。无法转换的模组、倍率、键位排列或失败与暂停续按记录会提示原因，建议保留原格式。转换不改动原文件，不含谱面或音频。
+- Windows 已短测[偏好保存与还原](../../tests/Home/play_preferences.gd)、[通知点击区域](../../tests/SongSelect/score_menu.gd)、系统文件管理器选中文件和[五种格式读回](../../tests/Play/ReplayTransferChecks.cs)。第三方客户端播放与移动端目录权限待验。
+
 ## 自动导入与匹配
 
-选曲左侧的[排名](../../game/pages/song_select/scores.gd)显示当前难度的本机成绩和匹配到的回放。每屏最多八条，滚轮或拖动翻看，F3 切换按分数或时间排序。点[卡片](../../game/pages/song_select/score_row.gd)看[成绩详情](#本地记录)，点播放键直接观看。外部记录按原始分排序，显示来源，缺失的分数或连击显示为横线。各游戏计分规则不同，个人最佳、评级和统计仍只取本机成绩。
+选曲左侧的[排名](../../game/pages/song_select/scores.gd)显示当前难度的本机成绩和匹配到的回放。每屏最多八条，滚轮或拖动翻看，F3 切换按分数或时间排序。点[卡片](../../game/pages/song_select/score_row.gd)看[成绩详情](#本地记录)，点导入记录右侧的评级区或本机记录时间旁的播放键直接观看。外部记录按原始分排序，缺失的分数或连击显示为横线。个人最佳和统计仍只取本机成绩。
+
+导入记录的[卡片评级](../../src/Library/Replays/ChartRecordings.cs)沿用 YOKKO 的准确率分级。osu 回放使用原始判定统计，Quaver 使用回放内的准确率。旧索引在后台读取归档副本的文件头补齐准确率，无须重新导入。失败记录显示 F，缺少准确率显示横线。
 
 来源菜单（再次点击已选中的 **ALL** 或按 **Alt+O**）→ **导入回放** 打开[导入设置](../../game/pages/song_select/replays/import_options.tscn)。仅未匹配的文件在这里显示，可按曲名、难度、玩家、游戏、Mod、判定、文件名或谱面标识搜索。打开合适的曲库后，匹配成功的记录自动回到相应难度的排名。
 
 - **自动导入**默认开启。[选曲同步](../../game/pages/song_select/replays/sync.gd)在曲库准备好、返回选曲时延迟 1.5 秒启动。连续切歌、切难度会推迟尚未开始的自动发现，每轮最多等 8 秒。手动导入和首次打开导入设置不用等这个计时器。选曲重新获得焦点时，若距上次发现超过 15 秒且无任务则再次检查。局中不扫描。关闭后仍可查看已有记录、手动导入和点「扫描本机游戏」。
 - **导入文件**支持多选，**导入文件夹**只检查这一次。[拖入](library.md#拖拽导入)原谱和多份回放时，先等选曲完成核对。单独拖入匹配成功的回放可直接开播，批量拖入后更新排名。如果部分文件缺谱或被跳过，[状态栏](../../game/pages/song_select/selection_status.gd)会短暂提示。打开导入设置点「查看原因」可查看前五项错误。
 - **扫描目录**可添加最多 32 个常用文件夹，开关和位置由[本机偏好](../../game/app/replay_preferences.gd)保存在 `user://replay-library.cfg`。移除位置保留已导入的副本。
-- [自动发现](../../src/Library/Replays/ReplayLocations.cs)检查已挂载来源附近的回放目录。Windows 另查本机常见游戏位置，包含 osu! stable 的 `Data/r` 与 `Replays`、[lazer 只读成绩文件](../../src/Library/Replays/LazerReplays.cs)与 `exports`、Malody、Quaver、Etterna 的 `Save/InputData`、[beatoraja 玩家目录](https://github.com/exch-bms2/beatoraja/blob/master/src/bms/player/beatoraja/PlayDataAccessor.java)的 `replay` 与 `replaylog`、旧 YOKKO 的 `Replays`。[客户端目录](../../src/Library/Replays/ReplayClientFolders.cs)还读取常见 Steam 位置的 `libraryfolders.vdf` 和 [Quaver 配置](https://github.com/Quaver/Quaver/blob/develop/Quaver.Shared/Config/ConfigManager.cs)的 `ReplayDirectory`。未发现的便携版、改名目录请添加其回放文件夹。
+- [自动发现](../../src/Library/Replays/ReplayLocations.cs)检查已挂载来源附近的回放目录。Windows 另查本机常见游戏位置，包含 osu! stable 的 `Data/r` 与 `Replays`、[lazer 只读成绩文件](../../src/Library/Replays/LazerReplays.cs)与 `exports`、Malody、Quaver、Etterna 的 `Save/InputData`、[beatoraja 玩家目录](https://github.com/exch-bms2/beatoraja/blob/master/src/bms/player/beatoraja/PlayDataAccessor.java)的 `replay` 与 `replaylog`、旧 YOKKO 的 `Replays`。[客户端目录](../../src/Library/Discovery/ClientSettings.cs)还读取常见 Steam 位置的 `libraryfolders.vdf` 和 [Quaver 配置](https://github.com/Quaver/Quaver/blob/develop/Quaver.Shared/Config/ConfigManager.cs)的 `ReplayDirectory`。未发现的便携版、改名目录请添加其回放文件夹。
 - [匹配索引](../../src/Library/Replays/ReplayMatches.cs)只在当前打开的曲库里按原谱内容标识、难度与布局查找，不受选曲搜索和分组影响。缺谱时保留副本。打开对应版本的原谱与音轨后自动重试。重名歌曲不会互相代替。需要跨来源匹配时使用[浏览全部](library.md)。可播放表示已匹配兼容难度，开局还会重新读取文件和谱面。
 
 ## 回放对手
 
-**设置 → 显示 → 显示个人最佳、上次成绩和回放对手的排名与分差** 默认开启。点选曲排名中已匹配且完成的导入记录，点「更多操作 → 设为对手」。每张谱保留一名，选另一个会替换，再点已选按钮可取消。选择随[本机曲库偏好](../../src/Library/Selection/SongHistory.cs)保存。
+**设置 → 显示 → 显示个人最佳、上次成绩和回放对手的排名与分差** 默认开启。右键选曲排名中已匹配且完成的导入记录，点「设为对手」。每张谱保留一名，选另一个会替换，再点已选按钮可取消。选择随[本机曲库偏好](../../src/Library/Selection/SongHistory.cs)保存。
 
 - [Score Race](../../game/bridge/ScoreRace.cs)仅在正式手打时准备。取同谱、同布局、同 Mod 和判定指纹的[个人最佳与上次成绩](../../src/Library/Selection/PersonalBest.cs)。同一回放合并为一行。分别读取本地回放并核对复算终分，缺失或不一致时只跳过该行。
-- [指定对手](../../src/Library/Selection/RaceEntries.cs)开局时重新匹配谱面，要求相同键数、列位排列、长条转换和固定倍率。在后台按本局规则[重算输入](../../src/Runtime/Play/ReplayStudy.cs)，不沿用外部文件显示的分数。复算未能通关或配置不兼容时有提示，其他人仍可比较。
+- [指定对手](../../src/Library/Selection/RaceEntries.cs)开局时重新匹配谱面，要求相同键数、列位排列、长条转换和固定倍率。在后台按本局规则[重算输入](../../src/Runtime/Play/ReplayStudy.cs)，不沿用外部文件显示的分数。即使原记录已通关，复算中血量归零也会跳过该对手。局内只显示有效排名，仅剩自己时隐藏分差榜。标准和详细[结算页](../../game/pages/play/result_card.tscn)共用底部提示，说明复算失败、倍率、键位、谱面或文件问题。
 - [HUD](../../game/gameplay/ScoreDifference.cs)按当前判定时间查[分数时间轴](../../src/Runtime/Play/ScoreTimeline.cs)。自己显示当前得分，其他行显示自己减去对手的分差，正数领先。[同分同名次](../../src/Runtime/Play/RivalBoard.cs)，最多四人。局中重试沿用对手，结算重开更新。
 - Windows 静音短谱已验证同分并列和三份回放同屏。[自动检查](../../tests/Play/RivalChecks.cs)见[短测](studio.md#短测)，[选曲回放短测](../../tests/SongSelect/replays.gd)覆盖批量导入、待匹配诊断、排名卡片、设为对手和取消、播放及返回。移动端与大批量回放性能待验。
 
@@ -48,6 +62,16 @@
 | [旧 YOKKO .ykr](../../src/Import/Replays/YokkoReplay.cs) | 4K / 7K，需原谱 `sourceHash` 和可还原的规则 | v1 / v2 按键和 v3 掩码。只有旧模型指纹、同文件多个难度无法区分、自动演奏和转键时不猜测 |
 | [YOKKO .ynr](../../src/Import/Replays/NekoReplay.cs) | 原谱内容与难度编号，使用录制时的判定、Mod、偏移和布局 | YNR1 / YNR2。可直接导入其他设备的回放文件。旧文件缺少的原始分和连击留空 |
 
+## 桃桃单人演奏
+
+Windows 配套版支持可选的本机演奏器。打开桃桃的 YOKKO 窗口，选好档位再选歌。关闭「普通单人选歌直接演奏」后，只有选曲菜单的自动演奏或自动演奏 Mod 会调用桃桃。关闭「启用桃桃」或退出窗口后，下次选歌恢复原流程。联机、活动、每日、轮换、段位、练习、影院和观看已有回放不接入。模型局沿用自动演奏的结算，不新增成绩和个人回放。
+
+[PlayBridge](../../game/bridge/PlayBridge.cs) 在准备单人局时确认开关。[PlaySession](../../src/Runtime/Play/PlaySession.cs) 在谱面转换、键位映射和判定规则确定后调用一次 [Windows 演奏器](../../platform/windows/Autoplay/MomoPlayer.cs)。同一 Windows 用户的本机命名管道只传递谱面参数、音符和按键边沿。模型权重留在外部程序。暂停、变速、定位和重试都使用同一条游戏时间轴。
+
+桃桃演奏时默认隐藏浮栏。单击游戏画面或暂停可打开原有自动演奏面板，收起或继续后隐藏。4K 支持原版和四个训练档，其他键数使用原版参数。动态变速、叠键、手动转盘、特殊物件、超出 20 万物件或通信异常时保留游戏内置 AUTO。未安装桃桃不影响构建和手打。移动端不加载该适配器。
+
+Windows 静音短测使用 [autoplay.gd](../../tests/SongSelect/autoplay.gd) 和隔离的用户目录，开启桃桃直接选歌后传入 `-- --momo` 测 7K，追加 `--four` 测 4K。用例检查浮栏隐藏、鼠标展开、暂停、变速、定位及不写个人成绩。常规内置自动演奏测试前关闭桃桃。
+
 ## 回放操作
 
 选曲时按 **Ctrl+Enter** 或按住 Ctrl 点击开局，只为本局开启自动演奏。也可选择 [AD 自动演奏或 CN 影院](mods.md)。三种入口和本地、导入回放共用以下播放操作。长前奏中空格仍然是暂停，自动演奏可以点右下角跳过前奏。
@@ -56,7 +80,9 @@
 
 普通观看默认关闭按键轨迹与音符偏差，失误片段复盘默认开启。观看时可在左下角控制条分别开关[按键轨迹和音符偏差](training.md#回放与失误练习)。暂停可读带正负号的谱面毫秒数。蓝色偏早，粉色偏晚，空心点表示长条尾判。自动演奏和没有实判输入的录像不显示偏差开关。结算「演奏分析」点失误红段可提前 3 秒回看，此时控制条额外显示「练习片段」。
 
-观看时点左下角的倍速，展开[控制条](../../game/pages/play/replay_controls.tscn)。暂停时自动展开，轨道和按键停在当前帧。拖动进度条先预览目标时间，松开后定位一次，保留原来的播放或暂停状态。继续时直接播放，不倒数。
+观看时点左下角的倍速，展开[控制条](../../game/pages/play/replay_controls.tscn)。按住左侧色带、顶部时间或空白处，可用鼠标或手指[拖动面板](../../game/pages/play/replay_panel.gd)。面板保持在屏幕安全区内，折叠后再展开仍在原位。暂停时自动展开，轨道和按键停在当前帧。继续时直接播放，不倒数。
+
+鼠标悬停在[进度条](../../game/pages/play/replay_scrub.gd)上可预览时间。拖动时青色时间显示目标，细线保留拖动前的位置。松开后只定位一次，保留播放或暂停状态。拖动中收起控制条或切出应用会取消定位。
 
 | 默认操作 | 效果 |
 | --- | --- |
@@ -65,7 +91,8 @@
 | −10s、−1s、+1s、+10s | 按固定谱面秒数移动 |
 | 逗号 / 句号、上一帧 / 下一帧 | 暂停并定位到相邻的录制帧或自动按键时刻 |
 | 按住 Shift | 临时将观看倍速翻倍，最高 2×。松开或失焦恢复 |
-| ↓ / ↑、− / + 按钮 | 每次降低或提高 0.05×。拖动倍速条可按 0.01× 调节，点倍速数字还原 1× |
+| ↓ / ↑、− / + 按钮 | 每次降低或提高 0.05×。拖动倍速条可按 0.01× 调节 |
+| 重置、[常用倍速](../../game/pages/play/replay_rates.gd) | 点重置或当前倍速数字恢复 1×，也可直接选 0.5×、0.75×、1.25×、1.5×、2× |
 | Ctrl+H | 隐藏或显示控制条。右上角的折叠按钮返回小条 |
 | Esc 或鼠标后退键 | 在轨道画面直接返回选曲，包括暂停和跳转中 |
 

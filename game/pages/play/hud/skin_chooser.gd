@@ -76,15 +76,15 @@ func _notification(what: int) -> void:
 func _caption() -> void:
 	var current: Dictionary = browser.active.info
 	# Keep the duplicate number from the list. The format already has its own caption.
-	$Select/Name.text = browser.active.title.trim_prefix("[%s]  " % current.format)
+	$Select/Name.text = browser.active.title.trim_prefix("[%s]  " % browser.active.source)
 	$Select/Name.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	var label := tr("hud.skin_preview")
 	if not current.id.is_empty():
-		label += "    /    " + str(current.format)
+		label += "    /    " + str(browser.active.source)
 	if _plain:
 		label += "    /    " + tr("skins.plain")
 	$Select/Caption.text = tr("hud.skin_error") if _failed else label
-	$Select/Caption.modulate = Color("ffc582") if _failed else Color("ff99bb")
+	$Select/Caption.modulate = Color("ffc582") if _failed else Color("ababaf")
 	$Select.tooltip_text = browser.active.title + "    ·    " + tr("hud.skin")
 	$Select.accessibility_name = label + "   " + $Select/Name.text
 

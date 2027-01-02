@@ -8,6 +8,9 @@ public sealed class MissMap(int endMs)
     private readonly Bucket[] bins = new Bucket[1024];
     private readonly int step = Math.Max(1, (endMs + 1023) / 1024);
 
+    // A compact, value-type snapshot for the live song overview.
+    public UInt128 Markers { get; private set; }
+
     internal void Add(int target)
     {
         target = Math.Clamp(target, 0, Math.Max(0, endMs));
@@ -15,6 +18,7 @@ public sealed class MissMap(int endMs)
         if (bin.Count == 0 || target < bin.First) bin.First = target;
         if (bin.Count == 0 || target > bin.Last) bin.Last = target;
         ++bin.Count;
+        Markers |= UInt128.One << (int)Math.Min(127, target * 128L / Math.Max(1, endMs));
     }
 
     // Only materialise sections once the session has stopped. An extended run

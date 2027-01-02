@@ -9,17 +9,19 @@
 [ext_resource type="PackedScene" path="res://pages/skins/display.tscn" id="display"]
 [ext_resource type="PackedScene" path="res://pages/skins/browser.tscn" id="browser"]
 [ext_resource type="Theme" path="res://pages/settings/drawer_panel.tres" id="settings"]
-[ext_resource type="Theme" path="res://pages/skins/picker.tres" id="picker"]
-[ext_resource type="Texture2D" path="res://pages/play/pause/jersey.svg" id="shirt"]
-[ext_resource type="Texture2D" path="res://pages/song_select/icons.svg" id="icons"]
+[ext_resource type="Theme" path="res://pages/skins/stage.tres" id="picker"]
 [ext_resource type="Texture2D" path="res://assets/icons/pause.svg" id="pause"]
 
-[sub_resource type="AtlasTexture" id="adjust"]
-atlas = ExtResource("icons")
-region = Rect2(0, 216, 72, 72)
+[ext_resource type="PackedScene" path="res://pages/skins/skin_speed.tscn" id="speed"]
+[ext_resource type="Script" path="res://pages/skins/direction.gd" id="direction"]
+[ext_resource type="Texture2D" path="res://assets/icons/close.svg" id="close"]
+[ext_resource type="Shader" path="res://pages/skins/backlight.gdshader" id="light"]
 
-[sub_resource type="StyleBoxFlat" id="preview_side"]
-bg_color = Color(0.101, 0.096, 0.134, 1)
+[sub_resource type="ShaderMaterial" id="sky"]
+shader = ExtResource("light")
+
+[sub_resource type="ButtonGroup" id="directions"]
+resource_local_to_scene = true
 
 [node name="SkinPicker" type="ColorRect"]
 anchors_preset = 15
@@ -28,7 +30,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 theme = ExtResource("settings")
-color = Color(0.043, 0.034, 0.077, 0.66)
+material = SubResource("sky")
 script = ExtResource("page")
 
 [node name="Panel" type="Panel" parent="."]
@@ -36,42 +38,33 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -616
-offset_top = -360
-offset_right = 616
-offset_bottom = 360
+offset_left = -680
+offset_top = -405
+offset_right = 680
+offset_bottom = 405
 theme = ExtResource("picker")
 theme_type_variation = &"SkinSheet"
 
-[node name="Jersey" type="TextureRect" parent="Panel"]
-offset_left = 30
-offset_top = 30
-offset_right = 64
-offset_bottom = 64
-texture = ExtResource("shirt")
-expand_mode = 1
-self_modulate = Color(1, 0.51, 0.667, 1)
-
 [node name="Title" type="Label" parent="Panel"]
-offset_left = 76
+offset_left = 30
 offset_top = 16
-offset_right = 254
-offset_bottom = 76
-theme_type_variation = &"DrawerTitle"
-theme_override_font_sizes/font_size = 31
+offset_right = 268
+offset_bottom = 72
+theme_type_variation = &"GroupTitle"
 text = "skins.title"
 vertical_alignment = 1
 
 [node name="LibraryPane" type="VBoxContainer" parent="Panel"]
 anchor_bottom = 1.0
-offset_left = 24
-offset_top = 90
-offset_right = 440
-offset_bottom = -26
-theme_override_constants/separation = 12
+offset_left = 30
+offset_top = 88
+offset_right = 444
+offset_bottom = -22
+theme_override_constants/separation = 17
 
 [node name="Browser" parent="Panel/LibraryPane" instance=ExtResource("browser")]
 unique_name_in_owner = true
+compact_sources = true
 
 [node name="Status" type="Label" parent="Panel/LibraryPane"]
 script = ExtResource("formatted")
@@ -85,7 +78,7 @@ text_overrun_behavior = 3
 
 [node name="Rule" type="ColorRect" parent="Panel/LibraryPane"]
 custom_minimum_size = Vector2(0, 1)
-color = Color(0.87, 0.82, 1, 0.12)
+color = Color(0.79, 0.84, 1, 0.08)
 
 [node name="Reference" parent="Panel" instance=ExtResource("reference")]
 unique_name_in_owner = true
@@ -94,9 +87,9 @@ unique_name_in_owner = true
 anchor_left = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -768
-offset_right = -392
-theme_override_styles/panel = SubResource("preview_side")
+offset_left = -886
+offset_right = -458
+theme_type_variation = &"StageWell"
 
 [node name="Active" type="Label" parent="Panel"]
 anchor_left = 1.0
@@ -104,12 +97,12 @@ anchor_right = 1.0
 unique_name_in_owner = true
 auto_translate_mode = 2
 mouse_filter = 1
-offset_left = -744
-offset_top = 17
-offset_right = -536
-offset_bottom = 50
+offset_left = -862
+offset_top = 16
+offset_right = -584
+offset_bottom = 49
 theme_type_variation = &"GroupTitle"
-theme_override_font_sizes/font_size = 23
+theme_override_font_sizes/font_size = 20
 text_overrun_behavior = 3
 vertical_alignment = 1
 
@@ -119,10 +112,10 @@ anchor_right = 1.0
 unique_name_in_owner = true
 auto_translate_mode = 2
 mouse_filter = 1
-offset_left = -744
-offset_top = 49
-offset_right = -536
-offset_bottom = 77
+offset_left = -862
+offset_top = 46
+offset_right = -605
+offset_bottom = 70
 theme_type_variation = &"Caption"
 vertical_alignment = 1
 text_overrun_behavior = 3
@@ -131,18 +124,18 @@ text_overrun_behavior = 3
 anchor_left = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -752
-offset_top = 90
-offset_right = -408
-offset_bottom = -96
+offset_left = -862
+offset_top = 88
+offset_right = -482
+offset_bottom = -88
 theme_type_variation = &"Inset"
 
 [node name="Frame" type="AspectRatioContainer" parent="Panel/Backdrop"]
 unique_name_in_owner = true
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = 9
-offset_bottom = -9
+offset_top = 6
+offset_bottom = -6
 stretch_mode = 2
 
 [node name="Preview" type="Control" parent="Panel/Backdrop/Frame"]
@@ -157,10 +150,11 @@ anchor_right = 1.0
 unique_name_in_owner = true
 anchor_top = 1.0
 anchor_bottom = 1.0
-offset_left = -748
-offset_top = -76
-offset_right = -592
-offset_bottom = -26
+offset_left = -862
+offset_top = -66
+offset_right = -713
+offset_bottom = -22
+theme = null
 fit_to_longest_item = false
 
 [node name="Pause" type="Button" parent="Panel"]
@@ -169,11 +163,12 @@ anchor_right = 1.0
 unique_name_in_owner = true
 anchor_top = 1.0
 anchor_bottom = 1.0
-offset_left = -584
-offset_top = -76
-offset_right = -534
-offset_bottom = -26
-theme_override_constants/icon_max_width = 18
+offset_left = -703
+offset_top = -66
+offset_right = -659
+offset_bottom = -22
+theme_override_constants/icon_max_width = 15
+theme_type_variation = &"Secondary"
 icon_alignment = 1
 icon = ExtResource("pause")
 tooltip_text = "skins.pause"
@@ -185,59 +180,120 @@ toggle_mode = true
 unique_name_in_owner = true
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -530
-offset_top = 22
-offset_right = -408
-offset_bottom = 72
+offset_left = -578
+offset_top = 23
+offset_right = -482
+offset_bottom = 65
 toggle_mode = true
 disabled = true
-theme_type_variation = &"KeyMode"
-theme_override_font_sizes/font_size = 19
+theme_type_variation = &"Secondary"
 text = "skins.compare"
 tooltip_text = "skins.compare_tip"
 mouse_default_cursor_shape = 2
 
-[node name="Adjust" type="TextureRect" parent="Panel"]
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -364
-offset_top = 31
-offset_right = -332
-offset_bottom = 63
-texture = SubResource("adjust")
-expand_mode = 1
-self_modulate = Color(1, 0.51, 0.667, 1)
-
 [node name="Heading" type="Label" parent="Panel"]
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -320
+offset_left = -424
 offset_top = 16
-offset_right = -88
-offset_bottom = 76
+offset_right = -247
+offset_bottom = 72
 theme_type_variation = &"GroupTitle"
 text = "skins.options"
+text_overrun_behavior = 3
 vertical_alignment = 1
+
+[node name="EditHud" type="Button" parent="Panel"]
+unique_name_in_owner = true
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -235
+offset_top = 22
+offset_right = -83
+offset_bottom = 66
+theme_type_variation = &"Secondary"
+mouse_default_cursor_shape = 2
+text = "hud.edit"
+tooltip_text = "hud.title"
+accessibility_description = "hud.title"
 
 [node name="Close" type="Button" parent="Panel"]
 unique_name_in_owner = true
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -74
-offset_top = 23
-offset_right = -28
-offset_bottom = 69
-theme_type_variation = &"DrawerClose"
-text = "×"
+offset_left = -69
+offset_top = 22
+offset_right = -25
+offset_bottom = 66
+theme_type_variation = &"Quiet"
+theme_override_constants/icon_max_width = 24
+icon_alignment = 1
+icon = ExtResource("close")
 tooltip_text = "common.close"
 accessibility_name = "common.close"
 mouse_default_cursor_shape = 2
+
+[node name="DirectionBase" type="Panel" parent="Panel"]
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -424
+offset_top = 88
+offset_right = -34
+offset_bottom = 138
+theme_type_variation = &"Inset"
+
+[node name="Direction" type="HBoxContainer" parent="Panel"]
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -421
+offset_top = 91
+offset_right = -37
+offset_bottom = 135
+theme_override_constants/separation = 2
+accessibility_name = "skins.direction"
+script = ExtResource("direction")
+
+[node name="Auto" type="Button" parent="Panel/Direction"]
+size_flags_horizontal = 3
+theme_type_variation = &"KeyMode"
+toggle_mode = true
+button_pressed = true
+button_group = SubResource("directions")
+mouse_default_cursor_shape = 2
+tooltip_text = "speed.direction"
+text = "speed.auto"
+
+[node name="Down" type="Button" parent="Panel/Direction"]
+size_flags_horizontal = 3
+theme_type_variation = &"KeyMode"
+toggle_mode = true
+button_group = SubResource("directions")
+mouse_default_cursor_shape = 2
+tooltip_text = "speed.direction"
+text = "speed.down"
+
+[node name="Up" type="Button" parent="Panel/Direction"]
+size_flags_horizontal = 3
+theme_type_variation = &"KeyMode"
+toggle_mode = true
+button_group = SubResource("directions")
+mouse_default_cursor_shape = 2
+tooltip_text = "speed.direction"
+text = "speed.up"
+
+[node name="SkinSpeed" parent="Panel" instance=ExtResource("speed")]
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -424
+offset_top = 145
+offset_right = -34
+offset_bottom = 197
 
 [node name="Display" parent="Panel" instance=ExtResource("display")]
 anchor_left = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -364
-offset_top = 90
-offset_right = -28
-offset_bottom = -26
+offset_left = -424
+offset_top = 204
+offset_right = -34
+offset_bottom = -18

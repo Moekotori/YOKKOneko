@@ -11,16 +11,22 @@ public partial class SongSkins : ChartSkins
     private Task? pending;
     private SkinTarget target;
 
-    public void SelectChart(SongCatalog catalog, int index)
+    public void SelectChart(SongCatalog catalog, int index) => target = Target(catalog, index);
+
+    public string SelectedSkinId(int index, SongCatalog catalog)
     {
-        if (index < 0)
-        {
-            target = default;
-            return;
-        }
+        var selected = Target(catalog, index);
+        if (selected.Keys == 0) return "";
+        var id = Skins.Selected(selected);
+        return id == Guid.Empty ? "" : id.ToString();
+    }
+
+    private static SkinTarget Target(SongCatalog catalog, int index)
+    {
+        if ((uint)index >= (uint)catalog.Charts.Length) return default;
         var metadata = catalog.Selected(index).Metadata;
         var bms = metadata.Bms(catalog.AutoScratch);
-        target = new(bms == default ? metadata.PlayKeys : bms.Lanes, bms);
+        return new(bms == default ? metadata.PlayKeys : bms.Lanes, bms);
     }
 
     protected override async void Run(Action<SkinTarget, CancellationToken> work, Action<string> done)

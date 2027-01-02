@@ -4,14 +4,20 @@ extends SceneTree
 class Catalog extends "res://dev/song_select_preview.gd":
 	signal StarProgress(done: int, total: int)
 
-	func FocusGroup() -> int: return 0
-	func FocusChart() -> int: return 1
+	var focus := 1
+	func FocusGroup() -> int: return floori(focus / 10.0)
+	func FocusChart() -> int: return focus
 	func SaveError() -> String: return ""
 
-	func publish(ids: Array, done: int) -> void:
+	func publish(ids: Array, done: int, missing_middle := false) -> void:
 		_rows = _songs("", 0, 0, -1).filter(func(song): return song.id in ids)
+		if missing_middle:
+			var row: Dictionary = _rows[LocateChart(40).x]
+			row.ids.remove_at(1)
+			row.levels.remove_at(1)
+			row.count -= 1
 		StarProgress.emit(done, 10 if done else 0)
-		Listed.emit(_rows.size(), 0)
+		Listed.emit(_rows.size(), LocateChart(focus).x)
 
 var _errors := 0
 var _list: Control
@@ -37,6 +43,47 @@ func _top(group: int) -> float:
 		if card.visible and card.group == group:
 			return card.position.y
 	return INF
+
+func _button(point: Vector2, down: bool) -> void:
+	var event := InputEventMouseButton.new()
+	event.position = point
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.pressed = down
+	event.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0
+	root.push_input(event, true)
+
+func _check_clicks(demo: Node, page: Control) -> void:
+	demo.focus = 31
+	demo.publish([0, 1, 3, 4, 6, 7], 4)
+	demo.focus = page._chart.index
+	var point: Vector2 = _list._following.get_global_rect().get_center()
+	_button(point, true)
+	demo.publish([0, 1, 2, 3, 4, 6, 7], 5)
+	_button(point, false)
+	_check(page._group.id == 4, "Inserting a song above a held neighbour swallowed its click")
+	if page._group.id != 4:
+		return
+	demo.focus = page._chart.index
+	demo.publish([0, 1, 2, 3, 4, 6, 7, 8], 6, true)
+	_check(page._group.id == 4, "Next batch lost the newly selected song")
+	point = _list.get_node("Rows").get_child(1).get_global_rect().get_center()
+	_button(point, true)
+	demo.publish(range(9), 7)
+	_button(point, false)
+	_check(page._chart.index == 40, "Releasing over a replaced difficulty must not select it")
+	point = _list.get_node("Rows").get_child(1).get_global_rect().get_center()
+	_button(point, true)
+	demo.publish(range(9), 0)
+	_button(point, false)
+	_check(page._chart.index == 41, "Final batch swallowed a difficulty click")
+	demo.focus = 31
+	demo.publish([0, 1, 2, 3, 5, 6, 7], 8)
+	demo.focus = page._chart.index
+	point = _list._following.get_global_rect().get_center()
+	_button(point, true)
+	demo.publish(range(9), 0)
+	_button(point, false)
+	_check(page._group.id != 4, "A replacement song must not receive the old click")
 
 func _check_drag(demo: Node) -> void:
 	var button := InputEventMouseButton.new()
@@ -85,6 +132,9 @@ func _run() -> void:
 	_check(_top(7) < y and is_equal_approx(_list._scroll.cursor, 7.75) and page._chart.index == 1,
 			"The remaining wheel travel or preview changed")
 	_check_drag(demo)
+	page.configure({"motion": false, "gain": 0.0, "muted": true})
+	_list.reset_browse()
+	_check_clicks(demo, page)
 	page.bars.query.text = "Blue Signal"
 	page._filter()
 	_check(_list.viewport_row == -1 and page._count == 1 and _list._active.group == 3,

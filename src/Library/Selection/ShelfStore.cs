@@ -31,8 +31,10 @@ internal sealed class ShelfStore(string directory)
             {
                 Osu = saved.Osu?.WithComparers(StringComparer.OrdinalIgnoreCase) ?? empty.Osu,
                 RaceReplays = saved.RaceReplays ?? empty.RaceReplays,
+                RemovedRecordings = saved.RemovedRecordings ?? empty.RemovedRecordings,
                 SvOverrides = saved.SvOverrides ?? empty.SvOverrides,
                 Practice = SavedPracticeRange.Restore(saved.Practice),
+                DanPractice = saved.DanPractice ?? empty.DanPractice,
                 Goals = saved.Goals?.RemoveAll(g => g is not { Valid: true }) ?? []
             };
         }

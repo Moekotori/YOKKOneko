@@ -1,0 +1,177 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://gameplay/hud/dan/DanMeter.cs" id="panel"]
+[ext_resource type="Script" path="res://gameplay/hud/dan/DanGraph.cs" id="graph"]
+[ext_resource type="Shader" path="res://gameplay/hud/dan/density.gdshader" id="chart"]
+[ext_resource type="Shader" path="res://gameplay/hud/dan/badge.gdshader" id="badge"]
+[ext_resource type="FontFile" path="res://assets/fonts/montserrat.ttf" id="latin"]
+[ext_resource type="FontVariation" path="res://themes/fonts/display.tres" id="fallback"]
+
+[sub_resource type="ShaderMaterial" id="plot"]
+shader = ExtResource("chart")
+
+[sub_resource type="ShaderMaterial" id="gradient"]
+shader = ExtResource("badge")
+
+[sub_resource type="FontVariation" id="bold"]
+base_font = ExtResource("latin")
+variation_opentype = {2003265652: 900.0}
+opentype_features = {1953396077: 1}
+fallbacks = Array[Font]([ExtResource("fallback")])
+
+[sub_resource type="Theme" id="type"]
+default_font = SubResource("bold")
+default_font_size = 12
+Label/colors/font_color = Color(0.945, 0.958, 1, 1)
+Label/colors/font_shadow_color = Color(0.02, 0.02, 0.045, 0.87)
+Label/constants/shadow_outline_size = 3
+Label/constants/shadow_offset_x = 0
+Label/constants/shadow_offset_y = 1
+
+[node name="DanMeter" type="Control"]
+offset_right = 496.0
+offset_bottom = 160.0
+mouse_filter = 2
+auto_translate_mode = 2
+theme = SubResource("type")
+script = ExtResource("panel")
+
+[node name="Graph" type="Control" parent="."]
+offset_top = 94.0
+offset_right = 496.0
+offset_bottom = 160.0
+mouse_filter = 2
+script = ExtResource("graph")
+
+[node name="Density" type="TextureRect" parent="Graph"]
+material = SubResource("plot")
+anchor_right = 1.0
+anchor_bottom = 1.0
+texture_filter = 2
+expand_mode = 1
+mouse_filter = 2
+
+[node name="Map" type="Label" parent="."]
+offset_left = 16
+offset_top = 0
+offset_right = 210
+offset_bottom = 23
+mouse_filter = 2
+text = "THETA MID-LOW"
+theme_override_font_sizes/font_size = 12
+horizontal_alignment = 0
+vertical_alignment = 1
+clip_text = true
+theme_override_colors/font_color = Color(1, 0.28, 0.27, 1)
+
+[node name="Version" type="Label" parent="."]
+offset_left = 215
+offset_top = 0
+offset_right = 377
+offset_bottom = 23
+mouse_filter = 2
+text = "4K REFORM"
+theme_override_font_sizes/font_size = 11
+horizontal_alignment = 0
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="Misses" type="Label" parent="."]
+offset_left = 377
+offset_top = 0
+offset_right = 426
+offset_bottom = 23
+mouse_filter = 2
+text = "×2"
+theme_override_font_sizes/font_size = 12
+horizontal_alignment = 2
+vertical_alignment = 1
+clip_text = true
+theme_override_colors/font_color = Color(1, 0.31, 0.34, 1)
+
+[node name="Time" type="Label" parent="."]
+offset_left = 427
+offset_top = 0
+offset_right = 484
+offset_bottom = 23
+mouse_filter = 2
+text = "-0:45"
+theme_override_font_sizes/font_size = 12
+horizontal_alignment = 2
+vertical_alignment = 1
+clip_text = true
+
+[node name="Badge" type="Label" parent="."]
+offset_left = 29
+offset_top = 13
+offset_right = 120
+offset_bottom = 92
+mouse_filter = 2
+text = "ζ"
+theme_override_font_sizes/font_size = 61
+horizontal_alignment = 1
+vertical_alignment = 1
+clip_text = true
+material = SubResource("gradient")
+
+[node name="Sign" type="Label" parent="."]
+offset_left = 110
+offset_top = 19
+offset_right = 142
+offset_bottom = 44
+mouse_filter = 2
+text = "−"
+theme_override_font_sizes/font_size = 18
+horizontal_alignment = 0
+vertical_alignment = 1
+clip_text = true
+theme_override_colors/font_color = Color(0.55, 0.91, 1, 1)
+
+[node name="Accuracy" type="Label" parent="."]
+offset_left = 128
+offset_top = 18
+offset_right = 360
+offset_bottom = 72
+mouse_filter = 2
+text = "92.02%"
+theme_override_font_sizes/font_size = 42
+horizontal_alignment = 1
+vertical_alignment = 1
+clip_text = true
+
+[node name="Performance" type="Label" parent="."]
+offset_left = 125
+offset_top = 67
+offset_right = 363
+offset_bottom = 89
+mouse_filter = 2
+text = "ZETA MID-LOW"
+theme_override_font_sizes/font_size = 13
+horizontal_alignment = 1
+vertical_alignment = 1
+clip_text = true
+
+[node name="Status" type="Label" parent="."]
+offset_left = 353
+offset_top = 29
+offset_right = 479
+offset_bottom = 60
+mouse_filter = 2
+text = "PASS"
+theme_override_font_sizes/font_size = 19
+horizontal_alignment = 1
+vertical_alignment = 1
+clip_text = true
+
+[node name="Margin" type="Label" parent="."]
+offset_left = 348
+offset_top = 58
+offset_right = 484
+offset_bottom = 81
+mouse_filter = 2
+text = "3.98% TO CLEAR"
+theme_override_font_sizes/font_size = 11
+horizontal_alignment = 1
+vertical_alignment = 1
+clip_text = true

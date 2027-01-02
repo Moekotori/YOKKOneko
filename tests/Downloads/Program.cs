@@ -102,6 +102,7 @@ try
         await Reject(() => Search(osu, invalid), "range");
     await Reject(() => Search(osu, "https://example.org/direct.osz?key=7 key=4"), "direct_filter");
     Check(mock.Calls == 0, "invalid filters not sent to directories");
+    await OsuSearchChecks.Run();
     mock.Content = () => new StringContent("""
         [{"bms":{"id":"dp","title":"Double"},"laneType":"B_14K","playlevel":8,
           "packType":"INCLUDED","file":{"name":"dp.bme","extension":".bme"}}]

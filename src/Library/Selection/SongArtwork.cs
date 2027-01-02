@@ -12,7 +12,8 @@ public static class SongArtwork
     public static byte[] Read(LibraryFile source, CancellationToken token) =>
         Read(source, token, static data => data.ToArray());
 
-    public static T Read<T>(LibraryFile source, CancellationToken token, Decoder<T> decode)
+    public static T Read<T>(LibraryFile source, CancellationToken token, Decoder<T> decode,
+        Decoder<T>? decodeScaledJpeg = null)
     {
         token.ThrowIfCancellationRequested();
         using var input = File.OpenRead(source.Path);
@@ -35,9 +36,12 @@ public static class SongArtwork
             ReadOnlySpan<byte> data = ChartReader.IsOjn(Path.GetExtension(source.Entry ?? source.Path))
                 ? ChartReader.OjnCover(bytes) : bytes;
             var (w, h) = RasterHeader.Size(data);
-            if (w is <= 0 or > 16384 || h is <= 0 or > 16384 || (long)w * h > 16L << 20)
+            if (w is <= 0 or > 16384 || h is <= 0 or > 16384 || (long)w * h > 32L << 20)
                 throw new InvalidDataException("issue.image.dimensions");
-            return decode(data);
+            if ((long)w * h <= 16L << 20) return decode(data);
+            // Only a decoder that downsamples during JPEG decoding may cross the normal pixel budget.
+            if (decodeScaledJpeg != null && data[0] == 0xff) return decodeScaledJpeg(data);
+            throw new InvalidDataException("issue.image.dimensions");
         }
         finally { Buffers.Return(buffer); }
     }

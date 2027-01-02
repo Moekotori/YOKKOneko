@@ -4,10 +4,13 @@ extends SceneTree
 class Catalog extends "res://dev/song_select_preview.gd":
 	var requests := PackedStringArray()
 	var details := 0
+	var prefer_best := false
 
-	func Filter(text: String, keys: int, shelf: int, order: int, selected: int, pack := -1, kind := 0, chart := -1) -> void:
+	func Filter(text: String, keys: int, shelf: int, order: int, selected: int, pack := -1, kind := 0,
+			chart := -1, prefer := false) -> void:
+		prefer_best = prefer
 		requests.append(text)
-		super.Filter(text, keys, shelf, order, selected, pack, kind, chart)
+		super.Filter(text, keys, shelf, order, selected, pack, kind, chart, prefer)
 
 	func RequestDetails(_index: int) -> void:
 		details += 1
@@ -46,17 +49,20 @@ func _run() -> void:
 	await process_frame
 	_check(demo.requests == PackedStringArray(["blue"]) and page._count == 1 and not page._busy(),
 			"Use the final text without waiting for the range timer")
-	_check(page._chart.index == initial and demo.details == details and page.bars.player.get_node("Next").disabled,
-			"Narrowing around the same chart must only update the list and navigation")
+	_check(demo.prefer_best, "Typing should prioritise the best search matches")
+	page._filter()
+	_check(not demo.prefer_best, "Refreshing filters should preserve an explicit selection")
+	_check(page._chart.index == initial and demo.details == details and page.bars.search._count == 1,
+			"Narrowing around the same chart must only update the list and result count")
 	_edit(query, "bl")
 	await process_frame
-	_check(page._count > 1 and page._chart.index == initial and not page.bars.player.get_node("Next").disabled,
+	_check(page._count > 1 and page._chart.index == initial and page.bars.search._count == page._count,
 			"Backspace must expand the results without dropping the selected difficulty")
 	demo.requests.clear()
 	_edit(query, "waterfall")
 	page._confirm()
 	await process_frame
-	_check(starts == [40] and demo.requests == PackedStringArray(["waterfall"]),
+	_check(starts == [40] and demo.prefer_best and demo.requests == PackedStringArray(["waterfall"]),
 			"Enter must flush exactly once and confirm the new chart")
 	demo.requests.clear()
 	_edit(query, "blue")

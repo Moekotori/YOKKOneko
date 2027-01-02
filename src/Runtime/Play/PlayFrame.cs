@@ -8,6 +8,9 @@ public readonly record struct LaneFrame(int First, int HeldEnd, bool Down, bool 
     double PressMs, double HitMs, LaneVisibility Visibility, Grade HitGrade)
 {
     public bool Sustaining { get; init; }
+    public double? HoldBreakMs { get; init; }
+    public bool MissedHoldHead { get; init; }
+    public (float Opacity, double AgeMs) HoldGlow { get; init; }
     public bool Roll { get; init; }
     public TimingEdge HitEdge { get; init; }
     public double HitAgeMs { get; init; }
@@ -45,7 +48,7 @@ public sealed class PlayFrame
     private readonly bool introAllowed;
     public double IntroSkipMs => introAllowed && !Finished
         ? new PlayIntro(Chart, Rate).SkipWindowMs(JudgementTimeMs) : 0;
-    public int ResumeLeadMs { get; }
+    public double CountdownDurationMs { get; }
     public int RegripMask { get; }
     public double Rate { get; private set; }
     public Result Result { get; private set; }
@@ -56,6 +59,9 @@ public sealed class PlayFrame
     public PracticeStats Practice { get; private set; }
     private readonly double[] trend = new double[5];
     public ReadOnlyMemory<double> Trend { get; private set; }
+    public RoundDan? DanMeter { get; }
+    public UInt128 MissMarkers { get; private set; }
+    public int TotalObjects { get; }
     public TrainingCurve? Curve { get; }
     public PracticeRange? Range { get; }
     public bool Replay { get; }
@@ -81,6 +87,32 @@ public sealed class PlayFrame
     public TimingSample Timing { get; internal set; }
     public ref readonly LaneFrame Lane(int lane) => ref lanes[lane];
 
+    public ReadOnlySpan<int> VisibleNotes(int lane)
+    {
+        ref readonly var state = ref lanes[lane];
+        bool keepHead = Rules.Family == JudgeFamily.Osu && Rules.TimedRelease &&
+            state.Sustaining && !state.Roll && !state.HoldBreakMs.HasValue && state.HeldEnd == state.First + 1;
+        return Scroll.VisibleNotes(lane, state.First, state.HeldEnd, keepHead);
+    }
+
+    // Both field renderers consume the same per-note grip, independent of
+    // receptor lights, which can already reflect a newer keyboard event.
+    public NotePlacement ProjectNote(int lane, int index, out bool active, out double? brokenAt)
+    {
+        ref readonly var state = ref lanes[lane];
+        bool covered = index < state.HeldEnd || state.Visibility.HeldAhead(index);
+        active = covered && state.Sustaining;
+        brokenAt = null;
+        if (!covered || Rules.Family != JudgeFamily.Osu) return Scroll.Project(lane, index, covered);
+        ref readonly var note = ref Chart.Lane(lane)[index];
+        if (note.Kind != NoteKind.Normal || !note.IsHold) return Scroll.Project(lane, index, true);
+        brokenAt = state.HoldBreakMs;
+        if (state.MissedHoldHead) return Scroll.Project(lane, index, false);
+        // Position the break on the same visual clock used to draw the body.
+        // Its fade still starts at the input event on the judgement clock.
+        return Scroll.ProjectHeldSpan(lane, index, brokenAt - displayDelayMs);
+    }
+
     // A down/up pair between draws gets one lit receptor without extending
     // the actual key state, hold judgement or recorded input.
     public bool ReceptorLit(int lane) => (lit & (1 << lane)) != 0;
@@ -96,14 +128,16 @@ public sealed class PlayFrame
     {
         Chart = play.Chart;
         Target = TrainingTarget.Resolve(play);
+        DanMeter = play.DanMeter;
+        TotalObjects = play.Judge.Total;
         Curve = play.Curve;
         Range = play.Plan.Practice;
         Replay = play.Replay != null;
         if (!play.HasRecordedInput) CopyTrend(play.Run);
         Stars = play.Difficulty.Stars;
         introAllowed = play.IntroAllowed;
-        ResumeLeadMs = play.ResumeLeadMs;
-        RegripMask = ResumeLeadMs > 0 ? play.RegripMask : 0;
+        CountdownDurationMs = play.ResumeLeadMs > 0 ? play.ResumeLeadMs : play.CountdownMs;
+        RegripMask = play.ResumeLeadMs > 0 ? play.RegripMask : 0;
         Mods = play.Mods;
         Rules = play.Judge.Rules;
         Scroll = play.Scroll;
@@ -113,6 +147,8 @@ public sealed class PlayFrame
         Offsets = play.ReplayOffsets;
         ShowHealth = play.Judge.Health.Enabled;
     }
+
+    private int displayDelayMs;
 
     private void CopyTrend(PracticeRun run)
     {
@@ -140,6 +176,7 @@ public sealed class PlayFrame
             Score = judge.Score;
             MaximumAccuracy = judge.MaximumAccuracy;
         }
+        MissMarkers = judge.Misses?.Markers ?? 0;
         DisplayScore = judge.O2?.Score ?? Score;
         Result = judge.Result;
         if (!Finished && play.Finished && !HasRecordedInput) CopyTrend(play.Run);
@@ -151,6 +188,7 @@ public sealed class PlayFrame
         Keys.Publish(play.Keys, JudgementTimeMs, Chart.Keys);
         if (!HasRecordedInput) Practice = play.PracticeStats;
         DisplayTimeMs = play.DisplayTimeMs;
+        displayDelayMs = play.Plan.DisplayDelayMs;
         CountdownMs = play.CountdownMs;
         Rate = play.Rate;
         Health = judge.Health.Value;
@@ -173,6 +211,9 @@ public sealed class PlayFrame
                 down, holding, feedback.PressMs, feedback.HitMs, judge.Visibility(lane), feedback.Grade)
             {
                 Roll = roll,
+                HoldBreakMs = feedback.Hold.DetachedAt(judge.HoldBreakMs(lane)),
+                HoldGlow = feedback.Hold.Glow(Keys.NowMs),
+                MissedHoldHead = judge.MissedHoldHead(lane),
                 Sustaining = CountdownMs > 0 && !HasRecordedInput && holding && !roll
                     ? down : judge.Sustaining(lane),
                 HitEdge = feedback.Edge,

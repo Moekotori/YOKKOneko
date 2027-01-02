@@ -21,7 +21,7 @@ class Catalog extends "res://dev/song_select_preview.gd":
 		levels += 1
 		return super.Level(position, level)
 
-	func RequestStars(_ids: PackedInt32Array) -> void:
+	func RequestStars(_ids: PackedInt32Array, _pattern_count := 0) -> void:
 		ratings += 1
 
 	func Cover(index: int, full: bool) -> Texture2D:

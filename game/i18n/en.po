@@ -127,6 +127,18 @@ msgstr "No courses in this library."
 msgid "dan.pack_toggle"
 msgstr "Get courses"
 
+msgid "dan.filter_all"
+msgstr "All states"
+
+msgid "dan.filter_direct"
+msgstr "Direct download"
+
+msgid "dan.filter_partial"
+msgstr "Partly installed"
+
+msgid "dan.filter_manual"
+msgstr "Manual files"
+
 msgid "dan.pack_title"
 msgstr "Available packs"
 
@@ -282,6 +294,12 @@ msgstr "Select a song to practice. Practice does not count as a clear."
 
 msgid "dan.track_hint"
 msgstr "Click to select and preview. Double-click to practice."
+
+msgid "dan.full"
+msgstr "Full course"
+
+msgid "dan.play"
+msgstr "Play"
 
 msgid "dan.start"
 msgstr "Start course"
@@ -497,7 +515,40 @@ msgid "mascot.halo"
 msgstr "Drag my halo for fish!"
 
 msgid "mascot.music"
-msgstr "Tap again to play!"
+msgstr "Tap an ear to play!"
+
+msgid "mascot.wait_fish"
+msgstr "Wait for the fish…"
+
+msgid "mascot.catch_fish"
+msgstr "Tap the fish!"
+
+msgid "mascot.early"
+msgstr "Too soon!"
+
+msgid "mascot.caught"
+msgstr "Caught! %d ms"
+
+msgid "mascot.wrong_side"
+msgstr "That’s yarn!"
+
+msgid "mascot.more_stars"
+msgstr "Which has more?"
+
+msgid "mascot.count_right"
+msgstr "Yes!  %d  /  %d"
+
+msgid "mascot.count_wrong"
+msgstr "Retry!  %d  /  %d"
+
+msgid "mascot.stop_gold"
+msgstr "Tap on gold!"
+
+msgid "mascot.bullseye"
+msgstr "On target!"
+
+msgid "mascot.off_target"
+msgstr "Try again!"
 
 msgid "mascot.cheek"
 msgstr "One more boop?"
@@ -655,6 +706,9 @@ msgstr "Windowed"
 msgid "settings.maximized"
 msgstr "Maximized"
 
+msgid "settings.borderless"
+msgstr "Borderless window"
+
 msgid "settings.fullscreen"
 msgstr "Full screen   F11"
 
@@ -693,6 +747,12 @@ msgstr "Show all settings"
 
 msgid "settings.unavailable"
 msgstr "Full game only"
+
+msgid "audio.equalizer"
+msgstr "Equalizer (EQ)"
+
+msgid "audio.reset_eq"
+msgstr "Reset all EQ bands"
 
 msgid "audio.eq_bass"
 msgstr "EQ · Bass"
@@ -1005,6 +1065,9 @@ msgstr "Previous frame"
 
 msgid "replays.next_frame"
 msgstr "Next frame"
+
+msgid "replays.reset"
+msgstr "Reset"
 
 msgid "select.folder"
 msgstr "Open library"
@@ -1492,6 +1555,9 @@ msgstr "Play again"
 msgid "play.error"
 msgstr "Can’t continue"
 
+msgid "play.pause_brightness"
+msgstr "Pause brightness"
+
 msgid "play.paused"
 msgstr "Paused"
 
@@ -1699,6 +1765,27 @@ msgstr "Default preset"
 msgid "skins.import_selected"
 msgstr "Import selected"
 
+msgid "skins.import"
+msgstr "Import skin"
+
+msgid "skins.export_as"
+msgstr "Export as"
+
+msgid "skins.export_title"
+msgstr "Export %dK skin to %s"
+
+msgid "skins.export_hint"
+msgstr "Export the current %dK skin. Only gameplay assets supported by the target game are included."
+
+msgid "skins.exporting"
+msgstr "Converting skin…"
+
+msgid "skins.exported"
+msgstr "Exported %s"
+
+msgid "skins.drop_pc"
+msgstr "Drop an .osk, .qs, .msz, .msp, .smzip, .realm, .zip or skin folder."
+
 msgid "skins.remove"
 msgstr "Remove"
 
@@ -1762,8 +1849,17 @@ msgstr "Mute hit sounds"
 msgid "skins.plain"
 msgstr "Built-in HUD"
 
+msgid "skins.direction"
+msgstr "Scroll direction"
+
+msgid "skins.speed"
+msgstr "Skin speed"
+
+msgid "skins.speed_hint"
+msgstr "Set a speed for this skin. Turn off to use the mode’s speed."
+
 msgid "skins.layout_hint"
-msgstr "Skins and display settings are saved separately for 4K and 7K."
+msgstr "Direction is shared. Lane settings are saved per mode."
 
 msgid "skins.cover_default"
 msgstr "Cover   /   Skin default"
@@ -2409,13 +2505,13 @@ msgid "select.restore_od"
 msgstr "Follow the chart's timing again"
 
 msgid "select.od_hint"
-msgstr "%s · Drag to set OD. Use the reset arrow to follow the chart."
+msgstr "%s · Drag to set OD. Use the reset arrow to follow the chart.\tShift+↑ / ↓"
 
 msgid "select.dynamic"
 msgstr "Dynamic speed active   ·   Open Mods with %s"
 
 msgid "select.rate_hint"
-msgstr "Changes the preview and gameplay rate"
+msgstr "Changes the preview and gameplay rate\t↑ / ↓"
 
 msgid "select.minutes"
 msgstr "%dm ago"
@@ -3005,6 +3101,9 @@ msgstr "Fast"
 msgid "judge.late"
 msgstr "Late"
 
+msgid "judge.effective"
+msgstr "Window"
+
 msgid "judge.combo"
 msgstr "Keeps combo"
 
@@ -3031,6 +3130,15 @@ msgstr "Mines"
 
 msgid "judge.mine_hint"
 msgstr "Show and judge mines on charts that contain them. Turn off to ignore mines."
+
+msgid "judge.no_pause_hint"
+msgstr "Esc returns directly to song select without pausing."
+
+msgid "judge.desc.StepMania"
+msgstr "Judge level scales all five timing windows, holds and mines."
+
+msgid "judge.scoring.StepMania"
+msgstr "Dance points   /   3, 2, 1, 0, 0    ·    Mine −2"
 
 msgid "judge.grace"
 msgstr "Press again within %s ms of letting go to keep the hold."
@@ -3252,7 +3360,28 @@ msgid "replays.resume_here"
 msgstr "Play from here"
 
 msgid "studio.practice_tip"
-msgstr "Set times in seconds. Press any hold crossing the start again. Practice scores stay out of history."
+msgstr "Press holds that cross the start again. Practice scores are not saved."
+
+msgid "practice.preview"
+msgstr "Preview"
+
+msgid "practice.chart"
+msgstr "Chart preview"
+
+msgid "practice.offline"
+msgstr "Preview unavailable for this range"
+
+msgid "practice.rests"
+msgstr "Breaks"
+
+msgid "practice.following"
+msgstr "Select next section"
+
+msgid "practice.mark_start"
+msgstr "Set start"
+
+msgid "practice.mark_end"
+msgstr "Set end"
 
 msgid "studio.from"
 msgstr "From"
@@ -3386,6 +3515,21 @@ msgstr "Your settings are unchanged."
 msgid "offset.too_few"
 msgstr "Too few taps"
 
+msgid "offset.recorded"
+msgstr "Recorded"
+
+msgid "offset.accepted"
+msgstr "Accepted taps"
+
+msgid "offset.repeated"
+msgstr "Too many extra taps"
+
+msgid "offset.drift"
+msgstr "Tempo drift"
+
+msgid "offset.drift_hint"
+msgstr "Your timing shifted. Follow the click and try again."
+
 msgid "offset.unsteady"
 msgstr "Timing varied too much"
 
@@ -3393,22 +3537,22 @@ msgid "offset.retry_hint"
 msgstr "Listen to the click and tap once per beat. Skip missed beats."
 
 msgid "offset.deviation"
-msgstr "Median deviation of %d ms"
+msgstr "Timing spread (MAD)  %d ms"
 
 msgid "offset.excluded"
 msgstr "Excluded taps in grey (%d)"
 
 msgid "offset.ahead"
-msgstr "You tapped early. Shift earlier.\nAccepted taps"
+msgstr "You tapped early. Shift earlier."
 
 msgid "offset.behind"
-msgstr "You tapped late. Shift later.\nAccepted taps"
+msgstr "You tapped late. Shift later."
 
 msgid "offset.aligned"
-msgstr "Right on the beat.\nAccepted taps"
+msgstr "Right on the beat."
 
 msgid "offset.kept"
-msgstr "Accepted taps\nAt least %d needed"
+msgstr "At least %d consistent taps needed"
 
 msgid "offset.steady"
 msgstr "Steady rhythm"
@@ -3447,13 +3591,13 @@ msgid "offset.total"
 msgstr "Effective offset"
 
 msgid "offset.song"
-msgstr "This difficulty"
+msgstr "This song"
 
 msgid "offset.global"
 msgstr "Global"
 
 msgid "offset.visual"
-msgstr "Visual only"
+msgstr "Visual"
 
 msgid "offset.scope.song"
 msgstr "Changes hit timing for this difficulty only."
@@ -4484,6 +4628,18 @@ msgstr "Delete collection"
 msgid "select.cancel_list"
 msgstr "Cancel"
 
+msgid "select.delete_record"
+msgstr "Delete record"
+
+msgid "select.delete_question"
+msgstr "Delete this record?"
+
+msgid "select.delete_hint"
+msgstr "This cannot be undone. Replay files will be kept."
+
+msgid "select.delete_failed"
+msgstr "Could not delete the record. Refresh and try again."
+
 msgid "select.score_details"
 msgstr "Score details"
 
@@ -4617,7 +4773,7 @@ msgid "progress.hint"
 msgstr "Click to seek · Shift-drag to practise a section"
 
 msgid "progress.legend"
-msgstr "Pink shows presses, mint shows releases and gold shows SV. Drag to select a section."
+msgstr "Tap to seek, then set A or B. Drag to select."
 
 msgid "studio.race"
 msgstr "Show ranks and gaps against your best, last play and selected rival"
@@ -4830,7 +4986,7 @@ msgid "bpm.set"
 msgstr "Set"
 
 msgid "bpm.hint"
-msgstr "Enter the target BPM and press Enter to set the playback rate."
+msgstr "Enter the target BPM and press Enter to set the playback rate.\tCtrl+← / →"
 
 msgid "bpm.dynamic"
 msgstr "Turn off variable speed to set a target BPM."
@@ -4848,7 +5004,7 @@ msgid "trial.miss"
 msgstr "%d Miss"
 
 msgid "offset.summary"
-msgstr "Median deviation %d ms · %d taps in grey excluded"
+msgstr "Timing spread (MAD)  %d ms   ·   %d excluded (grey rings)"
 
 msgid "patterns.stream"
 msgstr "Stream"
@@ -5742,16 +5898,31 @@ msgid "issue.skin.path"
 msgstr "The skin package contains an invalid path."
 
 msgid "issue.skin.format"
-msgstr "Choose an .osk, .qs, .zip or .smzip file, or a skin folder."
+msgstr "Choose a supported skin package, configuration file or skin folder."
 
 msgid "issue.skin.size"
 msgstr "The skin package exceeds %s MiB."
 
 msgid "issue.skin.missing"
-msgstr "No osu!mania, Quaver or Etterna skin found."
+msgstr "No usable skin found. Check the skin configuration and images."
 
 msgid "issue.skin.choice"
 msgstr "Multiple skins found. Select the one to import."
+
+msgid "issue.skin.export_format"
+msgstr "Keep the suggested file extension for the selected skin format."
+
+msgid "issue.skin.export_exists"
+msgstr "That file already exists. Choose another name or enter the full filename to confirm replacement."
+
+msgid "issue.skin.export_notes"
+msgstr "Some lanes have no exportable 2D notes. Choose a skin with notes for every lane."
+
+msgid "issue.skin.convert"
+msgstr "Skin conversion failed. Check the images or try another format."
+
+msgid "issue.skin.malody"
+msgstr "Could not read the Malody skin. Check the Key layout and images."
 
 msgid "issue.skin.notes"
 msgstr "No usable 4K / 7K note textures. Check the mode and resource paths."
@@ -6558,7 +6729,28 @@ msgid "race.guest"
 msgstr "Guest"
 
 msgid "race.skipped"
-msgstr "Rival unavailable or incompatible"
+msgstr "Rival skipped"
+
+msgid "race.health"
+msgstr "HP ran out on replay"
+
+msgid "race.rate"
+msgstr "Match the fixed rate"
+
+msgid "race.arrangement"
+msgstr "Note layout differs"
+
+msgid "race.chart"
+msgstr "Chart mismatch"
+
+msgid "race.incomplete"
+msgstr "Incomplete replay"
+
+msgid "race.unreadable"
+msgstr "Can't read replay"
+
+msgid "race.failed"
+msgstr "Failed on recheck"
 
 msgid "drill.off"
 msgstr "Pattern practice   ·   Off"
@@ -7244,6 +7436,12 @@ msgstr "Training stats"
 msgid "hud.target"
 msgstr "Target and margin"
 
+msgid "hud.dan_meter"
+msgstr "Live Dan"
+
+msgid "hud.dan_meter_hint"
+msgstr "4K / 7K chart and performance estimates. Red shows progress. The reference is 96% or the current course target."
+
 msgid "hud.curve"
 msgstr "Difficulty timeline"
 
@@ -7472,6 +7670,36 @@ msgstr "Save failed replay"
 msgid "take.ready"
 msgstr "Replay saved without a clear."
 
+msgid "settings.replay_format"
+msgstr "Replay export format"
+
+msgid "settings.replay_original"
+msgstr "Keep original format"
+
+msgid "take.open_folder"
+msgstr "Show in folder"
+
+msgid "take.open_failed"
+msgstr "Could not open the folder. File saved to %s"
+
+msgid "issue.export.osu"
+msgstr "OSR requires an osu!mania chart. Choose the original format or YNR."
+
+msgid "issue.export.malody"
+msgstr "MR requires the original Malody Key chart (.mc). Keep the original format or choose YNR."
+
+msgid "issue.export.etterna"
+msgstr "Etterna requires an SM or SSC chart with a ChartKey. Keep the original format or choose YNR."
+
+msgid "issue.export.quaver"
+msgstr "QR requires a 4K or 7K Quaver, osu!mania or Etterna chart."
+
+msgid "issue.export.mods"
+msgstr "This format cannot preserve the mods, rate or lane order. Keep the original format."
+
+msgid "issue.export.incomplete"
+msgstr "This format cannot preserve all inputs, resumed holds or the failure point. Keep the original format."
+
 msgid "take.saved"
 msgstr "Exported to %s"
 
@@ -7636,3 +7864,72 @@ msgstr "Rename range"
 
 msgid "startpos.cancel"
 msgstr "Cancel rename"
+
+msgid "library.management"
+msgstr "Library management"
+
+msgid "library.details"
+msgstr "Library details"
+
+msgid "library.offline"
+msgstr "Source offline"
+
+msgid "library.unindexed"
+msgstr "Index unavailable"
+
+msgid "library.current"
+msgstr "In use"
+
+msgid "library.overview"
+msgstr "All libraries"
+
+msgid "library.source_totals"
+msgstr "Source totals · Includes duplicates"
+
+msgid "library.imported"
+msgstr "Imported libraries"
+
+msgid "library.songs"
+msgstr "Songs"
+
+msgid "library.charts"
+msgstr "Charts"
+
+msgid "library.enter"
+msgstr "Select songs"
+
+msgid "library.keep_files"
+msgstr "Keep files on disk."
+
+msgid "library.rescan_current"
+msgstr "Rescan active library"
+
+msgid "library.add_folder"
+msgstr "＋  Add folder"
+
+msgid "library.source"
+msgstr "Source"
+
+msgid "library.other"
+msgstr "Other"
+
+msgid "library.locate"
+msgstr "Locate client"
+
+msgid "library.locate_help"
+msgstr "Select a game installation folder, such as LR2 or beatoraja"
+
+msgid "library.detect"
+msgstr "Scan PC"
+
+msgid "library.detecting"
+msgstr "Looking for local game libraries…"
+
+msgid "library.none_found"
+msgstr "No other libraries found. Choose a game installation folder to search."
+
+msgid "library.found"
+msgstr "Available local libraries"
+
+msgid "library.sync_hint"
+msgstr "Active libraries sync chart changes automatically. Drop charts, packs or folders here. Removing a library keeps its files."

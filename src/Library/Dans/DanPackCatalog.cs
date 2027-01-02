@@ -37,6 +37,9 @@ public sealed class DanPackCatalog
     public int Installed(DanPack pack) => installed.TryGetValue(pack.SetId, out var ids)
         ? ids.Count : 0;
 
+    public bool Installed(DanPack pack, DanMap map) =>
+        installed.TryGetValue(pack.SetId, out var ids) && ids.Contains(map.Id);
+
     public bool Contains(int setId, int index) => tracks.TryGetValue(index, out var item) && item.Pack.SetId == setId;
     public bool HasCourses(int setId) => installed.ContainsKey(setId);
 

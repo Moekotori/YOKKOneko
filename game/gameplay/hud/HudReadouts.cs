@@ -5,18 +5,15 @@ using YokkoNeko.Runtime.Play;
 
 namespace YokkoNeko.Gameplay;
 
-// Extra readouts only format visible values. The clock follows chart time,
-// including replay seeks, and the progress gauge retains the visual offset.
+// Extra readouts only format visible values. The clock follows chart time, including replay seeks.
 internal sealed class HudReadouts(HudLayout layout) : IDisposable
 {
     private readonly HudMetrics metrics = new(layout);
     private int lastMaximum = -1;
     private bool belowTarget;
     internal HitErrorBar HitError => (HitErrorBar)layout.HitError.Node;
-    private double lastHealth = -1;
     private int lastSecond = -1;
-    private bool drawProgress, drawHealth, drawClock, drawGrades, drawHitError;
-    private static readonly Color Mint = new("60f3e0"), LowHealth = new("ff6695");
+    private bool drawHealth, drawClock, drawGrades, drawHitError;
 
     public void Track(HudTrack info)
     {
@@ -32,10 +29,9 @@ internal sealed class HudReadouts(HudLayout layout) : IDisposable
         drawGrades = layout.Grades.Show(enabled);
         drawHitError = layout.HitError.Show(enabled);
         drawClock = layout.Clock.Show(enabled);
-        drawProgress = layout.Progress.Show(enabled);
+        layout.Progress.Show(enabled);
         drawHealth = layout.Health.Show(enabled && showHealth);
         lastSecond = -1;
-        lastHealth = -1;
     }
 
     public void Sample(int keys) => metrics.Sample(keys);
@@ -68,25 +64,9 @@ internal sealed class HudReadouts(HudLayout layout) : IDisposable
             }
         }
         int end = play.Chart.EndMs;
-        if (drawProgress)
-        {
-            double progress = Math.Clamp(play.DisplayTimeMs / Math.Max(1, end), 0, 1);
-            foreach (var item in layout.Progress.Placements)
-                if (item.Native) ((ProgressBar)item.Node).SetValueNoSignal(progress);
-        }
         if (drawHealth)
-        {
             foreach (var item in layout.Health.Placements)
-            {
-                if (!item.Native) continue;
-                item.Pills?.Present(play);
-                if (lastHealth == play.Health) continue;
-                ((ProgressBar)item.Node).SetValueNoSignal(play.Health);
-                if (lastHealth < 0 || (lastHealth < .3) != (play.Health < .3))
-                    item.Fill!.BgColor = play.Health < .3 ? LowHealth : Mint;
-            }
-            lastHealth = play.Health;
-        }
+                if (item.Native) ((HealthGauge)item.Node).Present(play);
         if (!drawClock) return;
         int second = Math.Clamp((int)(play.JudgementTimeMs / 1000), 0, end / 1000);
         if (lastSecond == second) return;

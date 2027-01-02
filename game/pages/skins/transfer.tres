@@ -1,0 +1,91 @@
+[gd_resource type="Theme" format=3]
+
+[ext_resource type="FontVariation" path="res://themes/fonts/semibold.tres" id="label"]
+
+[sub_resource type="StyleBoxFlat" id="import"]
+content_margin_left = 20
+content_margin_right = 15
+bg_color = Color(0.15, 0.73, 0.94, 0.15)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="rest"]
+content_margin_left = 20
+content_margin_right = 15
+bg_color = Color(0.64, 0.75, 0.9, 0.09)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="hover"]
+content_margin_left = 20
+content_margin_right = 15
+bg_color = Color(0.23, 0.73, 0.94, 0.23)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="focus"]
+draw_center = false
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.47, 0.88, 0.98, 0.73)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="panel"]
+content_margin_left = 7
+content_margin_right = 7
+content_margin_top = 7
+content_margin_bottom = 7
+bg_color = Color(0.143, 0.156, 0.184, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.25, 0.29, 0.33, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+shadow_color = Color(0.004, 0.012, 0.033, 0.4)
+shadow_size = 8
+
+[resource]
+default_font = ExtResource("label")
+default_font_size = 18
+MenuButton/styles/normal = SubResource("rest")
+MenuButton/styles/disabled = SubResource("rest")
+MenuButton/styles/hover = SubResource("hover")
+MenuButton/styles/pressed = SubResource("hover")
+MenuButton/styles/hover_pressed = SubResource("hover")
+MenuButton/styles/focus = SubResource("focus")
+MenuButton/constants/h_separation = 10
+MenuButton/constants/icon_max_width = 20
+MenuButton/colors/font_color = Color(0.86, 0.89, 0.93, 1)
+MenuButton/colors/font_hover_color = Color(0.78, 0.95, 1, 1)
+MenuButton/colors/font_pressed_color = Color(0.64, 0.92, 1, 1)
+MenuButton/colors/font_hover_pressed_color = Color(0.64, 0.92, 1, 1)
+MenuButton/colors/icon_normal_color = Color(0.74, 0.8, 0.87, 1)
+ImportSkin/base_type = &"MenuButton"
+ImportSkin/styles/normal = SubResource("import")
+ImportSkin/colors/font_color = Color(0.47, 0.88, 0.98, 1)
+ImportSkin/colors/icon_normal_color = Color(0.47, 0.88, 0.98, 1)
+PopupMenu/fonts/font = ExtResource("label")
+PopupMenu/font_sizes/font_size = 18
+PopupMenu/styles/panel = SubResource("panel")
+PopupMenu/styles/hover = SubResource("hover")
+PopupMenu/colors/font_color = Color(0.88, 0.91, 0.96, 1)
+PopupMenu/colors/font_hover_color = Color(0.61, 0.9, 1, 1)
+PopupMenu/constants/item_start_padding = 14
+PopupMenu/constants/item_end_padding = 16
+PopupMenu/constants/h_separation = 12
+PopupMenu/constants/v_separation = 22

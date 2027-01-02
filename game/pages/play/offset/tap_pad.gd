@@ -1,8 +1,10 @@
 extends Control
-## Each audio cue briefly lights the blue ring. Pink is the user's press.
+## The ring advances on audio pulses. A filled segment acknowledges a press,
+## without giving early/late cues that might bias the next tap.
 signal tapped
 
-const UI := preload("res://pages/song_select/palette.gd")
+const Ruler := preload("res://pages/play/offset/ruler.gd")
+var _count_in := 0
 var _count := 0
 var _beat := -1
 var _hits := 0
@@ -12,9 +14,14 @@ var _motion := false
 var _tick: Tween
 var _flash: Tween
 
-func reset(count: int, motion: bool) -> void:
+func reset(lead: int, count: int, motion: bool) -> void:
+	if _tick:
+		_tick.kill()
+	if _flash:
+		_flash.kill()
+	_count_in = lead
 	_count = count
-	_beat = -1
+	_beat = -lead - 1
 	_hits = 0
 	_motion = motion
 	_pulse = 0
@@ -27,7 +34,7 @@ func beat(index: int) -> void:
 		_tick.kill()
 	if _motion:
 		_tick = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		_tick.tween_method(_light, 1.0, 0.0, 0.38)
+		_tick.tween_method(_light, 1.0, 0.0, 0.28)
 	queue_redraw()
 
 func hit(index: int) -> void:
@@ -36,7 +43,7 @@ func hit(index: int) -> void:
 		_flash.kill()
 	if _motion:
 		_flash = create_tween()
-		_flash.tween_method(_glow, 1.0, 0.0, 0.21)
+		_flash.tween_method(_glow, 1.0, 0.0, 0.18)
 	queue_redraw()
 
 func _light(amount: float) -> void:
@@ -54,28 +61,29 @@ func _gui_input(event: InputEvent) -> void:
 		accept_event()
 
 func _draw() -> void:
-	var center := Vector2(size.x / 2, 202)
-	var blue := Color("84caff")
-	var pink := UI.PINK
-	var ink := blue.lerp(pink, _touch * 0.8)
-	for dir: int in [-1, 1]:
-		for i in 18:
-			var x := center.x + (173 + i * 12) * dir
-			var height := 6.0 + (1.0 - i / 18.0) * (24 + 16 * sin(i * 2.25)) * (1 + _pulse)
-			var color := Color(ink, (0.5 + _pulse * 0.5) * (1.0 - i / 23.0))
-			draw_line(Vector2(x, center.y - height), Vector2(x, center.y + height), color, 5, true)
-	draw_circle(center, 170 - _pulse * 32, Color(ink, 0.065 + _pulse * 0.1), true, -1, true)
-	draw_circle(center, 143 + _touch * 9, Color(ink, 0.14), true, -1, true)
-	draw_circle(center, 128, Color("121429"), true, -1, true)
-	var radius := 116 + _pulse * 7 - _touch * 5
-	draw_circle(center, radius, Color(ink, 0.14), true, -1, true)
-	draw_circle(center, radius, ink, false, 4, true)
 	if not _count:
 		return
-	var gap := 49.0
-	for i in _count:
-		var at := Vector2(center.x + (i - (_count - 1) * 0.5) * gap, 408)
-		var color := pink if _hits & (1 << i) else (blue if i == _beat else Color("535876"))
-		if i == _beat:
-			draw_circle(at, 15, Color(color, 0.18), true, -1, true)
-		draw_circle(at, 8 if i == _beat else 6, color, true, -1, true)
+	var center := size * 0.5
+	var ink := Ruler.EARLY if _beat < 0 else Ruler.ACCENT
+	var muted := get_theme_color("font_color", "Caption")
+	var active := ink.lerp(Ruler.NEUTRAL, _touch * 0.65)
+	# Side ticks share the fine adjustment ruler's scale motif.
+	for side: int in [-1, 1]:
+		for i in 17:
+			var x := center.x + side * (205 + i * 12)
+			var half := (13.0 if i % 4 == 0 else 5.0) * (1.0 + _pulse * 0.55)
+			var color := Color(muted.lerp(ink, _pulse), (0.5 + 0.4 * _pulse) * (1.0 - i / 21.0))
+			draw_line(Vector2(x, center.y - half), Vector2(x, center.y + half), color, 2.0, true)
+	draw_circle(center, 145, Color(active, 0.075 + _pulse * 0.09 + _touch * 0.09), true, -1, true)
+	draw_circle(center, 145, Color(active, 0.5 + 0.5 * _pulse), false, 2.0 + _touch * 4.0, true)
+	var segments := _count_in if _beat < 0 else _count
+	var current := _count_in + _beat if _beat < 0 else _beat
+	var step := TAU / segments
+	for i in segments:
+		var angle := -PI * 0.5 + step * i
+		var filled := i <= current if _beat < 0 else bool(_hits & (1 << i))
+		var color := ink if filled else Color(muted, 0.22)
+		if i == current:
+			color = active if filled else Ruler.NEUTRAL
+			draw_circle(center + Vector2.from_angle(angle + step * 0.5) * 184, 4.0, active, true, -1, true)
+		draw_arc(center, 166, angle + 0.024, angle + step - 0.024, 48, color, 9.0, true)

@@ -40,9 +40,9 @@ public sealed record PreparedSkin(SkinMode Mode, Dictionary<int, SkinPixels> Ima
     public ManiaDisplay? Mania { get; init; }
     public BmsLayout DeckLayout { get; init; }
     public string[]? ImageNames { get; init; }
-    // Bundled stages have their own layout identity, but no installed sound package.
+    // Bundled skins have their own layout identity, but no installed sound package.
     public Guid Id { get; init; }
-    public Guid PackageId => Bms == null ? Id : Guid.Empty;
+    public Guid PackageId { get; init; }
     public BmsArtwork? Bms { get; init; }
     public Func<Action<ActorClock, ActorOverride[]>>? CreateActorUpdate { get; init; }
 }
@@ -70,9 +70,13 @@ public interface ISkinStore
     SkinInfo[] List();
     (SkinInfo? Installed, (string Id, string Label)[] Choices) Install(string path, string? configuration, CancellationToken token);
     PreparedSkin Prepare(Guid id, int keys, CancellationToken token);
+    // The first bundled theme is the initial choice and recovery skin for 4K / 7K.
+    IReadOnlyList<SkinInfo> NoteThemes { get; }
     IReadOnlyList<SkinInfo> BmsThemes { get; }
     PreparedSkin PrepareBms(Guid id, BmsLayout layout, BmsHoldMode holds, CancellationToken token);
     ISkinSounds OpenSounds(Guid id, CancellationToken token);
+    bool CanExport { get; }
+    void Export(Guid id, int keys, SkinLayout layout, string path, CancellationToken token);
     void Remove(Guid id);
 }
 
@@ -137,6 +141,18 @@ public sealed class SkinSession(ISkinStore store, Func<string[]?, CancellationTo
     public (PreparedSkin? Skin, float Cut, SkinLayout Layout) PrepareRound(SkinTarget chart, CancellationToken token)
         => PrepareRound(chart, Appearance(chart, Current), token);
 
+    private PreparedSkin? RecoverNotes(int keys, Guid failed, CancellationToken token)
+    {
+        var fallback = store.NoteThemes[0];
+        if (failed == fallback.Id || !fallback.Keys.Contains(keys)) return null;
+        try { return store.Prepare(fallback.Id, keys, token); }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
+        {
+            // The original stage is drawable even if the bundled texture cannot be decoded.
+            return null;
+        }
+    }
+
     private (PreparedSkin? Skin, float Cut, SkinLayout Layout) PrepareRound(SkinTarget chart, SkinAppearance choice, CancellationToken token)
     {
         try { return LoadRound(chart, choice.Id, choice, token); }
@@ -145,18 +161,22 @@ public sealed class SkinSession(ISkinStore store, Func<string[]?, CancellationTo
             // A damaged optional skin must not prevent the song from starting.
             if (chart.Bms != default && choice.Id != store.BmsThemes[0].Id)
                 return LoadRound(chart, store.BmsThemes[0].Id, choice with { Layout = choice.Layout with { Variant = 0 } }, token);
-            return LoadRound(chart, Guid.Empty, choice, token);
+            if (chart.Bms != default) return LoadRound(chart, Guid.Empty, choice, token);
+            return (RecoverNotes(chart.Keys, choice.Id, token), choice.Cut, choice.Layout with { Variant = 0 });
         }
     }
 
     // Layouts can be copied across key counts without loading the source artwork.
-    public SkinInfo[] HudCatalog() => [.. store.BmsThemes, .. store.List()];
+    public SkinInfo[] HudCatalog() => [.. store.NoteThemes, .. store.BmsThemes, .. store.List()];
+    public SkinInfo[] BrowserChoices(SkinView view) => view.OnDeckPage
+        ? view.Installed : [.. store.NoteThemes, .. view.Installed];
     public Guid Selected(SkinTarget chart) => Appearance(chart, Current).Id;
 
     public (SkinInfo[] Items, Guid Selected) RoundChoices(SkinTarget chart)
     {
         var items = store.List().Where(item => item.Supports(chart)).ToArray();
         if (chart.Bms != default) items = [.. store.BmsThemes.Where(theme => theme.Keys.Contains(chart.Keys)), .. items];
+        else items = [.. store.NoteThemes.Where(theme => theme.Supports(chart)), .. items];
         return (items, Selected(chart));
     }
 
@@ -186,6 +206,9 @@ public sealed class SkinSession(ISkinStore store, Func<string[]?, CancellationTo
     {
         var choice = Appearance(chart, Current);
         var currentId = choice.Id;
+        if (requested == Guid.Empty)
+            requested = chart.Bms != default ? store.BmsThemes[0].Id :
+                chart.Keys is 4 or 7 ? store.NoteThemes[0].Id : Guid.Empty;
         var prepared = requested.HasValue ? LoadRound(chart, requested.Value, choice, token) : PrepareRound(chart, choice, token);
         var id = prepared.Skin?.Id ?? Guid.Empty;
         var layout = id == currentId ? prepared.Layout : prepared.Layout with { Variant = 0 };
@@ -271,7 +294,8 @@ public sealed class SkinSession(ISkinStore store, Func<string[]?, CancellationTo
             Keys = keys is 4 or 7 ? keys : throw new ArgumentOutOfRangeException(nameof(keys), "issue.skin.mode_count")
         }, token, recover: true);
     public SkinView Select(Guid id, CancellationToken token) => deckPage != null
-        ? DeckPage(Current, id, token) : Load(Current.Choose(id), token);
+        ? DeckPage(Current, id == Guid.Empty ? store.BmsThemes[0].Id : id, token)
+        : Load(Current.Choose(id == Guid.Empty ? store.NoteThemes[0].Id : id), token);
 
     public (SkinView? View, (string Id, string Label)[] Choices) Import(string path, string? configuration, CancellationToken token)
     {
@@ -282,20 +306,33 @@ public sealed class SkinSession(ISkinStore store, Func<string[]?, CancellationTo
         catch { store.Remove(info.Id); throw; }
     }
 
+    public bool CanExport => store.CanExport;
+
+    public void ExportCurrent(Guid expected, int keys, string path, CancellationToken token)
+    {
+        var choice = Current;
+        if (deckPage != null || keys is not (4 or 7) || expected == Guid.Empty ||
+            choice.Keys != keys || choice.Selected != expected)
+            throw new InvalidOperationException("issue.skin.layout");
+        store.Export(expected, keys, choice.Layout, path, token);
+    }
+
     public SkinView RemoveCurrent(CancellationToken token)
     {
         if (deckPage != null) return DeckPage(deckPage.Remove(Current, token), null, token);
         var id = Current.Selected;
-        if (id == Guid.Empty) throw new InvalidOperationException("issue.skin.builtin");
+        if (id == Guid.Empty || store.NoteThemes.Any(t => t.Id == id))
+            throw new InvalidOperationException("issue.skin.builtin");
         token.ThrowIfCancellationRequested();
         store.Remove(id);
-        var cleared = Current.Choose(Guid.Empty, local: false) with { Bms = Current.Bms.Forget(id) };
+        var fallback = store.NoteThemes[0].Id;
+        var cleared = Current.Choose(fallback, local: false) with { Bms = Current.Bms.Forget(id) };
         if (cleared.Four == id || cleared.Seven == id)
         {
             var other = cleared with { Keys = cleared.Keys == 4 ? 7 : 4 };
-            cleared = other.Choose(Guid.Empty, local: false) with { Keys = cleared.Keys };
+            cleared = other.Choose(fallback, local: false) with { Keys = cleared.Keys };
         }
-        return Load(cleared, token);
+        return Load(cleared, token, recover: true);
     }
 
     public void SetDisplay(float cut, SkinLayout layout)
@@ -321,7 +358,8 @@ public sealed class SkinSession(ISkinStore store, Func<string[]?, CancellationTo
             try { skin = store.Prepare(next.Selected, next.Keys, token); }
             catch (Exception ex) when (recover && ex is IOException or InvalidDataException or UnauthorizedAccessException)
             {
-                next = next.Choose(Guid.Empty, local: false);
+                skin = RecoverNotes(next.Keys, next.Selected, token);
+                next = next.Choose(skin?.Id ?? Guid.Empty, local: false);
                 notice = SkinNotice.RestoredDefault;
             }
         }

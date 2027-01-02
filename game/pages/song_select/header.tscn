@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://pages/song_select/header.gd" id="header"]
+[ext_resource type="Script" path="res://pages/song_select/header_clock.gd" id="clock"]
 [ext_resource type="Script" path="res://pages/song_select/bar_button.gd" id="button"]
 [ext_resource type="PackedScene" path="res://pages/song_select/player_plate.tscn" id="profile"]
 [ext_resource type="FontVariation" path="res://pages/song_select/bar_type.tres" id="type"]
@@ -75,8 +76,23 @@ accessibility_name = "dan.mode"
 script = ExtResource("button")
 glyph = "trophy"
 caption = "dan.short"
-pixels = 22
+pixels = 24
 tooltip_text = "dan.mode"
+kind = "tab"
+font_size = 18
+
+[node name="Library" type="BaseButton" parent="."]
+offset_left = 1216
+offset_right = 1316
+offset_bottom = 71
+focus_mode = 0
+mouse_default_cursor_shape = 2
+accessibility_name = "library.manage"
+script = ExtResource("button")
+glyph = "folder"
+caption = "home.library"
+pixels = 24
+tooltip_text = "library.manage"
 kind = "tab"
 font_size = 18
 
@@ -117,9 +133,9 @@ focus_mode = 0
 mouse_default_cursor_shape = 2
 script = ExtResource("button")
 glyph = "clock"
-pixels = 20
+pixels = 24
 caption = "0 ms"
-font_size = 17
+font_size = 18
 kind = "metric"
 
 [node name="Rating" type="BaseButton" parent="."]
@@ -134,9 +150,9 @@ mouse_default_cursor_shape = 2
 accessibility_name = "studio.star_system"
 script = ExtResource("button")
 glyph = "star"
-pixels = 20
+pixels = 22
 caption = "studio.star_system"
-font_size = 17
+font_size = 18
 kind = "metric"
 
 [node name="Volume" type="BaseButton" parent="."]
@@ -150,7 +166,7 @@ focus_mode = 0
 mouse_default_cursor_shape = 2
 script = ExtResource("button")
 glyph = "volume"
-pixels = 22
+pixels = 26
 tooltip_text = "select.volume"
 
 [node name="Fullscreen" type="BaseButton" parent="."]
@@ -164,7 +180,7 @@ focus_mode = 0
 mouse_default_cursor_shape = 2
 script = ExtResource("button")
 glyph = "expand"
-pixels = 22
+pixels = 26
 tooltip_text = "select.fullscreen"
 
 [node name="Skins" type="BaseButton" parent="."]
@@ -178,7 +194,7 @@ focus_mode = 0
 mouse_default_cursor_shape = 2
 script = ExtResource("button")
 glyph = "skin"
-pixels = 22
+pixels = 26
 tooltip_text = "play.skin"
 accessibility_name = "play.skin"
 
@@ -193,7 +209,7 @@ focus_mode = 0
 mouse_default_cursor_shape = 2
 script = ExtResource("button")
 glyph = "sliders"
-pixels = 22
+pixels = 26
 tooltip_text = "select.display_options"
 accessibility_name = "select.display_options"
 
@@ -208,11 +224,11 @@ focus_mode = 0
 mouse_default_cursor_shape = 2
 script = ExtResource("button")
 glyph = "gear"
-pixels = 22
+pixels = 26
 tooltip_text = "settings.title"
 accessibility_name = "settings.title"
 
-[node name="Time" type="Label" parent="."]
+[node name="Time" type="Control" parent="."]
 anchor_left = 1
 anchor_right = 1
 offset_left = -96
@@ -220,10 +236,7 @@ offset_top = 0
 offset_right = -8
 offset_bottom = 71
 mouse_filter = 2
-vertical_alignment = 1
-clip_text = true
-text_overrun_behavior = 3
-horizontal_alignment = 1
+script = ExtResource("clock")
 theme_override_font_sizes/font_size = 18
 theme_override_colors/font_color = Color(0.73, 0.73, 0.76, 1)
 theme_override_fonts/font = ExtResource("type")

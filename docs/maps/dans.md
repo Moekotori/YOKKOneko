@@ -6,14 +6,15 @@
 
 从选曲页点奖杯或按 **Alt+D**。进入时优先选中当前谱面对应的段位。选曲页原来的搜索、筛选、选中曲和 Mod 留在原处。普通谱面的段位估算不会让它进入段位列表。
 
-- 点击[顶栏](../../game/pages/dan/header.tscn)左侧猫头返回选曲。“段位模式”旁的[下载](../../game/pages/dan/pack_toggle.gd)按钮显示当前筛选下可下载的条目数。中间切换[全部、4K、7K 和 BMS](../../game/pages/dan/key_tab.gd)，右侧选择[系列](../../game/pages/dan/series_field.gd)，默认显示“全部系列”。[顶栏脚本](../../game/pages/dan/header.gd)保留当前键数与系列，搜索词由右侧段位列表保留。
+- 点击[顶栏](../../game/pages/dan/header.tscn)左端的奖杯和“段位模式”返回选曲。相邻的[ALL、4K、7K 和 BMS](../../game/pages/dan/key_tab.gd)用下划线标记当前筛选。右侧[下载](../../game/pages/dan/pack_toggle.gd)显示当前筛选下可下载的条目数，还可导入段位、切换皮肤和选择[系列](../../game/pages/dan/series_field.gd)，默认显示“全部系列”。[顶栏脚本](../../game/pages/dan/header.gd)保留当前键数与系列，搜索词由右侧段位列表保留。
 - 点系列菜单左侧的 **皮肤** 打开[选曲换肤面板](skins.md#选曲时切换皮肤)。列表跟随当前分曲的键数和转盘布局。应用或取消后保留选段、分曲和筛选。没有选中本地分曲时沿用设置页上次浏览的键数。
 - 用 **Ctrl+F** 搜段位名、版本或单曲名。滚轮、上下拖动和底部翻页箭头只浏览列表，当前段位、背景和试听保持不变。点击卡片或用上下键选段，**Page Up / Page Down** 按页选段。
-- 左边[曲目顺序](../../game/pages/dan/track_list.gd)单击选中并试听，双击同一首开始单曲练习。[滚轮和拖动](../../game/pages/dan/track_scroll.gd)只浏览，不切换试听。左右键切换试听，**Shift+Enter** 或底栏“单曲练习”练习当前曲。退出练习会回到刚练的曲目，练习不计入过段。
+- 左侧[曲目顺序](../../game/pages/dan/track_list.gd)默认选中顶部的“完整段位”，试听第一曲。单击或用左右键切换选项，按 **Enter** 或点右下角“游玩”开始。选“完整段位”从头挑战，选单曲只练这一首，退出时仍选中刚练的曲目。双击可直接开打。[滚轮和拖动](../../game/pages/dan/track_scroll.gd)只浏览，不切换试听。
 - 两侧共用普通选曲的[星数算法](stars.md)和实底徽标。右侧[段位卡片](../../game/pages/dan/course_card.tscn)显示完整谱面的评级。由多张独立谱组成的段位用 **AVG** 标明本地各曲的算术平均值。[列表评级](../../game/bridge/DanPageRatings.cs)只加载当前窗口和缓冲行，切换 Mod 只改变当前段位。
 - 左侧每首曲名下方显示[分曲评级](../../src/Library/Dans/DanRatings.cs)，跟随本段实际启用的 Mod。独立谱复用选曲评级，连续谱按各曲的音符区间分别计算。整谱星数和成绩不受影响。
-- **Enter** 或“开始挑战”挑战整段。逐曲制只挑战所选歌曲，有多首可选时也能点行内奖杯直接挑战该曲。正式挑战仍按所属系列处理暂停。
-- [底栏](../../game/pages/dan/mod_strip.gd)只提供该段允许的 Mod。支持加速时，反复点击同一个按钮按 **关闭 → DT → NC → 关闭** 循环。未高亮的 DT 表示关闭。返回按钮或 **Esc** 回普通选曲。搜索框有焦点时第一次 Esc 只退焦。
+- [曲目行](../../game/pages/dan/track.gd)在波形左侧显示本机单曲最佳准确率，无记录时留空。连续谱在有效挑战中逐曲达标或完成达标的单曲练习后显示 **PASS**。逐曲制以正式单曲通过为准，BMS 以正式挑战中该曲结束时通过血量检查为准。单曲标记不改变整段进度。
+- Celestial 等逐曲制段位只列单曲，按 **Enter** 或点“游玩”挑战所选歌曲，也可以点行内奖杯。双击曲目、按 **Shift+Enter** 或点底栏“单曲练习”进入练习。练习不计入过段。
+- 顶栏和底栏与选曲共用[按钮和字体](../../game/pages/song_select/bar_button.gd)。[底栏](../../game/pages/dan/mod_strip.gd)只提供该段允许的 Mod，显示当前倍率，右侧保留练习和[游玩](../../game/pages/song_select/bar_launch.gd)入口。支持加速时，反复点击同一个按钮按 **关闭 → DT → NC → 关闭** 循环。未高亮的 DT 表示关闭。返回按钮或 **Esc** 回普通选曲。搜索框有焦点时第一次 Esc 只退焦。
 - [浏览页](../../game/pages/dan/browser.tscn)组合[选择列表](../../game/pages/dan/course_list.gd)、[分曲详情](../../game/pages/dan/detail.gd)和[曲绘](../../game/pages/dan/artwork.gd)。[段位卡片列表](../../game/pages/dan/course_rows.gd)与普通选曲共用[滚动逻辑](../../game/components/row_scroll.gd)，显示七行并在上下各缓冲一张卡片。滚动时只更新可见段位和缩略图，选中段位后才读取分曲详情。
 - [段位试听](../../game/pages/dan/audition.gd)在选段和切曲后通过 [DanBridge](../../game/bridge/DanBridge.cs) 复用[选曲播放器](../../game/bridge/SongPreview.cs)，跟随段位允许的变速。连续谱从当前曲首个物件开始，独立谱优先使用谱面试听点。到曲尾按音频时钟循环，无匹配时停止，开局前等待设备释放。
 
@@ -21,8 +22,12 @@
 
 系列菜单合并本地段位和[内置目录](../../src/Core/Dans/DanPacks.cs)，随 4K / 7K 切换。目录收录 19 个系列、81 个 osu!mania 谱包，仅含元数据。浏览时无需联网，未安装的谱面不计入可挑战段位。自制段位和没有对应下载包的系列仍可从本地导入。
 
-- 当前筛选没有本地段位时，左侧直接显示[可下载的谱包](../../game/pages/dan/packs.tscn)。有本地段位时，点顶栏左侧的 **下载** 打开。可搜系列、段位名或谱包编号。单包点 **下载**，选定系列并清空搜索后，缺少多个包时可点 **补齐系列**。点右侧本地卡片回到挑战详情。
+- 点顶栏 **下载** 打开[下载目录](../../game/pages/dan/packs.tscn)。当前筛选没有本地段位且有可下载条目时会自动打开。右侧点卡片，左侧显示[包内难度](../../game/pages/dan/pack_detail.gd)或 BMS 逐曲状态。点 **下载** 或 **补齐** 才会入队。有本地段位时再点 **下载** 或按 Esc 可切回挑战列表。
+- 键数、系列和搜索词同时作用于本地与下载目录。可按系列、段位、曲名或谱包编号搜索。下载页还可筛选 **可直接下载**、**已部分收集**、**需手动补齐**。部分收集可与另两种状态重叠。选定系列，清空搜索并恢复 **全部状态** 后，缺少多包时可点 **补齐系列**。
 - [缺图检查](../../src/Library/Dans/DanPackCatalog.cs)对照当前曲库能识别的段位和难度编号。只装了一部分的包显示已装数量。Jinjin 的 [Stellium](https://osu.ppy.sh/beatmapsets/1061136) 在 Regular 和 LN 下分别检查，共用一次传输。Celestial 分成 35 包，每包按实际需要的曲数检查。
+- [下载列表](../../game/pages/dan/pack_rows.gd)与本地列表共用[滚动窗口](../../game/pages/dan/card_window.gd)，连续滚动，无需翻页。七行可见，另复用两张缓冲卡。支持滚轮、拖动、右侧滚动条、方向键、Page Up / Down 和 Home / End。切换筛选时回到首条。
+- [卡片](../../game/pages/dan/pack_row.gd)用彩色标记显示已收集数和总数，右侧[图标](../../game/pages/dan/pack_action.gd)用于下载或查看来源，也会显示队列状态。离线目录不含封面，[系列插画](../../game/pages/dan/artwork.gd)取自内置素材，选中时同步切换背景。
+- 左侧[谱包详情](../../game/pages/dan/pack_detail.gd)和 [BMS 曲目](../../game/pages/dan/bms_songs.gd)共用[标题与收集状态](../../game/pages/dan/pack_heading.gd)和[曲目条](../../game/pages/dan/pack_track.gd)。底栏左边筛选状态，右边下载选中项。BMS 仍可逐曲补齐、访问作品页或导入手动文件。
 - [下载入口](../../game/app/ChartDownloader.cs)沿用[下载页的镜像偏好、队列与校验](downloads.md)。传输单位为整包。底栏可看进度、取消或重试。下载中返回会打开队列。任务结束后，曲库合并已登记的来源和下载目录，重建段位列表，保留段位键数、系列与搜索条件。普通选曲的活动来源会切到全部来源。
 - [曲包存储](../../src/Library/Selection/DownloadedCharts.cs)检查所列各难度与音频成员。已有完整包直接登记。旧包缺难度时保留旧文件，完整新版另存。镜像缺图、谱包改版或没有可辨分曲边界都可能影响可用性。
 
@@ -36,7 +41,7 @@
 
 ## BMS 段位
 
-**Alt+D → BMS** 只列 BMS 课程。右侧计数是当前能挑战的段位，左侧列出缺谱段位。点段位名看[逐曲详情](../../game/pages/dan/bms_songs.gd)，可按曲补齐或从作品页查看来源。点 **补齐** 后，已齐的段位出现在右侧，直接点 **开始挑战**。没装齐时保留已入库的曲目。
+**Alt+D → BMS** 只列 BMS 课程。打开下载目录后，右侧列出缺谱段位，点段位名可在左侧看[逐曲详情](../../game/pages/dan/bms_songs.gd)，可按曲补齐或从作品页查看来源。点 **补齐** 后，已齐的段位出现在右侧，选中“完整段位”后点 **游玩**。没装齐时保留已入库的曲目。
 
 - [内置曲序](../../src/Library/Dans/Bms/Grades.json)共 18 个系列、189 段，每段 4 曲。154 段单盘、35 段双盘。YOKKO SP 01–06 由项目编排。早期段位、LR2IR 2009、GENOSIDE 2012 和 2018 单盘来自[通常表](https://miraiscarlet.github.io/bms/table/genocide_normal/header_normal.json)和[发狂表](https://miraiscarlet.github.io/bms/table/genocide_insane/header_insane.json)，另含[第二通常表](https://rattoto10.github.io/second_table/header.json)的 2015、2018 和 NEW GENERATION 通常段位，以及 [NEW GENERATION 发狂](https://rattoto10.github.io/second_table/insane_header.json)。2007 只收录表内的发狂十段和皆传。
 - [Satellite v2、Stella v4 和 DP Satellite](https://stellabms.xyz/skill-simulator)各 13 段。曲序和谱面编号取自[难度表镜像](https://zris.work/bmstable.htm)的 [sl](https://zris.work/bmstable/satellite/header.json)、[st](https://zris.work/bmstable/stella/header.json)、[DPsl](https://zris.work/bmstable/dp_satellite/header.json)。GENOSIDE 2018 双盘的[通常](https://zris.work/bmstable/dp_normal/header.json)和[发狂](https://zris.work/bmstable/dp_insane/header.json)按各曲 SHA-256 核对。按谱面摘要结合 [BMS SEARCH](https://bmssearch.net/) 和 [Mocha-Repository](https://mocha-repository.info/) 补全元数据，仓库不含这些作品的谱面和音乐。
@@ -46,7 +51,7 @@
 - [补齐](../../game/bridge/DanDownloadShelf.cs)按作品合并缺少的难度，逐一校验。YOKKO SP 全系列的 24 张谱面合为 12 个作品。整批能放入队列时才提供补齐系列。点击下载才[查询作者的下载地址](../../platform/online/Downloads/BmsGradeDownloads.cs)。跳过标为「差分页」和「手动导入」的谱面。在线补齐与手动导入共用段位谱面和采样校验。
 - GENOSIDE 详情点 **整包来源**，可打开 [2018](https://nekokan.dyndns.info/~lobsak/genocide/grade.html) 或 [2012](https://nekokan.dyndns.info/~lobsak/genoside/) 发布页。注意同时查看 Append，部分 2018 曲目还需要前一期曲包。部分系列有[逐段索引](https://srdbms.otodo.net/)或 **段位来源**。从发布页取得曲包后，可直接拖到段位页。
 - [逐曲来源菜单](../../game/pages/dan/bms_links.gd)覆盖 720 张不同谱面，350 张关联 Manbow 活动页，302 张可复制难度表或存档中的本体链接。328 张标为独立差分，其中 321 张可复制差分链接。缺少作品编号或需要差分时，还可按 MD5 查看 Mocha-Repository 和 [LR2DB](https://lr2db.congenial-spirits.com/)。旧站地址只复制，页面和文件可能已失效，来源数不代表成功下载数。[下载请求](../../platform/online/Downloads/ChartHttp.cs)排除已跳转至博彩站的旧域名 csport.me。
-- 正式挑战固定从第一曲开始，手动搓盘，逐曲使用谱面的 BMS 判定设置。每曲结束后[自动接续](../../src/Library/Dans/DanProgress.cs)并[继承血量及已完成曲目的成绩](../../src/Core/Dans/BmsCourseRun.cs)。[段位血条](../../src/Core/Dans/BmsGradeGauge.cs)参照 beatoraja 的 [CLASS_LR2](https://github.com/exch-bms2/beatoraja/blob/master/src/bms/player/beatoraja/play/GaugeProperty.java)，起始 100%，30% 及以下减轻扣血。归零失败，暂停取消资格，重试从第一曲开始。选中其他曲目只影响试听和单曲练习。
+- 正式挑战固定从第一曲开始，手动搓盘，逐曲使用谱面的 BMS 判定设置。每曲结束后[自动接续](../../src/Library/Dans/DanProgress.cs)并[继承血量及已完成曲目的成绩](../../src/Core/Dans/BmsCourseRun.cs)。[段位血条](../../src/Core/Dans/BmsGradeGauge.cs)参照 beatoraja 的 [CLASS_LR2](https://github.com/exch-bms2/beatoraja/blob/master/src/bms/player/beatoraja/play/GaugeProperty.java)，起始 100%，30% 及以下减轻扣血。归零失败，暂停取消资格，重试从第一曲开始。选择单曲后点“游玩”只练习该曲。
 - 最后一曲完成才记过段，记录按有序谱面摘要和镜像限制区分。结算主面板显示当前曲，段位栏显示已打曲目的准确率、MISS、剩余血量及总进度。这里是本地挑战，未验证与原客户端完全一致。
 
 ## 如何识别
@@ -88,11 +93,13 @@
 
 ## 开局与结算
 
-点击[单曲练习](../../game/pages/dan/browser.gd)时，选中曲目高亮回弹，段位页在加载期间淡出。关闭动效时直接切换。[练习范围](../../src/Runtime/Play/PracticeRange.cs)只包含所选曲目。开局和重试沿用[普通游玩的前奏](../../src/Runtime/Play/PlayIntro.cs)，首键前预留两秒，不显示倒数。连续谱从中间曲目开始练习时，若上一曲结束后空白不足两秒，开头会补静音。暂停继续和普通[区间练习](play.md#暂停与准备时间)保留原有倒数。
+开始[单曲练习](../../game/pages/dan/browser.gd)时，选中曲目高亮回弹，段位页在加载期间淡出。关闭动效时直接切换。[练习范围](../../src/Runtime/Play/PracticeRange.cs)只包含所选曲目。开局和重试沿用[普通游玩的前奏](../../src/Runtime/Play/PlayIntro.cs)，首键前预留两秒，不显示倒数。连续谱从中间曲目开始练习时，若上一曲结束后空白不足两秒，开头会补静音。暂停继续和普通[区间练习](play.md#暂停与准备时间)保留原有倒数。
 
 [DanBridge](../../game/bridge/DanBridge.cs)返回当前可用选项，开局传入与曲库项绑定的 [DanTicket](../../game/bridge/DanTicket.cs)。[PlaySession](../../src/Runtime/Play/PlaySession.cs)重新应用固定规则。只有手动完整挑战建立 [DanAttempt](../../src/Core/Dans/DanAttempt.cs)。按物件时间把实际判定归入单曲，整段按原始累计分数比较阈值，显示值四舍五入不影响结果。
 
 [局内提示](../../game/pages/dan/hud.gd)使用判定时间显示当前曲和曲间提示。违规暂停取消该次资格，仍可继续打完或重试。[本地进度](../../src/Library/Dans/DanProgress.cs)只读携带匹配过段标记的成绩，同一曲只记一次。普通游玩、练习、回放、旧成绩均不补发资格。后光通过计入普通成绩，普通通过不解锁后光。
+
+[单曲记录](../../src/Library/Dans/DanSongHistory.cs)按谱面身份和分曲起止时间匹配。连续谱完成后随本地成绩保存各曲准确率，普通选曲开局只提供准确率。删除成绩时一起移除对应分曲记录。旧成绩只有整段总分时无法还原分曲。单曲练习完成后单独保留最佳记录，不进整谱排名。
 
 ### 单曲准确率
 
@@ -116,7 +123,7 @@
 - Windows 2K 用空临时目录同时设置 `APPDATA` 和 `NEKO_ISOLATED_DAN`，编译游戏后运行 `godot --path game --audio-driver Dummy --script ../tests/Dans/download.gd -- --capture`。已用[本地合成 OSZ](../../tests/Dans/download.gd)通过单包导入、补齐系列、原页刷新、挑战和返回。
 - Windows 2K 实谱短测覆盖 Celestial Beginner I（2255469）、Jinjin Regular Phase I（450069）和 LN Dan v2 FINAL（1116467）。临时测试适配器从 Sayobot 分段读取 ZIP 目录和 `.osu`，校验 CRC 后配上本机曲库音频和背景。段位页自动入库，三包各验证一次试听解码、开打、模拟按键计分和返回。移除适配器后重启，7 个段位均能进入手动挑战。未验证外站连同音频的整包传输、实体键盘或移动端。
 
-- [段位浏览短测](../../tests/Dans/browser.gd)已在 Windows 2K 静音样例验证详情与卡片的[圆体段位名](../../game/themes/fonts/round_display.tres)、版本行键数、整段和逐曲星数、DT 与 NC 循环切换、NC 开局和返回、卡片布局与筛选后的独立谱均值。
+- [段位浏览短测](../../tests/Dans/browser.gd)已在 Windows 2K 静音样例验证完整段位和单曲的回车与“游玩”开局、练习返回后保留选曲、详情与卡片的[圆体段位名](../../game/themes/fonts/round_display.tres)、版本行键数、整段和逐曲星数、DT 与 NC 循环切换、NC 开局和返回、卡片布局与筛选后的独立谱均值。
 - `godot --headless --path game --audio-driver Dummy --fixed-fps 160 --script ../tests/Dans/track_scroll.gd` 运行[曲目列表短测](../../tests/Dans/track_scroll.gd)。Windows 2K 五曲样例已验证滚轮反向、滚动条定位、模拟触控板与触摸拖动、单击试听选择、双击练习请求和奖杯操作。移动端真机待测。
 - `godot --headless --path game --audio-driver Dummy --fixed-fps 160 --script ../tests/Dans/course_scroll.gd` 运行[段位滚动短测](../../tests/Dans/course_scroll.gd)。Windows 2K 离线样例用 111 个段位检查小幅滚动、连续反向、跨页、拖动、末页点击、筛选和关闭动效。移动端触控待实测。
 - `dotnet run --project tests/Dans` 覆盖判定边界、分曲、版本、曲序、筛选、暂停、进度持久化和快照缓存。

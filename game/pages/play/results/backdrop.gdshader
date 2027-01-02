@@ -3,6 +3,7 @@ render_mode unshaded;
 
 uniform sampler2D soft : filter_linear, repeat_disable;
 uniform float settle : hint_range(0.0, 1.0) = 1.0;
+uniform float approach : hint_range(0.0, 1.0) = 0.0;
 varying float opacity;
 
 void vertex() {
@@ -23,7 +24,8 @@ vec3 detail_backdrop(vec2 uv) {
 }
 
 void fragment() {
-	vec3 backdrop = detail_backdrop(UV);
+	vec2 crop = (UV - 0.5) * (1.0 - 0.045 * approach) + 0.5;
+	vec3 backdrop = detail_backdrop(crop) * (1.0 - 0.58 * approach);
 	if (settle < 1.0) {
 		// Keep the failure pulse behind the same crop as the resting page.
 		float glow = 1.0 - smoothstep(0.0, 0.56, length((UV - 0.5) * vec2(1.45, 1.0)));

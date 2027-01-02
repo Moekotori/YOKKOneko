@@ -2,14 +2,6 @@
 
 [ext_resource type="Script" path="res://pages/play/hud/appearance.gd" id="script"]
 [ext_resource type="Script" path="res://pages/play/hud/glyph.gd" id="glyph"]
-[ext_resource type="Theme" path="res://pages/skins/picker.tres" id="tabs"]
-
-[sub_resource type="StyleBoxFlat" id="action"]
-bg_color = Color(0.30,0.192,0.273,1)
-corner_radius_top_left = 10
-corner_radius_top_right = 10
-corner_radius_bottom_right = 10
-corner_radius_bottom_left = 10
 
 [node name="Appearance" type="Control"]
 mouse_filter = 2
@@ -18,7 +10,6 @@ script = ExtResource("script")
 [node name="Looks" type="Panel" parent="."]
 anchor_bottom = 1
 offset_right = 268
-theme = ExtResource("tabs")
 theme_type_variation = &"Inset"
 
 [node name="Original" type="Button" parent="Looks"]
@@ -84,8 +75,7 @@ anchor_bottom = 1
 focus_mode = 0
 mouse_default_cursor_shape = 2
 text = "hud.duplicate"
-theme_override_styles/normal = SubResource("action")
-theme_override_colors/font_color = Color(1,0.63,0.78,1)
+theme_type_variation = &"ToolTile"
 theme_override_font_sizes/font_size = 17
 
 [node name="Text" type="Control" parent="."]
@@ -115,9 +105,8 @@ anchor_bottom = 1
 text = "hud.token"
 tooltip_text = "hud.token_hint"
 mouse_default_cursor_shape = 2
-theme_override_colors/font_color = Color(1,0.6,0.75,1)
 theme_override_font_sizes/font_size = 16
-theme_override_styles/normal = SubResource("action")
+theme_type_variation = &"ToolTile"
 flat = false
 
 [node name="Image" type="Button" parent="."]
@@ -138,7 +127,7 @@ offset_top = 12
 offset_right = 42
 offset_bottom = 38
 mouse_filter = 2
-modulate = Color(1,0.62,0.76,1)
+modulate = Color(0.8,0.8,0.82,1)
 script = ExtResource("glyph")
 glyph = "Image"
 

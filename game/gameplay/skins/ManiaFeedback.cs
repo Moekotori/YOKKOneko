@@ -1,5 +1,6 @@
 using System;
 using Godot;
+using YokkoNeko.Core.Play;
 using YokkoNeko.Core.Skins;
 using YokkoNeko.Runtime.Play;
 
@@ -11,18 +12,22 @@ internal sealed class ManiaFeedback
 {
     private string broken = "";
     private double change = double.NegativeInfinity;
+    private bool tick;
 
-    public void Update(PlayFrame play, bool reset, int previous, string digits)
+    public void Update(PlayFrame play, bool reset, int previous, string digits, bool countedHit)
     {
         if (reset)
         {
             broken = "";
             change = double.NegativeInfinity;
+            tick = false;
         }
         else if (previous != play.Result.Combo)
         {
             broken = play.Result.Combo == 0 && previous > 0 ? digits : "";
-            change = play.LastHitMs;
+            // ScoreV1 ticks and drops change combo without a new judgement.
+            tick = !countedHit && play.Result.Combo > previous && play.Rules.Family == JudgeFamily.Osu;
+            change = countedHit ? play.LastHitMs : play.JudgementTimeMs;
         }
     }
 
@@ -43,8 +48,22 @@ internal sealed class ManiaFeedback
                 tint = new Color(hud.ManiaCombo?.Hold ?? 0xffbf33ff);
                 break;
             }
-        float pulse = age is >= 0 and < 160 ? 1 - (float)age / 160 : 0;
-        return (digits, tint, 1 + .14f * pulse * pulse);
+        return (digits, tint, tick ? TickZoom(play) : Zoom(age, 160, .14f));
+    }
+
+    public float TickZoom(PlayFrame play) => tick ? Zoom(play.JudgementTimeMs - change, 95, .06f) : 1;
+
+    private static float Zoom(double age, float duration, float strength)
+    {
+        float pulse = age >= 0 && age < duration ? 1 - (float)age / duration : 0;
+        return 1 + strength * pulse * pulse;
+    }
+
+    public static Color HoldTint(double now, double? brokenAt)
+    {
+        if (brokenAt is not double at) return Colors.White;
+        float value = 1 - .34f * (float)Math.Clamp((now - at) / 60, 0, 1);
+        return new Color(value, value, value);
     }
 
     public static float Rating(ref Rect2 box, double seconds, bool miss)

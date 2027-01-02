@@ -1,0 +1,92 @@
+[gd_resource type="Theme" format=3]
+
+[ext_resource type="FontVariation" path="res://themes/fonts/body.tres" id="body"]
+[ext_resource type="FontVariation" path="res://themes/fonts/bold.tres" id="bold"]
+[ext_resource type="FontVariation" path="res://pages/song_select/bar_type.tres" id="numbers"]
+
+[sub_resource type="StyleBoxFlat" id="pane"]
+bg_color = Color(0.096,0.099,0.119,0.984)
+corner_radius_top_left = 9
+corner_radius_top_right = 9
+corner_radius_bottom_left = 9
+corner_radius_bottom_right = 9
+shadow_color = Color(0.02,0.03,0.08,0.36)
+shadow_size = 14
+shadow_offset = Vector2(0,5)
+
+[sub_resource type="StyleBoxFlat" id="soft"]
+content_margin_left = 21
+content_margin_right = 21
+bg_color = Color(1,1,1,0.065)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_left = 6
+corner_radius_bottom_right = 6
+
+[sub_resource type="StyleBoxFlat" id="hover"]
+content_margin_left = 21
+content_margin_right = 21
+bg_color = Color(0.45,0.91,1,0.17)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_left = 6
+corner_radius_bottom_right = 6
+
+[sub_resource type="StyleBoxFlat" id="primary"]
+content_margin_left = 21
+content_margin_right = 21
+bg_color = Color(0.26,0.855,0.966,1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_left = 6
+corner_radius_bottom_right = 6
+
+[sub_resource type="StyleBoxFlat" id="bright"]
+content_margin_left = 21
+content_margin_right = 21
+bg_color = Color(0.56,0.932,1,1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_left = 6
+corner_radius_bottom_right = 6
+
+[sub_resource type="StyleBoxFlat" id="focus"]
+draw_center = false
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.6,0.91,1,0.9)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_left = 6
+corner_radius_bottom_right = 6
+
+[resource]
+default_font = ExtResource("body")
+default_font_size = 21
+Panel/styles/panel = SubResource("pane")
+Heading/base_type = &"Label"
+Heading/fonts/font = ExtResource("bold")
+Heading/font_sizes/font_size = 29
+Number/base_type = &"Label"
+Number/fonts/font = ExtResource("numbers")
+Number/colors/font_color = Color(0.31,0.89,1,1)
+Muted/base_type = &"Label"
+Muted/colors/font_color = Color(0.66,0.685,0.74,1)
+Muted/font_sizes/font_size = 19
+Button/fonts/font = ExtResource("bold")
+Button/styles/normal = SubResource("soft")
+Button/styles/hover = SubResource("hover")
+Button/styles/pressed = SubResource("hover")
+Button/styles/focus = SubResource("focus")
+Button/colors/font_color = Color(0.92,0.93,0.96,1)
+Button/colors/font_hover_color = Color(0.48,0.92,1,1)
+Primary/base_type = &"Button"
+Primary/styles/normal = SubResource("primary")
+Primary/styles/hover = SubResource("bright")
+Primary/styles/pressed = SubResource("bright")
+Primary/colors/font_color = Color(0.016,0.105,0.154,1)
+Primary/colors/font_hover_color = Color(0.016,0.105,0.154,1)
+Primary/colors/font_pressed_color = Color(0.016,0.105,0.154,1)
+Primary/colors/font_focus_color = Color(0.016,0.105,0.154,1)

@@ -11,6 +11,7 @@ internal sealed class LaneFeedback
         internal double PressMs, PressAt, ReleaseAt, HitMs, HitAt, FlashAt;
         internal Grade Grade, FlashGrade;
         internal TimingEdge Edge;
+        internal ManiaHoldFeedback Hold;
     }
 
     private readonly Lane[] lanes = new Lane[PlayChart.MaxLanes];
@@ -28,11 +29,21 @@ internal sealed class LaneFeedback
         });
     }
 
-    internal void Record(in PlayInput input, PlayKeyHistory keys, HitTimings timings, int before)
+    internal void ObserveHolds(Judgement judge, PlayKeyHistory keys, int count, bool seeking = false)
+    {
+        if (judge.Rules.Family != JudgeFamily.Osu) return;
+        double now = keys.Time(judge.TimeMs);
+        for (int i = 0; i < count; i++)
+            lanes[i].Hold.Observe(judge, i, now, seeking);
+    }
+
+    internal void Record(in PlayInput input, PlayKeyHistory keys, HitTimings timings, int before, Judgement judge)
     {
         if (!keys.Record(input.TimeMs, input.Lane, input.Down)) return;
         double at = keys.Recent(0).TimeMs;
         ref var state = ref lanes[input.Lane];
+        if (judge.Rules.Family == JudgeFamily.Osu)
+            state.Hold.Observe(judge, input.Lane, at);
         if (input.Down)
         {
             presses |= 1 << input.Lane;

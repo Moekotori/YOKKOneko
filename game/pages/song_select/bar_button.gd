@@ -41,12 +41,11 @@ func _draw_icon(key: String, center: Vector2, ink: Color) -> void:
 func _draw() -> void:
 	var hover := 0.0 if disabled else amount
 	var center := size * 0.5
-	if hover > 0.0 and size.x > 12 and size.y > 6:
-		var strength := 0.12 if is_pressed() else 0.065
-		_over.bg_color = Color(ACCENT, strength * hover)
+	if (hover > 0.0 or pressure > 0.0) and size.x > 12 and size.y > 6:
+		_over.bg_color = Color(ACCENT, 0.065 * maxf(hover, pressure) + 0.055 * pressure)
 		var height := minf(size.y - 6, 46)
 		draw_style_box(_over, Rect2(4, center.y - height * 0.5, size.x - 8, height))
-	center.y += 1.5 if is_pressed() else 0.0
+	center.y += 1.5 * pressure
 	if kind == "breadcrumb":
 		_draw_icon("back", Vector2(22 - 3 * hover, center.y), TOOL.lerp(Color.WHITE, hover))
 		return

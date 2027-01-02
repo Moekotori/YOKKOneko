@@ -11,6 +11,7 @@ public sealed class CalibrationSession(IAudioEngine clicks, AudioSession? previo
     private readonly LaneInputQueue edges = new();
     private IRoundKeyboard? keyboard;
     private bool resume;
+    private bool clockLost;
     public OffsetMeasurement Measurement { get; } = new();
     public int RawMask { get; private set; }
     public double PositionMs { get; private set; }
@@ -46,7 +47,7 @@ public sealed class CalibrationSession(IAudioEngine clicks, AudioSession? previo
         if (key >= 0 && (RawMask & (1 << key)) != 0) return;
         var snapshot = track.Snapshot;
         Drain(snapshot, timestamp, frequency);
-        Measurement.Tap(track.TimeAt(snapshot, timestamp, frequency));
+        Record(snapshot, timestamp, frequency);
     }
 
     // One snapshot projects all pending edges onto the output timeline.
@@ -57,13 +58,24 @@ public sealed class CalibrationSession(IAudioEngine clicks, AudioSession? previo
         if (!snapshot.Status.IsRunning || snapshot.Status.IsFaulted || snapshot.Status.HasUnderrun) return false;
         Drain(snapshot, timestamp, frequency);
         PositionMs = snapshot.PlaybackTimeMilliseconds;
-        return true;
+        return !clockLost;
     }
 
     private void Drain(AudioEngineSnapshot snapshot, long timestamp, long frequency)
     {
         while (edges.TryRead(timestamp, out var edge))
-            if (edge.Down) Measurement.Tap(track.TimeAt(snapshot, edge.Timestamp, frequency));
+            if (edge.Down) Record(snapshot, edge.Timestamp, frequency);
+    }
+
+    private void Record(AudioEngineSnapshot snapshot, long timestamp, long frequency)
+    {
+        // A frame-time fallback would turn dispatch delay into a global offset.
+        if (track.Timeline is { } clock &&
+            clock.TryGetPlaybackTimeAtTimestamp(snapshot, timestamp, frequency, out double ms) &&
+            double.IsFinite(ms))
+            Measurement.Tap(ms);
+        else if (snapshot.PlaybackTimeMilliseconds >= OffsetMeasurement.FirstTapMs - OffsetMeasurement.WindowMs)
+            clockLost = true;
     }
 
     public async Task FinishAsync(CancellationToken restore)

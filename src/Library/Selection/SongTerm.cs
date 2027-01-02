@@ -10,10 +10,10 @@ internal readonly record struct SongTerm(string Text, string Field, string Op, d
     public bool Plain => Field.Length == 0;
     public bool Visual => Field is "storyboard" or "video";
     public static bool IsFlag(string field) => field is "sv" or "storyboard" or "video" or "dan";
-    public string QueryText => Text.Contains('"') || Text.Any(char.IsWhiteSpace)
+    public string QueryText => Text.Contains('"') || Text.Any(char.IsWhiteSpace) || Plain && PatternTags.Parse(Text) != 0
         ? "\"" + Text.Replace("\"", "\"\"") + "\"" : Text;
 
-    public static SongTerm[] Split(string search)
+    public static SongTerm[] Split(string search, bool patternKeywords = true)
     {
         if (string.IsNullOrWhiteSpace(search)) return [];
         List<SongTerm> result = [];
@@ -38,7 +38,11 @@ internal readonly record struct SongTerm(string Text, string Field, string Op, d
             }
             if (i < search.Length && (quote || !char.IsWhiteSpace(search[i]))) continue;
             var term = quoted == null ? search[start..i] : quoted.Append(search, start, i - start).ToString();
-            if (term.Length != 0) result.Add(Parse(term));
+            if (term.Length != 0)
+            {
+                int bit = patternKeywords && quoted == null ? PatternTags.Parse(term) : 0;
+                result.Add(bit == 0 ? Parse(term) : new(term, "pattern", "=", bit));
+            }
             quoted = null;
             start = i + 1;
         }
@@ -201,10 +205,12 @@ internal readonly record struct SongTerm(string Text, string Field, string Op, d
         _ => null
     };
 
+    internal static double RoundStars(double value) => Math.Round(value, 2);
+
     public bool MatchesNumber(double x)
     {
         if (!double.IsFinite(x)) return false;
-        if (Field == "stars") x = Math.Round(x, 2);
+        if (Field == "stars") x = RoundStars(x);
         double tolerance = Field == "rate" ? 1e-8 : .0001;
         int comparison = Math.Abs(x - Number) < tolerance ? 0 : x.CompareTo(Number);
         return Op switch

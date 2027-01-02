@@ -97,6 +97,7 @@ static class CatalogChecks
                     "ordinary multi-break chart and practice pack stay out of dan results");
             var slice = range.Slice(notes);
             Check(slice.Count == 71 && slice.StartMs == 11000 && slice.EndMs == 18000, "single practice slice");
+            await SongHistoryChecks.Run(directory, unknown, temp.FullName, history, notes);
             var stars = new SongStars(index, new StarCache(temp.FullName), StarAlgorithm.Osu, ManiaModSet.Empty, false);
             var ratings = DanRatings.Calculate(unknown, stars, ManiaModSet.Empty, default);
             Check(ratings[1] == ChartDifficulty.Calculate(slice, ManiaModSet.Empty, algorithm: StarAlgorithm.Osu)
@@ -118,9 +119,12 @@ static class CatalogChecks
             var score = new LocalScore(SongHistory.Identity(charts[cel.Tracks[0].Index]), 990000, .99, 71, 123, "");
             history.Record(score);
             Check(progress.Read(cel).Passed == 0, "ordinary score cannot unlock a rank");
+            Check(DanSongHistory.Read(directory, history, cel, progress.Read(cel)) is
+                [{ Accuracy: .99, Passed: false }, { Accuracy: -1 }], "show ordinary single chart record without credit");
             history.Record(score with { DanClear = cel.Rules.ClearKey });
             history.Record(score with { DanClear = cel.Rules.ClearKey, Played = 456 });
             var start = progress.Start(cel, 1, false, ManiaModSet.Empty);
+            Check(DanSongHistory.Read(directory, history, cel, progress.Read(cel))[0].Passed, "show independent clear");
             Check(start.Challenge.PassedOthers == 1 && start.Challenge.Track == 3 &&
                 progress.Read(cel).Next == 1 && start.Practice == null, "independent credit once");
             var practice = progress.Start(cel, 1, true, ManiaModSet.Empty);

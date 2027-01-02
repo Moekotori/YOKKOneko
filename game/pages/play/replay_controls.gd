@@ -11,12 +11,11 @@ var _expanded := false
 var _hidden := false
 var _dragging := false
 var _boosting := false
-var _cinema := false
+var _hide_mini := false
 var _caption := "studio.speed"
 var _last_time := INF
-var _duration := ""
 const Reveal := preload("res://components/motion/reveal.gd")
-@onready var _panel_in := Reveal.new(%Panel)
+@onready var _panel_in := Reveal.new(%Panel, _reveal_panel)
 @onready var _mini_in := Reveal.new(%Mini)
 
 func _ready() -> void:
@@ -36,10 +35,15 @@ func _ready() -> void:
 	%Slower.pressed.connect(_nudge.bind(-1))
 	%Faster.pressed.connect(_nudge.bind(1))
 	%Rate.pressed.connect(_send.bind("speed", 1.0))
+	%ResetRate.pressed.connect(_send.bind("speed", 1.0))
+	%Rates.selected.connect(func(speed: float) -> void: _send("speed", speed))
 	%Speed.value_changed.connect(func(value: float) -> void: _send("speed", value))
-	%Seek.drag_started.connect(func() -> void: _dragging = true)
+	%Seek.drag_started.connect(_start_scrub)
 	%Seek.drag_ended.connect(_seek)
-	%Seek.value_changed.connect(_display)
+	%Seek.value_changed.connect(func(ms: float) -> void:
+		if _dragging:
+			_display(ms)
+	)
 	$Pulse.timeout.connect(_refresh_position)
 	hide()
 
@@ -50,17 +54,18 @@ func begin(review := false) -> void:
 func present(bridge: Node, position: Dictionary, deck := Rect2(), motion := true) -> void:
 	preload("res://components/motion/preference.gd").apply(self, motion)
 	_round = bridge
-	_cinema = position.cinema
-	_caption = "mods.CN" if _cinema else ("mods.AD" if position.automatic else "studio.speed")
+	_hide_mini = position.cinema or position.get("momo", false)
+	_caption = "mods.CN" if position.cinema else ("mods.AD" if position.automatic else "studio.speed")
 	%Study.visible = not position.automatic
-	%Trace.set_pressed_no_signal(bridge.ShowPresses)
+	%Ribbon.mode = "CINEMA" if position.cinema else ("AUTO" if position.automatic else "REPLAY")
+	%Trace.sync(bridge.ShowPresses)
 	%Timing.visible = not position.automatic and position.get("has_offsets", false)
-	%Offsets.set_pressed_no_signal(position.get("show_offsets", true))
+	%Offsets.sync(position.get("show_offsets", true))
 	%Practice.visible = position.clip
 	_active = true
 	_place_mini(deck)
 	%Seek.max_value = maxi(1, position.end)
-	_duration = UI.clock_ms(position.end)
+	%Duration.text = UI.clock_ms(position.end)
 	# Setting the lower bound on a fresh slider would emit a change to 0.1x.
 	%Speed.set_block_signals(true)
 	%Speed.min_value = bridge.ReplayMinSpeed
@@ -74,6 +79,9 @@ func present(bridge: Node, position: Dictionary, deck := Rect2(), motion := true
 	_sync()
 
 func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and is_node_ready() and _active:
+		_cancel_scrub()
+		_refresh_position()
 	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready() and _active:
 		_translate()
 		%Mini.text = tr(_caption) + "    " + %Rate.text
@@ -82,16 +90,16 @@ func _translate() -> void:
 	%Toggle.tooltip_text = tr("home.play_pause") % "Space"
 	%Mini.tooltip_text = tr("replays.shortcuts")
 	%Time.tooltip_text = %Mini.tooltip_text
-	%Rate.tooltip_text = tr("studio.reset")
+	%Rate.tooltip_text = tr("select.reset_rate")
 	%Fold.tooltip_text = tr("studio.close") + "\tCtrl+H"
 	%Previous.tooltip_text = tr("replays.previous_frame") + "\t,"
 	%Next.tooltip_text = tr("replays.next_frame") + "\t."
 
 func dismiss() -> void:
-	if _active and _cinema:
+	if _active and _hide_mini:
 		_expanded = false
 	_active = false
-	_dragging = false
+	_cancel_scrub()
 	_boosting = false
 	$Pulse.stop()
 	hide()
@@ -102,7 +110,7 @@ func release_boost() -> void:
 		_send("boost", 0.0)
 
 func toggle() -> void:
-	if _cinema:
+	if _hide_mini:
 		_expanded = not _round.ReplayPaused
 		if _expanded:
 			_hidden = false
@@ -119,27 +127,38 @@ func _place_mini(deck: Rect2) -> void:
 
 func _expand(value: bool) -> void:
 	_expanded = value
-	_dragging = false
+	_cancel_scrub()
 	_sync()
+
+func _reveal_panel() -> void:
+	# Bring the transport forward first without moving pointer targets.
+	var progress := _panel_in.amount
+	%Panel.modulate.a = progress
+	%Ribbon.reveal = progress
+	%Study.modulate.a = progress * progress
 
 func _sync() -> void:
 	if not _active:
 		return
 	var changed: bool = not visible or %Panel.visible != _expanded
-	visible = not _hidden and (_expanded or not _cinema)
-	%Mini.visible = not _expanded
+	visible = not _hidden and (_expanded or not _hide_mini)
+	%Mini.visible = not _expanded and not _hide_mini
 	%Panel.visible = _expanded
 	if visible and changed:
-		(_panel_in if _expanded else _mini_in).play(0.12, 0.14)
+		if _expanded:
+			_panel_in.play(0.24, 0.21)
+		else:
+			_mini_in.play(0.32, 0.135)
 	var speed: float = _round.ReplaySpeed
 	var current := "%.2f×" % _round.ReplayRate
 	%Mini.text = tr(_caption) + "    " + current
 	%Rate.text = current
-	%Rate.modulate = UI.PINK if _boosting else Color.WHITE
+	%Rate.modulate = Color("ffcd69") if _boosting else Color("49dff9")
 	%Speed.set_value_no_signal(speed)
+	%Rates.reflect(speed, not changed)
 	%Slower.disabled = speed <= %Speed.min_value
 	%Faster.disabled = speed >= %Speed.max_value
-	%Toggle.glyph = "play" if _round.ReplayPaused else "pause"
+	%Toggle.show_paused(_round.ReplayPaused, not changed)
 	_refresh_position()
 	if visible and _expanded and not _round.ReplayPaused:
 		$Pulse.start()
@@ -156,12 +175,24 @@ func _display(ms: float) -> void:
 	if _last_time == roundi(ms):
 		return
 	_last_time = roundi(ms)
-	%Time.text = "%s   /   %s" % [UI.clock_ms(roundi(ms)), _duration]
+	%Time.text = UI.clock_ms(roundi(ms))
+
+func _start_scrub() -> void:
+	_dragging = true
+	%Time.modulate = %Seek.accent
+	_display(%Seek.value)
+
+func _cancel_scrub() -> void:
+	_dragging = false
+	%Time.modulate = Color.WHITE
+	%Seek.cancel()
 
 func _seek(changed: bool) -> void:
 	if not _dragging:
+		if _active:
+			_refresh_position()
 		return
-	_dragging = false
+	_cancel_scrub()
 	if changed:
 		_send("seek", %Seek.value)
 	else:
@@ -179,7 +210,7 @@ func _send(action: String, value := 0.0) -> void:
 func handle(event: InputEvent, keys: Profile) -> bool:
 	if not _active:
 		return false
-	if _cinema and not visible and event.is_pressed() and (
+	if _hide_mini and not visible and event.is_pressed() and (
 			(event is InputEventScreenTouch and not event.canceled) or
 			(event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT)):
 		_hidden = false

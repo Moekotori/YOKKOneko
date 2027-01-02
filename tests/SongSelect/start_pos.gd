@@ -20,11 +20,11 @@ func _key(code: Key, ctrl := false, alt := false) -> void:
 		event.pressed = down
 		root.push_input(event, true)
 
-func _click(control: Control) -> void:
+func _click(control: Control, fraction := 0.5) -> void:
 	for down in [true, false]:
 		var event := InputEventMouseButton.new()
 		event.button_index = MOUSE_BUTTON_LEFT
-		event.position = control.get_global_rect().get_center()
+		event.position = control.get_global_rect().position + control.size * Vector2(fraction, 0.5)
 		event.pressed = down
 		root.push_input(event, true)
 
@@ -32,6 +32,56 @@ func _capture(label: String) -> void:
 	if DisplayServer.get_name() != "headless":
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("user://" + label + ".png")
+
+func _preview(page: Control, player: Control, span: Vector2i) -> void:
+	var practice = page._practice
+	var editor: Control = practice._editor
+	var field := editor.get_node("%Lanes")
+	var graph: Control = practice._rail
+	var mark_a := editor.get_node("%From/Edit/Mark")
+	var mark_b := editor.get_node("%To/Edit/Mark")
+	_check(player._paused and field.is_visible_in_tree(), "Opening practice pauses the original preview")
+	_key(KEY_SPACE)
+	await create_timer(0.24).timeout
+	_check(not player._paused and field._now > span.x and field._now < span.y, "Space previews the selection on the note field")
+	await _capture("practice-playing")
+	var a := roundi(editor._cursor * 1000)
+	_click(mark_a)
+	_check(practice._read_range() == Vector2i(a, span.y) and editor._audio.playing,
+		"Mark A at the displayed clock without interrupting playback")
+	await create_timer(0.14).timeout
+	var b := roundi(editor._cursor * 1000)
+	_click(mark_b)
+	_check(b > a and practice._read_range() == Vector2i(a, b) and not editor._audio.playing,
+		"Mark B while listening and pause at the new start")
+	practice._range(span.x / 1000.0, span.y / 1000.0)
+	_key(KEY_SPACE)
+	_click(editor.get_node("%Play"))
+	_check(not editor._audio.playing, "Pause button immediately updates the preview intent")
+	var deadline := Time.get_ticks_msec() + 550
+	while not player._paused and Time.get_ticks_msec() < deadline:
+		await process_frame
+	_check(player._paused, "Click pauses the excerpt")
+	_click(graph, 0.4)
+	_check(absf(editor._cursor - graph.duration * 0.4) < 0.05 and practice._read_range() == span,
+		"Click seeks within the excerpt without changing either edge")
+	_click(graph, 0.1)
+	_check(mark_b.disabled and practice._read_range() == span, "Cue before A without crossing the edges")
+	_click(mark_a)
+	_click(graph, 0.8)
+	_check(mark_a.disabled and not mark_b.disabled, "Cue beyond B to extend the range")
+	_click(mark_b)
+	_check(practice._read_range() == Vector2i(roundi(graph.duration * 100), roundi(graph.duration * 800)),
+		"Set both anchors outside the original selection")
+	practice._range(3.0, 3.35)
+	_key(KEY_SPACE)
+	await create_timer(0.64).timeout
+	_check(not player._paused and field._now >= 3000 and field._now < 3350, "A short excerpt loops")
+	practice._loop.button_pressed = false
+	await create_timer(0.52).timeout
+	_check(player._paused and editor._cursor == 3.0, "Without looping, stop and cue the start")
+	practice._range(span.x / 1000.0, span.y / 1000.0)
+	practice._loop.button_pressed = true
 
 func _run() -> void:
 	var isolated := OS.get_environment("NEKO_STARTPOS_TEST").replace("\\", "/")
@@ -84,13 +134,16 @@ func _run() -> void:
 	_check(tools.visible and page._practice._loop.button_pressed and page._practice._read_range() == span,
 		"Practice offers the marked range with looping")
 	await create_timer(0.3).timeout
+	var original: float = player._position
+	await _preview(page, player, span)
 	page._practice._start.value = 0.125
 	page._practice._name.text = "开头热身"
 	await _capture("practice")
 	_click(tools.actions.get_child(1))
 	_check(page._catalog.PracticeRanges(chart).get(Vector2i(125, span.y)) == "开头热身", "Save the adjusted range")
 	tools.close()
-	await process_frame
+	await create_timer(0.2).timeout
+	_check(not player._paused and absf(player._position - original) < 0.4, "Return to the original song position")
 	_key(KEY_ESCAPE)
 	_check(shelf.span.x < 0 and rail.selection.x < 0, "Escape clears marks")
 	_click(shelf.get_node("Heading"))

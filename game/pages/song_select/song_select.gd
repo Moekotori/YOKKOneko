@@ -65,6 +65,7 @@ var _shuffle := Shuffle.new()
 var _suspended := false
 var _sample_notice: Callable
 var _tools := preload("res://pages/song_select/selection_tools.gd").new()
+var _removal := preload("res://pages/song_select/score_removal.gd").new()
 var _practice := preload("res://pages/song_select/practice.gd").new()
 var _pending_start := -1
 
@@ -99,14 +100,14 @@ func _ready() -> void:
 	$Browse.replays_selected.connect(_import_replays.bind(false))
 	$Browse.folder_selected.connect(_browser.scan)
 	$Library.scan_requested.connect(_browser.scan)
-	$Library.osu_requested.connect(_browser.mount_osu)
+	$Library.mount_requested.connect(_browser.mount_libraries)
 	$Library.add_requested.connect($Browse.choose.bind(6))
 	$Tables.selected.connect(_table_chart)
 	$Library.download_requested.connect(_downloads)
 	$LibraryPoll.timeout.connect(_poll_library)
+	$LibraryPanel.fit_safe_area(Vector2.ZERO, Vector2.ZERO, bars.header_height)
 	$LibraryPanel.visibility_changed.connect(_update_drag)
 	$Tools.visibility_changed.connect(_update_drag)
-	_score_details.bind($Tools)
 	_score_details.visibility_changed.connect(_update_drag)
 	_tools.bind($Tools)
 	_tools.like_requested.connect(_like)
@@ -118,7 +119,6 @@ func _ready() -> void:
 	_tools.chart_filter_requested.connect(navigation.set_chart_filter)
 	_tools.overview_requested.connect(_open_overview)
 	_tools.suggestions_requested.connect(_open_suggestions)
-	_score_details.copy_mods.connect(score_mods_requested.emit)
 	_tools.score_filter_changed.connect(info.refresh_rankings)
 	_tools.online_requested.connect(open_online)
 	_tools.goals_requested.connect(_open_goals)
@@ -127,12 +127,11 @@ func _ready() -> void:
 	info.overview_requested.connect(_open_overview)
 	_tools.edit_requested.connect(edit_requested.emit)
 	_practice.launch.connect(chosen.emit)
-	_practice.save_requested.connect(info.start_pos.save)
+	_practice.save_range = info.start_pos.save
 	info.start_pos.changed.connect(bars.player.show_marks)
 	info.start_pos.practice_requested.connect(_start_saved_practice)
 	bars.player.practice_requested.connect(_open_practice)
 	_score_details.watch_requested.connect(_watch_score)
-	_score_details.rival_requested.connect(replays.rival)
 	popups.group_changed.connect(_group_by)
 	_tools.collection_changed.connect(_collections_changed)
 	_tools.sv_changed.connect(_sv_changed)
@@ -143,6 +142,10 @@ func _ready() -> void:
 	bars.query.text_changed.connect(_search_changed)
 	bars.search.stars.changed.connect(_star_range_changed)
 	bars.search.stars.committed.connect(_browser.commit_range)
+	# Leave management before dispatching navigation. Header tools stay on this page.
+	for action: Signal in [bars.close_pack, bars.dan_requested, bars.offset_requested,
+			bars.profile_requested, bars.skins_requested, popups.view_requested]:
+		action.connect($LibraryPanel.close)
 	bars.shelf_changed.connect(_tab)
 	bars.close_pack.connect(navigation.close_pack)
 	info.bind_preview(bars.player)
@@ -150,11 +153,12 @@ func _ready() -> void:
 	bars.player.practice_region.connect(_open_practice)
 	bars.player.skills_loaded.connect(info.show_skills)
 	bars.player.playhead_changed.connect(_preview_tick)
-	bars.popup_requested.connect(popups.toggle)
+	bars.popup_requested.connect(_bar_popup)
 	popups.anchor_sources(bars.source_button)
 	popups.anchor_filters(bars.search)
 	speed.visibility_changed.connect(func() -> void: bars.set_speed_open(speed.is_visible_in_tree()))
 	bars.dan_requested.connect(_open_dan)
+	bars.library_requested.connect(_toggle_library)
 	artwork.viewing_changed.connect(_update_drag)
 	hidden.connect(artwork.cancel_hold)
 	bars.fullscreen_requested.connect(_fullscreen)
@@ -173,6 +177,18 @@ func _ready() -> void:
 	bars.skins_requested.connect(_skins)
 	bars.start_requested.connect(_play_selection)
 	info.score_requested.connect(_score)
+	info.score_menu_requested.connect(_open_score_menu)
+	info.score_menu_invalidated.connect(popups.close_score_menu)
+	info.score_menu_invalidated.connect(_removal.cancel)
+	popups.score_menu.removal_requested.connect(_ask_removal)
+	_removal.confirmed.connect(_remove_record)
+	replays.record_removed.connect(_record_removed)
+	popups.score_menu.score_requested.connect(_score)
+	popups.score_menu.watch_requested.connect(_watch_score)
+	popups.score_menu.actions.copy_mods.connect(score_mods_requested.emit)
+	popups.score_menu.actions.rival_requested.connect(replays.rival)
+	popups.score_menu.notice.connect(show_status)
+	popups.score_menu.visibility_changed.connect(_update_drag)
 	info.like_requested.connect(_like)
 	info.credit_requested.connect(_filter_credit)
 	summary.song_requested.connect(_open_pack)
@@ -204,7 +220,6 @@ func _ready() -> void:
 	popups.visibility_changed.connect(_update_drag)
 	popups.preplay.finished.connect(_preplay_finished)
 	popups.preplay.action_requested.connect(_preplay_action)
-	popups.preplay.speed_requested.connect(speed.nudged.emit)
 	resized.connect(_resize)
 	info.hide()
 
@@ -215,9 +230,10 @@ func configure(preferences: Dictionary) -> void:
 	_set_motion(preferences.motion, false)
 	_volume(preferences.gain, preferences.muted, false)
 
-func preview_only(notice: Callable) -> void:
+func preview_only(notice: Callable) -> Control:
 	_sample_notice = notice
 	bars.preview_only()
+	return $LibraryPanel
 
 func _set_motion(value: bool, save := true) -> void:
 	_motion = value
@@ -306,10 +322,25 @@ func can_sync_osu() -> bool:
 func mount_osu(path: String) -> void:
 	_browser.mount_osu(PackedStringArray([path]))
 
+func _bar_popup(panel: String) -> void:
+	if $LibraryPanel.visible and panel == "Sources":
+		$LibraryPanel.close()
+	else:
+		popups.toggle(panel)
+
+func _toggle_library() -> void:
+	if $LibraryPanel.visible:
+		$LibraryPanel.close()
+	else:
+		manage_library()
+
 func manage_library() -> void:
+	popups.close()
+	bars.query.release_focus()
 	if _browser.managed:
-		bars.query.release_focus()
-		$Library.open(_motion)
+		$Library.open()
+	elif _sample_notice.is_valid():
+		$LibraryPanel.present()
 
 func _open_dan() -> void:
 	if not _busy() and _catalog and dan_requested.has_connections():
@@ -336,6 +367,7 @@ func import_dan(identity: String, paths := PackedStringArray()) -> void:
 		_browser.scan("@downloads", true, identity)
 
 func fit_safe_area(first: Vector2, last: Vector2) -> void:
+	$LibraryPanel.fit_safe_area(first, last, bars.header_height)
 	_score_details.fit_safe_area(first, last)
 	for layer: Control in [$Surface, $Popovers]:
 		layer.offset_left = first.x
@@ -600,14 +632,37 @@ func _open_practice(first := -1.0, last := -1.0, end_ms := -1, loop := false) ->
 		last = span.y / 1000.0 if span.y >= 0 else -1.0
 		loop = span.y >= 0
 	_practice.open($Tools, level, _motion, bars.player.progress_for(_chart.index), first, last, loop,
-		_catalog.has_method("EditPractice"))
+		_catalog.has_method("EditPractice"), bars.player, info.configure_practice)
+
+func _open_score_menu(score: Dictionary, point: Vector2) -> void:
+	if not _busy() and _chart.has("index"):
+		get_viewport().gui_release_focus()
+		popups.show_score_menu(score, _chart.index, _catalog, point)
+
+func _ask_removal(row: Dictionary) -> void:
+	if not _busy() and _chart.has("index"):
+		_removal.ask($Tools, _chart, row, _score_details.player_name, _motion)
+
+func _remove_record(index: int, row: Dictionary) -> void:
+	if _browser.managed:
+		replays.remove_record(index, row)
+	elif _catalog.has_method("RemovePreviewScore"):
+		_record_removed(_catalog.RemovePreviewScore(index, row))
+
+func _record_removed(success: bool) -> void:
+	if not success:
+		show_status("select.delete_failed")
+		return
+	info.refresh_rankings()
+	_filter()
 
 func _score(score: Dictionary) -> void:
 	if not _busy() and _count:
 		get_viewport().gui_release_focus()
-		_score_details.present(score, _chart, current_cover(), _catalog, _motion)
+		_score_details.present(score, _chart, current_cover(), _catalog, _motion, popups.tuning)
 
 func _tab(index: int) -> void:
+	$LibraryPanel.close()
 	var focus := _browser.selection_or_target(_group, _chart)
 	navigation.switch_shelf(index, focus.x, focus.y)
 
@@ -665,6 +720,7 @@ func _filter(target := Navigation.KEEP_FOCUS, chart := -1, start := -1) -> void:
 		target = _group.get("id", -1)
 		chart = _chart.get("index", -1)
 	# One filter can publish several usable pages before the ratings finish.
+	carousel.cancel_drag()
 	carousel.reset_browse()
 	_browser.filter(navigation.search_text(), target, chart)
 
@@ -684,14 +740,14 @@ func _listed(count: int, selected: int, level: int) -> void:
 		_pending_start = -1
 		_confirm(autoplay)
 
-func _select(position_index: int, difficulty := -1) -> void:
+func _select(position_index: int, difficulty := -1, fold_levels := false) -> void:
 	if _busy() or not _count:
 		return
 	bars.query.release_focus()
-	carousel.reset_browse()
+	carousel.reset_browse(fold_levels)
 	if position_index == _position:
 		if difficulty >= 0 and difficulty != _level:
-			_difficulty(difficulty)
+			_difficulty(difficulty, true)
 		else:
 			_layout()
 		return
@@ -739,23 +795,23 @@ func _song(step: int, scrolling := false, factor := 1.0) -> void:
 	if scrolling:
 		carousel.browse(step * factor, _position, _count)
 	else:
-		_select(posmod(_position + step, _count))
+		_select(posmod(_position + step, _count), -1, true)
 
 func _edge(last: bool) -> void:
 	if not _busy() and _count:
 		var row := _count - 1 if last else 0
-		_select(row, _catalog.Row(row).count - 1 if last and not navigation.browsing() else 0)
+		_select(row, _catalog.Row(row).count - 1 if last and not navigation.browsing() else 0, true)
 
 func _move(step: int) -> void:
 	if _busy() or not _count:
 		return
-	if navigation.browsing():
+	if navigation.browsing() or (carousel.levels_folded and _count == 1):
 		_song(step)
-	elif _level + step >= 0 and _level + step < _group.count:
+	elif not carousel.levels_folded and _level + step >= 0 and _level + step < _group.count:
 		_difficulty(_level + step)
 	else:
 		var next := posmod(_position + step, _count)
-		_select(next, 0 if step > 0 else _catalog.Row(next).count - 1)
+		_select(next, 0 if step > 0 else _catalog.Row(next).count - 1, next != _position)
 
 func _random(undo: bool) -> void:
 	if _busy() or _count < 2:
@@ -764,7 +820,7 @@ func _random(undo: bool) -> void:
 	var target := _shuffle.previous(_catalog, browsing) if undo else _shuffle.next(
 			_position, _position if browsing else _chart.index, _count)
 	if target.x >= 0:
-		_select(target.x, target.y)
+		_select(target.x, target.y, true)
 
 func _like() -> void:
 	if _busy() or not _count or navigation.browsing():
@@ -775,11 +831,12 @@ func _like() -> void:
 		_filter()
 
 func _refresh(difficulty_only := false, relisted := false) -> void:
-	carousel.prepare_refresh(_count, difficulty_only)
 	var previous := _group
 	if not difficulty_only:
 		_group = _catalog.Row(_position) if _count else {}
 	var next: Dictionary = _catalog.Level(_position, _level) if _count else {}
+	carousel.prepare_refresh(_count, difficulty_only, relisted and _count > 0 and not navigation.browsing()
+			and next.index == _chart.get("index", -1))
 	if _score_details.visible and next.get("index", -1) != _chart.get("index", -1):
 		$Tools.close()
 		_score_details.close()
@@ -951,7 +1008,7 @@ func _play_selection() -> void:
 	# Snapshot the modifier before a pending search can outlive the click.
 	_confirm(Input.is_key_pressed(KEY_META if OS.has_feature("macos") else KEY_CTRL))
 
-func _confirm(autoplay := false) -> void:
+func _confirm(autoplay := false, expand_folded := false) -> void:
 	if _browser.filtering and not _browser.loading:
 		if _browser.has_queued_filter():
 			_filter(Navigation.KEEP_FOCUS, -1, int(autoplay))
@@ -963,6 +1020,9 @@ func _confirm(autoplay := false) -> void:
 		return
 	if _count and not _busy():
 		bars.query.release_focus()
+		if expand_folded and not autoplay and carousel.levels_folded and _group.count > 1:
+			_pick_card(_position)
+			return
 		if not autoplay and popups.offer_options(_chart):
 			return
 		chosen.emit(_chart.index, _chart.merged({"autoplay": true}) if autoplay else _chart)
@@ -979,8 +1039,8 @@ func _preplay_action(action: String) -> void:
 		"skins": _skins()
 		_: _bound_action(action)
 
-func ratings_changed(msd: bool) -> void:
-	navigation.set_rating_scale(msd)
+func ratings_changed(system: int) -> void:
+	navigation.set_rating_system(system)
 	bars.clear_rating()
 	if _catalog and not _suspended:
 		_filter()
@@ -1112,7 +1172,7 @@ func _view() -> void:
 	artwork.toggle()
 
 func _update_drag() -> void:
-	var modal: bool = _score_details.visible or popups.preplay.visible
+	var modal: bool = $LibraryPanel.visible or _score_details.visible or popups.preplay.visible or popups.score_menu.visible
 	$Surface.focus_behavior_recursive = FOCUS_BEHAVIOR_DISABLED if modal else FOCUS_BEHAVIOR_INHERITED
 	var overlay: bool = popups.visible or $LibraryPanel.visible or $Tools.visible or _score_details.visible
 	if overlay:
@@ -1151,7 +1211,16 @@ func _gui_input(event: InputEvent) -> void:
 		carousel.begin_seek(point)
 
 func _input(event: InputEvent) -> void:
-	if not is_visible_in_tree() or $Browse.visible or _suspended or $LibraryPanel.visible:
+	if not is_visible_in_tree() or $Browse.visible or _suspended:
+		return
+	if $LibraryPanel.visible:
+		if popups.visible and event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+			get_viewport().set_input_as_handled()
+			if not event.echo:
+				popups.close()
+		return
+	if event is InputEventKey and event.pressed and popups.handle_speed_key(event, shortcuts):
+		get_viewport().set_input_as_handled()
 		return
 	if popups.preplay.visible:
 		popups.preplay.handle(event, shortcuts)
@@ -1224,7 +1293,7 @@ func _input(event: InputEvent) -> void:
 		if not event.echo and (event.keycode in [KEY_ESCAPE, KEY_ENTER, KEY_SPACE] or bound == "art"):
 			_view()
 	elif not bound and event.get_modifiers_mask() == KEY_MASK_SHIFT and event.keycode in [KEY_F3, KEY_F4] \
-			and (not popups.visible or speed.is_visible_in_tree()) and not get_viewport().gui_get_focus_owner() is LineEdit:
+			and not popups.visible and not get_viewport().gui_get_focus_owner() is LineEdit:
 		if not event.echo:
 			speed.nudged.emit(-1 if event.keycode == KEY_F3 else 1)
 			flash_speed()
@@ -1276,7 +1345,7 @@ func _input(event: InputEvent) -> void:
 				navigation.close_pack()
 	elif event.keycode in [KEY_ENTER, KEY_KP_ENTER]:
 		if not event.echo:
-			_confirm(event.is_command_or_control_pressed())
+			_confirm(event.is_command_or_control_pressed(), true)
 	elif event.keycode == KEY_ESCAPE:
 		_back()
 	elif event.keycode in [KEY_UP, KEY_DOWN]:
@@ -1284,7 +1353,7 @@ func _input(event: InputEvent) -> void:
 	elif event.keycode in [KEY_PAGEUP, KEY_PAGEDOWN]:
 		var step: int = carousel.page_step() * (1 if event.keycode == KEY_PAGEDOWN else -1)
 		if _count:
-			_select(clampi(_position + step, 0, _count - 1))
+			_select(clampi(_position + step, 0, _count - 1), -1, true)
 	elif event.keycode in [KEY_HOME, KEY_END] and not bars.query.has_focus():
 		_edge(event.keycode == KEY_END)
 	elif event.keycode == KEY_F3 and bound.is_empty():

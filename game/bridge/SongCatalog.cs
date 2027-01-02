@@ -28,10 +28,11 @@ public partial class SongCatalog : Node
     private SongIndex source = new([]);
     private StarCache starCache = null!;
     private CancellationTokenSource? visibleStars;
-    private ManiaModSet activeMods = ManiaModSet.Empty;
-    internal ManiaModSet ActiveMods => activeMods;
+    private SongRatingSelection ratings = null!;
+    internal ManiaModSet ActiveMods => ratings.ActiveMods;
     internal PressureCalculator? Pressure { get; private set; }
-    internal SongStars Stars { get; private set; } = null!;
+    internal IDanEstimator? DanEstimator { get; private set; }
+    internal SongStars Stars => ratings.Visible;
     internal StarAlgorithm Algorithm => Stars.Algorithm;
     public string WithPattern(string query, string label) => RatedSongQuery.WithPattern(query, label);
     public double[] ReadSkillRanges(string query) => SkillRanges.Read(query);
@@ -69,8 +70,8 @@ public partial class SongCatalog : Node
 
     public override void _Ready()
     {
-        starCache = new(ProjectSettings.GlobalizePath("user://song-select"));
-        Stars = new(source, starCache, StarAlgorithm.Osu, activeMods, AutoScratch);
+        starCache = new(ProjectSettings.GlobalizePath("user://song-select"), persistMinaPatterns: true);
+        ratings = new(new SongStars(source, starCache, StarAlgorithm.Osu, ManiaModSet.Empty, AutoScratch));
         // Capture Godot's main-thread context. Ignore posts from superseded mounts.
         updates = new Progress<MountedSongs>(sender =>
         {
@@ -82,28 +83,30 @@ public partial class SongCatalog : Node
         covers.Missing += (i, full) => EmitSignal(SignalName.CoverLoaded, i, full, default(Variant));
     }
 
+    // Return whether to re-filter. The Mods applied signal already refreshes visible cards.
     public bool SetStarOptions(int system, ModBridge mods, SongPreview preview)
     {
         Pressure = preview.Pressure;
+        DanEstimator = preview.DanEstimator;
         var next = ChartDifficulty.Select((StarAlgorithm)system);
         if (Stars.Matches(next, mods.Active, AutoScratch) && Stars.Calculator == preview.PatternCalculator) return false;
-        CancelFilter();
-        activeMods = mods.Active;
-        Stars = Stars.WithOptions(next, activeMods, AutoScratch, preview.PatternCalculator);
+        Cancel(ref visibleStars);
+        if (!ratings.Update(next, mods.Active, AutoScratch, preview.PatternCalculator)) return false;
+        Cancel(ref search);
         return true;
     }
 
-    public async void RequestStars(int[] ids)
+    public async void RequestStars(int[] ids, int patternCount = 0)
     {
         bool replacing = visibleStars != null;
         Cancel(ref visibleStars);
-        var ratings = Stars;
+        var visible = Stars;
         if (ids.Length == 0) return;
         using var request = new CancellationTokenSource();
         visibleStars = request;
         try
         {
-            await ratings.ResolveVisibleAsync(ids, () => EmitSignal(SignalName.StarsLoaded), request.Token, replacing);
+            await visible.ResolveVisibleAsync(ids, () => EmitSignal(SignalName.StarsLoaded), request.Token, replacing, patternCount);
         }
         catch (OperationCanceledException) when (request.IsCancellationRequested) { }
         catch (Exception ex) { if (!request.IsCancellationRequested) IssueLog.Warn(ex); }
@@ -128,14 +131,20 @@ public partial class SongCatalog : Node
         focus = -1;
         progress = null;
         _ = starCache.ReleaseAsync();
-        source = new([]);
-        Stars = new(source, starCache, Algorithm, activeMods, AutoScratch, Stars.Calculator);
+        ReplaceSource(new([]));
+    }
+
+    private void ReplaceSource(SongIndex next)
+    {
+        source = next;
+        ratings = new(new SongStars(source, starCache, Algorithm, ActiveMods, AutoScratch, Stars.Calculator));
     }
 
     public void Park()
     {
         parked = true;
         CancelFilter();
+        ratings.ClearFilter();
         covers.Clear();
         matches = [];
         matchedRates = null;
@@ -143,12 +152,13 @@ public partial class SongCatalog : Node
         listedPacks = packRows = [];
         enriched.Clear();
         // Keep only a usable view. An import or partial scan cannot publish into a hidden page.
-        if (scan != null || library == null || LibraryPartial() ||
+        if (scan != null || library == null || LibraryPartial() || roots?.IsDefaultView() != true ||
             source.Charts.Length is 0 or > CachedSelection.ChartLimit)
             ReleaseCache();
     }
 
     public string[] Folders() => roots?.Roots ?? [];
+    internal MountedSongs? Mounted => library;
     public string ActiveSource() => roots?.Active ?? LibrarySources.BuiltIn;
     public bool LibraryChanged() => scan == null && library?.Changed == true;
     public bool PrepareLibraryUpdate() => scan == null && library?.PrepareUpdate() == true;
@@ -201,7 +211,8 @@ public partial class SongCatalog : Node
 
     public void Scan(string path, string rootName = "") => BeginScan(path, rootName, null);
 
-    public void MountOsu(string[] paths) => BeginScan("@osu", "", null, osu: paths);
+    public void MountOsu(string[] paths) => BeginScan("@osu", "", null, mounts: paths);
+    public void MountLibraries(string[] paths) => BeginScan("@libraries", "", null, mounts: paths);
 
     public void ScanDownloads(string identity) =>
         BeginScan(DownloadedCharts.Folder(ProjectSettings.GlobalizePath("user://song-select")), "", identity);
@@ -223,7 +234,7 @@ public partial class SongCatalog : Node
     public bool DropAccepted { get; private set; }
 
     private async void BeginScan(string path, string rootName, string? downloaded, string[]? dropped = null,
-        int skipped = 0, string[]? osu = null)
+        int skipped = 0, string[]? mounts = null)
     {
         if (path != "@restore") ReleaseCache();
         Cancel(ref scan);
@@ -259,7 +270,8 @@ public partial class SongCatalog : Node
             {
                 using var access = new ArchivePasswordScope(AskPassword);
                 var state = current ?? LibrarySources.Read(directory);
-                if (osu != null) state = state.MountOsu(osu, request.Token);
+                if (mounts != null) state = path == "@osu" ? state.MountOsu(mounts, request.Token)
+                    : state.MountLibraries(mounts, request.Token);
                 else if (dropped != null)
                 {
                     dropped = DroppedFiles.GroupVolumes(dropped);
@@ -268,12 +280,14 @@ public partial class SongCatalog : Node
                     if (next != null) state = next.Sources;
                     else if (mounted != null) return (null, history, state);
                 }
+                else if (path == "@restore") state = state.DefaultView();
                 else if (path == "@courses-rescan") state = state.Select(LibrarySources.All);
-                else if (!refresh && path is not ("@restore" or "@verify" or "@rebuild"))
+                else if (!refresh && path is not ("@verify" or "@rebuild"))
                     state = state.Select(rootName == "YOKKO Originals" ? LibrarySources.BuiltIn : path, rootName == "@add");
-                if (!string.IsNullOrEmpty(downloaded)) state = state with { Focus = downloaded };
+                if (!string.IsNullOrEmpty(downloaded)) state = state.WithImportedChart(downloaded);
                 var mode = path == "@rebuild" ? LibraryOpenMode.Rebuild :
-                    path is "@verify" or "@courses-rescan" || downloaded != null && rootName != "@add" ? LibraryOpenMode.Verify : LibraryOpenMode.Browse;
+                    path is "@verify" or "@courses-rescan" || downloaded != null && state.Active != LibrarySources.All
+                        ? LibraryOpenMode.Verify : LibraryOpenMode.Browse;
                 next ??= refresh ? mounted! : await MountedSongs.OpenAsync(directory, state, demos, request.Token,
                     mode, counter, cached);
                 var delay = path == "@restore" ? TimeSpan.FromSeconds(1) : TimeSpan.Zero;
@@ -299,11 +313,10 @@ public partial class SongCatalog : Node
                 }
                 library = next;
                 roots = settings;
-                source = result.Songs;
-                Stars = new(source, starCache, Algorithm, activeMods, AutoScratch, Stars.Calculator);
+                ReplaceSource(result.Songs);
                 focus = result.Focus;
                 history = records;
-                if (!refresh && (source.Charts.Length != 0 || settings.Active == LibrarySources.BuiltIn || osu != null))
+                if (!refresh && (source.Charts.Length != 0 || settings.Active == LibrarySources.BuiltIn || mounts != null))
                 {
                     dirty = true;
                     StoreFocus();
@@ -326,7 +339,7 @@ public partial class SongCatalog : Node
         }
         catch (OperationCanceledException) when (request.IsCancellationRequested) { return; }
         catch (System.IO.DirectoryNotFoundException) when (downloaded != null) { message = "download.none"; }
-        catch (System.IO.DirectoryNotFoundException) when (osu != null) { message = "library.osu.missing"; }
+        catch (System.IO.DirectoryNotFoundException) when (path == "@osu") { message = "library.osu.missing"; }
         catch (Exception ex) { message = Runtime.FailureReason.Describe(ex); }
         finally { if (!refresh && next != library) next?.Dispose(); }
         if (request.IsCancellationRequested) return;
@@ -345,7 +358,8 @@ public partial class SongCatalog : Node
         Cancel(ref visibleStars);
     }
 
-    public async void Filter(string text, int keys, int shelf, int order, int selected, int pack = -1, int kind = 0, int chart = -1)
+    public async void Filter(string text, int keys, int shelf, int order, int selected, int pack = -1, int kind = 0,
+        int chart = -1, bool preferBest = false)
     {
         CancelFilter();
         if (source.Groups.Length == 0)
@@ -359,7 +373,7 @@ public partial class SongCatalog : Node
         }
         using var request = new CancellationTokenSource();
         search = request;
-        var query = new RatedSongQuery(source, Stars);
+        var query = new RatedSongQuery(source, ratings.ForFilter(text, keys, shelf, order, pack, kind));
         var scope = pack < 0 ? null : groupSource?.FirstOrDefault(p => p.Id == pack)?.Songs;
         bool partial = false;
         void Publish(SongPage page)
@@ -381,6 +395,8 @@ public partial class SongCatalog : Node
             int focus = partial ? FocusChart() : chart;
             if (page.Standalone && focus >= 0 && System.Array.FindIndex(matches, g => g.Charts[0] == focus) is >= 0 and var exact)
                 position = exact;
+            if (preferBest && !partial && page.BestMatchCount > 0 && position >= page.BestMatchCount)
+                position = -1;
             if (partial || page.Total > 0) EmitSignal(SignalName.StarProgress, page.Done, page.Total);
             partial = page.Total > 0;
             if (!partial) search = null;
@@ -489,8 +505,17 @@ public partial class SongCatalog : Node
             var bms = m.Bms(AutoScratch);
             row["layout"] = bms.Manual ? bms.Label : $"{m.Keys ?? m.PlayKeys}K";
             row["version"] = m.Difficulty;
+            AddPattern(row, group.Charts[0], m.Keys ?? m.PlayKeys);
         }
         return row;
+    }
+
+    private void AddPattern(Dictionary row, int index, int keys)
+    {
+        var (primary, secondary) = Stars.Labels(index);
+        if (primary == PatternSkill.None) return;
+        row["primary"] = SkillStats.NameFor(primary, keys);
+        if (secondary != PatternSkill.None) row["secondary"] = SkillStats.NameFor(secondary, keys);
     }
 
     public Array<Dictionary> PackSongs(int position, int limit, int start = 0)
@@ -532,7 +557,7 @@ public partial class SongCatalog : Node
         var system = rating?.Difficulty.Algorithm ?? Algorithm;
         int holds = (m.HoldCount ?? -1) - (bms.Automatic ? m.ScratchHolds : 0);
         int notes = (m.NoteCount ?? -1) - (bms.Automatic ? m.ScratchCount : 0);
-        return new()
+        Dictionary details = new()
         {
             ["index"] = index, ["title"] = Title(m), ["artist"] = Artist(m),
             ["identity"] = identity,
@@ -567,6 +592,8 @@ public partial class SongCatalog : Node
             ["chords"] = rating?.Difficulty.Chords ?? 0, ["ln_ratio"] = rating?.Difficulty.Holds ?? 0,
             ["grade"] = scores.MaxBy(x => x.Score)?.Grade ?? ""
         };
+        AddPattern(details, index, m.Keys ?? m.PlayKeys);
+        return details;
     }
 
     public async void RequestDetails(int index)
@@ -591,7 +618,7 @@ public partial class SongCatalog : Node
         var chart = Selected(index);
         if (chart.Background == null && source.CoverOf(index) is { } fallback)
             chart = chart with { Background = fallback };
-        return covers.Get(index, full, chart);
+        return covers.Get(index, full, chart, source);
     }
 
     public bool ToggleLike(int position) => history.Toggle(source, matches[position].Id);
@@ -618,7 +645,7 @@ public partial class SongCatalog : Node
         var rows = LayoutScores(Selected(index));
         if (filter)
         {
-            string fingerprint = activeMods.Fingerprint;
+            string fingerprint = ActiveMods.Fingerprint;
             rows = rows.Where(s => s.Fingerprint == fingerprint).ToArray();
         }
         var newest = rows.Reverse();
@@ -630,8 +657,9 @@ public partial class SongCatalog : Node
         return new() { ["total"] = rows.Count, ["rows"] = displayed };
     }
 
-    internal static Dictionary ScoreFields(LocalScore row, bool best) => new()
+    internal Dictionary ScoreFields(LocalScore row, bool best) => new()
     {
+        ["record_chart"] = row.Chart, ["record_ordinal"] = history.ScoreOrdinal(row),
         ["o2_score"] = row.O2JamScore ?? -1,
         ["grade"] = row.Grade, ["score"] = row.Score, ["accuracy"] = row.Accuracy * 100,
         ["combo"] = row.Combo, ["played"] = row.Played, ["mods"] = row.Mods,

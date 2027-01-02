@@ -6,6 +6,16 @@ using YokkoNeko.Library.Selection;
 // Opt-in microbenchmark. Only the isolated profile is writable, never the supplied library.
 internal static class LibraryPerformance
 {
+    private sealed class FirstPage(CancellationTokenSource stop) : IProgress<SongPage>
+    {
+        public int Pending { get; private set; }
+        public void Report(SongPage page)
+        {
+            Pending = page.Total;
+            stop.Cancel();
+        }
+    }
+
     public static async Task First(string path)
     {
         var profile = Directory.CreateTempSubdirectory("neko-first-");
@@ -122,8 +132,60 @@ internal static class LibraryPerformance
             Measure("artist group", "", 0, ratings: rated, group: PackKind.Artist);
             Measure("key group", "bpm>=120", 0, ratings: rated, group: PackKind.Keys);
             Measure("star range", "stars>=4 stars<=7", 0, ratings: rated);
+            MeasureDrag(0, SongOrder.Title);
             Measure("star sort", "", 0, SongOrder.Difficulty, rated);
             Measure("sorted range", "stars>=3 stars<=6", 4, SongOrder.Difficulty, rated);
+            MeasureDrag(4, SongOrder.Difficulty);
+            var cold = new RatedSongQuery(index, stars.WithOptions(StarAlgorithm.Sunny, ManiaModSet.Empty, false));
+            for (int i = 0; i < 3; i++)
+            {
+                // Stop at the first page, before any file reads or actual Sunny calculations.
+                using var stop = new CancellationTokenSource();
+                var page = new FirstPage(stop);
+                string expression = $"sr>={i + 1}";
+                long start = GC.GetAllocatedBytesForCurrentThread();
+                var stamp = Stopwatch.GetTimestamp();
+                try { cold.Run(expression, 4, 0, 0, history, -1, 0, stop.Token, page); }
+                catch (OperationCanceledException) when (stop.IsCancellationRequested) { }
+                double elapsed = Stopwatch.GetElapsedTime(stamp).TotalMilliseconds;
+                long allocated = GC.GetAllocatedBytesForCurrentThread() - start;
+                if (page.Pending != index.Four) throw new Exception("Incomplete cold rating batch");
+                Console.WriteLine($"cold range #{i + 1}: {page.Pending} pending, {elapsed:F3} ms, {allocated:N0} B/query");
+            }
+            float[] sampleScores = [20, 20, 5, 10, 4, 15, 8, 6];
+            for (int id = 0; id < index.Charts.Length; id++)
+                stars.Tags.Remember(id, new(id % 3 == 0 ? PatternSkill.Stream : PatternSkill.Jack,
+                    id % 5 == 1 ? PatternSkill.Technical : PatternSkill.None, 0, sampleScores));
+            Measure("stream", "stream", 0, ratings: rated);
+            Measure("secondary", "technical", 0, ratings: rated);
+            Measure("combined", "stream bpm>=150", 4, ratings: rated);
+            var cache = new StarCache(profile.FullName, persistMinaPatterns: true);
+            cache.Patterns!.Save(index.Charts, stars.Tags, false, default);
+            var restored = new SongStars(index, cache, StarAlgorithm.Osu, ManiaModSet.Empty, false,
+                (_, _) => throw new Exception("Unexpected rating while restoring labels"));
+            Measure("restored", "stream", 0, ratings: new(index, restored));
+            if (!restored.Tags.Complete) throw new Exception("Incomplete pattern archive");
+
+            void MeasureDrag(int keys, SongOrder order)
+            {
+                // Move both ends across the sample's seven star buckets. Never repeat a query.
+                string[] ranges = Enumerable.Range(0, 9).Select(i =>
+                    FormattableString.Invariant($"sr>={2 + i * .4:F1} sr<={5 + i * .4:F1}")).ToArray();
+                double[] times = new double[ranges.Length];
+                int total = 0;
+                long start = GC.GetAllocatedBytesForCurrentThread();
+                for (int i = 0; i < ranges.Length; i++)
+                {
+                    var stamp = Stopwatch.GetTimestamp();
+                    total += rated.Run(ranges[i], keys, SongShelf.All, order, history, -1, PackKind.All, default).Groups.Length;
+                    times[i] = Stopwatch.GetElapsedTime(stamp).TotalMilliseconds;
+                }
+                long allocated = (GC.GetAllocatedBytesForCurrentThread() - start) / ranges.Length;
+                Array.Sort(times);
+                string mode = keys == 0 ? "all" : $"{keys}K";
+                Console.WriteLine($"drag {order} {mode}: {total} rows, median {times[4]:F3} ms, " +
+                    $"max {times[^1]:F3} ms, {allocated:N0} B/query");
+            }
 
             void Measure(string name, string text, int keys, SongOrder order = SongOrder.Title,
                 RatedSongQuery? ratings = null, PackKind group = PackKind.All)

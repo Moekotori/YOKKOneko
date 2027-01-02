@@ -1,75 +1,50 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://pages/dan/bms_songs.gd" id="songs"]
-[ext_resource type="Script" path="res://pages/dan/choice.gd" id="choice"]
-[ext_resource type="Script" path="res://pages/song_select/action.gd" id="action"]
+[ext_resource type="Script" path="res://pages/dan/bms_songs.gd" id="detail"]
+[ext_resource type="PackedScene" path="res://pages/dan/pack_heading.tscn" id="heading"]
+[ext_resource type="Script" path="res://pages/song_select/bar_launch.gd" id="launch"]
 [ext_resource type="Script" path="res://pages/dan/bms_links.gd" id="links"]
+[ext_resource type="Script" path="res://pages/dan/pack_action.gd" id="choice"]
 
 [node name="BmsSongs" type="Control"]
-offset_left = 64.0
-offset_top = 98.0
-offset_right = 946.0
-offset_bottom = 960.0
-script = ExtResource("songs")
+anchor_right = 1
+anchor_bottom = 1
+mouse_filter = 2
+script = ExtResource("detail")
+
+[node name="Heading" parent="." instance=ExtResource("heading")]
 
 [node name="Links" type="PopupMenu" parent="."]
 script = ExtResource("links")
 
-[node name="Back" type="BaseButton" parent="."]
-offset_right = 63.0
-offset_bottom = 65.0
-focus_mode = 0
-mouse_default_cursor_shape = 2
-script = ExtResource("action")
-glyph = "back"
-pixels = 24
-tooltip_text = "common.back"
-accessibility_name = "common.back"
-
-[node name="Title" type="Label" parent="."]
-auto_translate_mode = 2
-offset_left = 74.0
-offset_right = 657.0
-offset_bottom = 65.0
-theme_type_variation = &"Hero"
-theme_override_font_sizes/font_size = 32
-theme_override_constants/outline_size = 4
-vertical_alignment = 1
-clip_text = true
-text_overrun_behavior = 3
-
-[node name="All" type="Button" parent="."]
-offset_left = 678.0
-offset_right = 877.0
-offset_top = 8.0
-offset_bottom = 60.0
-script = ExtResource("choice")
-
-[node name="Hint" type="Label" parent="."]
-offset_left = 4.0
-offset_top = 75.0
-anchor_right = 1.0
-offset_bottom = 139.0
-autowrap_mode = 2
-theme_override_font_sizes/font_size = 20
-theme_override_colors/font_color = Color(0.85,0.88,1,1)
-theme_override_constants/outline_size = 5
-text = "dan.bms_sources"
-
 [node name="Guide" type="Button" parent="."]
 visible = false
-offset_left = 678.0
-offset_top = 82.0
-offset_right = 877.0
-offset_bottom = 134.0
+offset_left = 663
+offset_top = 385
+offset_right = 880
+offset_bottom = 439
 script = ExtResource("choice")
 
-[node name="Scroll" type="ScrollContainer" parent="."]
-offset_top = 155.0
+[node name="All" type="BaseButton" parent="."]
+anchor_left = 1.0
 anchor_right = 1.0
+offset_left = -224
+offset_top = 1009
 anchor_bottom = 1.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+texture_filter = 4
+script = ExtResource("launch")
+kind = "start"
+pixels = 27
+
+[node name="Scroll" type="ScrollContainer" parent="."]
+offset_left = 36
+offset_top = 455
+offset_right = 908
+offset_bottom = 915
 horizontal_scroll_mode = 0
 
 [node name="Rows" type="VBoxContainer" parent="Scroll"]
 size_flags_horizontal = 3
-theme_override_constants/separation = 17
+theme_override_constants/separation = 11

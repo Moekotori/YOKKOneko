@@ -1,6 +1,6 @@
 namespace YokkoNeko.Core.Play;
 
-// Etterna selects the closest row, not necessarily the first unresolved row.
+// Etterna and StepMania select the closest row, not necessarily the first unresolved row.
 // Keep skipped notes playable until their own deadline. Only unstacked lanes use
 // this index. A stacked lane follows the chart's shared physical press contract.
 internal sealed class EtternaLane
@@ -42,7 +42,7 @@ internal sealed class EtternaLane
             if (settled[i] != 0 || down == (note.Kind == NoteKind.Lift)) continue;
             if (note.Kind == NoteKind.Mine)
             {
-                if (time < note.StartMs - rules.Mine.Early || time > note.StartMs) continue;
+                if (time < note.StartMs - rules.Mine.Early || time > note.StartMs + rules.Mine.Late) continue;
             }
             else if (time < note.StartMs - rules.Windows.Early || time > note.StartMs + rules.Windows.Late)
                 continue;
@@ -55,6 +55,19 @@ internal sealed class EtternaLane
             if (note.StartMs >= time) break;
         }
         return selected;
+    }
+
+    // A closer tap can win the press inside a mine's late window. The new key
+    // state must not be applied retroactively to rows that already passed.
+    public int AvoidPassedMines(ReadOnlySpan<Note> notes, double time)
+    {
+        int count = 0;
+        while (nextMine < mines.Length && notes[mines[nextMine]].StartMs < time)
+        {
+            Settle(mines[nextMine]);
+            count++;
+        }
+        return count;
     }
 
     public void Settle(int index)
@@ -84,7 +97,7 @@ internal sealed class EtternaLane
         if (nextMine < mines.Length)
         {
             int index = mines[nextMine];
-            double mine = down ? notes[index].StartMs : Math.BitIncrement((double)notes[index].StartMs);
+            double mine = down ? notes[index].StartMs : Math.BitIncrement(notes[index].StartMs + rules.Mine.Late);
             if (mine < due) { due = mine; DueIndex = index; }
         }
         if (Sustain >= 0)

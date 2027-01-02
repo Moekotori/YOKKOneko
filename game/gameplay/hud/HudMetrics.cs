@@ -92,7 +92,11 @@ internal sealed class HudMetrics(HudLayout layout) : IDisposable
                 if (!manual) continue;
             }
             foreach (var item in widget.Placements)
-                if (item.Enabled) ((TrainingPanel)item.Node).Present(data.Frame, data.Keys, reset);
+            {
+                if (!item.Enabled) continue;
+                if (reset && item.Node is DanMeter dan) dan.SetVersion(Track.Version);
+                ((TrainingPanel)item.Node).Present(data.Frame, data.Keys, reset);
+            }
         }
         foreach (var counter in counters) counter.Present(data, reset);
         if (layout.Text.AnyEnabled)

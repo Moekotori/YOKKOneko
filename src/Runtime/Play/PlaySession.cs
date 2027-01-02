@@ -28,7 +28,17 @@ public sealed class PlaySession
         AudioEngineStartRequest.MinRate, AudioEngineStartRequest.MaxRate);
     private double TransportRate => RateAt(EffectiveReplaySpeed);
     public int TrackEndMs => whole.EndMs;
+    public PlayChart WholeChart => whole;
     public ReadOnlyMemory<byte> NoteDensity { get; }
+    public RoundDan? DanMeter { get; private set; }
+    public void PrepareDanMeter(IDanEstimator? estimator, MsdCalculator? calculator, CancellationToken token)
+    {
+        if (DanMeter != null) return;
+        DanMeter = new(default, NoteDensity, whole.EndMs);
+        var estimate = RoundDan.Estimate(whole, Mods, estimator, calculator, Difficulty, token);
+        DanMeter = DanMeter with { Map = estimate };
+    }
+
     public TrainingCurve? Curve { get; private set; }
     public void PrepareCurve(PressureCalculator? calculator, Func<PlayChart, MissMap.Section[]?>? history,
         CancellationToken token) =>
@@ -47,7 +57,7 @@ public sealed class PlaySession
     }
     // A final release may fall after the last note, but never seek beyond playback.
     public double ReplayEndMs => Math.Max(0, partialEnd ?? Math.Max(whole.EndMs,
-        Math.Min(finishMs, cursor?.Timeline.LastFrameMs ?? 0)));
+        Math.Min(FinishMs, cursor?.Timeline.LastFrameMs ?? 0)));
     public ChartDifficulty Difficulty { get; }
     public RoundPlan Plan { get; private set; }
     private bool mixedOffsets;
@@ -74,6 +84,7 @@ public sealed class PlaySession
     internal ReplayTimeline PlaybackFrames => cursor?.Timeline ?? throw new InvalidOperationException("issue.round.replay");
     public ReadOnlyMemory<byte> ReplayDensity => cursor?.Density ?? default;
     public bool HasRecordedInput => Replay != null || Mods.IsAutomation;
+    public bool HasCustomAutoplay { get; }
     private bool PreferManualExclusive => track.PreferExclusive && !HasRecordedInput;
     public bool MayOpenExclusive => track.PreferredBackend == AudioBackendKind.WasapiExclusive || PreferManualExclusive;
     public double PausedTimeMs => Judge != null && double.IsFinite(Judge.TimeMs) ? Judge.TimeMs : Plan.Practice?.StartMs ?? 0;
@@ -89,7 +100,9 @@ public sealed class PlaySession
     public DanAttempt? Dan { get; private set; }
     public double Rate { get; private set; }
     public int Pauses { get; private set; }
-    public int PausesLeft => !HasRecordedInput && Mods.Contains(ManiaModId.NoPause)
+    public bool ExitOnPause => !HasRecordedInput && Plan.Dan == null &&
+        (Plan.NoPause ?? JudgementRequest.DefaultNoPause(Profile.Family));
+    public int PausesLeft => ExitOnPause ? 0 : !HasRecordedInput && Mods.Contains(ManiaModId.NoPause)
         ? Mods.NoPauseAllowedPauses - Pauses : int.MaxValue;
     public double PositionMs { get; private set; }
     internal int ResumeLeadMs { get; private set; }
@@ -97,8 +110,9 @@ public sealed class PlaySession
     public double CountdownMs => countdownTargetMs is double target ? Math.Max(0, target - PositionMs) / Rate : 0;
     internal bool IntroAllowed { get; private set; }
     public bool Finished => Judge.Failed || partialEnd is double end && PositionMs >= end ||
-        Judge.Result.Count == Judge.Total && PositionMs >= finishMs;
-    private double finishMs;
+        Judge.Result.Count == Judge.Total && PositionMs >= FinishMs;
+    private double trackDurationMs;
+    private double FinishMs => PlayEnding.At(Chart, whole.EndMs, Plan, Mods.IsCinema, trackDurationMs, Rate);
     private bool restoring;
     private int regrip;
     private SkinSoundBank? sounds;
@@ -159,7 +173,8 @@ public sealed class PlaySession
     public PlaySession(PlayChart chart, AudioSession audio, AudioEngineStartRequest track, ManiaModSet? mods = null,
         JudgementProfile? profile = null, PlayReplay? replay = null, RoundPlan? plan = null,
         ChartDifficulty? preparedDifficulty = null, PlayChart? preparedChart = null, MsdCalculator? calculator = null,
-        CancellationToken token = default)
+        CancellationToken token = default,
+        Func<PlayChart, ManiaModSet, CancellationToken, PlayInput[]?>? autoplaySource = null)
     {
         this.audio = audio;
         this.track = track;
@@ -201,8 +216,13 @@ public sealed class PlaySession
         }
         if (HasRecordedInput)
         {
+            // A provider sees the final lane mapping and judgement chart only once.
+            // Replays, practice and course play never consult a local performer.
+            var generated = replay == null && Mods.IsDeveloperAutoplay && !Mods.IsCinema &&
+                dan == null && Plan.Practice == null ? autoplaySource?.Invoke(Chart, Mods, token) : null;
+            HasCustomAutoplay = generated != null;
             var frames = replay?.Timeline(chart.ReplayOffsetMs) ??
-                new ReplayTimeline(ManiaBeatmapModTransformer.AutoInputs(Chart, Mods, Profile));
+                new ReplayTimeline(generated ?? ManiaBeatmapModTransformer.AutoInputs(Chart, Mods, Profile));
             cursor = new(frames, whole.EndMs);
         }
         if (Mods.HasDynamicRate && audio.Rate == null) throw new NotSupportedException("issue.round.rate");
@@ -403,6 +423,7 @@ public sealed class PlaySession
                 Storyboard?.AdvanceTo(input.TimeMs);
             }
             Judge.Advance(PositionMs);
+            Feedback.ObserveHolds(Judge, Keys, Chart.Keys, seeking: true);
             if (stackSamples != null) PlayStackHits(PositionMs);
             Storyboard?.SetPassing(PositionMs, Passing);
             Storyboard?.AdvanceTo(PositionMs);
@@ -443,7 +464,6 @@ public sealed class PlaySession
         // An immediate resume still seeks to the exact chart time. Rounding
         // the preceding silence up to whole milliseconds isn't a count-in.
         countdownTargetMs = resume && ResumeLeadMs == 0 ? null : startTargetMs;
-        bool storyCues = Chart.Samples.HasStoryboardCues && Chart.Samples.Cues.Length > 0;
         double start = 0;
         double lead;
         if (startTargetMs is double target)
@@ -476,18 +496,7 @@ public sealed class PlaySession
         try { await audio.PlayAsync(request, token).ConfigureAwait(false); }
         catch { muted?.Restore(); throw; }
         if (!resume && !skipIntro && !HasRecordedInput) Run.Start();
-        finishMs = Math.Clamp(audio.DurationMilliseconds, Chart.EndMs + 850, Chart.EndMs + 3000);
-        if (Storyboard != null || storyCues)
-        {
-            // Allow authored outros, without waiting for stray commands hours after the audio.
-            double audioEnd = audio.DurationMilliseconds - Plan.OffsetMs;
-            double end = Storyboard == null ? 0 : Storyboard.Board.OutroEnd + Plan.DisplayDelayMs;
-            if (Mods.IsCinema) end = Math.Max(end, audioEnd);
-            if (storyCues)
-                end = Math.Max(end, Chart.Samples.Cues[^1].At - Plan.OffsetMs + 850);
-            finishMs = Math.Max(finishMs, Math.Min(end, audioEnd + 3000));
-        }
-        if (Plan.Practice is { } practice) finishMs = Math.Min(practice.EndMs, whole.EndMs + 1000d);
+        trackDurationMs = audio.DurationMilliseconds;
         PositionMs = audio.Snapshot.PlaybackTimeMilliseconds - Plan.OffsetMs;
         if (!resume) Advance(-1, false);
     }
@@ -560,6 +569,7 @@ public sealed class PlaySession
                 Storyboard?.Key(resumed);
                 Keys.Resume(Judge.TimeMs, regrip, Chart.Keys);
                 Judge.Resume(regrip);
+                Feedback.ObserveHolds(Judge, Keys, Chart.Keys);
             }
             restoring = false;
         }
@@ -598,6 +608,7 @@ public sealed class PlaySession
 
     private void Advance(int lane, bool down, in SampleCapture capture = default)
     {
+        int count = Judge.Result.Count;
         int combo = Judge.Result.Combo;
         int mines = Judge.TriggeredMines;
         if (cursor != null)
@@ -608,6 +619,9 @@ public sealed class PlaySession
             if (stackSamples != null) PlayStackHits(PositionMs);
         }
         else ApplyInput(new(PositionMs, lane, down), capture);
+        // A timeout can end a hold without an input on that lane.
+        if (Chart.HasLongNotes && count != Judge.Result.Count)
+            Feedback.ObserveHolds(Judge, Keys, Chart.Keys);
         if (Judge.TriggeredMines != mines) chartSounds?.Mine();
         sounds?.SyncHolds(Judge);
         Storyboard?.SetPassing(PositionMs, Passing);
@@ -627,6 +641,7 @@ public sealed class PlaySession
             if (stackSamples != null) PlayStackHits(input.TimeMs);
             Keys.Resume(input.TimeMs, input.RegripCode - 1, Chart.Keys);
             Judge.Resume(input.RegripCode - 1);
+            Feedback.ObserveHolds(Judge, Keys, Chart.Keys);
             return;
         }
         Recording?.Add(input);
@@ -645,7 +660,7 @@ public sealed class PlaySession
                     Judge.Rules.Family == JudgeFamily.Bms && Chart.Bms != default ? Chart : null, Judge.EmptySample);
         }
         // The mixer can start the sample while we account for visual feedback.
-        Feedback.Record(input, Keys, timings, before);
+        Feedback.Record(input, Keys, timings, before, Judge);
     }
 
     private void PlayStackHits(double at, int lane = -1, in SampleCapture capture = default)

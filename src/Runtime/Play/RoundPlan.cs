@@ -8,6 +8,7 @@ public sealed record RoundPlan(int GlobalMs = 0, int SongMs = 0, int StableMs = 
     int MusicPercent = 100, int HitPercent = 100, PracticeRange? Practice = null)
 {
     public StarAlgorithm Stars { get; init; } = StarAlgorithm.Sunny;
+    public bool? NoPause { get; init; }
     public bool MarkedSv { get; init; }
     public double? PersonalTarget { get; init; }
     public YokkoNeko.Core.Dans.DanChallenge? Dan { get; init; }

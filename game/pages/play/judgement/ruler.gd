@@ -2,14 +2,14 @@ extends Control
 ## The bridge returns the actual timing boundaries and the grade under the pointer.
 signal inspected(error: float)
 const UI := preload("res://pages/song_select/palette.gd")
-const COLORS := [Color("77f4de"), Color("84caff"), Color("ffcf7d"), Color("caacff"), Color("ff966e")]
+const COLORS := [Color("80e9bb"), Color("e3e4eb"), Color("ffcf7d"), Color("caacff"), Color("ff966e")]
 const MISS := Color("ff7c9d")
 var limit := 200.0
 var _rows: Array = []
 var _offset := 0.0
-var _plate := UI.panel(Color("101124"), 16, Color("d4daff14"))
-var _block := UI.panel(Color.WHITE, 4)
-var _pin := UI.panel(Color.WHITE, 2, Color.TRANSPARENT, 0, Color("07082090"), 4)
+var _plate := UI.panel(Color("171719"), 6)
+var _block := UI.panel(Color.WHITE, 2)
+var _pin := UI.panel(Color.WHITE, 2, Color.TRANSPARENT, 0, Color("00000090"), 4)
 var _grade := ""
 
 static func ms(value: float) -> String:
@@ -55,8 +55,8 @@ func _draw() -> void:
 	var w := size.x - 48
 	var center := size.x * 0.5
 	var unit := w * 0.5 / limit
-	var font := get_theme_font("body", "Song")
-	var tone := UI.LIGHT if has_focus() else UI.MUTED
+	var font := preload("res://pages/song_select/bar_type.tres")
+	var tone := Color("e2e4e6") if has_focus() else Color("a8abb2")
 	draw_style_box(_plate, Rect2(Vector2.ZERO, size))
 	var mid := size.y * 0.45
 	var fast := 0.0

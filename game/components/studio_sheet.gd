@@ -27,7 +27,8 @@ func add_header_action(control: Control) -> void:
 	$Panel/Column/HeaderActions.add_child(control)
 	$Panel/Column/HeaderActions.show()
 
-func present(title: String, hint := "", dimensions := Vector2(970,716), motion := true) -> void:
+func present(title: String, hint := "", dimensions := Vector2(970,716), motion := true,
+		bar_theme: Theme = null) -> void:
 	var opening := not visible
 	var switching := not opening and (_section != title or _desired != dimensions)
 	# Preserve the old bounds when changing between sheets of different sizes.
@@ -38,10 +39,11 @@ func present(title: String, hint := "", dimensions := Vector2(970,716), motion :
 	for child in actions.get_children():
 		actions.remove_child(child)
 		child.queue_free()
+	_set_bars(bar_theme, hint)
 	status("")
 	heading.display(title)
 	note.display(hint)
-	note.visible = not hint.is_empty()
+	note.visible = bar_theme == null and not hint.is_empty()
 	$Panel/Column/Scroll.scroll_vertical = 0
 	_desired = dimensions
 	if opening:
@@ -56,6 +58,38 @@ func present(title: String, hint := "", dimensions := Vector2(970,716), motion :
 		_content.play(0.55, 0.18)
 	_section = title
 	$Panel/Column/Top/Close.grab_focus()
+
+func _set_bars(style: Theme, hint: String) -> void:
+	var inline_hint: Label = $Panel/Column/Top/Hint
+	inline_hint.visible = style != null and not hint.is_empty()
+	$Panel/Column/Top/Divider.visible = inline_hint.visible
+	inline_hint.text = hint
+	inline_hint.tooltip_text = hint
+	if $Panel.theme == style:
+		return
+	$Panel.theme = style
+	var compact := style != null
+	$Shade.visible = compact
+	self_modulate.a = 0.0 if compact else 1.0
+	var column: VBoxContainer = $Panel/Column
+	var inset := Vector2.ZERO if compact else Vector2(38, 29)
+	column.offset_left = inset.x
+	column.offset_top = inset.y
+	column.offset_right = -inset.x
+	column.offset_bottom = -inset.y
+	column.add_theme_constant_override("separation", 0 if compact else 17)
+	$Panel/Column/Top/Symbol.visible = compact
+	$Panel/Column/Top/Symbol/Icon.texture = style.get_icon("symbol", "Sheet") if compact else null
+	heading.size_flags_horizontal = SIZE_FILL if compact else SIZE_EXPAND_FILL
+	heading.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING if compact else TextServer.OVERRUN_TRIM_ELLIPSIS
+	heading.theme_type_variation = &"" if compact else &"Hero"
+	heading.add_theme_font_size_override("font_size", 22 if compact else 40)
+	var dismiss: Button = $Panel/Column/Top/Close
+	dismiss.theme_type_variation = &"Tool" if compact else &""
+	dismiss.custom_minimum_size = Vector2(76, 64) if compact else Vector2(58, 54)
+	dismiss.text = "" if compact else "×"
+	dismiss.icon = style.get_icon("close", "Sheet") if compact else null
+	dismiss.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 func _fit() -> void:
 	var actual := _desired.min(size - Vector2(48,48)).max(Vector2(200,230))

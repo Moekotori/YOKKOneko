@@ -51,7 +51,7 @@ public sealed record DroppedFiles(string[] Songs, string[] Skins, string Replay,
                 }
                 var extension = Path.GetExtension(path).ToLowerInvariant();
                 if (ReplayReader.Supports(path)) replays.Add(path);
-                else if (extension is ".osk" or ".qs" || SkinSource.IsConfiguration(Path.GetFileName(path)) ||
+                else if (extension is ".osk" or ".qs" or ".msz" or ".msp" || SkinSource.IsConfiguration(Path.GetFileName(path)) ||
                     SkinSource.IsPlayJson(path, () => File.OpenRead(path), ref jsonBudget) ||
                     (extension is ".zip" or ".smzip") && IsSkinArchive(path, token))
                     skins.Add(path);

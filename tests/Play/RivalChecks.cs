@@ -66,9 +66,9 @@ static class RivalChecks
         shelf = new(directory);
         var entries = RaceEntries.Select(shelf, song, chart, mods, profile);
         var direct = ReplayFiles.Open(path, [song], 0, default);
-        Check(ReplayStudy.Guest(chart, direct.Replay, mods, profile) != null, "direct simulation");
+        Check(ReplayStudy.Guest(chart, direct.Replay, mods, profile).Timeline != null, "direct simulation");
         var board = entries.Load(store, song, chart, mods, profile, default);
-        Check(entries.Guest == path && board.Count == 4 && !board.GuestUnavailable &&
+        Check(entries.Guest == path && board.Count == 4 && board.GuestIssue == RivalIssue.None &&
             board[1].Kind == RivalKind.Best && board[2].Kind == RivalKind.Last &&
             board[3].Timeline.At(2000) == 850000 && guest.Score != 850000,
             "persisted guest is re-scored alongside PB and previous play");
@@ -79,11 +79,17 @@ static class RivalChecks
         board.Rank(900, 0, rows);
         Check(rows.All(r => r.Score == 0 && r.Rank == 1), "retry and seeking");
         var invalid = (entries with { Guest = path + ".ynr" }).Load(store, song, chart, mods, profile, default);
-        Check(invalid.GuestUnavailable && invalid.Count == 3, "missing guest preserves local competitors");
+        Check(invalid.GuestIssue == RivalIssue.Unreadable && invalid.Count == 3, "missing guest preserves local competitors");
         var mirror = new ManiaModSet([ManiaModId.Mirror]);
         var alt = store.Open(guest.ReplayId!, key, ChartFormat.OsuMania, 4).Replay;
-        Check(ReplayStudy.Guest(chart, alt, mirror, profile) == null &&
-            ReplayStudy.Guest(chart, alt, new([ManiaModId.DoubleTime]), profile) == null, "reject changed lanes and speeds");
+        Check(ReplayStudy.Guest(chart, alt, mirror, profile) == (null, RivalIssue.Arrangement) &&
+            ReplayStudy.Guest(chart, alt, new([ManiaModId.DoubleTime]), profile) == (null, RivalIssue.Rate),
+            "distinguish changed lanes and speeds");
+        var misses = new PlayChart(4, Enumerable.Range(1, 32).Select(i => new Note(2, i * 300, i * 300)));
+        var drained = new RaceEntries(null, null, path).Load(store, song, misses, mods,
+            JudgementProfile.Preset(JudgeStyle.OsuLazer), default);
+        Check(drained.Count == 1 && drained.GuestIssue == RivalIssue.Health,
+            "complete recording loses all health when rejudged");
         shelf.ToggleRaceReplay(song, path);
         await shelf.FlushAsync();
         Check(new SongHistory(directory).RaceReplay(song) == null, "remove rival");

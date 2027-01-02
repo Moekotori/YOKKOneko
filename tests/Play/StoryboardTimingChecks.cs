@@ -188,6 +188,23 @@ internal static class StoryboardTimingChecks
         session.Tick(14400, 1000);
         Check(session.Finished, "cinema reaches visual end");
         await session.StopAsync();
+        var normal = new PlaySession(chart, audio, new("test", 0, "", 48000, 0),
+            plan: new(GlobalMs: 100, VisualMs: 50));
+        await normal.StartAsync(false, default);
+        normal.Tick(clock.At(600), 1000, 0, true);
+        normal.Tick(clock.At(1049), 1000);
+        Check(!normal.Finished, "last judgement has time to show");
+        normal.Tick(clock.At(1050), 1000);
+        Check(normal.Finished, "ordinary results ignore silent visual outro and account for song offset");
+        await normal.StopAsync();
+        var stray = Read("Sample,60000,0,\"late.wav\"", visuals: false);
+        var delayed = new PlaySession(stray, audio, new("test", 0, "", 48000, 0),
+            plan: new(SongMs: -1000));
+        await delayed.StartAsync(false, default);
+        delayed.Tick(clock.At(-500), 1000, 0, true);
+        delayed.Tick(clock.At(400), 1000);
+        Check(delayed.Finished, "long music and stray cues cannot delay ordinary results beyond 900 ms");
+        await delayed.StopAsync();
         var samples = Read("Sample,-3000,0,\"start.wav\"\nSample,2000,0,\"end.wav\"", visuals: false);
         var soundOnly = new PlaySession(samples, audio, new("test", 0, "", 48000, 0),
             new ManiaModSet([ManiaModId.DoubleTime]));

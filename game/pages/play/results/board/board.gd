@@ -7,11 +7,31 @@ const NAMES := ["board.score", "board.accuracy", "board.combo", "board.grades", 
 	"board.history", "board.lanes", "board.holds"]
 var layout: Layout
 var editing := false
+var reveal := 1.0:
+	set(value):
+		reveal = value
+		if visible or value >= 1.0:
+			_reveal_sheet(value)
 
 const Reveal := preload("res://components/motion/reveal.gd")
 @onready var _left_end: float = $Summary.offset_right
+@onready var _surface_y: float = $Summary.position.y
 @onready var _tools_in := Reveal.new($Toolbar)
 @onready var _heading_in := Reveal.new($Header)
+
+func _reveal_sheet(t: float) -> void:
+	# Move only the backing panels. Tile transforms belong to the layout editor.
+	var left := ease(clampf(t / 0.64, 0.0, 1.0), 0.3)
+	var right := ease(clampf((t - 0.07) / 0.64, 0.0, 1.0), 0.3)
+	$Summary.position.y = _surface_y + 22.0 * (1.0 - left)
+	$Breakdown.position.y = _surface_y + 22.0 * (1.0 - right)
+	$Breakdown.modulate.a = right
+	for tile in layout.items:
+		var origin: Vector2 = tile.position / $Canvas.size
+		var delay := 0.06 + origin.x * 0.22 + origin.y * 0.26
+		tile.modulate.a = ease(clampf((t - delay) / 0.46, 0.0, 1.0), 0.45)
+	$Canvas/Timing.growth = ease(clampf((t - 0.29) / 0.62, 0.0, 1.0), 0.34)
+	$Canvas/History.trace = ease(clampf((t - 0.32) / 0.68, 0.0, 1.0), 0.56)
 
 func set_cover(texture: Texture2D) -> void:
 	$Header/Cover.texture = texture
@@ -37,7 +57,7 @@ func _ready() -> void:
 	$Canvas/History.moment_requested.connect(moment_requested.emit)
 
 func present(result: Dictionary, performer: String, failure_heading: String) -> void:
-	$Header/Title.text = str(result.get("title", "")).replace("\n", " ")
+	$Header/Heading.present(result)
 	var context := PackedStringArray()
 	for value: String in [result.get("artist", ""), result.get("layout", ""), result.get("version", ""), performer]:
 		if value:
@@ -48,8 +68,6 @@ func present(result: Dictionary, performer: String, failure_heading: String) -> 
 		message = "studio.score_failed" if result.get("score_warning", "") else "studio.trace_failed"
 	elif failure_heading and not result.get("watched", false):
 		message = failure_heading
-	elif result.get("rival_unavailable", false):
-		message = "race.skipped"
 	elif result.get("goal_reached", 0.0) > 0.0:
 		message = tr("goals.reached") % result.goal_reached
 	$Header/Notice.text = message
@@ -119,5 +137,6 @@ func handle(event: InputEvent) -> bool:
 
 func clear() -> void:
 	cancel()
+	$Header/Heading.clear()
 	for item: Control in layout.items:
 		item.present({})

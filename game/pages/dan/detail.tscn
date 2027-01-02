@@ -3,13 +3,12 @@
 [ext_resource type="Script" path="res://pages/dan/detail.gd" id="detail"]
 [ext_resource type="Script" path="res://pages/dan/mod_strip.gd" id="mods"]
 [ext_resource type="Script" path="res://pages/dan/track_list.gd" id="tracks"]
+[ext_resource type="PackedScene" path="res://pages/dan/track.tscn" id="track"]
 [ext_resource type="Script" path="res://pages/dan/track_scroll.gd" id="scroll"]
 [ext_resource type="Script" path="res://pages/dan/choice.gd" id="choice"]
-[ext_resource type="Script" path="res://pages/song_select/launch_button.gd" id="launch"]
-[ext_resource type="Script" path="res://pages/song_select/footer_button.gd" id="footer"]
-[ext_resource type="FontVariation" path="res://themes/fonts/bold.tres" id="bold"]
+[ext_resource type="Script" path="res://pages/song_select/bar_launch.gd" id="launch"]
+[ext_resource type="Script" path="res://pages/song_select/bar_button.gd" id="footer"]
 [ext_resource type="FontVariation" path="res://themes/fonts/round_display.tres" id="round"]
-[ext_resource type="Texture2D" path="res://pages/song_select/footer_start.svg" id="launch_art"]
 
 [node name="Detail" type="Control"]
 anchor_right = 1.0
@@ -122,9 +121,9 @@ script = ExtResource("choice")
 [node name="Setlist" type="Label" parent="."]
 auto_translate_mode = 2
 offset_left = 89.0
-offset_top = 343.0
+offset_top = 318.0
 offset_right = 423.0
-offset_bottom = 391.0
+offset_bottom = 366.0
 theme_type_variation = &"Heading"
 theme_override_font_sizes/font_size = 24
 theme_override_constants/outline_size = 5
@@ -138,9 +137,9 @@ text_overrun_behavior = 3
 [node name="Progress" type="Label" parent="."]
 auto_translate_mode = 2
 offset_left = 380.0
-offset_top = 343.0
+offset_top = 318.0
 offset_right = 879.0
-offset_bottom = 391.0
+offset_bottom = 366.0
 theme_type_variation = &"Heading"
 theme_override_font_sizes/font_size = 21
 theme_override_constants/outline_size = 5
@@ -152,14 +151,20 @@ text_overrun_behavior = 3
 
 [node name="Tracks" type="Control" parent="."]
 offset_left = 36.0
-offset_top = 405.0
+offset_top = 380.0
 offset_right = 908.0
-offset_bottom = 865.0
+offset_bottom = 915.0
 script = ExtResource("tracks")
+
+[node name="Full" parent="Tracks" instance=ExtResource("track")]
+anchor_right = 1.0
+custom_minimum_size = Vector2(0, 64)
+offset_bottom = 64.0
 
 [node name="Scroll" type="Control" parent="Tracks"]
 anchor_right = 1.0
-anchor_bottom = 1.0
+offset_top = 75.0
+offset_bottom = 535.0
 clip_contents = true
 script = ExtResource("scroll")
 
@@ -177,9 +182,9 @@ focus_mode = 0
 [node name="Hint" type="Label" parent="."]
 auto_translate_mode = 2
 offset_left = 56.0
-offset_top = 882.0
+offset_top = 915.0
 offset_right = 931.0
-offset_bottom = 956.0
+offset_bottom = 985.0
 theme_type_variation = &"Heading"
 theme_override_font_sizes/font_size = 20
 theme_override_colors/font_color = Color(0.88,0.90,0.99,1)
@@ -194,57 +199,58 @@ autowrap_mode = 2
 max_lines_visible = 2
 
 [node name="Mods" type="Control" parent="."]
-offset_left = 130.0
-offset_top = 990.0
-offset_right = 1228.0
+offset_left = 96.0
+offset_top = 1009.0
+offset_right = 1040.0
 anchor_bottom = 1.0
 script = ExtResource("mods")
 
 [node name="Caption" type="BaseButton" parent="Mods"]
-offset_right = 211.0
+offset_right = 186.0
 anchor_bottom = 1.0
 focus_mode = 0
 mouse_filter = 2
 script = ExtResource("footer")
 kind = "tool"
 glyph = "mods"
-pixels = 40
+pixels = 23
+font_size = 18
 caption = "dan.mods"
 
 [node name="Buttons" type="HBoxContainer" parent="Mods"]
-offset_left = 202.0
-offset_top = 19.0
-offset_right = 851.0
-offset_bottom = 71.0
-theme_override_constants/separation = 9
+offset_left = 186.0
+offset_top = 14.0
+offset_right = 790.0
+offset_bottom = 57.0
+theme_override_constants/separation = 6
 
 [node name="Rate" type="BaseButton" parent="Mods"]
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -200.0
+offset_left = -146.0
 anchor_bottom = 1.0
 focus_mode = 0
 mouse_filter = 2
 script = ExtResource("footer")
 kind = "tool"
 glyph = "speed"
-pixels = 39
-font_size = 23
+pixels = 22
+font_size = 18
 
 [node name="Practice" type="BaseButton" parent="."]
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -592.0
-offset_right = -286.0
-offset_top = 990.0
+offset_left = -440.0
+offset_right = -224.0
+offset_top = 1009.0
 anchor_bottom = 1.0
 focus_mode = 0
 mouse_default_cursor_shape = 2
 script = ExtResource("footer")
 kind = "tool"
-glyph = "timing"
-pixels = 42
-font_size = 23
+glyph = "practice"
+pixels = 22
+font_size = 18
 caption = "dan.practice"
 accessibility_name = "dan.practice"
 tooltip_text = "dan.practice_hint"
@@ -252,17 +258,16 @@ tooltip_text = "dan.practice_hint"
 [node name="Start" type="BaseButton" parent="."]
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -320.0
-offset_top = 990.0
+offset_left = -224.0
+offset_top = 1009.0
 anchor_bottom = 1.0
 mouse_default_cursor_shape = 2
 focus_mode = 0
-theme_override_fonts/font = ExtResource("bold")
 texture_filter = 4
 script = ExtResource("launch")
-face = ExtResource("launch_art")
 kind = "start"
-caption = "dan.start"
-accessibility_name = "dan.start"
+caption = "dan.play"
+accessibility_name = "dan.play"
 tooltip_text = "Enter"
-font_size = 34
+pixels = 27
+font_size = 28

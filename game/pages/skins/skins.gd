@@ -19,12 +19,22 @@ var _origin: Control
 
 func _ready() -> void:
 	super()
+	direction.changed.connect(_commit_direction)
+	skin_speed.changed.connect(_commit_speed)
 	library.Loaded.connect(_loaded)
 	library.Finished.connect(_finished)
 	library.ConfigurationsFound.connect(_offer)
 	library.LocalImported.connect(_local_imported)
-	%Local.visible = library.CanImportLocal()
-	%Local.pressed.connect(_import_local)
+	if library.CanExportSkin():
+		%Export.requested.connect(_export_skin)
+		%Export.failed.connect(_finished)
+		library.Exported.connect(_exported)
+		var filters: PackedStringArray = $Package.filters
+		filters[0] = "*.msz,*.msp," + filters[0] + " / Malody"
+		filters.append("*.msz,*.msp ; Malody / Malody V")
+		$Package.filters = filters
+	%Import.configure(library.CanImportLocal(), library.CanExportSkin())
+	%Import.local_requested.connect(_import_local)
 	configurations.item_activated.connect(_install)
 	%Install.pressed.connect(_install)
 	%Cancel.pressed.connect(_cancel_offer)
@@ -33,8 +43,8 @@ func _ready() -> void:
 	%Seven.pressed.connect(_mode.bind(7))
 	%Bms.pressed.connect(_mode.bind(0))
 	display.adjusted.connect($SaveDelay.start)
-	%File.pressed.connect(_browse.bind($Package, "skins.package"))
-	%Folder.pressed.connect(_browse.bind($Directory, "skins.directory"))
+	%Import.file_requested.connect(_browse.bind($Package, "skins.package"))
+	%Import.folder_requested.connect(_browse.bind($Directory, "skins.directory"))
 	$Package.file_selected.connect(import_skin, CONNECT_DEFERRED)
 	$Directory.dir_selected.connect(import_skin, CONNECT_DEFERRED)
 	%Remove.pressed.connect(_confirm)
@@ -43,7 +53,16 @@ func _ready() -> void:
 	browser.chosen.connect(_choose)
 	$SaveDelay.timeout.connect(_save.bind(true))
 	if get_tree().current_scene == self or get_parent() == get_tree().root:
+		layout_requested.connect(func(editor: Control, keys: int, skin: String) -> void:
+			editor.open(preload("res://app/play_tuning.gd").new(), preload("res://app/shortcuts.gd").new(),
+				preload("res://app/play_visuals.gd").new(true), _motion, {"keys": keys}, null, library, null, skin))
 		open()
+
+func _edit_layout() -> void:
+	if _busy:
+		return
+	await _flush()
+	super()
 
 func open() -> void:
 	if _busy:
@@ -59,6 +78,7 @@ func _present() -> void:
 	if _origin:
 		_origin.release_focus()
 	show()
+	_start_direction()
 
 func _browse(dialog: FileDialog, title_key: String) -> void:
 	dialog.title = tr(title_key)
@@ -71,6 +91,19 @@ func _import_local() -> void:
 	_importing = true
 	_wait("skins.local_reading")
 	library.ImportLocal()
+
+func _export_skin(id: String, keys: int, path: String) -> void:
+	if _busy:
+		return
+	await _flush()
+	_wait("skins.exporting")
+	status.show()
+	library.ExportSkin(id, keys, path)
+
+func _exported(path: String) -> void:
+	_notice = "skins.exported"
+	_notice_fields = [path.get_file()]
+	status.tooltip_text = path
 
 func _local_imported(added: int, duplicates: int, errors: PackedStringArray) -> void:
 	if added + duplicates + errors.size() == 0:
@@ -99,7 +132,7 @@ func import_skin(path: String, configuration := "") -> void:
 	_import_paths(PackedStringArray([path]), configuration)
 
 func _import_paths(paths: PackedStringArray, configuration: String) -> void:
-	if _busy or $Confirm.visible or $Choices.visible:
+	if _busy or hud_overlay.active() or $Confirm.visible or $Choices.visible or _menu_open():
 		return
 	await _flush()
 	_importing = true
@@ -155,7 +188,7 @@ func _cancel_offer() -> void:
 		open()
 	else:
 		_finished("")
-		%File.grab_focus()
+		%Import.grab_focus()
 
 func _close() -> void:
 	if _busy:
@@ -176,8 +209,11 @@ func _flush() -> void:
 		_save()
 		await library.Finished
 
+func _menu_open() -> bool:
+	return %Import.get_popup().visible or %Export.picking()
+
 func _input(event: InputEvent) -> void:
-	if not visible or $Confirm.visible or $Package.visible or $Directory.visible or $IssuesDialog.visible:
+	if not visible or $Confirm.visible or $Package.visible or $Directory.visible or $IssuesDialog.visible or _menu_open():
 		return
 	if not $Choices.visible:
 		super(event)
@@ -196,7 +232,7 @@ func _wait(message := "skins.loading") -> void:
 	status.display(message)
 	status.visible = _importing
 	_set_import_errors(PackedStringArray())
-	for control in [%Four, %Seven, %Bms, %File, %Folder, %Local, %Remove]:
+	for control in [%Four, %Seven, %Bms, %Import, %Remove, %Export]:
 		control.disabled = true
 	_set_locked(true)
 
@@ -241,7 +277,11 @@ func _loaded(items: Array, keys: int, id: String, amount: float, notice: String,
 	_stored = settings.merged({"cut": amount})
 	_variants = variants
 	display.configure(_stored, variants)
-	_populate(items, keys, id, _importing or browser.active.is_empty())
+	if is_instance_valid(scroll):
+		scroll.refresh_skin()
+	_populate(items, keys, id, _importing or browser.active.is_empty(), keys == 0)
+	if library.CanExportSkin():
+		%Export.configure({} if notice == "skins.interface_only" else browser.active.info, keys)
 	_keys = keys
 	%Four.set_pressed_no_signal(keys == 4)
 	%Seven.set_pressed_no_signal(keys == 7)
@@ -259,10 +299,11 @@ func _finished(error: String) -> void:
 	if _saving and not error:
 		_stored = display.values()
 	_saving = false
-	for control in [%Four, %Seven, %Bms, %File, %Folder, %Local]:
+	for control in [%Four, %Seven, %Bms, %Import]:
 		control.disabled = false
-	%Remove.disabled = browser.active.is_empty() or browser.active.info.id == "" or browser.active.info.format == "BMS"
+	%Remove.disabled = browser.active.is_empty() or browser.active.info.id == "" or browser.active.info.format in ["BMS", "YOKKO"]
 	%Remove.visible = not %Remove.disabled
+	%Export.disabled = not %Export.visible
 	if _return_to_list and list.is_visible_in_tree():
 		list.grab_focus()
 	if error:
@@ -286,7 +327,7 @@ func _finished(error: String) -> void:
 		library.OpenLibrary.call_deferred()
 
 func _save(debounced := false) -> void:
-	if _busy or (debounced and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)):
+	if _busy or (debounced and (_menu_open() or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT))):
 		$SaveDelay.start()
 		return
 	_saving = true

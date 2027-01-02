@@ -98,7 +98,7 @@ internal static class ImportedDeckChecks
             session.PrepareRound(pairs, default).Skin?.Id == dp.Id &&
             session.RoundChoices(pairs).Items is [_, _, _, { Format: "beatoraja" }] &&
             session.RoundChoices(new(7, new(5, false))).Items.Length == 3 &&
-            session.RoundChoices(new(7)).Items.Length == 0, "reopen private copies and filter by layout");
+            session.RoundChoices(new(7)).Items.SequenceEqual(store.NoteThemes), "reopen private copies and filter by layout");
         Check(session.SwitchMode(0, default).Skin.Id == dp.Id &&
             session.RemoveCurrent(default).Skin.Id == store.BmsThemes[0].Id &&
             session.PrepareRound(single, default).Skin?.Id == imported.Id &&

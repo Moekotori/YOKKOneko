@@ -9,13 +9,17 @@ public readonly record struct Result(int Perfect, int Great, int Good, int Miss,
     public int AvoidedMines { get; init; }
     public int EmptyPresses { get; init; }
     public int HoldDrops { get; init; }
+    // StepMania awards dance points for completed holds separately from the tap grade.
+    public int Held { get; init; }
+    public int MissedSustains { get; init; }
     public int ComboTicks { get; init; }
     public int MineHits { get; init; }
     public JudgeStyle Style { get; init; }
     private double WifePoints { get; init; }
     public int Judged => Perfect + Great + Good + Ok + Meh + Miss;
     public int? ExScore => Style is JudgeStyle.Bms7 or JudgeStyle.Bms5 ? (int)Points.Earned : null;
-    public int Count => Judged + AvoidedMines + MineHits;
+    private int Scored => Judged + Held + MissedSustains;
+    public int Count => Scored + AvoidedMines + MineHits;
     // Both zero-point FNEX grades count as mistakes for review. Only FAIL breaks combo.
     public int Mistakes => Miss + (Style switch
     {
@@ -23,7 +27,7 @@ public readonly record struct Result(int Perfect, int Great, int Good, int Miss,
         JudgeStyle.O2Jam or JudgeStyle.O2JamEasy or JudgeStyle.O2JamHard => Good,
         _ => 0
     });
-    public double Accuracy => MaximumAccuracy(Judged);
+    public double Accuracy => MaximumAccuracy(Scored);
     // Lazer also displays imported ScoreV1 replays using the 305-point scale.
     // Keep the native stable value available to callers comparing a .osr directly.
     public double LazerAccuracy => (this with { Style = JudgeStyle.OsuLazer }).Accuracy;
@@ -43,6 +47,7 @@ public readonly record struct Result(int Perfect, int Great, int Good, int Miss,
         JudgeStyle.MalodyPc or JudgeStyle.MalodyV or JudgeStyle.MalodyPro =>
             (Perfect * 4 + Great * 3 + Good, 4),
         JudgeStyle.Etterna => (WifePoints, 1),
+        JudgeStyle.StepMania => (3 * (Perfect + Held) + 2 * Great + Good - 2 * MineHits, 3),
         JudgeStyle.O2Jam or JudgeStyle.O2JamEasy or JudgeStyle.O2JamHard => (Perfect * 300 + Great * 150, 300),
         JudgeStyle.Ez2Ac => (Perfect * 300d + Great * 150d + Good * 41d, 300),
         JudgeStyle.Quaver => (Perfect * 400 + Great * 393 + Good * 260 + Ok * 100 - Meh * 400 - Miss * 200, 400),
@@ -54,7 +59,7 @@ public readonly record struct Result(int Perfect, int Great, int Good, int Miss,
     {
         var (earned, unit) = Points;
         return total == 0 ? (earned < 0 ? 0 : 1) :
-            Math.Clamp((earned + unit * (total - Judged)) / (unit * (double)total), 0, 1);
+            Math.Clamp((earned + unit * (total - Scored)) / (unit * (double)total), 0, 1);
     }
 
     private int Scorable(int total) => total - AvoidedMines - MineHits;
@@ -76,7 +81,7 @@ public readonly record struct Result(int Perfect, int Great, int Good, int Miss,
 
     internal Result Add(Grade grade, JudgementRules rules, double error, bool hitMine)
     {
-        if (hitMine && rules.Family == JudgeFamily.Bms)
+        if (hitMine && rules.Family is JudgeFamily.Bms or JudgeFamily.StepMania)
             return this with { Style = rules.Style, MineHits = MineHits + 1 };
         // Wife3 subtracts mine points without adding a scorable tap or breaking combo.
         if (hitMine && rules.Style == JudgeStyle.Etterna)
@@ -99,6 +104,9 @@ public readonly record struct Result(int Perfect, int Great, int Good, int Miss,
 
     internal Result AddTicks(int ticks) => ticks == 0 ? this :
         this with { Combo = Combo + ticks, MaxCombo = Math.Max(MaxCombo, Combo + ticks), ComboTicks = ComboTicks + ticks };
+
+    internal Result Sustain(bool held) => held ? this with { Held = Held + 1 }
+        : this with { MissedSustains = MissedSustains + 1 };
 
     internal Result DropHold() => this with { Combo = 0, HoldDrops = HoldDrops + 1, WifePoints = WifePoints - 2.25 };
 }

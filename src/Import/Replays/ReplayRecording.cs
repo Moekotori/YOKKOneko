@@ -8,6 +8,9 @@ public enum ReplaySource { Osu, Quaver, Malody, Etterna, Beatoraja, Yokko, Neko 
 // Display data supplied by the recorder. Never used to identify a difficulty or grant a score.
 public sealed record ReplaySummary(int Score, int Combo, string? Title = null, string? Difficulty = null)
 {
+    // Fraction for the standings. Null also identifies old cache rows, -1 means unavailable.
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public double? Accuracy { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public long? O2JamScore { get; init; }
     public ReplaySummary Bounded() => this with
@@ -34,6 +37,8 @@ public sealed record ReplayHeader(ReplaySource Source, string ChartKey, ChartFor
 public sealed record ReplayRecording(ReplayHeader Header, Func<ChartMetadata, PlayReplay> Bind)
 {
     internal PlayReplay? Original { get; private init; }
+    // Validated InputData basename. The archive replaces it with a content digest.
+    public string? EtternaFileName { get; internal init; }
 
     internal static ReplayRecording Direct(ReplaySource source, PlayReplay replay, ReplaySummary? summary = null) =>
         new(ReplayHeader.From(source, replay) with { Summary = summary?.Bounded() }, _ => replay) { Original = replay };

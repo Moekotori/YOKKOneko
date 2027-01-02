@@ -10,6 +10,7 @@ internal sealed class SongSearch
 {
     private readonly SongIndex index;
     private readonly SongPostings? postings;
+    private readonly bool[]? placeholders;
     private readonly SongGroup[]?[] views = new SongGroup[15][];
 
     internal int ReusedTextRows => postings?.ReusedRows ?? 0;
@@ -17,10 +18,14 @@ internal sealed class SongSearch
     public SongSearch(SongIndex index, CancellationToken token, SongSearch? previous = null)
     {
         this.index = index;
-        views[0] = index.Groups;
+        placeholders = SongPlaceholders.Find(index.Charts, token);
+        views[0] = Visible(index.Groups, token);
         if (index.Charts.Length >= 512)
             postings = new(index.Charts, token, previous?.postings);
     }
+
+    private SongGroup[] Visible(SongGroup[] groups, CancellationToken token) =>
+        placeholders == null ? groups : RatedGroups.Filter(index, groups, id => !placeholders[id], token);
 
     public SongGroup[] Query(SongTerm[] terms, int keys, SongShelf shelf, SongOrder order, SongHistory history,
         CancellationToken token, int pack, SongGroup[]? scope = null)
@@ -40,13 +45,14 @@ internal sealed class SongSearch
         if (slot >= 0 && keys != 0 && order != SongOrder.Title)
             matches = Query([], keys, SongShelf.All, SongOrder.Title, history, token, -1);
         else if (terms.Length == 0 && keys == 0 && shelf is SongShelf.All or SongShelf.Packs)
-            matches = all;
+            matches = pack < 0 ? views[0]! : Visible(all, token);
         else
         {
+            var hidden = SongPlaceholders.Requested(terms) ? null : placeholders;
             using var candidates = postings?.Select(terms, keys, token, out terms) ?? default;
             // A first letter can match the format of the entire library. Reuse the
             // normal browse view, including its order, without projecting any rows.
-            if (candidates.MatchesAllForKeys && slot < 0 && browseSlot >= 0)
+            if (candidates.MatchesAllForKeys && hidden == placeholders && slot < 0 && browseSlot >= 0)
                 return Query([], keys, shelf, order, history, token, -1);
             var courses = CourseMembers(terms, history, token);
             var buffer = ArrayPool<SongGroup>.Shared.Rent(all.Length);
@@ -67,7 +73,7 @@ internal sealed class SongSearch
                     var group = all[i];
                     if (shelf == SongShelf.Favourites && !shelves.Favourites.Contains(shelves.Key(index, group.Id)) ||
                         shelf == SongShelf.Recent && !shelves.Recent.ContainsKey(shelves.Key(index, group.Id))) continue;
-                    if (Filter(group, keys, terms, candidates, history, courses, token) is { } match) buffer[count++] = match;
+                    if (Filter(group, keys, terms, candidates, hidden, history, courses, token) is { } match) buffer[count++] = match;
                 }
                 if (slot < 0 && browseSlot >= 0 && order != SongOrder.Title &&
                     Volatile.Read(ref views[browseSlot]) is { } view &&
@@ -91,7 +97,8 @@ internal sealed class SongSearch
     public SongPack[] QueryPacks(SongTerm[] words, int keys, PackKind kind, CancellationToken token, SongPack[]? custom, SongHistory? history)
     {
         token.ThrowIfCancellationRequested();
-        if (words.Length == 0 && keys == 0 && kind == PackKind.All) return index.Packs;
+        var hidden = SongPlaceholders.Requested(words) ? null : placeholders;
+        if (hidden == null && words.Length == 0 && keys == 0 && kind == PackKind.All) return index.Packs;
         var checks = words;
         using var candidates = postings?.Select(words, keys, token, out checks) ?? default;
         if (candidates.MatchesAllForKeys) words = [];
@@ -104,11 +111,11 @@ internal sealed class SongSearch
                 keys == 5 && pack.Five == 0 || keys == 7 && pack.Seven == 0)
                 continue;
             var terms = Remaining(words, pack.Name);
-            if (terms.Length == 0 && keys == 0) { result.Add(pack); continue; }
+            if (hidden == null && terms.Length == 0 && keys == 0) { result.Add(pack); continue; }
             // A term satisfied by the pack name must not exclude its songs from the bitmap.
             var mask = terms == words ? candidates : default;
             if (terms == words) terms = checks;
-            var songs = FilterPack(pack.Songs, keys, terms, mask, history, courses, token);
+            var songs = FilterPack(pack.Songs, keys, terms, mask, hidden, history, courses, token);
             if (songs == pack.Songs) result.Add(pack);
             else if (songs.Length > 0) result.Add(SongPack.Create(pack.Id, pack.Name, pack.Kind, songs, index));
         }
@@ -118,7 +125,7 @@ internal sealed class SongSearch
     private IReadOnlySet<int>? CourseMembers(SongTerm[] terms, SongHistory? history, CancellationToken token) =>
         Array.Exists(terms, static t => t.Field == "dan") ? index.Courses.Members(index.Charts, history?.Root, token) : null;
 
-    private SongGroup[] FilterPack(SongGroup[] songs, int keys, SongTerm[] terms, Candidates mask,
+    private SongGroup[] FilterPack(SongGroup[] songs, int keys, SongTerm[] terms, Candidates mask, bool[]? hidden,
         SongHistory? history, IReadOnlySet<int>? courses, CancellationToken token)
     {
         SongGroup[]? buffer = null;
@@ -129,7 +136,7 @@ internal sealed class SongSearch
             {
                 token.ThrowIfCancellationRequested();
                 var song = songs[i];
-                var match = Filter(song, keys, terms, mask, history, courses, token);
+                var match = Filter(song, keys, terms, mask, hidden, history, courses, token);
                 if (buffer == null)
                 {
                     if (ReferenceEquals(song, match)) continue;
@@ -169,8 +176,8 @@ internal sealed class SongSearch
         return remaining?.ToArray() ?? words;
     }
 
-    private SongGroup? Filter(SongGroup group, int keys, SongTerm[] terms, Candidates candidates, SongHistory? history,
-        IReadOnlySet<int>? courses, CancellationToken token)
+    private SongGroup? Filter(SongGroup group, int keys, SongTerm[] terms, Candidates candidates, bool[]? hidden,
+        SongHistory? history, IReadOnlySet<int>? courses, CancellationToken token)
     {
         var ids = group.Charts;
         int[]? rented = null;
@@ -181,7 +188,7 @@ internal sealed class SongSearch
             int count = 0;
             foreach (int id in ids)
             {
-                if (!candidates.Contains(id)) continue;
+                if (!candidates.Contains(id) || hidden?[id] == true) continue;
                 if (candidates.Indexed && (terms.Length == 0 || candidates.Confirmed(id)))
                 {
                     kept[count++] = id;

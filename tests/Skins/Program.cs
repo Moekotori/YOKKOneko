@@ -45,7 +45,7 @@ static byte[] PercyBody()
 string root = Directory.CreateTempSubdirectory("neko-skins-").FullName;
 try
 {
-    var store = new SkinStore(Path.Combine(root, "library"), _ => new SkinPixels(1, 1, [new byte[4]]));
+    var store = new SkinStore(Path.Combine(root, "library"), NoteThemeChecks.Decode);
     var session = new SkinSession(store);
     SkinView Import(string path, string? configuration = null) =>
         session.Import(path, configuration, default).View ?? throw new Exception("expected a single skin");
@@ -87,6 +87,7 @@ try
         }
         return;
     }
+    NoteThemeChecks.Run(root);
     BmsSkinChecks.Run(root);
     byte[] png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=");
     ManiaSkinChecks.Run(root, png);
@@ -194,7 +195,7 @@ try
     Check(new SkinLayout(Tilt: -1).Limited().Tilt == 0 && new SkinLayout(Tilt: 100).Limited().Tilt == 85,
         "bounded lane perspective keeps the entrance visible");
     session.SetDisplay(.7f, layout);
-    Check(session.SwitchMode(7, default).Selection.Selected == Guid.Empty, "independent modes");
+    Check(session.SwitchMode(7, default).Selection.Selected == store.NoteThemes[0].Id, "independent modes");
     Check(session.Select(id, default).Skin.Mode.Lanes[3].Tap!.Flip, "7K reverse");
     session = new SkinSession(store);
     var saved = new SkinSelection(id, id, 7, .7f, layout) { Cut7 = 0, ManualSeven = true };
@@ -215,8 +216,9 @@ try
     var preview = session.PreviewRound(chart4, Guid.Empty, default);
     Check(preview.Layout == layout with { Variant = 0 } && store.Restore() == beforePreview &&
         session.RoundChoices(chart4).Selected == id, "preview leaves both the session and saved choice unchanged");
-    Check(session.SelectRound(chart4, Guid.Empty, default).Skin == null &&
-        store.Restore() == saved with { Four = Guid.Empty, Layout4 = layout with { Variant = 0 } },
+    var brick = store.NoteThemes[0].Id;
+    Check(session.SelectRound(chart4, Guid.Empty, default).Skin?.Id == brick &&
+        store.Restore() == saved with { Four = brick, Layout4 = layout with { Variant = 0 } },
         "switch to built-in without changing 7K or the menu mode");
     Check(session.SelectRound(chart4, id, default).Skin?.Mode.Keys == 4 && new SkinSession(store).RoundChoices(chart4).Selected == id,
         "apply and remember the paused chart's skin");
@@ -231,7 +233,8 @@ try
     session = new SkinSession(store);
     var sync = session.RoundChoices(chart4).Items.Single(item => item.Id == id);
     session.ChooseActive(sync, manual: false);
-    Check(session.PrepareRound(chart7, default) == (null, .9f, sevenLayout) &&
+    var sevenRound = session.PrepareRound(chart7, default);
+    Check(sevenRound.Skin?.Id == brick && sevenRound.Cut == .9f && sevenRound.Layout == sevenLayout &&
         session.PrepareRound(chart4, default).Cut == .3f && session.Selected(chart4) == id,
         "auto-sync preserves a deliberate 7K built-in choice");
     session.ChooseActive(sync, manual: true);
@@ -249,7 +252,8 @@ try
     Check(store.Restore().Layout.Variant == SkinLayout.HideStageCover &&
         session.PrepareRound(chart7, default).Layout.Variant == 0, "disable only this mode's stage artwork");
     session.SwitchMode(7, default);
-    Check(session.RemoveCurrent(default).Selection.Four == Guid.Empty && File.Exists(osk) &&
+    var removed = session.RemoveCurrent(default).Selection;
+    Check(removed.Four == store.NoteThemes[0].Id && removed.Seven == removed.Four && File.Exists(osk) &&
         session.RoundChoices(automatic).Selected == store.BmsThemes[0].Id, "remove owned copy and BMS reference");
     var nested = Directory.CreateDirectory(Path.Combine(root, "nested")).FullName;
     Directory.CreateDirectory(Path.Combine(nested, "Notes4K"));
@@ -333,7 +337,7 @@ try
         "select second skin from the same archive");
     session.RemoveCurrent(default);
 
-    var catalog = new SkinStore(Path.Combine(root, "lazer"), _ => new SkinPixels(1, 1, [new byte[4]]),
+    var catalog = new SkinStore(Path.Combine(root, "lazer"), NoteThemeChecks.Decode,
         (_, key, token) =>
         {
             if (key == null) return (null, [("selected", "Name / with punctuation")]);

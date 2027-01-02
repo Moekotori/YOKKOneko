@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using YokkoNeko.Core;
 using YokkoNeko.Core.Mods;
 using YokkoNeko.Core.Play;
 using YokkoNeko.Import;
@@ -15,6 +17,10 @@ static class OsuScrollChecks
     {
         Timing();
         Bars();
+        await HoldMotion(JudgeStyle.OsuStable);
+        await HoldMotion(JudgeStyle.OsuLazer);
+        foreach (int delay in new[] { -30, 0, 30 })
+            await HoldFeedback(delay);
         var chart = ChartReader.ReadMania("""
             osu file format v14
             [General]
@@ -34,6 +40,97 @@ static class OsuScrollChecks
         Stacks(chart);
         await Sounds(chart);
         Console.WriteLine("osu!mania scroll and stack checks passed");
+    }
+
+    private static async Task HoldMotion(JudgeStyle style)
+    {
+        var chart = new PlayChart(4, [new(0, 1000, 1800), new(0, 2000, 2100), new(1, 1000, 1800)]);
+        var replay = new PlayReplay(ChartFormat.OsuMania, "hold", "", 4, JudgementProfile.Preset(style),
+            ManiaModSet.Empty, [new(980, 0, true), new(1200, 0, false), new(1300, 0, true),
+                new(1350, 0, false), new(1400, 0, true), new(1800, 0, false),
+                new(1980, 0, true), new(2100, 0, false)], local: true);
+        await using var audio = new AudioSession(new Clock());
+        var play = new PlaySession(chart, audio, new("hold", 0, "", 48000, 0), replay: replay);
+        await play.StartAsync(false, default);
+        double start = play.PositionMs;
+        using var driver = new RoundDriver(play, null, []);
+        var frame = driver.Frame;
+        void Draw(int at)
+        {
+            driver.Update((long)Math.Round((at - start) * Stopwatch.Frequency / 1000));
+            frame.Scroll.BeginFrame(at, 1, -500, 1500);
+        }
+        Draw(985);
+        Check(frame.ProjectNote(0, 0, out bool held, out _) is { Head: 15, Tail: 815 } && held,
+            "early grip lights the key without stretching the LN");
+        Draw(1090);
+        Check(frame.ProjectNote(0, 0, out _, out _) is { Head: 0, Tail: 710 }, "pin at the line");
+        if (style == JudgeStyle.OsuStable)
+            Check(frame.Result.Combo == 1 && frame.Result.Count == 0, "combo tick without a head judgement");
+        Draw(1260);
+        Check(frame.ProjectNote(0, 0, out held, out var broken) is { Head: -60, Tail: 540 } &&
+            !held && broken == 1200, "release scrolls only the unconsumed body");
+        if (style == JudgeStyle.OsuLazer)
+            Check(frame.ProjectNote(1, 0, out _, out broken).Head == -260 && broken.HasValue,
+                "missed head never attaches to the line");
+        Draw(1450);
+        Check(frame.ProjectNote(0, 0, out held, out broken) is { Head: -250, Tail: 350 } &&
+            held && broken == 1200, "re-grip preserves the first break across skipped frames");
+        Check(frame.ProjectNote(0, 1, out held, out broken).Head == 550 && !held && !broken.HasValue,
+            "break does not affect the next LN");
+        Draw(1990);
+        Check(frame.ProjectNote(0, 1, out held, out broken) is { Head: 10, Tail: 110 } && held && !broken.HasValue,
+            "short LN keeps its original length on early grip");
+        Draw(2099);
+        Check(frame.ProjectNote(0, 1, out _, out _) is { Head: 0, Tail: 1 }, "last millisecond of a hold");
+        await play.StopAsync();
+    }
+
+    private static async Task HoldFeedback(int delay)
+    {
+        var chart = new PlayChart(4, [new(0, 1000, 1500), new(0, 1600, 2100), new(1, 1000, 1800)]);
+        var profile = JudgementProfile.Preset(JudgeStyle.OsuStable);
+        PlayInput[] edges = [new(965, 0, true), new(980, 0, false), new(995, 0, true),
+            new(1000, 1, true), new(1200, 1, false), new(1550, 0, false),
+            new(1600, 0, true), new(1800, 1, true), new(1801, 1, false), new(2100, 0, false)];
+        var replay = new PlayReplay(ChartFormat.OsuMania, "ln", "", 4, profile, ManiaModSet.Empty, edges, local: true);
+        await using var audio = new AudioSession(new Clock());
+        var play = new PlaySession(chart, audio, new("hold", 0, "", 48000, 0), replay: replay,
+            plan: new(VisualMs: delay));
+        await play.StartAsync(false, default);
+        double start = play.PositionMs;
+        using var driver = new RoundDriver(play, null, []);
+        var frame = driver.Frame;
+        var reference = new Judgement(chart, profile: profile);
+        int cursor = 0;
+        void Draw(int at)
+        {
+            while (cursor < edges.Length && edges[cursor].TimeMs <= at) reference.Apply(edges[cursor++]);
+            reference.Advance(at);
+            driver.Update((long)Math.Round((at - start) * Stopwatch.Frequency / 1000));
+            frame.Scroll.BeginFrame(frame.DisplayTimeMs, 1, -500, 1500);
+            Check(frame.Score == reference.Score && frame.Result == reference.Result, "visuals preserve scoring");
+        }
+        Draw(1040);
+        Check(frame.ProjectNote(0, 0, out var held, out var broken).Head == 0 && held && broken == null &&
+            play.Judge.HoldBreakMs(0) == 980, "pre-head recovery only affects presentation");
+        Check(frame.Lane(1).HoldGlow.Opacity == .5f, "80ms light attack");
+        Draw(1200);
+        Check(frame.ProjectNote(1, 0, out _, out _).Head == 0 && frame.Lane(1).HoldGlow.Opacity == 1,
+            "detach without a visual-offset jump");
+        Draw(1260);
+        Check(frame.ProjectNote(1, 0, out _, out _).Head == -60 && frame.Lane(1).HoldGlow.Opacity == .5f,
+            "120ms light decay and offset-independent travel");
+        Draw(1540);
+        Check(frame.VisibleNotes(0).Contains(0) && frame.ProjectNote(0, 0, out _, out _) == default,
+            "late grip keeps only the head on the line");
+        Draw(1560);
+        Check(!frame.VisibleNotes(0).Contains(0) && frame.Lane(0).HoldGlow.Opacity is > 0 and < 1,
+            "release removes head and leaves afterglow");
+        Draw(1600);
+        Check(frame.Lane(0).HoldGlow.Opacity is > 0 and < 1, "next grip ramps from remaining light");
+        Draw(2150);
+        await play.StopAsync();
     }
 
     private static void Timing()

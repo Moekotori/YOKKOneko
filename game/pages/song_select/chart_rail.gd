@@ -1,11 +1,16 @@
 extends "res://pages/home/waveform.gd"
 ## Absolute chart seconds for both the compact player and the practice view.
 signal region_selected(first: float, last: float)
+## Local preview only. A negative fraction restores the playback clock.
+signal scrubbed(fraction: float)
 const UP := Color("ff91b5")
 const DOWN := Color("75e5de")
 const SPEED := Color("ffda85")
 const REVERSE := Color("fa8f78")
 @export var playhead: Control
+var press_tone := UP
+var release_tone := DOWN
+var peak_base := Color("17182e")
 var practice := false
 var data: Dictionary = {}
 var duration := 0.0
@@ -24,13 +29,23 @@ func set_playback(fraction: float) -> void:
 func _place_playhead() -> void:
 	# The needle moves between bins without rebuilding the graph on every clock sample.
 	if playhead:
-		playhead.visible = progress > 0 and not _drag
+		playhead.visible = progress > 0 or _drag
 		playhead.position.x = progress * size.x - playhead.size.x * 0.5
 
+func scrubbing() -> bool:
+	return _drag and _hover >= 0
+
 func cancel_scrub() -> void:
+	var restore := _drag
 	_anchor = -1
 	_touch = -1
 	super()
+	if restore:
+		scrubbed.emit(-1.0)
+
+func _leave() -> void:
+	if not _drag and _anchor < 0:
+		super()
 
 func configure(profile: Dictionary, visible_seconds: float) -> void:
 	# The first chart profile can arrive while the fallback waveform is being dragged.
@@ -80,7 +95,7 @@ func _multiplier(value: float) -> String:
 	return "%.2f×" % value
 
 func _gui_input(event: InputEvent) -> void:
-	if data.is_empty() or duration <= 0.0:
+	if not playhead and (data.is_empty() or duration <= 0.0):
 		super(event)
 		return
 	if event is InputEventScreenTouch:
@@ -96,7 +111,10 @@ func _gui_input(event: InputEvent) -> void:
 	elif _touch != -1:
 		return
 	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-		_move(event.position.x, event.pressed, not event.pressed, practice or event.shift_pressed, event.canceled)
+		var select_range: bool = practice or (event.shift_pressed and not data.is_empty() and duration > 0)
+		_move(event.position.x, event.pressed, not event.pressed, select_range, event.canceled)
+		if not event.pressed and not Rect2(Vector2.ZERO, size).has_point(event.position):
+			_leave()
 	elif event is InputEventMouseMotion:
 		if (_drag or _anchor >= 0) and not (event.button_mask & MOUSE_BUTTON_MASK_LEFT):
 			cancel_scrub()
@@ -113,16 +131,26 @@ func _move(x: float, begin: bool, done: bool, selecting: bool, cancelled := fals
 	if begin:
 		_anchor = _hover if selecting else -1
 		_drag = not selecting
+	if _drag and not done:
+		scrubbed.emit(_hover)
 	if done:
 		if _anchor >= 0 and absf(_anchor - _hover) * size.x >= 3:
 			region_selected.emit(minf(_anchor, _hover) * duration, maxf(_anchor, _hover) * duration)
 		elif _drag:
+			_drag = false
 			seek_requested.emit(_hover)
 		_anchor = -1
-		_drag = false
 		if _touch != -1 or x < 0 or x > size.x:
 			_hover = -1
-	queue_redraw()
+	# The compact rail moves its pointer independently. Progress invalidates
+	# the bars only when a bar changes colour.
+	if not playhead or data.is_empty() or _anchor >= 0 or done:
+		queue_redraw()
+
+func _visible_selection() -> Vector2:
+	if _anchor >= 0 and _hover >= 0:
+		return Vector2(minf(_anchor, _hover), maxf(_anchor, _hover)) * duration
+	return selection
 
 func _draw() -> void:
 	_place_playhead()
@@ -133,17 +161,15 @@ func _draw() -> void:
 	var step := size.x / bars
 	var base := size.y * (0.60 if _held else 0.90)
 	var top := size.y * (0.28 if not data.low.is_empty() else 0.08)
-	var played := _hover if _drag and _hover >= 0 else progress
-	var selected := selection
-	if _anchor >= 0 and _hover >= 0:
-		selected = Vector2(minf(_anchor, _hover), maxf(_anchor, _hover)) * duration
+	var played := _played_fraction()
+	var selected := _visible_selection()
 	if selected.x >= 0:
 		var edges := selected.clampf(0.0, duration) / duration * size.x
 		if selected.y < 0:
 			edges.y = edges.x
-		draw_rect(Rect2(edges.x, 0, edges.y - edges.x, size.y), Color(UP, 0.12))
+		draw_rect(Rect2(edges.x, 0, edges.y - edges.x, size.y), Color(press_tone, 0.12))
 		for edge: float in [edges.x, edges.y]:
-			draw_line(Vector2(edge, 0), Vector2(edge, size.y), UP, 2.5)
+			draw_line(Vector2(edge, 0), Vector2(edge, size.y), press_tone, 2.5)
 	var last := Vector2.ZERO
 	for i in bars:
 		var t := float(i) / bars
@@ -164,9 +190,9 @@ func _draw() -> void:
 		if selected.y >= 0 and (t * duration < selected.x or t * duration > selected.y):
 			weight = 0.3
 		var h := 2.0 + (base - top - 2.0) * down / _peak
-		_draw_peak(Rect2(x, base - h, step * 0.68, h), Color(UP, weight))
+		_draw_peak(Rect2(x, base - h, step * 0.68, h), Color(press_tone, weight))
 		if up > 0.0:
-			_draw_peak(Rect2(x, base + 2, step * 0.68, 1 + (size.y - base - 5) * up / _peak), Color(DOWN, weight))
+			_draw_peak(Rect2(x, base + 2, step * 0.68, 1 + (size.y - base - 5) * up / _peak), Color(release_tone, weight))
 		if low != INF:
 			var center := x + step * 0.35
 			var point := Vector2(center, _sv_y(high))
@@ -219,18 +245,17 @@ func _draw_peak(box: Rect2, tone: Color) -> void:
 	var center := box.get_center()
 	var radius := box.size.x * 0.32
 	var end := Vector2(0, maxf(0, box.size.y * 0.5 - radius))
-	var ink := Color("17182e").lerp(Color(tone, 1.0), tone.a)
+	var ink := peak_base.lerp(Color(tone, 1.0), tone.a)
 	draw_circle(center - end, radius, ink, true, -1, true)
 	if end.y > 0:
 		draw_line(center - end, center + end, ink, radius * 2.0 + 0.35, true)
 		draw_circle(center + end, radius, ink, true, -1, true)
 
 func _draw_hover(x: float) -> void:
+	if playhead:
+		return
 	var point := Vector2(x, 0)
 	draw_line(point, Vector2(x, size.y), Color(UP, 0.95), 2.5, true)
-	if playhead:
-		draw_circle(point, 4.0, UP, true, -1, true)
-		draw_circle(point, 2.0, Color.WHITE, true, -1, true)
 
 func _sv_y(value: float) -> float:
 	return 3.0 + (0.5 - 0.5 * value / (1.0 + absf(value))) * (size.y * 0.28 - 4.0)

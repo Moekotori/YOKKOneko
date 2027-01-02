@@ -51,7 +51,7 @@ public sealed class DanProgress(DanDirectory library, SongHistory history)
         var standing = Read(course);
         int others = standing.Passed - (standing.Best[index] >= 0 ? 1 : 0);
         var challenge = new DanChallenge(course.Name, course.Rules, course.Rules.ResolveMods(mods),
-            separate ? [songs[index]] : songs, others, standing.Prerequisite, separate ? current.Number : 0,
+            separate || practice ? [songs[selected]] : songs, others, standing.Prerequisite, separate ? current.Number : 0,
             standing.Best[index] >= 0);
         PracticeRange? range = null;
         if (practice)

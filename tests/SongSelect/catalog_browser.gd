@@ -14,7 +14,8 @@ class Catalog extends Node:
 	func Scan(path: String, _name: String) -> void:
 		source = path
 
-	func Filter(_text: String, _mode: int, _shelf: int, _order: int, _target: int, _pack: int, _kind: int, _chart: int) -> void:
+	func Filter(_text: String, _mode: int, _shelf: int, _order: int, _target: int, _pack: int, _kind: int,
+			_chart: int, _prefer_best: bool) -> void:
 		pass
 
 	func FindLevel(_row: int, chart: int) -> int:
@@ -35,6 +36,7 @@ class UpdatingCatalog extends Catalog:
 		source = paths[0]
 
 	func LibraryChecking() -> bool: return checking
+	func LibrarySummary() -> Dictionary: return {"songs": 1, "charts": 2}
 	func LibraryPartial() -> bool: return partial
 	func LibraryChanged() -> bool: return changed
 	func PrepareLibraryUpdate() -> bool: return true

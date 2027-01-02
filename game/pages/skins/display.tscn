@@ -2,16 +2,17 @@
 
 [ext_resource type="PackedScene" path="res://components/dropdown/field.tscn" id="choice"]
 [ext_resource type="Script" path="res://pages/skins/display.gd" id="script"]
-[ext_resource type="Script" path="res://pages/settings/switch.gd" id="switch"]
+[ext_resource type="Script" path="res://pages/skins/compact_switch.gd" id="switch"]
 
 [node name="Display" type="Control"]
-offset_right = 336
-offset_bottom = 604
+offset_right = 390
+offset_bottom = 588
 script = ExtResource("script")
 
 [node name="Variants" parent="." instance=ExtResource("choice")]
 anchor_right = 1.0
-offset_bottom = 50
+offset_bottom = 46
+theme = null
 fit_to_longest_item = false
 
 [node name="TiltLabel" type="Label" parent="."]
@@ -25,7 +26,7 @@ vertical_alignment = 1
 anchor_right = 1.0
 offset_top = 60
 offset_bottom = 90
-theme_override_colors/font_color = Color(1, 0.64, 0.75, 1)
+theme_type_variation = &"Readout"
 horizontal_alignment = 2
 vertical_alignment = 1
 
@@ -39,52 +40,52 @@ mouse_default_cursor_shape = 2
 
 [node name="TopLabel" type="Label" parent="."]
 anchor_right = 1.0
-offset_top = 132
-offset_bottom = 162
+offset_top = 126
+offset_bottom = 156
 text = "skins.top"
 vertical_alignment = 1
 
 [node name="TopAmount" type="Label" parent="."]
 anchor_right = 1.0
-offset_top = 132
-offset_bottom = 162
-theme_override_colors/font_color = Color(1, 0.64, 0.75, 1)
+offset_top = 126
+offset_bottom = 156
+theme_type_variation = &"Readout"
 horizontal_alignment = 2
 vertical_alignment = 1
 
 [node name="Top" type="HSlider" parent="."]
 anchor_right = 1.0
-offset_top = 162
-offset_bottom = 202
+offset_top = 156
+offset_bottom = 196
 max_value = 90
 mouse_default_cursor_shape = 2
 
 [node name="BottomLabel" type="Label" parent="."]
 anchor_right = 1.0
-offset_top = 204
-offset_bottom = 234
+offset_top = 193
+offset_bottom = 223
 text = "skins.bottom"
 vertical_alignment = 1
 
 [node name="BottomAmount" type="Label" parent="."]
 anchor_right = 1.0
-offset_top = 204
-offset_bottom = 234
-theme_override_colors/font_color = Color(1, 0.64, 0.75, 1)
+offset_top = 193
+offset_bottom = 223
+theme_type_variation = &"Readout"
 horizontal_alignment = 2
 vertical_alignment = 1
 
 [node name="Bottom" type="HSlider" parent="."]
 anchor_right = 1.0
-offset_top = 234
-offset_bottom = 274
+offset_top = 223
+offset_bottom = 263
 max_value = 90
 mouse_default_cursor_shape = 2
 
 [node name="Trim" type="Label" parent="."]
-offset_top = 276
-offset_right = 166
-offset_bottom = 306
+offset_top = 260
+offset_right = 218
+offset_bottom = 290
 text = "skins.cut"
 vertical_alignment = 1
 
@@ -92,66 +93,66 @@ vertical_alignment = 1
 anchor_left = 1.0
 anchor_right = 1.0
 offset_left = -170
-offset_top = 276
-offset_bottom = 306
-theme_override_colors/font_color = Color(1, 0.64, 0.75, 1)
+offset_top = 260
+offset_bottom = 290
+theme_type_variation = &"Readout"
 text = "skins.original"
 horizontal_alignment = 2
 vertical_alignment = 1
 
 [node name="Cut" type="HSlider" parent="."]
 anchor_right = 1.0
-offset_top = 306
-offset_bottom = 346
+offset_top = 290
+offset_bottom = 330
 max_value = 2.0
 step = 0.1
 mouse_default_cursor_shape = 2
 
 [node name="Hint" type="Label" parent="."]
 anchor_right = 1.0
-offset_top = 346
-offset_bottom = 386
+offset_top = 330
+offset_bottom = 370
 theme_type_variation = &"Caption"
 text = "skins.hint"
 autowrap_mode = 3
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 15
 
 [node name="Rule" type="ColorRect" parent="."]
 anchor_right = 1.0
-offset_top = 391
-offset_bottom = 392
-color = Color(0.87, 0.82, 1, 0.12)
+offset_top = 375
+offset_bottom = 376
+color = Color(0.79, 0.84, 1, 0.09)
 
 [node name="Center" type="CheckButton" parent="."]
 anchor_right = 1.0
-offset_top = 400
-offset_bottom = 450
+offset_top = 384
+offset_bottom = 434
 text = "skins.center"
 mouse_default_cursor_shape = 2
 script = ExtResource("switch")
 
 [node name="Plain" type="CheckButton" parent="."]
 anchor_right = 1.0
-offset_top = 452
-offset_bottom = 502
+offset_top = 436
+offset_bottom = 486
 text = "skins.plain"
 mouse_default_cursor_shape = 2
 script = ExtResource("switch")
 
 [node name="Mute" type="CheckButton" parent="."]
 anchor_right = 1.0
-offset_top = 504
-offset_bottom = 554
+offset_top = 488
+offset_bottom = 538
 text = "skins.mute_hits"
 mouse_default_cursor_shape = 2
 script = ExtResource("switch")
 
 [node name="LayoutHint" type="Label" parent="."]
 anchor_right = 1.0
-offset_top = 554
-offset_bottom = 604
+offset_top = 538
+offset_bottom = 588
 theme_type_variation = &"Caption"
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 15
 text = "skins.layout_hint"
 autowrap_mode = 3
 vertical_alignment = 1

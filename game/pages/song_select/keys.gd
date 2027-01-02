@@ -34,8 +34,8 @@ func _ready() -> void:
 	$Density.seek_requested.connect(seek_requested.emit)
 	$Density.region_selected.connect(region_selected.emit)
 	$Density.readout_changed.connect(func(value: String) -> void: $Heading/Readout.text = value)
-	$Density.scrubbed.connect(func(seconds: float) -> void:
-		$Lanes.tick(seconds if seconds >= 0 else _seconds)
+	$Density.scrubbed.connect(func(fraction: float) -> void:
+		$Lanes.tick(fraction * $Density.duration if fraction >= 0 else _seconds)
 	)
 	_sync_mode()
 

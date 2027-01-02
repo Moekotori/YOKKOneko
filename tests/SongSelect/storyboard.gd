@@ -174,11 +174,11 @@ func _check_background(page: Control, picker: Control, enabled: bool, video: boo
 		var ok := is_equal_approx(page.get_node("Shade").color.a, dim / 100.0)
 		ok = ok and board.visible == (enabled or video) and front.visible == board.visible
 		var backdrop := page.get_node("Field/PlayArea/LaneBackdrop") as ColorRect
-		ok = ok and backdrop.visible == board.visible
+		ok = ok and not backdrop.visible
 		if not enabled and not video:
 			# A late cover replaces the fallback without starting the storyboard.
 			page._chart_cover(picker._chart.index, true, load("res://assets/home/waterfall-cute.png"))
-			ok = ok and backdrop.visible == (dim < 100) and not board.is_processing()
+			ok = ok and not backdrop.visible and not board.is_processing()
 			page._chart_cover(picker._chart.index, true, null)
 			ok = ok and not backdrop.visible
 		var brightness := 1.0 - dim / 100.0
@@ -190,14 +190,8 @@ func _check_background(page: Control, picker: Control, enabled: bool, video: boo
 			ok = ok and board.Drawn == 0
 		if video:
 			ok = ok and absf(frame.get_pixel(1950, 576).b - 0.5 * brightness) < 0.03
-			# The flipped clip changes from blue to red at y=720. The third
-			# lane should soften that cut while the unobstructed side stays sharp.
-			var top := frame.get_pixel(1410, 550)
-			var bottom := frame.get_pixel(1410, 840)
-			var contrast := bottom.r - top.r
-			ok = ok and contrast > brightness * 0.12 and contrast < brightness * 0.32
-			ok = ok and top.b - bottom.b > brightness * 0.12
-			ok = ok and frame.get_pixel(1410, 710).r > top.r + 0.1 * contrast
+			# Both halves of the video stay outside the opaque default lanes.
+			ok = ok and frame.get_pixel(1410, 550).v == 0 and frame.get_pixel(1410, 840).v == 0
 			ok = ok and frame.get_pixel(1950, 710).r < 0.03
 		else:
 			ok = ok and not movie.visible and movie.texture == null
@@ -230,7 +224,7 @@ func _check_dimming(page: Control, limit: int) -> bool:
 		if page._state != "playing":
 			return false
 		var shown := percent < 100
-		if page.get_node("Field/PlayArea/LaneBackdrop").visible != shown:
+		if page.get_node("Field/PlayArea/LaneBackdrop").visible:
 			return false
 		if board.visible != shown or front.visible != shown or movie.visible != shown \
 				or board.is_processing() != shown or board.Drawn != (3 if shown else 0):

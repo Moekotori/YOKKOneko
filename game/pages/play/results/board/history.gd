@@ -7,12 +7,22 @@ const TOP := 78.0
 var _times := PackedInt32Array()
 var _life := PackedFloat64Array()
 var _accuracy := PackedFloat64Array()
-var selected := -1
+var _low := 0.0
+var selected := -1:
+	set(value):
+		selected = value
+		queue_redraw()
+		$Trace/Ink.queue_redraw()
+var trace := 1.0:
+	set(value):
+		trace = value
+		_clip_trace()
 var _finger := -1
 var _mouse := false
 var _compact := false
 
 func _ready() -> void:
+	$Trace/Ink.draw.connect(_draw_trace)
 	resized.connect(_fit)
 	_fit()
 	$Worst.pressed.connect(_worst)
@@ -35,7 +45,13 @@ func _fit() -> void:
 	$Watch.size.x = action
 	$Loop.position = Vector2(size.x - margin - action, y)
 	$Loop.size.x = action
+	_clip_trace()
+	$Trace/Ink.queue_redraw()
 	queue_redraw()
+
+func _clip_trace() -> void:
+	# Reveal the existing geometry without resampling the performance each frame.
+	$Trace.offset_right = lerpf(LEFT - 6.0, size.x - PAD + 6.0, trace)
 
 func present(snapshot: Dictionary) -> void:
 	super(snapshot)
@@ -45,6 +61,10 @@ func present(snapshot: Dictionary) -> void:
 	_times = stats.get("times", PackedInt32Array())
 	_life = stats.get("life", PackedFloat64Array())
 	_accuracy = stats.get("accuracy", PackedFloat64Array())
+	_low = 0.95
+	for i in _times.size():
+		_low = minf(_low, minf(_life[i], _accuracy[i]))
+	_low = maxf(0, floorf((_low - 0.01) * 10) * 0.1)
 	var available := _times.size() > 1
 	$Watch.visible = available and result.get("review", false) and result.get("can_loop", false)
 	$Loop.visible = available and result.get("can_loop", false)
@@ -69,7 +89,6 @@ func _worst() -> void:
 	var index: int = stats.get("worst_index", -1)
 	if index >= 1 and index < _times.size():
 		selected = index
-		queue_redraw()
 	else:
 		_select_time(stats.worst)
 
@@ -88,7 +107,6 @@ func _nearest(at: float) -> int:
 
 func _select_time(at: float) -> void:
 	selected = _nearest(at)
-	queue_redraw()
 
 func _area() -> Rect2:
 	var top := TOP + (33.0 if _compact else 0.0)
@@ -97,7 +115,7 @@ func _area() -> Rect2:
 func _preview(at: Vector2) -> void:
 	var box := _area()
 	if not box.has_point(at):
-		$Guide.clear()
+		$Guide.dismiss()
 		return
 	var index := _nearest(lerpf(_times[0], _times[-1], (at.x - LEFT) / box.size.x))
 	at.x = LEFT + box.size.x * (_times[index] - _times[0]) / maxf(1, _times[-1] - _times[0])
@@ -118,7 +136,6 @@ func _gui_input(event: InputEvent) -> void:
 		match event.keycode:
 			KEY_LEFT, KEY_RIGHT:
 				selected = clampi(selected + (1 if event.keycode == KEY_RIGHT else -1), 1, _times.size() - 1)
-				queue_redraw()
 			KEY_HOME:
 				_worst()
 			KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
@@ -169,24 +186,14 @@ func paint() -> void:
 		column if _compact else 153.0, 18, ACCENT, HORIZONTAL_ALIGNMENT_LEFT if _compact else HORIZONTAL_ALIGNMENT_RIGHT)
 	put(tr("board.accuracy") + "  %.2f%%" % (_accuracy[selected] * 100), end - column, metric_y,
 		column, 18, LIGHT, HORIZONTAL_ALIGNMENT_RIGHT)
-	var low := 0.95
-	for i in _times.size():
-		low = minf(low, minf(_life[i], _accuracy[i]))
-	low = maxf(0, floorf((low - 0.01) * 10) * 0.1)
-	var line_hp := PackedVector2Array()
-	var line_acc := PackedVector2Array()
-	var intervals := 4 if height > 180 and roundi(low * 100) % 4 == 0 else 2
-	if height > 200 and low >= 0.9:
+	var intervals := 4 if height > 180 and roundi(_low * 100) % 4 == 0 else 2
+	if height > 200 and _low >= 0.9:
 		intervals = 5
 	for i in intervals + 1:
 		var ratio := float(i) / intervals
 		var y := top + height * ratio
 		draw_line(Vector2(LEFT, y), Vector2(end, y), LINE)
-		put("%d%%" % roundi(lerpf(1.0, low, ratio) * 100), PAD - 10, y + 6, 54, 16, MUTED, HORIZONTAL_ALIGNMENT_RIGHT)
-	for i in _times.size():
-		var x := LEFT + width * (_times[i] - _times[0]) / maxf(1, _times[-1] - _times[0])
-		line_hp.append(Vector2(x, top + height * (1 - _life[i]) / (1 - low)))
-		line_acc.append(Vector2(x, top + height * (1 - _accuracy[i]) / (1 - low)))
+		put("%d%%" % roundi(lerpf(1.0, _low, ratio) * 100), PAD - 10, y + 6, 54, 16, MUTED, HORIZONTAL_ALIGNMENT_RIGHT)
 	if width > 780 and _times[-1] > _times[0]:
 		var ticks := 6 if width > 1000 else 4
 		for i in range(1, ticks):
@@ -196,15 +203,30 @@ func paint() -> void:
 			var at := lerpf(_times[0], _times[-1], ratio)
 			var label := _axis_time(roundi(at))
 			put(label, x - 65, top + height + 27, 130, 16, MUTED, HORIZONTAL_ALIGNMENT_CENTER)
-	draw_polyline(line_hp, ACCENT, 2.5, true)
-	draw_polyline(line_acc, LIGHT, 2, true)
-	var cursor := line_hp[selected].x
-	draw_line(Vector2(cursor, top - 7), Vector2(cursor, top + height + 8), Color(1, 1, 1, 0.68), 1.5)
-	for mark in [line_hp[selected], line_acc[selected]]:
-		draw_circle(mark, 5, Color.WHITE, true, -1, true)
-	draw_circle(line_hp[selected], 3.5, ACCENT, true, -1, true)
-	draw_circle(line_acc[selected], 3.5, LIGHT, true, -1, true)
 	put(_axis_time(_times[0]), LEFT, top + height + 27, 132, 16, MUTED)
 	put(_axis_time(_times[-1]), LEFT, top + height + 27, width, 16, MUTED, HORIZONTAL_ALIGNMENT_RIGHT)
 	if has_focus():
 		draw_line(Vector2(PAD, 52), Vector2(_hint.end.x, 52), ACCENT, 2.0)
+
+func _draw_trace() -> void:
+	if selected < 1:
+		return
+	var ink: Node2D = $Trace/Ink
+	var box := _area()
+	var width := box.size.x
+	var height := box.size.y
+	var top := box.position.y
+	var line_hp := PackedVector2Array()
+	var line_acc := PackedVector2Array()
+	for i in _times.size():
+		var x := LEFT + width * (_times[i] - _times[0]) / maxf(1, _times[-1] - _times[0])
+		line_hp.append(Vector2(x, top + height * (1 - _life[i]) / (1 - _low)))
+		line_acc.append(Vector2(x, top + height * (1 - _accuracy[i]) / (1 - _low)))
+	ink.draw_polyline(line_hp, ACCENT, 2.5, true)
+	ink.draw_polyline(line_acc, LIGHT, 2, true)
+	var cursor := line_hp[selected].x
+	ink.draw_line(Vector2(cursor, top - 7), Vector2(cursor, top + height + 8), Color(1, 1, 1, 0.68), 1.5)
+	for mark in [line_hp[selected], line_acc[selected]]:
+		ink.draw_circle(mark, 5, Color.WHITE, true, -1, true)
+	ink.draw_circle(line_hp[selected], 3.5, ACCENT, true, -1, true)
+	ink.draw_circle(line_acc[selected], 3.5, LIGHT, true, -1, true)

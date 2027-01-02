@@ -4,11 +4,11 @@ using YokkoNeko.Core.Play;
 
 namespace YokkoNeko.Gameplay;
 
-// A single reusable instance buffer for the outlines and the ticks. The
+// A single reusable instance buffer for the rounded ticks. The
 // two rows of each 2D transform are followed by its unpremultiplied colour.
 internal sealed class HitErrorTicks : IDisposable
 {
-    private const int MaxQuads = 2 * HitTimings.Capacity, Stride = 12;
+    private const int MaxQuads = HitTimings.Capacity, Stride = 12;
     private readonly float[] buffer = new float[MaxQuads * Stride];
     private readonly QuadMesh quad = new() { Size = Vector2.One };
     private readonly MultiMesh mesh;
@@ -40,7 +40,7 @@ internal sealed class HitErrorTicks : IDisposable
         buffer[at + 11] = color.A;
     }
 
-    public void Draw(CanvasItem canvas, int count)
+    public void Draw(CanvasItem canvas, int count, Texture2D texture)
     {
         // Prime the renderer on the rail's first draw with zero visible ticks.
         // Later empty draws only need Godot to discard the old canvas commands.
@@ -48,10 +48,10 @@ internal sealed class HitErrorTicks : IDisposable
         if (visible != count)
         {
             visible = count;
-            mesh.VisibleInstanceCount = 2 * count;
+            mesh.VisibleInstanceCount = count;
         }
         RenderingServer.MultimeshSetBuffer(meshRid, buffer);
-        canvas.DrawMultimesh(mesh, null);
+        canvas.DrawMultimesh(mesh, texture);
     }
 
     public void Dispose()

@@ -17,8 +17,8 @@ var visuals := preload("res://app/play_visuals.gd").new()
 var volume := preload("res://app/play_volume.gd").new()
 var tuning: Tuning
 var editing_hud: bool:
-	get: return is_instance_valid(_hud_editor)
-var _hud_editor: Control
+	get: return _hud_overlay.active() or skin_picker.hud_overlay.active()
+var _hud_overlay := preload("res://pages/play/hud/overlay.gd").new()
 var _skin_library: Node
 var _round_source: Node
 var _chart: Dictionary
@@ -43,7 +43,9 @@ func _ready() -> void:
 			skin_picker.open(_motion)
 	)
 	skin_picker.closed.connect(%Body.show)
+	skin_picker.layout_requested.connect(_open_layout)
 	%Dim.changed.connect(_change_dim)
+	%Brightness.changed.connect(_change_brightness)
 	%CountIn.selected.connect(preparation_changed.emit)
 	%Mixer.mix_changed.connect(mix_changed.emit)
 	%Offset.pressed.connect(offset_requested.emit)
@@ -70,6 +72,10 @@ func show_speed() -> void:
 func navigate(event: InputEventKey) -> bool:
 	if not %Body.is_visible_in_tree() or not can_process():
 		return false
+	if event.pressed and Profile.settings_shortcut(event):
+		if not event.echo:
+			%Tune.button_pressed = not %Tune.button_pressed
+		return true
 	var focus := get_viewport().gui_get_focus_owner()
 	# Left/right keep adjusting the slider. Up/down return to the action list.
 	if event.pressed and event.get_modifiers_mask() == 0 and event.keycode in [KEY_UP, KEY_DOWN] \
@@ -86,24 +92,15 @@ func bind_skins(library: Node, picker: Node, round_source: Node) -> void:
 func _edit_hud() -> void:
 	if editing_hud:
 		return
-	var return_focus: bool = %EditHud.has_focus(true)
+	_open_layout(_hud_overlay.present(self, %Body, %EditHud, _motion), _chart.get("keys", 4))
+
+func _open_layout(editor: Control, keys: int, skin: Variant = null) -> void:
 	if not tuning:
 		tuning = Tuning.new(false)
 	if not _keys:
 		_keys = Profile.new()
-	_hud_editor = load("res://pages/play/hud/editor.tscn").instantiate()
-	_hud_editor.hide()
-	add_child(_hud_editor)
-	PageTurn.dissolve(self, _motion)
-	%Body.hide()
-	_hud_editor.closed.connect(func() -> void:
-		_hud_editor.queue_free()
-		_hud_editor = null
-		%Body.show()
-		if return_focus:
-			%EditHud.grab_focus()
-	)
-	_hud_editor.open(tuning, _keys, visuals, _motion, _chart, $Backdrop.texture, _skin_library, _round_source)
+	editor.open(tuning, _keys, visuals, _motion, _chart.merged({"keys": keys}, true),
+		$Backdrop.texture, _skin_library, _round_source, skin)
 
 func fit_safe_area(first: Vector2, last: Vector2) -> void:
 	$Safe.offset_left = first.x
@@ -119,6 +116,14 @@ func set_cover(texture: Texture2D, arriving := true) -> void:
 func _change_dim(percent: int) -> void:
 	visuals.set_gameplay(visuals.storyboard, percent)
 
+func _change_brightness(percent: int) -> void:
+	visuals.set_pause_brightness(percent)
+	_apply_brightness()
+
+func _apply_brightness() -> void:
+	$Scrim.material.set_shader_parameter("brightness",
+		float(visuals.pause_brightness) / visuals.DEFAULT_PAUSE_BRIGHTNESS)
+
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready() and _keys:
 		bind_keys(_keys)
@@ -130,6 +135,7 @@ func bind_keys(profile: RefCounted) -> void:
 	if retry == Profile.caption(KEY_QUOTELEFT):
 		retry = tr("play.backtick")
 	%Continue.key = profile.label("pause")
+	%Tune.key = modifier + "+O"
 	%Retry.key = tr("play.hold_key") % retry
 	%Retry.tooltip_text = tr("play.hold_key") % (modifier + "+R")
 	%Return.key = tr("play.hold_key") % (modifier + "+" + tr("play.backtick"))
@@ -156,6 +162,8 @@ func present(snapshot: Dictionary, cover: Texture2D, preparation_ms: int,
 	%Offset.visible = _allow_offset and not _replay
 	%Options.caption = "studio.speed" if _replay else "play.skin"
 	%Dim.display(visuals.dim)
+	%Brightness.display(visuals.pause_brightness)
+	_apply_brightness()
 	%Mixer.display(volume, tuning, motion)
 	%CountIn.display(preparation_ms)
 	%Advice.present(snapshot, _keys, message)
@@ -178,7 +186,7 @@ func save_failed(previous_ms: int) -> void:
 
 func dismiss() -> void:
 	%SpeedHint.clear()
-	if editing_hud:
-		_hud_editor.close()
+	_hud_overlay.dismiss()
+	skin_picker.hud_overlay.dismiss()
 	hide()
 	set_cover(null)

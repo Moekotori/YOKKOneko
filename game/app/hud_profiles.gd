@@ -10,10 +10,10 @@ const ITEMS := {
 	"Progress": "hud.progress", "Health": "hud.health", "Clock": "hud.clock", "Track": "hud.track",
 	"Bpm": "hud.bpm", "Rate": "hud.rate", "Remaining": "hud.remaining", "Percent": "hud.percent", "Keys": "hud.keys",
 	"PP": "hud.pp", "UR": "hud.ur", "CPS": "hud.cps", "Flow": "hud.flow", "Text": "hud.text", "Image": "hud.image",
-	"Target": "hud.target", "Curve": "hud.curve", "Load": "hud.load", "Bias": "hud.bias", "Run": "hud.run"
+	"DanMeter": "hud.dan_meter", "Target": "hud.target", "Curve": "hud.curve", "Load": "hud.load", "Bias": "hud.bias", "Run": "hud.run"
 }
 const INFO := ["Progress", "Health", "Clock", "Track", "Bpm", "Rate", "Remaining", "Percent", "Keys"]
-const TRAINING := ["Target", "Curve", "Load", "Bias", "Run"]
+const TRAINING := ["DanMeter", "Target", "Curve", "Load", "Bias", "Run"]
 const EXTRAS := ["PP", "UR", "CPS", "Flow", "Text", "Image"]
 const CURVES := ["hud.pressure", "hud.hands", "hud.density", "hud.repeats", "hud.holds"]
 const STYLES := ["", "glass", "neon", "stripe"]
@@ -166,10 +166,10 @@ func has_layout(keys: int, skin: String) -> bool:
 func prepare_pictures(keys: int, skin: String) -> void:
 	pictures.prepare(_stored(keys, skin))
 
-func uses_curve(keys: int, skin: String) -> bool:
+func uses_panel(keys: int, skin: String, panel: String) -> bool:
 	var entries := _stored(keys, skin)
 	for id: String in entries:
-		if kind(id) == "Curve" and entries[id].get("visible", id != "Curve"):
+		if kind(id) == panel and entries[id].get("visible", id != panel):
 			return true
 	return false
 

@@ -8,12 +8,18 @@ namespace YokkoNeko.Gameplay;
 internal static class DefaultStage
 {
     private static readonly Color Mint = new("60f3e0"), Pink = new("ff86ad"), Sky = new("96cbff");
-    public static readonly Color Ink = new("122344"), Gutter = new("081631df");
+    public static readonly Color Ink = new("122344");
     internal const float KeyBottom = 103;
 
     public static float Column(int count, float width, float scale) =>
         Math.Min((count == 4 ? 154 : count > 8 ? 1050f / count : 120) * scale, width / Math.Max(1, count));
     public static float Line(float height, float shift) => height * (ManiaScroll.DefaultHitFraction + shift / 480f);
+
+    public static void Background(CanvasItem canvas, float left, float width, float height, bool split)
+    {
+        canvas.DrawRect(new(left - 9, 0, width + 18, height), Colors.Black);
+        if (split) canvas.DrawRect(new(left + width / 2 - 2, 0, 4, height), new Color(0x8194b8ffu));
+    }
 
     public static Color Accent(int stripe, bool disc, bool piano) =>
         disc ? ScratchTrack.Accent : piano ? (stripe % 2 == 0 ? Colors.AliceBlue : Sky) :
@@ -26,7 +32,6 @@ internal static class DefaultStage
         // release, so the next key-down is distinct even on very fast jacks.
         float fade = releaseAgeMs is >= 0 and < 60 ? 1 - (float)releaseAgeMs / 60 : 0;
         float light = down ? 1 : .28f * fade * fade;
-        if (light > 0) canvas.DrawRect(new(x + 1, 0, w - 2, line), new Color(accent, .13f * light));
         canvas.DrawRect(new(x + 4, line + 14, w - 8, 88), new Color(accent, .19f + .81f * light));
         canvas.DrawRect(new(x + 4, line + KeyBottom - 4, w - 8, 4), accent);
         canvas.DrawRect(new(x, line - 3, w, 6), Colors.White);

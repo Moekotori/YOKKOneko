@@ -16,7 +16,8 @@ internal partial class SkinJson : JsonSerializerContext;
 public delegate (SkinSource? Source, (string Id, string Label)[] Choices) OpenSkinCatalog(
     string database, string? id, CancellationToken token);
 
-public sealed class SkinStore(string folder, Func<byte[], SkinPixels> decode, OpenSkinCatalog? openLazer = null) : ISkinStore
+public sealed class SkinStore(string folder, Func<byte[], SkinPixels> decode, OpenSkinCatalog? openLazer = null,
+    ISkinConverter? converter = null) : ISkinStore
 {
     private string Preferences => Path.Combine(folder, "selection.json");
     internal string Package(Guid id) => Path.Combine(folder, $"{id:N}.skin");
@@ -28,10 +29,16 @@ public sealed class SkinStore(string folder, Func<byte[], SkinPixels> decode, Op
         {
             if (File.Exists(Preferences) && JsonSerializer.Deserialize(File.ReadAllBytes(Preferences),
                     SkinJson.Default.SkinSelection) is { Keys: 4 or 7, Cut: >= 0 and <= 2 } selection)
-                return selection;
+                // Older profiles used an empty ID for the retired original stage.
+                return selection with
+                {
+                    Four = selection.Four == Guid.Empty ? NoteThemes[0].Id : selection.Four,
+                    Seven = selection.Seven == Guid.Empty ? NoteThemes[0].Id : selection.Seven,
+                    Bms = selection.Bms.Forget(Guid.Empty)
+                };
         }
         catch (JsonException) { }
-        return new();
+        return new(NoteThemes[0].Id, NoteThemes[0].Id);
     }
 
     public void Save(SkinSelection selection)
@@ -45,7 +52,7 @@ public sealed class SkinStore(string folder, Func<byte[], SkinPixels> decode, Op
     private static SkinInfo Info(Guid id, SkinDefinition d)
     {
         if (d.Deck is not { } design)
-            return new(id, d.Name, d.Author, d.Format, d.Modes.Select(m => m.Keys).ToArray());
+            return new(id, d.Name, d.Author, d.SourceFormat ?? d.Format, d.Modes.Select(m => m.Keys).ToArray());
         int keys = design.Keys;
         int[] counts = keys == 9 ? [9] : [new BmsLayout(keys, true).Lanes, new BmsLayout(keys, false).Lanes];
         return new(id, d.Name, d.Author, d.Format, counts) { DeckKeys = keys };
@@ -117,13 +124,16 @@ public sealed class SkinStore(string folder, Func<byte[], SkinPixels> decode, Op
             prefix = parts?[0] + "/";
             configuration = parts is { Length: 2 } ? parts[1] : null;
         }
-        using var source = selected ?? new SkinSource(path, token);
+        using var raw = selected ?? new SkinSource(path, token);
+        using var malody = selected == null ? MalodyPackage.Open(raw, path, converter, token) : null;
+        var source = malody?.Source ?? raw;
         if (configuration == null && source.Choices(prefix) is { Length: > 0 } choices)
             return (null, choices);
-        var definition = source.Read(configuration: configuration);
+        SkinDefinition Read(bool standard) => source.Read(standard, configuration) with { SourceFormat = malody?.Format };
+        var definition = Read(false);
         var item = TryInstall(source, definition, token);
         if (item == null && definition.Format == "osu!mania")
-            item = TryInstall(source, source.Read(preferStandard: true, configuration: configuration), token);
+            item = TryInstall(source, Read(true), token);
         return (item ?? throw new InvalidDataException("issue.skin.decoded_size"), []);
     }
 
@@ -190,8 +200,11 @@ public sealed class SkinStore(string folder, Func<byte[], SkinPixels> decode, Op
         return ImportedDeck.Apply(id, deck, Orbit.Load(layout, holds, decode, token), sheets, holds, token);
     }
 
+    public IReadOnlyList<SkinInfo> NoteThemes => Skins.NoteThemes.All;
+
     public PreparedSkin Prepare(Guid id, int keys, CancellationToken token)
     {
+        if (NoteThemes.Any(t => t.Id == id)) return Skins.NoteThemes.Load(id, keys, decode, token);
         using var zip = ZipFile.OpenRead(Package(id));
         return PrepareInstalled(id, keys, zip, ReadDefinition(zip), token);
     }
@@ -204,7 +217,7 @@ public sealed class SkinStore(string folder, Func<byte[], SkinPixels> decode, Op
         return new(mode, images)
         {
             Mania = definition.Format == "osu!mania" ? ManiaDisplay.Measure(mode, images, definition.ImageNames, token) : null,
-            ImageNames = definition.ImageNames, Id = id,
+            ImageNames = definition.ImageNames, Id = id, PackageId = id,
             CreateActorUpdate = mode.Scripts is { } scripts ? () => new LiveNoteSkin(scripts).Update : null
         };
     }
@@ -224,6 +237,22 @@ public sealed class SkinStore(string folder, Func<byte[], SkinPixels> decode, Op
             images.Add(index, LegacyTiff.Matches(data) ? LegacyTiff.Read(data).Decode(data) : decode(data));
         }
         return images;
+    }
+
+    public bool CanExport => converter != null;
+    public void Export(Guid id, int keys, SkinLayout layout, string path, CancellationToken token)
+    {
+        if (converter == null) throw new NotSupportedException("issue.system.unavailable");
+        var info = NoteThemes.FirstOrDefault(t => t.Id == id);
+        if (info != null)
+        {
+            SkinExport.Write(converter, info, Prepare(id, keys, token), layout, null, path, token);
+            return;
+        }
+        using var zip = ZipFile.OpenRead(Package(id));
+        var definition = ReadDefinition(zip);
+        var skin = PrepareInstalled(id, keys, zip, definition, token);
+        SkinExport.Write(converter, Info(id, definition), skin, layout, zip, path, token);
     }
 
     public void Remove(Guid id) => File.Delete(Package(id));

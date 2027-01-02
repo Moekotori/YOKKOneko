@@ -127,6 +127,18 @@ msgstr "このライブラリには段位がありません。"
 msgid "dan.pack_toggle"
 msgstr "段位をダウンロード"
 
+msgid "dan.filter_all"
+msgstr "全ての状態"
+
+msgid "dan.filter_direct"
+msgstr "直接取得可能"
+
+msgid "dan.filter_partial"
+msgstr "一部取得済み"
+
+msgid "dan.filter_manual"
+msgstr "手動導入が必要"
+
 msgid "dan.pack_title"
 msgstr "未取得のパック"
 
@@ -282,6 +294,12 @@ msgstr "選択した曲だけを練習できます。練習は認定対象外で
 
 msgid "dan.track_hint"
 msgstr "クリックで選択して試聴、ダブルクリックで単曲練習を開始"
+
+msgid "dan.full"
+msgstr "段位通し"
+
+msgid "dan.play"
+msgstr "プレイ"
 
 msgid "dan.start"
 msgstr "挑戦する"
@@ -497,7 +515,40 @@ msgid "mascot.halo"
 msgstr "輪を引くとお魚が！"
 
 msgid "mascot.music"
-msgstr "もう一度押して遊ぼ！"
+msgstr "ヘッドホンで遊ぼ！"
+
+msgid "mascot.wait_fish"
+msgstr "魚を待って…"
+
+msgid "mascot.catch_fish"
+msgstr "魚の方をタップ！"
+
+msgid "mascot.early"
+msgstr "まだ早いよ！"
+
+msgid "mascot.caught"
+msgstr "つかまえた！%d ms"
+
+msgid "mascot.wrong_side"
+msgstr "それは毛糸だよ！"
+
+msgid "mascot.more_stars"
+msgstr "星が多いのは？"
+
+msgid "mascot.count_right"
+msgstr "正解！ 左 %d  右 %d"
+
+msgid "mascot.count_wrong"
+msgstr "惜しい！ 左 %d  右 %d"
+
+msgid "mascot.stop_gold"
+msgstr "金色でタップ！"
+
+msgid "mascot.bullseye"
+msgstr "大当たり！"
+
+msgid "mascot.off_target"
+msgstr "もう一度！"
 
 msgid "mascot.cheek"
 msgstr "にゃ？ もう一回？"
@@ -655,6 +706,9 @@ msgstr "ウィンドウ"
 msgid "settings.maximized"
 msgstr "最大化"
 
+msgid "settings.borderless"
+msgstr "ボーダーレスウィンドウ"
+
 msgid "settings.fullscreen"
 msgstr "フルスクリーン   F11"
 
@@ -693,6 +747,12 @@ msgstr "すべての設定を表示"
 
 msgid "settings.unavailable"
 msgstr "ゲーム本編でのみ使用可能"
+
+msgid "audio.equalizer"
+msgstr "イコライザー (EQ)"
+
+msgid "audio.reset_eq"
+msgstr "EQ の全帯域をリセット"
 
 msgid "audio.eq_bass"
 msgstr "EQ · 低音"
@@ -1005,6 +1065,9 @@ msgstr "前のフレーム"
 
 msgid "replays.next_frame"
 msgstr "次のフレーム"
+
+msgid "replays.reset"
+msgstr "等速"
 
 msgid "select.folder"
 msgstr "ライブラリを開く"
@@ -1492,6 +1555,9 @@ msgstr "もう一度プレイ"
 msgid "play.error"
 msgstr "プレイを続けられません"
 
+msgid "play.pause_brightness"
+msgstr "一時停止の明るさ"
+
 msgid "play.paused"
 msgstr "一時停止"
 
@@ -1699,6 +1765,27 @@ msgstr "標準設定"
 msgid "skins.import_selected"
 msgstr "選択項目を取り込む"
 
+msgid "skins.import"
+msgstr "読み込み"
+
+msgid "skins.export_as"
+msgstr "書き出し"
+
+msgid "skins.export_title"
+msgstr "%dK スキンを %s 用に書き出す"
+
+msgid "skins.export_hint"
+msgstr "現在の %dK スキンから、対象のゲームで使えるプレイ素材を書き出します。"
+
+msgid "skins.exporting"
+msgstr "スキンを変換中…"
+
+msgid "skins.exported"
+msgstr "%s を書き出しました"
+
+msgid "skins.drop_pc"
+msgstr "スキンフォルダーや .osk、.qs、.msz、.msp、.smzip、.realm、.zip をドロップ"
+
 msgid "skins.remove"
 msgstr "削除"
 
@@ -1762,8 +1849,17 @@ msgstr "スキンの打鍵音をオフ"
 msgid "skins.plain"
 msgstr "内蔵 HUD を使う"
 
+msgid "skins.direction"
+msgstr "スクロール方向"
+
+msgid "skins.speed"
+msgstr "個別速度"
+
+msgid "skins.speed_hint"
+msgstr "このスキン専用の速度を設定します。オフにするとモードの速度に戻ります。"
+
 msgid "skins.layout_hint"
-msgstr "スキンと表示設定は4Kと7Kで個別に保存されます。"
+msgstr "方向は全モード共通です。レーン設定はモード別に保存されます。"
 
 msgid "skins.cover_default"
 msgstr "カバー画像   /   スキン既定"
@@ -2408,13 +2504,13 @@ msgid "select.restore_od"
 msgstr "譜面の判定に戻す"
 
 msgid "select.od_hint"
-msgstr "%s · ドラッグで OD を調整。矢印で譜面の設定に戻します。"
+msgstr "%s · ドラッグで OD を調整。矢印で譜面の設定に戻します。\tShift+↑ / ↓"
 
 msgid "select.dynamic"
 msgstr "変速中   ·   %s で Mod を調整"
 
 msgid "select.rate_hint"
-msgstr "試聴とプレイの速度を同時に変更"
+msgstr "試聴とプレイの速度を同時に変更\t↑ / ↓"
 
 msgid "select.minutes"
 msgstr "%d 分前"
@@ -3004,6 +3100,9 @@ msgstr "Fast"
 msgid "judge.late"
 msgstr "Late"
 
+msgid "judge.effective"
+msgstr "Window"
+
 msgid "judge.combo"
 msgstr "コンボ継続"
 
@@ -3030,6 +3129,15 @@ msgstr "地雷"
 
 msgid "judge.mine_hint"
 msgstr "オンにすると譜面内の地雷を表示し、判定します。オフにすると地雷を無視します。"
+
+msgid "judge.no_pause_hint"
+msgstr "Esc で一時停止せずに選曲に戻ります。"
+
+msgid "judge.desc.StepMania"
+msgstr "J レベルで 5 段階の判定幅、ロングノーツ、地雷の判定時間を調整します。"
+
+msgid "judge.scoring.StepMania"
+msgstr "ダンスポイント   /   3、2、1、0、0    ·    地雷 −2"
 
 msgid "judge.grace"
 msgstr "途中で離しても %s ms 以内に押し直せばロングを維持できます。"
@@ -3251,7 +3359,28 @@ msgid "replays.resume_here"
 msgstr "ここから再生"
 
 msgid "studio.practice_tip"
-msgstr "開始と終了を秒単位で指定します。開始点をまたぐロングは押し直してください。練習記録は保存されません。"
+msgstr "開始点をまたぐロングは押し直してください。練習記録は保存されません。"
+
+msgid "practice.preview"
+msgstr "区間を試聴"
+
+msgid "practice.chart"
+msgstr "譜面プレビュー"
+
+msgid "practice.offline"
+msgstr "この区間は試聴できません"
+
+msgid "practice.rests"
+msgstr "休憩区間"
+
+msgid "practice.following"
+msgstr "次の区間を選択"
+
+msgid "practice.mark_start"
+msgstr "始点に設定"
+
+msgid "practice.mark_end"
+msgstr "終点に設定"
 
 msgid "studio.from"
 msgstr "開始時刻"
@@ -3385,6 +3514,21 @@ msgstr "オフセットは変更していません"
 msgid "offset.too_few"
 msgstr "有効なタップが足りません"
 
+msgid "offset.recorded"
+msgstr "記録済み"
+
+msgid "offset.accepted"
+msgstr "有効なタップ"
+
+msgid "offset.repeated"
+msgstr "余分なタップが多すぎます"
+
+msgid "offset.drift"
+msgstr "テンポがずれています"
+
+msgid "offset.drift_hint"
+msgstr "途中でテンポが変わりました。音に合わせてもう一度お試しください"
+
 msgid "offset.unsteady"
 msgstr "タップのばらつきが大きすぎます"
 
@@ -3392,22 +3536,22 @@ msgid "offset.retry_hint"
 msgstr "音に合わせて 1 拍 1 回。逃した拍は飛ばしてください"
 
 msgid "offset.deviation"
-msgstr "ばらつき %d ms"
+msgstr "ばらつき（MAD）%d ms"
 
 msgid "offset.excluded"
 msgstr "灰色の %d 回は結果から除外しました"
 
 msgid "offset.ahead"
-msgstr "早めです。判定を早めましょう\n有効なタップ"
+msgstr "早めです。判定を早めましょう"
 
 msgid "offset.behind"
-msgstr "遅めです。判定を遅らせましょう\n有効なタップ"
+msgstr "遅めです。判定を遅らせましょう"
 
 msgid "offset.aligned"
-msgstr "ぴったりです\n有効なタップ"
+msgstr "ぴったりです"
 
 msgid "offset.kept"
-msgstr "有効なタップ\n最低 %d 拍必要"
+msgstr "安定したタップが %d 拍以上必要です"
 
 msgid "offset.steady"
 msgstr "安定しています"
@@ -3446,13 +3590,13 @@ msgid "offset.total"
 msgstr "実効オフセット"
 
 msgid "offset.song"
-msgstr "この難易度"
+msgstr "この曲"
 
 msgid "offset.global"
 msgstr "全体"
 
 msgid "offset.visual"
-msgstr "表示のみ"
+msgstr "表示"
 
 msgid "offset.scope.song"
 msgstr "この難易度の判定タイミングだけを調整します"
@@ -4483,6 +4627,18 @@ msgstr "コレクション削除"
 msgid "select.cancel_list"
 msgstr "キャンセル"
 
+msgid "select.delete_record"
+msgstr "記録を削除"
+
+msgid "select.delete_question"
+msgstr "この記録を削除しますか？"
+
+msgid "select.delete_hint"
+msgstr "削除は取り消せません。リプレイファイルは残ります。"
+
+msgid "select.delete_failed"
+msgstr "記録を削除できませんでした。更新してからもう一度お試しください。"
+
 msgid "select.score_details"
 msgstr "スコア詳細"
 
@@ -4616,7 +4772,7 @@ msgid "progress.hint"
 msgstr "クリックで試聴 · Shift + ドラッグで練習区間を選択"
 
 msgid "progress.legend"
-msgstr "ピンクは押下、ミントは離し、金色は変速です。ドラッグで練習区間を選びます。"
+msgstr "タップで移動して A・B を設定。ドラッグでも選択できます。"
 
 msgid "studio.race"
 msgstr "自己ベスト・前回・選択した対戦相手との順位と点差を表示"
@@ -4829,7 +4985,7 @@ msgid "bpm.set"
 msgstr "適用"
 
 msgid "bpm.hint"
-msgstr "目標 BPM を入力して Enter を押すと、再生速度を調整します。"
+msgstr "目標 BPM を入力して Enter を押すと、再生速度を調整します。\tCtrl+← / →"
 
 msgid "bpm.dynamic"
 msgstr "目標 BPM を指定するには可変速をオフにしてください。"
@@ -4847,7 +5003,7 @@ msgid "trial.miss"
 msgstr "ミス %d"
 
 msgid "offset.summary"
-msgstr "ばらつき %d ms　灰色の %d 回を除外"
+msgstr "ばらつき（MAD）%d ms　·　除外 %d 拍（灰色の丸）"
 
 msgid "patterns.stream"
 msgstr "単押し"
@@ -5741,16 +5897,31 @@ msgid "issue.skin.path"
 msgstr "スキンパックに無効なパスがあります。"
 
 msgid "issue.skin.format"
-msgstr ".osk、.qs、.zip、.smzip ファイルかスキンフォルダーを選んでください。"
+msgstr "対応するスキンパック、設定ファイル、またはスキンフォルダーを選んでください。"
 
 msgid "issue.skin.size"
 msgstr "スキンパックが %s MiB を超えています。"
 
 msgid "issue.skin.missing"
-msgstr "osu!mania、Quaver、Etterna のスキンが見つかりません。"
+msgstr "使用できるスキンが見つかりません。設定と画像を確認してください。"
 
 msgid "issue.skin.choice"
 msgstr "複数のスキンがあります。読み込むスキンを選んでください。"
+
+msgid "issue.skin.export_format"
+msgstr "選択した形式に合う拡張子のまま保存してください。"
+
+msgid "issue.skin.export_exists"
+msgstr "同名のファイルがあります。名前を変えるか、拡張子を含む名前を入力して上書きを確認してください。"
+
+msgid "issue.skin.export_notes"
+msgstr "一部のレーンに書き出せる 2D ノーツ画像がありません。全レーンの画像があるスキンを選んでください。"
+
+msgid "issue.skin.convert"
+msgstr "スキンの変換に失敗しました。画像を確認するか、別の形式を選んでください。"
+
+msgid "issue.skin.malody"
+msgstr "Malody スキンを読み込めません。Key モードのレイアウトと画像を確認してください。"
 
 msgid "issue.skin.notes"
 msgstr "使用可能な 4K / 7K ノーツ画像がありません。モードと素材のパスを確認してください。"
@@ -6557,7 +6728,28 @@ msgid "race.guest"
 msgstr "ゲスト"
 
 msgid "race.skipped"
-msgstr "対戦リプレイを使用できません"
+msgstr "対戦相手を除外"
+
+msgid "race.health"
+msgstr "再判定でゲージ切れ"
+
+msgid "race.rate"
+msgstr "同じ固定倍率が必要です"
+
+msgid "race.arrangement"
+msgstr "ノーツ配置が異なります"
+
+msgid "race.chart"
+msgstr "譜面が異なります"
+
+msgid "race.incomplete"
+msgstr "未完走のリプレイです"
+
+msgid "race.unreadable"
+msgstr "読み込みに失敗しました"
+
+msgid "race.failed"
+msgstr "再判定でクリア失敗"
 
 msgid "drill.off"
 msgstr "配置練習   ·   オフ"
@@ -7243,6 +7435,12 @@ msgstr "練習データ"
 msgid "hud.target"
 msgstr "目標と余裕"
 
+msgid "hud.dan_meter"
+msgstr "リアルタイム段位"
+
+msgid "hud.dan_meter_hint"
+msgstr "4K / 7K の譜面とプレイの推定段位。赤線は進行状況。基準は通常 96%、段位認定ではその課題の目標です。"
+
 msgid "hud.curve"
 msgstr "難易度グラフ"
 
@@ -7471,6 +7669,36 @@ msgstr "失敗リプレイを保存"
 msgid "take.ready"
 msgstr "失敗リプレイを保存しました。クリアには含めません。"
 
+msgid "settings.replay_format"
+msgstr "リプレイ出力形式"
+
+msgid "settings.replay_original"
+msgstr "元の形式を保持"
+
+msgid "take.open_folder"
+msgstr "保存先を開く"
+
+msgid "take.open_failed"
+msgstr "フォルダーを開けません。保存先は %s です"
+
+msgid "issue.export.osu"
+msgstr ".osr には osu!mania 譜面が必要です。元の形式か .ynr を選択してください。"
+
+msgid "issue.export.malody"
+msgstr ".mr には Malody Key の元譜面（.mc）が必要です。元の形式か .ynr を選択してください。"
+
+msgid "issue.export.etterna"
+msgstr "Etterna には ChartKey のある .sm または .ssc 譜面が必要です。元の形式か .ynr を選択してください。"
+
+msgid "issue.export.quaver"
+msgstr ".qr は Quaver、osu!mania、Etterna の 4K / 7K 譜面にのみ対応しています。"
+
+msgid "issue.export.mods"
+msgstr "この形式では Mod、速度、レーン配置を保持できません。元の形式を選択してください。"
+
+msgid "issue.export.incomplete"
+msgstr "この形式では入力、再開時の長押し、失敗位置を保持できません。元の形式を選択してください。"
+
 msgid "take.saved"
 msgstr "保存先 %s"
 
@@ -7635,3 +7863,72 @@ msgstr "区間名を変更"
 
 msgid "startpos.cancel"
 msgstr "名前の変更をキャンセル"
+
+msgid "library.management"
+msgstr "ライブラリ管理"
+
+msgid "library.details"
+msgstr "ライブラリの詳細"
+
+msgid "library.offline"
+msgstr "オフライン"
+
+msgid "library.unindexed"
+msgstr "インデックスなし"
+
+msgid "library.current"
+msgstr "使用中"
+
+msgid "library.overview"
+msgstr "すべてのライブラリ"
+
+msgid "library.source_totals"
+msgstr "ソース別合計 · 重複を含む"
+
+msgid "library.imported"
+msgstr "インポート済み"
+
+msgid "library.songs"
+msgstr "楽曲"
+
+msgid "library.charts"
+msgstr "譜面"
+
+msgid "library.enter"
+msgstr "選曲へ"
+
+msgid "library.keep_files"
+msgstr "元のファイルは残ります。"
+
+msgid "library.rescan_current"
+msgstr "使用中のライブラリを再スキャン"
+
+msgid "library.add_folder"
+msgstr "＋  フォルダー追加"
+
+msgid "library.source"
+msgstr "ソース"
+
+msgid "library.other"
+msgstr "その他"
+
+msgid "library.locate"
+msgstr "本体を指定"
+
+msgid "library.locate_help"
+msgstr "LR2 や beatoraja などのインストール先を選択"
+
+msgid "library.detect"
+msgstr "PC を検索"
+
+msgid "library.detecting"
+msgstr "ローカルの楽曲ライブラリを検索中…"
+
+msgid "library.none_found"
+msgstr "他のライブラリが見つかりません。ゲームのインストール先を指定できます。"
+
+msgid "library.found"
+msgstr "見つかったライブラリ"
+
+msgid "library.sync_hint"
+msgstr "使用中のライブラリは自動で同期されます。譜面、パック、フォルダーをドロップできます。登録を解除しても元のファイルは残ります。"

@@ -28,6 +28,12 @@ public sealed class DanSongScores(DanSong[] songs)
         scores[index] = scores[index].Add(grade, rules, error, mine);
     }
 
+    internal void Sustain(int headMs, bool held)
+    {
+        int index = SongAt(headMs);
+        scores[index] = scores[index].Sustain(held);
+    }
+
     internal void DropHold(double at)
     {
         int index = SongAt(at);

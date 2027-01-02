@@ -4,8 +4,8 @@ namespace YokkoNeko.Core.Play;
 
 // A profile is a value snapshot. No arrays owned by the settings editor enter a round.
 public enum JudgeStyle { Neko, Bms7, Bms5, OsuStable, OsuLazer, MalodyPc, MalodyV, MalodyPro, Etterna, Quaver, Ez2Ac,
-    O2Jam, O2JamEasy, O2JamHard, OsuScoreV2 }
-public enum JudgeFamily { Neko, Bms, Osu, Malody, Etterna, Quaver, Ez2Ac, O2Jam }
+    O2Jam, O2JamEasy, O2JamHard, OsuScoreV2, StepMania }
+public enum JudgeFamily { Neko, Bms, Osu, Malody, Etterna, Quaver, Ez2Ac, O2Jam, StepMania }
 
 [method: JsonConstructor]
 public readonly record struct HitWindow(double Early, double Late)
@@ -88,10 +88,21 @@ public sealed record JudgementProfile(JudgeStyle Style = JudgeStyle.Neko, int Le
     [JsonIgnore] public bool SupportsTailToggle => Style != JudgeStyle.Ez2Ac;
     [JsonIgnore] public bool FixedTiming => Style == JudgeStyle.Ez2Ac;
     [JsonIgnore] public bool UsesOd => !FixedTiming && Family != JudgeFamily.O2Jam;
+    [JsonIgnore] public bool SupportsMines => Family is JudgeFamily.Bms or JudgeFamily.Etterna
+        or JudgeFamily.StepMania or JudgeFamily.Quaver;
     public bool MinesEnabled { get; init; } = true;
     // Older recordings keep their press-BPM release windows.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool O2JamGrid { get; init; }
+    // Missing in older recordings, which always targeted the first pending head.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool PreferPerfectHead { get; init; }
+    internal bool SupportsPerfectHeadPriority => Family is JudgeFamily.Neko or JudgeFamily.O2Jam or JudgeFamily.Malody or JudgeFamily.Quaver;
+    // Keep the original lock behaviour when playing back pre-fix recordings.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool IndependentHeadLock { get; init; }
+    internal bool SupportsIndependentHeadLock => Style is JudgeStyle.OsuStable or JudgeStyle.OsuScoreV2
+        or JudgeStyle.Quaver or JudgeStyle.Ez2Ac;
     // Exact beatoraja window percentage, when the chart uses a non-preset rank.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? BmsPercent { get; init; }
@@ -103,7 +114,7 @@ public sealed record JudgementProfile(JudgeStyle Style = JudgeStyle.Neko, int Le
     {
         JudgeFamily.Bms or JudgeFamily.Malody => 2,
         JudgeFamily.Osu => -1,
-        JudgeFamily.Etterna => 4,
+        JudgeFamily.Etterna or JudgeFamily.StepMania => 4,
         _ => 0
     });
 
@@ -113,6 +124,7 @@ public sealed record JudgementProfile(JudgeStyle Style = JudgeStyle.Neko, int Le
         JudgeStyle.OsuStable or JudgeStyle.OsuScoreV2 or JudgeStyle.OsuLazer => JudgeFamily.Osu,
         JudgeStyle.MalodyPc or JudgeStyle.MalodyV or JudgeStyle.MalodyPro => JudgeFamily.Malody,
         JudgeStyle.Etterna => JudgeFamily.Etterna,
+        JudgeStyle.StepMania => JudgeFamily.StepMania,
         JudgeStyle.Quaver => JudgeFamily.Quaver,
         JudgeStyle.Ez2Ac => JudgeFamily.Ez2Ac,
         JudgeStyle.O2Jam or JudgeStyle.O2JamEasy or JudgeStyle.O2JamHard => JudgeFamily.O2Jam,
@@ -125,13 +137,15 @@ public sealed record JudgementProfile(JudgeStyle Style = JudgeStyle.Neko, int Le
     [JsonIgnore] public int GradeCount => Family switch
     {
         JudgeFamily.Bms or JudgeFamily.Ez2Ac => 4,
-        JudgeFamily.Osu or JudgeFamily.Etterna or JudgeFamily.Quaver => 5,
+        JudgeFamily.Osu or JudgeFamily.Etterna or JudgeFamily.StepMania or JudgeFamily.Quaver => 5,
         _ => 3
     };
 
     public bool IsValid()
     {
-        if (!Enum.IsDefined(Style) || O2JamGrid && Family != JudgeFamily.O2Jam || ReleasePercent is < 50 or > 200 ||
+        if (!Enum.IsDefined(Style) || O2JamGrid && Family != JudgeFamily.O2Jam ||
+            PreferPerfectHead && !SupportsPerfectHeadPriority || IndependentHeadLock && !SupportsIndependentHeadLock ||
+            ReleasePercent is < 50 or > 200 ||
             BmsPercent.HasValue && (Style is not (JudgeStyle.Bms7 or JudgeStyle.Bms5) ||
                 BmsPercent is < 1 or > BmsTiming.MaxPercent) ||
             Custom is { } custom && !custom.Valid(Style, GradeCount)) return false;
@@ -139,6 +153,7 @@ public sealed record JudgementProfile(JudgeStyle Style = JudgeStyle.Neko, int Le
         {
             JudgeFamily.Bms or JudgeFamily.Malody => Level is >= 0 and <= 4,
             JudgeFamily.Osu => Level is >= -1 and <= 100,
+            JudgeFamily.StepMania => Level is >= 1 and <= 9,
             JudgeFamily.Etterna => Level is >= 4 and <= 9,
             JudgeFamily.Ez2Ac or JudgeFamily.O2Jam => Level == 0 && !Edited,
             _ => Level == 0
@@ -151,7 +166,7 @@ public sealed record JudgementProfile(JudgeStyle Style = JudgeStyle.Neko, int Le
         JudgeFamily.Ez2Ac => "FNEX",
         JudgeFamily.O2Jam => "BPM",
         JudgeFamily.Malody => ((char)('A' + Level)).ToString(),
-        JudgeFamily.Etterna => $"J{Level}",
+        JudgeFamily.Etterna or JudgeFamily.StepMania => $"J{Level}",
         JudgeFamily.Osu => Level == -1 ? "OD" : FormattableString.Invariant($"OD{Level / 10d:0.#}"),
         _ => JudgementConversion.Width(this) is > 0 and var width ? $"{width}%" : "*"
     };
@@ -175,6 +190,7 @@ public sealed record JudgementProfile(JudgeStyle Style = JudgeStyle.Neko, int Le
             JudgeStyle.MalodyV => $"Malody V {(char)('A' + Level)}",
             JudgeStyle.MalodyPro => $"Malody V Pro {(char)('A' + Level)}",
             JudgeStyle.Etterna => Level == 9 ? "Etterna Justice" : $"Etterna J{Level}",
+            JudgeStyle.StepMania => $"StepMania J{Level}",
             JudgeStyle.Quaver => "Quaver Standard",
             JudgeStyle.Ez2Ac => "EZ2AC FNEX",
             JudgeStyle.O2JamEasy => "O2Jam Easy",

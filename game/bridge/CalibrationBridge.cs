@@ -34,6 +34,7 @@ public abstract partial class CalibrationBridge : Node
     public int CountIn => OffsetMeasurement.CountIn;
     public int Beats => OffsetMeasurement.Beats;
     public int MinimumHits => OffsetMeasurement.MinimumHits;
+    public int Bpm => 60000 / OffsetMeasurement.IntervalMs;
 
     public override void _Ready() => SetProcess(false);
 
@@ -145,7 +146,7 @@ public abstract partial class CalibrationBridge : Node
                 {
                     for (int i = 0; i < Beats; i++)
                         if ((changed & (1 << i)) != 0)
-                            EmitSignal(SignalName.Tapped, i, (int)Math.Round(taps.ErrorAt(i)));
+                            EmitSignal(SignalName.Tapped, i, (int)Math.Round(taps.ErrorAt(i), MidpointRounding.AwayFromZero));
                     sent = taps.Mask;
                 }
                 if (session.Finished) ReturnOutput();
@@ -191,6 +192,14 @@ public abstract partial class CalibrationBridge : Node
                 data["accepted"] = result.Mask;
                 data["hits"] = taps.Hits;
                 data["stable"] = result.Stable;
+                data["issue"] = result.Issue switch
+                {
+                    TapIssue.TooFew => "offset.too_few",
+                    TapIssue.Repeated => "offset.repeated",
+                    TapIssue.Drift => "offset.drift",
+                    TapIssue.Scattered => "offset.unsteady",
+                    _ => ""
+                };
             }
             session = null;
             opening!.Dispose();

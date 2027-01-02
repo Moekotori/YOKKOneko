@@ -25,11 +25,11 @@ func _caption() -> void:
 
 func sync(selected: bool, shown: bool, edited: bool) -> void:
 	set_pressed_no_signal(selected)
-	var ink := Color("ff97bb") if selected else Color("e7e5ef" if shown else "9994ab")
+	var ink := get_theme_color("accent", "HudEditor") if selected else Color("e0e0e3" if shown else "a0a1aa")
 	$Glyph.modulate = ink if selected else Color(ink, 0.77)
 	$Name.modulate = ink
 	$Mark.visible = edited and not $Delete.visible
 	$Eye/Icon.glyph = "eye" if shown else "hidden"
-	$Eye/Icon.modulate = ink if shown else Color("848096")
+	$Eye/Icon.modulate = ink if shown else Color("85858c")
 	$Eye.tooltip_text = tr("hud.hide" if shown else "hud.show") % $Name.text
 	$Eye.accessibility_name = $Eye.tooltip_text

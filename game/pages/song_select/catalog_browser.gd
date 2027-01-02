@@ -158,13 +158,17 @@ func mount_osu(paths: PackedStringArray) -> void:
 	_begin_scan("@osu")
 	_catalog.MountOsu(paths)
 
+func mount_libraries(paths: PackedStringArray) -> void:
+	_begin_scan("@libraries")
+	_catalog.MountLibraries(paths)
+
 func _begin_scan(path: String) -> void:
 	_rating = false
 	cancel_queued()
 	_target = Vector2i(-1, -1)
 	if path != "@update":
 		_pending_replay = PackedStringArray()
-		_report_completion = path in ["@osu", "@rebuild"]
+		_report_completion = path in ["@osu", "@libraries", "@rebuild"]
 		_previous_count = -1
 	_drop_replay = PackedStringArray()
 	_navigation.begin_scan(path)
@@ -258,7 +262,6 @@ func commit_range() -> void:
 
 func _flush_text() -> void:
 	if _text_queued:
-		_text_queued = false
 		filter_requested.emit()
 
 func cancel_queued() -> void:
@@ -275,6 +278,7 @@ func selection_or_target(group: Dictionary, chart: Dictionary) -> Vector2i:
 	return _target if group.is_empty() else Vector2i(group.id, chart.get("index", -1))
 
 func filter(text: String, target: int, chart: int) -> void:
+	var prefer_best := _text_queued
 	_text_queued = false
 	_debounce.stop()
 	_range_in_flight = managed and _range_queued
@@ -286,7 +290,8 @@ func filter(text: String, target: int, chart: int) -> void:
 	if target != Navigation.KEEP_FOCUS:
 		_target = Vector2i(target, chart)
 	_catalog.Filter(text, _navigation.mode, _navigation.shelf, _navigation.order,
-		_target.x, _navigation.pack, _navigation.grouping if _navigation.shelf == Navigation.COLLECTIONS else 0, _target.y)
+		_target.x, _navigation.pack, _navigation.grouping if _navigation.shelf == Navigation.COLLECTIONS else 0,
+		_target.y, prefer_best)
 
 func _listed(count: int, selected: int) -> void:
 	_range_in_flight = false

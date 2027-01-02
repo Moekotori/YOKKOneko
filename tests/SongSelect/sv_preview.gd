@@ -85,7 +85,11 @@ func _seek(ms: float) -> bool:
 	# The isolated window need not own the user's desktop focus to receive test input.
 	_transport.notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
 	_transport.get_node("Seek").seek_requested.emit(ms / 8000.0)
-	return await _wait(func(): return absf(_field._now - ms) < 1.0, "Paused seek failed at %s" % ms)
+	var arrived := func() -> bool:
+		var audio: Node = _transport._preview
+		return not audio.Busy() and audio.Paused() and absf(audio.Position() * 1000.0 - ms) < 1.0 \
+			and absf(_field._now - ms) < 1.0
+	return await _wait(arrived, "Paused seek failed at %s" % ms)
 
 func _pixel(frame: Image, lane: int, distance: float, inset := 4.0) -> Color:
 	var line := _field.size.y * (402.0 / 480.0)

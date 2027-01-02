@@ -1,0 +1,33 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/skins/import_menu.gd" id="script"]
+[ext_resource type="Theme" path="res://pages/skins/transfer.tres" id="theme"]
+[ext_resource type="Texture2D" path="res://pages/song_select/icons.svg" id="icons"]
+[ext_resource type="Texture2D" path="res://pages/settings/symbols.svg" id="symbols"]
+
+[sub_resource type="AtlasTexture" id="file"]
+atlas = ExtResource("icons")
+region = Rect2(504, 216, 72, 72)
+
+[sub_resource type="AtlasTexture" id="folder"]
+atlas = ExtResource("icons")
+region = Rect2(432, 216, 72, 72)
+
+[sub_resource type="AtlasTexture" id="local"]
+atlas = ExtResource("symbols")
+region = Rect2(144, 0, 48, 48)
+
+[node name="Import" type="MenuButton"]
+custom_minimum_size = Vector2(0, 50)
+size_flags_horizontal = 3
+theme = ExtResource("theme")
+theme_type_variation = &"ImportSkin"
+text = "skins.import"
+alignment = 0
+icon_alignment = 2
+flat = false
+mouse_default_cursor_shape = 2
+script = ExtResource("script")
+package_icon = SubResource("file")
+folder_icon = SubResource("folder")
+local_icon = SubResource("local")

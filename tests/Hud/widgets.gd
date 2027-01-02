@@ -63,6 +63,11 @@ func _run() -> void:
 	quit(int(errors != 0))
 
 func _landing() -> void:
+	var clock: Rect2 = field.HudBounds("Progress")
+	var accuracy: Rect2 = field.HudBounds("Accuracy")
+	_check(clock.has_area() and is_equal_approx(clock.size.x, clock.size.y) and clock.size.x <= 30
+		and clock.end.x < accuracy.position.x and is_equal_approx(clock.get_center().y, accuracy.get_center().y),
+		"built-in progress is a small sector beside accuracy")
 	for id: String in Profiles.EXTRAS + Profiles.TRAINING:
 		editor._toggle(id)
 		var bounds: Rect2 = field.HudBounds(id)
@@ -89,6 +94,9 @@ func _copies() -> void:
 			"independent geometry " + id)
 		if id in ["Progress", "Health"]:
 			_check(copy.size.is_equal_approx(field.get_node(id).size), "keep gauge dimensions " + id)
+		if id == "Health":
+			_check(copy.get_node("Value").text == "83%" and is_equal_approx(copy.get_node("Bar").value, .83),
+				"health copy shows the same sample percentage and fill")
 	field.SetHudLayout({}, "", "")
 	_check(not field.has_node("Clock_2") and not field.has_node("Keys_2"), "free copies after layout change")
 	editor._replace(-4)

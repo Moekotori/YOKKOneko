@@ -3,6 +3,20 @@ using System.Text;
 using YokkoNeko.Core;
 using YokkoNeko.Library;
 
+if (args is ["--client-libraries"])
+{
+    await ClientLibraryChecks.Run();
+    return;
+}
+
+if (args is [] or ["--pattern-search"])
+{
+    var temp = Directory.CreateTempSubdirectory("yokko-pattern-search-");
+    try { PatternSearchChecks.Run(temp.FullName); }
+    finally { temp.Delete(true); }
+    if (args.Length > 0) return;
+}
+
 if (args is ["--fixture-lazer-writer"])
 {
     LiveLazerChecks.WriteFixture();

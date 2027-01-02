@@ -132,7 +132,7 @@ internal static class ReplayLibraryChecks
         Check((await extras.RefreshAsync(charts, [], [], false, false, null, default)).Shelf.Count == 0,
             "missing copy must not appear playable");
 
-        var library = new ReplayLibrary(profile);
+        var library = new ReplayLibrary(profile.Replace(Path.DirectorySeparatorChar, '/') + "/.");
         var pending = await library.RefreshAsync([], [songs], [], true, false, null, default);
         Check(pending is { Added: 4, Duplicates: 1, Skipped: 1, Shelf: { Ready: 0, Count: 4 } },
             "unmatched, invalid and duplicate separation");
@@ -150,9 +150,23 @@ internal static class ReplayLibraryChecks
             "current difficulty");
         File.Delete(stable);
         File.Delete(duplicate);
+        var manifest = Path.Combine(profile, "imported-replays", "index-v1.jsonl");
+        var legacyRows = File.ReadAllLines(manifest).Select(line =>
+        {
+            var entry = System.Text.Json.Nodes.JsonNode.Parse(line)!;
+            entry["Header"]?["Summary"]?.AsObject().Remove("Accuracy");
+            return entry.ToJsonString();
+        }).ToArray();
+        File.WriteAllLines(manifest, legacyRows);
         var reopened = await new ReplayLibrary(profile).RefreshAsync(charts, [], [], false, false, null, default);
         Check(reopened.Shelf.Ready == 4 && ReplayFiles.Open(page.Rows[0].File, charts, -1, default).Index == index,
             "restart without client installed");
+        var restored = reopened.Shelf.Recordings(index)!.Page([], false, 0, 1).Rows.Single();
+        Check(restored.DisplayGrade == "D" && restored.Recording!.Header.Summary!.Accuracy ==
+            page.Rows[0].Header.Summary!.Accuracy && restored.Score == 987654,
+            "cached osu grade uses recorded judgements, independent of raw score");
+        var quaverRow = reopened.Shelf.Page(ReplayFilter.Ready, -1, "Quaver", 0, 1).Rows.Single();
+        Check(new Standing(null, quaverRow, false).DisplayGrade == "S", "cached Quaver accuracy is a percentage");
 
         var localId = new ReplayStore(profile).Save(SongHistory.Identity(charts[index]), ChartFormat.OsuMania,
             4, -37, JudgementProfile.Preset(JudgeStyle.OsuStable), ManiaModSet.Empty,
@@ -166,7 +180,7 @@ internal static class ReplayLibraryChecks
         var latest = new LocalScore("demo", 960000, 0.96, 18, 2100000000, "");
         var combined = recordings.Page([saved, latest], false, 0, 8);
         Check(combined.Total == 3 && combined.Rows[0].Recording?.Game == "osu!mania" &&
-            combined.Rows[0].Score == 987654 && !combined.Rows[0].Best &&
+            combined.Rows[0].Score == 987654 && combined.Rows[0].DisplayGrade == "D" && !combined.Rows[0].Best &&
             combined.Rows[1].Local == saved && combined.Rows[1].Best &&
             combined.Rows[2].Local == latest, "ranked imports, linked YNR shown once and local PB retained");
         Check(recordings.Page([saved, latest], true, 0, 1).Rows.Single().Local == latest &&
@@ -176,6 +190,7 @@ internal static class ReplayLibraryChecks
             recordings.Page([], true, 2, 8).Rows.Length == 0, "recording-only history page and end boundary");
         Check(recordings.Page([], false, 0, 8).Total == 2 && recordings.CanRace(page.Rows[0].File) &&
             !recordings.CanRace(local), "standalone recording and chart-scoped rival selection");
+        await CheckLocalRecovery(profile, charts, index, local, saved);
         var native = ReplayFiles.Open(local, charts, -1, default).Replay;
         Check(native.RecordedOffsetMs == -37 && native.UsesChartTime && native.Inputs[0].TimeMs == 120.375,
             "portable YNR timeline");
@@ -243,6 +258,31 @@ internal static class ReplayLibraryChecks
             null, default, [folder]);
         Check(resumed.Added == 37 - first && resumed.Duplicates == first && resumed.Shelf.Ready == 37 &&
             progress.Shelf.Ready == first, "resume from partial import with immutable first page");
+    }
+
+    private static async Task CheckLocalRecovery(string profile, IndexedChart[] charts, int index,
+        string local, LocalScore saved)
+    {
+        string archive = Path.Combine(profile, "imported-replays");
+        string manifest = Path.Combine(archive, "index-v1.jsonl");
+        var lines = File.ReadAllLines(manifest);
+        int at = Array.FindIndex(lines, line => line.Contains(Path.GetFileName(local)));
+        var entry = System.Text.Json.Nodes.JsonNode.Parse(lines[at])!;
+        string copy = Path.Combine(archive, entry["Digest"]!.GetValue<string>() + ".ynr");
+        File.Copy(local, copy);
+        entry["Local"] = false;
+        entry["Stored"] = File.GetLastWriteTimeUtc(copy).Ticks;
+        lines[at] = entry.ToJsonString();
+        File.WriteAllLines(manifest, lines);
+        foreach (bool recover in new[] { false, true })
+        {
+            if (recover) File.Delete(manifest);
+            var result = await new ReplayLibrary(profile).RefreshAsync(charts, [], [], false, false, null, default);
+            var rows = result.Shelf.Recordings(index)!.Page([saved], false, 0, 8);
+            Check(result.Shelf.Page(ReplayFilter.Local, index, "", 0, 1).Rows.Single().File == Path.GetFullPath(local)
+                && rows.Total == 2 && rows.Rows[1].Local == saved && File.Exists(copy),
+                "Prefer the linked local trace to a stale imported copy, including after cache recovery");
+        }
     }
 
     private sealed class FirstPage(CancellationTokenSource stop) : IProgress<ReplayProgress>

@@ -17,6 +17,14 @@ func _capture(label: String) -> void:
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("user://" + label + ".png")
 
+func _click(control: Control) -> void:
+	for down in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.position = control.get_global_rect().get_center()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = down
+		root.push_input(event, true)
+
 func _run() -> void:
 	if OS.get_environment("NEKO_ISOLATED_ROUND") != "1":
 		printerr("Use temporary APPDATA and NEKO_ISOLATED_ROUND=1")
@@ -34,16 +42,34 @@ func _run() -> void:
 	root.add_child(drawer)
 	drawer.open(0.55, false, false, true, 0.68, 0.68, 0.55)
 	await process_frame
+	var format: OptionButton = drawer.get_node("%ReplayFormat")
+	_check(format.item_count == Tuning.REPLAY_FORMATS.size() and format.selected == 0, "original replay format by default")
+	for index in range(1, format.item_count):
+		format.item_selected.emit(index)
+		_check(Tuning.new().replay_format() == Tuning.REPLAY_FORMATS[index] and format.selected == index,
+				"persist replay format")
+	drawer.get_node("%ReplayFormatRow/Restore").pressed.emit()
+	_check(Tuning.new().replay_format().is_empty() and format.selected == 0, "reset export format")
 	var line: LineEdit = drawer.get_node("%HitLine/Value")
 	_check(line.text == "-23" and drawer.get_node("%LaneWidth/Value").text == "125%", "load lane settings")
 	_check(drawer.get_node("%PlayMusic/Slider").value == 65, "load gameplay mix")
-	await _capture("audio")
-	drawer.search.text = "EQ"
-	drawer.list.refresh()
-	await process_frame
+	var header: Button = drawer.get_node("%Equalizer")
+	var restore: Button = header.get_node("Restore")
+	var count: Label = drawer.get_node("%ChangedMark")
+	var initial := count.text.to_int()
 	var bass: HSlider = drawer.get_node("%EqBass/Slider")
 	var mid: LineEdit = drawer.get_node("%EqMid/Value")
 	var treble: HSlider = drawer.get_node("%EqTreble/Slider")
+	_check(header.is_visible_in_tree() and not restore.visible and not bass.is_visible_in_tree()
+			and not mid.is_visible_in_tree() and not treble.is_visible_in_tree(), "EQ starts folded")
+	await _capture("audio")
+	_click(header)
+	_check(bass.is_visible_in_tree() and mid.is_visible_in_tree() and treble.is_visible_in_tree(), "expand EQ")
+	_click(header)
+	_check(not bass.is_visible_in_tree(), "collapse EQ")
+	drawer.search.text = "EQ"
+	drawer.list.refresh()
+	await process_frame
 	_check(bass.is_visible_in_tree() and mid.is_visible_in_tree() and treble.is_visible_in_tree()
 			and not drawer.get_node("%PlayHits").visible, "search for EQ")
 	bass.drag_started.emit()
@@ -62,6 +88,37 @@ func _run() -> void:
 			and saved.value("eq_treble") == 4, "restore one band and persist EQ")
 	drawer.list.show_all()
 	await process_frame
+	_check(not bass.is_visible_in_tree() and restore.is_visible_in_tree() and count.text.to_int() == initial + 2,
+			"clearing search restores the fold without counting the header")
+	drawer.get_node("%Edited").button_pressed = true
+	await process_frame
+	_check(bass.is_visible_in_tree() and not mid.is_visible_in_tree() and treble.is_visible_in_tree(),
+			"modified bands remain accessible while folded")
+	drawer.list.show_all()
+	await process_frame
+	await process_frame
+	var before_reset := eq.size()
+	_click(restore)
+	saved = Tuning.new()
+	_check(eq.size() == before_reset + 1 and eq.back() == Vector3i.ZERO and saved.value("eq_bass") == 0
+			and saved.value("eq_mid") == 0 and saved.value("eq_treble") == 0 and saved.value("music") == 65,
+			"one click on the folded header resets and publishes only EQ")
+	_check(not header.button_pressed and not restore.visible and count.text.to_int() == initial
+			and bass.value == 0 and treble.value == 0, "restore keeps fold and syncs controls")
+	_click(header)
+	bass.value = 3
+	mid.grab_focus()
+	mid.text = "-4"
+	mid.release_focus()
+	treble.value = 5
+	await process_frame
+	_click(restore)
+	_check(header.button_pressed and eq.back() == Vector3i.ZERO and mid.text == "0 dB"
+			and not restore.visible, "reset all three bands without collapsing")
+	drawer.close()
+	drawer.open(0.55, false, false, true, 0.68, 0.68, 0.55)
+	await process_frame
+	_check(not header.button_pressed and not bass.is_visible_in_tree(), "reopening folds EQ")
 	var hits: HSlider = drawer.get_node("%PlayHits/Slider")
 	hits.drag_started.emit()
 	hits.value = 42

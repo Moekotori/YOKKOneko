@@ -1,4 +1,5 @@
 using YokkoNeko.Import.Replays;
+using YokkoNeko.Library.Discovery;
 using YokkoNeko.Library.Selection;
 
 namespace YokkoNeko.Library.Replays;
@@ -118,7 +119,7 @@ public sealed class ReplayLocations
 
     private void Steam(string path)
     {
-        try { ReplayClientFolders.Steam(path, Games, token); }
+        try { ClientSettings.Steam(path, Games, token); }
         catch (Exception e) when (ScanBuilder.FileError(e)) { Issue(path, Runtime.FailureReason.Describe(e)); }
     }
 
@@ -149,7 +150,7 @@ public sealed class ReplayLocations
             DirectoryFiles(Path.Combine(root, folder.Replace('/', Path.DirectorySeparatorChar)), 6);
         try
         {
-            if (ReplayClientFolders.Quaver(root, token) is { } custom) DirectoryFiles(custom, 6, quaverOnly: true);
+            if (ClientSettings.Quaver(root, token, "ReplayDirectory") is { } custom) DirectoryFiles(custom, 6, quaverOnly: true);
         }
         catch (Exception e) when (ScanBuilder.FileError(e)) { Issue(root, Runtime.FailureReason.Describe(e)); }
         string profiles = Path.Combine(root, "player");

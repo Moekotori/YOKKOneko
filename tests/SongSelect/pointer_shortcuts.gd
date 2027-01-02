@@ -81,9 +81,11 @@ func _footer(mods: Control) -> void:
 	var clock := player.get_node("Listen") as Control
 	var practice := player.get_node("Practice") as Control
 	if footer.size.x >= 1920:
-		var preview := wave.get_global_rect().merge(clock.get_global_rect())
-		_check(absf(preview.get_center().x - footer.get_global_rect().get_center().x) <= 1.0,
-				"Waveform and time are centered together")
+		var start := footer.get_node("Start") as Control
+		_check(is_equal_approx(practice.get_global_rect().end.x + 10, start.global_position.x),
+				"Preview controls sit beside the YOKKO button")
+		_check(is_equal_approx(clock.get_global_rect().end.x, practice.global_position.x),
+				"Practice sits directly beside the preview time")
 	_check(wave.get_global_rect().end.x < clock.global_position.x and clock.get_global_rect().end.x <= practice.global_position.x,
 			"Seek, playback and practice have separate hit areas")
 	_page.rate_requested.emit(1.25)

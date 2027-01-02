@@ -6,6 +6,7 @@ signal group_requested
 signal close_pack
 signal popup_requested(panel: String)
 signal dan_requested
+signal library_requested
 signal fullscreen_requested
 signal settings_requested
 signal offset_requested
@@ -31,6 +32,7 @@ var motion := true:
 @onready var query: LineEdit = search.query
 @onready var player := $Footer/Player
 @onready var source_button: Control = $Header/All
+@onready var header_height: float = $Header.size.y
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -49,6 +51,7 @@ func _ready() -> void:
 	search.sort_button.pressed.connect(popup_requested.emit.bind("Sort"))
 	$Footer/Speed.pressed.connect(popup_requested.emit.bind("Scroll"))
 	$Header/Dan.pressed.connect(dan_requested.emit)
+	$Header/Library.pressed.connect(library_requested.emit)
 	$Header/Fullscreen.pressed.connect(fullscreen_requested.emit)
 	$Header/Skins.pressed.connect(skins_requested.emit)
 	$Header/Offset.pressed.connect(offset_requested.emit)
@@ -149,6 +152,7 @@ func _settle() -> void:
 		_entrance = null
 		_arrive(1.0)
 	$Header.settle()
+	$Header/Time.settle()
 
 func pack_mode(browsing: bool, name_text: String, grouping := 0, return_to_library := false) -> void:
 	var dynamic := grouping > 3
@@ -170,9 +174,12 @@ func filters(shelf: int, keys: int, sort: int, preserve_order := false, chart_fo
 	search.select_sort(sort, preserve_order)
 
 func update_clock() -> void:
+	# Keep the existing window-mode polling cadence, waking sooner at the minute boundary.
+	var remaining := 60.0 - fmod(Time.get_unix_time_from_system(), 60.0)
+	$Clock.start(minf(5.0, remaining + 0.01))
 	var t := Time.get_time_dict_from_system()
-	$Header/Time.text = "%02d:%02d" % [t.hour, t.minute]
-	var full := get_window().mode in [Window.MODE_FULLSCREEN, Window.MODE_EXCLUSIVE_FULLSCREEN]
+	$Header/Time.show_time(t.hour, t.minute, motion)
+	var full := preload("res://app/display_settings.gd").window_mode(get_window()) == Window.MODE_FULLSCREEN
 	$Header/Fullscreen.set_icon("shrink" if full else "expand")
 
 func extend_background(first: Vector2, last: Vector2) -> void:

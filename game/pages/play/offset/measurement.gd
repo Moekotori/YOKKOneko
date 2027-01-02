@@ -57,13 +57,15 @@ func _start() -> void:
 	_stopping = false
 	_samples.clear()
 	%Guide.display("offset.listening", [count_in(), beats()])
+	%Tempo.text = "%d BPM" % $Probe.Bpm
 	%Heading.text = "offset.measure"
 	%Phase.text = "offset.get_ready"
 	%Hint.display("offset.tap_hint")
-	%Counter.text = ""
+	%CountLabel.text = "offset.recorded"
+	%Counter.text = "00 / %02d" % beats()
 	%Activity.show()
 	%Result.hide()
-	%TapPad.reset(beats(), _motion)
+	%TapPad.reset(count_in(), beats(), _motion)
 	%Action.text = "offset.preparing"
 	%Action.add_theme_font_size_override("font_size", 30)
 	%Help.show()
@@ -85,15 +87,15 @@ func _pulse(index: int) -> void:
 		%Action.add_theme_font_size_override("font_size", 84)
 		%Action.text = str(-beat)
 		return
-	if beat == 0 or %Counter.text.is_empty():
+	if %Action.text != "offset.tap":
 		%Action.add_theme_font_size_override("font_size", 44)
 		%Action.text = "offset.tap"
 		%Phase.text = "offset.follow"
 		%Hint.display("offset.play_hint")
-	%Counter.text = "%02d  /  %02d" % [beat + 1, beats()]
 
 func _tap(index: int, error: int) -> void:
 	_samples[index] = error
+	%Counter.text = "%02d / %02d" % [_samples.size(), beats()]
 	%TapPad.hit(index)
 
 func _complete(data: Dictionary, error: String) -> void:
@@ -116,6 +118,7 @@ func _complete(data: Dictionary, error: String) -> void:
 	%Back.show()
 	%Again.show()
 	%Counter.text = ""
+	%CountLabel.text = ""
 	%Use.visible = data.get("stable", false)
 	%Heading.text = "offset.result"
 	%Plot.visible = not _samples.is_empty() and error.is_empty()
@@ -129,15 +132,15 @@ func _complete(data: Dictionary, error: String) -> void:
 		%Summary.display(error)
 		%Again.grab_focus()
 		return
-	%Counter.text = "%d  /  %d" % [data.kept, beats()]
-	%Plot.display(_samples, data)
+	%CountLabel.text = "offset.accepted"
+	%Counter.text = "%02d / %02d" % [data.kept, beats()]
+	%Plot.display(_samples, data, beats())
 	if not data.stable:
 		%Phase.text = "offset.again"
 		%Hint.display("offset.kept", [$Probe.MinimumHits])
 		%Guide.display("offset.no_change")
-		var sparse: bool = data.hits < $Probe.MinimumHits
-		%Suggested.text = "offset.too_few" if sparse else "offset.unsteady"
-		%Summary.display("offset.retry_hint")
+		%Suggested.text = data.issue
+		%Summary.display("offset.drift_hint" if data.issue == "offset.drift" else "offset.retry_hint")
 		%Again.grab_focus()
 		return
 	_answer = data.offset

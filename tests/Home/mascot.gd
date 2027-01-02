@@ -99,8 +99,7 @@ func _run() -> void:
 	_button(CHEEK, false)
 	_message("hold")
 
-	_tap(EAR)
-	_message("music")
+	_start_memory()
 	_expect(mascot.handle_ear_key(-1), "allow ear keys after a headset tap")
 	_tap(EAR)
 	await _wait_for_copy()
@@ -136,8 +135,7 @@ func _run() -> void:
 	mascot.position.y = 50
 	await process_frame
 	_expect(echo.get_node("Header").position.y > 0, "fit prompt on box when headroom is tight")
-	_tap(EAR)
-	_tap(EAR)
+	_start_memory()
 	await _wait_for_copy()
 	_expect(shown.size() == 3, "silent demo with motion disabled")
 	_expect(mascot.get_node("Sprite").rotation == 0, "no nod")
@@ -149,13 +147,11 @@ func _run() -> void:
 	_button(CHEEK, false)
 	mascot.show()
 	_expect(not mascot.get_node("Fish").visible, "cancel drag when hidden")
-	_tap(EAR)
-	_tap(EAR)
+	_start_memory()
 	root.focus_exited.emit()
 	await create_timer(1.0).timeout
 	_expect(not echo.visible and shown.size() == 3, "cancel pending cues")
-	_tap(EAR)
-	_tap(EAR)
+	_start_memory()
 	await _wait_for_copy()
 	await create_timer(8.2).timeout
 	_expect(not echo.visible, "dismiss unattended challenge")
@@ -169,6 +165,15 @@ func _expect_still(sprite: Node2D, cat: AnimatedSprite2D) -> void:
 func _expect_body_still(sprite: Node2D, cat: AnimatedSprite2D) -> void:
 	_expect(cat.get_node("Ears").frame == 0 and cat.get_node("Tail").frame == 0, "rest ears and tail")
 	_expect(not sprite.is_processing() and sprite.position == mascot.REST and sprite.rotation == 0 and sprite.scale == Vector2.ONE, "no idle movement")
+
+func _start_memory() -> void:
+	# The current shuffle may already have dealt memory.
+	for attempt in 7:
+		_tap(EAR)
+		if echo.phase == Echo.Phase.SHOW:
+			return
+		mascot.cancel_interaction()
+	_expect(false, "missing memory game")
 
 func _wait_for_copy() -> void:
 	for frame in 900:

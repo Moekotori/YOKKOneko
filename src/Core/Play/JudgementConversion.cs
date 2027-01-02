@@ -29,15 +29,27 @@ public static class JudgementConversion
     // Discrete native levels. osu!mania uses the existing OD control in tenths.
     public static ReadOnlySpan<int> Levels(JudgeFamily family) => family switch
     {
+        JudgeFamily.StepMania => [1, 2, 3, 4, 5, 6, 7, 8, 9],
         JudgeFamily.Etterna => [4, 5, 6, 7, 8, 9],
         JudgeFamily.Malody or JudgeFamily.Bms => [0, 1, 2, 3, 4],
         JudgeFamily.Neko or JudgeFamily.Quaver => Widths,
         _ => []
     };
 
-    public static JudgementProfile AtLevel(JudgeStyle style, int level)
+    // New selections and simulations opt in. Recorded profiles keep their own targeting.
+    private static JudgementProfile Selection(JudgeStyle style)
     {
         var preset = JudgementProfile.Preset(style);
+        return preset with
+        {
+            PreferPerfectHead = preset.SupportsPerfectHeadPriority,
+            IndependentHeadLock = preset.SupportsIndependentHeadLock
+        };
+    }
+
+    public static JudgementProfile AtLevel(JudgeStyle style, int level)
+    {
+        var preset = Selection(style);
         if (!Levels(preset.Family).Contains(level)) throw new ArgumentOutOfRangeException(nameof(level));
         return preset.Family is JudgeFamily.Neko or JudgeFamily.Quaver
             ? WithWidth(preset, level) : preset with { Level = level };
@@ -64,7 +76,7 @@ public static class JudgementConversion
 
     public static JudgementProfile Match(JudgeStyle style, JudgementSource reference)
     {
-        var preset = JudgementProfile.Preset(style);
+        var preset = Selection(style);
         if (reference.IsO2Jam && preset.Family == JudgeFamily.O2Jam) return preset with { O2JamGrid = true };
         if (!preset.UsesOd) return preset;
         HitWindows source;

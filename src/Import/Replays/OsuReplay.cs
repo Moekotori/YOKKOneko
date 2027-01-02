@@ -13,22 +13,29 @@ internal static class OsuReplay
         if (mode != 3) throw new InvalidDataException("issue.osu.replay");
     }
 
-    public static ReplayRecording Read(BinaryReader reader, CancellationToken token)
+    private static string Field(BinaryReader reader) => reader.ReadByte() switch
     {
-        string Field() => reader.ReadByte() switch
-        {
-            0 => "", 11 => Text(reader), _ => throw new InvalidDataException("issue.osu.string")
-        };
+        0 => "", 11 => Text(reader), _ => throw new InvalidDataException("issue.osu.string")
+    };
+
+    internal static (int Version, string Hash, string Player, Result Hits) ReadPrefix(BinaryReader reader)
+    {
         RequireMania(reader.ReadByte());
         int version = reader.ReadInt32();
-        string hash = Md5(Field()), player = Field();
-        Field(); // replay hash
+        string hash = Md5(Field(reader)), player = Field(reader);
+        Field(reader); // replay hash
         int great = reader.ReadUInt16(), ok = reader.ReadUInt16(), meh = reader.ReadUInt16();
         int perfect = reader.ReadUInt16(), good = reader.ReadUInt16(), miss = reader.ReadUInt16();
+        return (version, hash, player, new Result(perfect, great, good, miss, 0, 0) { Ok = ok, Meh = meh });
+    }
+
+    public static ReplayRecording Read(BinaryReader reader, CancellationToken token)
+    {
+        var (version, hash, player, hits) = ReadPrefix(reader);
         var summary = new ReplaySummary(reader.ReadInt32(), reader.ReadUInt16());
         reader.ReadBoolean(); // perfect
         int flags = reader.ReadInt32();
-        Field(); // HP graph
+        Field(reader); // HP graph
         long ticks = reader.ReadInt64();
         long played = ticks > DateTime.UnixEpoch.Ticks && ticks <= DateTime.MaxValue.Ticks
             ? (ticks - DateTime.UnixEpoch.Ticks) / TimeSpan.TicksPerSecond : 0;
@@ -103,8 +110,8 @@ internal static class OsuReplay
         }
         var profile = JudgementProfile.Preset(mods.Contains(ManiaModId.ScoreV2) ? JudgeStyle.OsuScoreV2 :
             stable ? JudgeStyle.OsuStable : JudgeStyle.OsuLazer);
-        var recorded = new Result(perfect, great, good, miss, 0, summary.Combo)
-            { Ok = ok, Meh = meh, Style = profile.Style };
+        var recorded = hits with { MaxCombo = summary.Combo, Style = profile.Style };
+        summary = summary with { Accuracy = recorded.Judged > 0 ? recorded.Accuracy : -1 };
         var replay = Frames(frames, true, hash, player, null, profile,
             new(mods, randomSeed: seed, fixedRateSpeedChange: rate, fixedRateAdjustPitch: pitch,
                 difficultyAdjustOverallDifficulty: od), token, played, recorded: recorded.Count == 0 ? null : recorded,

@@ -1,4 +1,5 @@
 using Godot;
+using YokkoNeko.Core.Play;
 using YokkoNeko.Gameplay;
 using YokkoNeko.Runtime.Skins;
 using YokkoNeko.Core.Skins;
@@ -8,6 +9,7 @@ namespace YokkoNeko.Pages;
 public partial class SkinPreview : SkinField
 {
     private double seconds;
+    private double demoRate = 1;
     private bool paused;
     private PreparedSkin? presentation;
     private SkinPreview? comparison;
@@ -17,6 +19,8 @@ public partial class SkinPreview : SkinField
     public override void _EnterTree() => GetViewport().SizeChanged += ResizeBuffer;
 
     private void ResizeBuffer() => perspective?.Resize();
+
+    protected override void OnDirectionChanged() => Arrange();
 
     public override void _ExitTree()
     {
@@ -50,6 +54,7 @@ public partial class SkinPreview : SkinField
         RedrawField();
     }
 
+    public int PreviewKeys() => Mode.Keys;
     public void ShowDefault(int keys) => Apply(new(SkinMode.Default(keys), new()), 0, default);
 
     internal override void Apply(PreparedSkin skin, float amount, SkinLayout layout, SkinTextures? reference = null)
@@ -67,6 +72,8 @@ public partial class SkinPreview : SkinField
         comparison = target;
         target.SetProcess(false);
         target.seconds = seconds;
+        target.demoRate = demoRate;
+        target.DirectionOverride = DirectionOverride;
         target.FocusStage(FocusLanes);
         target.Apply(presentation, Cut, Layout, Textures);
         return true;
@@ -92,14 +99,17 @@ public partial class SkinPreview : SkinField
         comparison?.FocusStage(focus);
         Arrange();
     }
+    public void SetDemoSpeed(double speed) =>
+        demoRate = new ManiaScroll(speed).PixelsPerMs(1) * 1000 / SkinDemo.Speed;
+
     public void PauseDemo(bool pause) => paused = pause;
     public override void _Process(double delta)
     {
         if (paused || !GetWindow().HasFocus()) return;
-        seconds += delta;
+        seconds += delta * demoRate;
         if (comparison != null)
         {
-            comparison.seconds = seconds;
+            comparison.seconds += delta * comparison.demoRate;
             comparison.RedrawField();
         }
         RedrawField();

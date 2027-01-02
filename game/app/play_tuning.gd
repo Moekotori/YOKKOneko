@@ -10,7 +10,9 @@ const PREP_STEP_MS := 500
 const SUNNY := 0
 const MANIA := 2
 const ETTERNA := 3
+const REPLAY_FORMATS := ["", "ynr", "osr", "qr", "mr", "ettr"]
 const LIMITS := {
+	"replay_format": [0, 5, 0], # REPLAY_FORMATS indices. LIMITS must stay a constant.
 	"stars": [SUNNY, ETTERNA, MANIA],
 	"resume_ms": [PREP_STEP_MS, 5000, 1500],
 	"pause_on_focus_loss": [0, 1, 0],
@@ -55,6 +57,9 @@ func value(name: String, identity := "") -> int:
 	if name == "resume_ms" and saved is int:
 		saved = snappedi(clampi(saved, limits[0], limits[1]), PREP_STEP_MS)
 	return clampi(saved, limits[0], limits[1]) if saved is int else limits[2]
+
+func replay_format() -> String:
+	return REPLAY_FORMATS[value("replay_format")]
 
 func unmuted_level(channel: String) -> int:
 	var limits: Array = LIMITS[channel]

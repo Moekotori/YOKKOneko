@@ -5,6 +5,7 @@ signal failure_skipped
 
 const FALLBACK := preload("res://assets/home/seaside.png")
 const PageTurn := preload("res://components/transitions/page_turn.gd")
+const Motion := preload("res://components/motion/preference.gd")
 var _first := Vector2.ZERO
 var _last := Vector2.ZERO
 @onready var card := $Card
@@ -12,6 +13,9 @@ var _last := Vector2.ZERO
 var _hidden_rows: Array[Control] = []
 
 func _ready() -> void:
+	Motion.apply(self, true)
+	Motion.of(self).stopped.connect($Entrance.finish)
+	card.view_changing.connect($Entrance.finish)
 	$Art.material.set_shader_parameter("soft", $Soft.get_texture())
 	resized.connect(_frame_cover)
 	resized.connect(_layout)
@@ -66,7 +70,8 @@ func present(result: Dictionary, message: String, texture: Texture2D, motion: bo
 	report.close(false)
 	$Art.visible = not result.is_empty()
 	set_cover(texture)
-	preload("res://components/motion/preference.gd").apply(self, motion)
+	Motion.apply(self, motion)
+	motion = Motion.of(self).enabled
 	$Card.present(result, result.get("from_replay", false), message, motion)
 	$DanReport.present(result.get("dan", {}), result.get("dan_songs", []))
 	_layout()

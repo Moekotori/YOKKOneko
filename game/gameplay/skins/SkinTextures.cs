@@ -113,13 +113,13 @@ internal sealed class SkinTextures : IDisposable
     }
 
     public bool TryRepeatBody(CanvasItem canvas, Sprite sprite, Rect2 rect, double time, int beat,
-        float tile, float phase)
+        float tile, float phase, Color tint)
     {
         if (sprite is not { Columns: 1, Rows: 1, Rotation: 0, Layers: null, Commands: null,
             Model: null, ScriptSlot: null, Quad: false }) return false;
         var sheet = sheets[sprite.ImageAt(time, beat, true)];
         if (!sheet.Seamless) return false;
-        HoldTiles.Draw(canvas, sheet.Parts[0], rect, tile, phase, sprite.Flip, sheet.Width, sheet.Height);
+        HoldTiles.Draw(canvas, sheet.Parts[0], rect, tile, phase, sprite.Flip, sheet.Width, sheet.Height, tint);
         return true;
     }
 

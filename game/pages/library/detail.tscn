@@ -1,0 +1,191 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/library/detail.gd" id="detail"]
+[ext_resource type="Shader" path="res://pages/library/jacket.gdshader" id="jacket"]
+[ext_resource type="Script" path="res://pages/library/disc.gd" id="disc"]
+[ext_resource type="Script" path="res://pages/library/ribbon.gd" id="ribbon"]
+
+[sub_resource type="ShaderMaterial" id="circle"]
+shader = ExtResource("jacket")
+
+[node name="Detail" type="Panel"]
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 0.68
+script = ExtResource("detail")
+
+[node name="Ribbon" type="Control" parent="."]
+clip_contents = true
+anchor_bottom = 1.0
+offset_right = 70
+script = ExtResource("ribbon")
+
+[node name="Body" type="VBoxContainer" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 108
+offset_top = 32
+offset_right = -38
+offset_bottom = -36
+theme_override_constants/separation = 12
+
+[node name="Header" type="HBoxContainer" parent="Body"]
+theme_override_constants/separation = 14
+
+[node name="Label" type="Label" parent="Body/Header"]
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 24
+text = "library.details"
+
+[node name="Index" type="Label" parent="Body/Header"]
+unique_name_in_owner = true
+theme_type_variation = &"Number"
+theme_override_font_sizes/font_size = 24
+
+[node name="Status" type="Label" parent="Body/Header"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+horizontal_alignment = 2
+theme_type_variation = &"Muted"
+text_overrun_behavior = 3
+
+[node name="Sleeve" type="AspectRatioContainer" parent="Body"]
+size_flags_vertical = 3
+stretch_mode = 2
+mouse_filter = 2
+
+[node name="Fallback" type="Control" parent="Body/Sleeve"]
+unique_name_in_owner = true
+mouse_filter = 2
+script = ExtResource("disc")
+
+[node name="Jacket" type="TextureRect" parent="Body/Sleeve"]
+unique_name_in_owner = true
+visible = false
+mouse_filter = 2
+material = SubResource("circle")
+expand_mode = 1
+
+[node name="Title" type="Label" parent="Body"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 47
+horizontal_alignment = 1
+text_overrun_behavior = 3
+
+[node name="Formats" type="Label" parent="Body"]
+unique_name_in_owner = true
+auto_translate_mode = 2
+mouse_filter = 1
+theme_type_variation = &"Muted"
+horizontal_alignment = 1
+text_overrun_behavior = 3
+
+[node name="Spacer" type="Control" parent="Body"]
+custom_minimum_size = Vector2(0,8)
+
+[node name="Stats" type="ColorRect" parent="Body"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0,116)
+color = Color(0,0,0,0.16)
+
+[node name="Divider" type="ColorRect" parent="Body/Stats"]
+anchor_left = 0.5
+anchor_right = 0.5
+offset_top = 22
+offset_right = 1
+offset_bottom = 94
+color = Color(1,1,1,0.13)
+
+[node name="SongLabel" type="Label" parent="Body/Stats"]
+anchor_right = 0.5
+offset_top = 12
+theme_type_variation = &"Muted"
+horizontal_alignment = 1
+text = "library.songs"
+
+[node name="ChartLabel" type="Label" parent="Body/Stats"]
+anchor_left = 0.5
+anchor_right = 1.0
+offset_top = 12
+theme_type_variation = &"Muted"
+horizontal_alignment = 1
+text = "library.charts"
+
+[node name="Songs" type="Label" parent="Body/Stats"]
+unique_name_in_owner = true
+anchor_right = 0.5
+offset_top = 41
+horizontal_alignment = 1
+theme_type_variation = &"Number"
+theme_override_font_sizes/font_size = 46
+theme_override_colors/font_color = Color(1,1,1,1)
+
+[node name="Charts" type="Label" parent="Body/Stats"]
+unique_name_in_owner = true
+anchor_left = 0.5
+anchor_right = 1.0
+offset_top = 41
+horizontal_alignment = 1
+theme_type_variation = &"Number"
+theme_override_font_sizes/font_size = 46
+
+[node name="Keys" type="Label" parent="Body"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0,58)
+mouse_filter = 1
+theme_type_variation = &"Number"
+theme_override_font_sizes/font_size = 20
+theme_override_colors/font_color = Color(0.8,0.84,0.9,1)
+text_overrun_behavior = 3
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Empty" type="Label" parent="Body"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0,180)
+theme_type_variation = &"Muted"
+text = "library.empty"
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="Actions" type="HBoxContainer" parent="Body"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0,68)
+theme_override_constants/separation = 14
+
+[node name="Remove" type="Button" parent="Body/Actions"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(135,0)
+mouse_default_cursor_shape = 2
+text = "library.remove"
+
+[node name="Open" type="Button" parent="Body/Actions"]
+unique_name_in_owner = true
+theme_type_variation = &"Primary"
+mouse_default_cursor_shape = 2
+size_flags_horizontal = 3
+text = "library.enter"
+
+[node name="Question" type="HBoxContainer" parent="Body"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(0,68)
+theme_override_constants/separation = 10
+
+[node name="Hint" type="Label" parent="Body/Question"]
+theme_type_variation = &"Muted"
+text = "library.keep_files"
+size_flags_horizontal = 3
+autowrap_mode = 2
+
+[node name="Cancel" type="Button" parent="Body/Question"]
+unique_name_in_owner = true
+mouse_default_cursor_shape = 2
+text = "common.cancel"
+
+[node name="Confirm" type="Button" parent="Body/Question"]
+unique_name_in_owner = true
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(1,0.52,0.6,1)
+text = "library.remove"

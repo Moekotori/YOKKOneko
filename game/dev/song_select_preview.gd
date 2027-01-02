@@ -24,7 +24,7 @@ const CHART_FORMATS := {
 	0: "DJMAX", 1: "BMS", 10: "Malody", 11: "Malody", 12: "Malody",
 	20: "Etterna", 21: "Etterna", 22: "Etterna", 23: "Etterna",
 	40: "Quaver", 41: "Quaver", 42: "Quaver", 51: "BMS", 52: "BMS",
-	62: "PMS", 70: "BMSON", 71: "BMSON"
+	62: "PMS", 70: "BMSON", 71: "BMSON", 82: "O2Jam"
 }
 const SV_CHARTS := [11, 21, 30, 32, 41, 42, 50, 52, 62, 71]
 const FLAGS := {"sv": SV_CHARTS, "storyboard": [30, 31, 50, 81], "video": [31, 32, 42, 50], "dan": [50, 82]}
@@ -41,6 +41,7 @@ const PACKS := [
 ]
 @export var start_in_mods := false
 var _likes := [1, 4, 6]
+var _removed_scores := {}
 var _art: Array[Texture2D] = []
 var _rows := []
 var _listed_packs := []
@@ -60,6 +61,7 @@ func _ready() -> void:
 	$Select.back.connect(get_tree().quit)
 	$Select.mod_requested.connect(_open_mods)
 	_skins.bind($SkinPicker)
+	$SkinPicker.scroll = $Scroll
 	$Select.skins_requested.connect(_skins.open)
 	$SkinPicker.closed.connect(func() -> void: $Select.process_mode = Node.PROCESS_MODE_INHERIT)
 	$Select.profile_requested.connect($Profile.open_preview)
@@ -72,7 +74,7 @@ func _ready() -> void:
 	preload("res://app/play_options.gd").bind($Select, $Mods, $Judgement, $Scroll)
 	$Options.bind($Select, $Mods, $Judgement)
 	$Offsets.bind($Options.drawer.tuning, $Select, $OffsetPanel)
-	$Select.preview_only(_notice)
+	preload("res://dev/library_preview.gd").bind($Select.preview_only(_notice), _notice, _art)
 	$Select.bind(self)
 	if start_in_mods:
 		await get_tree().create_timer(0.4).timeout
@@ -113,7 +115,8 @@ func _notice() -> void:
 func Scan(_path: String, _root_name := "") -> void:
 	Scanned.emit("")
 
-func Filter(text: String, keys: int, shelf: int, order: int, selected: int, pack := -1, kind := 0, _chart := -1) -> void:
+func Filter(text: String, keys: int, shelf: int, order: int, selected: int, pack := -1, kind := 0,
+		_chart := -1, _prefer_best := false) -> void:
 	var wanted := 3 if _first else selected
 	_first = false
 	if shelf == 3 and pack < 0:
@@ -268,6 +271,10 @@ func ToggleLike(position: int) -> bool:
 		_likes.append(id)
 	return id in _likes
 
+func RemovePreviewScore(index: int, row: Dictionary) -> bool:
+	_removed_scores[Vector2i(index, row.score)] = true
+	return true
+
 func Scores(index: int, recent: bool, first: int, count: int) -> Dictionary:
 	var d: Array = SONGS[floori(index / 10.0)][6][index % 10]
 	var rows := []
@@ -276,9 +283,14 @@ func Scores(index: int, recent: bool, first: int, count: int) -> Dictionary:
 		for entry in [[2, 21530, 0.854], [5, 10943, 0.891], [24, 0, 0.962], [48, 42795, 0.738], [72, 33704, 0.739],
 				[120, 59428, 0.673], [144, 65732, 0.638], [216, 108152, 0.507], [288, 92628, 0.548], [336, 124402, 0.438]]:
 			var score: int = base - entry[1]
+			if _removed_scores.has(Vector2i(index, score)):
+				continue
 			rows.append({"score": score, "accuracy": score / 10000.0, "combo": floori(d[3] * entry[2]),
-				"played": int(Time.get_unix_time_from_system()) - 3600 * entry[0], "best": score == base, "mods": "",
+				"played": int(Time.get_unix_time_from_system()) - 3600 * entry[0], "best": false, "mods": "",
 				"grade": "S" if score >= 950000 else ("A" if score >= 900000 else "B")})
+		if not rows.is_empty():
+			var best: Dictionary = rows.reduce(func(a: Dictionary, b: Dictionary) -> Dictionary: return a if a.score > b.score else b)
+			best.best = true
 		if not recent:
 			rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.score > b.score)
 	return {"total": rows.size(), "rows": rows.slice(first, first + count)}

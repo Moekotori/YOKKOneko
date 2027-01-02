@@ -3,9 +3,14 @@ extends Node
 
 var _skins := preload("res://dev/chart_skins.gd").new()
 
+func _unhandled_key_input(event: InputEvent) -> void:
+	if event is InputEventKey and $PauseMenu.navigate(event):
+		get_viewport().set_input_as_handled()
+
 func _ready() -> void:
 	var menu := $PauseMenu
 	_skins.bind(menu.skin_picker)
+	menu.skin_picker.scroll = $Scroll
 	menu.bind_keys(preload("res://app/shortcuts.gd").new())
 	$Scroll.bind(preload("res://bridge/ScrollSpeedBridge.cs").new(), [menu.speed], false)
 	var snapshot := {"title": "Blue Signal", "artist": "YOKKO", "version": "Insane", "keys": 4,

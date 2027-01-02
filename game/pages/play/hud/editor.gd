@@ -30,6 +30,7 @@ func _ready() -> void:
 	%Reset.pressed.connect(_replace.bind(-1))
 	%Undo.pressed.connect(_step.bind(false))
 	%Redo.pressed.connect(_step.bind(true))
+	%DanToggle.pressed.connect(_toggle.bind("DanMeter"))
 	%Animate.toggled.connect(_animate)
 	%Snap.toggled.connect(func(on: bool) -> void: %Handles.snapping = on)
 	%Preview.pressed.connect(_preview.bind(true))
@@ -63,7 +64,8 @@ func _ready() -> void:
 		open(Tuning.new(false), Shortcuts.new(), Visuals.new(), false)
 
 func open(tuning: Tuning, shortcuts: Shortcuts, visuals: Visuals, motion: bool,
-		chart := {}, cover: Texture2D = null, library: Node = null, round_source: Node = null) -> void:
+		chart := {}, cover: Texture2D = null, library: Node = null, round_source: Node = null,
+		requested_skin: Variant = null) -> void:
 	%SkinChooser.bind(library, %Field, round_source)
 	_tuning = tuning
 	_shortcuts = shortcuts
@@ -85,13 +87,14 @@ func open(tuning: Tuning, shortcuts: Shortcuts, visuals: Visuals, motion: bool,
 	_motion = motion
 	%SkinChooser.motion = motion
 	%Snap.motion_enabled = motion
+	%DanToggle.motion_enabled = motion
 	%Inspector.set_motion(motion)
 	%Animate.set_pressed_no_signal(not motion)
 	_animate(not motion)
 	show()
 	set_process_input(true)
 	_safe_area()
-	_switch(_draft.mode)
+	_switch(_draft.mode, requested_skin)
 	_entrance.play(motion)
 
 func _safe_area() -> void:
@@ -115,12 +118,13 @@ func _fit() -> void:
 	%Stage.size = logical
 	%Stage.scale = Vector2.ONE * factor
 	%Stage.position = area.get_center() - logical * factor * 0.5
+	$Body/Area.fit(Rect2(%Stage.position - $Body/Area.position, logical * factor))
 	_refresh()
 
 func _preview(full: bool) -> void:
 	PageTurn.section(self, _motion, full)
 	_fullscreen = full
-	for node in [$Body/Header, $Body/Tools, $Body/Foot, %Inspector, %Handles, %SkinChooser, %Preset]:
+	for node in [$Body/Area, $Body/Header, $Body/Tools, $Body/Foot, %Inspector, %Handles, %SkinChooser, %Preset]:
 		node.visible = not full
 	%ExitPreview.visible = full
 	if _preview_hint:
@@ -145,6 +149,7 @@ func _notification(what: int) -> void:
 		_refresh()
 
 func _loading() -> void:
+	%DanToggle.disabled = true
 	%Share.disabled = true
 	%Handles.release()
 	_finish()
@@ -153,6 +158,7 @@ func _loading() -> void:
 	%Inspector.process_mode = Node.PROCESS_MODE_DISABLED
 
 func _presented(id: String) -> void:
+	%DanToggle.disabled = false
 	%Share.disabled = false
 	_draft.select_skin(id)
 	$Body/Loading.hide()
@@ -170,6 +176,7 @@ func _switch(mode: int, requested: Variant = null) -> void:
 	_draft.mode = mode
 	for id: int in _modes:
 		_modes[id].set_pressed_no_signal(id == mode)
+	$Body/Header/Modes.select(_modes[mode], _motion)
 	var keys := mode if mode else _other_keys
 	%Field.Setup(_shortcuts.lanes(keys, _mania), _tuning.value("width"), _tuning.value("line"))
 	%SkinChooser.switch_mode(keys, requested)
@@ -208,7 +215,7 @@ func _preset(index: int) -> void:
 
 func _copy_controls(copying: bool) -> void:
 	PageTurn.section(self, _motion, copying)
-	for node in [$Body/Header/Modes, %Share, $Body/Tools, $Body/Foot, %Inspector, %Handles, %SkinChooser, %Preset]:
+	for node in [$Body/Area, $Body/Header/Divider, $Body/Header/Modes, %DanToggle, %Share, $Body/Tools, $Body/Foot, %Inspector, %Handles, %SkinChooser, %Preset]:
 		node.visible = not copying
 	$Body/Header/Title.text = "hud.copy_layout" if copying else "hud.title"
 	%Apply.text = "hud.copy_confirm" if copying else "hud.apply"
@@ -284,7 +291,7 @@ func _remove(id: String) -> void:
 func _transferred(status: String, success: bool) -> void:
 	_refresh()
 	%Hint.text = status
-	%Hint.modulate = Color.WHITE if success else Color("ff96b0")
+	%Hint.modulate = Color.WHITE if success else Color("ffc582")
 
 func _import_picture(path: String) -> void:
 	if Profiles.kind(_draft.selected) != "Image":
@@ -292,7 +299,7 @@ func _import_picture(path: String) -> void:
 	var id := _tuning.hud.pictures.import_file(path)
 	if not id:
 		%Hint.text = "hud.image_error"
-		%Hint.modulate = Color("ff96b0")
+		%Hint.modulate = Color("ffc582")
 		return
 	_draft.begin()
 	_adjust("image", id)
@@ -346,6 +353,7 @@ func _refresh() -> void:
 		%Field.SetHudLayout(_tuning.hud.display(%CopyLayout.preview), _title, version)
 		return
 	_draft.ensure_selection()
+	%DanToggle.sync(_draft.shown("DanMeter"))
 	%Hint.modulate = Color.WHITE
 	%Hint.text = %Inspector.hint(_draft.selected)
 	if _draft.selected == Profiles.AREA:
@@ -356,7 +364,7 @@ func _refresh() -> void:
 		%Hint.text = "hud.reset_all_hint"
 	elif entry.has("image") and _draft.shown(_draft.selected) and not entry.has("texture"):
 		%Hint.text = "hud.image_missing"
-		%Hint.modulate = Color("ffb4cc")
+		%Hint.modulate = Color("f3d398")
 	%Field.SetHudLayout(display, _title, version)
 	var boxes := {Profiles.AREA: %Field.HudBounds(Profiles.AREA)}
 	for id: String in _draft.ids():
@@ -376,7 +384,7 @@ func _apply() -> void:
 		return
 	if _draft.commit() != OK:
 		%Hint.text = "studio.save_error"
-		%Hint.modulate = Color("ff83aa")
+		%Hint.modulate = Color("ffc582")
 		return
 	close()
 

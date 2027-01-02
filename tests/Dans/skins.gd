@@ -58,10 +58,12 @@ func _run() -> void:
 	_click(header.get_node("Keys/Seven"))
 	_click(button)
 	if not await _wait(func(): return picker.visible and not picker._busy, "7K picker"): return
-	_check(picker._keys == 7 and picker.list.item_count == 1, "Exclude 4K skin on 7K")
+	var builtin_count: int = picker.list.item_count
+	_check(picker._keys == 7 and builtin_count == 4, "Exclude 4K skin on 7K")
 	_key(KEY_ESCAPE)
 	_check(not picker.visible and dan.visible and not select.can_process(), "Cancel only the picker")
 	_click(header.get_node("Keys/Four"))
+	_key(KEY_RIGHT)
 	_key(KEY_RIGHT)
 	var slot: int = detail.get_node("Tracks").selected
 	await _capture("dan-skins")
@@ -69,19 +71,21 @@ func _run() -> void:
 	if not await _wait(func(): return picker.visible and not picker._busy, "4K picker"): return
 	_key(KEY_LEFT)
 	_check(slot == 1 and detail.get_node("Tracks").selected == slot, "Preserve selected song")
-	if picker._keys != 4 or picker.list.item_count != 2:
-		push_error("Expected the default and the 4K fixture")
+	if picker._keys != 4 or picker.list.item_count != builtin_count + 1:
+		push_error("Expected the built-ins and the 4K fixture")
 		quit(1)
 		return
-	var id: String = picker.list.get_item_metadata(1).id
-	picker.list.select(1)
-	picker.list.item_selected.emit(1)
+	var id: String = picker.list.get_item_metadata(builtin_count).id
+	picker.list.select(builtin_count)
+	picker.list.item_selected.emit(builtin_count)
 	if not await _wait(func(): return not picker._busy, "preview"): return
 	await _capture("dan-picker")
 	_click(picker.get_node("%Apply"))
 	if not await _wait(func(): return not picker.visible, "apply"): return
 	_check(not select.can_process() and header.keys == 4 and detail.get_node("Tracks").selected == slot, "Return to 4K")
 	for practice in [false, true]:
+		_key(KEY_RIGHT if practice else KEY_LEFT)
+		_key(KEY_RIGHT if practice else KEY_LEFT)
 		_key(KEY_ENTER, false, practice)
 		if not await _wait(func(): return _page._state == "playing", "play"): return
 		_check(model.Position().has("dan") != practice and _page.get_node("Field").HudSkinId() == id,

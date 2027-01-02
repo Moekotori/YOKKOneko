@@ -88,7 +88,7 @@ func _run() -> void:
 	_key(KEY_F6)
 	await process_frame
 	var panel := _page.get_node("Judgement")
-	panel.get_node("Body/Tabs").get_child(7).pressed.emit()
+	panel.get_node("Body/Tabs").get_child(panel.TABS.keys().find("O2Jam")).pressed.emit()
 	await process_frame
 	_check(panel.caption() == "O2Jam Normal" and panel.get_node("Body/Variants").get_child_count() == 3,
 		"O2Jam defaults to Normal")

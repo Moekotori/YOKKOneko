@@ -25,11 +25,13 @@ func _click(node: Control) -> void:
 	_mouse(at, true)
 	_mouse(at, false)
 
-func _key(code: Key, shift := false) -> void:
+func _key(code: Key, shift := false, ctrl := false, echo := false) -> void:
 	var event := InputEventKey.new()
 	event.keycode = code
 	event.physical_keycode = code
 	event.shift_pressed = shift
+	event.ctrl_pressed = ctrl
+	event.echo = echo
 	event.pressed = true
 	root.push_input(event, true)
 	event.pressed = false
@@ -98,6 +100,45 @@ func _run() -> void:
 	await process_frame
 	var speed := page.speed.get_node("%Value") as LineEdit
 	var rail := page.speed.get_node("%Fine") as HSlider
+	_key(KEY_F4)
+	_check(speed.text == "9" and panel.is_visible_in_tree(), "Panel uses the displayed scroll keys")
+	_key(KEY_F3)
+	_key(KEY_MINUS)
+	_check(speed.text == "7", "Main keyboard minus slows the scroll")
+	_key(KEY_EQUAL, true)
+	_check(speed.text == "8" and panel.is_visible_in_tree(), "Scroll keys stay local")
+	page.shortcuts.values.faster = [KEY_Y]
+	_key(KEY_Y)
+	_check(speed.text == "9", "Panel follows a rebound scroll key")
+	page.shortcuts.values.faster = [KEY_F4]
+	_key(KEY_F3, true)
+	_key(KEY_UP, false, true)
+	_key(KEY_UP, false, false, true)
+	_check(rates.size() == 2 and is_equal_approx(page._rate, 1.1), "Rate hotkey and repeat apply once each")
+	page.shortcuts.values.rate_down = [KEY_U]
+	_key(KEY_U)
+	_key(KEY_DOWN)
+	_check(is_equal_approx(page._rate, 1.0), "Bound rate key and down arrow")
+	var target := panel.get_node("Bpm/Target") as LineEdit
+	var bpm := target.text.to_float()
+	_key(KEY_RIGHT, false, true)
+	_check(bpm > 0 and is_equal_approx(target.text.to_float(), bpm + 1), "Precise BPM step")
+	_key(KEY_LEFT, false, true)
+	_check(is_equal_approx(page._rate, 1.0), "BPM step back")
+	_key(KEY_DOWN, true)
+	_check(ods.size() == 1 and is_equal_approx(od.slider.value, 8.9), "Shift adjusts OD")
+	_click(od.get_node("Reset"))
+	page.popups.show_od({"od": 9.0, "automatic": true, "label": "Fixed", "uses_od": false})
+	_key(KEY_UP, true)
+	_check(ods.size() == 2 and od.slider.value == 9, "Locked OD ignores keys")
+	page.set_judgement(judge.model.Selection())
+	rates.clear()
+	ods.clear()
+	speed.grab_focus()
+	_key(KEY_F4)
+	_key(KEY_UP, false, true)
+	_check(speed.text == "8" and rates.is_empty(), "Text editing keeps keyboard focus")
+	speed.release_focus()
 	var at := _move_slider(rail, 0.7)
 	_check(speed.text.is_valid_int() and speed.text.to_int() > 8 and page._rate == 1.0,
 		"Normal drag updates just the scroll speed in whole steps")
@@ -152,7 +193,7 @@ func _run() -> void:
 	_check(judge.model.Selection().automatic and od.slider.value == 9 and not od.get_node("Reset").visible,
 		"Return to automatic OD")
 	_click(page.speed.get_node("%Micro"))
-	_click(page.speed.get_node("%More"))
+	_key(KEY_KP_ADD)
 	_check(page.speed.get_node("%Value").text == "8.01", "Fine adjustment")
 	var units := page.speed.get_node("%Unit") as OptionButton
 	_check(units.item_count == 6, "All game units available")
@@ -216,6 +257,9 @@ func _run() -> void:
 	page.show_mods(mods.summary())
 	_check(not rate.slider.editable and not rate.get_node("Entry").editable and rate.get_node("Reset").disabled,
 		"Dynamic mod keeps control of speed")
+	rates.clear()
+	_key(KEY_UP, false, true)
+	_check(rates.is_empty(), "Dynamic rate ignores shortcuts")
 	_key(KEY_ESCAPE)
 	_check(not page.popups.visible and page.can_process() and not page.get_node("Surface/Bars/Footer/Speed").active,
 		"Close without changing selection")

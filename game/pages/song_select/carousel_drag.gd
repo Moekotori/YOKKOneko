@@ -13,6 +13,8 @@ const RIGHT := -3
 const NO_CARD := Vector2i(-1, -1)
 const DRAG_DISTANCE := 10.0
 var suppress_click := false
+var pending_tap: bool:
+	get: return _pointer != NONE and _pointer != RIGHT and not suppress_click
 var _pointer := NONE
 var _origin := Vector2.ZERO
 var _card := NO_CARD

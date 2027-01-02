@@ -28,17 +28,18 @@ public sealed class SongStars(SongIndex index, StarCache cache, StarAlgorithm al
     private PatternTags? tags;
     internal PatternTags Tags => LazyInitializer.EnsureInitialized(ref tags,
         () => new PatternTags(index.Charts.Length, Playables, mods));
-    // An explicit msd comparison can coexist with a different displayed rating.
-    private SongStars? etterna;
-    internal SongStars Etterna => algorithm == StarAlgorithm.Etterna ? this :
-        LazyInitializer.EnsureInitialized(ref etterna, () =>
-            new SongStars(index, cache, StarAlgorithm.Etterna, mods, autoScratch, calculator)
-            { Playables = Playables, AutomaticSv = AutomaticSv, tags = Tags });
+    // Explicit msd searches and the picker use the same Etterna results.
+    private StarProjections? projections;
+    internal SongStars Etterna => ForAlgorithm(StarAlgorithm.Etterna);
     private readonly SongRating?[] rows = new SongRating?[index.Charts.Length];
+    private readonly Lazy<byte[]> cacheMisses = new(() => new byte[index.Charts.Length]);
     private readonly Lazy<SemaphoreSlim?[]> loading = new(() => new SemaphoreSlim?[index.Charts.Length]);
     internal StarCache Cache => cache;
     private double[]? importedValues;
     internal StarOrder Order { get; } = new(index);
+    private StarRangeView ranges = new();
+    internal StarRangeView Ranges => Volatile.Read(ref ranges);
+    internal PatternView PatternView { get; private init; } = new();
     // The label belongs to the source difficulty. CS, rate and star changes
     // replace ratings but should not blank badges or rescan the whole SV filter.
     private Lazy<sbyte[]> AutomaticSv { get; init; } = new(() => new sbyte[index.Charts.Length]);
@@ -50,7 +51,7 @@ public sealed class SongStars(SongIndex index, StarCache cache, StarAlgorithm al
     public SongRating? Get(int id) => Volatile.Read(ref rows[id]) is { EndMs: >= 0 } result ? result : null;
     internal MsdCalculator? CalculatorFor(int id)
     {
-        var saved = Get(id)?.Msd ?? Volatile.Read(ref etterna)?.Get(id)?.Msd;
+        var saved = Get(id)?.Msd ?? Volatile.Read(ref projections)?.Etterna?.Get(id)?.Msd;
         return saved == null ? calculator : (_, _) => saved;
     }
 
@@ -93,10 +94,28 @@ public sealed class SongStars(SongIndex index, StarCache cache, StarAlgorithm al
 
     internal bool NeedsRating(int id) => Pending(id) && !ImportedStars(id).HasValue;
     public bool Pending(int id) => Volatile.Read(ref rows[id]) == null;
-    public SongStars WithOptions(StarAlgorithm next, ManiaModSet active, bool scratch, MsdCalculator? calc = null) =>
-        scratch == autoScratch
-            ? new(index, cache, next, active, scratch, calc ?? calculator) { AutomaticSv = AutomaticSv }
-            : new(index, cache, next, active, scratch, calc ?? calculator);
+    public SongStars WithOptions(StarAlgorithm next, ManiaModSet active, bool scratch) =>
+        WithOptions(next, active, scratch, calculator);
+
+    public SongStars WithOptions(StarAlgorithm next, ManiaModSet active, bool scratch, MsdCalculator? calc)
+    {
+        next = ChartDifficulty.Select(next);
+        if (scratch != autoScratch) return new(index, cache, next, active, scratch, calc);
+        if (!mods.Equals(active) || calc != calculator)
+            return new(index, cache, next, active, scratch, calc) { AutomaticSv = AutomaticSv };
+        return ForAlgorithm(next);
+    }
+
+    private SongStars ForAlgorithm(StarAlgorithm next)
+    {
+        if (next == algorithm) return this;
+        var views = LazyInitializer.EnsureInitialized(ref projections, () => new StarProjections(this));
+        return views.GetOrAdd(next, () => new SongStars(index, cache, next, mods, autoScratch, calculator)
+        {
+            projections = views, AutomaticSv = AutomaticSv, Playables = Playables,
+            tags = Tags, PatternView = PatternView
+        });
+    }
 
     public bool? HasSv(int id, SongHistory history)
     {
@@ -109,7 +128,14 @@ public sealed class SongStars(SongIndex index, StarCache cache, StarAlgorithm al
     {
         Volatile.Write(ref AutomaticSv.Value[id], (sbyte)(rating.HasSv ? 1 : -1));
         Volatile.Write(ref rows[id], rating);
-        if (ImportedStars(id) is double source && source != rating.Difficulty.Stars) Order.Invalidate();
+        if (ImportedStars(id) is double source && source != rating.Difficulty.Stars) InvalidateViews();
+    }
+
+    private void InvalidateViews()
+    {
+        Order.Invalidate();
+        // In-flight queries can finish only into the old view.
+        Volatile.Write(ref ranges, new StarRangeView());
     }
 
     // Reuse the parsed difficulty and scratch layout. A pending rating is not evidence of a mine.
@@ -134,11 +160,28 @@ public sealed class SongStars(SongIndex index, StarCache cache, StarAlgorithm al
         return best;
     }
 
+    public (PatternSkill Primary, PatternSkill Secondary) Labels(int id) =>
+        Volatile.Read(ref tags)?.Labels(id) ?? default;
+
     // Selected difficulty first, then the other visible badges and card strips.
     // Yield between batches so the selection can change without waiting for all rows.
-    public async Task ResolveVisibleAsync(int[] ids, Action refreshed, CancellationToken token, bool replacing = false)
+    public async Task ResolveVisibleAsync(int[] ids, Action refreshed, CancellationToken token, bool replacing = false,
+        int patternCount = 0)
     {
-        if (!ids.Any(Pending))
+        // Only rows showing a difficulty name need labels. The remaining IDs
+        // feed the small star strips on collapsed groups.
+        bool NeedsLabels(int slot) => slot < patternCount && Tags.Pending(ids[slot]) &&
+            !ReferenceEquals(Volatile.Read(ref rows[ids[slot]]), unavailable);
+        bool NeedsWork(int slot) => Pending(ids[slot]) || NeedsLabels(slot);
+        void ResolveSlot(int slot)
+        {
+            int id = ids[slot];
+            ResolveRating(id, token, null, null, analyze: NeedsLabels(slot));
+            // A disk hit can have a rating without any pattern information.
+            if (NeedsLabels(slot)) Tags.Resolve(id, CalculatorFor(id), token);
+        }
+        var slots = Enumerable.Range(0, ids.Length);
+        if (!slots.Any(NeedsWork))
         {
             // The superseded worker may have published the last row just
             // before its main-thread notification was cancelled.
@@ -149,7 +192,7 @@ public sealed class SongStars(SongIndex index, StarCache cache, StarAlgorithm al
         token.ThrowIfCancellationRequested();
         // Neighbouring cards mostly overlap. A batch containing only cached
         // ratings would still cause every visible badge to be rebound.
-        var missing = Array.FindAll(ids, Pending);
+        var missing = slots.Where(NeedsWork).ToArray();
         if (missing.Length == 0)
         {
             refreshed(); // Another worker finished while we waited.
@@ -158,15 +201,18 @@ public sealed class SongStars(SongIndex index, StarCache cache, StarAlgorithm al
         // During a run of selections keep disk hits fast, but avoid parsing
         // and rating charts that are only heard for a fraction of a second.
         int start = 0;
-        if (missing[0] == ids[0])
+        if (missing[0] == 0)
         {
-            int selected = missing[0];
-            if (replacing)
-                await Task.Run(() => ResolveRating(selected, token, null, null, cachedOnly: true), token);
-            if (Pending(selected))
+            if (replacing && Pending(ids[0]))
+            {
+                await Task.Run(() => ResolveRating(ids[0], token, null, null, cachedOnly: true), token);
+                token.ThrowIfCancellationRequested();
+                if (!Pending(ids[0]) && NeedsLabels(0)) refreshed();
+            }
+            if (NeedsWork(0))
             {
                 if (replacing) await Task.Delay(225, token);
-                await Task.Run(() => Resolve(selected, token), token);
+                await Task.Run(() => ResolveSlot(0), token);
             }
             token.ThrowIfCancellationRequested();
             refreshed();
@@ -181,7 +227,7 @@ public sealed class SongStars(SongIndex index, StarCache cache, StarAlgorithm al
             int end = Math.Min(missing.Length, start + 5);
             await Task.Run(() =>
             {
-                for (int i = start; i < end; i++) Resolve(missing[i], token);
+                for (int i = start; i < end; i++) ResolveSlot(missing[i]);
             }, token);
             token.ThrowIfCancellationRequested();
             refreshed();
@@ -192,8 +238,18 @@ public sealed class SongStars(SongIndex index, StarCache cache, StarAlgorithm al
     public void Resolve(int id, CancellationToken token, PlayChart? notes = null) =>
         ResolveRating(id, token, notes, null);
 
-    internal void ResolveFilter(int id, CancellationToken token, bool cachedOnly = false) =>
-        ResolveRating(id, token, null, null, cachedOnly: cachedOnly, batch: true);
+    // Only skip speculative probes. A worker about to read a chart still checks
+    // the cache in case a duplicate difficulty was rated in the meantime.
+    internal void RestoreRating(int id, CancellationToken token)
+    {
+        ref byte missed = ref cacheMisses.Value[id];
+        if (Volatile.Read(ref missed) != 0) return;
+        if (!cache.KnownEmpty) ResolveRating(id, token, null, null, cachedOnly: true, batch: true);
+        if (Pending(id)) Volatile.Write(ref missed, (byte)1);
+    }
+
+    internal void ResolveFilter(int id, CancellationToken token) =>
+        ResolveRating(id, token, null, null, batch: true);
 
     public PlayChart Prepare(int id, CancellationToken token, PlayChart? loaded = null)
     {
@@ -272,7 +328,7 @@ public sealed class SongStars(SongIndex index, StarCache cache, StarAlgorithm al
                 difficulty = measured.Difficulty;
                 stream = (measured.Rows, measured.Pattern);
                 token.ThrowIfCancellationRequested();
-                if (!analyze) Tags.Remember(id, measured.Pattern);
+                Tags.Remember(id, measured.Pattern);
             }
             else difficulty = ChartDifficulty.Calculate(transformed, mods, token, algorithm);
             var rating = new SongRating(difficulty,
@@ -290,7 +346,7 @@ public sealed class SongStars(SongIndex index, StarCache cache, StarAlgorithm al
         {
             // A deleted or corrupt file must not prevent browsing other difficulties.
             Volatile.Write(ref rows[id], unavailable);
-            if (ImportedStars(id).HasValue) Order.Invalidate();
+            if (ImportedStars(id).HasValue) InvalidateViews();
         }
         finally
         {

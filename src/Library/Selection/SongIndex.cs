@@ -108,11 +108,11 @@ public sealed class SongIndex
 
     public SongPack[] QueryPacks(string search, int keys, PackKind kind, CancellationToken token = default,
         SongPack[]? custom = null, SongHistory? history = null) =>
-        Search.QueryPacks(SongTerm.Split(search), keys, kind, token, custom, history);
+        Search.QueryPacks(SongTerm.Split(search, patternKeywords: false), keys, kind, token, custom, history);
 
     public SongGroup[] Query(string search, int keys, SongShelf shelf, SongOrder order, SongHistory history,
         CancellationToken token = default, int pack = -1, SongGroup[]? scope = null) =>
-        Search.Query(SongTerm.Split(search), keys, shelf, order, history, token, pack, scope);
+        Search.Query(SongTerm.Split(search, patternKeywords: false), keys, shelf, order, history, token, pack, scope);
 
     public static double LengthMs(ChartMetadata m) =>
         m.PlayableLengthMs ?? m.EndTimeMs ?? Math.Max(0, m.Osu?.Stable?.TotalTimeMs ?? 0);

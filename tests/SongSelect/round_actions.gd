@@ -62,6 +62,10 @@ func _run() -> void:
 	drag.position = Vector2(200, 180)
 	root.push_input(drag, true)
 	_check(not quick.visible and _actions.is_empty(), "dragging the original finger away cancels exit")
+	quick.hold_exit(_key(KEY_ESCAPE))
+	_check(quick.get_node("Hold").wait_time == 0.5, "Escape requires a 0.5 second hold")
+	root.push_input(_key(KEY_ESCAPE, false, false), true)
+	_check(not quick.visible and _actions.is_empty(), "releasing Escape early cancels exit")
 	var mouse := InputEventMouseButton.new()
 	mouse.pressed = true
 	mouse.button_index = MOUSE_BUTTON_MIDDLE

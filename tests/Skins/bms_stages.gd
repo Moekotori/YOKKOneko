@@ -130,7 +130,7 @@ func _run() -> void:
 	await panel.library.Finished
 	panel.get_node("%Bms").pressed.emit()
 	await panel.library.Finished
-	if panel.browser.active.info.name != "ORBIT" or panel.list.item_count != 4 or panel.get_node("%Remove").visible:
+	if panel.browser.active.info.name != "ORBIT" or panel.list.item_count != 3 or panel.get_node("%Remove").visible:
 		printerr("BMS skin library unavailable")
 		quit(1)
 		return
@@ -157,7 +157,7 @@ func _run() -> void:
 		if not only.is_empty() and only != themes[i]:
 			continue
 		deadline = Time.get_ticks_msec() + 6200
-		if not await _capture(i + 1, themes[i]):
+		if not await _capture(i, themes[i]):
 			printerr("BMS capture failed for ", themes[i], " / ", page._state)
 			quit(1)
 			return

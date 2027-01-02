@@ -2,18 +2,31 @@ extends Control
 
 signal mod_requested(code: String)
 const UI := preload("res://pages/song_select/palette.gd")
-const Filter := preload("res://pages/song_select/filter_button.gd")
-const Choice := preload("res://pages/dan/choice.gd")
+const Bar := preload("res://pages/song_select/bar_button.gd")
 var _codes := PackedStringArray()
 var _speed: Button
 var _speed_request := "DT"
 
 func _draw() -> void:
-	var slant := Vector2(-size.y * Filter.SLOPE, size.y)
-	var edge := Vector2(size.x, 0)
-	draw_colored_polygon(PackedVector2Array([Vector2.ZERO, edge, edge + slant, slant]), Color("23253ed9"))
-	var divider := Vector2(size.x - 200, 0)
-	draw_line(divider + slant * 0.24, divider + slant * 0.76, Color("53546d"), 2, true)
+	draw_line(Vector2(0, 24), Vector2(0, 47), Bar.DIVIDER)
+
+func _mod_button(code: String) -> Button:
+	var button := Button.new()
+	button.text = code
+	button.focus_mode = FOCUS_NONE
+	button.mouse_default_cursor_shape = CURSOR_POINTING_HAND
+	button.toggle_mode = true
+	button.custom_minimum_size.x = 56
+	button.add_theme_font_override("font", Bar.TYPE)
+	button.add_theme_font_size_override("font_size", 17)
+	button.add_theme_color_override("font_color", Bar.TOOL)
+	button.add_theme_color_override("font_hover_color", Color.WHITE)
+	button.add_theme_stylebox_override("normal", UI.panel(Color("ffffff0d"), 5))
+	button.add_theme_stylebox_override("hover", UI.panel(Color("ffffff1d"), 5))
+	for state in ["pressed", "hover_pressed"]:
+		button.add_theme_stylebox_override(state, UI.panel(Color("66d9e924"), 5))
+		button.add_theme_color_override("font_" + state + "_color", Bar.ACCENT)
+	return button
 
 func present(state: Dictionary) -> void:
 	if _codes != state.allowed:
@@ -25,9 +38,7 @@ func present(state: Dictionary) -> void:
 		for code in _codes:
 			if cycle and code == "NC":
 				continue
-			var button := Choice.new()
-			button.text = code
-			button.custom_minimum_size.x = 61
+			var button := _mod_button(code)
 			if cycle and code == "DT":
 				_speed = button
 				button.pressed.connect(func(): mod_requested.emit(_speed_request))

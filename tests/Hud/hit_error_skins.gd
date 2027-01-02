@@ -80,7 +80,7 @@ func _run() -> void:
 		editor._other_keys = keys
 		editor._switch(keys if keys in [4, 7] else 0)
 		await _settle()
-		var choices: Array = [{"id": "", "name": "YOKKO"}] + _chooser._items
+		var choices: Array = _chooser._items
 		for info: Dictionary in choices:
 			_chooser._choose(info.id)
 			await _settle()

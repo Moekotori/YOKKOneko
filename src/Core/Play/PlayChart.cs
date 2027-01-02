@@ -45,6 +45,7 @@ public sealed class PlayChart
     public int Count { get; private set; }
     internal int MineCount { get; private set; }
     public bool HasMines => MineCount != 0;
+    internal int Sustains { get; }
     public int NormalHolds { get; }
     private readonly Lazy<HoldSpans>? spans;
     internal HoldSpans? HoldSpans => spans?.Value;
@@ -95,6 +96,7 @@ public sealed class PlayChart
             firstScroll = Math.Min(firstScroll, note.ScrollStartMs);
             groupEnds[note.ScrollGroup] = Math.Max(groupEnds[note.ScrollGroup], note.ScrollEndMs);
             if (note.Kind == NoteKind.Mine) MineCount++;
+            if (note.IsHold) Sustains++;
             if (note.Kind == NoteKind.Normal && note.IsHold) NormalHolds++;
             StartMs = Math.Min(StartMs, note.StartMs);
             EndMs = Math.Max(EndMs, note.EndMs);
@@ -148,6 +150,7 @@ public sealed class PlayChart
         Count = arranged.Count;
         MineCount = arranged.MineCount;
         NormalHolds = arranged.NormalHolds;
+        Sustains = arranged.Sustains;
         spans = arranged.spans;
         StartMs = arranged.StartMs;
         EndMs = arranged.EndMs;

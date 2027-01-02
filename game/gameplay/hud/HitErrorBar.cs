@@ -10,8 +10,9 @@ namespace YokkoNeko.Gameplay;
 // boundaries onto it, while the number always shows the original chart error.
 public partial class HitErrorBar : Control
 {
-    internal const float Inset = 4, RailY = 23, MarksHeight = 40;
-    private static readonly Color Shadow = new("060c1dd9");
+    internal const float MarksHeight = 40;
+    private const float Inset = 5;
+    private float railY;
     private HitErrorMarks marks = null!;
     private Color[]? palette;
     private int revision;
@@ -24,6 +25,7 @@ public partial class HitErrorBar : Control
     private float vertical = 1;
     internal Vector2 DesignSize { get; private set; }
     internal bool ShowsMilliseconds => showMs;
+    internal bool HasScale => axis.Bands > 0;
 
     internal void SetPalette(Color[]? colors)
     {
@@ -67,7 +69,8 @@ public partial class HitErrorBar : Control
     {
         Size = size;
         vertical = Math.Clamp(size.Y / (showMs ? DesignSize.Y : MarksHeight), .4f, 1);
-        marks.Fit(this, vertical, Band);
+        railY = 23 * vertical;
+        marks.Fit(this, vertical, Inset, railY);
         latest.Scale = Vector2.One * vertical;
         latest.Position = new(latest.Position.X, 38 * vertical);
         QueueRedraw();
@@ -130,25 +133,29 @@ public partial class HitErrorBar : Control
         }
     }
 
-    private float Band => Math.Max(3, 2 / vertical);
-
     public override void _Draw()
     {
-        if (axis.Bands == 0 || Size.X <= 2 * Inset) return;
-        DrawSetTransform(Vector2.Zero, 0, new(1, vertical));
+        if (!HasScale || Size.X <= 2 * Inset) return;
         float center = Size.X / 2, half = center - Inset;
-        // Keep the colour bands legible when fitting between a key and a bezel.
-        float band = Band;
-        float backing = band + Math.Max(2, 1 / vertical);
-        DrawRect(new(Inset - 2, RailY - backing, half * 2 + 4, backing * 2), Shadow);
-        DrawRect(new(Inset, RailY - band, half * 2, band * 2), new Color(GradeInk(Grade.Miss), .55f));
+        float height = Math.Max(1.5f, 2.2f * vertical);
+        float top = railY - height / 2;
+
+        // Fade only the miss range. The solid bands keep their exact timing boundaries.
+        var miss = new Color(GradeInk(Grade.Miss), .78f);
+        var clear = new Color(miss, 0);
+        float outerLeft = Inset, outerRight = Size.X - Inset;
         for (int i = axis.Bands - 1; i >= 0; i--)
         {
             float left = (float)(center + axis.Boundary(i, true) * half);
             float right = (float)(center + axis.Boundary(i, false) * half);
-            DrawRect(new(left, RailY - band, right - left, band * 2), GradeInk((Grade)i));
+            if (i == axis.Bands - 1)
+            {
+                if (left > outerLeft)
+                    DrawPolylineColors([new(outerLeft, railY), new(left, railY)], [clear, miss], height);
+                if (right < outerRight)
+                    DrawPolylineColors([new(right, railY), new(outerRight, railY)], [miss, clear], height);
+            }
+            DrawRect(new(left, top, right - left, height), GradeInk((Grade)i));
         }
-        DrawRect(new(center - 2, RailY - 11, 4, 22), Shadow);
-        DrawRect(new(center - 1, RailY - 10, 2, 20), Colors.White);
     }
 }

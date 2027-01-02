@@ -24,6 +24,8 @@ These are key references, not a complete inventory of dependencies. Third-party 
 | --- | --- |
 | Godot Engine | [MIT · Godot 许可及第三方声明 / License and third-party notices](https://godotengine.org/license/) |
 | Etterna MinaCalc · ManiaMapAnalyser · Star Rating Rebirth · PL_MPEG | MIT · [Etterna](native/minacalc/vendor/etterna/LICENSE) · [ManiaMapAnalyser](platform/windows/Mixed/vendor/ManiaMapAnalyser-LICENSE.txt) · [Star Rating Rebirth](src/Core/StarRatingRebirth.NOTICE.txt) · [PL_MPEG](native/video/third_party/pl_mpeg/NOTICE.txt) |
+| DanOverlay · 实时发挥估算 / Live performance | MIT · [8DOUL](src/Core/DanOverlay.NOTICE.txt) · [dan-levels.js](https://github.com/acarranzao1a-png/Dan-Overlay/blob/b66038972b007f70951390c303262d8dbf157c96/src/01_overlay_ui/web/result/dan-levels.js) |
+| Watari · 皮肤互转 / Skin conversion | MIT · [Watari](platform/windows/Watari/vendor/Watari-LICENSE.txt) · [qoconv](platform/windows/Watari/vendor/qoconv-LICENSE.txt) · [SkiaSharp 与来源 / Dependencies](platform/windows/Watari/README.md) |
 | Mixed | [算法和模型来源 / Algorithms and model sources](platform/windows/Mixed/README.md) |
 | Windows audio & video | [SoundTouch.Net](platform/windows/Audio/YokkoNeko.Audio.Windows.csproj) · LGPL-2.1-or-later · [DirectShowLib.Standard](game/YokkoNeko.csproj) · LGPL 2.1 · [可选 ASIO SDK / Optional ASIO SDK](docs/maps/audio.md#构建与验证) |
 | aerial · McEndu | [GPL-3.0-or-later](src/Library/Skins/Aerial/LICENSE.txt) · [图集与改编 / Artwork and adaptations](src/Library/Skins/Aerial/NOTICE.txt) |

@@ -23,6 +23,7 @@
 [ext_resource type="Script" path="res://app/ControllerInput.cs" id="controllers"]
 [ext_resource type="Script" path="res://gameplay/StoryboardMovie.cs" id="movie"]
 [ext_resource type="Script" path="res://pages/play/round_controls.gd" id="round_keys"]
+[ext_resource type="Script" path="res://pages/play/round_cursor.gd" id="round_cursor"]
 [ext_resource type="PackedScene" path="res://pages/play/quick_actions.tscn" id="quick_actions"]
 [ext_resource type="PackedScene" path="res://pages/play/replay_controls.tscn" id="replay_controls"]
 [ext_resource type="PackedScene" path="res://pages/play/intro_skip.tscn" id="intro_skip"]
@@ -351,3 +352,9 @@ visible = false
 script = ExtResource("controllers")
 
 [node name="Online" parent="." instance=ExtResource("community")]
+
+[node name="RoundCursor" type="Timer" parent="."]
+wait_time = 4.0
+one_shot = true
+ignore_time_scale = true
+script = ExtResource("round_cursor")

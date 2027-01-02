@@ -6,6 +6,8 @@ namespace YokkoNeko.Runtime.Skins;
 // No decoded buffers survive in these measurements when a preview shares the skin.
 public sealed record ManiaDisplay(bool ModernMeter, ManiaDigits? Score, ManiaPanels? Panels, Sprite? SampleRating)
 {
+    public ManiaHoldPadding? HoldPadding { get; private init; }
+
     public static ManiaDisplay Measure(SkinMode mode, Dictionary<int, SkinPixels> images,
         string[]? names, CancellationToken token)
     {
@@ -16,7 +18,10 @@ public sealed record ManiaDisplay(bool ModernMeter, ManiaDigits? Score, ManiaPan
         var score = hud?.Score is { Glyphs.Length: >= 12 } font ? ManiaDigits.Measure(font, images, token) : null;
         var panels = score is { PercentEnd: >= 0 } && hud?.ScoreBar is { } bg
             ? ManiaPanels.Find(images[bg.Frames[0]], bg.HiDpi) : null;
-        return new(modern, score, panels, Example(mode.Ratings, images));
+        return new(modern, score, panels, Example(mode.Ratings, images))
+        {
+            HoldPadding = new(mode, images, token)
+        };
     }
 
     // A fully padded canvas may contain only a dot for MAX. Prefer a readable
@@ -44,9 +49,13 @@ public sealed record ManiaDisplay(bool ModernMeter, ManiaDigits? Score, ManiaPan
 // A fixed cell keeps the counter stationary even when '1' is much narrower than '8'.
 public sealed record ManiaDigits(float Cell, float MaxOverlap, float Top, float Height, float PercentEnd)
 {
+    public float LeftInset { get; private init; }
+    public float RightInset { get; private init; }
+
     internal static ManiaDigits? Measure(DigitFont font, Dictionary<int, SkinPixels> images, CancellationToken token)
     {
         float cell = 0, ink = 0, top = float.MaxValue, bottom = float.MinValue;
+        float leftExtent = 0, rightExtent = 0;
         for (int i = 0; i < 10; i++)
         {
             token.ThrowIfCancellationRequested();
@@ -69,19 +78,34 @@ public sealed record ManiaDigits(float Cell, float MaxOverlap, float Top, float 
                 right = Math.Max(x + 1, right);
             }
             ink = Math.Max(ink, (right - left) / unit);
+            // Align the whole digit set, so changing the last digit never shifts the score.
+            leftExtent = Math.Max(leftExtent, (image.Width / 2f - left) / unit);
+            rightExtent = Math.Max(rightExtent, (right - image.Width / 2f) / unit);
             top = Math.Min(top, (first / (image.Width * 4) - image.Height / 2f) / unit);
             bottom = Math.Max(bottom, (last / (image.Width * 4) + 1 - image.Height / 2f) / unit);
         }
         if (bottom <= top) return null;
         float end = font.Glyphs[11] is { } percent ? Percent(images[percent.Frames[0]]) : 0;
-        return new(cell, Math.Max(0, cell - ink - .5f), top, bottom - top, end);
+        return new(cell, Math.Max(0, cell - ink - .5f), top, bottom - top, end)
+        {
+            LeftInset = cell / 2 - leftExtent,
+            RightInset = cell / 2 - rightExtent
+        };
     }
 
     // Some skins pad '%' to screen width. Keep only an isolated leading glyph.
     // A transparent spacer has no symbol (0), an unbroken banner is unsafe (-1).
     private static float Percent(SkinPixels image)
     {
-        if (image.Width <= image.Height * 8) return 1;
+        if (image.Width <= image.Height * 8)
+        {
+            if (image.Width > 1024 || image.Height > 1024) return 1;
+            for (int x = image.Width - 1; x >= 0; x--)
+                for (int y = 0; y < image.Height; y++)
+                    if (image.Strips[0][(y * image.Width + x) * 4 + 3] >= 32)
+                        return (x + 1f) / image.Width;
+            return 0;
+        }
         if (image.Height > 512) return -1;
         int edge = 0;
         for (int x = 0; x < image.Height * 2; x++)

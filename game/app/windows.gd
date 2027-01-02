@@ -100,6 +100,10 @@ func _ready() -> void:
 			_output.hz = 48000
 	_update_summary()
 	$Home.bind_skins($Skins.open)
+	$Skins.layout_requested.connect(func(editor: Control, keys: int, skin: String) -> void:
+		editor.closed.connect($Home.settings.refresh_hud, CONNECT_ONE_SHOT)
+		editor.open(_tuning, $Home.settings.shortcuts, _visuals, $Home.menu_preferences().motion,
+			{"keys": keys}, null, $Skins.library, null, skin))
 	$Skins.visibility_changed.connect(_skin_visibility)
 	$Drop.Identified.connect(_identified)
 	get_window().files_dropped.connect(_drop_file)
@@ -202,6 +206,16 @@ func _bind_home_downloads(page: Control) -> void:
 
 func _skin_visibility() -> void:
 	if $Skins.visible:
+		var page := _play if _play else _standby
+		if page:
+			$Skins.scroll = page.scroll_preferences()
+		else:
+			# Mobile creates the play page only when entering song selection.
+			var scroll := preload("res://app/play_speed.gd").new()
+			$Skins.add_child(scroll)
+			scroll.bind(preload("res://bridge/ScrollSpeedBridge.cs").new(), [])
+			$Skins.scroll = scroll
+			$Skins.hidden.connect(scroll.queue_free, CONNECT_ONE_SHOT)
 		$Skins.reveal($Home.menu_preferences().motion)
 	$Home.settings.process_mode = Node.PROCESS_MODE_DISABLED if $Skins.visible else Node.PROCESS_MODE_INHERIT
 	if $Home.visible:

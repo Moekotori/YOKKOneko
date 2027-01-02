@@ -5,6 +5,7 @@ namespace YokkoNeko.Library.Selection;
 public sealed record SongPage(SongGroup[] Groups, SongPack[] Packs, int Done = 0, int Total = 0, SongPack[]? Source = null, bool Standalone = false)
 {
     public IReadOnlyDictionary<int, double>? MatchedRates { get; init; }
+    public int BestMatchCount { get; init; }
 }
 
 // First narrow the immutable metadata index, then evaluate only the surviving
@@ -33,28 +34,46 @@ public sealed class RatedSongQuery(SongIndex index, SongStars stars)
         bool browse = shelf == SongShelf.Packs && pack < 0;
         bool separate = !browse && SongOrdering.Separate(order, kind);
         bool sortStars = !browse && order == SongOrder.Difficulty;
-        bool flat = pack < 0 && shelf == SongShelf.All;
         var terms = SongTerm.Split(text);
+        // The cached star order only contains difficulties visible during normal browsing.
+        bool flat = pack < 0 && shelf == SongShelf.All && !SongPlaceholders.Requested(terms);
         static bool NeedsAnalysis(SongTerm term) => term.Visual || term.Field is "stars" or "sv" || SkillQuery.Handles(term);
         var limits = Array.FindAll(terms, NeedsAnalysis);
+        if (Array.Exists(limits, static term => term is { Field: "pattern", Number: 0 })) return new([], []);
         if (limits.Length != 0)
             terms = Array.FindAll(terms, static t => !NeedsAnalysis(t));
         var custom = browse ? index.Grouping.Build(kind, stars, history, token) : null;
         var result = browse
             ? new SongPage([], index.Search.QueryPacks(terms, keys, kind, token, custom, history), Source: custom)
             : new SongPage(index.Search.Query(terms, keys, shelf, separate ? SongOrder.Title : order, history, token, pack, scope), []);
-        if (limits.Length == 0 && !separate) return result;
+        var words = !browse && !separate && order == SongOrder.Title && shelf != SongShelf.Recent
+            ? SongRelevance.Keywords(terms) : [];
+        if (limits.Length == 0 && !separate) return SongRelevance.Rank(index, result, words, token);
         var skills = limits.Any(t => SkillRanges.Index(t.Field) > 0) ? new SkillQuery(index, stars, history, limits) : null;
         if (skills != null) limits = Array.FindAll(limits, t => !SkillQuery.Handles(t));
         var tags = limits.Any(t => t.Field == "pattern") ? stars.Tags : null;
+        int singleBit = tags != null && skills == null && limits is [{ Op: "=" or "==" }]
+            ? (int)limits[0].Number : 0;
+        bool reuse = singleBit != 0 && flat && !separate && terms.Length == 0 && keys is 0 or 4 or 7 && order == SongOrder.Title;
+        if (reuse && stars.PatternView.Cached(result.Groups, singleBit, tags!) is { } hit) return new(hit, []);
         var msd = limits.Any(t => t.Field == "msd") ? stars.Etterna : null;
         var starLimits = Array.FindAll(limits, static t => t.Field == "stars");
         bool filterStars = starLimits.Length != 0;
+        var range = StarRange.From(starLimits);
+        bool onlyStars = skills == null && limits.Length == starLimits.Length;
+        bool fixedView = flat && terms.Length == 0 && onlyStars;
+        var ranges = fixedView && keys is 0 or 4 or 7 && order is SongOrder.Title or SongOrder.Difficulty &&
+            range.HasValue ? stars.Ranges : null;
         if (skills == null && limits.Length == 0 && !sortStars) return Project();
+        var archive = tags is { Complete: false } && stars.Mods.IsEmpty && stars.Calculator != null &&
+            index.Charts.Length >= 128 && (browse || result.Groups.Length >= 64) ? stars.Cache.Patterns : null;
+        archive?.Restore(index.Charts, tags!, stars.AutoScratch, token);
+        if (singleBit != 0 && !sortStars && tags!.Complete) return Project();
         bool needRating = sortStars || filterStars;
-        if (sortStars && flat && terms.Length == 0 && skills == null && limits.Length == starLimits.Length &&
-            stars.Order.Cached(keys) is { } sorted)
-            return new(Filter(sorted), [], Standalone: true);
+        if (sortStars && fixedView && stars.Order.Cached(keys, result.Groups, token) is { } sorted)
+            return new(ranges == null ? Filter(sorted) :
+                ranges.Filter(index, stars, sorted, range!.Value, true, token), [], Standalone: true);
+        if (!separate && ranges?.Ready(result.Groups) == true) return Project();
         if (needRating && result.Groups.Length >= 512 && result.Groups.Length * 8 >= index.Groups.Length)
             stars.PrepareImported(token);
         bool needSv = limits.Any(t => t.Field == "sv");
@@ -67,11 +86,9 @@ public sealed class RatedSongQuery(SongIndex index, SongStars stars)
             msd?.Pending(id) == true || tags?.Pending(id) == true;
         // A few cold files near the start must not hide thousands of saved
         // matches. Count only unresolved rows in a large rating-only query.
-        bool restore = needRating && skills == null && limits.Length == starLimits.Length &&
+        bool restore = needRating && onlyStars &&
             stars.Mods.IsEmpty && index.Charts.Length >= 128;
-        var pending = new List<int>();
-        // A difficulty can belong to several packs. The flat catalog is already unique.
-        bool[]? seen = null;
+        using var pending = new PendingRatings(index.Charts.Length, browse || pack >= 0);
         void Collect(SongGroup[] groups)
         {
             foreach (var group in groups)
@@ -79,17 +96,17 @@ public sealed class RatedSongQuery(SongIndex index, SongStars stars)
                 token.ThrowIfCancellationRequested();
                 foreach (int id in group.Charts)
                 {
-                    if (restore && stars.NeedsRating(id)) stars.ResolveFilter(id, token, cachedOnly: true);
+                    if (onlyStars)
+                    {
+                        if (!stars.NeedsRating(id)) continue;
+                        if (restore) stars.RestoreRating(id, token);
+                        if (stars.Pending(id)) pending.Add(id);
+                        continue;
+                    }
                     if (!NeedsWork(id)) continue;
                     // Don't open a chart for video, SV or skill analysis when an
                     // already known rating rules it out. Missing ratings still resolve.
                     if (filterStars && !stars.NeedsRating(id) && !MatchesStars(id)) continue;
-                    if (browse || pack >= 0)
-                    {
-                        seen ??= new bool[index.Charts.Length];
-                        if (seen[id]) continue;
-                        seen[id] = true;
-                    }
                     pending.Add(id);
                 }
             }
@@ -100,7 +117,7 @@ public sealed class RatedSongQuery(SongIndex index, SongStars stars)
         // Show the slider position or a large cold sort before any chart I/O.
         // A later page reorders newly rated charts and keeps the current selection.
         if (progress != null && skills == null && pending.Count > 0 &&
-            (filterStars || sortStars && pending.Count >= 128))
+            (filterStars || (sortStars || tags != null) && pending.Count >= 128))
             progress.Report(Project(partial: true) with { Total = pending.Count });
         void Resolve(int i)
         {
@@ -123,9 +140,10 @@ public sealed class RatedSongQuery(SongIndex index, SongStars stars)
         try
         {
             stars.Cache.Batch.Run(pending.Count, limit, Resolve, progress == null ? null : Report,
-                filterStars ? 150 : 1500, token);
+                filterStars ? 150 : tags != null ? 250 : 1500, token);
         }
         finally { stars.Cache.Flush(); }
+        if (pending.Count >= 64) archive?.Save(index.Charts, tags!, stars.AutoScratch, token);
         return Project();
 
         SongPage Project(bool partial = false) => BuildPage(partial) with { MatchedRates = skills?.Snapshot() };
@@ -134,8 +152,12 @@ public sealed class RatedSongQuery(SongIndex index, SongStars stars)
         {
             if (!browse)
             {
-                var songs = Filter(result.Groups);
-                if (!separate) return new(songs, []);
+                if (!partial && !separate && ranges != null)
+                    return new(ranges.Filter(index, stars, result.Groups, range!.Value, false, token), []);
+                var songs = singleBit != 0
+                    ? stars.PatternView.Filter(index, result.Groups, singleBit, tags!, reuse && !partial, token)
+                    : Filter(result.Groups);
+                if (!separate) return SongRelevance.Rank(index, new(songs, []), words, token);
                 var rows = sortStars
                     ? stars.Order.Sort(songs, stars, keys, flat,
                         !partial && terms.Length == 0 && limits.Length == 0 && skills == null, token)
@@ -159,6 +181,7 @@ public sealed class RatedSongQuery(SongIndex index, SongStars stars)
         bool MatchesStars(int id)
         {
             double value = stars.Value(id) ?? double.NaN;
+            if (range is { } bounds) return bounds.Includes(value);
             foreach (var limit in starLimits)
                 if (!limit.MatchesNumber(value)) return false;
             return true;

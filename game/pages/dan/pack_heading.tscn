@@ -1,0 +1,132 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/dan/pack_heading.gd" id="heading"]
+[ext_resource type="FontVariation" path="res://themes/fonts/round_display.tres" id="round"]
+[ext_resource type="Script" path="res://pages/dan/pack_track.gd" id="track"]
+
+[node name="Heading" type="Control"]
+offset_right = 960.0
+offset_bottom = 444.0
+mouse_filter = 2
+script = ExtResource("heading")
+
+[node name="Name" type="Label" parent="."]
+auto_translate_mode = 2
+offset_left = 50.0
+offset_top = 148.0
+offset_right = 968.0
+offset_bottom = 242.0
+theme_type_variation = &"Hero"
+theme_override_fonts/font = ExtResource("round")
+theme_override_font_sizes/font_size = 68
+vertical_alignment = 1
+horizontal_alignment = 0
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="Edition" type="Label" parent="."]
+auto_translate_mode = 2
+offset_left = 89.0
+offset_top = 107.0
+offset_right = 953.0
+offset_bottom = 151.0
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(1,0.77,0.86,1)
+vertical_alignment = 1
+horizontal_alignment = 0
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="Owned" type="Label" parent="."]
+offset_left = 64.0
+offset_top = 250.0
+offset_right = 272.0
+offset_bottom = 301.0
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 26
+theme_override_colors/font_color = Color(0.18,0.09,0.19,1)
+vertical_alignment = 1
+horizontal_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="Format" type="Label" parent="."]
+auto_translate_mode = 2
+offset_left = 334.0
+offset_top = 250.0
+offset_right = 899.0
+offset_bottom = 301.0
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 22
+theme_override_constants/outline_size = 5
+theme_override_colors/font_outline_color = Color(0.06,0.07,0.16,0.45)
+vertical_alignment = 1
+horizontal_alignment = 0
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="Setlist" type="Label" parent="."]
+auto_translate_mode = 2
+offset_left = 89.0
+offset_top = 318.0
+offset_right = 579.0
+offset_bottom = 366.0
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 24
+theme_override_constants/outline_size = 5
+theme_override_colors/font_outline_color = Color(0.06,0.07,0.16,0.45)
+vertical_alignment = 1
+horizontal_alignment = 0
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="Status" type="Label" parent="."]
+offset_left = 590
+offset_top = 318
+offset_right = 879
+offset_bottom = 366
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 21
+theme_override_constants/outline_size = 5
+theme_override_colors/font_outline_color = Color(0.06,0.07,0.16,0.45)
+theme_override_colors/font_color = Color(0.88,0.89,0.95,1)
+vertical_alignment = 1
+horizontal_alignment = 2
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="Band" type="Control" parent="."]
+offset_left = 36.0
+offset_top = 380.0
+offset_right = 908.0
+offset_bottom = 444.0
+mouse_filter = 2
+script = ExtResource("track")
+summary = true
+
+[node name="Summary" type="Label" parent="."]
+auto_translate_mode = 2
+offset_left = 142
+offset_top = 380
+offset_right = 660
+offset_bottom = 444
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 26
+theme_override_colors/font_color = Color(0.125,0.086,0.18,1)
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3
+
+[node name="Info" type="Label" parent="."]
+offset_left = 662
+offset_top = 380
+offset_right = 858
+offset_bottom = 444
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 19
+theme_override_colors/font_color = Color(0.47,0.32,0.41,1)
+horizontal_alignment = 2
+vertical_alignment = 1
+clip_text = true
+text_overrun_behavior = 3

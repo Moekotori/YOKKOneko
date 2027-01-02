@@ -128,9 +128,9 @@ focus_mode = 0
 mouse_default_cursor_shape = 2
 script = ExtResource("start")
 kind = "start"
-pixels = 24
+pixels = 27
 caption = "select.launch"
-font_size = 27
+font_size = 28
 tooltip_text = "select.start"
 
 [node name="Player" type="Control" parent="."]

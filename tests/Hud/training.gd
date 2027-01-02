@@ -37,12 +37,15 @@ func _run() -> void:
 		await process_frame
 		_check(editor.get_node("%Inspector/Tabs/Training").button_pressed, "dedicated training controls")
 		var boxes := [field.HudBounds("PlayArea")]
-		for id in ["Run", "Load", "Bias", "Target", "Curve", "Keys", "Track"]:
+		for id in ["DanMeter", "Run", "Load", "Bias", "Target", "Curve", "Keys", "Track"]:
 			var rect: Rect2 = field.HudBounds(id)
 			_check(field.get_node(id).visible and rect.has_area(), "%dK enabled %s" % [keys, id])
 			for box: Rect2 in boxes:
 				_check(not rect.intersects(box), "%s has clear space %s vs %s" % [id, rect, box])
 			boxes.append(rect)
+		_check(field.get_node("DanMeter/Performance").text == ("ZETA MID-LOW" if keys == 4 else "REGULAR 10 MID"),
+			"performance uses the current ladder")
+		_check(field.get_node("DanMeter/Margin").text == "3.98% TO CLEAR", "live clear gap")
 		var options: OptionButton = editor.get_node("%Inspector/Edit/Metric")
 		_check(options.visible and options.item_count == 5, "show all curve types")
 		options.item_selected.emit(1)

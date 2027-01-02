@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text.Json;
 using YokkoNeko.Core;
 using YokkoNeko.Runtime.Downloads;
@@ -7,55 +6,22 @@ namespace YokkoNeko.Online.Downloads;
 
 internal static class OsuCatalog
 {
-    public static async Task<ChartPage> Search(ChartHttp http, ChartQuery query, int offset, CancellationToken token)
+    internal static ChartOffer? Listing(JsonElement set, ChartQuery query)
     {
-        // The directory understands cs and strict star comparisons inside q. Ask for a slightly
-        // wider interval, then verify the key count and displayed rating on the same difficulty.
-        var terms = new List<string>();
-        if (query.SearchKeyword.Length != 0) terms.Add(query.SearchKeyword);
-        if (query.Keys != 0) terms.Add($"cs={query.Keys}");
-        string Number(double n) => n.ToString("0.##", CultureInfo.InvariantCulture);
-        if (query.Minimum is > 0 and double min) terms.Add("stars>" + Number(min - .01));
-        if (query.Maximum is double max) terms.Add("stars<" + Number(max + .01));
-        string filter = StatusId(query.ListingStatus) is int status ? $"&status={status}" : "";
-        if (terms.Count > 0) filter += "&q=" + Uri.EscapeDataString(string.Join(' ', terms));
-
-        // The listing service does not consistently apply time, tempo and object counts.
-        // Check the returned difficulties and refill a sparse page with a bounded number of requests.
-        int batches = query.Tempo.Active || query.Length.Active || query.Notes.Active ||
-            query.Fields.Count > 0 || query.LongNotePercent.Active ? 3 : 1;
-        int batch = ChartFeed.PageSize + (query.DifficultyFiltered ? 16 : 8);
-        var items = new List<ChartOffer>();
-        for (int request = 0; request < batches; request++)
-        {
-            using var response = await http.JsonAsync(
-                $"https://catboy.best/api/v2/search?mode=3&limit={batch}&offset={offset}{filter}", token);
-            var sets = response.RootElement;
-            int consumed = 0;
-            foreach (var set in sets.Rows().Take(batch))
-            {
-                consumed++;
-                if (set.Integer("id") <= 0 || set.Field("availability").Field("download_disabled").ValueKind == JsonValueKind.True ||
-                    set.Field("beatmaps").ValueKind != JsonValueKind.Array ||
-                    query.ListingStatus != "all" && set.Text("status") is { Length: > 0 } state && state != query.ListingStatus)
-                    continue;
-                var maps = Difficulties(set, query);
-                if (maps.Length == 0) continue;
-                var offer = Offer(set, set.Integer("id"), 0, maps, false, query.DifficultyFiltered);
-                if (!query.MatchesListing(offer)) continue;
-                items.Add(offer);
-                if (items.Count == ChartFeed.PageSize) break;
-            }
-            offset += consumed;
-            if (consumed == sets.GetArrayLength() && consumed < batch) return new(items.ToArray());
-            if (items.Count == ChartFeed.PageSize) break;
-        }
-        return new(items.ToArray(), offset);
+        int id = set.Integer("id");
+        if (id <= 0 || set.Field("availability").Field("download_disabled").ValueKind == JsonValueKind.True ||
+            set.Field("beatmaps").ValueKind != JsonValueKind.Array ||
+            query.ListingStatus != "all" && set.Text("status") is { Length: > 0 } state && state != query.ListingStatus)
+            return null;
+        var maps = Difficulties(set, query);
+        if (maps.Length == 0) return null;
+        var offer = Offer(set, id, 0, maps, false, query.DifficultyFiltered);
+        return query.MatchesListing(offer) ? offer : null;
     }
 
     private static readonly string[] StatusNames = ["graveyard", "wip", "pending", "ranked", "approved", "qualified", "loved"];
 
-    private static int? StatusId(string value) =>
+    internal static int? StatusId(string value) =>
         Array.IndexOf(StatusNames, value) is >= 0 and var index ? index - 2 : null;
 
     private static string Status(JsonElement set, bool sayo)

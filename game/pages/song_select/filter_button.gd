@@ -38,10 +38,10 @@ func _has_point(point: Vector2) -> bool:
 
 func _draw() -> void:
 	var hover := 0.0 if disabled else amount
-	var y := size.y * 0.5 + (1.0 if is_pressed() else 0.0)
-	_face.bg_color = Color("423146") if expanded else SURFACE.lerp(Color("40445b"), hover)
+	var y := size.y * 0.5 + pressure
+	_face.bg_color = SURFACE.lerp(Color("40445b"), 0.45 if expanded else hover)
 	draw_style_box(_face, Rect2(Vector2.ZERO, size))
-	var ink := UI.PINK if expanded else UI.LIGHT.lerp(Color.WHITE, hover)
+	var ink := UI.LIGHT.lerp(Color.WHITE, hover)
 	if kind == "options":
 		for i in 3:
 			draw_circle(Vector2(size.x * 0.5 + (i - 1) * 8, y), 2.2, Color(ink, 0.35) if disabled else ink, true, -1, true)
@@ -52,7 +52,7 @@ func _draw() -> void:
 		var title := tr(caption)
 		var width := strong.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
 		var cap := maxf(66, width + 28)
-		_label.bg_color = Color("643951") if expanded else LABEL.lerp(Color("4c516a"), hover)
+		_label.bg_color = LABEL.lerp(Color("4c516a"), hover)
 		draw_style_box(_label, Rect2(0, 0, cap, size.y))
 		draw_string(strong, Vector2(0, y + 5.5), title, HORIZONTAL_ALIGNMENT_CENTER, cap, 16, ink)
 		start = cap + 14
@@ -66,5 +66,6 @@ func _draw() -> void:
 	while px > 14 and font.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > room:
 		px -= 1
 	draw_string(font, Vector2(start, y + px * 0.34), value, HORIZONTAL_ALIGNMENT_LEFT, room,
-			px, UI.PINK if selected != 0 else Color.WHITE)
-	UI.icon(self, "up" if expanded else "down", Vector2(size.x - 21, y), 18, ink)
+			px, Color.WHITE)
+	UI.icon(self, "up" if expanded else "down", Vector2(size.x - 21, y), 18,
+			UI.PINK if expanded or selected != 0 else ink)

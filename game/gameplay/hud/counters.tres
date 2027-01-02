@@ -12,9 +12,25 @@ opentype_features = {1953396077: 1}
 spacing_top = -4
 spacing_bottom = -4
 
+[sub_resource type="FontVariation" id="combo"]
+base_font = ExtResource("outfit")
+variation_opentype = {2003265652: 510.0}
+opentype_features = {1953396077: 1}
+spacing_top = -4
+spacing_bottom = -4
+
+[sub_resource type="FontVariation" id="judgement"]
+base_font = ExtResource("outfit")
+variation_opentype = {2003265652: 650.0}
+spacing_glyph = 2
+
 [resource]
 default_font = ExtResource("body")
 default_font_size = 28
+HudCombo/base_type = &"Label"
+HudCombo/fonts/font = SubResource("combo")
+HudJudgement/base_type = &"Label"
+HudJudgement/fonts/font = SubResource("judgement")
 HudCounter/base_type = &"Label"
 HudCounter/fonts/font = ExtResource("display")
 HudDigits/base_type = &"Label"

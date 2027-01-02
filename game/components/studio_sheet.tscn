@@ -3,6 +3,10 @@
 [ext_resource type="Script" path="res://components/studio_sheet.gd" id="code"]
 [ext_resource type="Script" path="res://components/formatted_label.gd" id="formatted"]
 [ext_resource type="Theme" path="res://pages/song_select/theme.tres" id="theme"]
+[ext_resource type="Shader" path="res://pages/play/mods/shade.gdshader" id="shade"]
+
+[sub_resource type="ShaderMaterial" id="blur"]
+shader = ExtResource("shade")
 
 [node name="StudioSheet" type="ColorRect"]
 anchors_preset = 15
@@ -15,6 +19,13 @@ grow_vertical = 2
 color = Color(0.024, 0.027, 0.08, 0.61)
 theme = ExtResource("theme")
 script = ExtResource("code")
+
+[node name="Shade" type="ColorRect" parent="."]
+visible = false
+material = SubResource("blur")
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
 
 [node name="Panel" type="Panel" parent="."]
 anchor_left = 0.5
@@ -40,6 +51,22 @@ theme_override_constants/separation = 17
 layout_mode = 2
 theme_override_constants/separation = 20
 
+[node name="Symbol" type="Control" parent="Panel/Column/Top"]
+visible = false
+custom_minimum_size = Vector2(40, 0)
+mouse_filter = 2
+
+[node name="Icon" type="TextureRect" parent="Panel/Column/Top/Symbol"]
+anchor_top = 0.5
+anchor_bottom = 0.5
+offset_left = 24
+offset_right = 50
+offset_top = -13
+offset_bottom = 13
+expand_mode = 1
+mouse_filter = 2
+modulate = Color(0.78, 0.79, 0.8, 1)
+
 [node name="Title" type="Label" parent="Panel/Column/Top"]
 script = ExtResource("formatted")
 layout_mode = 2
@@ -47,6 +74,21 @@ size_flags_horizontal = 3
 theme_type_variation = &"Hero"
 theme_override_font_sizes/font_size = 40
 text_overrun_behavior = 3
+
+[node name="Divider" type="ColorRect" parent="Panel/Column/Top"]
+visible = false
+custom_minimum_size = Vector2(1, 26)
+size_flags_vertical = 4
+color = Color(1, 1, 1, 0.16)
+mouse_filter = 2
+
+[node name="Hint" type="Label" parent="Panel/Column/Top"]
+visible = false
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.67, 0.68, 0.7, 1)
+theme_override_font_sizes/font_size = 17
+text_overrun_behavior = 3
+mouse_filter = 1
 
 [node name="Close" type="Button" parent="Panel/Column/Top"]
 layout_mode = 2

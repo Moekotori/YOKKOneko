@@ -3,6 +3,8 @@ extends Control
 signal like_requested
 signal credit_requested(field: String, value: String)
 signal score_requested(score: Dictionary)
+signal score_menu_requested(score: Dictionary, point: Vector2)
+signal score_menu_invalidated
 signal watch_requested(path: String)
 signal overview_requested
 signal match_rate_requested(rate: float)
@@ -23,6 +25,8 @@ var _burst := 1.0:
 
 func _ready() -> void:
 	$Scores.score_requested.connect(score_requested.emit)
+	$Scores.menu_requested.connect(score_menu_requested.emit)
+	$Scores.menu_invalidated.connect(score_menu_invalidated.emit)
 	$Scores.watch_requested.connect(watch_requested.emit)
 	$Info.draw.connect(_metadata)
 	$Info/Credits.filter_requested.connect(credit_requested.emit)
@@ -80,8 +84,8 @@ func _layout_shelf() -> void:
 	var preview: bool = $Scores/Keys.visible
 	start_pos.visible = not _covered and not $Scores/Keys.button_pressed
 	start_pos.position.y = 250.0 + ($Scores/Keys.size.y + 12.0 if preview else 0.0)
-	start_pos.size.x = $Scores/Keys.size.x if preview else $Scores.table_width()
-	$Scores.position.y = 250.0 if preview else 308.0 + $Scores.table_header_height()
+	start_pos.size.x = $Scores/Keys.size.x if preview else $Scores.size.x - 16.0
+	$Scores.position.y = 250.0 if preview else 308.0
 	if not _covered:
 		$Scores.visible = preview or not start_pos.is_expanded()
 	elif not preview and start_pos.is_expanded():
@@ -131,6 +135,11 @@ func bind_scroll(scroll: Node) -> void:
 func _update_scroll() -> void:
 	if _scroll:
 		$Scores/Keys.set_scroll(_scroll.chart_window_ms(_rate), _scroll.is_upscroll())
+
+func configure_practice(field: Control) -> void:
+	if _scroll:
+		field.window_ms = _scroll.chart_window_ms(_rate)
+		field.upscroll = _scroll.is_upscroll()
 
 func enable_preview(enabled: bool) -> void:
 	$Scores/Keys.has_audio = enabled

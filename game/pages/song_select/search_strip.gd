@@ -4,6 +4,7 @@ extends Control
 signal options_requested
 
 const UI := preload("res://pages/song_select/palette.gd")
+const Action := preload("res://pages/song_select/action.gd")
 const ButtonFace := preload("res://pages/song_select/filter_button.gd")
 const FORMATS := preload("res://pages/song_select/navigation.gd").FORMATS
 const Mania := preload("res://app/mania_bindings.gd")
@@ -22,6 +23,7 @@ var _focus := ButtonFace.face(Color("202338"), UI.PINK)
 var _right := 0.0
 var _count := -1
 @onready var query: LineEdit = $Query
+@onready var _action: Action = $Query/Action
 @onready var _focus_in := preload("res://components/motion/reveal.gd").new(self, queue_redraw)
 @onready var stars := $Stars
 @onready var sort_button: ButtonFace = $Sort
@@ -35,12 +37,8 @@ var _count := -1
 
 func _ready() -> void:
 	_base.corner_radius_bottom_left = 12
-	# Add space on both sides of the built-in clear icon and keep its native click handling.
-	var clear_icon := AtlasTexture.new()
-	clear_icon.atlas = query.get_theme_icon("clear")
-	clear_icon.region = Rect2(Vector2.ZERO, clear_icon.atlas.get_size())
-	clear_icon.margin = Rect2(12, 0, 24, 0)
-	query.add_theme_icon_override("clear", clear_icon)
+	_action.pressed.connect(_activate_query)
+	query.text_changed.connect(_sync_action.unbind(1))
 	sort_button.items = ORDER.duplicate()
 	group_button.items = GROUPS
 	key_button.items = {0: "select.filter_all"}
@@ -56,7 +54,20 @@ func _ready() -> void:
 	stars.interacted.connect(query.release_focus)
 	$Options.pressed.connect(options_requested.emit)
 
+func _activate_query() -> void:
+	query.grab_focus()
+	if not query.text.is_empty():
+		query.clear()
+
+func _sync_action() -> void:
+	var empty := query.text.is_empty()
+	var glyph := "search" if empty else "x"
+	if _action.glyph != glyph:
+		_action.set_icon(glyph)
+		_action.accessibility_name = query.placeholder_text if empty else "download.clear_range"
+
 func _focus_changed() -> void:
+	_action.active = query.has_focus()
 	var start := 1.0 - _focus_in.amount
 	_focus_in.finish()
 	_focus_in.play(start, 0.14)
@@ -83,11 +94,15 @@ func pack_mode(browsing: bool, grouping: int) -> void:
 	query.offset_right = $Options.offset_right if browsing else _field_right
 	var hint := "select.find_group" if grouping > 3 else "select.find_collection"
 	query.placeholder_text = hint if browsing else "select.find"
+	if query.text.is_empty():
+		_action.accessibility_name = query.placeholder_text
 	query.tooltip_text = hint if browsing else "select.search"
 	queue_redraw()
 
 func listed(count: int) -> void:
 	_count = count
+	# Restoring a saved query assigns text without emitting text_changed.
+	_sync_action()
 	# A filter with no matches still needs a way back into the range editor.
 	$Options.disabled = count <= 0 and query.text.is_empty() and filter_button.selected == 0
 	_show_count()
@@ -113,5 +128,3 @@ func _draw() -> void:
 		_focus.bg_color.a = strength
 		_focus.border_color.a = strength
 		draw_style_box(_focus, field)
-	UI.icon(self, "search", Vector2(field.end.x - 28, field.get_center().y), 24,
-			UI.LIGHT.lerp(UI.PINK, strength))

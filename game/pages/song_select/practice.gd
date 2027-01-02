@@ -1,125 +1,121 @@
 extends RefCounted
 ## Only an explicit save copies the current time bounds to the StartPos list.
-signal save_requested(span: Vector2i, title: String)
 signal launch(index: int, chart: Dictionary)
 
-const Rail := preload("res://pages/song_select/chart_rail.gd")
+const Bars := preload("res://pages/song_select/practice/theme.tres")
+const Editor := preload("res://pages/song_select/practice/editor.tscn")
 const UI := preload("res://pages/song_select/palette.gd")
-const Controls := preload("res://pages/settings/drawer_panel.tres")
-const Switch := preload("res://pages/settings/switch.gd")
+var save_range: Callable
 var _sheet: Control
+var _editor: Control
 var _name: LineEdit
-var _start: SpinBox
-var _stop: SpinBox
-var _loop: Switch
-var _rail: Rail
-var _caption: Label
+var _start: HSlider
+var _stop: HSlider
+var _loop: CheckButton
+var _rail: Control
+var _save_button: Button
+var _play_button: Button
+var _height: int
 var _index := -1
 
 static func end_exclusive(chart: Dictionary) -> int:
 	return clampi(int(chart.get("end_ms", chart.get("length", 0) * 1000)) + 1, 1, 86400001)
 
 func open(sheet: Control, chart: Dictionary, motion: bool, profile: Dictionary = {},
-		first := -1.0, last := -1.0, loop := false, can_save := false) -> void:
+		first := -1.0, last := -1.0, loop := false, can_save := false,
+		player: Control = null, configure_field := Callable()) -> void:
 	_sheet = sheet
-	var end := end_exclusive(chart)
-	sheet.present("studio.practice", "studio.practice_tip", Vector2(920, 708 if can_save else 644), motion)
 	_index = chart.index
-	_rail = Rail.new()
-	_rail.name = "PracticeGraph"
-	_rail.practice = true
-	_rail.custom_minimum_size.y = 110
-	_rail.mouse_default_cursor_shape = Control.CURSOR_CROSS
-	_rail.hide()
+	_save_button = null
+	_height = 754 if can_save else 682
+	sheet.present("studio.practice", "studio.practice_tip", Vector2(1352, _height), motion, Bars)
+	_editor = Editor.instantiate()
+	sheet.items.add_child(_editor)
+	_editor.setup(chart, end_exclusive(chart), loop, motion, can_save, player, configure_field)
+	_rail = _editor.graph
 	_rail.region_selected.connect(_range)
-	_rail.preview_changed.connect(_inspect)
-	sheet.items.add_child(_rail)
-	_caption = sheet.label(sheet.items, "progress.legend", UI.MUTED, 19)
-	_caption.hide()
-	_start = _time("studio.from", 0, (end - 1) / 1000.0, 0)
-	_stop = _time("studio.to", 0.001, end / 1000.0, end / 1000.0)
+	_editor.rests.selected.connect(_range)
+	_start = _editor.start
+	_stop = _editor.stop
+	_loop = _editor.looping
+	_name = _editor.title_field
 	_start.value_changed.connect(_highlight)
 	_stop.value_changed.connect(_highlight)
+	var full: Button = sheet.action("studio.full", _full)
+	_icon(full, "expand")
+	full.theme_type_variation = &"FooterTool"
+	full.custom_minimum_size = Vector2(126, 64)
+	if can_save:
+		_name.text_changed.connect(_clear_status)
+		_name.text_submitted.connect(_submit)
+		_save_button = sheet.action("startpos.save_range", _save)
+		_save_button.theme_type_variation = &"FooterTool"
+		_save_button.custom_minimum_size = Vector2(162, 64)
+		_icon(_save_button, "plus")
+	var space := Control.new()
+	space.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sheet.actions.add_child(space)
+	var play: Button = sheet.action("studio.start", _launch.bind(chart))
+	play.custom_minimum_size = Vector2(212, 64)
+	play.icon = Bars.get_icon("forward", "Sheet")
+	play.add_theme_constant_override("icon_max_width", 24)
+	play.add_theme_constant_override("h_separation", 12)
+	play.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	play.theme_type_variation = &"Launch"
+	_play_button = play
 	load_progress(_index, profile)
 	if first >= 0:
 		_range(first, last if last > first else _stop.max_value)
-	var row: HBoxContainer = sheet.row()
-	sheet.label(row, "studio.loop")
-	_loop = Switch.new()
-	_loop.set_pressed_no_signal(loop)
-	_loop.theme = Controls
-	_loop.motion_enabled = motion
-	_loop.custom_minimum_size = Vector2(76, 52)
-	_loop.accessibility_name = "studio.loop"
-	_loop.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	row.add_child(_loop)
-	sheet.action("studio.full", _full)
-	if can_save:
-		var names: HBoxContainer = sheet.row()
-		sheet.label(names, "startpos.label")
-		_name = LineEdit.new()
-		_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_name.placeholder_text = "startpos.name"
-		_name.max_length = 64
-		_name.text_changed.connect(func(_text: String) -> void: _sheet.status(""))
-		_name.text_submitted.connect(func(_text: String) -> void: _save())
-		names.add_child(_name)
-		sheet.action("startpos.save_range", _save)
-	sheet.action("studio.start", _launch.bind(chart), true).grab_focus()
+	play.grab_focus()
+
+func _icon(button: Button, glyph: String) -> void:
+	var slot := UI.ICONS.find(glyph)
+	var icon := AtlasTexture.new()
+	icon.atlas = UI.SHEET
+	icon.region = Rect2(slot % 8 * 72, floori(slot / 8.0) * 72, 72, 72)
+	button.icon = icon
+	button.add_theme_constant_override("icon_max_width", 21)
+	button.add_theme_constant_override("h_separation", 10)
 
 func load_progress(index: int, profile: Dictionary) -> void:
-	if index != _index or profile.is_empty() or not is_instance_valid(_rail) or not _rail.is_inside_tree() or not _sheet.visible:
+	if index != _index or profile.is_empty() or not is_instance_valid(_editor) or not _editor.is_visible_in_tree():
 		return
-	_rail.configure(profile, _stop.max_value)
-	_rail.show()
-	_caption.show()
-	_highlight(0)
+	_editor.load_profile(profile)
+	_sheet.fit_height(_height + (54 if _editor.rests.visible else 0))
+	_sync_rest()
+
+func _sync_rest() -> void:
+	var rests: Control = _editor.rests
+	rests.highlight(roundi(_start.value * 1000), roundi(_stop.value * 1000))
+	_play_button.text = "practice.following" if rests.inside_rest() else "studio.start"
+	if _save_button:
+		_save_button.disabled = rests.inside_rest()
+
+func _clear_status(_text: String) -> void:
+	if _save_button and _save_button.text == "startpos.saved":
+		_save_button.text = "startpos.save_range"
+		_icon(_save_button, "plus")
+	_sheet.status("")
+
+func _submit(_text: String) -> void:
+	_save()
 
 func _highlight(_value: float) -> void:
-	_sheet.status("")
-	_rail.highlight(_start.value, _stop.value)
-
-func _inspect(fraction: float) -> void:
-	_caption.text = "progress.legend" if fraction < 0 else UI.clock(fraction * _stop.max_value) + "     " + _rail.readout(fraction)
+	_editor.bounds_changed()
+	_sync_rest()
+	_clear_status("")
+	if _start.value >= _stop.value:
+		_sheet.status("studio.range_error")
 
 func _range(first: float, last: float) -> void:
-	_start.value = first
-	_stop.value = maxf(last, _start.value + 0.001)
-	_sheet.status("")
-
-func _time(caption: String, low: float, high: float, initial: float) -> SpinBox:
-	var row: HBoxContainer = _sheet.row()
-	_sheet.label(row, caption)
-	var slider := HSlider.new()
-	slider.theme = Controls
-	slider.custom_minimum_size = Vector2(132, 46)
-	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	slider.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	slider.accessibility_name = caption
-	slider.min_value = low
-	slider.max_value = high
-	slider.step = 0.001
-	slider.value = initial
-	row.add_child(slider)
-	var number := SpinBox.new()
-	number.custom_minimum_size = Vector2(178, 52)
-	number.suffix = "s"
-	number.get_line_edit().select_all_on_focus = true
-	number.accessibility_name = caption
-	row.add_child(number)
-	slider.share(number)
-	return number
+	_start.set_value_no_signal(first)
+	_stop.set_value_no_signal(maxf(last, _start.value + 0.001))
+	_highlight(first)
 
 func _full() -> void:
-	_start.value = _start.min_value
-	_stop.value = _stop.max_value
-	_sheet.status("")
+	_range(0, _stop.max_value)
 
 func _read_range() -> Vector2i:
-	for field: SpinBox in [_start, _stop]:
-		if field.get_line_edit().has_focus():
-			field.apply()
 	var first := roundi(_start.value * 1000)
 	var last := roundi(_stop.value * 1000)
 	if first >= last:
@@ -128,12 +124,22 @@ func _read_range() -> Vector2i:
 	return Vector2i(first, last)
 
 func _save() -> void:
+	if _editor.rests.inside_rest():
+		return
 	var span := _read_range()
 	if span.x >= 0:
-		save_requested.emit(span, _name.text.strip_edges())
-		_sheet.status("startpos.saved")
+		var saved := save_range.is_valid() and bool(save_range.call(span, _name.text.strip_edges()))
+		if saved:
+			_save_button.text = "startpos.saved"
+			_icon(_save_button, "check")
+			_sheet.status("")
+		else:
+			_sheet.status("studio.save_error")
 
 func _launch(chart: Dictionary) -> void:
+	if _editor.rests.inside_rest():
+		_editor.rests.select_following()
+		return
 	var span := _read_range()
 	if span.x < 0:
 		return

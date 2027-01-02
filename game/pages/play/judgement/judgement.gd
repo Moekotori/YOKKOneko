@@ -4,10 +4,10 @@ signal closed(caption: String)
 
 const FILE := "user://judgement.cfg"
 const UI := preload("res://pages/song_select/palette.gd")
-const Action := preload("res://pages/song_select/action.gd")
+const Action := preload("res://pages/play/judgement/rule_button.gd")
 const Row := preload("res://pages/play/judgement/window_row.tscn")
 const Ruler := preload("res://pages/play/judgement/ruler.gd")
-const TABS := {"Neko":"YOKKO", "Bms":"BMS", "Osu":"osu!mania", "Malody":"Malody", "Etterna":"Etterna", "Quaver":"Quaver", "Ez2Ac":"EZ2AC", "O2Jam":"O2Jam"}
+const TABS := {"Neko":"YOKKO", "Bms":"BMS", "Osu":"osu!mania", "Malody":"Malody", "Etterna":"Etterna", "StepMania":"StepMania", "Quaver":"Quaver", "Ez2Ac":"EZ2AC", "O2Jam":"O2Jam"}
 const VERSIONS := {
 	"Bms": {"Bms7":"7KEY", "Bms5":"5KEY", "BmsAuto":"AUTO"},
 	"Osu": {"OsuStable":"stable", "OsuScoreV2":"ScoreV2", "OsuLazer":"lazer"},
@@ -23,9 +23,7 @@ var _before := ""
 var _data: Dictionary = {}
 var _motion := true
 @onready var _entrance := preload("res://components/panel_entrance.gd").new(self, body)
-var _chips := UI.panel(Color("0c0d208c"), 13)
-var _pick := UI.panel(Color("ff82aa33"), 10)
-var _line := UI.panel(UI.PINK, 2)
+var _chips := UI.panel(Color("161618"), 6)
 
 func _ready() -> void:
 	if not shared_model and not preview and get_tree().current_scene != self:
@@ -37,9 +35,8 @@ func _ready() -> void:
 	model.ContextChanged.connect(_context_changed)
 	for family: String in TABS:
 		_button($Body/Tabs, TABS[family], _family.bind(family))
-	for box in [$Body/Tabs, $Body/Variants, $Body/Levels]:
-		box.draw.connect(_draw_buttons.bind(box))
-		box.sort_children.connect(box.queue_redraw)
+	for box in [$Body/Variants, $Body/Levels]:
+		box.draw.connect(_draw_well.bind(box))
 	for i in 5:
 		var row := Row.instantiate()
 		$Body/Rows.add_child(row)
@@ -47,9 +44,11 @@ func _ready() -> void:
 	$Body/Reset.pressed.connect(_reset_level)
 	$Body/Ruler.inspected.connect(_probe)
 	$Body/Tails.toggled.connect(_tails)
-	$Body/Mines.toggled.connect(_mines)
+	$Body/MineOptions/Mines.toggled.connect(_mines)
+	$Body/PauseOptions/NoPause.toggled.connect(_no_pause)
+	$Body/PauseOptions/NoPause.accessibility_name = "No Pause"
 	$Body/Tails.accessibility_name = "judge.tails"
-	$Body/Mines.accessibility_name = "judge.mines"
+	$Body/MineOptions/Mines.accessibility_name = "judge.mines"
 	$Body/Close.pressed.connect(_cancel)
 	$Body/Cancel.pressed.connect(_cancel)
 	$Body/Apply.pressed.connect(_apply)
@@ -103,33 +102,22 @@ func _button(box: Control, text: String, action: Callable) -> void:
 	var b := Action.new()
 	b.caption = text
 	b.accessibility_name = text
-	b.kind = "choice"
+	b.kind = "tab" if box == $Body/Tabs else "choice"
 	b.motion = _motion
-	b.font_size = 22 if box == $Body/Tabs else 20
+	b.font_size = 18
+	if box == $Body/Tabs:
+		b.custom_minimum_size.x = Action.TYPE.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, b.font_size).x + 12
 	b.size_flags_horizontal = SIZE_EXPAND_FILL
 	b.mouse_default_cursor_shape = CURSOR_POINTING_HAND
 	b.pressed.connect(action)
 	box.add_child(b)
 
-func _draw_buttons(box: Control) -> void:
-	var tabs := box == $Body/Tabs
-	if not tabs:
-		box.draw_style_box(_chips, Rect2(Vector2.ZERO, box.size))
-	for button in box.get_children():
-		if not button.active:
-			continue
-		var r: Rect2 = button.get_rect()
-		if not r.has_area():
-			continue
-		if tabs:
-			box.draw_style_box(_line, Rect2(r.get_center().x - 28, r.end.y - 4, 56, 4))
-		else:
-			box.draw_style_box(_pick, r.grow(-4))
+func _draw_well(box: Control) -> void:
+	box.draw_style_box(_chips, Rect2(Vector2.ZERO, box.size))
 
 func _mark(box: Control, selected: int) -> void:
 	for b in box.get_children():
 		b.active = b.get_index() == selected
-	box.queue_redraw()
 
 func _rebuild() -> void:
 	for box in [$Body/Variants, $Body/Levels]:
@@ -141,7 +129,7 @@ func _rebuild() -> void:
 	$Body/Levels.visible = not _data.levels.is_empty()
 	$Body/Od.visible = _data.family == "Osu"
 	$Body/Reset.visible = $Body/Od.visible or $Body/Levels.visible
-	$Body/Ruler.offset_top = 224 if $Body/Reset.visible else 162
+	$Body/Ruler.offset_top = 218 if $Body/Reset.visible else 154
 	var variants: Dictionary = VERSIONS.get(_data.family, {})
 	for style: String in variants:
 		_button($Body/Variants, variants[style], _variant.bind(style))
@@ -173,13 +161,17 @@ func _sync() -> void:
 			$Body/Description.text = "judge.desc.O2Jam" if _data.pills else "judge.desc.O2Override"
 	else:
 		$Body/Description.text = "judge.desc." + _data.style
-	_mark($Body/Tabs, TABS.keys().find(_data.family))
+	$Body/Tabs.select(TABS.keys().find(_data.family))
 	if $Body/Variants.visible:
 		_mark($Body/Variants, VERSIONS[_data.family].keys().find("BmsAuto" if _data.auto_keys else _data.style))
 	$Body/Tails.visible = _data.tail_toggle
 	$Body/TailLabel.text = "judge.tails" if _data.tail_toggle else "judge.hold_combo"
 	$Body/Tails.sync(_data.judge_tails)
-	$Body/Mines.sync(_data.mines_enabled)
+	$Body/MineOptions.visible = _data.mine_toggle
+	$Body/HoldHint.offset_bottom = 516 if _data.mine_toggle else 558
+	$Body/PauseOptions.position.y = 646 if _data.mine_toggle else 566
+	$Body/PauseOptions/NoPause.sync(_data.no_pause)
+	$Body/MineOptions/Mines.sync(_data.mines_enabled)
 	$Body/Ruler.display(_data)
 	_translate()
 	$Body/Status.self_modulate = Color.WHITE
@@ -246,6 +238,10 @@ func _tails(enabled: bool) -> void:
 
 func _mines(enabled: bool) -> void:
 	model.SetMinesEnabled(enabled)
+	_sync()
+
+func _no_pause(enabled: bool) -> void:
+	model.SetNoPause(enabled)
 	_sync()
 
 func _od(value: float) -> void:

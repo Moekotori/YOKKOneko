@@ -7,9 +7,12 @@ const KEEP_FOCUS := -2
 # The last tick is an open upper bound. The first 100 span 10 stars or 50 MSD.
 const ALL_STARS := Vector2i(0, 101)
 const Difficulty := preload("res://themes/difficulty_colors.gd")
+const Tuning := preload("res://app/play_tuning.gd")
 const FORMATS := ["", "osu!mania", "SV", "BMS", "BMSON", "Malody", "Quaver", "Etterna", "PMS", "DJMAX", "O2Jam"]
 var star_limits := ALL_STARS
-var star_step := 0.1
+var _rating_system := Tuning.MANIA
+var star_step: float:
+	get: return 0.1 * Difficulty.MSD_PER_STAR if _rating_system == Tuning.ETTERNA else 0.1
 var chart_format := 0
 var scratch := 0
 var _query: LineEdit
@@ -37,11 +40,12 @@ var _updating := false
 func bind(search: LineEdit) -> void:
 	_query = search
 
-func set_rating_scale(msd: bool) -> void:
-	var step := 0.1 * Difficulty.MSD_PER_STAR if msd else 0.1
-	if star_step != step:
-		star_limits = ALL_STARS
-		star_step = step
+func set_rating_system(system: int) -> void:
+	if _rating_system == system:
+		return
+	# Sunny and osu!mania share a slider scale, but a range belongs to one algorithm.
+	_rating_system = system
+	star_limits = ALL_STARS
 
 func begin_scan(path: String) -> void:
 	_updating = path == "@update"

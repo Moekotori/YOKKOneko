@@ -19,12 +19,16 @@ func _layout(field: Control, label: String, size: Vector2) -> void:
 	var screen := Rect2(Vector2.ZERO, size).grow(.01)
 	var score: Rect2 = field.HudBounds("Score")
 	var accuracy: Rect2 = field.HudBounds("Accuracy")
+	var clock: Rect2 = field.HudBounds("Progress")
 	var rivals: Rect2 = field.HudBounds("Difference")
 	var stage: Rect2 = field.HudBounds("PlayArea")
 	var rail: Rect2 = field.HudBounds("HitError")
 	var test := "%s %s" % [label, size]
 	_check(screen.encloses(stage) and screen.encloses(score) and screen.encloses(accuracy), test + " bounds")
 	_check(score.end.y <= accuracy.position.y + .01, test + " overlapping counters")
+	_check(field.HudUsesArtwork("Progress") and not field.get_node("Progress").visible
+		and screen.encloses(clock) and is_equal_approx(clock.size.x, clock.size.y)
+		and not clock.intersects(score) and not clock.intersects(accuracy), test + " clock clearance")
 	_check(screen.encloses(rail) and not rail.intersects(rivals), test + " timing bar")
 	if maxf(stage.position.x, size.x - stage.end.x) > rivals.size.x + 32:
 		_check(not rivals.intersects(stage), test + " rivals over lanes")

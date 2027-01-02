@@ -53,8 +53,10 @@ public abstract partial class ChartSkins : Node
             }
             var skin = loaded.Skin ?? new PreparedSkin(SkinMode.Default(loaded.Chart.Keys), new());
             preview.Apply(skin, loaded.Cut, loaded.Layout);
+            var display = SkinPresentation.Display(skin.Mode, loaded.Layout);
+            display["deck"] = loaded.Chart.Bms != default;
             EmitSignal(SignalName.Previewed, loaded.Id == Guid.Empty ? "" : loaded.Id.ToString(), loaded.Cut,
-                SkinPresentation.Display(skin.Mode, loaded.Layout), SkinPresentation.Variants(skin.Mode), "");
+                display, SkinPresentation.Variants(skin.Mode), "");
         });
     }
 

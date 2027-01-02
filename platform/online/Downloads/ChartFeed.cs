@@ -7,12 +7,14 @@ public sealed class ChartFeed : IChartFeed, IDisposable
 {
     internal const int PageSize = 32;
     private readonly ChartHttp http;
+    private readonly OsuSearch osu;
     private readonly OsuPackCatalog packs;
     private readonly StepManiaCatalog stepMania;
 
     public ChartFeed(HttpMessageHandler? handler = null)
     {
         http = new(handler);
+        osu = new(http);
         packs = new(http);
         stepMania = new(http);
     }
@@ -96,7 +98,7 @@ public sealed class ChartFeed : IChartFeed, IDisposable
             return quaver ? QuaverCatalog.Lookup(http, query, 0, bid, token) : OsuCatalog.Lookup(http, query, 0, bid, token);
         if (ChartLinks.Positive(text.StartsWith("set=", StringComparison.OrdinalIgnoreCase) ? text[4..] : text) is int sid)
             return quaver ? QuaverCatalog.Lookup(http, query, sid, 0, token) : OsuCatalog.Lookup(http, query, sid, 0, token);
-        return quaver ? QuaverCatalog.Search(http, query, offset, token) : OsuCatalog.Search(http, query, offset, token);
+        return quaver ? QuaverCatalog.Search(http, query, offset, token) : osu.Search(query, offset, token);
     }
 
     public void Dispose() => http.Dispose();

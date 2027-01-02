@@ -189,6 +189,8 @@ func _review() -> bool:
 			await _capture("scatter-point")
 			break
 	_click(graph, .78, true)
+	_check(not graph._drag and not graph._pending and not graph._mark.is_empty(),
+		"holding a click keeps the prior hit and schedules no empty range")
 	_click(graph, .25, false)
 	await _capture("skill-plot")
 	var partial: int = plot._values[0].text.to_int()

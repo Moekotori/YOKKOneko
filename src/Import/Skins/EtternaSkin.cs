@@ -98,6 +98,13 @@ internal sealed class EtternaSkin
                 ?? Get("hold bottomcap active");
             var key = Get("receptor", true) ?? Get("go receptor", true) ?? Get("go receptor go", true)
                 ?? Get("receptor base", true) ?? Get("ready receptor", true);
+            // Watari's dynamic path can leave only the stage light in a partial
+            // actor. Prefer the actual key pair if neither texture was resolved.
+            Sprite? held = null;
+            if (resources.Texture($"_{button} Up") is { } up && resources.Texture($"_{button} Held") is { } down &&
+                (key == null || resources.Code($"{button} Receptor")?.Contains("\"_\" .. button") == true &&
+                 !key.Images().Any(id => id == up.Frames[0] || id == down.Frames[0])))
+                (key, held) = (up, down);
             var special = new SpecialNotes(Get("tap mine", true) ?? resources.Find("mine"), Get("tap lift", true) ?? resources.Find("lift"),
                 Get("roll head inactive", true, true) ?? Get("roll head", true, true),
                 Get("roll body inactive") ?? Get("roll body") ?? Get("roll body active"),
@@ -108,7 +115,7 @@ internal sealed class EtternaSkin
                 ?? Get("explosion", true);
             if (flash != null) flash = flash with { EffectDuration = Duration(flash) };
             lanes[i] = new(46, 0, 0x111a33ff, tap, head, body, tail, key,
-                Get("pressed receptor", true) ?? Get("receptor tap", true) ?? (key?.Layers != null || key?.Commands != null
+                held ?? Get("pressed receptor", true) ?? Get("receptor tap", true) ?? (key?.Layers != null || key?.Commands != null
                     ? key : Get("rflash", true) ?? key),
                 1, Get("hold body active"), Get("hold head active", true, true) ?? Get("hold active", true, true),
                 Get("hold tail active") ?? Get("hold bottomcap active"), flash, Get("hold explosion", true))

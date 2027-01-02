@@ -6,7 +6,7 @@ namespace YokkoNeko.Runtime.Play;
 // ownership back from this short, interruptible audio tail.
 public sealed class FailureOutro
 {
-    private const int DurationMs = 920;
+    private const int DurationMs = 1260;
     private TaskCompletionSource? skip;
     private Task stop = Task.CompletedTask;
 

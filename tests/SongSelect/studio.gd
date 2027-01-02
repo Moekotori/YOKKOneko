@@ -15,6 +15,55 @@ func _capture(name: String) -> void:
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png("user://" + name + ".png")
 
+func _rests(practice: RefCounted, profile: Dictionary) -> void:
+	var picker: Control = practice._editor.rests
+	_check(not picker.visible, "No empty picker on a continuous chart")
+	var ranges := [Vector2i(2001, 4000), Vector2i(6001, 8500), Vector2i(11001, 13000), Vector2i(16001, 20000)]
+	var sparse := {"duration": 23.0, "rests_ms": ranges,
+		"press": PackedFloat32Array([4, 7, 0, 0, 6, 5, 0, 0, 3, 7, 6, 0, 0, 5, 6, 4, 0, 0, 0, 0, 6, 4, 3]),
+		"release": PackedFloat32Array(), "low": PackedFloat32Array(), "high": PackedFloat32Array()}
+	sparse.release.resize(sparse.press.size())
+	practice.load_progress(0, sparse)
+	await process_frame
+	await process_frame
+	var times := picker.get_node("Times")
+	_check(picker.visible and times.get_child_count() == 3, "Page long rest lists with three buttons")
+	for down in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.position = times.get_child(1).get_global_rect().get_center()
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.pressed = down
+		root.push_input(event, true)
+	_check(practice._read_range() == Vector2i(7500, 11001) and times.get_child(1).button_pressed,
+		"One click selects the next section with a one-second musical pickup")
+	_check(not practice._save_button.disabled and practice._play_button.text == "studio.start",
+		"The section is immediately ready to play or save")
+	await _capture("practice-rests")
+	practice._range(6.5, 7.0)
+	_check(practice._save_button.disabled and practice._play_button.text == "practice.following",
+		"A manually selected empty break cannot be saved or launched")
+	practice._play_button.pressed.emit()
+	_check(practice._read_range() == Vector2i(7500, 11001) and not practice._save_button.disabled,
+		"Manual break recovery uses the same pickup")
+	picker.get_node("Next").pressed.emit()
+	times.get_child(0).pressed.emit()
+	_check(practice._read_range() == Vector2i(19000, 22641), "Last page includes the final note")
+	var graph: Control = practice._rail
+	for down in [true, false]:
+		var tap := InputEventScreenTouch.new()
+		tap.position = Vector2(graph.size.x * 3 / graph.duration, graph.size.y * 0.5)
+		tap.pressed = down
+		graph._gui_input(tap)
+	_check(practice._read_range() == Vector2i(3000, 6001) and times.get_child(0).button_pressed,
+		"Tap the shaded band to select its following section and return to the first page")
+	sparse.rests_ms = [Vector2i(3501, 4000), ranges[1]]
+	practice.load_progress(0, sparse)
+	times.get_child(0).pressed.emit()
+	_check(practice._read_range() == Vector2i(3501, 6001),
+		"A short authored break never reintroduces the preceding note")
+	practice.load_progress(0, profile)
+	_check(not picker.visible and not picker.inside_rest(), "Refreshing the profile removes stale intervals")
+
 func _run() -> void:
 	root.mode = Window.MODE_WINDOWED
 	root.size = Vector2i(2560,1440)
@@ -62,7 +111,45 @@ func _run() -> void:
 		graph._gui_input(drag)
 	_check(absf(practice._start.value - 4.528) < .002 and absf(practice._stop.value - 18.113) < .002,
 		"practice accepts backwards touch drags")
+	var touch := InputEventScreenTouch.new()
+	touch.pressed = true
+	touch.position = graph.size * Vector2(0.2, 0.32)
+	graph._gui_input(touch)
+	var move := InputEventScreenDrag.new()
+	move.position = graph.size * Vector2(0.35, 0.32)
+	graph._gui_input(move)
+	_check(practice._read_range() == Vector2i(4528, 18113), "Draft does not change either field before release")
+	graph.notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_OUT)
+	touch.pressed = false
+	touch.position = move.position
+	graph._gui_input(touch)
+	_check(practice._read_range() == Vector2i(4528, 18113), "Focus loss cancels the grip")
+	touch.pressed = true
+	touch.position = graph.size * Vector2(0.8, 0.68)
+	graph._gui_input(touch)
+	touch.pressed = false
+	touch.position = graph.size * Vector2(0.6, 0.68)
+	graph._gui_input(touch)
+	_check(practice._read_range() == Vector2i(4528, 13585), "Dragging the end preserves the start")
+	practice._editor.get_node("%From/Edit/Later").pressed.emit()
+	_check(practice._read_range().x == 4628, "Nudge by 100 ms without losing precision")
 	await _capture("practice")
+	practice._range(5.0, 5.01)
+	touch.pressed = true
+	touch.position = Vector2(graph.size.x * 5.0 / graph.duration, graph.size.y * 0.73)
+	graph._gui_input(touch)
+	touch.pressed = false
+	touch.position.x = graph.size.x * 0.5
+	graph._gui_input(touch)
+	_check(practice._read_range() == Vector2i(5000, roundi(graph.duration * 500)),
+		"Touch the lower grip to move B even when A is directly above it")
+	for down in [true, false]:
+		touch.pressed = down
+		touch.position = graph.size * Vector2(0.3, 0.5)
+		graph._gui_input(touch)
+	practice._editor.get_node("%From/Edit/Mark").pressed.emit()
+	_check(practice._read_range().x == roundi(graph.duration * 300), "Tap and mark A without audio")
+	await _rests(practice, chart_profile)
 	practice._start.value = 1
 	practice._stop.value = 1
 	tools.actions.get_child(1).pressed.emit()

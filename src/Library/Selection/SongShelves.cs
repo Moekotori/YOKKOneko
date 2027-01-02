@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using YokkoNeko.Library.Dans;
 
 namespace YokkoNeko.Library.Selection;
 
@@ -10,13 +11,28 @@ internal sealed record SongShelves(HashSet<string> Favourites, Dictionary<string
         ImmutableDictionary<string, ImmutableHashSet<string>>.Empty;
 
     public ImmutableDictionary<string, string> RaceReplays { get; init; } = ImmutableDictionary<string, string>.Empty;
+    public ImmutableDictionary<string, ImmutableHashSet<string>> RemovedRecordings { get; init; } =
+        ImmutableDictionary<string, ImmutableHashSet<string>>.Empty;
     public ImmutableDictionary<string, bool> SvOverrides { get; init; } = ImmutableDictionary<string, bool>.Empty;
     public ImmutableDictionary<string, ImmutableList<SavedPracticeRange>> Practice { get; init; } =
         ImmutableDictionary<string, ImmutableList<SavedPracticeRange>>.Empty;
     public ImmutableList<TrainingGoal> Goals { get; init; } = [];
+    public ImmutableDictionary<string, DanSongBest> DanPractice { get; init; } =
+        ImmutableDictionary<string, DanSongBest>.Empty;
 
     public ImmutableDictionary<string, string> Osu { get; init; } =
         ImmutableDictionary.Create<string, string>(StringComparer.OrdinalIgnoreCase);
+
+    public SongShelves WithoutRecording(string chart, string name, string? file)
+    {
+        var removed = RemovedRecordings.GetValueOrDefault(chart) ?? [];
+        return this with
+        {
+            RemovedRecordings = RemovedRecordings.SetItem(chart, removed.Add(name)),
+            RaceReplays = file != null && RaceReplays.GetValueOrDefault(chart) == file
+                ? RaceReplays.Remove(chart) : RaceReplays
+        };
+    }
 
     public string Key(SongIndex index, int groupId)
     {

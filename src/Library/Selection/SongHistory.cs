@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using YokkoNeko.Core.Mods;
 using YokkoNeko.Core.Play;
+using YokkoNeko.Library.Dans;
 
 namespace YokkoNeko.Library.Selection;
 
@@ -54,6 +55,8 @@ public sealed record LocalScore(string Chart, int Score, double Accuracy, int Co
     // cannot prove whether a pause occurred and never unlock a course.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? DanClear { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DanSongMark[]? DanSongs { get; init; }
     [JsonIgnore]
     public string Grade => GradeFor(Accuracy);
     public static string GradeFor(double accuracy) => accuracy switch
@@ -77,6 +80,7 @@ public sealed class SongHistory
     internal SongShelves Shelves => shelves;
     private readonly Dictionary<string, List<LocalScore>> scores = [];
     private Task pending = Task.CompletedTask;
+    private bool removing;
     private volatile string? error, scoreError;
     public IReadOnlySet<string> Favourites => shelves.Favourites;
     public IReadOnlyDictionary<string, long> Recent => shelves.Recent;
@@ -96,13 +100,7 @@ public sealed class SongHistory
             foreach (var line in File.ReadLines(scoreFile))
             {
                 token.ThrowIfCancellationRequested();
-                if (line.Length == 0) continue;
-                try
-                {
-                    if (JsonSerializer.Deserialize<LocalScore>(line) is { Chart.Length: > 0, Accuracy: >= 0 and <= 1 } row)
-                        Insert(row);
-                }
-                catch (JsonException) { /* Ignore a torn record without losing previous plays. */ }
+                if (ScoreLog.Parse(line) is { } row) Insert(row);
             }
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { error = Runtime.FailureReason.Describe(e); }
@@ -159,6 +157,8 @@ public sealed class SongHistory
 
     internal bool SaveGoals(System.Collections.Immutable.ImmutableList<TrainingGoal> goals) =>
         Save(shelves with { Goals = goals });
+    internal bool SaveDanPractice(string key, DanSongBest best) =>
+        Save(shelves with { DanPractice = shelves.DanPractice.SetItem(key, best) });
     public string? RaceReplay(IndexedChart chart) => shelves.RaceReplays.GetValueOrDefault(Identity(chart));
 
     public void ToggleRaceReplay(IndexedChart chart, string path)
@@ -236,26 +236,62 @@ public sealed class SongHistory
 
     public IEnumerable<LocalScore> All => scores.Values.SelectMany(list => list);
 
+    public int ScoreOrdinal(LocalScore score) =>
+        scores.TryGetValue(score.Chart, out var rows) ? rows.FindIndex(row => ReferenceEquals(row, score)) : -1;
+
+    public IReadOnlySet<string>? RemovedRecordings(IndexedChart chart) =>
+        shelves.RemovedRecordings.GetValueOrDefault(Identity(chart));
+
+    public async Task<bool> RemoveRecordAsync(IndexedChart chart, LocalScore? score, string? recording)
+    {
+        string key = Identity(chart);
+        if (removing || score != null && score.Chart != key) return false;
+        int ordinal = score == null ? -1 : ScoreOrdinal(score);
+        if (score != null && ordinal < 0 || score == null && string.IsNullOrEmpty(recording)) return false;
+        string? name = score == null ? Path.GetFileName(recording) :
+            string.IsNullOrEmpty(score.ReplayId) ? null : score.ReplayId + ".ynr";
+        var previous = shelves;
+        if (name != null)
+        {
+            if (!store.Writable || score == null && RemovedRecordings(chart)?.Contains(name) == true) return false;
+            shelves = shelves.WithoutRecording(key, name, recording);
+        }
+        var next = shelves;
+        void SaveRemoval()
+        {
+            if (name == null) return;
+            if (!store.Writable) throw new IOException("issue.shelves.readonly");
+            store.Save(next);
+        }
+        // The writer must finish before changing personal bests. Publish the replay
+        // exclusion first so a removed score cannot return as an orphaned recording.
+        removing = true;
+        bool saved;
+        try
+        {
+            saved = await Write(() =>
+            {
+                if (score == null) SaveRemoval();
+                else ScoreLog.Remove(scoreFile, score, ordinal, SaveRemoval);
+            });
+        }
+        finally { removing = false; }
+        if (!saved)
+        {
+            if (ReferenceEquals(shelves, next)) shelves = previous;
+            return false;
+        }
+        if (score != null)
+        {
+            lock (scores) scores[key].RemoveAt(ordinal);
+        }
+        return true;
+    }
+
     public void Record(LocalScore score)
     {
         lock (scores) Insert(score);
-        Write(() => Append(score), isScore: true);
-    }
-
-    private void Append(LocalScore score)
-    {
-        var row = JsonSerializer.SerializeToUtf8Bytes(score);
-        // An interruption can leave both a valid row without LF and a partial JSON object.
-        // Keep either intact and isolate the new row under the same file handle.
-        using var output = new FileStream(scoreFile, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.Read);
-        if (output.Length > 0)
-        {
-            output.Seek(-1, SeekOrigin.End);
-            if (output.ReadByte() != '\n') output.WriteByte((byte)'\n');
-        }
-        output.Write(row);
-        output.WriteByte((byte)'\n');
-        output.Flush(true);
+        Write(() => ScoreLog.Append(scoreFile, score), isScore: true);
     }
 
     private void Insert(LocalScore score)
@@ -272,20 +308,24 @@ public sealed class SongHistory
         return true;
     }
 
-    private void Write(Action action, bool isScore = false)
+    private Task<bool> Write(Action action, bool isScore = false)
     {
-        pending = pending.ContinueWith(_ =>
+        var task = pending.ContinueWith(_ =>
         {
             try
             {
                 action();
                 if (isScore) scoreError = null;
+                return true;
             }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or System.Text.DecoderFallbackException)
             {
                 if (isScore) scoreError = Runtime.FailureReason.Describe(e);
                 else error = Runtime.FailureReason.Describe(e);
+                return false;
             }
         }, TaskScheduler.Default);
+        pending = task;
+        return task;
     }
 }

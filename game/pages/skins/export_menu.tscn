@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/skins/export_menu.gd" id="script"]
+[ext_resource type="Theme" path="res://pages/skins/transfer.tres" id="theme"]
+
+[node name="Export" type="MenuButton"]
+custom_minimum_size = Vector2(0, 50)
+size_flags_horizontal = 3
+theme = ExtResource("theme")
+alignment = 0
+text = "skins.export_as"
+icon_alignment = 2
+flat = false
+disabled = true
+mouse_default_cursor_shape = 2
+script = ExtResource("script")
+align_popup_right = true
+
+[node name="Save" type="FileDialog" parent="."]
+mode_overrides_title = false
+access = 2
+file_mode = 4
+use_native_dialog = true

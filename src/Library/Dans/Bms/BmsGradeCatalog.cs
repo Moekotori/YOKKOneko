@@ -14,6 +14,7 @@ public sealed record BmsGrade(int Id, BmsCourse Course, int[] Indices, int Keys)
     public bool BuiltIn { get; init; }
     public int Installed => Indices.Count(i => i >= 0);
     public bool Complete => Installed == Indices.Length;
+    public bool NeedsManualFiles => Course.Songs.Where((song, i) => Indices[i] < 0).Any(song => song.ManualOnly);
     private readonly string searchName = Compact(Course.Series + Course.Rank +
         (Course.Series == "BMS · NEW GENERATION" ? "発狂" + Course.Rank : ""));
     private static string Compact(string text) => text.Replace(" ", "").Replace("·", "")

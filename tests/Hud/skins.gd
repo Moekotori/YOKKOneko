@@ -58,6 +58,7 @@ func _packages(folder: String) -> Array[String]:
 	var padded := {
 		"skin.ini": "[General]\nName: Padded\n[Mania]\nKeys: 4\nHitPosition: 435\nColumnWidth: 66,66,66,66".to_utf8_buffer(),
 		"mania-stage-hint.png": _hint_glow(), "mania-stage-right.png": _side_art(),
+		"scorebar-colour.png": _png(1, 1, Color.TRANSPARENT),
 		"mania-note1.png": note, "mania-key1.png": _padded_key(90), "mania-key2.png": _padded_key(90),
 		"mania-key1D.png": _padded_key(90), "mania-key2D.png": _padded_key(120)
 	}
@@ -96,6 +97,20 @@ func _pick(name: String) -> void:
 			await _settled()
 			return
 	_check(false, "Missing skin " + name)
+
+func _default_feedback() -> void:
+	for name in ["Frost Brick", "Soda Dot", "Lilac Arrow"]:
+		await _pick(name)
+		for layout in [{}, {"PlayArea": {"height": 55}, "Combo": {"scale": 135}, "Rating": {"scale": 120}}]:
+			_field.SetHudLayout(layout, "", "")
+			var combo: Rect2 = _field.HudBounds("Combo")
+			var rating: Rect2 = _field.HudBounds("Rating")
+			_check(combo.end.y + 6 <= rating.position.y and is_equal_approx(combo.get_center().x, rating.get_center().x),
+				name + " reserves separate combo and judgement rows")
+	_field.SetHudLayout({"Rating": {"center": Vector2(.25, .65)}}, "", "")
+	_check(_field.HudBounds("Rating").get_center().is_equal_approx(_field.size * Vector2(.25, .65)),
+		"manual judgement placement wins")
+	_field.SetHudLayout({}, "", "")
 
 func _move(id: String) -> void:
 	_editor._pick(id)
@@ -287,11 +302,15 @@ func _run() -> void:
 	_check(_field.HudBounds("Rating").size.x > 20, "skip blank judgement sample")
 	_check(_field.get_node("Accuracy").visible, "oversized percent uses a readable fallback")
 	_score_group()
+	var clock: Rect2 = _field.HudBounds("Progress")
+	var accuracy: Rect2 = _field.HudBounds("Accuracy")
+	_check(is_equal_approx(clock.size.x, clock.size.y) and clock.end.x < accuracy.position.x
+		and is_equal_approx(clock.get_center().y, accuracy.get_center().y), "osu! clock beside native accuracy")
 	_editor._replace(-4)
 	_check(not _field.get_node("Ceiling").visible, "live preset leaves MAX off")
 	_editor._replace(-1)
 	_score_group()
-	for id in ["Score", "Combo", "Health", "Rating"]:
+	for id in ["Score", "Combo", "Health", "Rating", "Progress"]:
 		_move(id)
 	_chooser._toggle()
 	var search: LineEdit = _chooser.browser.search
@@ -303,8 +322,19 @@ func _run() -> void:
 	_check(search.text.is_empty() and _chooser.browser.list.item_count >= 6, "clear filter on reopen")
 	_chooser.dismiss()
 	await _pick("Padded")
+	_check(_field.HudUsesArtwork("Health") and not _field.get_node("Health").visible,
+		"respect a skin that hides HP with a transparent pixel")
+	_field.SetHudLayout({"Health": {"builtin": true}}, "", "")
+	_check(_field.get_node("Health").visible and _field.get_node("Health/Value").text == "83%",
+		"explicit built-in HP remains available")
+	_field.SetHudLayout({}, "", "")
 	_padded_rail()
 	await _pick("Quaver")
+	_check(not _field.HudUsesArtwork("Progress") and _field.get_node("Progress").visible,
+		"leaving osu! restores the native progress sector")
+	clock = _field.HudBounds("Progress")
+	_check(is_equal_approx(clock.size.x, clock.size.y) and clock.size.x <= 30
+		and not clock.intersects(_field.HudBounds("Accuracy")), "compact progress after switching skins")
 	_score_group()
 	_area(false, true)
 	_check(not _field.HudBounds("HitError").intersects(_field.HudBounds("Health")), "rail clears side gauge")
@@ -312,6 +342,8 @@ func _run() -> void:
 	for id in ["Score", "Accuracy", "Combo", "Health", "Rating"]:
 		_move(id)
 	await _pick("Etterna")
+	_check(not _field.HudUsesArtwork("Health") and _field.get_node("Health").visible
+		and _field.get_node("Health/Value").text == "83%", "missing gauge uses built-in HP")
 	_score_group()
 	_area()
 	_check(Rect2(Vector2.ZERO, _field.size).encloses(_field.HudBounds("HitError"))
@@ -349,8 +381,10 @@ func _run() -> void:
 	_editor._switch(7)
 	await _settled()
 	_check(_chooser._items.all(func(item: Dictionary) -> bool: return 7 in item.keys), "only matching keys")
+	await _default_feedback()
 	_editor._switch(4)
 	await _settled()
+	await _default_feedback()
 	await _pick("Circles")
 	await _copy_layouts(tuning)
 	_check(FileAccess.get_file_as_string("user://skins/selection.json") == selection, "read-only preview")

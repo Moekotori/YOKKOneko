@@ -1,0 +1,29 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/song_select/pattern_caption.gd" id="caption"]
+
+[node name="Pattern" type="HBoxContainer"]
+visible = false
+offset_bottom = 26.0
+mouse_filter = 2
+theme_override_constants/separation = 6
+script = ExtResource("caption")
+
+[node name="Primary" type="Label" parent="."]
+layout_mode = 2
+mouse_filter = 2
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 17
+
+[node name="Separator" type="Label" parent="."]
+layout_mode = 2
+mouse_filter = 2
+modulate = Color(1, 1, 1, 0.55)
+theme_override_font_sizes/font_size = 16
+text = "/"
+
+[node name="Secondary" type="Label" parent="."]
+layout_mode = 2
+mouse_filter = 2
+modulate = Color(1, 1, 1, 0.84)
+theme_override_font_sizes/font_size = 16

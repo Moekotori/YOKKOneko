@@ -4,7 +4,13 @@ extends "res://components/formatted_button.gd"
 const UI := preload("res://pages/song_select/palette.gd")
 const Hover := preload("res://pages/play/results/hover.gd")
 @onready var _motion := Hover.new(self)
+@onready var _idle_ink := get_theme_color("font_color")
 @export_enum("back", "layout", "chart", "retry", "play", "sliders", "scatter", "trophy", "download", "clock", "loop", "pulse") var symbol := "back"
+
+func _ready() -> void:
+	# Tint the native caption and glyph together, without changing theme while animating.
+	for key in [&"font_color", &"font_hover_color", &"font_pressed_color", &"font_focus_color", &"font_hover_pressed_color"]:
+		add_theme_color_override(key, Color.WHITE)
 
 func link_area(area: BaseButton) -> void:
 	_motion.watch(area)
@@ -19,13 +25,11 @@ func _draw() -> void:
 	if alignment == HORIZONTAL_ALIGNMENT_CENTER:
 		left = maxf(left, (size.x - width - reserved) * 0.5)
 	var center := Vector2(left + icon_size * 0.5, size.y * 0.5)
-	var color := get_theme_color("font_color")
-	if disabled:
-		color = get_theme_color("font_disabled_color")
-	elif is_pressed():
-		color = get_theme_color("font_pressed_color")
-	elif is_hovered() or has_focus():
-		color = get_theme_color("font_hover_color")
+	var press := 0.0 if disabled else _motion.pressure
+	center.y += 1.6 * press
+	var tint := _idle_ink.lerp(Color.WHITE, 1.0 if has_focus(true) else _motion.amount)
+	self_modulate = Color.WHITE if disabled else tint.lerp(Hover.ACCENT, press)
+	var color := get_theme_color("font_disabled_color") if disabled else Color.WHITE
 	if not disabled and _motion.amount > 0:
 		var strength := _motion.amount
 		color = color.lerp(Hover.ACCENT, strength)
@@ -46,8 +50,11 @@ func _draw() -> void:
 		for corner in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
 			draw_rect(Rect2(center + corner * 4.8 - Vector2(3, 3), Vector2(6, 6)), color, false, 1.55, true)
 	elif symbol == "retry":
+		draw_set_transform(center, 0.0 if disabled else -0.32 * _motion.amount + 0.18 * press)
+		center = Vector2.ZERO
 		draw_arc(center, 7.8, -2.48, 3.04, 36, color, 1.85, true)
 		var start := center + Vector2(-7, -4)
 		draw_polyline(PackedVector2Array([start + Vector2(0, -6), start, start + Vector2(6, 0)]), color, 1.85, true)
+		draw_set_transform(Vector2.ZERO)
 	else:
 		UI.icon(self, symbol, center, icon_size, color)

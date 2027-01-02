@@ -37,6 +37,8 @@ internal sealed class ReplayArchive
 
     public ReplayArchive(string directory, CancellationToken token)
     {
+        // Godot supplies forward slashes even on Windows. Match FileInfo.DirectoryName.
+        directory = Path.GetFullPath(directory);
         copies = Path.Combine(directory, "imported-replays");
         local = Path.Combine(directory, "replays");
         manifest = Path.Combine(copies, "index-v1.jsonl");
@@ -55,10 +57,17 @@ internal sealed class ReplayArchive
                             Header: { ChartKey.Length: > 0 and <= 80, Player.Length: <= 160, Mods: not null, Rules: not null } } item ||
                         !item.Digest.All(char.IsAsciiHexDigit) || !Enum.IsDefined(item.Header.Source) ||
                         item.Modified > DateTime.MaxValue.Ticks || item.Local && !LocalName(item.Name)) continue;
-                    if (Intact(item)) Remember(item);
-                    else dirty = true;
+                    if (!Intact(item)) { dirty = true; continue; }
+                    if (item.Header is { Source: ReplaySource.Osu or ReplaySource.Quaver, Summary: { Accuracy: null } summary })
+                    {
+                        using var input = File.OpenRead(Location(item));
+                        double accuracy = ReplayReader.ReadArchivedAccuracy(input, item.Header);
+                        item = item with { Header = item.Header with { Summary = summary with { Accuracy = accuracy } } };
+                        dirty = true;
+                    }
+                    Remember(item);
                 }
-                catch (Exception e) when (e is JsonException || ScanBuilder.FileError(e)) { dirty = true; }
+                catch (Exception e) when (e is JsonException or FormatException || ScanBuilder.FileError(e)) { dirty = true; }
             }
         }
         foreach (string path in Directory.EnumerateFiles(copies, "*", new EnumerationOptions
@@ -118,8 +127,9 @@ internal sealed class ReplayArchive
         if (!file.Exists || file.Length is <= 0 or > ReplayReader.MaxBytes)
             throw new InvalidDataException("issue.replay.size");
         long stamp = file.LastWriteTimeUtc.Ticks;
+        bool own = LibrarySources.Paths.Equals(file.DirectoryName, local) && LocalName(file.Name);
         if (automatic && known.TryGetValue(file.FullName, out var cached) &&
-            cached.Modified == stamp && cached.Size == file.Length)
+            cached.Local == own && cached.Modified == stamp && cached.Size == file.Length)
             return (cached, false);
         byte[] data;
         using (var input = file.OpenRead()) data = ReplayReader.ReadContent(input, candidate.Name);
@@ -127,9 +137,9 @@ internal sealed class ReplayArchive
         if (recover != null && !digest.Equals(recover, StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException("issue.replay.changed");
         bool exists = items.TryGetValue(digest, out var previous);
-        if (previous != null && Intact(previous)) return (previous, false);
+        // Re-link a local trace previously cached as an import, even after manifest recovery.
+        if (previous != null && (!own || previous.Local) && Intact(previous)) return (previous, false);
 
-        bool own = LibrarySources.Paths.Equals(file.DirectoryName, local) && LocalName(file.Name);
         using var source = new MemoryStream(data, writable: false);
         var header = ReplayReader.Decode(source, candidate.Name, token).Header;
         if (header.Summary is { } summary && candidate.Title != null)

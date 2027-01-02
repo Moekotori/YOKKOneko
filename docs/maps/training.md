@@ -14,8 +14,10 @@
 ## 选曲与长条
 
 - 选定难度后打开谱面选项 **F3 → 按键型筛选**。也可从选曲头像 → 个人记录 → 键型表现点行末的找谱按钮。保留其他搜索条件，个人页按所看分组切换 4K 或 7K。
-- [解析器](../../src/Library/Selection/SongTerm.cs)支持 `pattern=Jack`、`pattern=Chordstream bpm>=160`、`skill:Technical`、`键型=长条`、`pattern!=LN`。匹配主要或次要键型，LN 门槛为 50%。4K 的 Jumpstream / Handstream 对应 7K 的 Chordstream / Bracketing。谱师填写的标签仍用 `tag=`。
+- [解析器](../../src/Library/Selection/SongTerm.cs)把完整的[键型名和别名](../../src/Library/Selection/PatternTags.cs)作为筛选条件，忽略大小写。`stream` 等同于 `pattern=Stream`，匹配主、副键型，不含仅标为 Jumpstream 的难度。可组合 `js bpm>=160`、`jack ln`，也支持 `skill:Technical`、`键型=长条`、`pattern!=LN`。LN 门槛为 50%。4K 的 Jumpstream / Handstream 对应 7K 的 Chordstream / Bracketing。带引号的 `"stream"` 搜普通文字，`title=stream` 只搜歌名，谱师填写的标签仍用 `tag=`。
 - [查询](../../src/Library/Selection/RatedSongQuery.cs)先限定曲库、收藏夹、元数据、星级和 SV，再按需分析候选。[键型缓存](../../src/Library/Selection/PatternTags.cs)随当前索引、Mod、星数算法和转盘设置复用。首次查询可能需要后台读谱，切换条件会取消旧查询。无法读取的谱也不计入反选。常规键型分析面向 4K / 7K。
+- 至少 128 个候选待分析时，普通键型搜索先返回已命中的谱面，随后分批刷新。恒定倍率且无叠键时，[起键行](../../src/Core/Play/PatternRows.cs)直接合并有序轨道。全库按曲名排序时，[最近一次单键型结果](../../src/Library/Selection/PatternView.cs)可在相同的全部、4K 或 7K 视图复用。
+- Windows x64 大库无 Mod 搜索会按需读写[键型快照](../../src/Library/Selection/PatternArchive.cs)。只保存 MinaCalc 实测的主副键型和 LN 标记，最多 125000 项，按内容摘要、难度编号、格式和转盘设置匹配。带 Mod 和无原生评分的估算仅在内存中复用。
 - 点底栏的倍速 → [目标 BPM](../../game/pages/song_select/target_bpm.gd)，输入后按 Enter 或点应用。以元数据主 BPM 为基准，缺少时采用起始 BPM。[固定倍速](../../src/Runtime/Play/ModSelection.cs)使用目标除以基准，不吸附到滑杆刻度。170 → 180 为 18/17 倍，显示 1.0588×。换歌保留倍率。动态变速或缺少 BPM 时禁用，范围为 0.1× 到 3×。
 - 在滚动预览标题点「全谱」，或在有成绩的谱面用 **F3 → 全谱概览**。分栏从左到右，每栏时间从下往上。点击或触摸定位试听，拖选打开原有区间练习面板。方向键在栏间或按秒移动，Enter 或空格试听。无可用试听时仍可读图。
 - [全谱数据](../../src/Runtime/Play/ChartOverview.cs)按谱面时间压到 4 至 16 栏，每栏 768 行。停速和反向不会折叠时间。关闭面板会取消[后台请求](../../game/bridge/OverviewBridge.cs)并释放[图集](../../game/pages/song_select/overview/StripTexture.cs)。同格的多个音符可能合并，精确时间以判定器为准。
@@ -107,6 +109,8 @@ Windows 2K 隔离静音 7K 短谱验证了模组预设保存恢复、推荐选�
 - 「练习片段」可在报告或红段回放里直接点。[一局会话](../../src/Runtime/Play/PlaySession.cs)先停止回放，再用原排列、原歌曲倍率和当前玩家偏移开始循环。选段从首个失误前 3 秒到末个失误后 2.5 秒，两端截在谱面范围。回放观看倍率不带入，练习不写正式成绩或回放。失败局的临时回放只到实际失败处。
 
 ## 短测和范围
+
+- `dotnet run --project tests/Scan -c Release -- --pattern-search` 检查[关键词、取消、缓存恢复与失效](../../tests/Scan/PatternSearchChecks.cs)。Windows x64、Ryzen 9 9950X3D、Release 下，[10 万难度模拟短测](../../tests/Scan/LibraryPerformance.cs)预填标签后首次查询 `stream` 用时 2.98 ms，重复 9 次中位数 0.001 ms，每次约 1 KiB 托管分配。重新加载快照并完成查询用时 39.56 ms。未计入首次读谱、原生评分或 UI 绘制。
 
 - [分段图和目标面板](../../tests/SongSelect/study_tools.gd)使用隔离的 7K 临时谱，附加 `-- --native` 可要求原生曲线。覆盖快捷键、快速关闭、目标增删改和倍率恢复、窄面板、反向触控选段及循环开关。[完整选曲短测](../../tests/SongSelect/training.gd)还验证结算首达、完成日期、回放标记与上次失误。将 APPDATA、LOCALAPPDATA、NEKO_ISOLATED_LIBRARY、NEKO_ISOLATED_SETTINGS 设为相同的新临时目录。
 - `--patterns --native` 包含[分段与镜像](../../tests/Play/SectionChecks.cs)，`--training` 包含[目标恢复和首次达成](../../tests/Play/GoalChecks.cs)及逐轨回放偏差。

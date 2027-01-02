@@ -29,7 +29,7 @@ func _has_point(point: Vector2) -> bool:
 
 func _draw() -> void:
 	var glow := 0.0 if disabled else amount
-	var push := 2.0 if is_pressed() else 0.0
+	var push := 2.0 * pressure
 	if kind == "back":
 		if not face:
 			super._draw()
@@ -42,7 +42,7 @@ func _draw() -> void:
 		draw_style_box(_focus, Rect2(Vector2.ZERO, size).grow(-2))
 
 func _draw_face_art(glow: float) -> void:
-	var light := 0.9 if is_pressed() else 1.0 + 0.12 * glow
+	var light := lerpf(1.0 + 0.12 * glow, 0.9, pressure)
 	draw_texture_rect(face, Rect2(Vector2.ZERO, size), false, Color(light, light, light))
 
 func _draw_setting(glow: float, push: float) -> void:
@@ -63,7 +63,7 @@ func _draw_setting(glow: float, push: float) -> void:
 	var x := _label_x(width)
 	var icon_size := pixels + glow * 3.0 - push
 	var center := Vector2(x - GAP - pixels * 0.5, size.y * 0.5 + push - glow * 2.0)
-	Icon.paint(self, glyph, center, icon_size, 0.0 if is_pressed() else glow)
+	Icon.paint(self, glyph, center, icon_size, glow * (1.0 - pressure))
 	if caption:
 		draw_string(font, Vector2(x, size.y * 0.5 + font_size * 0.34 + push), label,
 			HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, UI.PINK if active else Color("eeeefa").lerp(Color.WHITE, glow))

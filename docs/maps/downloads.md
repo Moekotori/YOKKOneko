@@ -19,7 +19,7 @@
 
 | 来源 | 查找与下载 |
 | --- | --- |
-| osu!mania | [Mino](https://catboy.best/about) 按关键词搜索，留空显示近期 Ranked 谱集。可查 1K–20K 原生谱面和对应星级范围。用 [Sayobot](https://osu.sayobot.cn/support) 解析谱集编号、`set=编号`、`id=单谱编号` 和新旧 osu! 链接。`#mania/编号` 会优先定位指定难度。已知谱集编号时，查询服务异常会尝试 [hinai 元数据接口](https://mirror.hinamizawa.ai/docs/beatmap-info)。 |
+| osu!mania | [单曲搜索](../../platform/online/Downloads/OsuSearch.cs)默认用 [Mino](https://catboy.best/about)，首屏请求受限或服务异常时尝试 [hinai](https://mirror.hinamizawa.ai/docs/beatmap-search)。切换成功后优先用可用目录，翻页沿用同一目录的排序和偏移。留空显示近期 Ranked 谱集。支持 1K–20K 原生谱面和星级范围，hinai 的键数和星级在本地逐难度核对。用 [Sayobot](https://osu.sayobot.cn/support) 解析谱集编号、`set=编号`、`id=单谱编号` 和新旧 osu! 链接。`#mania/编号` 会优先定位指定难度。已知谱集编号时，查询服务异常会尝试 [hinai 元数据接口](https://mirror.hinamizawa.ai/docs/beatmap-info)。 |
 | osu!mania 图包 | 切到 **图包**，按名称、整理人或编号搜索。也可直接输入 `SM375`、`pack=375` 或 [osu! 图包链接](https://osu.ppy.sh/beatmaps/packs/SM375)。点图包查看收录曲目，再点曲目进入单曲详情。单曲和整包分别下载、分别标记。支持隐藏已下载，键数与星级筛选留在单曲页。 |
 | BMS | [BMS SEARCH](https://bmssearch.net/) 支持关键词和作品页链接。普通列表点进详情后按需读取本体难度，读取失败仍可使用原下载地址。优先用作者提供的 ZIP，也识别 Dropbox ZIP 和公开的 Google Drive 文件分享。只有作品页时点 **作品页** 查看。Windows 在详情取得可核对的谱面信息后可用 **浏览器下载**。遇到网盘确认页时，可在失败项上选择浏览器接收。Google Drive 确认时直接打开对应文件，其他情况仍打开作品页。支持带采样的 [BMS / BME / BML / BMSON](charts.md#bms) 和 [PMS](charts.md#pms) ZIP。 |
 | PMS 9K | 通过 [BMS SEARCH 九键目录](https://api.bmssearch.net/v1/patterns/search?limit=1&laneType=P_9K) 搜索作品，支持作品链接。只列随包附带的 `.pms` 和九键 `.bmson`，可按文件类型、等级、最高 BPM 和物量筛选。与 BMS 共用作品标识，同一作品只入队和保存一次。 |
@@ -102,10 +102,11 @@ StepMania 先用主站，再尝试 SMO 镜像。BMS 和 PMS 先尝试作者提�
 2. [运行时](../../src/Runtime/Downloads/ChartDownloads.cs)在后台协调[搜索](../../platform/online/Downloads/ChartFeed.cs)和[链接识别](../../platform/online/Downloads/ChartLinks.cs)。[osu!](../../platform/online/Downloads/OsuCatalog.cs)、[BMS / PMS](../../platform/online/Downloads/BmsCatalog.cs)、[Quaver](../../platform/online/Downloads/QuaverCatalog.cs)、[Etterna](../../platform/online/Downloads/EtternaCatalog.cs) 和 [StepMania](../../platform/online/Downloads/StepManiaCatalog.cs) 各自处理目录数据。StepMania 使用 [SMO CSV](https://stepmaniaonline.net/api/packs)，在内存缓存五分钟，按名称和分类本地分页。[传输流程](../../src/Runtime/Downloads/ChartTransfer.cs)按选择尝试 [osu! 镜像](../../platform/online/Downloads/OsuMirrors.cs)或作品地址。[网络客户端](../../platform/online/Downloads/ChartHttp.cs)不带账号或 Cookie，逐跳检查 HTTPS 域名与实际连接地址，最多五次跳转，不读取网页中的脚本或确认表单。
 3. [曲包存储](../../src/Library/Selection/DownloadedCharts.cs)写入同一用户目录下的 `incoming`，用 [ChartScanner](../../src/Library/ChartScanner.cs) 和 [PlayFiles](../../src/Library/PlayFiles.cs) 检查格式、可玩谱面正文和可读音频成员。有目录数量的 osu! 图包还会按内层 OSZ 或平铺谱集编号检查数量，缺曲时拒绝入库。至少一个匹配难度通过才移动原包，大型内包可使用临时缓存。取消或异常会清理临时文件。校验不解码整首音频，也不保证每个难度或全部键音完整。
 4. [自动导入](../../src/Library/Selection/DownloadImport.cs)在传输前检查来源容量和配置可读性。曲包移入目标后，在最终路径核对选中的难度并更新下载目录的磁盘索引。有可用索引时仅复查刚改动的子目录。[来源配置](../../src/Library/Selection/LibrarySources.cs)合并原有路径并保存当前来源和难度后，队列才通知页面成功。移入后注册失败时保留已校验的包，下次重试可直接重新登记。
-5. [SongCatalog.ScanDownloads](../../game/bridge/SongCatalog.cs) 在离开下载页时核对并显示下载目录，按内容标识定位到已入库的难度。判定、试听与开局沿用本地流程。
+5. [SongCatalog.ScanDownloads](../../game/bridge/SongCatalog.cs) 在下载成功后按内容标识定位到最后入库的难度。有其他曲库时合并浏览，先显示已有索引，再后台核对。判定、试听与开局沿用本地流程。
 
 ## 快速验证
 
+- [osu!mania 搜索短测](../../tests/Downloads/OsuSearchChecks.cs)随下载离线短测检查 403 切换、空结果、分页、组合筛选和取消。Windows Godot 无窗口模式已在下载页验证默认列表翻页、`a fool moon` 和 `a fool moon 4K status=ranked stars>=3` 的在线搜索。不同目录的收录和排序可能不同。
 - `dotnet run --project tests/Downloads` 运行[离线短测](../../tests/Downloads/Program.cs)，检查 1K–20K 查询、6K 自动入库和选曲定位、[跨游戏入库](../../tests/Downloads/GameChecks.cs)、[PMS 通道与九键筛选](../../tests/Downloads/PmsChecks.cs)、[StepMania 目录与镜像](../../tests/Downloads/StepManiaChecks.cs)、[图包目录和嵌套 OSZ](../../tests/Downloads/PackChecks.cs)、[五站切换与固定站点](../../tests/Downloads/MirrorChecks.cs)、进度、重复安装、取消、错误包、重新挂载和开局文件。[本地 HTTPS 测试](../../tests/Downloads/LocalTransferChecks.cs)使用合成谱面和静音 WAV，验证 OSZ 和 ZIP 的重定向、半途断流、换站分块传输、临时文件清理以及入库后逐字节比对。
 - [混合队列](../../tests/Downloads/ImportQueueChecks.cs)在本地 HTTPS 服务上顺序传送七个游戏入口及 osu! 图包共 8 个合成包和一个损坏包，检查成功事件前的来源记录、重开缓存及 10 个可玩难度。[浏览器短测](../../tests/Downloads/BrowserImportChecks.cs)模拟浏览器在临时文件夹里改名或分段写入，验证拒收同名错包、取消和原件保留。[来源短测](../../tests/Downloads/ImportStateChecks.cs)覆盖满额、损坏配置及无需联网的恢复。
 - 在空的隔离 `APPDATA` 下设置 `NEKO_ISOLATED_ROUND=1`，编译游戏后用 `godot --headless --path game --script ../tests/SongSelect/download_import.gd` 跑[首页到选曲](../../tests/SongSelect/download_import.gd)。搜索后在本地放入静音 MCZ，检查页面关闭前的持久化和关闭后的 4K 定位。

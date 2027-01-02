@@ -1,0 +1,47 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/skins/skin_speed.gd" id="speed"]
+[ext_resource type="Script" path="res://pages/skins/compact_switch.gd" id="switch"]
+
+[node name="SkinSpeed" type="Control"]
+offset_right = 390
+offset_bottom = 52
+script = ExtResource("speed")
+
+[node name="Toggle" type="CheckButton" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+text = "skins.speed"
+tooltip_text = "skins.speed_hint"
+mouse_default_cursor_shape = 2
+script = ExtResource("switch")
+
+[node name="Adjust" type="HBoxContainer" parent="."]
+visible = false
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -244
+offset_right = -58
+offset_top = 5
+offset_bottom = -5
+theme_override_constants/separation = 2
+
+[node name="Less" type="Button" parent="Adjust"]
+custom_minimum_size = Vector2(42, 0)
+text = "−"
+mouse_default_cursor_shape = 2
+
+[node name="Value" type="LineEdit" parent="Adjust"]
+size_flags_horizontal = 3
+alignment = 1
+select_all_on_focus = true
+virtual_keyboard_type = 3
+theme_type_variation = &"SkinNumber"
+theme_override_font_sizes/font_size = 16
+accessibility_name = "skins.speed"
+
+[node name="More" type="Button" parent="Adjust"]
+custom_minimum_size = Vector2(42, 0)
+text = "+"
+mouse_default_cursor_shape = 2

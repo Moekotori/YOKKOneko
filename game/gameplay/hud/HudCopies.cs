@@ -32,13 +32,6 @@ internal sealed class HudCopies(PlayField field, Dictionary<string, HudWidget> i
                 !int.TryParse(id.AsSpan(split + 1), out int n) || n < 2) continue;
             var control = Copy(parent, id);
             field.AddChild(control);
-            // Before entering the tree a ProgressBar inherits Godot's fallback
-            // minimum height (25 px) instead of the theme's thin gauge.
-            if (control is ProgressBar)
-            {
-                control.OffsetRight = parent.Node.OffsetRight;
-                control.OffsetBottom = parent.Node.OffsetBottom;
-            }
             var item = new HudWidget(control, true, parent.Kind);
             items.Add(id, item);
             sources.Add(id, parent);
@@ -59,8 +52,7 @@ internal sealed class HudCopies(PlayField field, Dictionary<string, HudWidget> i
         }
     }
 
-    // The template is restored first. Recreate runtime-only children in _Ready,
-    // and give each gauge its own mutable fill resource.
+    // The template is restored first. Recreate runtime-only children in _Ready.
     private static Control Copy(HudWidget parent, string id)
     {
         var node = parent.Node;
@@ -77,12 +69,6 @@ internal sealed class HudCopies(PlayField field, Dictionary<string, HudWidget> i
             label.ThemeTypeVariation = parent.Typeface;
             label.HorizontalAlignment = parent.Alignment;
             label.AddThemeColorOverride("font_color", parent.OriginalColor);
-        }
-        if (clone is ProgressBar gauge)
-        {
-            var fill = (StyleBoxFlat)gauge.GetThemeStylebox("fill").Duplicate();
-            fill.BgColor = parent.OriginalColor;
-            gauge.AddThemeStyleboxOverride("fill", fill);
         }
         return clone;
     }

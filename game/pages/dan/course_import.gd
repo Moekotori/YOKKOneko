@@ -3,6 +3,7 @@ extends MenuButton
 signal selected(paths: PackedStringArray)
 signal rescan
 
+const Bar := preload("res://pages/song_select/bar_button.gd")
 const UI := preload("res://pages/song_select/palette.gd")
 const Issue := preload("res://components/issue_text.gd")
 var _picking := false
@@ -10,9 +11,11 @@ var _pending := PackedStringArray()
 var _transferring := false
 
 func _ready() -> void:
+	add_theme_font_override("font", Bar.TYPE)
+	add_theme_color_override("font_color", Bar.TOOL)
 	for state in ["normal", "hover", "pressed", "disabled"]:
-		var face := UI.panel(Color("ffffff0e") if state in ["normal", "disabled"] else Color("443047"), 12, Color("c8ceff38"))
-		face.content_margin_left = 37
+		var face := UI.panel(Color.TRANSPARENT if state in ["normal", "disabled"] else Color("ffffff12"), 6)
+		face.content_margin_left = 38
 		face.content_margin_right = 12
 		add_theme_stylebox_override(state, face)
 	var panel := UI.panel(Color("191b36fb"), 16, UI.PINK)
@@ -36,7 +39,7 @@ func _ready() -> void:
 	_visibility()
 
 func _draw() -> void:
-	UI.icon(self, "folder", Vector2(22, size.y * 0.5), 21, UI.PINK)
+	UI.icon(self, "folder", Vector2(22, size.y * 0.5), 21, Bar.TOOL)
 
 func _visibility() -> void:
 	if not is_inside_tree():

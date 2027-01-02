@@ -8,6 +8,7 @@
 
 | [组件](../../game/gameplay/hud/training/) | 数据与限制 |
 | --- | --- |
+| [实时段位](#实时段位) | 4K Reform / 7K Regular 谱面难度、当前发挥、准确率与目标差值。下方是整谱按键密度和本局进度。 |
 | 目标与容错 | [课程门槛](../../src/Core/Dans/DanRules.cs)优先，其次是准确率挑战、[本谱面本键数同倍率的个人目标](../../src/Library/Selection/TrainingGoals.cs)。个人目标通过选曲页 Ctrl+G 创建。未完成目标先按 P1 至 P5，再按准确率从低到高选取。全部完成时保留最高目标。变速和片段练习跳过个人目标。 |
 | 难度进度条 | 沿判定时间显示整谱进度，练习区外调暗。可切换综合负荷、左右手、按键密度、纵连密度和长条占用。粉色标记来自[最近匹配的本机回放](../../src/Library/Selection/SectionHistory.cs)。各副本可用不同曲线。 |
 | 每轨按键频率 | [最近一秒的按下数](../../src/Runtime/Play/Training/KeyLoad.cs)、各轨峰值和全局同时峰值。L / R 按物理列划分，奇数键的中键单列为 C。排除重复按下及暂停恢复时重新接住的长条。 |
@@ -19,6 +20,16 @@
 [动态文字](../../game/pages/play/hud/tokens.gd)可插入 `{TargetAcc}`、`{Margin}`、`{PeakKPS}`、`{LeftKPS}`、`{CenterKPS}`、`{RightKPS}`、`{RecentUR}`、`{MeanMs}`、`{TailMs}`、`{Attempts}`、`{RunTime}` 和 `{Retries}`。
 
 [曲线](../../src/Runtime/Play/Training/TrainingCurve.cs)只在使用该组件或开启直播后于开局准备阶段生成，重试与暂停复用。4K / 7K 使用 [SectionStudy](../../src/Core/Play/SectionStudy.cs)，按整谱时间压缩为 112 个区间，保留各区间峰值。缺少负荷模型或倍率动态变化时回退至密度。其他键数使用整谱按键密度。
+
+### 实时段位
+
+「训练 → 实时段位」默认关闭。可[单独预览](../../game/gameplay/hud/dan/meter.tscn)，也可套用「训练统计」。原有布局不自动添加。该组件直接读取游戏快照，无需 tosu 或网络。
+
+- [开局准备](../../src/Runtime/Play/RoundDan.cs)在后台使用整张转谱后的谱面，练习截取不改变谱面评级。Windows x64 与选曲、结算共用 [Mixed](../../platform/windows/Mixed/README.md)。上方红字是常规段位，旁边为难度名、失误数和剩余谱面时间。超出量程保留上下界。缺少数值时无法推算发挥，用横线占位。未装配 Mixed 的平台仅使用[已有估算](song-select.md#键型分析)。
+- [发挥估算](../../src/Core/Play/DanPerformance.cs)参考 [DanOverlay 的 accWorth 与 playedAt](https://github.com/acarranzao1a-png/Dan-Overlay/blob/b66038972b007f70951390c303262d8dbf157c96/src/01_overlay_ui/web/result/dan-levels.js)。按本局判定规则的准确率，以 96% 对应谱面等级，分五档显示。开局用相当于 150 次判定的参考值减小波动，随剩余物件比例降至零。原换算来自 4K 散键，7K 与其他判定模式沿用该曲线，仅供参考。
+- PASS 表示仍在游玩且低于参考线，TO CLEAR 是当前差距，达到后显示 CLEAR 与超出值。普通谱以 96% 为参考，段位挑战读取[本段目标](../../src/Runtime/Play/Training/TrainingTarget.cs)，不替代正式结算。首次判定前显示 READY，失格或无准确率门槛时不显示达标提示。
+- [图形](../../game/gameplay/hud/dan/DanGraph.cs)复用开局缓存的 176 格起键密度，白点跟随判定时间，红色为已打部分，灰色为剩余部分。记录失误位置时标出本局失误，同一小格内合并。片段练习与自动演奏不记录位置。
+- Windows 2K 检查了 4K / 7K [训练预设](../../tests/Hud/training.gd)、4K 静音短局和 7K 无界面开局。运行 `dotnet run --project tests/Play -- --hud` 检查换算、图尾失误与重试。移动端及整曲真人发挥尚未验证。
 
 ## 布局分享
 

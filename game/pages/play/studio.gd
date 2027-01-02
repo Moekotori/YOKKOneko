@@ -37,7 +37,7 @@ func paused(position: Dictionary, motion: bool) -> void:
 		timeline.offsets_changed.connect(func(enabled: bool) -> void: _round.ShowReplayOffsets = enabled)
 		if position.get("clip", false):
 			_sheet.button(_sheet.row(), "review.practice", _section.bind(-1, true), true)
-	for speed: float in [0.5, 0.75, 1.0, 1.25, 1.5, 2.0]:
+	for speed: float in preload("res://pages/play/replay_rates.gd").PRESETS:
 		_sheet.action("%.2f×" % speed, _speed.bind(speed, timeline), is_equal_approx(position.speed, speed))
 
 func _seek(position_ms: int, speed: float) -> void:
@@ -94,7 +94,7 @@ func _actions(result: Dictionary) -> void:
 		_report.action("trial.title", _try_changes.bind(result), true)
 	if result.replay:
 		_report.action("studio.watch", _view.bind(result.index, result.replay), true)
-		Take.add(_report, result.replay)
+		Take.new(_round, result.index, settings).add(_report, result.replay)
 	elif result.get("can_save_failure", false) and _round:
 		Take.failure(_report, _round, func(id: String) -> void:
 			result.replay = id

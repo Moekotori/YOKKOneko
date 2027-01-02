@@ -9,6 +9,7 @@ internal static class OsuCompatibilityChecks
 {
     public static async Task Run(DirectoryInfo root, string mania)
     {
+        OsuPlaceholderChecks.Run(root.CreateSubdirectory("placeholders").FullName);
         byte[] body = Encoding.UTF8.GetBytes(mania);
         string md5 = Convert.ToHexString(MD5.HashData(body));
         var lazer = await IncompleteRealm(root.CreateSubdirectory("lazer"), body, md5);

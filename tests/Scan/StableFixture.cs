@@ -5,6 +5,24 @@ using YokkoNeko.Library.Selection;
 
 internal static class StableFixture
 {
+    private static async Task CheckThumbnails(DirectoryInfo root, string mania, IndexedChart summary)
+    {
+        string path = Path.Combine(root.FullName, "intro.osu");
+        File.WriteAllText(path, mania.Replace("0,0,\"bg,1.jpg\",0,0", ""));
+        var intro = summary with
+        {
+            File = new(path), OsuMd5 = Convert.ToHexString(MD5.HashData(File.ReadAllBytes(path)))
+        };
+        var songs = new SongIndex([new BeatmapSet("course", [intro, summary]), new BeatmapSet("empty", [intro])]);
+        var selected = await intro.ReadDetailsAsync();
+        var expected = (await summary.ReadDetailsAsync()).Background;
+        if (selected.Background != null || expected == null || songs.CoverOf(0) != null ||
+            await songs.ResolveThumbnailAsync(0, default) != expected ||
+            await songs.ResolveThumbnailAsync(0, default, selected) != expected ||
+            await songs.ResolveThumbnailAsync(2, default) != null)
+            throw new Exception("stable thumbnail fallback must stay within the same set");
+    }
+
     public static async Task Verify(DirectoryInfo root, string mania)
     {
         var set = root.CreateSubdirectory("maps/pack");
@@ -136,6 +154,7 @@ internal static class StableFixture
             if (!withoutCover.Sets.Any(s => ReferenceEquals(s, addedSet)) ||
                 withoutCover.Charts.Single(c => c.File.Path == chart).Background != null)
                 throw new Exception("stable cover update missed the affected set or reopened the package");
+            await CheckThumbnails(root, mania, withoutCover.Charts.Single(c => c.File.Path == chart));
             File.WriteAllText(cover, "");
             File.Delete(package);
             await isolated.SynchronizeAsync([package, cover], default);

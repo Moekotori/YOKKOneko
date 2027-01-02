@@ -29,6 +29,7 @@ func _ready() -> void:
 			_focusable.append(control)
 	$SaveDelay.timeout.connect(_save)
 	$Spectrum.configure(player)
+	$Backdrop/Accents.configure(player)
 	$Menu/Logo.configure(player)
 	sheet.visibility_changed.connect(_focus_sheet)
 	settings.visibility_changed.connect(_focus_sheet)
@@ -55,6 +56,10 @@ func _ready() -> void:
 	sheet.exit_requested.connect(_quit)
 	$ExitHold.exit_requested.connect(_quit)
 	_set_motion(_config.get_value("ui", "motion", true), false)
+	# The player's initial demo track is a placeholder until autoplay picks a song.
+	player.cover_changed.connect(_show_cover)
+	$Dusk.tone_changed.connect($Desk/Light.illuminate)
+	$Desk/Light.bind(player.set_accent)
 	PageTurn.prepare(self, _motion)
 	_level(_config.get_value("ui", "gain", player.DEFAULT_GAIN), _config.get_value("ui", "muted", false), false)
 	if OS.has_feature("mobile"):
@@ -64,6 +69,10 @@ func _ready() -> void:
 	layout_home()
 	replay()
 	visibility_changed.connect(_return_home)
+
+func _show_cover(cover: Texture2D) -> void:
+	$Jacket.texture = cover
+	$Dusk.present(cover, _motion and is_visible_in_tree())
 
 func _return_home() -> void:
 	if is_visible_in_tree() and not $Menu/Logo.listening:
@@ -110,6 +119,7 @@ func layout_home() -> void:
 	var art_size := Vector2(1920, 1080) * zoom
 	$Backdrop.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	$Backdrop.size = art_size
+	$Backdrop/Accents.scale = Vector2.ONE * zoom
 	$Backdrop.position = (size - art_size) * Vector2(0.5, 0.84)
 	var menu_zoom := menu_size * minf(1.12, 1.0 + (zoom - 1.0) * 0.35)
 	var center := size * Vector2(0.234 + wide * 0.023, 0.44)
@@ -259,6 +269,7 @@ func _set_motion(enabled: bool, save := true) -> void:
 func _set_ambient_motion() -> void:
 	var active := _motion and not _activity.should_pause(settings.tuning.pause_on_focus_loss)
 	$Menu/Logo.motion = active
+	$Backdrop/Accents.motion = _motion and _activity.accepts_input
 	$Spectrum.motion = active
 	if $Desk/Mascot.motion != active:
 		$Desk/Mascot.motion = active

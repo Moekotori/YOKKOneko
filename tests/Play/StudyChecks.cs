@@ -16,6 +16,7 @@ internal static class StudyChecks
     {
         Study();
         Density();
+        Rests();
         Profile();
         var folder = Directory.CreateTempSubdirectory("neko-study-");
         try { await CacheAndRace(folder.FullName); }
@@ -64,6 +65,30 @@ internal static class StudyChecks
         var locked = ChartProgress.Build(chart, new([ManiaModId.ConstantSpeed]), 2000);
         Check(locked.HighSpeed.Length == 0 && locked.LowSpeed.Length == 0, "constant speed hides SV");
         Check(ChartProgress.Build(chart, ManiaModSet.Empty, 5000000).Press.Length == 512, "bounded bins");
+    }
+
+    private static void Rests()
+    {
+        var chart = new PlayChart(4, [new(0, 3000, 7800), new(1, 3000, 3000), new(2, 5000, 6000),
+            new(1, 8200, 8200), new(2, 9000, 9000) { Kind = NoteKind.Mine },
+            new(3, 10200, 10200) { Kind = NoteKind.Lift }, new(1, 11400, 11400),
+            new(2, 13399, 13399), new(3, 18400, 18400)])
+        {
+            Breaks = [new(10500, 11200), new(6100, 7700), new(13000, 14200)]
+        };
+        var mods = new ManiaModSet([ManiaModId.ConstantSpeed, ManiaModId.Mirror, ManiaModId.DoubleTime]);
+        var arranged = ManiaBeatmapModTransformer.Apply(chart, mods);
+        var rests = ChartProgress.Build(arranged, mods, 40000).Rests;
+        Check(rests.SequenceEqual([new ChartBreak(8201, 10200), new(10500, 11200), new(13400, 18400)]),
+            "gaps follow all tails, preserve valid markers and ignore padding, mines and overlapping markers");
+        for (int i = 0; i < rests.Length; i++)
+        {
+            int end = i + 1 < rests.Length ? rests[i + 1].StartMs : chart.EndMs + 1;
+            Check(new PracticeRange(rests[i].EndMs, end, false).Slice(arranged).Count > 0,
+                "the section following each rest is playable");
+        }
+        var sparse = new PlayChart(4, Enumerable.Range(0, 600).Select(i => new Note(1, i * 2500, i * 2500)));
+        Check(ChartProgress.Build(sparse, ManiaModSet.Empty, 0).Rests.Length == 512, "bounded rest list");
     }
 
     private static void Profile()

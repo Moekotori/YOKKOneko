@@ -13,12 +13,12 @@ public sealed class ManiaHealthState(PlayChart chart, ManiaModSet mods, int extr
 {
     private readonly double drain = mods.EffectiveDrainRate(chart.DrainRate);
     private readonly ManiaGaugeMode gauge = mods.GaugeMode;
-    // A mine can only add a miss. Avoiding one never earns a point.
+    // Mines never earn points. Only some rules count triggered mines as extra misses.
     private int scorable = chart.Count + extraTails - chart.MineCount;
-    public double Value { get; private set; } = bmsGauge ?? 1;
+    public double Value { get; private set; } = bmsGauge ?? (family == JudgeFamily.StepMania && mods.GaugeMode == ManiaGaugeMode.Yokko ? .5 : 1);
     public int Lives { get; private set; } = mods.Contains(ManiaModId.Easy) ? 2 : 0;
     public Failure Failed { get; private set; }
-    public bool Enabled { get; } = bmsGauge.HasValue || family is JudgeFamily.Osu or JudgeFamily.Ez2Ac or JudgeFamily.O2Jam || mods.GaugeMode != ManiaGaugeMode.Yokko ||
+    public bool Enabled { get; } = bmsGauge.HasValue || family is JudgeFamily.Osu or JudgeFamily.StepMania or JudgeFamily.Ez2Ac or JudgeFamily.O2Jam || mods.GaugeMode != ManiaGaugeMode.Yokko ||
         mods.Contains(ManiaModId.Easy) || mods.Contains(ManiaModId.HardRock) ||
         mods.Contains(ManiaModId.DifficultyAdjust) || mods.Contains(ManiaModId.NoFail);
 
@@ -26,11 +26,12 @@ public sealed class ManiaHealthState(PlayChart chart, ManiaModSet mods, int extr
 
     public void Apply(Grade grade, Result result, bool hitMine = false, byte mineDamage = 0)
     {
-        if (hitMine && family is not (JudgeFamily.Etterna or JudgeFamily.Bms)) scorable++;
+        if (hitMine && family is not (JudgeFamily.Etterna or JudgeFamily.StepMania or JudgeFamily.Bms)) scorable++;
         var gaugeGrade = grade is Grade.Ok or Grade.Meh ?
             (family == JudgeFamily.Osu ? Grade.Good : Grade.Miss) : grade;
         double change = hitMine && mineDamage != 0 ? -mineDamage / 200d :
             bmsGauge.HasValue ? BmsGradeGauge.Change(grade, Value) :
+            family == JudgeFamily.StepMania && gauge == ManiaGaugeMode.Yokko ? StepDelta(grade, hitMine) :
             family == JudgeFamily.O2Jam && gauge == ManiaGaugeMode.Yokko ? O2Delta(result.Style, grade) :
             family == JudgeFamily.Ez2Ac && gauge == ManiaGaugeMode.Yokko ? Ez2AcDelta(grade) : Delta(gaugeGrade);
         Value = Math.Clamp(Value + change, 0, 1);
@@ -71,6 +72,17 @@ public sealed class ManiaHealthState(PlayChart chart, ManiaModSet mods, int extr
             Failed = Failure.None;
         }
     }
+
+    internal void SustainHeld()
+    {
+        if (family == JudgeFamily.StepMania && gauge == ManiaGaugeMode.Yokko && !bmsGauge.HasValue)
+            Value = Math.Min(1, Value + .008);
+    }
+
+    private static double StepDelta(Grade grade, bool mine) => mine ? -.16 : grade switch
+    {
+        Grade.Perfect or Grade.Great => .008, Grade.Good => .004, Grade.Ok => 0, Grade.Meh => -.04, _ => -.08
+    };
 
     private static double O2Delta(JudgeStyle style, Grade grade) => style switch
     {

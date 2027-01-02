@@ -12,10 +12,12 @@ var _lane := ALL
 var _kind := 0
 var _anchor := 0
 var _cursor := 0
+var _down_x := NAN
 var _drag := false
 var _finger := -1
 var _pending := false
 var _mark: Dictionary = {}
+@onready var _selection := preload("res://components/motion/reveal.gd").new($Range)
 
 func _ready() -> void:
 	$Range.draw.connect(_draw_selection)
@@ -31,6 +33,7 @@ func present(data: RefCounted) -> void:
 
 func reset() -> void:
 	_mark.clear()
+	_down_x = NAN
 	_drag = false
 	_finger = -1
 	_anchor = _data.FirstMs
@@ -127,13 +130,21 @@ func _commit() -> void:
 
 func _begin(x: float) -> void:
 	$Guide.clear()
-	_mark.clear()
+	_selection.finish()
 	grab_focus()
-	_drag = true
-	_anchor = _time(x)
-	_move(x)
+	_down_x = x
+
+func _is_tap(x: float) -> bool:
+	return absf(_x(_time(x)) - _x(_time(_down_x))) < 3.0
 
 func _move(x: float) -> void:
+	# Keep the prior selection and statistics intact while a tap is held.
+	if not _drag:
+		if _is_tap(x):
+			return
+		_drag = true
+		_mark.clear()
+		_anchor = _time(_down_x)
 	_cursor = _time(x)
 	$Range.queue_redraw()
 	if not _pending:
@@ -148,19 +159,24 @@ func _end(at: Vector2) -> void:
 	_drag = false
 	_finger = -1
 	_cursor = _time(at.x)
-	if absi(_cursor - _anchor) == 0 or absf(_x(_cursor) - _x(_anchor)) < 3:
+	if _is_tap(at.x):
 		_mark = _data.Inspect(_lane, _kind, _area(), _limit, at)
 		_cursor = _mark.get("time", _cursor)
 		# A tap selects a short interval even between two grid pixels.
 		_anchor = maxi(_data.FirstMs, _cursor - 500)
 		_cursor = mini(_data.LastMs, _cursor + 500)
+		_selection.play(0.35, 0.14)
+	else:
+		_mark.clear()
+		_anchor = _time(_down_x)
+	_down_x = NAN
 	_commit()
 
 func _gui_input(event: InputEvent) -> void:
 	if not _data:
 		return
 	if event is InputEventScreenTouch:
-		if event.pressed and _finger < 0:
+		if event.pressed and is_nan(_down_x):
 			_finger = event.index
 			_begin(event.position.x)
 		elif not event.pressed and event.index == _finger:
@@ -170,10 +186,10 @@ func _gui_input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton and _finger < 0 and event.button_index == MOUSE_BUTTON_LEFT:
 		if event.pressed:
 			_begin(event.position.x)
-		elif _drag:
+		elif not is_nan(_down_x):
 			_end(event.position)
 	elif event is InputEventMouseMotion and _finger < 0:
-		if _drag:
+		if not is_nan(_down_x):
 			_move(event.position.x)
 		elif event.device != InputEvent.DEVICE_ID_EMULATION:
 			var box := _area()
@@ -181,7 +197,7 @@ func _gui_input(event: InputEvent) -> void:
 				var ms := roundi((box.get_center().y - event.position.y) * 2.0 * _limit / box.size.y)
 				$Guide.show_at(box, event.position, "%s    %+d ms" % [timestamp(_time(event.position.x)), ms], true)
 			else:
-				$Guide.clear()
+				$Guide.dismiss()
 	elif event is InputEventKey and event.pressed:
 		if event.keycode == KEY_HOME:
 			reset()

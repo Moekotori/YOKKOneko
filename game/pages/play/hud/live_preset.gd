@@ -44,6 +44,7 @@ func training(field: Control) -> Dictionary:
 	var zoom := 80 if inset.has_area() else 100
 	return {
 		"Difference": {"visible": false}, "Track": _place(468, 0.118, zoom),
+		"DanMeter": _place(496, 0.266, mini(zoom, 88)),
 		"Target": _place(404, 0.254, zoom, "glass", true),
 		"Run": _place(404, 0.440, zoom, "glass", true),
 		"Curve": _place(440, 0.795, zoom, "glass", true),

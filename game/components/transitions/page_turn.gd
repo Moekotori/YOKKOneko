@@ -17,8 +17,8 @@ static func back(source: Node, motion: bool) -> void:
 	_play(source, motion, -1.0, 0.215)
 
 ## Related views share the same backdrop and controls. Blend them in place.
-static func section(source: Node, motion: bool, entering: bool) -> void:
-	_play(source, motion, 1.0 if entering else -1.0, 0.225 if entering else 0.19, 0.0, Rect2(), true)
+static func section(source: Node, motion: bool, entering: bool, region := Rect2()) -> void:
+	_play(source, motion, 1.0 if entering else -1.0, 0.225 if entering else 0.19, 0.0, region, true)
 
 static func dissolve(source: Node, motion: bool, hold := 0.0, duration := 0.15) -> void:
 	_play(source, motion, 0.0, duration, hold)

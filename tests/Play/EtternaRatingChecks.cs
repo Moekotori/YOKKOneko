@@ -46,6 +46,15 @@ internal static class EtternaRatingChecks
 
             var history = new SongHistory(root);
             var cache = new StarCache(root);
+            var visible = new SongStars(index, cache, StarAlgorithm.Osu, ManiaModSet.Empty, false,
+                (_, _) => [20, 18.5f, 2, 3, 4, 5, 20, 7]);
+            await visible.ResolveVisibleAsync([four, seven], () => { }, default, patternCount: 1);
+            Check(visible.Labels(four) == (PatternSkill.Chordjack, PatternSkill.Stream) &&
+                visible.Labels(seven) == default && !visible.Pending(seven), "ordered labels only on named rows");
+            await visible.ResolveVisibleAsync([seven], () => { }, default, patternCount: 1);
+            Check(visible.Labels(seven) == visible.Labels(four) &&
+                visible.WithOptions(StarAlgorithm.Osu, new([ManiaModId.DoubleTime]), false).Labels(seven) == default,
+                "already rated row gains labels, changing mods clears them");
             var ratings = new SongStars(index, cache, Etterna, ManiaModSet.Empty, false, Rate);
             var preview = ratings.AnalyzePreview(four, 0, default);
             Check(preview.Difficulty is { Algorithm: Etterna, Stars: 18.38 } && preview.Pattern.Msd?[0] == 18.376f &&
@@ -67,8 +76,18 @@ internal static class EtternaRatingChecks
             Check(query.Run("", 0, SongShelf.Packs, 0, history, -1, PackKind.Stars, default)
                 .Packs.Select(p => p.Name).SequenceEqual(["18 MSD", "22 MSD"]), "group by native MSD");
             var dt = new ManiaModSet([ManiaModId.DoubleTime]);
-            var faster = ratings.WithOptions(Etterna, dt, false).AnalyzePreview(four, 0, default);
+            var speed = ratings.WithOptions(Etterna, dt, false);
+            var faster = speed.AnalyzePreview(four, 0, default);
             Check(faster.Difficulty.Stars == 27.56, "rate applied once");
+            int measured = calls;
+            var sunny = speed.WithOptions(StarAlgorithm.Sunny, dt, false);
+            Check(sunny.Labels(four) == speed.Labels(four) && sunny.Pending(four), "share labels, separate ratings");
+            var filtered = new RatedSongQuery(index, sunny).Run("msd>=27", 4, 0, 0, history, -1, 0, default);
+            var again = sunny.WithOptions(Etterna, dt, false);
+            Check(filtered.Groups.Single().Charts.Single() == four && again.Value(four) == 27.56 &&
+                again.AnalyzePreview(four, 0, default).Difficulty == faster.Difficulty && calls == measured,
+                "MSD search and switching back reuse the same DT calculation");
+            Check(again.WithOptions(Etterna, dt, false, null).Pending(four), "removing the calculator clears its projection");
             var unavailable = new SongStars(index, cache, Etterna, dt, false);
             Check(new RatedSongQuery(index, unavailable).Run("sr<1", 0, 0, 0, history, -1, 0, default)
                 .Groups.Length == 0 && unavailable.Value(four) == null, "missing calculator stays unrated");

@@ -2,8 +2,10 @@ extends Node
 ## Connect the drawer's gameplay controls to the same preferences used at launch.
 signal equalizer_changed(bass_db: int, mid_db: int, treble_db: int)
 const Tuning := preload("res://app/play_tuning.gd")
+const EQ_KEYS := ["eq_bass", "eq_mid", "eq_treble"]
 const Pacing := preload("res://app/frame_pacing.gd")
 var _tuning: Tuning
+var _refresh := 60.0
 @onready var _levels := {"music": %PlayMusic, "hits": %PlayHits, "line": %HitLine, "width": %LaneWidth,
 	"eq_bass": %EqBass, "eq_mid": %EqMid, "eq_treble": %EqTreble}
 @onready var _switches := {"fps_counter": %FpsCounter, "timing": %Timing, "race": %Race,
@@ -12,6 +14,12 @@ var _tuning: Tuning
 @onready var _fps: SpinBox = %CustomFPS
 
 func bind() -> void:
+	for caption in ["settings.replay_original", "YOKKO (.ynr)", "osu!mania (.osr)", "Quaver (.qr)",
+			"Malody Key (.mr)", "Etterna (InputData v3)"]:
+		%ReplayFormat.add_item(caption)
+	%ReplayFormat.item_selected.connect(_set_replay_format)
+	%Scroll.register_reset(%ReplayFormatRow, _set_replay_format.bind(0))
+	%Equalizer.bind_reset(_reset_equalizer)
 	var captions := {"music": "studio.music", "hits": "studio.hits", "line": "studio.line", "width": "studio.width",
 		"eq_bass": "audio.eq_bass", "eq_mid": "audio.eq_mid", "eq_treble": "audio.eq_treble"}
 	for key: String in _levels:
@@ -25,7 +33,7 @@ func bind() -> void:
 		slider.min_value = Tuning.LIMITS[key][0]
 		slider.max_value = Tuning.LIMITS[key][1]
 		slider.baseline = Tuning.LIMITS[key][2]
-		if key == "line" or key.begins_with("eq_"):
+		if key == "line" or key in EQ_KEYS:
 			slider.suffix = "" if key == "line" else " dB"
 			field.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER
 		slider.value_changed.connect(_level_changed.bind(key))
@@ -55,9 +63,20 @@ func sync(tuning: Tuning) -> void:
 		_tuning.frame_preferences_changed.connect(_frames_changed)
 	for key: String in _levels:
 		_sync_level(key)
+	_update_equalizer(false)
+	_sync_replay_format()
 	for key: String in _switches:
 		_sync_toggle(key)
 	refresh_modes()
+
+func _set_replay_format(index: int) -> void:
+	_save({"replay_format": index})
+	_sync_replay_format()
+
+func _sync_replay_format() -> void:
+	var index := _tuning.value("replay_format")
+	%ReplayFormat.select(index)
+	%Scroll.changed(%ReplayFormatRow, index != 0)
 
 func _save(values: Dictionary) -> void:
 	if _tuning.write(values, "") != OK:
@@ -81,8 +100,8 @@ func _level_changed(_value: float, key: String) -> void:
 	var row: Control = _levels[key]
 	if row.get_node("Slider").dragging:
 		row.get_node("Value").sync()
-		if key.begins_with("eq_"):
-			_publish_equalizer()
+		if key in EQ_KEYS:
+			_update_equalizer(true)
 	else:
 		_commit_level(key)
 
@@ -91,12 +110,25 @@ func _commit_level(key: String) -> void:
 	if _tuning.value(key) != value:
 		_save({key: value})
 	_sync_level(key)
-	if key.begins_with("eq_"):
-		_publish_equalizer()
+	if key in EQ_KEYS:
+		_update_equalizer(true)
 
-func _publish_equalizer() -> void:
-	equalizer_changed.emit(roundi(%EqBass.get_node("Slider").value),
-		roundi(%EqMid.get_node("Slider").value), roundi(%EqTreble.get_node("Slider").value))
+func _reset_equalizer() -> void:
+	var defaults := {}
+	for key: String in EQ_KEYS:
+		defaults[key] = Tuning.LIMITS[key][2]
+	_save(defaults)
+	for key: String in EQ_KEYS:
+		_sync_level(key)
+	_update_equalizer(true)
+
+func _update_equalizer(publish: bool) -> void:
+	var bass := roundi(%EqBass.get_node("Slider").value)
+	var mid := roundi(%EqMid.get_node("Slider").value)
+	var treble := roundi(%EqTreble.get_node("Slider").value)
+	%Equalizer.sync(bass, mid, treble)
+	if publish:
+		equalizer_changed.emit(bass, mid, treble)
 
 func _toggle(enabled: bool, key: String) -> void:
 	_save({key: int(enabled)})
@@ -117,7 +149,10 @@ func refresh_modes() -> void:
 	_sync_frames()
 
 func _refresh_targets() -> void:
-	var hz := Pacing.screen_rate(get_window())
+	set_refresh_rate(Pacing.screen_rate(get_window(), _refresh))
+
+func set_refresh_rate(hz: float) -> void:
+	_refresh = hz
 	for index in _mode.item_count:
 		_mode.set_item_text(index, Pacing.caption(_mode.get_item_id(index), hz))
 	_mode.tooltip_text = "%d Hz\tCtrl+F7" % roundi(hz)

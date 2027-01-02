@@ -12,12 +12,31 @@ internal static class StudioChecks
         if (!condition) throw new Exception("studio: " + message);
     }
 
+    private static async Task HoldAfterAudio()
+    {
+        var clock = new Clock();
+        await using var audio = new AudioSession(clock);
+        var chart = new PlayChart(4, [new(0, 500, 2500)]);
+        var play = new PlaySession(chart, audio, new("demo", 0, "", 48000, 0),
+            new ManiaModSet([ManiaModId.Autoplay]));
+        await play.StartAsync(false, default);
+        play.SetReplaySpeed(.5);
+        play.Tick(clock.At(2000), 1000);
+        Check(!play.Finished && play.Judge.Holding(0), "a hold can outlast the music");
+        play.Tick(clock.At(2500) + 449, 1000);
+        Check(!play.Finished && play.Judge.Result.Perfect == play.Judge.Total, "allow final release feedback");
+        play.Tick(clock.At(2500) + 450, 1000);
+        Check(play.Finished, "slow playback still leaves 450 real ms after the tail");
+        await play.StopAsync();
+    }
+
     public static async Task Run()
     {
         await ReplayTransportChecks.Run();
         await OffsetChecks.Run();
         await IntroChecks.Run();
         await CalibrationChecks.Run();
+        await HoldAfterAudio();
         var queue = new LaneInputQueue();
         queue.Capture(10, 3, true);
         queue.Capture(11, 3, true);

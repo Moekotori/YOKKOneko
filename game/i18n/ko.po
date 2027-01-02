@@ -127,6 +127,18 @@ msgstr "라이브러리에 단위 코스가 없습니다."
 msgid "dan.pack_toggle"
 msgstr "단위 다운로드"
 
+msgid "dan.filter_all"
+msgstr "모든 상태"
+
+msgid "dan.filter_direct"
+msgstr "바로 다운로드"
+
+msgid "dan.filter_partial"
+msgstr "일부 설치됨"
+
+msgid "dan.filter_manual"
+msgstr "수동 추가 필요"
+
 msgid "dan.pack_title"
 msgstr "다운로드 가능한 팩"
 
@@ -282,6 +294,12 @@ msgstr "선택한 곡만 연습할 수 있습니다. 연습 기록은 단위에 
 
 msgid "dan.track_hint"
 msgstr "클릭하면 곡을 선택하고 미리 듣습니다. 더블 클릭하면 한 곡 연습을 시작합니다."
+
+msgid "dan.full"
+msgstr "전체 단위"
+
+msgid "dan.play"
+msgstr "플레이"
 
 msgid "dan.start"
 msgstr "도전 시작"
@@ -497,7 +515,40 @@ msgid "mascot.halo"
 msgstr "고리를 당기면 물고기가!"
 
 msgid "mascot.music"
-msgstr "한 번 더 눌러서 놀자!"
+msgstr "헤드폰을 눌러 봐!"
+
+msgid "mascot.wait_fish"
+msgstr "물고기를 기다려…"
+
+msgid "mascot.catch_fish"
+msgstr "물고기 쪽을 눌러!"
+
+msgid "mascot.early"
+msgstr "너무 빨라!"
+
+msgid "mascot.caught"
+msgstr "잡았다! %d ms"
+
+msgid "mascot.wrong_side"
+msgstr "그건 털실이야!"
+
+msgid "mascot.more_stars"
+msgstr "별이 더 많은 쪽은?"
+
+msgid "mascot.count_right"
+msgstr "정답! 좌 %d  우 %d"
+
+msgid "mascot.count_wrong"
+msgstr "다시! 좌 %d  우 %d"
+
+msgid "mascot.stop_gold"
+msgstr "금색에서 눌러!"
+
+msgid "mascot.bullseye"
+msgstr "명중!"
+
+msgid "mascot.off_target"
+msgstr "한 번 더!"
 
 msgid "mascot.cheek"
 msgstr "냥? 한 번 더?"
@@ -655,6 +706,9 @@ msgstr "창 모드"
 msgid "settings.maximized"
 msgstr "최대화"
 
+msgid "settings.borderless"
+msgstr "테두리 없는 창"
+
 msgid "settings.fullscreen"
 msgstr "전체 화면   F11"
 
@@ -693,6 +747,12 @@ msgstr "모든 설정 보기"
 
 msgid "settings.unavailable"
 msgstr "게임 실행 시에만 사용 가능"
+
+msgid "audio.equalizer"
+msgstr "이퀄라이저 (EQ)"
+
+msgid "audio.reset_eq"
+msgstr "모든 EQ 대역 초기화"
 
 msgid "audio.eq_bass"
 msgstr "EQ · 저음"
@@ -1005,6 +1065,9 @@ msgstr "이전 프레임"
 
 msgid "replays.next_frame"
 msgstr "다음 프레임"
+
+msgid "replays.reset"
+msgstr "초기화"
 
 msgid "select.folder"
 msgstr "라이브러리 열기"
@@ -1492,6 +1555,9 @@ msgstr "다시 플레이"
 msgid "play.error"
 msgstr "플레이를 계속할 수 없습니다"
 
+msgid "play.pause_brightness"
+msgstr "일시 정지 배경 밝기"
+
 msgid "play.paused"
 msgstr "일시 정지"
 
@@ -1699,6 +1765,27 @@ msgstr "기본 설정"
 msgid "skins.import_selected"
 msgstr "선택 항목 가져오기"
 
+msgid "skins.import"
+msgstr "스킨 가져오기"
+
+msgid "skins.export_as"
+msgstr "내보내기"
+
+msgid "skins.export_title"
+msgstr "%dK 스킨을 %s 형식으로 내보내기"
+
+msgid "skins.export_hint"
+msgstr "현재 %dK 스킨에서 대상 게임이 지원하는 플레이 리소스만 내보냅니다."
+
+msgid "skins.exporting"
+msgstr "스킨 변환 중…"
+
+msgid "skins.exported"
+msgstr "%s 내보내기 완료"
+
+msgid "skins.drop_pc"
+msgstr "스킨 폴더 또는 .osk, .qs, .msz, .msp, .smzip, .realm, .zip 파일을 끌어 놓으세요."
+
 msgid "skins.remove"
 msgstr "스킨 삭제"
 
@@ -1762,8 +1849,17 @@ msgstr "스킨 타격음 끄기"
 msgid "skins.plain"
 msgstr "기본 HUD 사용"
 
+msgid "skins.direction"
+msgstr "스크롤 방향"
+
+msgid "skins.speed"
+msgstr "개별 속도"
+
+msgid "skins.speed_hint"
+msgstr "이 스킨에만 속도를 지정합니다. 끄면 모드의 속도를 사용합니다."
+
 msgid "skins.layout_hint"
-msgstr "스킨과 표시 설정은 4K와 7K에 따로 저장됩니다."
+msgstr "방향은 공통이며 레인 설정은 모드별로 저장됩니다."
 
 msgid "skins.cover_default"
 msgstr "가림막 이미지   /   스킨 기본값"
@@ -2408,13 +2504,13 @@ msgid "select.restore_od"
 msgstr "채보의 원래 판정으로 복원"
 
 msgid "select.od_hint"
-msgstr "%s · 끌어서 OD를 조절하고 되돌리기 화살표로 원래 판정을 복원하세요."
+msgstr "%s · 끌어서 OD를 조절하고 되돌리기 화살표로 원래 판정을 복원하세요.\tShift+↑ / ↓"
 
 msgid "select.dynamic"
 msgstr "가변 속도 사용 중   ·   %s 키로 Mod 조정"
 
 msgid "select.rate_hint"
-msgstr "미리 듣기와 플레이 속도를 함께 변경"
+msgstr "미리 듣기와 플레이 속도를 함께 변경\t↑ / ↓"
 
 msgid "select.minutes"
 msgstr "%d분 전"
@@ -3004,6 +3100,9 @@ msgstr "Fast"
 msgid "judge.late"
 msgstr "Late"
 
+msgid "judge.effective"
+msgstr "Window"
+
 msgid "judge.combo"
 msgstr "콤보 유지"
 
@@ -3030,6 +3129,15 @@ msgstr "지뢰"
 
 msgid "judge.mine_hint"
 msgstr "켜면 채보에 있는 지뢰를 표시하고 판정합니다. 끄면 지뢰를 무시합니다."
+
+msgid "judge.no_pause_hint"
+msgstr "Esc를 누르면 일시 정지 없이 곡 선택으로 돌아갑니다."
+
+msgid "judge.desc.StepMania"
+msgstr "J 단계에 따라 다섯 판정의 시간 범위와 롱 노트, 지뢰의 판정 시간이 바뀝니다."
+
+msgid "judge.scoring.StepMania"
+msgstr "댄스 포인트   /   3, 2, 1, 0, 0    ·    지뢰 −2"
 
 msgid "judge.grace"
 msgstr "도중에 떼도 %s ms 안에 다시 누르면 롱 노트가 유지됩니다."
@@ -3251,7 +3359,28 @@ msgid "replays.resume_here"
 msgstr "여기서 재생"
 
 msgid "studio.practice_tip"
-msgstr "시작과 끝을 초 단위로 지정하세요. 시작점에 걸친 롱 노트는 다시 눌러야 합니다. 연습 기록은 저장되지 않습니다."
+msgstr "시작점에 걸친 롱 노트는 다시 눌러야 합니다. 연습 기록은 저장되지 않습니다."
+
+msgid "practice.preview"
+msgstr "구간 미리 듣기"
+
+msgid "practice.chart"
+msgstr "채보 미리 보기"
+
+msgid "practice.offline"
+msgstr "이 구간은 미리 들을 수 없습니다"
+
+msgid "practice.rests"
+msgstr "휴식 구간"
+
+msgid "practice.following"
+msgstr "다음 구간 선택"
+
+msgid "practice.mark_start"
+msgstr "시작점 지정"
+
+msgid "practice.mark_end"
+msgstr "끝점 지정"
 
 msgid "studio.from"
 msgstr "시작 시간"
@@ -3385,6 +3514,21 @@ msgstr "오프셋을 변경하지 않았습니다"
 msgid "offset.too_few"
 msgstr "유효한 입력이 부족합니다"
 
+msgid "offset.recorded"
+msgstr "기록된 입력"
+
+msgid "offset.accepted"
+msgstr "유효 입력"
+
+msgid "offset.repeated"
+msgstr "중복 입력이 너무 많습니다"
+
+msgid "offset.drift"
+msgstr "템포가 일정하지 않습니다"
+
+msgid "offset.drift_hint"
+msgstr "도중에 템포가 바뀌었습니다. 소리에 맞춰 다시 시도하세요"
+
 msgid "offset.unsteady"
 msgstr "박자가 일정하지 않습니다"
 
@@ -3392,22 +3536,22 @@ msgid "offset.retry_hint"
 msgstr "소리에 맞춰 한 박에 한 번씩 누르세요. 놓친 박은 건너뛰세요"
 
 msgid "offset.deviation"
-msgstr "입력 편차 %d ms"
+msgstr "입력 편차 (MAD)  %d ms"
 
 msgid "offset.excluded"
 msgstr "회색으로 표시된 입력 %d회는 제외했습니다"
 
 msgid "offset.ahead"
-msgstr "입력이 빠릅니다. 판정을 앞당겨 보세요\n유효 입력"
+msgstr "입력이 빠릅니다. 판정을 앞당겨 보세요"
 
 msgid "offset.behind"
-msgstr "입력이 늦습니다. 판정을 늦춰 보세요\n유효 입력"
+msgstr "입력이 늦습니다. 판정을 늦춰 보세요"
 
 msgid "offset.aligned"
-msgstr "박자가 정확합니다\n유효 입력"
+msgstr "박자가 정확합니다"
 
 msgid "offset.kept"
-msgstr "유효 입력\n최소 %d박 필요"
+msgstr "일정한 입력이 최소 %d회 필요합니다"
 
 msgid "offset.steady"
 msgstr "안정적인 박자"
@@ -3446,13 +3590,13 @@ msgid "offset.total"
 msgstr "실제 판정 오프셋"
 
 msgid "offset.song"
-msgstr "현재 난이도"
+msgstr "현재 곡"
 
 msgid "offset.global"
 msgstr "전체"
 
 msgid "offset.visual"
-msgstr "화면만"
+msgstr "시각"
 
 msgid "offset.scope.song"
 msgstr "현재 난이도의 판정 시점만 조정합니다"
@@ -4483,6 +4627,18 @@ msgstr "컬렉션 삭제"
 msgid "select.cancel_list"
 msgstr "취소"
 
+msgid "select.delete_record"
+msgstr "기록 삭제"
+
+msgid "select.delete_question"
+msgstr "이 기록을 삭제할까요?"
+
+msgid "select.delete_hint"
+msgstr "삭제하면 되돌릴 수 없습니다. 리플레이 파일은 유지됩니다."
+
+msgid "select.delete_failed"
+msgstr "기록을 삭제하지 못했습니다. 새로 고친 뒤 다시 시도하세요."
+
 msgid "select.score_details"
 msgstr "기록 상세"
 
@@ -4616,7 +4772,7 @@ msgid "progress.hint"
 msgstr "클릭으로 미리 듣기 · Shift + 드래그로 연습 구간 선택"
 
 msgid "progress.legend"
-msgstr "분홍색은 누름, 민트색은 뗌, 금색은 변속입니다. 드래그하여 연습 구간을 선택하세요."
+msgstr "원하는 위치를 눌러 A 또는 B를 지정하거나 드래그로 구간을 선택하세요."
 
 msgid "studio.race"
 msgstr "최고 기록, 이전 플레이, 선택한 상대의 순위와 점수 차이 표시"
@@ -4829,7 +4985,7 @@ msgid "bpm.set"
 msgstr "적용"
 
 msgid "bpm.hint"
-msgstr "목표 BPM을 입력하고 Enter를 누르면 곡 재생 속도가 바뀝니다."
+msgstr "목표 BPM을 입력하고 Enter를 누르면 곡 재생 속도가 바뀝니다.\tCtrl+← / →"
 
 msgid "bpm.dynamic"
 msgstr "목표 BPM을 설정하려면 가변 속도를 끄세요."
@@ -4847,7 +5003,7 @@ msgid "trial.miss"
 msgstr "미스 %d"
 
 msgid "offset.summary"
-msgstr "입력 편차 %d ms · 회색 입력 %d회 제외"
+msgstr "입력 편차 (MAD)  %d ms   ·   %d회 제외 (회색 원)"
 
 msgid "patterns.stream"
 msgstr "단타"
@@ -5741,16 +5897,31 @@ msgid "issue.skin.path"
 msgstr "스킨 패키지에 잘못된 경로가 있습니다."
 
 msgid "issue.skin.format"
-msgstr ".osk, .qs, .zip, .smzip 파일 또는 스킨 폴더를 선택하세요."
+msgstr "지원하는 스킨 패키지, 설정 파일 또는 스킨 폴더를 선택하세요."
 
 msgid "issue.skin.size"
 msgstr "스킨 패키지가 %s MiB를 초과합니다."
 
 msgid "issue.skin.missing"
-msgstr "osu!mania, Quaver 또는 Etterna 스킨을 찾을 수 없습니다."
+msgstr "사용할 수 있는 스킨이 없습니다. 설정과 이미지를 확인하세요."
 
 msgid "issue.skin.choice"
 msgstr "스킨이 여러 개 있습니다. 가져올 스킨을 선택하세요."
+
+msgid "issue.skin.export_format"
+msgstr "선택한 스킨 형식에 맞는 기본 확장자를 유지하세요."
+
+msgid "issue.skin.export_exists"
+msgstr "파일이 이미 있습니다. 다른 이름을 사용하거나 확장자를 포함한 이름으로 덮어쓰기를 확인하세요."
+
+msgid "issue.skin.export_notes"
+msgstr "일부 레인에 내보낼 수 있는 2D 노트가 없습니다. 모든 레인에 노트가 있는 스킨을 선택하세요."
+
+msgid "issue.skin.convert"
+msgstr "스킨 변환에 실패했습니다. 이미지를 확인하거나 다른 형식을 선택하세요."
+
+msgid "issue.skin.malody"
+msgstr "Malody 스킨을 읽을 수 없습니다. Key 모드 레이아웃과 이미지를 확인하세요."
 
 msgid "issue.skin.notes"
 msgstr "사용 가능한 4K / 7K 노트 텍스처가 없습니다. 모드와 리소스 경로를 확인하세요."
@@ -6557,7 +6728,28 @@ msgid "race.guest"
 msgstr "상대"
 
 msgid "race.skipped"
-msgstr "대결 리플레이 사용 불가"
+msgstr "대결 상대 제외"
+
+msgid "race.health"
+msgstr "재판정 중 체력 소진"
+
+msgid "race.rate"
+msgstr "같은 고정 배속 필요"
+
+msgid "race.arrangement"
+msgstr "노트 배치가 다름"
+
+msgid "race.chart"
+msgstr "채보가 다름"
+
+msgid "race.incomplete"
+msgstr "미완주 리플레이"
+
+msgid "race.unreadable"
+msgstr "리플레이 읽기 실패"
+
+msgid "race.failed"
+msgstr "현재 규칙으로 클리어 실패"
 
 msgid "drill.off"
 msgstr "패턴 연습   ·   끄기"
@@ -7243,6 +7435,12 @@ msgstr "연습 통계"
 msgid "hud.target"
 msgstr "목표 및 여유"
 
+msgid "hud.dan_meter"
+msgstr "실시간 단위"
+
+msgid "hud.dan_meter_hint"
+msgstr "4K / 7K 채보 및 플레이 추정 단위입니다. 빨간색은 진행률이며 기준은 96% 또는 현재 단위 코스의 목표입니다."
+
 msgid "hud.curve"
 msgstr "난이도 그래프"
 
@@ -7471,6 +7669,36 @@ msgstr "실패 리플레이 저장"
 msgid "take.ready"
 msgstr "실패 리플레이를 저장했습니다. 클리어에 포함되지 않습니다."
 
+msgid "settings.replay_format"
+msgstr "리플레이 내보내기 형식"
+
+msgid "settings.replay_original"
+msgstr "원본 형식 유지"
+
+msgid "take.open_folder"
+msgstr "폴더에서 보기"
+
+msgid "take.open_failed"
+msgstr "폴더를 열 수 없습니다. 파일을 %s에 저장했습니다"
+
+msgid "issue.export.osu"
+msgstr ".osr에는 osu!mania 채보가 필요합니다. 원본 형식 또는 .ynr을 선택하세요."
+
+msgid "issue.export.malody"
+msgstr ".mr에는 Malody Key 원본 채보(.mc)가 필요합니다. 원본 형식 또는 .ynr을 선택하세요."
+
+msgid "issue.export.etterna"
+msgstr "Etterna에는 ChartKey가 있는 .sm 또는 .ssc 채보가 필요합니다. 원본 형식 또는 .ynr을 선택하세요."
+
+msgid "issue.export.quaver"
+msgstr ".qr은 Quaver, osu!mania, Etterna의 4K / 7K 채보만 지원합니다."
+
+msgid "issue.export.mods"
+msgstr "이 형식으로는 모드, 배속 또는 레인 배치를 유지할 수 없습니다. 원본 형식을 선택하세요."
+
+msgid "issue.export.incomplete"
+msgstr "이 형식으로는 입력, 재개 시 누른 키 또는 실패 지점을 유지할 수 없습니다. 원본 형식을 선택하세요."
+
 msgid "take.saved"
 msgstr "저장 위치 %s"
 
@@ -7635,3 +7863,72 @@ msgstr "구간 이름 변경"
 
 msgid "startpos.cancel"
 msgstr "이름 변경 취소"
+
+msgid "library.management"
+msgstr "라이브러리 관리"
+
+msgid "library.details"
+msgstr "라이브러리 상세"
+
+msgid "library.offline"
+msgstr "오프라인"
+
+msgid "library.unindexed"
+msgstr "인덱스 없음"
+
+msgid "library.current"
+msgstr "사용 중"
+
+msgid "library.overview"
+msgstr "전체 라이브러리"
+
+msgid "library.source_totals"
+msgstr "출처별 합계 · 중복 포함"
+
+msgid "library.imported"
+msgstr "가져온 라이브러리"
+
+msgid "library.songs"
+msgstr "곡"
+
+msgid "library.charts"
+msgstr "채보"
+
+msgid "library.enter"
+msgstr "곡 선택"
+
+msgid "library.keep_files"
+msgstr "원본 파일은 유지됩니다."
+
+msgid "library.rescan_current"
+msgstr "사용 중인 라이브러리 재검색"
+
+msgid "library.add_folder"
+msgstr "＋  폴더 추가"
+
+msgid "library.source"
+msgstr "출처"
+
+msgid "library.other"
+msgstr "기타"
+
+msgid "library.locate"
+msgstr "클라이언트 지정"
+
+msgid "library.locate_help"
+msgstr "LR2, beatoraja 등 게임 설치 폴더 선택"
+
+msgid "library.detect"
+msgstr "PC 검색"
+
+msgid "library.detecting"
+msgstr "로컬 게임 라이브러리 검색 중…"
+
+msgid "library.none_found"
+msgstr "다른 라이브러리를 찾지 못했습니다. 게임 설치 폴더를 지정해 보세요."
+
+msgid "library.found"
+msgstr "발견한 로컬 라이브러리"
+
+msgid "library.sync_hint"
+msgstr "사용 중인 라이브러리는 자동으로 동기화됩니다. 채보, 팩, 폴더를 끌어다 놓으세요. 라이브러리를 제거해도 원본 파일은 유지됩니다."

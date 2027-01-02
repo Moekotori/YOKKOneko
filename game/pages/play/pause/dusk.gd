@@ -2,6 +2,8 @@ extends ColorRect
 ## Only a tiny uncropped swatch crosses back to the CPU. The soft background
 ## stays on the GPU and is never rebuilt by a slider, tween or idle frame.
 
+signal tone_changed(tone: Color)
+
 const Palette := preload("res://pages/play/pause/dusk_palette.gd")
 var _last_cover := 0
 var _palette := Palette.new()
@@ -22,6 +24,7 @@ func present(art: Texture2D, fade: bool) -> void:
 	$Soft.frame(art, size)
 	material.set_shader_parameter("arrival", 0.0 if not art or fade else 1.0)
 	if not art:
+		tone_changed.emit(Color.TRANSPARENT)
 		return
 	if fade:
 		_fade = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
@@ -29,6 +32,7 @@ func present(art: Texture2D, fade: bool) -> void:
 	_update_axis()
 	if art.get_instance_id() == _last_cover:
 		_palette.apply(material)
+		tone_changed.emit(_palette.tone)
 	else:
 		Palette.new().apply(material)
 		if DisplayServer.get_name() == "headless":
@@ -53,6 +57,7 @@ func _sampled() -> void:
 	$Sample/Source.texture = null
 	_palette = Palette.new(sample)
 	_palette.apply(material)
+	tone_changed.emit(_palette.tone)
 
 func _cancel_sample() -> void:
 	if RenderingServer.frame_post_draw.is_connected(_sampled):

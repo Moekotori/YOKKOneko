@@ -26,8 +26,7 @@ public partial class HudSample : PlayField
         Rating.Text = "MAX";
         Rating.SelfModulate = PlayCounters.GradeColor(0);
         Difference!.Sample();
-        GetNode<ProgressBar>("Progress").Value = .54;
-        GetNode<ProgressBar>("Health").Value = .83;
+        GetNode<HealthGauge>("Health").SetHealth(.83);
         GetNode<Label>("Clock").Text = "1:24  /  2:36";
         GetNode<GradeTally>("Grades").Sample();
         SampleRail(GetNode<HitErrorBar>("HitError"));
@@ -38,6 +37,7 @@ public partial class HudSample : PlayField
         switch (control)
         {
             case KeyStrip strip: strip.Bind(labels); break;
+            case HealthGauge gauge: gauge.SetHealth(.83); break;
             case ScoreDifference board: board.Sample(); break;
             case GradeTally tally: tally.Sample(); break;
             case HitErrorBar rail: SampleRail(rail); break;
@@ -105,10 +105,14 @@ public partial class HudSample : PlayField
     public override void _Draw()
     {
         Widgets.DrawStyles(true, true, true);
-        if (!HasSkin || labels.Length == 0) return;
-        DrawHudMeter(.83f, true);
-        bmsHud?.Readouts(null);
-        bmsHud?.Gauges(.83f, .54f, true);
+        if (labels.Length == 0) return;
+        if (HasSkin)
+        {
+            DrawHudMeter(.83f, true);
+            bmsHud?.Readouts(null);
+        }
+        DrawGauges(.83f, .54f, true);
+        if (!HasSkin) return;
         bmsHud?.Result("128", "MAX", Grade.Perfect, BmsMotion.Still, true);
         if (Hud is { } hud) DrawCounters(hud, "0756320", "98.65%", "128", ScoreMargin);
         if (SampleRating is { } rating) DrawRating(rating, .09);
@@ -134,13 +138,12 @@ public partial class HudSample : PlayField
         int mask = 0;
         float w = DefaultStage.Column(count, Size.X, WidthScale);
         float left = (Size.X - w * count) / 2, line = DefaultStage.Line(Size.Y, HitShift);
-        Surface.DrawRect(new(left - 9, 0, w * count + 18, Size.Y), DefaultStage.Gutter);
+        DefaultStage.Background(Surface, left, w * count, Size.Y, bms.Double);
         var font = GetThemeDefaultFont();
         for (int i = 0; i < count; i++)
         {
             int stripe = ScratchTrack.Stripe(bms, i, count);
             float x = left + i * w;
-            Surface.DrawRect(new(x + 1, 0, w - 2, Size.Y), stripe % 2 == 0 ? DefaultStage.Ink : new Color(0x192e50ffu));
             Color accent = DefaultStage.Accent(stripe, bms.IsScratch(i), bms.Manual || bms.Double);
             float time = SkinDemo.DefaultPhase(seconds, i);
             float head = time * (line + 370) - 48;

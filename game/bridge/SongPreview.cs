@@ -19,7 +19,7 @@ public partial class SongPreview : Node
     [Signal] public delegate void PatternReadyEventHandler(int index, Godot.Collections.Array<int[]> lanes,
         byte[] density, PreviewProjection? projection);
     protected MsdCalculator? Calculator { get; set; }
-    protected IDanEstimator? DanEstimator { get; init; }
+    protected internal IDanEstimator? DanEstimator { get; init; }
     internal RatingCalculator? Ratings { get; init; }
     internal MsdCalculator? PatternCalculator => Calculator;
     internal PressureCalculator? Pressure { get; init; }
@@ -142,13 +142,18 @@ public partial class SongPreview : Node
             if (!Current()) return;
             var (data, _, profile, dan, _) = analysis;
             if (analysis.Progress is { } progress)
+            {
+                var rests = new Godot.Collections.Array<Vector2I>();
+                foreach (var rest in progress.Rests) rests.Add(new(rest.StartMs, rest.EndMs));
                 EmitSignal(SignalName.ProgressReady, index, new Godot.Collections.Dictionary
                 {
                     ["duration"] = progress.DurationMs / 1000, ["press"] = progress.Press, ["release"] = progress.Release,
+                    ["rests_ms"] = rests,
                     ["chords"] = progress.ChordPress, ["bpm"] = progress.Bpm,
                     ["low"] = progress.LowSpeed, ["high"] = progress.HighSpeed, ["zoom"] = progress.IncludesZoom,
                     ["jumps"] = progress.JumpCounts, ["first_jump_ms"] = progress.FirstJumpMs
                 });
+            }
             if (request.IsCancellationRequested) return;
             var lanes = new Godot.Collections.Array<int[]>();
             foreach (var lane in data.Lanes) lanes.Add(lane);

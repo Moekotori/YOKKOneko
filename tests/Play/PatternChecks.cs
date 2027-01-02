@@ -33,6 +33,18 @@ internal static class PatternChecks
         Check(Read(centre) is { Primary: PatternSkill.Jack, Msd: null }, "7K centre without native calculator");
         var shortChart = new PlayChart(4, [new(0, 0, 0), new(1, 0, 0)]);
         Check(Read(shortChart).Primary == PatternSkill.None, "Single chord has no pattern");
+        var special = new PlayChart(7, [
+            new(1, 100, 250), new(0, -300, -300) { Kind = NoteKind.Mine }, new(2, -100, -100),
+            new(6, 100, 100), new(3, 100, 100) { Kind = NoteKind.Lift }, new(1, 500, 500)
+        ]);
+        foreach (var sample in new[] { stream, jumps, seven, centre, special, chords })
+        {
+            var options = new ManiaModSet([ManiaModId.DoubleTime]);
+            var full = ChartDifficulty.Analyze(sample, options, algorithm: StarAlgorithm.Osu).Rows;
+            var quick = ChartDifficulty.AnalyzePattern(sample, options, default).Rows;
+            Check(full.Rows.SequenceEqual(quick.Rows) && full.HoldRatio == quick.HoldRatio &&
+                full.FirstHeadMs == quick.FirstHeadMs && full.Rate == quick.Rate, "Fixed pattern merge matches preview");
+        }
         var mixed = new PlayChart(4, [
             new(0, -500, -500) { Kind = NoteKind.Mine }, new(1, -400, -400) { Kind = NoteKind.Lift },
             new(0, 0, 0), .. Enumerable.Range(0, 96).Select(i =>

@@ -9,6 +9,7 @@ param(
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $PSScriptRoot
 $project = Join-Path $root "game"
+& (Join-Path $root "tests/Package/resources.ps1") -Project $project
 if (!$Engine) {
     $Engine = Join-Path $root ".tools/Godot_v4.6.3-stable_mono_win64/Godot_v4.6.3-stable_mono_win64.exe"
     if (!(Test-Path -LiteralPath $Engine)) { $Engine = (Get-Command godot -ErrorAction SilentlyContinue).Source }

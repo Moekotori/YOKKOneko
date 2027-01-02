@@ -1,6 +1,6 @@
 extends Control
 ## The first touch is mapped to a mouse by Godot. All gestures use the original 500 px art.
-const MESSAGES := ["mascot.hint_yarn", "mascot.hint_paw", "mascot.hint_clip", "mascot.hint_tail",
+const MESSAGES := ["mascot.hint_yarn", "mascot.music", "mascot.hint_paw", "mascot.hint_clip", "mascot.hint_tail",
 	"mascot.combo", "mascot.hint", "mascot.headphones", "mascot.listen", "mascot.breeze"]
 const REST := preload("res://pages/home/mascot_motion.gd").REST
 const MOUTH := Vector2(241, 250)
@@ -203,10 +203,6 @@ func tap_ear(side: int) -> void:
 		Echo.Phase.OFF:
 			_clear_feedback()
 			_origin = Echo.LEFT if side < 0 else Echo.RIGHT
-			_reply("mascot.music", side * 0.09)
-			$Echo.invite()
-		Echo.Phase.INVITE:
-			_clear_feedback()
 			_rebound()
 			$Echo.start()
 		Echo.Phase.COPY:

@@ -11,6 +11,10 @@ const PROFILES := {"mania": "", "7k": "7K", "bms": "BMS"}
 var _prefs := ConfigFile.new()
 var _profile := "mania"
 var _selection := "mania"
+var selected_skin: Callable
+var _selection_index := -1
+var _round_skin := ""
+var _override := ""
 var _in_round := false
 var _default_speed: float
 var _model: RefCounted
@@ -41,7 +45,7 @@ func bind(model: RefCounted, controls: Array, persist := true) -> void:
 	for widget in _controls:
 		widget.set_units(_units)
 		widget.set_direction(direction)
-		widget.direction_changed.connect(_change_direction)
+		widget.direction_changed.connect(set_direction)
 		widget.adjusted.connect(_adjust)
 		widget.dragged.connect(_drag)
 		widget.unit_changed.connect(_change_unit)
@@ -50,7 +54,7 @@ func bind(model: RefCounted, controls: Array, persist := true) -> void:
 	_restore()
 	direction_changed.emit(direction)
 
-func _change_direction(index: int) -> void:
+func set_direction(index: int) -> void:
 	if index == direction or index not in Direction.values():
 		return
 	direction = index as Direction
@@ -66,37 +70,87 @@ func is_upscroll() -> bool:
 	return direction == Direction.UP
 
 func _group(chart: Dictionary) -> String:
-	if chart.get("format", "") in ["BMS", "BMSON", "PMS"]:
+	return skin_group(chart.get("lanes", chart.get("keys", 0)), chart.get("format", "") in ["BMS", "BMSON", "PMS"])
+
+func skin_group(keys: int, deck: bool) -> String:
+	if deck:
 		return "bms"
-	return "7k" if chart.get("lanes", chart.get("keys", 0)) == 7 else "mania"
+	return "7k" if keys == 7 else "mania"
 
 func select_chart(chart: Dictionary) -> void:
 	_selection = _group(chart)
+	_selection_index = chart.get("index", -1)
 	if not _in_round:
-		_switch(_selection)
+		refresh_skin()
 
-func enter_round(chart: Dictionary) -> void:
+func enter_round(chart: Dictionary, id := "") -> void:
 	_in_round = true
-	_switch(_group(chart))
+	_round_skin = id
+	_switch(_group(chart), id)
 
 func leave_round() -> void:
 	_in_round = false
-	_switch(_selection)
+	refresh_skin()
 
-func _switch(group: String) -> void:
-	if group == _profile:
+func refresh_skin() -> void:
+	if _in_round:
+		_switch(_profile, _round_skin)
+		return
+	var id := ""
+	if _prefs.has_section("skins") and selected_skin.is_valid():
+		id = selected_skin.call(_selection_index)
+	_switch(_selection, id)
+
+func _skin_key(group: String, id: String) -> String:
+	return group + "_" + (id if id else "default")
+
+func skin_speed(group: String, id: String) -> Dictionary:
+	_remember()
+	var key := _skin_key(group, id)
+	var base := str(_prefs.get_value(group, "speed"))
+	return {"base": base, "enabled": _prefs.has_section_key("skins", key),
+		"value": str(_prefs.get_value("skins", key, base)), "unit": _prefs.get_value(group, "unit")}
+
+func apply_skin(group: String, id: String, edited: bool, enabled: bool, value: String) -> void:
+	if _in_round:
+		_round_skin = id
+	if edited:
+		_remember()
+		var key := _skin_key(group, id)
+		if enabled:
+			_prefs.set_value("skins", key, value)
+		elif _prefs.has_section_key("skins", key):
+			_prefs.erase_section_key("skins", key)
+		_dirty = true
+		# Do not write the previous model back over the edited slot.
+		if key == _override:
+			_override = key if enabled else ""
+			_restore()
+			speed_changed.emit()
+	refresh_skin()
+	save()
+
+func _switch(group: String, id: String) -> void:
+	var key := _skin_key(group, id)
+	if not _prefs.has_section_key("skins", key):
+		key = ""
+	if group == _profile and key == _override:
 		return
 	_remember()
 	_profile = group
+	_override = key
 	_restore()
 	speed_changed.emit()
 
 func _remember() -> void:
-	_prefs.set_value(_profile, "speed", _model.SpeedText())
+	if _override:
+		_prefs.set_value("skins", _override, _model.SpeedText())
+	else:
+		_prefs.set_value(_profile, "speed", _model.SpeedText())
 	_prefs.set_value(_profile, "unit", _units[_unit])
 
 func _restore() -> void:
-	var value: Variant = _prefs.get_value(_profile, "speed")
+	var value: Variant = _prefs.get_value("skins", _override) if _override else _prefs.get_value(_profile, "speed")
 	_model.RestoreScrollSpeed(float(value) if value is float or value is int else _default_speed)
 	if value is String:
 		_model.RestoreSpeedText(value)
@@ -154,7 +208,7 @@ func import_mania(speed: float) -> bool:
 	# osu! supplies one global Mania value. Never overwrite the active 7K or BMS speed.
 	var active: float = _model.ScrollSpeed()
 	_model.RestoreScrollSpeed(speed)
-	if _profile == "mania":
+	if _profile == "mania" and not _override:
 		_edited()
 	else:
 		_prefs.set_value("mania", "speed", _model.SpeedText())

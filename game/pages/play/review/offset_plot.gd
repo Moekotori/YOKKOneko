@@ -3,6 +3,7 @@ extends VBoxContainer
 signal back_requested
 
 const Graph := preload("res://pages/play/review/offset_graph.gd")
+const Reveal := preload("res://components/motion/reveal.gd")
 const LABELS := ["scatter.hits", "FAST", "LATE", "scatter.mean", "scatter.spread", "UR"]
 const LEGEND := ["FAST", "0 ms", "LATE", "MISS"]
 const LEGEND_ORDER := [0, 2, 1, 3]
@@ -13,6 +14,8 @@ var _values: Array[Label] = []
 @onready var graph: Graph = %Graph
 @onready var lane: OptionButton = %Lane
 @onready var kind: OptionButton = %Kind
+@onready var _dots_in := Reveal.new(graph)
+@onready var _stats_in := Reveal.new(%Stats)
 
 func _ready() -> void:
 	$Footer/Back.pressed.connect(back_requested.emit)
@@ -87,6 +90,8 @@ func _translate_filters() -> void:
 
 func _filter(_index: int) -> void:
 	graph.filter(lane.selected - 1, kind.selected)
+	_dots_in.play(0.60)
+	_stats_in.play(0.55)
 
 func _summarize(first: int, last: int) -> void:
 	%RangeLabel.text = "%s   –   %s" % [Graph.timestamp(first), Graph.timestamp(last)]

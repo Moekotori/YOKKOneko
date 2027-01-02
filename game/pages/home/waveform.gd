@@ -66,12 +66,15 @@ func _gui_input(event: InputEvent) -> void:
 		_hover = clampf(event.position.x / size.x, 0, 1)
 	queue_redraw()
 
+func _played_fraction() -> float:
+	return _hover if _drag and _hover >= 0 else progress
+
 func _draw() -> void:
 	if peaks.is_empty():
 		return
 	var bars := maxi(1, int(size.x / spacing))
 	var step := size.x / bars
-	var played := _hover if _drag and _hover >= 0 else progress
+	var played := _played_fraction()
 	var filled := ceili(played * bars)
 	for i in bars:
 		var t := float(i) / bars

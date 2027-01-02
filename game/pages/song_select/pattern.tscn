@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://pages/song_select/pattern.gd" id="pattern"]
 [ext_resource type="Script" path="res://pages/song_select/pattern_radar.gd" id="radar"]
-[ext_resource type="PackedScene" path="res://pages/song_select/pattern_dans.tscn" id="dans"]
+[ext_resource type="PackedScene" path="res://components/difficulty/pattern_dans.tscn" id="dans"]
 [ext_resource type="Texture2D" path="res://pages/song_select/icons.svg" id="icons"]
 
 [sub_resource type="StyleBoxFlat" id="panel"]

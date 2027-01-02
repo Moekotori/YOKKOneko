@@ -129,8 +129,10 @@ static class JudgementChecks
     {
         ManiaReplayChecks.Run();
         Ez2AcChecks.Run();
+        StepManiaChecks.Run();
+        HeadPriorityChecks.Run();
         var bms = JudgementProfile.Preset(Bms7);
-        var stable = JudgementProfile.Preset(OsuStable);
+        var stable = JudgementProfile.Preset(OsuStable) with { IndependentHeadLock = true };
         var v2 = JudgementProfile.Preset(OsuScoreV2);
         var lazer = JudgementProfile.Preset(OsuLazer);
         var malody = JudgementProfile.Preset(MalodyPc);
@@ -350,7 +352,7 @@ static class JudgementChecks
                         judge.Apply(input);
                     }
                     judge.Advance(4000);
-                    Check(judge.Result.Count == judge.Total && judge.Result.Perfect == judge.Total - 1 &&
+                    Check(judge.Result.Count == judge.Total && judge.Result.Perfect + judge.Result.Held == judge.Total - 1 &&
                         judge.Result.Accuracy == 1 && (reference ??= judge.Result) == judge.Result,
                         $"{style} {keys}K replay {step} {judge.Result}");
                 }
@@ -358,6 +360,12 @@ static class JudgementChecks
         }
 
         await using var audio = new AudioSession(new Clock());
+        var manual = new PlaySession(tap, audio, new("silent", 0, "", 48000, 0), profile: etterna);
+        Check(manual.ExitOnPause && !manual.TryPause(false) && manual.TryPause(true) && manual.Pauses == 0,
+            "Etterna exits on manual pause but permits system suspension");
+        var pausable = new PlaySession(tap, audio, new("silent", 0, "", 48000, 0), profile: etterna,
+            plan: new() { NoPause = false });
+        Check(!pausable.ExitOnPause && pausable.TryPause(false), "Etterna pause opt-out");
         var settings = new JudgementSelection();
         settings.Context(new(9), null);
         foreach (bool enabled in new[] { false, true })

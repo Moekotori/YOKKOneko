@@ -1,6 +1,7 @@
 extends BaseButton
 
 const UI := preload("res://pages/song_select/palette.gd")
+const Response := preload("res://components/motion/response.gd")
 const NEKO := preload("res://pages/song_select/neko.svg")
 const SLOPE := 0.37
 @export var glyph := ""
@@ -13,27 +14,28 @@ var active := false:
 	set(value):
 		active = value
 		queue_redraw()
-var amount := 0.0:
-	set(value):
-		amount = value
-		queue_redraw()
+@onready var _hover := Response.new(self)
+@onready var _press := Response.new(self)
+var amount: float:
+	get: return _hover.amount
+var pressure: float:
+	get: return 0.0 if disabled else _press.amount
 var motion := true:
 	set(value):
 		if value and not motion:
 			queue_redraw()
 		motion = value
 		if not value and is_node_ready():
-			_light(float(is_hovered() or has_focus(true)))
-var _tween: Tween
+			_feedback()
+			_press.finish()
 var _focus := UI.panel(Color("ffffff12"), 15, Color("ffd7e3a8"), 2)
 var _over := UI.panel(Color("ffffff12"), 14)
 
 func _ready() -> void:
 	for event in [mouse_entered, mouse_exited, focus_entered, focus_exited]:
 		event.connect(_feedback)
-	hidden.connect(_light.bind(0.0))
-	button_down.connect(queue_redraw)
-	button_up.connect(queue_redraw)
+	button_down.connect(_push.bind(true))
+	button_up.connect(_push.bind(false))
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED:
@@ -44,14 +46,10 @@ func _feedback() -> void:
 	queue_redraw()
 
 func _light(value: float) -> void:
-	if _tween:
-		_tween.kill()
-	if motion and is_visible_in_tree() and not is_equal_approx(amount, value) \
-			and preload("res://components/motion/preference.gd").of(self).enabled:
-		_tween = create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		_tween.tween_property(self, "amount", value, 0.14)
-	else:
-		amount = value
+	_hover.move(value, 0.14, motion)
+
+func _push(down: bool) -> void:
+	_press.press(down, motion)
 
 func set_icon(value: String) -> void:
 	glyph = value
@@ -64,7 +62,7 @@ func set_caption(value: String) -> void:
 func _draw() -> void:
 	var glow := amount if not disabled else 0.0
 	var center := size / 2
-	var pressed_offset := 2.0 if is_pressed() else 0.0
+	var pressed_offset := 2.0 * pressure
 	var tone := active_color if active else UI.LIGHT.lerp(Color.WHITE, glow)
 	if disabled:
 		tone.a = 0.31

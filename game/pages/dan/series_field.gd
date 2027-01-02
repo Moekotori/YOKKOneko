@@ -5,9 +5,10 @@ const UI := preload("res://pages/song_select/palette.gd")
 
 func _ready() -> void:
 	super._ready()
-	var rest := UI.panel(Color("ffffff0e"), 12, Color("c8ceff38"))
-	var hover := UI.panel(Color("373952"), 12, Color("dce1ff70"))
-	var opened := UI.panel(Color("412e48"), 12, UI.PINK)
+	add_theme_font_override("font", preload("res://pages/song_select/bar_type.tres"))
+	var rest := UI.panel(Color("ffffff09"), 6)
+	var hover := UI.panel(Color("303034"), 6)
+	var opened := UI.panel(Color("353539"), 6)
 	for style in [rest, hover, opened]:
 		style.content_margin_left = 49
 		style.content_margin_right = 18
@@ -19,4 +20,4 @@ func _ready() -> void:
 	add_theme_constant_override("arrow_margin", 17)
 
 func _draw() -> void:
-	UI.icon(self, "stack", Vector2(25, size.y * 0.5), 21, UI.PINK if selected > 0 else UI.MUTED)
+	UI.icon(self, "stack", Vector2(25, size.y * 0.5), 21, Color.WHITE if selected > 0 else Color("b5b6bc"))

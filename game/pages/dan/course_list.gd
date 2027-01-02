@@ -9,6 +9,7 @@ const UI := preload("res://pages/song_select/palette.gd")
 const PAGE_SIZE := preload("res://pages/dan/course_rows.gd").PAGE_SIZE
 var motion := true
 var _count := 0
+var _downloads := 0
 var _row := -1
 
 func _ready() -> void:
@@ -30,9 +31,32 @@ func _ready() -> void:
 	reset()
 
 func reset() -> void:
+	set_downloads(false)
 	$Search.text = ""
 	set_locked(true)
 	populate(0, -1)
+
+func download_count(count: int, opened: bool) -> void:
+	_downloads = count
+	if opened:
+		_show_count(true)
+
+func _show_count(open: bool) -> void:
+	$Count.text = tr("select.result_count") % _downloads if open else tr("dan.count") % _count
+
+func set_downloads(open: bool) -> void:
+	if $Rows.visible == (not open):
+		return
+	$Rows.visible = not open
+	_show_count(open)
+	if open:
+		$Rows.release()
+		$Previous.hide()
+		$Next.hide()
+		$Page.hide()
+
+func searching() -> bool:
+	return $Search.has_focus()
 
 func set_locked(locked: bool) -> void:
 	$Search.editable = not locked
@@ -42,12 +66,14 @@ func query() -> String:
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
-		$Count.text = tr("dan.count") % _count
+		_show_count(not $Rows.visible)
 
 func populate(count: int, focus: int) -> void:
 	_count = count
-	$Count.text = tr("dan.count") % count
+	_show_count(not $Rows.visible)
 	_row = clampi(focus, 0, count - 1) if count else -1
+	if not $Rows.visible:
+		return
 	if not count:
 		_show_page_number(0)
 	refresh()
@@ -102,7 +128,7 @@ func _move(step: int) -> void:
 		_choose(clampi($Rows.keyboard_row(_row, step), 0, _count - 1), absi(step) == PAGE_SIZE)
 
 func wheel(event: InputEventMouseButton) -> bool:
-	if not get_global_rect().has_point(event.position):
+	if not $Rows.visible or not get_global_rect().has_point(event.position):
 		return false
 	if event.button_index not in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 		return false
@@ -119,6 +145,8 @@ func handle(event: InputEventKey) -> bool:
 		if event.keycode not in [KEY_ESCAPE, KEY_ENTER, KEY_KP_ENTER] or $Search.has_ime_text():
 			return false
 		$Search.release_focus()
+	elif not $Rows.visible:
+		return false
 	elif event.keycode in [KEY_UP, KEY_DOWN]:
 		_move(1 if event.keycode == KEY_DOWN else -1)
 	elif event.keycode in [KEY_PAGEUP, KEY_PAGEDOWN]:

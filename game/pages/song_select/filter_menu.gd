@@ -3,33 +3,36 @@ extends PanelContainer
 
 signal chosen(value: int)
 
-const Menu := preload("res://components/dropdown/menu.tres")
 const FilterButton := preload("res://pages/song_select/filter_button.gd")
+const ROW_HEIGHT := 30
+const VISIBLE_ROWS := 6
+@onready var scroll: ScrollContainer = $Scroll
+@onready var _rows: VBoxContainer = $Scroll/Rows
+@onready var _step := ROW_HEIGHT + _rows.get_theme_constant("separation")
 var _anchor: FilterButton
-var _grid := GridContainer.new()
 
 func _ready() -> void:
-	theme = Menu
-	theme_type_variation = &"ChoiceMenu"
-	_grid.add_theme_constant_override("h_separation", 6)
-	_grid.add_theme_constant_override("v_separation", 2)
-	add_child(_grid)
+	scroll.gui_input.connect(_scroll_input)
 	visibility_changed.connect(_show_choices)
+	minimum_size_changed.connect(place)
 
-func bind(button: FilterButton, columns: int) -> void:
+static func style_row(row: Button) -> void:
+	row.theme_type_variation = &"ChoiceRow"
+	row.custom_minimum_size.y = ROW_HEIGHT
+	row.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	row.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	row.mouse_default_cursor_shape = CURSOR_POINTING_HAND
+	row.toggle_mode = true
+
+func bind(button: FilterButton) -> void:
 	_anchor = button
-	_grid.columns = columns
+	scroll.custom_minimum_size.y = (mini(VISIBLE_ROWS, button.items.size()) - 1) * _step + ROW_HEIGHT
 	for id: int in button.items:
 		var row := Button.new()
-		row.theme_type_variation = &"ChoiceRow"
+		style_row(row)
 		row.text = button.items[id]
-		row.custom_minimum_size = Vector2(195, 46)
-		row.size_flags_horizontal = SIZE_EXPAND_FILL
-		row.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		row.mouse_default_cursor_shape = CURSOR_POINTING_HAND
-		row.toggle_mode = true
 		row.pressed.connect(chosen.emit.bind(id))
-		_grid.add_child(row)
+		_rows.add_child(row)
 	button.item_rect_changed.connect(place)
 
 func _show_choices() -> void:
@@ -38,19 +41,40 @@ func _show_choices() -> void:
 		return
 	var index := 0
 	for id: int in _anchor.items:
-		var row := _grid.get_child(index) as Button
+		var row := _rows.get_child(index) as Button
 		row.text = _anchor.items[id]
 		row.button_pressed = id == _anchor.selected
-		row.icon = Menu.get_icon("radio_checked" if row.button_pressed else "radio_unchecked", "PopupMenu")
 		if row.button_pressed:
-			row.grab_focus()
+			row.grab_focus(true)
 		index += 1
 	place()
+	if not scroll.sort_children.is_connected(_reveal_selection):
+		# The scroll range is zero until the first layout has measured the rows.
+		scroll.sort_children.connect(_reveal_selection, CONNECT_ONE_SHOT)
+		scroll.queue_sort()
+
+func _reveal_selection() -> void:
+	var row := get_viewport().gui_get_focus_owner()
+	if row and row.get_parent() == _rows:
+		var above := floori((VISIBLE_ROWS - 1) * 0.5)
+		scroll.set_deferred("scroll_vertical", maxi(0, row.get_index() - above) * _step)
+
+func _scroll_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed \
+			and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		var direction := 1 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -1
+		scroll.scroll_vertical += roundi(direction * event.factor * _step)
+		scroll.accept_event()
 
 func place() -> void:
-	if not is_visible_in_tree():
+	place_below(self, _anchor)
+
+static func place_below(menu: Control, anchor: Control) -> void:
+	if not anchor or not menu.is_visible_in_tree():
 		return
-	var rect := _anchor.get_global_rect()
-	size = Vector2(maxf(rect.size.x, get_combined_minimum_size().x), get_combined_minimum_size().y)
-	var x := minf(rect.position.x - 7, get_parent_control().get_global_rect().end.x - size.x - 16)
-	global_position = Vector2(x, rect.end.y + 6)
+	var rect := anchor.get_global_rect()
+	var minimum := menu.get_combined_minimum_size()
+	menu.size = Vector2(maxf(rect.size.x, minimum.x), minimum.y)
+	var bounds := menu.get_parent_control().get_global_rect().grow(-16)
+	var x := clampf(rect.end.x - menu.size.x, bounds.position.x, bounds.end.x - menu.size.x)
+	menu.global_position = Vector2(x, rect.end.y + 6)

@@ -11,28 +11,30 @@ namespace YokkoNeko.Gameplay;
 public partial class HitErrorMarks : Node2D
 {
     private const double LifetimeMs = 2400, ResponseMs = 72;
-    private static readonly Color Shadow = new("060c1dd9");
+    [Export] private Texture2D Tick { get; set; } = null!;
+    private static readonly Color Shadow = new("090e19");
+    private readonly Vector2[] chevron = new Vector2[3];
     private readonly record struct Mark(double At, double Offset, Grade Grade, bool Release);
     private HitErrorBar bar = null!;
     private readonly Mark[] history = new Mark[HitTimings.Capacity];
     private HitErrorTicks ticks = null!;
     private int first, count;
     private double now;
-    private float center, half, band;
+    private float center, half, vertical, railY;
     internal bool Active => count != 0;
 
     public override void _EnterTree() => ticks = new();
     public override void _ExitTree() => ticks.Dispose();
 
-    internal void Fit(HitErrorBar owner, float vertical, float railBand)
+    internal void Fit(HitErrorBar owner, float scale, float inset, float y)
     {
         bar = owner;
         float width = bar.Size.X;
         center = width / 2;
         ticks.Fit(width);
-        half = center - Inset;
-        band = railBand;
-        Scale = new(1, vertical);
+        half = center - inset;
+        vertical = scale;
+        railY = y;
         QueueRedraw();
     }
 
@@ -62,7 +64,7 @@ public partial class HitErrorMarks : Node2D
 
     public override void _Draw()
     {
-        if (half <= 0) return;
+        if (half <= 0 || !bar.HasScale) return;
         double weighted = 0, weights = 0;
         for (int i = 0; i < count; i++)
         {
@@ -70,11 +72,17 @@ public partial class HitErrorMarks : Node2D
             double age = Math.Max(0, now - mark.At);
             float fade = (float)(1 - age / LifetimeMs);
             float x = (float)(center + mark.Offset * half);
-            float sign = mark.Release ? 1 : -1;
+            // Grow across the axis, with the longer end pointing up on press and down on release.
+            float enter = 1 - Math.Min(1, (float)(age / 90));
+            float shrink = (1 - fade) * (1 - fade);
+            float extent = vertical * (1 - .3f * enter * enter * enter) * (1 - .65f * shrink * shrink);
+            float direction = mark.Release ? 1 : -1;
+            float y = railY - direction * 5 * extent, end = railY + direction * 12 * extent;
             bool newest = i == count - 1;
-            float y = RailY + sign * band, end = RailY + sign * (newest ? 14 : 12);
-            ticks.Set(i, x, y - sign, end + sign, newest ? 2.5f : 2, new(Shadow, .8f * fade));
-            ticks.Set(i + count, x, y, end, newest ? 1.5f : 1, new(newest ? Colors.White : bar.GradeInk(mark.Grade), fade));
+            var ink = bar.GradeInk(mark.Grade);
+            if (newest) ink = ink.Lerp(Colors.White, .65f);
+            float opacity = (newest ? 1 : .77f) * (1 - shrink);
+            ticks.Set(i, x, y, end, newest ? 2.2f : 1.8f, new(ink, opacity));
             if (mark.Release) continue;
 
             // Only the average eases in. Individual ticks never travel from
@@ -84,16 +92,20 @@ public partial class HitErrorMarks : Node2D
             weighted += mark.Offset * weight;
             weights += weight;
         }
-        ticks.Draw(this, count);
+        ticks.Draw(this, count, Tick);
+        // Keep zero visible even when a chord stacks several ticks on it.
+        Vector2 zero = new(center, railY);
+        float radius = Math.Max(2.5f, 4.5f * vertical);
+        DrawCircle(zero, radius, bar.GradeInk(Grade.Perfect), antialiased: true);
+        DrawCircle(zero, radius * .52f, Shadow, antialiased: true);
         if (weights <= 0) return;
         float mean = (float)(center + weighted / weights * half);
         float alpha = (float)Math.Min(1, weights * 4);
-        var shadow = new Color(Shadow, alpha * Shadow.A);
-        var ink = new Color(Colors.White, alpha);
-        Vector2 left = new(mean - 5, 1), tip = new(mean, 5), right = new(mean + 5, 1);
-        DrawLine(left, tip, shadow, 4, true);
-        DrawLine(tip, right, shadow, 4, true);
-        DrawLine(left, tip, ink, 2, true);
-        DrawLine(tip, right, ink, 2, true);
+        float span = Math.Max(3, 5 * vertical);
+        chevron[0] = new(mean - span, railY - 19 * vertical);
+        chevron[1] = new(mean, railY - 15 * vertical);
+        chevron[2] = new(mean + span, chevron[0].Y);
+        DrawPolyline(chevron, new Color(Shadow, .65f * alpha), 4 * vertical, true);
+        DrawPolyline(chevron, new Color(Colors.White, alpha), Math.Max(1.3f, 2.5f * vertical), true);
     }
 }

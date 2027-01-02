@@ -21,7 +21,7 @@ func _initialize() -> void:
 	var id := profiles.pictures.import_png(image.save_png_to_buffer())
 	var entries := {"PlayArea": {"width": 112}, "Run": {"visible": true, "center": Vector2(.83,.2),
 		"color": Color("478eaf")}, "Image": {"visible": true, "image": id},
-		"Curve_2": {"metric": 3, "opacity": 76}, "Text": {"visible": true, "template": "{Margin}"}}
+		"DanMeter_2": {"scale": 90}, "Curve_2": {"metric": 3, "opacity": 76}, "Text": {"visible": true, "template": "{Margin}"}}
 	var target := path.path_join("shared.ynhud")
 	_check(Pack.write(target, entries), "write profile")
 	profiles.release_pictures()
@@ -42,7 +42,8 @@ func _initialize() -> void:
 		draft.step(false)
 		_check(draft.current.is_empty(), "undo layout")
 		draft.step(true)
-		_check(draft.commit() == OK and profiles.uses_curve(7, "") and not profiles.uses_curve(4, ""), "apply one key group")
+		_check(draft.commit() == OK and profiles.uses_panel(7, "", "Curve") and profiles.uses_panel(7, "", "DanMeter")
+			and not profiles.uses_panel(4, "", "Curve"), "apply one key group")
 	for invalid in [{"Unknown": {}}, {"Run": {"scale": "bad"}}, {"Image": {"image": "../test"}},
 			{"Curve": {"script": "anything"}}, {"Run": {"center": [true,null]}}]:
 		var file := FileAccess.open(target, FileAccess.WRITE)

@@ -1,5 +1,4 @@
 using YokkoNeko.Core.Play;
-using YokkoNeko.Core.Skins;
 
 namespace YokkoNeko.Runtime.Skins;
 
@@ -24,8 +23,7 @@ internal sealed class BmsSkinBrowser(ISkinStore store)
         PreparedSkin skin;
         try
         {
-            skin = id == Guid.Empty ? new PreparedSkin(SkinMode.Default(chart.Keys), []) :
-                store.PrepareBms(id, layout, default, token);
+            skin = store.PrepareBms(id, layout, default, token);
         }
         catch (Exception e) when (request == null && id != store.BmsThemes[0].Id &&
                                    e is IOException or InvalidDataException or UnauthorizedAccessException)

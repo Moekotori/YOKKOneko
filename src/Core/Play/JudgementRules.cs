@@ -19,6 +19,8 @@ public sealed class JudgementRules
     public double EarlyReleaseMiss { get; }
     public double LateTimeout { get; }
     public HitWindow Mine { get; }
+    internal bool UsesClosestRow => Family is JudgeFamily.Etterna or JudgeFamily.StepMania;
+    internal bool ScoresSustains => Family == JudgeFamily.StepMania && Profile.JudgeTails;
     public double HoldGraceMs { get; }
     public double RollMs { get; }
     public double OverallDifficulty { get; }
@@ -33,6 +35,7 @@ public sealed class JudgementRules
     public bool NoRelease { get; }
     public bool ChargeNotes { get; }
     internal bool StableHolds { get; }
+    internal bool LockUntilStart { get; }
     public bool TimedRelease => (ChargeNotes || Family is JudgeFamily.Osu or JudgeFamily.Quaver or JudgeFamily.O2Jam) && !NoRelease;
     private bool ExtendedTail => Style is JudgeStyle.OsuScoreV2 or JudgeStyle.OsuLazer or JudgeStyle.Quaver;
     public bool SplitHold => Profile.JudgeTails && (ChargeNotes || Family == JudgeFamily.O2Jam || ExtendedTail);
@@ -45,6 +48,7 @@ public sealed class JudgementRules
     private static readonly string[] bms = ["PGREAT", "GREAT", "GOOD", "BAD", "", "POOR"];
     private static readonly string[] osu = ["MAX", "300", "200", "100", "50", "MISS"];
     private static readonly string[] malody = ["BEST", "COOL", "GOOD", "", "", "MISS"];
+    private static readonly string[] stepMania = ["MARVELOUS", "PERFECT", "GREAT", "GOOD", "BOO", "MISS"];
     private static readonly string[] etterna = ["MARVELOUS", "PERFECT", "GREAT", "GOOD", "BAD", "MISS"];
     private static readonly string[] o2 = ["COOL", "GOOD", "BAD", "", "", "MISS"];
     private static readonly string[] ez2Ac = ["KOOL", "COOL", "GOOD", "MISS", "", "FAIL"];
@@ -63,15 +67,17 @@ public sealed class JudgementRules
         {
             JudgeFamily.Bms => bms, JudgeFamily.Osu => osu,
             JudgeFamily.Quaver => quaver, JudgeFamily.Ez2Ac => ez2Ac, JudgeFamily.O2Jam => o2,
-            JudgeFamily.Malody => malody, JudgeFamily.Etterna => etterna, _ => neko
+            JudgeFamily.StepMania => stepMania, JudgeFamily.Malody => malody, JudgeFamily.Etterna => etterna, _ => neko
         };
         NoRelease = !profile.SupportsTailToggle || !profile.JudgeTails || mods.Contains(ManiaModId.NoRelease);
         StableHolds = Style == JudgeStyle.OsuStable && !NoRelease;
+        LockUntilStart = Style == JudgeStyle.OsuScoreV2 ||
+            Style == JudgeStyle.OsuStable && (!NoRelease || profile.IndependentHeadLock);
         speed = mods.HitWindowSpeedMultiplier;
         // Both mania clients keep real-time windows: convert to chart milliseconds once.
         scale = (Style == JudgeStyle.MalodyPc ? 1 : speed)
             / mods.HitWindowDifficultyMultiplier;
-        judgeScale = profile.Level switch { 5 => .84, 6 => .66, 7 => .50, 8 => .33, 9 => .20, _ => 1 };
+        judgeScale = profile.Level switch { 1 => 1.50, 2 => 1.33, 3 => 1.16, 5 => .84, 6 => .66, 7 => .50, 8 => .33, 9 => .20, _ => 1 };
         double od = double.IsFinite(chartOd) ? Math.Clamp(chartOd, 0, 10) : 5;
         OverallDifficulty = Family == JudgeFamily.Osu && profile.Level >= 0
             ? profile.Level / 10d : mods.EffectiveOverallDifficulty(od);
@@ -101,14 +107,17 @@ public sealed class JudgementRules
         ScratchWindows = isBms && profile.Custom == null ? BmsTiming.Windows(profile, false, scale, true) : Windows;
         ScratchRelease = isBms ? BmsTiming.Windows(profile, true, scale * releaseScale, true) : Release;
         ScratchTimeout = isBms ? ScratchWindows.Late : LateTimeout;
-        HoldGraceMs = Family == JudgeFamily.Etterna ? 250 * speed * releaseScale : 0;
+        // StepMania 5.1 applies TimingWindowScale to all windows, including mines and sustains.
+        double sustainScale = Family == JudgeFamily.StepMania ? judgeScale * scale : speed;
+        HoldGraceMs = UsesClosestRow ? 250 * sustainScale * releaseScale : 0;
         Mine = Family switch
         {
+            JudgeFamily.StepMania => new(90 * sustainScale),
             JudgeFamily.Etterna => new(75 * speed, 0),
             JudgeFamily.Bms => default,
             _ => Windows.Perfect
         };
-        RollMs = Judgement.RollIntervalMs * (Family == JudgeFamily.Etterna ? speed : 1);
+        RollMs = Judgement.RollIntervalMs * (UsesClosestRow ? sustainScale : 1);
     }
 
     private HitWindows Preset(double factor, bool classic, bool adjustOD)
@@ -127,6 +136,8 @@ public sealed class JudgementRules
                 bool normal = Style == JudgeStyle.MalodyV;
                 return new HitWindows(new((normal ? 45 : 36) + offset), new((normal ? 85 : 76) + offset),
                     new((normal ? 130 : 110) + offset)).Scale(factor);
+            case JudgeFamily.StepMania:
+                return new HitWindows(new(22.5), new(45), new(90), new(135), new(180)).Scale(judgeScale * factor);
             case JudgeFamily.Etterna:
                 // The Boo / Miss boundary stays fixed when changing judge.
                 return new HitWindows(new(22.5 * judgeScale), new(45 * judgeScale),
@@ -161,7 +172,7 @@ public sealed class JudgementRules
         error >= -500 * speed && error <= (scratch ? 160 : 150) * speed;
 
     public bool BreaksCombo(Grade grade) => grade == Grade.Miss ||
-        (Family is JudgeFamily.Etterna or JudgeFamily.Bms && grade >= Grade.Ok) ||
+        (Family is JudgeFamily.Etterna or JudgeFamily.StepMania or JudgeFamily.Bms && grade >= Grade.Ok) ||
         (Family == JudgeFamily.O2Jam && grade == Grade.Good);
 
     public Grade ReleaseGrade(Grade head, double pressError, double time, int target = 0, bool scratch = false)
@@ -206,7 +217,9 @@ public sealed class JudgementRules
                 $"v1|{Style}|{Profile.Level}|{Profile.ReleasePercent}|{NoRelease}|{speed:R}|{EarlyMiss:R}|{LateTimeout:R}|") +
                 string.Join(",", Enumerable.Range(0, Windows.Count).Select(Window)) + (ChargeNotes ? "|CN" : "") +
                 (!Profile.SupportsTailToggle || Profile.JudgeTails ? "" : "|no-tails") + (Profile.MinesEnabled ? "" : "|no-mines") +
-                (Family == JudgeFamily.Bms ? "|bms2" : "") + (Profile.O2JamGrid ? "|ojn192" : "");
+                (Family == JudgeFamily.Bms ? "|bms2" : "") + (Profile.O2JamGrid ? "|ojn192" : "") +
+                (Profile.PreferPerfectHead ? "|perfect-head" : "") +
+                (Profile.IndependentHeadLock ? "|head-lock" : "");
         }
     }
 

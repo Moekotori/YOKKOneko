@@ -8,10 +8,10 @@ signal ended
 
 const Profiles := preload("res://app/hud_profiles.gd")
 const Placement := preload("res://pages/play/hud/placement.gd")
-const FONT := preload("res://themes/fonts/semibold.tres")
-const PINK := Color("ff8ab2")
-const INK := Color("1d1228")
-const GUIDE := Color("fff0f6ce")
+const FONT := preload("res://pages/song_select/bar_type.tres")
+@onready var _accent := get_theme_color("accent", "HudEditor")
+const INK := Color("19264a")
+const GUIDE := Color("f9fabcce")
 const IDLE := -2
 const MOUSE := -1
 const SNAP_DISTANCE := 10.0
@@ -40,9 +40,9 @@ func placement(inset: Rect2) -> Placement:
 	return Placement.new(size, _boxes, inset)
 
 func _ready() -> void:
-	_label.bg_color = PINK
+	_label.bg_color = _accent
 	_label.set_corner_radius_all(6)
-	_label.shadow_color = Color("0b0c224d")
+	_label.shadow_color = Color("00000066")
 	_label.shadow_size = 4
 	mouse_exited.connect(func() -> void:
 		_hover = ""
@@ -224,23 +224,23 @@ func _draw() -> void:
 		# location visible and let the inspector switch to a built-in style.
 		var point := rect.get_center().clamp(Vector2(10,10), size - Vector2(10,10))
 		draw_circle(point, 8, INK, true, -1, true)
-		draw_circle(point, 6, PINK, false, 2, true)
-		draw_line(point - Vector2(4,4), point + Vector2(4,4), PINK, 2, true)
+		draw_circle(point, 6, _accent, false, 2, true)
+		draw_line(point - Vector2(4,4), point + Vector2(4,4), _accent, 2, true)
 		_caption(rect)
 		return
-	draw_rect(rect, Color(PINK, 0.045))
+	draw_rect(rect, Color(_accent, 0.045))
 	draw_rect(rect, Color(INK, 0.5), false, 4)
-	draw_rect(rect, PINK, false, 2)
+	draw_rect(rect, _accent, false, 2)
 	for pt: Vector2 in [rect.position, Vector2(rect.end.x, rect.position.y), Vector2(rect.position.x, rect.end.y)]:
-		draw_circle(pt, 5, PINK, true, -1, true)
-		draw_circle(pt, 2.5, Color.WHITE, true, -1, true)
+		draw_circle(pt, 6, INK, true, -1, true)
+		draw_circle(pt, 4, _accent, true, -1, true)
 	if _selected == Profiles.AREA:
 		_draw_axis_grip(rect, 0)
 		_draw_axis_grip(rect, 1)
 	_caption(rect)
 	var grip := _handle(rect)
 	draw_circle(grip, 15, INK, true, -1, true)
-	draw_circle(grip, 13, PINK, true, -1, true)
+	draw_circle(grip, 13, _accent, true, -1, true)
 	draw_line(grip + Vector2(-5, 5), grip + Vector2(5, -5), INK, 2, true)
 	draw_polyline([grip + Vector2(-5,-1), grip + Vector2(-5,5), grip + Vector2(1,5)], INK, 2, true)
 	draw_polyline([grip + Vector2(-1,-5), grip + Vector2(5,-5), grip + Vector2(5,1)], INK, 2, true)
@@ -250,7 +250,7 @@ func _draw_axis_grip(rect: Rect2, axis: int) -> void:
 	var unit := Vector2.RIGHT if axis == 0 else Vector2.DOWN
 	var side := unit.orthogonal()
 	draw_circle(at, 15, INK, true, -1, true)
-	draw_circle(at, 13, PINK, true, -1, true)
+	draw_circle(at, 13, _accent, true, -1, true)
 	draw_line(at - unit * 7, at + unit * 7, INK, 2, true)
 	for end: int in [-1, 1]:
 		var tip := at + unit * 8 * end

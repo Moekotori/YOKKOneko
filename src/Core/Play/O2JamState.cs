@@ -62,10 +62,12 @@ public sealed class O2JamState
         }
     }
 
+    internal HitWindows HeadWindows(double at, in Note note) => grid?.At(note, false) ?? At(at);
+
     internal Grade Press(int lane, double at, in Note note)
     {
         int start = note.StartMs;
-        var windows = grid?.At(note, false) ?? At(at);
+        var windows = HeadWindows(at, note);
         var grade = windows.RateAt(at, start);
         if (grade == Grade.Miss) return grade;
         HeadWindow = windows.Good;

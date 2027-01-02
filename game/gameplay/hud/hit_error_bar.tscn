@@ -3,8 +3,10 @@
 [ext_resource type="Script" path="res://gameplay/hud/HitErrorBar.cs" id="bar"]
 [ext_resource type="Script" path="res://gameplay/hud/HitErrorMarks.cs" id="marks"]
 [ext_resource type="FontVariation" path="res://themes/fonts/display.tres" id="numbers"]
+[ext_resource type="Texture2D" path="res://gameplay/hud/timing_tick.svg" id="tick"]
 
 [node name="HitError" type="Control"]
+texture_filter = 4
 anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
@@ -18,6 +20,7 @@ script = ExtResource("bar")
 
 [node name="Marks" type="Node2D" parent="."]
 script = ExtResource("marks")
+Tick = ExtResource("tick")
 
 [node name="Latest" type="Label" parent="."]
 visible = false

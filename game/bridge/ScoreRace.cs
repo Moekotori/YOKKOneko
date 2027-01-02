@@ -15,6 +15,18 @@ internal sealed class ScoreRace : IDisposable
     private readonly Task<RivalBoard>? preparation;
     internal RivalBoard? Ready => preparation is { IsCompletedSuccessfully: true } ? preparation.Result : null;
 
+    internal static string Notice(RivalIssue issue) => issue switch
+    {
+        RivalIssue.Health => "race.health",
+        RivalIssue.Rate => "race.rate",
+        RivalIssue.Arrangement => "race.arrangement",
+        RivalIssue.Chart => "race.chart",
+        RivalIssue.Incomplete => "race.incomplete",
+        RivalIssue.Unreadable => "race.unreadable",
+        RivalIssue.Failed => "race.failed",
+        _ => ""
+    };
+
     public ScoreRace(PlaySession session, IndexedChart chart, SongHistory scores, ReplayStore traces)
     {
         if (!session.CanRecord) return;

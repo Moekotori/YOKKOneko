@@ -2,7 +2,6 @@ extends "res://pages/song_select/chart_rail.gd"
 ## The chart and the sample share one clock. Only the note display follows
 ## the pointer during a drag. The transport receives one seek on release.
 signal readout_changed(value: String)
-signal scrubbed(seconds: float)
 
 const UI := preload("res://pages/song_select/palette.gd")
 const SINGLE := Color("a6b1c9")
@@ -31,9 +30,6 @@ func configure(profile: Dictionary, visible_seconds: float) -> void:
 	_second = -1
 	_played = 0.0
 
-func scrubbing() -> bool:
-	return _drag and _hover >= 0
-
 func tick(seconds: float) -> void:
 	if duration <= 0 or data.is_empty():
 		return
@@ -60,24 +56,6 @@ func _read(fraction: float) -> void:
 	if bin < _bpm.size():
 		label += "  %d BPM" % roundi(_bpm[bin])
 	readout_changed.emit(label)
-
-func _move(x: float, begin: bool, done: bool, selecting: bool, cancelled := false) -> void:
-	var was_dragging := _drag
-	super(x, begin, done, selecting, cancelled)
-	if scrubbing():
-		scrubbed.emit(_hover * duration)
-	elif was_dragging and done and not cancelled:
-		scrubbed.emit(clampf(x / maxf(1, size.x), 0, 0.999) * duration)
-
-func cancel_scrub() -> void:
-	var restore := _drag
-	super()
-	if restore:
-		scrubbed.emit(-1.0)
-
-func _leave() -> void:
-	if not _drag and _anchor < 0:
-		super()
 
 func _draw() -> void:
 	if data.is_empty() or duration <= 0:

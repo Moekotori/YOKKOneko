@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using YokkoNeko.Core.Mods;
 using YokkoNeko.Core.Play;
 
@@ -7,8 +8,12 @@ public readonly record struct JudgementPreset(JudgeStyle Style, int? PresetOd, b
 
 // Capture all format preferences before loading. The actual file can differ from the preview.
 public readonly record struct JudgementRequest(JudgementPreset Regular, JudgementPreset Bms, bool JudgeTails, bool MinesEnabled,
-    JudgementPreset? O2Jam = null)
+    JudgementPreset? O2Jam = null, ImmutableDictionary<JudgeFamily, bool>? NoPause = null)
 {
+    public static bool DefaultNoPause(JudgeFamily family) => family is JudgeFamily.Etterna or JudgeFamily.StepMania;
+    public bool NoPauseFor(JudgeFamily family) =>
+        NoPause != null && NoPause.TryGetValue(family, out var enabled) ? enabled : DefaultNoPause(family);
+
     public JudgementProfile Resolve(JudgementSource source, ManiaModSet? mods)
     {
         var (selected, presetOd, followKeys, nativeLevel) = source.IsO2Jam
@@ -17,7 +22,7 @@ public readonly record struct JudgementRequest(JudgementPreset Regular, Judgemen
         var style = followKeys && source.BmsRank.HasValue ? source.BmsStyle : selected;
         var profile = nativeLevel is int level ? JudgementConversion.AtLevel(style, level)
             : presetOd is int od && JudgementProfile.FamilyOf(style) == JudgeFamily.Osu
-                ? new JudgementProfile(style, od)
+                ? JudgementConversion.Match(style, default) with { Level = od }
                 : JudgementConversion.Match(style, presetOd is int pinned ? new(pinned / 10d) : source.Effective(mods));
         return profile with { JudgeTails = profile.SupportsTailToggle && JudgeTails, MinesEnabled = MinesEnabled };
     }
@@ -34,6 +39,12 @@ public sealed class JudgementSelection
     private ManiaModSet mods = ManiaModSet.Empty;
     public bool JudgeTails { get; private set; } = true;
     public bool MinesEnabled { get; private set; } = true;
+    private ImmutableDictionary<JudgeFamily, bool> noPause = ImmutableDictionary<JudgeFamily, bool>.Empty;
+    public bool NoPause
+    {
+        get => Request.NoPauseFor(Active.Family);
+        set => noPause = noPause.SetItem(Active.Family, value);
+    }
     public JudgementRules Preview { get; private set; } = new(JudgementProfile.Preset(JudgeStyle.OsuLazer));
     public JudgementProfile Active => Preview.Profile;
     public JudgementSource Reference => source.Effective(mods);
@@ -41,7 +52,7 @@ public sealed class JudgementSelection
     public double? DisplayOd => !Active.UsesOd || Current.Preset.NativeLevel.HasValue ? null : Active.Family == JudgeFamily.Osu ? Preview.OverallDifficulty
         : Current.Preset.PresetOd / 10d ?? Reference.Od;
     public bool FollowsBmsKeys => Current.Preset.FollowBmsKeys;
-    public JudgementRequest Request => new(regular.Preset, bms.Preset, JudgeTails, MinesEnabled, o2Jam.Preset);
+    public JudgementRequest Request => new(regular.Preset, bms.Preset, JudgeTails, MinesEnabled, o2Jam.Preset, noPause);
 
     public void Context(JudgementSource chart, ManiaModSet? current, double bpm = 120)
     {
@@ -108,7 +119,8 @@ public sealed class JudgementSelection
 
     private void Refresh() => Preview = new(Request.Resolve(source, mods), source.Od ?? 5, mods, previewBpm: chartBpm);
 
-    public string Save() => new JudgementPreferences(3, regular, bms, JudgeTails, MinesEnabled, o2Jam).Save();
+    public string Save() => new JudgementPreferences(3, regular, bms, JudgeTails, MinesEnabled, o2Jam)
+        { NoPause = noPause }.Save();
 
     public bool Load(string value)
     {
@@ -118,6 +130,8 @@ public sealed class JudgementSelection
         o2Jam = saved.O2Jam ?? new() { Selected = JudgeStyle.O2Jam };
         JudgeTails = saved.JudgeTails;
         MinesEnabled = saved.MinesEnabled;
+        noPause = saved.EtternaNoPause is bool legacy && !saved.NoPause.ContainsKey(JudgeFamily.Etterna)
+            ? saved.NoPause.Add(JudgeFamily.Etterna, legacy) : saved.NoPause;
         Refresh();
         return true;
     }

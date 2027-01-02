@@ -20,6 +20,7 @@
 | Godot | [Godot 4.6.3 .NET](https://godotengine.org/download/archive/4.6.3-stable/) | 对应版本的 .NET 导出模板，设置 `GODOT4` 或使用 PATH。先打开 `game/project.godot` 导入资源 |
 | C# | Core、Runtime、Import、Library、桌面游戏为 net8.0，移动游戏和服务器为 net10.0 | 运行 `dotnet build game/YokkoNeko.csproj`，平台条件见[项目文件](../../game/YokkoNeko.csproj) |
 | C++ | Windows 音频和[键型分析](song-select.md#键型分析)使用 CMake 3.25+ 和 VS 2022 x64 | [MinaCalc 构建脚本](../../scripts/build-minacalc.ps1)生成 `build/minacalc/Release/neko_minacalc.dll`。正式启动脚本在缺库时构建，修改原生源码后手动重跑脚本。Windows 导出会增量构建并检查 DLL 和许可 |
+| [Watari 皮肤互转](../../platform/windows/Watari/README.md) | Windows x64 复用 ClearScript V8，SkiaSharp 在后台处理图片。转换脚本嵌入程序集 | 构建和运行无需 Node.js。保留 SkiaSharp 本机库与 Watari 许可目录。Android、iOS 不装配转换器 |
 | [Mixed 段位](../../platform/windows/Mixed/README.md) | Windows x64 通过 NuGet 引入 ClearScript V8，算法和模型嵌入独立程序集 | 常规构建无需 Node.js。随包保留 ClearScript 本机库和 Mixed 许可目录。Android、iOS 不加载 V8 |
 | Windows | VS 2022 x64，CMake 3.25+ | `./scripts/export.ps1 -Platform Windows` 默认含 ASIO，缺 SDK 可加 `-WasapiOnly` |
 | Android | JDK 17、Android SDK 36、Build Tools 36.1.0、NDK 27.2、CMake、Ninja | 设 `JAVA_HOME`、`ANDROID_HOME`，多个 NDK 可用 `ANDROID_NDK_ROOT` 指定。Godot 编辑器的 Android SDK 和 Java 路径应一致 |
@@ -63,6 +64,7 @@ Windows 需要自动更新的发行包从[发布与恢复](updates.md)进入。�
 ## 版本控制和本机数据
 
 - 跟踪源码、场景、主题、必要素材、导入设置、Godot 生成的源码伴随 `.uid`、依赖版本声明、脱敏导出预设、构建脚本和地图。移动或改名时一起处理对应 UID，并检查资源引用。
+- 运行 [`./tests/Package/resources.ps1`](../../tests/Package/resources.ps1) 检查场景、资源、工程设置及脚本直接加载的 `res://` 路径。缺文件或大小写不符时列出引用位置和目标路径。Windows CI 及 Windows、Android 导出前自动执行。该检查无需启动 Godot，动态拼接路径和着色器编译仍需场景短测。
 - 本地生成 `.godot/`、编译缓存、SDK、临时日志和导出产物。首次初始化工程时配置相应忽略规则。不要在不同设备间复制构建缓存。
 - 项目资源用 `res://`，可写数据用 `user://` 或平台授权的存储位置。曲库、谱面和皮肤引用使用稳定 ID 或相对路径，外部目录授权由各设备单独维护。
 - SDK 位置、签名材料和凭据由环境变量、本机配置或系统密钥存储提供。示例配置只写变量名和用途。共享脚本从仓库位置解析路径，不依赖固定盘符、用户名或当前终端目录。

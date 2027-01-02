@@ -1,5 +1,7 @@
 extends BaseButton
 
+signal press_invalidated
+
 const UI := preload("res://pages/song_select/palette.gd")
 const POINTER_CENTER := Vector2(23, 34)
 const SLIDE_TIME := 0.17
@@ -41,6 +43,8 @@ func _highlight(value: float) -> void:
 
 func configure(item: Dictionary, index: int, selected: bool, motion: bool, replacing := false) -> void:
 	var fresh: bool = _data.get("index", -1) != item.index
+	if fresh and button_pressed:
+		press_invalidated.emit()
 	if not fresh and _selected == selected and _motion == motion and _data == item:
 		level = index
 		return
@@ -69,6 +73,10 @@ func configure(item: Dictionary, index: int, selected: bool, motion: bool, repla
 	$Name.offset_right = 494.0 if $SV.visible else 550.0
 	$Name.offset_left = 264.0 if item.get("scratch", false) else 212.0
 	$Name.self_modulate = Color.WHITE if selected else UI.LIGHT
+	$Pattern.present(item)
+	$Pattern.position.x = $Name.offset_left
+	$Pattern.modulate = UI.PINK if selected else UI.MUTED
+	$Name.offset_bottom = 38.0 if $Pattern.visible else 62.0
 	var font_size := 21 if item.version.length() > 18 else 23
 	if $Name.get_theme_font_size(&"font_size") != font_size:
 		$Name.add_theme_font_size_override(&"font_size", font_size)

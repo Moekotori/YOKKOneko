@@ -13,7 +13,14 @@ func _skin(reverse: bool, seamless: bool) -> String:
 	ini.store_line("ColumnWidth: 48,48,48,48,48,48,48")
 	for i in 7:
 		ini.store_line("NoteImage%d: head\nNoteImage%dL: body\nNoteBodyStyle%d: %d" % [i, i, i, 1 + i % 4])
+	ini.store_line("NoteImage1H: clear\nNoteImage1T: cap")
 	ini.close()
+	var cap := Image.create(64, 64, false, Image.FORMAT_RGBA8)
+	cap.fill(Color.TRANSPARENT)
+	cap.save_png(folder + "/clear.png")
+	cap.fill(Color.RED)
+	cap.fill_rect(Rect2i(0, 32, 64, 32), Color.GREEN)
+	cap.save_png(folder + "/cap.png")
 	var head := Image.create(64, 12, false, Image.FORMAT_RGBA8)
 	head.fill(Color.WHITE)
 	head.save_png(folder + "/head.png")
@@ -56,6 +63,16 @@ func _run() -> void:
 			preview.SetLayout(0, 0, true, false, 0, tilt)
 			await RenderingServer.frame_post_draw
 			var image := view.get_texture().get_image()
+			# Second lane has 4.8 px left. The cap crosses the transparent head's
+			# centre at y=378. Mask the overlap without stretching either band.
+			if not tilt:
+				var upper := image.get_pixel(264, 479 - 368 if reverse else 368)
+				var lower := image.get_pixel(264, 479 - 375 if reverse else 375)
+				var masked := image.get_pixel(264, 479 - 384 if reverse else 384)
+				if upper.r < .9 or lower.g < .9 or masked.g > .8:
+					push_error("Short LN cap crop, reverse=%s %s %s %s" % [reverse, upper, lower, masked])
+					quit(1)
+					return
 			if tilt:
 				var far := 478 if reverse else 1
 				# The far end is 35% of 336px. Test inside and outside its left edge.

@@ -85,7 +85,13 @@ func _run() -> void:
 	root.files_dropped.emit(PackedStringArray([chart]))
 	await catalog.Scanned
 	await catalog.Listed
-	_check(page._count == 1 and page._chart.get("keys") == 7, "Single chart should open directly")
+	_check(catalog.ActiveSource() == "@all" and page._count == 2 and page._chart.get("keys") == 7,
+		"Single chart should focus the difficulty without hiding the other song")
+	page.manage_library()
+	page.get_node("LibraryPanel/%Rows").get_child(2).activated.emit()
+	await catalog.Listed
+	_check(catalog.ActiveSource().get_file() == chart.get_file() and page._count == 1,
+		"Explicitly opening a source should still isolate it")
 	var builtin: BaseButton = page.popups.get_node("Sources/BuiltIn")
 	var single: String = catalog.ActiveSource()
 	builtin.pressed.emit()
@@ -96,12 +102,20 @@ func _run() -> void:
 	await catalog.Listed
 	_check(catalog.ActiveSource() == single and page._count == 1 and builtin.caption == "select.demos",
 		"Return to the previous source without opening a picker")
+	var osz := profile.path_join("new.osz")
+	var imported := FileAccess.get_file_as_string("res://assets/audio/blue_signal_4k.osu").replace("Blue Signal", "Imported")
+	_zip(osz, {"new.osu": imported.to_utf8_buffer(), "blue_signal.ogg": PackedByteArray()})
+	root.files_dropped.emit(PackedStringArray([osz]))
+	await catalog.Scanned
+	await catalog.Listed
+	_check(catalog.ActiveSource() == "@all" and page._count == 3 and page._chart.get("title") == "Imported",
+		"Dropping one OSZ should keep the library visible and focus the imported song")
 	page.manage_library()
 	root.files_dropped.emit(PackedStringArray([pack]))
 	await catalog.Scanned
 	await catalog.Listed
 	_check(not page.get_node("LibraryPanel").visible and catalog.ActiveSource() == "@all"
-		and page._count == 2 and catalog.Folders().size() == 3, "Panel drop should combine, with no repeated charts")
+		and page._count == 3 and catalog.Folders().size() == 4, "Panel drop should combine, with no repeated charts")
 	var selected: String = page._chart.title
 	builtin.pressed.emit()
 	await catalog.Listed
@@ -117,14 +131,20 @@ func _run() -> void:
 	root.files_dropped.emit(PackedStringArray([skin]))
 	if not await _wait(func(): return panel.visible and not panel._busy, "Skin ZIP was sent to the song scanner"):
 		return
-	_check(panel.list.item_count > 1 and not page.can_process(), "Skin did not load on top of selection")
+	var installed_count: int = panel.list.item_count
+	_check(panel.browser.active.info.name == "Drop" and not page.can_process(), "Skin did not load on top of selection")
 	var copy := profile.path_join("copy.osk")
 	DirAccess.copy_absolute(skin, copy)
 	root.files_dropped.emit(PackedStringArray([skin, copy]))
 	await panel.library.Finished
-	_check(panel.list.item_count == 2 and panel.status.text.contains("2"), "Batch skin drop failed to skip duplicates")
+	_check(panel.list.item_count == installed_count and panel.status.text.contains("2"), "Batch skin drop failed to skip duplicates")
 	panel._close()
-	_check(page.can_process() and page._count == 2, "Skin dialog failed to restore selection")
+	_check(page.can_process() and page._count == 3, "Skin dialog failed to restore selection")
+	page.get_node("Browse").file_selected.emit(chart)
+	await catalog.Listed
+	_check(catalog.ActiveSource() == "@all" and page._count == 3 and page._chart.get("keys") == 7,
+		"File picker should focus the selected chart in the combined library")
+	var identity: String = page._chart.identity
 	var saved: PackedStringArray = catalog.Folders()
 	page.suspend()
 	root.files_dropped.emit(PackedStringArray([folder]))
@@ -136,8 +156,12 @@ func _run() -> void:
 	root.add_child(fresh)
 	fresh.Scan("@restore", "")
 	await fresh.Scanned
-	_check(fresh.ActiveSource() == "@all" and fresh.Folders() == saved and fresh.LibrarySummary().charts == 2,
+	_check(fresh.ActiveSource() == "@all" and fresh.Folders() == saved and fresh.LibrarySummary().charts == 3,
 		"Reopening lost dropped sources or reintroduced duplicates")
+	fresh.Filter("", 0, 0, 0, fresh.FocusGroup(), -1, 0, fresh.FocusChart(), false)
+	var listed: Array = await fresh.Listed
+	_check(listed[0] == 3 and listed[1] >= 0 and fresh.Level(listed[1], 0).identity == identity,
+		"Reopening should keep the imported difficulty selected")
 	fresh.queue_free()
 	await process_frame
 	print("Window drop checks: %d errors" % _errors)

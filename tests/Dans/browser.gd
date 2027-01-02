@@ -110,6 +110,9 @@ func _run() -> void:
 	if not await _wait(func(): return detail.visible, "inspect REFORM"):
 		return
 	_check(detail.get_node("Tracks")._count == 4, "All four songs")
+	var full := detail.get_node("Tracks/Full")
+	_check(full.visible and full._selected and full.get_node("Title").text == "完整段位", "Default full course")
+	_check(not detail.get_node("Practice").visible and detail.get_node("Start").caption == "dan.play", "One play button")
 	if not await _wait(func(): return songs.get_child(3)._rating.unit == "star", "marathon ratings"):
 		return
 	var normal: float = songs.get_child(0)._rating.level
@@ -157,12 +160,24 @@ func _run() -> void:
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("user://courses.png")
 	_key(KEY_RIGHT)
+	_check(detail.get_node("Tracks").selected == 0 and not full._selected, "Choose first song")
+	_key(KEY_RIGHT)
 	_check(detail.get_node("Tracks").selected == 1, "Select second song")
 	if not await _wait(func(): return _signal_at(audio, preview, 15.0), "preview second song in same file"):
 		return
 	preview.Seek(28.1 / preview.Duration())
 	if not await _wait(func(): return _signal_at(audio, preview, 15.0), "loop the selected song"):
 		return
+	_key(KEY_ENTER)
+	if not await _wait(func(): return _page._state == "playing", "Enter on second song"):
+		return
+	_check(not model.Position().has("dan") and model.Position().from == 13000 and model.Position().to < 32000,
+		"Enter plays only the selected song")
+	model.Leave()
+	if not await _wait(func(): return not browser.returning and detail.is_visible_in_tree(), "return to second song"):
+		return
+	_click(full)
+	_check(full._selected and not browser.returning, "Select full course without starting")
 	_key(KEY_ENTER)
 	if not await _wait(func(): return _page._state == "playing", "launch"):
 		return
@@ -208,7 +223,7 @@ func _run() -> void:
 		"Remember practiced song and restore the row")
 	if not await _wait(func(): return _signal_at(audio, preview, 15.0), "preview practiced song"):
 		return
-	_click(detail.get_node("Practice"))
+	_click(detail.get_node("Start"))
 	_check(songs.get_child(1).scale.x < 1.0, "Footer practice confirms the selected song")
 	if not await _wait(func(): return _page._state == "playing", "footer practice"):
 		return
@@ -267,6 +282,7 @@ func _run() -> void:
 	if not await _wait(func(): return detail.is_visible_in_tree(), "reopen with cached courses"):
 		return
 	_check(list._count == 13 and list.get_node("Search").text.is_empty(), "Clean filters when reopening")
+	_key(KEY_RIGHT)
 	_key(KEY_ENTER, false, true)
 	_check(not browser.visible and browser.returning, "Shift+Enter skips the transition with motion off")
 	if not await _wait(func(): return _page._state == "playing", "keyboard practice"):

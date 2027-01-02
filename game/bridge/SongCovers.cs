@@ -22,7 +22,7 @@ internal sealed class SongCovers(RecentChartDetails? details = null)
 
     public bool ThumbnailPending(int index) => requests.ContainsKey(new(index, false));
 
-    public Texture2D? Get(int index, bool full, IndexedChart chart)
+    public Texture2D? Get(int index, bool full, IndexedChart chart, SongIndex? songs = null)
     {
         var file = chart.Background;
         if (!full && resolvedThumbnails.TryGetValue(index, out var resolved))
@@ -36,9 +36,10 @@ internal sealed class SongCovers(RecentChartDetails? details = null)
         {
             if ((full ? backgrounds : thumbnails).Get(file) is { } texture) return texture;
         }
-        else if (chart.Sha256 != null) return null;
+        else if (chart.Sha256 != null && (full || songs == null || songs.Charts[index].Sha256 != null))
+            return null;
         var slot = new Slot(index, full);
-        if (!requests.ContainsKey(slot)) Load(slot, chart, file);
+        if (!requests.ContainsKey(slot)) Load(slot, chart, file, songs);
         return null;
     }
 
@@ -61,7 +62,7 @@ internal sealed class SongCovers(RecentChartDetails? details = null)
         thumbnails.Clear();
     }
 
-    private async void Load(Slot slot, IndexedChart chart, LibraryFile? file)
+    private async void Load(Slot slot, IndexedChart chart, LibraryFile? file, SongIndex? songs)
     {
         using var request = new CancellationTokenSource();
         requests[slot] = request;
@@ -74,9 +75,11 @@ internal sealed class SongCovers(RecentChartDetails? details = null)
             await decoders.WaitAsync(token);
             try
             {
-                // Selection often finished reading the same file during the wallpaper delay.
-                if (file == null || slot.Full && chart.Sha256 == null)
+                if (!slot.Full && file == null && songs != null)
+                    file = await songs.ResolveThumbnailAsync(slot.Index, token, details?.Get(slot.Index) ?? chart);
+                else if (file == null || slot.Full && chart.Sha256 == null)
                 {
+                    // Selection often finished reading the same file during the wallpaper delay.
                     var result = details?.Get(slot.Index) ?? await chart.ReadDetailsAsync(token);
                     file = result.Background ?? file;
                 }
@@ -115,7 +118,11 @@ internal sealed class SongCovers(RecentChartDetails? details = null)
 
     private static Image? Decode(LibraryFile file, bool full, CancellationToken token)
     {
-        var image = SongArtwork.Read(file, token, DecodeImage);
+        SongArtwork.Decoder<Image?>? scaled = null;
+#if GODOT_WINDOWS
+        scaled = full ? Windows.Library.LargeJpeg.Wallpaper : Windows.Library.LargeJpeg.Thumbnail;
+#endif
+        var image = SongArtwork.Read(file, token, DecodeImage, scaled);
         if (image == null) return null;
         if (token.IsCancellationRequested)
         {

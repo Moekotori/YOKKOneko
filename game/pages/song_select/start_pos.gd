@@ -98,15 +98,16 @@ func _select(value: Vector2i) -> void:
 	_refresh()
 	changed.emit(span)
 
-func save(value: Vector2i, title := "") -> void:
+func save(value: Vector2i, title := "") -> bool:
 	if value.y <= value.x or not _catalog or not _catalog.has_method("EditPractice"):
-		return
+		return false
 	if not _ranges.has(value) or (title and _ranges[value] != title):
 		if not _catalog.EditPractice(_index, value, title, false):
-			return
+			return false
 		_load()
 	_page = floori(float(_ranges.keys().find(value)) / PAGE)
 	_select(value)
+	return true
 
 func _rename(title: String, value: Vector2i) -> void:
 	if _catalog.EditPractice(_index, value, title, false):

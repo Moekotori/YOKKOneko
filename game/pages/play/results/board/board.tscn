@@ -5,6 +5,8 @@
 [ext_resource type="Script" path="res://pages/play/results/action.gd" id="action"]
 [ext_resource type="Theme" path="res://pages/play/results/detail.tres" id="theme"]
 [ext_resource type="Script" path="res://pages/play/results/board/board.gd" id="board"]
+[ext_resource type="Script" path="res://pages/play/results/board/heading.gd" id="heading"]
+[ext_resource type="PackedScene" path="res://components/difficulty/pattern_dans.tscn" id="dans"]
 [ext_resource type="Script" path="res://pages/play/results/board/handles.gd" id="handles"]
 [ext_resource type="Script" path="res://pages/play/results/board/grades.gd" id="grades"]
 [ext_resource type="Script" path="res://pages/play/results/board/number.gd" id="number"]
@@ -46,15 +48,26 @@ expand_mode = 1
 stretch_mode = 6
 mouse_filter = 2
 
-[node name="Title" type="Label" parent="Header"]
+[node name="Heading" type="HBoxContainer" parent="Header"]
 offset_top = 1
 offset_left = 105
 offset_right = 1060
 offset_bottom = 55
+mouse_filter = 2
+theme_override_constants/separation = 26
+script = ExtResource("heading")
+
+[node name="Title" type="Label" parent="Header/Heading"]
+layout_mode = 2
 auto_translate_mode = 2
 theme_type_variation = &"Heading"
 theme_override_font_sizes/font_size = 36
 text_overrun_behavior = 3
+
+[node name="Dans" parent="Header/Heading" instance=ExtResource("dans")]
+visible = false
+layout_mode = 2
+compact = true
 
 [node name="Context" type="Label" parent="Header"]
 offset_left = 106
@@ -218,6 +231,9 @@ offset_bottom = 420
 clip_contents = true
 mouse_filter = 1
 script = ExtResource("timing")
+
+[node name="Bars" type="Node2D" parent="Canvas/Timing"]
+position = Vector2(0, 188)
 
 [node name="History" parent="Canvas" instance=ExtResource("history")]
 offset_left = 0

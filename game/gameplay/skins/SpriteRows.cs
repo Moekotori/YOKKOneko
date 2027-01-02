@@ -12,7 +12,7 @@ internal readonly record struct SpriteRows(float Top, float Bottom, bool Black =
 {
     private static readonly SpriteRows Full = new(0, 1);
 
-    public Rect2 Crop(Rect2 box) => new(box.Position.X, box.Position.Y + Top * box.Size.Y,
+    public Rect2 Crop(Rect2 box, bool flip) => new(box.Position.X, box.Position.Y + (flip ? 1 - Bottom : Top) * box.Size.Y,
         box.Size.X, (Bottom - Top) * box.Size.Y);
 
     public static SpriteRows Measure(Sprite? sprite, Dictionary<int, SkinPixels> images,

@@ -1,5 +1,8 @@
 extends ColorRect
 
+signal layout_requested(editor: Control, keys: int, skin: String)
+
+var hud_overlay := preload("res://pages/play/hud/overlay.gd").new()
 const Browser := preload("res://pages/skins/browser.gd")
 const PageTurn := preload("res://components/transitions/page_turn.gd")
 @onready var _entrance := preload("res://components/panel_entrance.gd").new(self, $Panel)
@@ -9,6 +12,9 @@ const PageTurn := preload("res://components/transitions/page_turn.gd")
 @onready var list: ItemList = browser.list
 @onready var status: Label = %Status
 @onready var display := $Panel/Display
+@onready var direction := $Panel/Direction
+@onready var skin_speed := $Panel/SkinSpeed
+var scroll: Node
 var _busy := false
 var _reference_keys := 0
 var _preview_keys := 0
@@ -20,6 +26,7 @@ func _ready() -> void:
 	preview.visibility_changed.connect(_update_preview)
 	_update_preview()
 	%Pause.toggled.connect(_pause)
+	%EditHud.pressed.connect(_edit_layout)
 	%Compare.toggled.connect(_compare)
 	%Reference.get_node("Replace").pressed.connect(_pin)
 	%Reference.get_node("Backdrop/Frame/Preview").set_process(false)
@@ -29,6 +36,26 @@ func _ready() -> void:
 	_view(0)
 	display.adjusted.connect(_show_display)
 	display.overview_requested.connect(_view.bind(1))
+	direction.changed.connect(_show_direction)
+	skin_speed.changed.connect(_show_speed)
+
+func _start_direction() -> void:
+	direction.select(scroll.direction if is_instance_valid(scroll) else 0)
+	_show_direction()
+
+func _show_direction() -> void:
+	preview.SetScrollDirection(direction.selected)
+
+func _show_speed() -> void:
+	preview.SetDemoSpeed(skin_speed.speed())
+
+func _commit_speed() -> void:
+	if is_instance_valid(scroll):
+		skin_speed.commit(scroll)
+
+func _commit_direction() -> void:
+	if is_instance_valid(scroll):
+		scroll.set_direction(direction.selected)
 
 func reveal(motion: bool) -> void:
 	_motion = motion
@@ -36,19 +63,34 @@ func reveal(motion: bool) -> void:
 
 func _set_locked(value: bool) -> void:
 	_busy = value
+	%EditHud.visible = layout_requested.has_connections()
+	%EditHud.disabled = value or browser.active.is_empty()
 	%Close.disabled = value
 	%Compare.disabled = value or browser.active.is_empty()
 	%Reference.get_node("Replace").disabled = value
 	browser.search.editable = not value
 	display.set_busy(value)
+	direction.set_busy(value)
+	skin_speed.set_busy(value)
 	list.mouse_filter = Control.MOUSE_FILTER_IGNORE if value else Control.MOUSE_FILTER_STOP
 	list.focus_mode = Control.FOCUS_NONE if value else Control.FOCUS_ALL
 
-func _populate(items: Array, keys: int, id: String, reset_search: bool) -> void:
+func _edit_layout() -> void:
+	if _busy or hud_overlay.active() or browser.active.is_empty() or not layout_requested.has_connections():
+		return
+	var editor := hud_overlay.present(self, $Panel, %EditHud, _motion)
+	layout_requested.emit(editor, preview.PreviewKeys(), browser.active.info.id)
+
+func _populate(items: Array, keys: int, id: String, reset_search: bool, deck := false) -> void:
 	if _reference_keys and _reference_keys != keys:
 		%Compare.button_pressed = false
 	var changing: bool = not browser.active.is_empty() and (_preview_keys != keys or browser.active.info.id != id)
 	_preview_keys = keys
+	skin_speed.visible = is_instance_valid(scroll)
+	if skin_speed.visible:
+		skin_speed.configure(scroll, keys, deck, id)
+		_show_speed()
+	_show_direction()
 	browser.populate(items, keys, id, reset_search)
 	if changing and _motion:
 		_preview_in.play(0.38, 0.17)
@@ -63,7 +105,7 @@ func _show_credit() -> void:
 	var active: Dictionary = browser.active.info
 	%Active.text = active.name
 	%Active.tooltip_text = browser.active.title
-	%Credit.text = active.format + ("   /   " + active.author if active.author else "")
+	%Credit.text = browser.active.source + ("   /   " + active.author if active.author else "")
 	%Credit.tooltip_text = %Credit.text
 
 func _release() -> void:
@@ -76,7 +118,7 @@ func _release() -> void:
 	%Pause.button_pressed = false
 
 func _input(event: InputEvent) -> void:
-	if not is_visible_in_tree() or browser.search.has_ime_text():
+	if hud_overlay.active() or not is_visible_in_tree() or browser.search.has_ime_text():
 		return
 	var back: bool = event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_XBUTTON1
 	if event.is_action_pressed("ui_cancel") or back:
@@ -95,7 +137,7 @@ func _input(event: InputEvent) -> void:
 			browser.search.select_all()
 
 func _gui_input(event: InputEvent) -> void:
-	if _outside(event, $Panel):
+	if not hud_overlay.active() and _outside(event, $Panel):
 		%Close.pressed.emit()
 
 func _outside(event: InputEvent, panel: Control) -> bool:

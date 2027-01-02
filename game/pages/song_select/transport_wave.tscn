@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://pages/song_select/chart_rail.gd" id="wave"]
+[ext_resource type="Script" path="res://pages/song_select/transport_wave.gd" id="wave"]
 
 [sub_resource type="StyleBoxFlat" id="needle"]
 bg_color = Color(1, 0.98, 0.99, 1)
@@ -24,6 +24,11 @@ remaining_color = Color(0.62,0.62,0.65,0.61)
 preview_color = Color(0.62,0.90,0.94,1)
 spacing = 3.6
 amplitude = 0.17
+
+[node name="Pointer" type="Control" parent="."]
+visible = false
+anchor_bottom = 1.0
+mouse_filter = 2
 
 [node name="Playhead" type="Panel" parent="."]
 visible = false

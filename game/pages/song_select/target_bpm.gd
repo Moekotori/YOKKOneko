@@ -59,6 +59,10 @@ func _validate(value: String) -> void:
 	elif _source > 0:
 		$Source.text = "%s  %s  →" % [tr(_basis), String.num(_source, 2)]
 
+func nudge(direction: int) -> void:
+	if $Target.editable and _source > 0:
+		requested.emit(_source, _source * _rate + direction)
+
 func _submit() -> void:
 	if not $Apply.disabled:
 		_apply()

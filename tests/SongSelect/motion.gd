@@ -31,6 +31,7 @@ func _check(ok: bool, description: String) -> void:
 
 func _run() -> void:
 	_travel()
+	_clock()
 	await _preview()
 	print("Song motion checks, ", _errors, " errors")
 	quit(int(_errors != 0))
@@ -65,6 +66,27 @@ func _travel() -> void:
 		"Moving across five expanded levels keeps the adjacent card on screen")
 	card.free()
 
+func _clock() -> void:
+	var bars := preload("res://pages/song_select/bars.tscn").instantiate()
+	root.add_child(bars)
+	var clock := bars.get_node("Header/Time")
+	_check(clock._reveal == null and clock.accessibility_name.length() == 5, "First time appears immediately")
+	clock.show_time(23, 59, false)
+	clock.show_time(0, 0, true)
+	var reveal: Tween = clock._reveal
+	_check(reveal != null and clock.accessibility_name == "00:00", "Animate across midnight")
+	clock.show_time(0, 0, true)
+	_check(clock._reveal == reveal, "Repeated refresh preserves the current animation")
+	bars.motion = false
+	_check(clock._reveal == null and not reveal.is_valid(), "Motion off settles the clock")
+	clock.show_time(0, 1, bars.motion)
+	_check(clock._reveal == null and clock.accessibility_name == "00:01", "Instant minute with motion off")
+	bars.motion = true
+	clock.show_time(0, 2, bars.motion)
+	bars.hide()
+	_check(clock._reveal == null, "Hiding the bars stops the clock animation")
+	bars.free()
+
 func _preview() -> void:
 	var bars := preload("res://pages/song_select/bars.tscn").instantiate()
 	root.add_child(bars)
@@ -88,6 +110,12 @@ func _preview() -> void:
 	start.motion = true
 	await process_frame
 	_check(start.material == animated, "Re-enabling motion reuses the launch surface")
+	start.button_down.emit()
+	start.button_up.emit()
+	_check(start.pressure > 0 and start.pressure < 1, "same-frame tap still has a release")
+	start.motion = false
+	_check(start.pressure == 0, "motion off settles a short tap")
+	start.motion = true
 	bars.listed(0)
 	await process_frame
 	_check(start.material == null, "An empty list disables launch motion")

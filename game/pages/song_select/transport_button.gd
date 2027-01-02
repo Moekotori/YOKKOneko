@@ -6,7 +6,7 @@ const ICONS := {"play": 0, "pause": 1, "prev": 2, "skip": 2, "shuffle": 3}
 
 func _draw() -> void:
 	var glow := 0.0 if disabled else amount
-	var push := 2.0 if is_pressed() else 0.0
+	var push := 2.0 * pressure
 	var center := size * 0.5 + Vector2(0, push)
 	var tint := Color("c0c2dc") if glyph == "shuffle" else Color("eeedff")
 	if kind == "listen":

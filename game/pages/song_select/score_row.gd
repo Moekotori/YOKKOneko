@@ -1,16 +1,17 @@
 extends Control
-## Shared standings for saved scores and matched replay files. A recording never implies a local grade.
+## Shared standings for saved scores and matched replay files.
 
 const UI := preload("res://pages/song_select/palette.gd")
-const Table := preload("res://pages/song_select/score_table.gd")
-const MINT := Table.MINT
-const PLAYER_X := 116.0
-const COMBO_WIDTH := 72.0
-const ACCURACY_WIDTH := 90.0
+const GUEST := preload("res://pages/song_select/neko.svg")
+const MINT := Color("78ffd4")
+const DARK := Color("172335")
+const COMBO_WIDTH := 68.0
+const ACCURACY_WIDTH := 83.0
 var _row: Dictionary
 var _place := 0
 var _name := ""
 var _recording := false
+var _grade := ""
 var _motion := true
 var _light: Tween
 @onready var _surface: ShaderMaterial = $Surface.material
@@ -48,29 +49,23 @@ func over_play(point: Vector2) -> bool:
 		return point.x >= size.x - 60
 	if not _row.get("replay", ""):
 		return false
-	var x := PLAYER_X + 8 + (21 if _row.best and _place > 0 else 0)
+	var x := 157.0 if _row.best and _place > 0 else 136.0
 	return Rect2(x - 20, 28, 40, 40).has_point(point)
 
 func present(row: Dictionary, place: int, motion := true) -> void:
 	_row = row
 	_place = place
 	_recording = row.has("file")
+	_grade = row.get("display_grade", row.get("grade", "—"))
 	$Player.text = display_name()
 	_motion = motion
 	if _light:
 		_light.kill()
 	_surface.set_shader_parameter(&"hover", 0.0)
 	_surface.set_shader_parameter(&"guest", _recording and not row.local)
+	_surface.set_shader_parameter(&"grade", UI.RANKS.get(_grade, UI.LIGHT))
 	_surface.set_shader_parameter(&"best", row.best)
 	$Player.add_theme_color_override("font_color", MINT if row.best else Color.WHITE)
-	var grade: Label = $Grade
-	grade.visible = not _recording
-	if grade.visible:
-		grade.text = row.grade
-		grade.self_modulate = UI.RANKS.get(row.grade, UI.LIGHT)
-		var px := 28 if row.grade == "SS" else 34
-		if grade.get_theme_font_size("font_size") != px:
-			grade.add_theme_font_size_override("font_size", px)
 	$Mods.text = row.get("mods", "")
 	$Mods.visible = not $Mods.text.is_empty()
 	show()
@@ -127,37 +122,49 @@ func _digits(font: Font, origin: Vector2, text: String, width: float, px: int,
 func _draw() -> void:
 	if _row.is_empty():
 		return
-	var body := Table.TYPE
-	var rank_color := MINT if _row.best else Table.MUTED
+	var body := get_theme_font("body", "Song")
+	var strong := get_theme_font("strong", "Song")
+	var grade := get_theme_font("grade", "Song")
+	var rank_color := DARK if _row.best else UI.MUTED
 	if _place > 0:
-		_digits(body, Vector2(6, 39), "#%d" % _place, 48, 17, rank_color, HORIZONTAL_ALIGNMENT_CENTER)
+		_digits(strong, Vector2(5, 41), "#%d" % _place, 45, 20, rank_color, HORIZONTAL_ALIGNMENT_CENTER)
 	else:
-		UI.icon(self, "trophy" if _row.best else "history", Vector2(30, 32), 21, rank_color)
+		UI.icon(self, "trophy" if _row.best else "history", Vector2(28, 34), 23, rank_color)
 	if _recording and not _row.local:
-		_digits(body, Vector2(62, 39), display_name().left(1).to_upper(), 40, 20, UI.LIGHT, HORIZONTAL_ALIGNMENT_CENTER)
-	var x := PLAYER_X
+		if _row.player:
+			_digits(strong, Vector2(69, 42), display_name().left(1).to_upper(), 44, 23, UI.LIGHT, HORIZONTAL_ALIGNMENT_CENTER)
+		else:
+			draw_texture_rect(GUEST, Rect2(74, 20, 34, 28), false)
+	var x := 128
 	if _recording and _row.rival:
-		UI.icon(self, "check", Vector2(x + 8, 46), 15, MINT)
+		UI.icon(self, "check", Vector2(x + 8, 47), 16, MINT)
 		x += 21
 	if _row.best and _place > 0:
-		UI.icon(self, "trophy", Vector2(x + 8, 46), 15, MINT)
+		UI.icon(self, "trophy", Vector2(x + 8, 47), 16, MINT)
 		x += 21
 	if not str(_row.get("replay", "")).is_empty():
-		UI.icon(self, "play", Vector2(x + 8, 46), 16, UI.PINK)
+		UI.icon(self, "play", Vector2(x + 8, 47), 16, UI.PINK)
 		x += 21
-	draw_string(body, Vector2(x, 51), _elapsed(_row.played),
-			HORIZONTAL_ALIGNMENT_LEFT, 243 - x, 14, Table.MUTED)
+	draw_string(body, Vector2(x, 52), _elapsed(_row.played),
+			HORIZONTAL_ALIGNMENT_LEFT, 263 - x, 15, UI.MUTED)
 
-	var combo := "%d×" % _row.combo if _row.combo >= 0 else "—"
-	_digits(body, Vector2(Table.COMBO_END - COMBO_WIDTH, 39), combo, COMBO_WIDTH, 18,
-			Color("c2c2c8"), HORIZONTAL_ALIGNMENT_RIGHT)
-	var accuracy := Vector2(Table.ACCURACY_END - ACCURACY_WIDTH, 39)
-	if _recording:
-		_digits(body, accuracy, _row.game, ACCURACY_WIDTH, 17, UI.LIGHT, HORIZONTAL_ALIGNMENT_RIGHT)
-		UI.icon(self, "play", Vector2(size.x - 30, 32), 22, MINT)
-	else:
-		_digits(body, accuracy, "%.2f%%" % _row.accuracy, ACCURACY_WIDTH, 18,
-				MINT if _row.grade == "SS" else Color("e4e4e8"), HORIZONTAL_ALIGNMENT_RIGHT)
 	var mods: Label = $Mods
-	_digits(body, Vector2(Table.SCORE_END - mods.size.x, 30 if mods.visible else 40), _number(_row.score),
-			mods.size.x, 21, MINT if _row.best else Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT)
+	var accuracy_x := mods.position.x - 12.0 - ACCURACY_WIDTH
+	var combo_x := accuracy_x - 10.0 - COMBO_WIDTH
+	draw_string(strong, Vector2(combo_x, 24), "COMBO", HORIZONTAL_ALIGNMENT_RIGHT, COMBO_WIDTH, 13, UI.MUTED)
+	var combo := "%d×" % _row.combo if _row.combo >= 0 else "—"
+	_digits(body, Vector2(combo_x, 50), combo, COMBO_WIDTH, 20, UI.LIGHT, HORIZONTAL_ALIGNMENT_RIGHT)
+	var rules: String = _row.get("judgement", "")
+	if rules.is_empty():
+		rules = tr("select.by_source" if _recording else "select.accuracy")
+	_digits(strong, Vector2(accuracy_x, 24), rules, ACCURACY_WIDTH, 13, UI.MUTED, HORIZONTAL_ALIGNMENT_RIGHT)
+	if _recording:
+		var source: String = "osu" if _row.game == "osu!mania" else _row.game
+		_digits(body, Vector2(accuracy_x, 50), source, ACCURACY_WIDTH, 18, UI.LIGHT, HORIZONTAL_ALIGNMENT_RIGHT)
+	else:
+		_digits(body, Vector2(accuracy_x, 50), "%.2f%%" % _row.accuracy, ACCURACY_WIDTH, 20,
+				MINT if _grade == "SS" else Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT)
+	_digits(grade, Vector2(size.x - 48, 42 if _grade == "SS" else 45),
+			_grade, 37, 23 if _grade == "SS" else 31, UI.RANKS.get(_grade, UI.LIGHT), HORIZONTAL_ALIGNMENT_CENTER)
+	_digits(strong, Vector2(mods.position.x, 34 if mods.visible else 43), _number(_row.score), mods.size.x, 25,
+			MINT if _row.best else Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT)

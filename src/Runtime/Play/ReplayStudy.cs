@@ -52,22 +52,28 @@ public sealed class ReplayStudy
 
     // A guest competes on the player's scoring scale. The input and original
     // recording stay untouched. Lane order and rate are checked before simulation.
-    public static ScoreTimeline? Guest(PlayChart chart, PlayReplay replay, ManiaModSet active,
+    public static (ScoreTimeline? Timeline, RivalIssue Issue) Guest(PlayChart chart, PlayReplay replay, ManiaModSet active,
         JudgementProfile profile, CancellationToken token = default)
     {
-        if (replay.StoppedAtMs != null || active.IsAutomation || active.HasDynamicRate || replay.Mods.HasDynamicRate ||
-            Math.Abs(active.PlaybackRate - replay.Mods.PlaybackRate) > .00001 ||
-            !ManiaBeatmapModTransformer.SameArrangement(chart, active, replay) ||
-            replay.Inputs.IsEmpty || replay.Keys.HasValue && replay.Keys != chart.Keys) return null;
+        if (replay.StoppedAtMs != null || replay.Inputs.IsEmpty) return (null, RivalIssue.Incomplete);
+        if (active.IsAutomation) return (null, RivalIssue.Failed);
+        if (active.HasDynamicRate || replay.Mods.HasDynamicRate ||
+            Math.Abs(active.PlaybackRate - replay.Mods.PlaybackRate) > .00001) return (null, RivalIssue.Rate);
+        if (replay.Keys.HasValue && replay.Keys != chart.Keys ||
+            !ManiaBeatmapModTransformer.SameArrangement(chart, active, replay)) return (null, RivalIssue.Arrangement);
         var study = new ReplayStudy(chart, replay, active, profile);
-        return study.Race(null, token);
+        return study.SimulateRace(null, token);
     }
 
-    public ScoreTimeline? Race(int? expectedScore, CancellationToken token = default)
+    public ScoreTimeline? Race(int? expectedScore, CancellationToken token = default) =>
+        SimulateRace(expectedScore, token).Timeline;
+
+    private (ScoreTimeline? Timeline, RivalIssue Issue) SimulateRace(int? expectedScore, CancellationToken token)
     {
         var history = new ScoreTimeline();
         var judge = Evaluate(Original, 0, token, history.Append);
-        return Matches(judge, expectedScore) ? history : null;
+        if (Matches(judge, expectedScore)) return (history, RivalIssue.None);
+        return (null, judge.Health.Failed == Failure.Health ? RivalIssue.Health : RivalIssue.Failed);
     }
 
     public MissMap.Section[]? Mistakes(int expectedScore, CancellationToken token)

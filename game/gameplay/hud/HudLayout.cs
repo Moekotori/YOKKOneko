@@ -20,6 +20,7 @@ internal sealed class HudLayout
     public HudWidget Difference { get; }
     public HudWidget Ceiling { get; }
     public HudWidget Progress { get; }
+    public SongProgress ProgressClock { get; } = new();
     public HudWidget Health { get; }
     public HudWidget Clock { get; }
     public HudWidget Track { get; }
@@ -70,7 +71,7 @@ internal sealed class HudLayout
         Flow = Register("Flow");
         Text = Register("Text");
         Image = Register("Image");
-        Training = [Register("Target"), Register("Curve"), Register("Load"), Register("Bias"), Register("Run")];
+        Training = [Register("DanMeter"), Register("Target"), Register("Curve"), Register("Load"), Register("Bias"), Register("Run")];
     }
 
     public void Read(Settings layout, Vector2 area)
@@ -123,10 +124,30 @@ internal sealed class HudLayout
 
     public void Restore(Vector2 area)
     {
+        if (Accuracy.Node.Size != Accuracy.Design) Accuracy.Node.Size = Accuracy.Design;
         foreach (var item in items.Values) item.Restore(area);
     }
 
-    public void Arrange(Vector2 area, PlayArea stage, bool deck)
+    private float feedbackSpacing;
+
+    public void PlaceFeedback(Vector2 combo, Vector2 rating, bool stack)
+    {
+        feedbackSpacing = 0;
+        if (stack)
+        {
+            // Centre the pair on the skin's anchor. Reserve room for the
+            // combo pulse, the judgement rise and the outgoing broken combo.
+            float comboHeight = Combo.Node.Size.Y * (Combo.Anchored ? Combo.Scale : 1);
+            float ratingHeight = Rating.Node.Size.Y * (Rating.Anchored ? Rating.Scale : 1);
+            feedbackSpacing = comboHeight * .60f + ratingHeight * .57f + 6;
+            combo.Y -= feedbackSpacing * .5f;
+            rating.Y += feedbackSpacing * .5f;
+        }
+        Combo.Node.Position = combo - Combo.Node.Size * .5f;
+        Rating.Node.Position = rating - Rating.Node.Size * .5f;
+    }
+
+    public void Arrange(Vector2 area, PlayArea stage, bool deck, bool mania)
     {
         Keys.FitWidth(stage.Bounds.Position.X, 246);
         Track.FitWidth(stage.Bounds.Position.X, 200);
@@ -137,8 +158,10 @@ internal sealed class HudLayout
         Vector2? accuracy = null;
         if (!deck && Accuracy.Anchored && !(field.CounterPanels != null && Accuracy.Artwork && Score.Artwork))
         {
+            if (!Accuracy.Artwork && Accuracy.Style.Length == 0)
+                SongProgress.FitLabel((Label)Accuracy.Node);
             var half = Accuracy.Reference.Size * (Accuracy.Scale * .5f);
-            float gap = field.Textures.Mania != null && Accuracy.Artwork ? 4 : 0;
+            float gap = mania && Accuracy.Artwork ? 11 : 7;
             accuracy = Score.Reference.End + new Vector2(-half.X, half.Y + gap);
         }
         Vector2? Anchor(HudWidget item) => stage.Moved && item.Anchored && !(deck && item.Artwork)
@@ -147,18 +170,33 @@ internal sealed class HudLayout
         var judgement = Anchor(Rating);
         if (combo is { } top && judgement is { } bottom)
         {
-            // Keep text at its chosen size when the stage is short. Preserve at
-            // most the skin's original gap, including reversed judgement order.
             var a = Combo.Reference;
             var b = Rating.Reference;
-            float gap = b.GetCenter().Y - a.GetCenter().Y;
-            float space = Mathf.Min(Mathf.Abs(gap), (a.Size.Y + b.Size.Y) * .5f);
-            if (Mathf.Abs(bottom.Y - top.Y) < space)
-                judgement = new Vector2(bottom.X, top.Y + Mathf.Sign(gap) * space);
+            if (feedbackSpacing > 0)
+            {
+                // A shortened stage moves the anchors but does not shrink text.
+                // Keep the pair together even when the stage touches a screen edge.
+                float min = a.Size.Y * Combo.Scale * .5f;
+                float max = area.Y - b.Size.Y * Rating.Scale * .5f - feedbackSpacing;
+                float y = Mathf.Clamp(top.Y, min, Mathf.Max(min, max));
+                combo = new Vector2(top.X, y);
+                judgement = new Vector2(bottom.X, y + feedbackSpacing);
+            }
+            else
+            {
+                // Preserve the skin's original gap and reversed judgement order.
+                float gap = b.GetCenter().Y - a.GetCenter().Y;
+                float space = Mathf.Min(Mathf.Abs(gap), (a.Size.Y + b.Size.Y) * .5f);
+                if (Mathf.Abs(bottom.Y - top.Y) < space)
+                    judgement = new Vector2(bottom.X, top.Y + Mathf.Sign(gap) * space);
+            }
         }
+        Score.Arrange(area, null);
+        Accuracy.Arrange(area, accuracy);
+        ProgressClock.Arrange(field, this, mania);
         // The timing rail uses the final bounds of the other widgets.
         foreach (var item in items.Values)
-            if (item != HitError)
-                item.Arrange(area, item == Combo ? combo : item == Rating ? judgement : item == Accuracy ? accuracy : null);
+            if (item != HitError && item != Score && item != Accuracy)
+                item.Arrange(area, item == Combo ? combo : item == Rating ? judgement : null);
     }
 }

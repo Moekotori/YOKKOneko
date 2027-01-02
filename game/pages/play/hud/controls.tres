@@ -1,89 +1,202 @@
 [gd_resource type="Theme" format=3]
 
-[ext_resource type="FontVariation" path="res://themes/fonts/body.tres" id="body"]
-[ext_resource type="FontVariation" path="res://themes/fonts/semibold.tres" id="strong"]
-[ext_resource type="FontVariation" path="res://themes/fonts/display.tres" id="display"]
+[ext_resource type="FontVariation" path="res://pages/song_select/bar_type.tres" id="type"]
+[ext_resource type="Texture2D" path="res://components/dropdown/marks.svg" id="marks"]
+
+[sub_resource type="AtlasTexture" id="down"]
+atlas = ExtResource("marks")
+region = Rect2(0, 0, 24, 24)
+filter_clip = true
+
+[sub_resource type="StyleBoxEmpty" id="clear"]
 
 [sub_resource type="StyleBoxFlat" id="inset"]
+bg_color = Color(0.092, 0.096, 0.104, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_left = 5
+corner_radius_bottom_right = 5
 content_margin_left = 14
 content_margin_right = 12
-bg_color = Color(0.077, 0.076, 0.11, 1)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.96,0.92,1,0.09)
-corner_radius_top_left = 9
-corner_radius_top_right = 9
-corner_radius_bottom_right = 9
-corner_radius_bottom_left = 9
 
-[sub_resource type="StyleBoxFlat" id="editing"]
-content_margin_left = 14
-content_margin_right = 12
-bg_color = Color(0.10,0.095,0.138,1)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
+[sub_resource type="StyleBoxFlat" id="focus"]
+bg_color = Color(0.09, 0.09, 0.098, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_left = 5
+corner_radius_bottom_right = 5
 border_width_bottom = 2
-border_color = Color(1,0.54,0.71,0.85)
-corner_radius_top_left = 9
-corner_radius_top_right = 9
-corner_radius_bottom_right = 9
-corner_radius_bottom_left = 9
+border_color = Color(0.9, 0.9, 0.92, 1)
+
+[sub_resource type="StyleBoxFlat" id="tool"]
+bg_color = Color(0.179, 0.185, 0.198, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_left = 5
+corner_radius_bottom_right = 5
+
+[sub_resource type="StyleBoxFlat" id="hover"]
+bg_color = Color(0.224, 0.224, 0.235, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_left = 5
+corner_radius_bottom_right = 5
+
+[sub_resource type="StyleBoxFlat" id="active"]
+bg_color = Color(0.248, 0.264, 0.277, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_left = 5
+corner_radius_bottom_right = 5
+
+[sub_resource type="StyleBoxFlat" id="picked"]
+bg_color = Color(0.16, 0.207, 0.34, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_left = 5
+corner_radius_bottom_right = 5
+border_width_left = 3
+border_color = Color(0.659, 0.933, 0.973, 1)
 
 [sub_resource type="StyleBoxFlat" id="preview"]
-bg_color = Color(0.19,0.19,0.247,1)
-content_margin_left = 17
-content_margin_right = 17
-corner_radius_top_left = 11
-corner_radius_top_right = 11
-corner_radius_bottom_right = 11
-corner_radius_bottom_left = 11
+bg_color = Color(0.192, 0.192, 0.204, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_left = 5
+corner_radius_bottom_right = 5
+content_margin_left = 18
+content_margin_right = 18
 
-[sub_resource type="StyleBoxFlat" id="play"]
-bg_color = Color(0.17,0.17,0.22,1)
-corner_radius_top_left = 26
-corner_radius_top_right = 26
-corner_radius_bottom_right = 26
-corner_radius_bottom_left = 26
+[sub_resource type="StyleBoxEmpty" id="mode"]
+content_margin_left = 29
+
+[sub_resource type="StyleBoxFlat" id="mist"]
+bg_color = Color(0.659, 0.933, 0.973, 0.12)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_left = 6
+corner_radius_bottom_right = 6
 
 [resource]
-default_font = ExtResource("body")
-default_font_size = 20
-Label/fonts/font = ExtResource("strong")
-Label/colors/font_color = Color(0.90,0.90,0.95,1)
-Button/fonts/font = ExtResource("strong")
-Button/font_sizes/font_size = 20
-Button/colors/font_color = Color(0.815,0.812,0.875,1)
-Button/colors/font_disabled_color = Color(0.532,0.527,0.606,1)
-CheckButton/fonts/font = ExtResource("strong")
-DrawerTitle/base_type = &"Label"
-DrawerTitle/fonts/font = ExtResource("display")
+HudEditor/colors/accent = Color(0.659, 0.933, 0.973, 1)
+HudEditor/colors/halo = Color(0.976, 0.98, 0.737, 1)
+HudEditor/styles/mist = SubResource("mist")
+default_font = ExtResource("type")
+default_font_size = 18
+Label/fonts/font = ExtResource("type")
+Label/colors/font_color = Color(0.922, 0.922, 0.933, 1)
+Button/fonts/font = ExtResource("type")
+Button/font_sizes/font_size = 18
+Button/styles/normal = SubResource("clear")
+Button/styles/hover = SubResource("tool")
+Button/styles/pressed = SubResource("active")
+Button/styles/hover_pressed = SubResource("active")
+Button/styles/disabled = SubResource("clear")
+Button/styles/focus = SubResource("clear")
+Button/colors/font_color = Color(0.773, 0.773, 0.792, 1)
+Button/colors/icon_normal_color = Color(0.773, 0.773, 0.792, 1)
+Button/colors/font_hover_color = Color(1, 1, 1, 1)
+Button/colors/icon_hover_color = Color(1, 1, 1, 1)
+Button/colors/font_pressed_color = Color(1, 1, 1, 1)
+Button/colors/icon_pressed_color = Color(1, 1, 1, 1)
+Button/colors/font_hover_pressed_color = Color(1, 1, 1, 1)
+Button/colors/icon_hover_pressed_color = Color(1, 1, 1, 1)
+Button/colors/font_disabled_color = Color(0.522, 0.522, 0.545, 1)
+Button/colors/icon_disabled_color = Color(0.522, 0.522, 0.545, 1)
+CheckButton/styles/normal = SubResource("clear")
+CheckButton/styles/hover = SubResource("clear")
+CheckButton/styles/pressed = SubResource("clear")
+CheckButton/styles/hover_pressed = SubResource("clear")
+CheckButton/styles/disabled = SubResource("clear")
+CheckButton/fonts/font = ExtResource("type")
+CheckButton/colors/on = Color(0.314, 0.443, 0.914, 1)
+CheckButton/colors/off = Color(0.271, 0.271, 0.286, 1)
+CheckButton/colors/hover = Color(0.89, 0.89, 0.902, 1)
+CheckButton/colors/font_color = Color(0.776, 0.776, 0.796, 1)
+CheckButton/colors/font_hover_color = Color(1, 1, 1, 1)
+CheckButton/colors/font_pressed_color = Color(0.933, 0.933, 0.937, 1)
+CheckButton/colors/font_hover_pressed_color = Color(1, 1, 1, 1)
 GroupTitle/base_type = &"Label"
-GroupTitle/fonts/font = ExtResource("display")
-GroupTitle/font_sizes/font_size = 24
-GroupTitle/colors/font_color = Color(0.99,0.98,1,1)
+GroupTitle/font_sizes/font_size = 20
+GroupTitle/colors/font_color = Color(0.98, 0.98, 0.984, 1)
 Caption/base_type = &"Label"
-Caption/fonts/font = ExtResource("body")
-Caption/font_sizes/font_size = 17
-Caption/colors/font_color = Color(0.723,0.72,0.801,1)
+Caption/font_sizes/font_size = 16
+Caption/colors/font_color = Color(0.663, 0.663, 0.682, 1)
 Link/base_type = &"Button"
-Link/fonts/font = ExtResource("strong")
+Link/constants/icon_max_width = 21
+Link/constants/h_separation = 10
+Link/styles/normal = SubResource("clear")
+Link/styles/hover = SubResource("clear")
+Link/styles/pressed = SubResource("clear")
+Link/styles/hover_pressed = SubResource("clear")
+Link/styles/disabled = SubResource("clear")
+Link/colors/font_color = Color(0.722, 0.722, 0.741, 1)
+Link/colors/icon_normal_color = Color(0.722, 0.722, 0.741, 1)
+Link/colors/font_hover_color = Color(1, 1, 1, 1)
+Link/colors/icon_hover_color = Color(1, 1, 1, 1)
+Link/colors/font_pressed_color = Color(0.933, 0.933, 0.937, 1)
+Link/colors/icon_pressed_color = Color(0.933, 0.933, 0.937, 1)
 Value/base_type = &"LineEdit"
-Value/fonts/font = ExtResource("strong")
-Value/font_sizes/font_size = 21
+Value/fonts/font = ExtResource("type")
+Value/font_sizes/font_size = 18
 Value/styles/normal = SubResource("inset")
 Value/styles/hover = SubResource("inset")
-Value/styles/focus = SubResource("editing")
-Value/colors/font_color = Color(0.94,0.93,1,1)
+Value/styles/focus = SubResource("focus")
+Value/colors/font_color = Color(0.941, 0.941, 0.953, 1)
+Value/colors/selection_color = Color(1, 1, 1, 0.24)
 Value/constants/minimum_character_width = 1
 Watch/base_type = &"Button"
 Watch/styles/normal = SubResource("preview")
-Watch/colors/icon_normal_color = Color(1,0.61,0.766,1)
-Watch/constants/h_separation = 12
+Watch/styles/hover = SubResource("preview")
+Watch/colors/icon_hover_color = Color(1, 1, 1, 1)
+Watch/styles/pressed = SubResource("preview")
+Watch/constants/h_separation = 10
 Animate/base_type = &"Button"
-Animate/styles/normal = SubResource("play")
-Animate/styles/pressed = SubResource("play")
-OptionButton/fonts/font = ExtResource("strong")
-OptionButton/font_sizes/font_size = 18
+Animate/styles/normal = SubResource("tool")
+Animate/styles/pressed = SubResource("hover")
+Inset/base_type = &"Panel"
+Inset/styles/panel = SubResource("inset")
+KeyMode/base_type = &"Button"
+KeyMode/colors/font_color = Color(0.667, 0.667, 0.69, 1)
+KeyMode/colors/font_pressed_color = Color(0.659, 0.933, 0.973, 1)
+KeyMode/colors/font_hover_pressed_color = Color(0.659, 0.933, 0.973, 1)
+KeyMode/colors/font_hover_color = Color(0.933, 0.933, 0.937, 1)
+KeyMode/styles/normal = SubResource("clear")
+KeyMode/styles/hover = SubResource("tool")
+KeyMode/styles/pressed = SubResource("mist")
+KeyMode/styles/hover_pressed = SubResource("mist")
+ModeTab/base_type = &"Button"
+ModeTab/colors/font_color = Color(0.659, 0.659, 0.682, 1)
+ModeTab/colors/font_hover_color = Color(0.933, 0.933, 0.937, 1)
+ModeTab/colors/font_pressed_color = Color(0.659, 0.933, 0.973, 1)
+ModeTab/colors/font_hover_pressed_color = Color(0.659, 0.933, 0.973, 1)
+ModeTab/styles/normal = SubResource("clear")
+ModeTab/styles/hover = SubResource("clear")
+ModeTab/styles/pressed = SubResource("clear")
+ModeTab/styles/hover_pressed = SubResource("clear")
+ModeTab/styles/disabled = SubResource("clear")
+KeyTab/base_type = &"ModeTab"
+KeyTab/styles/normal = SubResource("mode")
+KeyTab/styles/hover = SubResource("mode")
+KeyTab/styles/pressed = SubResource("mode")
+KeyTab/styles/hover_pressed = SubResource("mode")
+ComponentRow/base_type = &"Button"
+ComponentRow/styles/pressed = SubResource("picked")
+ComponentRow/styles/hover_pressed = SubResource("picked")
+AreaRow/base_type = &"ComponentRow"
+AreaRow/styles/normal = SubResource("tool")
+AreaRow/styles/hover = SubResource("hover")
+ToolTile/base_type = &"Button"
+ToolTile/styles/normal = SubResource("tool")
+ToolTile/styles/hover = SubResource("hover")
+ToolTile/styles/disabled = SubResource("tool")
+ToolTile/styles/pressed = SubResource("active")
+OptionButton/fonts/font = ExtResource("type")
+OptionButton/font_sizes/font_size = 17
+OptionButton/icons/arrow = SubResource("down")
+OptionButton/constants/arrow_margin = 8
+OptionButton/constants/modulate_arrow = 1
+OptionButton/styles/normal = SubResource("preview")
+OptionButton/styles/hover = SubResource("preview")
+OptionButton/styles/pressed = SubResource("preview")
+OptionButton/styles/hover_pressed = SubResource("preview")

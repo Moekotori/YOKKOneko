@@ -46,7 +46,7 @@ internal static class InputWarmup
         {
             var feedback = new LaneFeedback();
             feedback.Reset();
-            feedback.Record(strike, new PlayKeyHistory(), judge.Timings, 0);
+            feedback.Record(strike, new PlayKeyHistory(), judge.Timings, 0, judge);
             feedback.Repeat(0, 0, 0);
         }
         judge.Apply(new(1, 0, false));

@@ -69,6 +69,10 @@ func set_hint(hint: String) -> void:
 	slider.tooltip_text = hint
 	_entry.tooltip_text = hint
 
+func nudge(direction: int) -> void:
+	if slider.editable and not _dragging:
+		slider.value += direction * slider.step
+
 func _preview(value: float) -> void:
 	_display_text(UI.adjustment_value(value) + suffix)
 	if not _dragging:

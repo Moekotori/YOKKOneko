@@ -2,7 +2,6 @@ extends ColorRect
 ## A second confirmation opens the existing speed controls before launch.
 signal finished(start: bool)
 signal action_requested(action: String)
-signal speed_requested(step: int)
 
 const Profile := preload("res://app/shortcuts.gd")
 @export var speed_panel: Control
@@ -100,14 +99,9 @@ func handle(event: InputEvent, shortcuts: Profile) -> void:
 	elif %Options.visible and not event.echo:
 		if Profile.settings_shortcut(event):
 			action = "options"
-		elif event.is_command_or_control_pressed() and event.keycode in [KEY_UP, KEY_DOWN]:
-			action = "rate_up" if event.keycode == KEY_UP else "rate_down"
-		if action in ["mods", "judgement", "options", "offset", "rate_up", "rate_down"]:
+		if action in ["mods", "judgement", "options", "offset"]:
 			get_viewport().set_input_as_handled()
 			action_requested.emit(action)
-		elif event.shift_pressed and event.keycode in [KEY_F3, KEY_F4]:
-			get_viewport().set_input_as_handled()
-			speed_requested.emit(-1 if event.keycode == KEY_F3 else 1)
 
 func _gui_input(event: InputEvent) -> void:
 	if %Invite.visible and event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:

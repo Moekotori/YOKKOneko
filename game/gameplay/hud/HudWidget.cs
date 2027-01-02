@@ -11,8 +11,6 @@ internal sealed class HudWidget(Control node, bool enabled, string kind)
 {
     public string Kind => kind;
     public Control Node => node;
-    public StyleBoxFlat? Fill { get; } = node is ProgressBar gauge ? (StyleBoxFlat)gauge.GetThemeStylebox("fill") : null;
-    public O2Pills? Pills { get; } = node is ProgressBar ? node.GetNodeOrNull<O2Pills>("Pills") : null;
     public List<HudWidget> Placements { get; } = new();
     public bool AnyArtwork { get; private set; }
     public bool AnyEnabled { get; private set; }
@@ -29,12 +27,7 @@ internal sealed class HudWidget(Control node, bool enabled, string kind)
     public readonly Vector2 Design = node.Size;
     public readonly Vector2 OriginalAnchor = new(node.AnchorLeft, node.AnchorTop);
     public readonly Vector2 OriginalOffset = new(node.OffsetLeft, node.OffsetTop);
-    public readonly Color OriginalColor = node switch
-    {
-        Label label => label.GetThemeColor("font_color"),
-        ProgressBar bar => ((StyleBoxFlat)bar.GetThemeStylebox("fill")).BgColor,
-        _ => Colors.White
-    };
+    public readonly Color OriginalColor = node is Label textNode ? textNode.GetThemeColor("font_color") : Colors.White;
     private Color? color;
     private Vector2? center;
     private float scale = 1, alpha = 1;
@@ -79,9 +72,9 @@ internal sealed class HudWidget(Control node, bool enabled, string kind)
 
     private (Vector2 Position, Vector2 Scale, Color Tint)? restingLabel;
 
-    public void PulseLabel(float zoom, float lift, float opacity)
+    public void PulseLabel(float zoom, float lift, float opacity, Color? tint = null)
     {
-        if (zoom == 1 && lift == 0 && opacity == 1)
+        if (zoom == 1 && lift == 0 && opacity == 1 && tint == null)
         {
             RestoreLabel();
             return;
@@ -89,7 +82,7 @@ internal sealed class HudWidget(Control node, bool enabled, string kind)
         var original = restingLabel ??= (node.Position, node.Scale, node.Modulate);
         node.Scale = original.Scale * zoom;
         node.Position = original.Position + node.Size * original.Scale * new Vector2((1 - zoom) / 2, (1 - zoom) / 2 - lift);
-        node.Modulate = new Color(original.Tint, original.Tint.A * opacity);
+        node.Modulate = new Color(tint.HasValue ? original.Tint * tint.Value : original.Tint, original.Tint.A * opacity);
     }
 
     private void RestoreLabel()
@@ -210,6 +203,5 @@ internal sealed class HudWidget(Control node, bool enabled, string kind)
     private void Paint(Color value)
     {
         if (node is Label label) label.AddThemeColorOverride("font_color", value);
-        if (node is ProgressBar bar) ((StyleBoxFlat)bar.GetThemeStylebox("fill")).BgColor = value;
     }
 }

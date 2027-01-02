@@ -17,6 +17,7 @@ internal sealed class MountedSource(string root, ScanResult? seed, Action change
     private static readonly ScanResult Waiting = new([], [], default, false) { IsOpening = true };
 
     public bool NeedsValidation => mount == null;
+    public string Root => root;
     public bool HasIndex { get; } = seed is { Charts.Count: > 0 };
     public bool Watching(string path)
     {

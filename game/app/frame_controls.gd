@@ -33,6 +33,8 @@ func bind(tuning: Tuning, pacing: Pacing, drawer: Control) -> void:
 	_pacing = pacing
 	_drawer = drawer
 	_tuning.frame_preferences_changed.connect(_sync)
+	_drawer.display.desktop_changed.connect(_pacing.desktop_changed)
+	_pacing.refresh_changed.connect(_drawer.set_refresh_rate)
 	_pacing.target_changed.connect($Meter.set_target)
 	$Meter.set_target(_pacing.target_fps)
 	_sync()
@@ -69,7 +71,7 @@ func _input(event: InputEvent) -> void:
 	if _tuning.frame_shortcut("frame_mode", mode, _pacing.playing) != OK:
 		$Notice.post("studio.save_error", [], $Notice.Kind.ERROR, 4.0)
 		return
-	var caption := Pacing.caption(mode, Pacing.screen_rate(get_window()),
+	var caption := Pacing.caption(mode, _pacing.current_rate(),
 		_tuning.value("custom_fps"), not _pacing.playing or _lanes > 0)
 	$Notice.post("%s   %s", [&"studio.fps", caption], $Notice.Kind.INFO, 1.5)
 

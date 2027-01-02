@@ -22,10 +22,12 @@ func _ready() -> void:
 	$Tracks.play_requested.connect(play_requested.emit)
 
 func _select_song(slot: int) -> void:
+	$Start.tooltip_text = tr($Tracks.action_label()) + "    ·    Enter"
+	$Start.accessibility_name = $Start.tooltip_text
 	song_selected.emit(slot, _songs[slot])
 
 func selected_song() -> Dictionary:
-	return {} if _songs.is_empty() else _songs[$Tracks.selected]
+	return {} if _songs.is_empty() else _songs[$Tracks.song_slot()]
 
 func confirm_practice(slot: int, tween: Tween) -> void:
 	$Tracks.confirm_practice(slot, tween)
@@ -37,17 +39,17 @@ func _draw() -> void:
 	UI.icon(self, "piano", Vector2(66, 129), 26, UI.PINK)
 	draw_style_box(_goal, Rect2(60, 251, 216, 49))
 	UI.icon(self, "pulse", Vector2(312, 276), 24, UI.PINK)
-	UI.icon(self, "note", Vector2(66, 367), 27, UI.PINK)
+	UI.icon(self, "note", Vector2(66, 342), 27, UI.PINK)
 	var start: float = $Setlist.position.x + _text_width($Setlist)
 	var end: float = $Progress.offset_right - _text_width($Progress)
 	if end - start > 54:
-		draw_line(Vector2(start + 23, 368), Vector2(end - 23, 368), Color("cbd0ff55"), 1.5, true)
+		draw_line(Vector2(start + 23, 343), Vector2(end - 23, 343), Color("cbd0ff55"), 1.5, true)
 
 func _text_width(label: Label) -> float:
 	return label.get_theme_font("font").get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
 		label.get_theme_font_size("font_size")).x
 
-func present(data: Dictionary, motion: bool) -> void:
+func present(data: Dictionary, motion: bool, focus := -1) -> void:
 	_songs = data.songs
 	var edition: String = data.edition.trim_prefix("%dK " % data.keys)
 	$Edition.text = "%dK    ·    %s" % [data.keys, edition]
@@ -78,16 +80,19 @@ func present(data: Dictionary, motion: bool) -> void:
 	$Halo.visible = data.can_halo
 	$Halo.set_pressed_no_signal(data.halo)
 	$Setlist.text = tr("dan.setlist") % data.songs.size()
-	$Progress.text = _progress(data) + "     /     " + UI.clock(data.duration / 1000.0)
+	$Progress.text = _progress(data)
+	if data.independent:
+		$Progress.text += "     /     " + UI.clock(data.duration / 1000.0)
 	$Progress.modulate = Color("90ffde") if data.count else UI.LIGHT
 	$Progress.tooltip_text = $Progress.text
 	queue_redraw()
 	$Start.motion = motion
-	$Start.set_caption("dan.start_song" if data.independent else "dan.start")
-	$Start.accessibility_name = $Start.caption
+	$Practice.visible = data.independent
 	$Practice.motion = motion
 	_hint_text = _hint(data)
-	$Tracks.populate(data.songs, data.next, data.independent, motion)
+	if focus < 0 or focus >= _songs.size():
+		focus = data.next if data.independent else -1
+	$Tracks.populate(data.songs, focus, data.independent, motion, data.duration)
 	show_mods(data.mods)
 	show()
 
@@ -124,11 +129,10 @@ func clear() -> void:
 	$Tracks.clear()
 
 func update_variant(data: Dictionary, motion: bool) -> void:
-	data.next = $Tracks.selected
-	present(data, motion)
+	present(data, motion, $Tracks.selected)
 
 func _play(practice: bool) -> void:
-	play_requested.emit($Tracks.selected, practice)
+	$Tracks.activate(practice)
 
 func handle(event: InputEventKey) -> bool:
 	if get_viewport().gui_get_focus_owner() is LineEdit:

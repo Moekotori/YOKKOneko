@@ -4,6 +4,16 @@ using YokkoNeko.Runtime.Play;
 
 internal static class CalibrationChecks
 {
+    private sealed class LostClock : Clock, ITimestampedAudioClock
+    {
+        bool ITimestampedAudioClock.TryGetPlaybackTimeAtTimestamp(AudioEngineSnapshot snapshot,
+            long stamp, long frequency, out double ms)
+        {
+            ms = 0;
+            return false;
+        }
+    }
+
     private sealed class Keyboard : IRoundKeyboard
     {
         public LaneInputQueue Input { get; private set; } = null!;
@@ -40,9 +50,31 @@ internal static class CalibrationChecks
             spam.Tap(At(i));
             spam.Tap(At(i) + 130);
         }
-        Check(!uneven.Estimate().Stable && !spam.Estimate().Stable, "reject unstable or repeated taps");
+        Check(uneven.Estimate().Issue == TapIssue.Scattered && spam.Estimate().Issue == TapIssue.Repeated,
+            "distinguish unstable and repeated taps");
+        Check(!new OffsetMeasurement().Estimate().Stable, "empty input cannot propose zero");
+        foreach (int direction in new[] { -1, 1 })
+        {
+            var drifting = new OffsetMeasurement();
+            var precise = new OffsetMeasurement();
+            for (int i = 0; i < OffsetMeasurement.Beats; i++)
+            {
+                if (i is 3 or 7) continue;
+                drifting.Tap(At(i) + direction * (i - 5) * 4);
+                precise.Tap(At(i) + direction * (i == 6 ? 120 : 12.5));
+            }
+            Check(drifting.Estimate().Issue == TapIssue.Drift, "low scatter can hide systematic drift");
+            var estimate = precise.Estimate();
+            Check(estimate is { Stable: true, Kept: 9, DeviationMs: 0 } && estimate.OffsetMs == direction * 13,
+                "gaps and a stray tap preserve signed sub-millisecond timing until rounding");
+        }
 
         var output = new AudioEngineStartRequest("", 0, "test", 48000, 256);
+        var lost = new CalibrationSession(new LostClock(), null);
+        await lost.StartAsync(output with { StartMilliseconds = At(0) }, .42, default);
+        lost.Tap(1, 1000);
+        Check(!lost.Update(2, 1000) && lost.Measurement.Hits == 0, "never substitute the frame for a missing timestamp");
+        await lost.FinishAsync(default);
         var menu = new Clock();
         await using var previous = new AudioSession(menu);
         await previous.PlayAsync(output with { AudioPath = "preview", PlaybackRate = 1.2, StartMilliseconds = 3210 });

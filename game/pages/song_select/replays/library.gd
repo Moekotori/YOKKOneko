@@ -3,6 +3,7 @@ extends Node
 signal watch_requested(path: String)
 signal browse_requested(folder: bool)
 signal rankings_changed
+signal record_removed(success: bool)
 signal notice(message: String, fields: Array)
 
 const Options := preload("res://pages/song_select/replays/import_options.tscn")
@@ -20,6 +21,7 @@ func _ready() -> void:
 	$Folders.folders_changed.connect(_folders_changed)
 	%Records.Progressed.connect(_progress)
 	%Records.Listed.connect(_unmatched)
+	%Records.RecordRemoved.connect(record_removed.emit)
 
 func bind(catalog: Node, sheet: Control) -> void:
 	_catalog = catalog
@@ -50,6 +52,9 @@ func standings(index: int, recent: bool, first: int, count: int) -> Dictionary:
 func rival(index: int, path: String) -> void:
 	if %Records.ToggleRival(_catalog, index, path):
 		rankings_changed.emit()
+
+func remove_record(index: int, row: Dictionary) -> void:
+	%Records.RemoveRecord(_catalog, index, row)
 
 func import_files(paths: PackedStringArray, motion: bool, direct := false) -> void:
 	_motion = motion

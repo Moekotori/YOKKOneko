@@ -4,7 +4,9 @@
 
 ## 三段 EQ
 
-首页或选曲按 **Ctrl+O → 音频**，也可搜索“均衡器”或 `EQ`。低音、中音、高音各可调 −12 至 +12 dB，步长 1 dB。拖动即时试听，松手保存到 [play-tuning.cfg](../../game/app/play_tuning.gd)。点右侧数值可直接输入，点左侧还原键可单独归零。三段均为 0 dB 时完全旁路。大幅提升可能削波，可适当降低总音量。
+首页或选曲按 **Ctrl+O → 音频**。[均衡器 (EQ)](../../game/pages/settings/equalizer_header.gd)每次打开设置时默认折叠，按低音、中音、高音的顺序显示增益。点标题行展开或收起，点标题左侧的粉色回转箭头一次还原全部三段，折叠时也可用。搜索“均衡器”或 `EQ` 可直接查看三段，「已修改」只列出改过的频段。
+
+各段可调 −12 至 +12 dB，步长 1 dB。拖动即时试听，松手保存到 [play-tuning.cfg](../../game/app/play_tuning.gd)。点右侧数值可直接输入，点频段左侧的还原键可单独归零。三段均为 0 dB 时完全旁路。大幅提升可能削波，可适当降低总音量。
 
 [原生 EQ](../../native/audio/src/output_equalizer.hpp)处理首页、试听和打歌的总混音，包含键音和节拍器。以 250 Hz 和 4 kHz 分频，播放中切换增益用 10 毫秒平滑过渡，不增加缓冲。首页频谱仍取自混音前。更换曲目或输出时[原生引擎](../../platform/windows/Audio/NativeAudioEngine.cs)复用设定。需同步更新原生音频库，旧库仍播放原声。独立 Godot 首页预览不经过原生 EQ。
 
@@ -121,7 +123,7 @@ Realtek Digital Output 共享 48 kHz、480 帧时，曾在第一次通知取空�
 
 ## 模块与时间
 
-- [血量耗尽](play.md#重试与结算)时，[收尾流程](../../src/Runtime/Play/FailureOutro.cs)在判定停止后让[最终混音](../../native/audio/src/output_brake.hpp)用 920 毫秒降速、降调并淡出。控制线程准备缓冲，回调只处理已有采样，播放时钟保持原速。跳过、重试和离开会提前结束，后续播放等旧输出关闭再启动。旧原生库缺少可选入口时直接停音。Windows 已做[离线双声道采样检查](../../native/audio/tests/audio_core_tests.cpp)和共享输出静音短测，听感与移动端待验。
+- [血量耗尽](play.md#重试与结算)时，[收尾流程](../../src/Runtime/Play/FailureOutro.cs)在判定停止后让[最终混音](../../native/audio/src/output_brake.hpp)用 1.26 秒降速、降调并淡出。控制线程准备缓冲，回调只处理已有采样，播放时钟保持原速。跳过、重试和离开会提前结束，后续播放等旧输出关闭再启动。旧原生库缺少可选入口时直接停音。Windows 已做[离线双声道采样检查](../../native/audio/tests/audio_core_tests.cpp)和共享输出静音短测，听感与移动端待验。
 
 - [歌曲倍速](mods.md)可调 0.1×–3.0×。[播放请求](../../src/Runtime/Audio/AudioEngineStartRequest.cs)允许 0.1×–4.0×，包括回放叠加的变速。Windows 解码、时钟和原生音乐采样共用这个下限。默认短测检查 0.1×、0.2× 和 3.0× 的解码时长，`dotnet run -c Release --project tests/AudioSmoke -- --rates` 另用共享 WASAPI 静音核对设备时钟与谱面时间。
 - [应用装配](../../game/app/windows.gd) 连接首页、[设置面板](../../game/components/audio_output/output.tscn) 和 [Bridge](../../game/bridge/AudioBridge.cs)。[AudioSession](../../src/Runtime/Audio/AudioSession.cs) 串行接收播放控制。暂停释放端点，恢复、定位和切换按歌曲毫秒重建流。输入映射使用同一流的 [快照](../../src/Runtime/Audio/AudioEngineSnapshot.cs) 与原始单调时间戳。用户判定偏移和画面补偿留给玩法层。

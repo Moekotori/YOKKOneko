@@ -72,7 +72,7 @@ func _run() -> void:
 		quit(1)
 		return
 	var floating := OS.get_environment("NEKO_DECK_THEME") == "aerial"
-	if floating and not await DeckChoice.apply(page, 2, "aerial", limit):
+	if floating and not await DeckChoice.apply(page, 1, "aerial", limit):
 		printerr("Could not activate aerial")
 		quit(1)
 		return

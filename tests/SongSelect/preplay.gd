@@ -101,6 +101,9 @@ func _run() -> void:
 	_check(not page.popups.visible and panel.get_rect() == dock and _starts.size() == 1, "Cancel restores speed panel and does not start")
 	_key(KEY_ENTER)
 	_key(KEY_KP_ENTER)
+	_key(KEY_UP, true)
+	_check(modal.visible and is_equal_approx(page._rate, 1.05), "Preplay shares the picker rate keys")
+	_key(KEY_DOWN, true)
 	var rate: LineEdit = panel.get_node("Playback/Entry")
 	rate.grab_focus()
 	rate.text = "1.25"

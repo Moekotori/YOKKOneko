@@ -9,7 +9,7 @@ namespace YokkoNeko.Gameplay;
 internal readonly record struct SkinCounterRuns(SkinDigits Score, SkinDigits Accuracy, SkinDigits Combo)
 {
     public static SkinCounterRuns Place(SkinHud hud, SkinTextures textures, HudLayout? widgets,
-        Vector2 size, float margin, Vector2 combo, ManiaPanels? panels)
+        Vector2 size, float margin, Vector2 combo, ManiaPanels? panels, bool bottomPreview)
     {
         float unit = size.Y / 768;
         SkinDigits Run(bool accuracy)
@@ -22,8 +22,18 @@ internal readonly record struct SkinCounterRuns(SkinDigits Score, SkinDigits Acc
                 return new(hud.Score, new(panels.Right * unit, panel.Center * unit), scale, true,
                     panel.Height * unit, textures.Mania?.Score, panel.Width * unit);
             }
+            if (textures.Mania?.Score is { } digits && widgets != null)
+            {
+                // Use the visible height, independent of the skin's export resolution.
+                float heightLimit = accuracy ? 22 : 36;
+                float widthLimit = Mathf.Min(size.X * .22f, accuracy ? 166 : 224);
+                return new(hud.Score, new(size.X - margin, accuracy ? 85 : 46),
+                    heightLimit / digits.Height, true, heightLimit, digits, widthLimit);
+            }
             float height = accuracy ? widgets?.Accuracy.Design.Y ?? size.Y / 36 : widgets?.Score.Design.Y ?? size.Y / 18;
-            return new(hud.Score, new(size.X - margin, size.Y * (accuracy ? .092f : .05f)), scale, true,
+            // Keep the score stack clear of the receptors in the narrow lane preview.
+            float y = bottomPreview ? (accuracy ? .972f : .93f) : (accuracy ? .092f : .05f);
+            return new(hud.Score, new(size.X - margin, size.Y * y), scale, true,
                 height, textures.Mania?.Score, size.X * .24f);
         }
         return new(Run(false), Run(true), new(hud.Combo, combo, hud.OverlayScale * size.Y / 480, false));

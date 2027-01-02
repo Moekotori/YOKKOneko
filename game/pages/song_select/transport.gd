@@ -10,8 +10,10 @@ signal skills_invalidated
 signal skills_loaded(profile: Dictionary)
 signal playhead_changed(seconds: float)
 const UI := preload("res://pages/song_select/palette.gd")
+const Audition := preload("res://pages/song_select/practice/audition.gd")
 const IssueText := preload("res://components/issue_text.gd")
 const WAVES := preload("res://pages/home/envelopes.gd")
+var _audition: Audition
 var listen_hint := "":
 	set(value):
 		listen_hint = value
@@ -49,6 +51,8 @@ var _position := -1.0
 var motion := true:
 	set(value):
 		motion = value
+		if is_node_ready():
+			$Seek.motion = value
 		if not value:
 			set_process(false)
 			if is_node_ready():
@@ -68,6 +72,8 @@ func _notification(what: int) -> void:
 		_release_exclusive()
 	elif what == NOTIFICATION_APPLICATION_FOCUS_IN:
 		_exclusive_background = false
+		if _audition:
+			_wake_audition()
 	elif what == NOTIFICATION_APPLICATION_PAUSED:
 		if _preview and _chart >= 0 and not _preview.get("Measuring") and not _preview.Paused():
 			_restart = true
@@ -110,6 +116,8 @@ func _ready() -> void:
 	)
 	$Listen.pressed.connect(toggle)
 	$Practice.pressed.connect(practice_requested.emit)
+	$Seek.motion = motion
+	$Seek.scrubbed.connect(_scrub_position)
 	$Seek.seek_requested.connect(_seek)
 	$Seek.region_selected.connect(practice_region.emit)
 	$Seek.preview_changed.connect(_scrub)
@@ -127,6 +135,33 @@ func bind(preview: Node) -> void:
 
 func progress_for(index: int) -> Dictionary:
 	return $Seek.data if index == _chart else {}
+
+func audition(index: int, pattern: Callable) -> Audition:
+	if not _preview or (not is_selected(index) and index != _preparing) or _error or _start_on_click:
+		return null
+	if is_selected(index) and _has_pattern:
+		pattern.call(_lanes, _projection)
+	pattern_loaded.connect(pattern)
+	var previous := _audition
+	_end_audition()
+	_audition = Audition.new()
+	if previous:
+		_audition.inherit_position(previous)
+	_audition.wake.connect(_wake_audition)
+	return _audition
+
+func _wake_audition() -> void:
+	if _chart >= 0:
+		$Sample.start()
+		# Starting a round suspends the transport just after the sheet closes.
+		if not _audition.closing:
+			_tick()
+
+func _end_audition() -> void:
+	if _audition:
+		_audition.wake.disconnect(_wake_audition)
+		_audition.cancel()
+		_audition = null
 
 func refresh_scroll(index: int) -> void:
 	# Replace only the projection and trace. A paused seek stays on the same frame.
@@ -276,6 +311,7 @@ func _defer_preview() -> void:
 	$Seek.hide()
 
 func _unavailable(message: String) -> void:
+	_end_audition()
 	_transition.reset()
 	_timeline()
 	$Stamp.hide()
@@ -285,7 +321,7 @@ func _unavailable(message: String) -> void:
 	$Listen.disabled = not _preview or _chart < 0
 	$Listen.tooltip_text = IssueText.render(message) if message else listen_hint
 
-# Only the visible notes and beat need the audio clock on every rendered frame.
+# The needle, notes and beat share a frame sample. Status still polls at 30 Hz.
 func _process(_delta: float) -> void:
 	if not _preview.Busy():
 		_sample_position()
@@ -295,6 +331,22 @@ func _sample_position() -> void:
 	if current == _position:
 		return
 	_position = current
+	if not $Seek.scrubbing():
+		_show_position(current)
+
+func _scrub_position(fraction: float) -> void:
+	if _duration > 0:
+		_show_position(fraction * _duration if fraction >= 0 else maxf(0, _position))
+	else:
+		$Seek.set_playback(maxf(0, fraction))
+
+func _show_position(current: float) -> void:
+	$Seek.set_playback(current / _duration)
+	if _last_second != int(current):
+		if _last_second < 0:
+			_transition.show_time()
+		_last_second = int(current)
+		$Stamp/Elapsed.text = UI.clock(current)
 	if _animate:
 		playhead_changed.emit(current)
 
@@ -337,6 +389,12 @@ func _tick() -> void:
 		_queued_seek = -1.0
 		_preview.Seek(target)
 		return
+	if _audition and not _exclusive_background and not _activity.suspended:
+		if _audition.advance(_preview, duration):
+			set_process(false)
+			return
+		if _audition.closing:
+			_end_audition()
 	var paused: bool = _preview.Paused()
 	if paused != _paused:
 		_paused = paused
@@ -355,12 +413,6 @@ func _tick() -> void:
 	$Seek.show()
 	$Stamp.show()
 	$Practice.show()
-	if _last_second != int(current):
-		if _last_second < 0:
-			_transition.show_time()
-		_last_second = int(current)
-		$Stamp/Elapsed.text = UI.clock(current)
-	$Seek.set_playback(current / duration)
 	if _paused:
 		$Sample.stop()
 
@@ -393,10 +445,17 @@ func seek_seconds(seconds: float) -> void:
 	_tick()
 
 func _seek(fraction: float) -> void:
+	# Keep the most recent release on screen while the audio thread catches up.
+	var target := clampf(fraction, 0.0, 0.999)
+	if _duration > 0:
+		_position = target * _duration
+		_show_position(_position)
+	else:
+		$Seek.set_playback(target)
 	if _preview and _chart >= 0 and _activity.accepts_input and not _exclusive_background and not _start_on_click:
 		set_process(false)
 		_queued_seconds = -1.0
-		_queued_seek = clampf(fraction, 0.0, 0.999)
+		_queued_seek = target
 		$Sample.start()
 		_tick()
 
@@ -410,6 +469,7 @@ func suspend() -> void:
 	_clear_selection()
 
 func _clear_selection() -> void:
+	_end_audition()
 	set_process(false)
 	_preparing = -1
 	_clear_requests()

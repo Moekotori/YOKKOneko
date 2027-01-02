@@ -124,10 +124,9 @@ func _run() -> void:
 	_click(header.get_node("Keys/Bms"))
 	if not await _wait(func(): return header._series.has("BMS · Test SP") and not header._series.has("REFORM"), "BMS filter"): return
 	await _capture("grades")
-	_click(packs.get_node("Shelf/Rows").get_child(0).get_node("Contents"))
+	_click(packs.get_node("Shelf/Rows").get_child(0))
 	if not await _wait(func(): return packs.get_node("BmsSongs").visible, "song list"): return
 	await _capture("songs")
-	_click(packs.get_node("BmsSongs/Back"))
 	menu.select(header._series.find("BMS · YOKKO SP") + 1)
 	menu.item_selected.emit(menu.selected)
 	if dan.get_node("Bridge").MissingPackageCount() != 12:
@@ -142,10 +141,9 @@ func _run() -> void:
 		push_error("Three sabun must not enqueue their base works")
 		quit(1)
 		return
-	_click(mixed.get_node("Contents"))
+	_click(mixed)
 	if not await _wait(func(): return packs.get_node("BmsSongs").visible, "sabun list"): return
 	await _capture("differences")
-	_click(packs.get_node("BmsSongs/Back"))
 	menu.select(header._series.find("BMS · Test SP") + 1)
 	menu.item_selected.emit(menu.selected)
 	await process_frame
@@ -155,7 +153,7 @@ func _run() -> void:
 		quit(1)
 		return
 	if "--archives" in OS.get_cmdline_user_args():
-		_click(row.get_node("Contents"))
+		_click(row)
 		var path := ProjectSettings.globalize_path("res://../tests/Dans/fixtures/mixed.rar").simplify_path()
 		root.files_dropped.emit(PackedStringArray([path, path]))
 		limit = Time.get_ticks_msec() + 4500
@@ -172,7 +170,7 @@ func _run() -> void:
 		quit(0)
 		return
 	if loose:
-		_click(row.get_node("Contents"))
+		_click(row)
 		var panel := packs.get_node("BmsSongs")
 		var importer := dan.get_node("Frame/Import")
 		_click(importer)
@@ -214,8 +212,9 @@ func _run() -> void:
 	print("BMS imported ", detail.get_node("Name").text)
 	if not loose:
 		await _capture("ready")
-	# Listening to a later stage must not let a challenge skip the opener.
-	detail.get_node("Tracks").move(1)
+	# Re-selecting the full course after a later stage starts with the opener.
+	detail.get_node("Tracks").move(2)
+	_click(detail.get_node("Tracks/Full"))
 	_click(detail.get_node("Start"))
 	if not await _wait(func(): return page._state == "playing", "stage 1"): return
 	var first: Dictionary = model.Position()

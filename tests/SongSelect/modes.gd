@@ -35,8 +35,10 @@ func _choose_keys(page: Control, keys: int) -> void:
 	var button: BaseButton = page.bars.search.key_button
 	_click(button)
 	await process_frame
-	for row: Button in page.popups.get_node("Keys").get_child(0).get_children():
+	for row: Button in page.popups.get_node("Keys").find_children("*", "Button", true, false):
 		if row.text == button.items[keys]:
+			page.popups.get_node("Keys/Scroll").ensure_control_visible(row)
+			await process_frame
 			_click(row)
 			return
 	_check(false, "Missing key choice %d" % keys)

@@ -3,17 +3,17 @@
 [ext_resource type="Script" path="res://pages/dan/course_import.gd" id="import"]
 
 [node name="Import" type="MenuButton"]
-anchor_left = 0.5
-anchor_right = 0.5
-offset_left = 290.0
-offset_right = 434.0
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -690.0
+offset_right = -526.0
 offset_top = 12.0
 offset_bottom = 59.0
 focus_mode = 0
 mouse_default_cursor_shape = 2
 text = "dan.course_import"
 tooltip_text = "dan.course_drop"
-theme_override_font_sizes/font_size = 19
+theme_override_font_sizes/font_size = 18
 flat = false
 script = ExtResource("import")
 

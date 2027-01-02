@@ -24,16 +24,46 @@ func _tap(key: Key, ctrl := false) -> void:
 	_edge(key, true, ctrl)
 	_edge(key, false, ctrl)
 
-func _pointer(slider: Control, fraction: float, pressed: bool) -> void:
+func _pointer(slider: Control, fraction: float, pressed: bool, button := MOUSE_BUTTON_LEFT) -> void:
 	var event := InputEventMouseButton.new()
-	event.button_index = MOUSE_BUTTON_LEFT
+	event.button_index = button
 	event.position = slider.get_global_transform_with_canvas() * (slider.size * Vector2(fraction, .5))
 	event.pressed = pressed
 	root.push_input(event, true)
 
-func _click(target: Control) -> void:
+func _click(target: Control, button := MOUSE_BUTTON_LEFT) -> void:
 	for pressed in [true, false]:
-		_pointer(target, 0.5, pressed)
+		_pointer(target, 0.5, pressed, button)
+
+func _move_panel(controls: Control) -> void:
+	var panel: Control = controls.get_node("%Panel")
+	var clock: Control = controls.get_node("%Time")
+	var start := panel.position
+	var shift := Vector2(360, -180)
+	_pointer(clock, 0.5, true)
+	var move := InputEventMouseMotion.new()
+	move.button_mask = MOUSE_BUTTON_MASK_LEFT
+	move.position = clock.get_global_transform_with_canvas() * (clock.size * 0.5 + shift)
+	root.push_input(move, true)
+	_pointer(clock, 0.5, false)
+	_check(panel.position.is_equal_approx(start + shift), "Drag by the clock without jumping")
+	_click(controls.get_node("%Fold"))
+	_click(controls.get_node("%Mini"))
+	_check(panel.visible and panel.position.is_equal_approx(start + shift), "Remember position after folding")
+	var ribbon: Control = controls.get_node("%Ribbon")
+	var touch := InputEventScreenTouch.new()
+	touch.index = 1
+	touch.pressed = true
+	touch.position = ribbon.get_global_transform_with_canvas() * (ribbon.size * 0.5)
+	root.push_input(touch, true)
+	var drag := InputEventScreenDrag.new()
+	drag.index = touch.index
+	drag.position = controls.get_global_transform_with_canvas() * controls.size
+	root.push_input(drag, true)
+	touch.pressed = false
+	touch.position = drag.position
+	root.push_input(touch, true)
+	_check(panel.get_rect().end.is_equal_approx(controls.size), "Touch drag by ribbon stops at safe edges")
 
 func _controls(page: Node) -> bool:
 	# A windowed preview may open behind another app. Drive focus explicitly.
@@ -82,11 +112,13 @@ func _controls(page: Node) -> bool:
 	if not await _until(func(): return page._state == "replay_paused", "Previous replay frame"):
 		return false
 	_check(bridge.Position().at == 100 and field.LanePressed(0), "Rewinding restores held lane")
-	_check(controls.get_node("%Time").text == "0:00.100   /   0:00.400", "Show milliseconds on short replays")
+	_check(controls.get_node("%Time").text == "0:00.100" and controls.get_node("%Duration").text == "0:00.400",
+			"Show current and total milliseconds on short replays")
 	_check(controls.get_node("%Panel").get_global_rect().end.y <= controls.get_global_rect().end.y, "Panel fits the safe area")
 	if DisplayServer.get_name() != "headless":
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("user://replay-controls.png")
+	_move_panel(controls)
 	var seek: HSlider = controls.get_node("%Seek")
 	_pointer(seek, 0.5, true)
 	_check(page._state == "replay_paused" and bridge.Position().at == 100, "Dragging only previews the time")
@@ -94,6 +126,10 @@ func _controls(page: Node) -> bool:
 	if not await _until(func(): return page._state == "replay_paused", "Slider release should seek"):
 		return false
 	_check(absf(bridge.Position().at - 200) <= 2 and field.LanePressed(0), "Slider seeks once and stays paused")
+	_click(controls.get_node("%Rates/Rate125"))
+	_check(is_equal_approx(bridge.ReplaySpeed, 1.25), "Apply a speed preset")
+	_click(controls.get_node("%ResetRate"))
+	_check(is_equal_approx(bridge.ReplaySpeed, 1.0) and page._state == "replay_paused", "Reset speed while paused")
 	controls.get_node("%Speed").value = .75
 	_check(page._state == "replay_paused" and is_equal_approx(bridge.ReplaySpeed, .75), "Slider preserves paused state")
 	controls.get_node("%Rate").pressed.emit()
@@ -241,35 +277,41 @@ func _run() -> void:
 	_check(not recording.file.begins_with(folder) and FileAccess.file_exists(recording.file), "Private replay copy")
 	var report := selection.get_node("ScoreReport")
 	for selected in [true, false]:
-		_click(first)
+		_click(first, MOUSE_BUTTON_RIGHT)
 		await process_frame
-		_check(report.visible and not tools.visible, "Open full results from the standings")
-		var card := report.get_node("Overlay/Card")
-		if not await _until(func(): return card.get_node("BoardSwitch").visible, "Read historical breakdown"):
-			return
-		_check(card.get_node("Score").text == "0937218" and card.get_node("Grades/Rows").get_child_count() > 0,
-				"Keep original points and compute the breakdown")
-		_check(card.get_node("Continue").text == "studio.watch" and card.get_node("Timing/Early").visible,
-				"Show replay action and timing for the selected recording")
-		if DisplayServer.get_name() != "headless" and selected:
-			await create_timer(.45).timeout
-			await RenderingServer.frame_post_draw
-			root.get_texture().get_image().save_png(profile.path_join("score-report.png"))
-		_click(card.get_node("Analysis"))
-		await process_frame
-		_check(tools.visible, "Open other score actions")
-		var opponent: Button
+		var menu := selection.get_node("Popovers/ScoreMenu")
+		_check(menu.is_visible_in_tree() and not report.visible, "Context menu skips the report")
 		var expected := "race.choose" if selected else "race.selected"
-		for action in tools.actions.get_children():
+		for action: Button in menu.get_node("Items").get_children():
 			if action.text == expected:
-				opponent = action
-		_check(opponent != null, "Rival action reflects selection")
-		if not opponent:
-			quit(1)
+				_click(action)
+				break
+		if not await _until(func(): return scores._rows[0].rival == selected and not menu.visible, "Context menu rival toggle"):
 			return
-		_click(opponent)
-		if not await _until(func(): return scores._rows[0].rival == selected, "Toggle imported rival"):
-			return
+	_click(first)
+	await process_frame
+	_check(report.visible and not tools.visible, "Open full results from the standings")
+	var card := report.get_node("Overlay/Card")
+	if not await _until(func(): return card.get_node("BoardSwitch").visible, "Read historical breakdown"):
+		return
+	_check(card.get_node("Score").text == "0937218" and card.get_node("Grades/Rows").get_child_count() > 0,
+			"Keep original points and compute the breakdown")
+	_check(card.get_node("Continue").text == "studio.watch" and card.get_node("Timing/Early").visible,
+			"Show replay action and timing for the selected recording")
+	if DisplayServer.get_name() != "headless":
+		await create_timer(.45).timeout
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png(profile.path_join("score-report.png"))
+	_check(card.export_button.visible and card.export_button.text == "take.export" and not card.get_node("Analysis").visible,
+			"History offers direct export instead of the action sheet")
+	_check(not card.get_node("InspectScore").visible and not card.get_node("Inspect").visible,
+			"Score and judgement areas cannot trigger an export")
+	_click(card.get_node("BoardSwitch"))
+	_check(card.get_node("Board").visible and card.export_button.visible, "Detailed history retains export")
+	_tap(KEY_ESCAPE)
+	_check(report.visible and card.get_node("Score").visible, "Escape returns to standard history")
+	_tap(KEY_ESCAPE)
+	_check(not report.visible and not tools.visible, "Second Escape returns to the standings")
 	await process_frame
 	_click(first)
 	await process_frame
@@ -298,6 +340,11 @@ func _run() -> void:
 	var result: Dictionary = page.get_node("Round").Results()
 	_check(page._watching and result.judgement.contains("Malody") and result.accuracy == 100.0, "Wrong replay rules or judgement")
 	_check(not result.replay and page.get_node("Catalog").Scores(0, false, 0, 10).total == 0, "Replay wrote a personal score")
+	var current := page.get_node("Overlay/Card")
+	_click(current.get_node("BoardSwitch"))
+	_check(current.get_node("Board").visible and current.get_node("Analysis").visible, "Round keeps analysis")
+	_tap(KEY_ESCAPE)
+	_check(page._state == "results" and current.get_node("Score").visible, "Escape returns to standard round results")
 	await _check_trial(page, result)
 	page.get_node("Overlay/Card/Continue").pressed.emit()
 	if not await _until(func(): return page._state == "playing", "Replay again"):
@@ -313,6 +360,24 @@ func _run() -> void:
 	if not await _until(func(): return scores.visible and scores._total == 7, "Standings not restored"):
 		return
 	_check(not tools.visible and not imports.editing(), "Return to rankings, not import controls")
+	_click(scores._views[0], MOUSE_BUTTON_RIGHT)
+	await process_frame
+	for action: Button in selection.get_node("Popovers/ScoreMenu/Items").get_children():
+		if action.text == "select.delete_record":
+			_click(action)
+			break
+	await process_frame
+	_check(tools.visible and scores._total == 7, "Wait for confirmation before deleting")
+	if tools.visible:
+		_click(tools.actions.get_child(-1))
+	if not await _until(func(): return scores._total == 6 and not selection._busy(), "Remove one imported record"):
+		return
+	_check(FileAccess.file_exists(recording.file) and FileAccess.file_exists(folder.path_join(recording.name)),
+		"Record deletion preserves both replay files")
+	sync.refresh()
+	await sync.changed
+	_check(scores._total == 6 and scores._rows.all(func(row: Dictionary) -> bool: return row.file != recording.file),
+		"Refreshing the replay archive must not restore the removed record")
 	print("Replay selection, import, watch and return: %d errors" % _errors)
 	quit(0 if _errors == 0 else 1)
 

@@ -1,4 +1,5 @@
 using System.IO;
+using System.Runtime.InteropServices;
 using Godot;
 using YokkoNeko.Library.Skins;
 using YokkoNeko.Runtime.Skins;
@@ -11,7 +12,9 @@ public partial class SkinLibrary : Bridge.SkinBridge
     {
         string folder = ProjectSettings.GlobalizePath("user://skins");
 #if GODOT_WINDOWS
-        var store = new SkinStore(folder, Decode, Library.LazerSkins.Open);
+        var converter = RuntimeInformation.ProcessArchitecture == Architecture.X64
+            ? new Windows.Watari.SkinConverter() : null;
+        var store = new SkinStore(folder, Decode, Library.LazerSkins.Open, converter);
         Bind(new SkinSession(store, (paths, token) =>
             SkinBatch.Install(store, paths ?? Library.LocalSkinLocations.Find(token), token),
             (path, id, token) => ActiveSkinImport.Prepare(store, path, id, token),

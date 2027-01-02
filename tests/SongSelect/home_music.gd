@@ -1,5 +1,6 @@
 extends SceneTree
 ## Windows shared output, muted. Use the same empty directory for APPDATA and NEKO_ISOLATED_LIBRARY.
+const JACKET := Color("db416a")
 var _errors := 0
 var _deadline: int
 
@@ -24,15 +25,29 @@ func _has_signal(app: Node) -> bool:
 	var data: PackedByteArray = app.read_spectrum()
 	return data.size() == 67 and Array(data).max() > 0
 
+func _current_cover(home: Control) -> bool:
+	var art: Texture2D = home.get_node("Dusk/Soft/Crop").texture
+	if not art or art != home.get_node("Jacket").texture or art != home.player.get_node("Pick/Art/Cover").texture:
+		return false
+	if home.player.index >= 0:
+		return art == home.player.track.cover
+	return art.get_image().get_pixel(0, 0).is_equal_approx(JACKET)
+
 func _pack(path: String) -> void:
 	var zip := ZIPPacker.new()
 	zip.open(path)
 	var chart := FileAccess.get_file_as_string("res://assets/audio/blue_signal_4k.osu")
+	chart = chart.replace("[TimingPoints]", "[Events]\n0,0,\"jacket.png\",0,0\n\n[TimingPoints]")
 	zip.start_file("chart.osu")
 	zip.write_file(chart.replace("Title:Blue Signal", "Title:Library test").to_utf8_buffer())
 	zip.close_file()
 	zip.start_file("blue_signal.ogg")
 	zip.write_file(FileAccess.get_file_as_bytes("res://assets/audio/blue_signal.ogg"))
+	zip.close_file()
+	var image := Image.create(32, 32, false, Image.FORMAT_RGB8)
+	image.fill(JACKET)
+	zip.start_file("jacket.png")
+	zip.write_file(image.save_png_to_buffer())
 	zip.close_file()
 	zip.close()
 
@@ -57,6 +72,7 @@ func _run() -> void:
 	if not await _wait(func(): return app.playing and audio.PositionSeconds() > 0, "No home autoplay"):
 		return
 	_check(player.muted and player.index >= 0 and home.get_node("Menu/Logo").is_processing(), "Muted autoplay and beat")
+	_check(_current_cover(home), "Autoplay uses the selected original's cover")
 	var pack := profile.path_join("song.osz")
 	_pack(pack)
 	var prepared := app.get_node("Play")
@@ -87,6 +103,8 @@ func _run() -> void:
 			_check(not catalog.WatchingSource(pack) and catalog.LibrarySummary().charts == 0, "Release the idle library")
 		_check(player.track.title == title and player.get_node("Seek").progress >= 0.44, "Home title and playhead")
 		_check((player.index < 0) == (source != "@builtin"), "Identify the original and the archive separately")
+		if not await _wait(_current_cover.bind(home), "Wrong background after handoff " + source):
+			return
 		_check(not player.get_node("Seek").peaks.is_empty(), "Keep the original seek bars on handoff")
 		if not await _wait(_has_signal.bind(app), "No PCM spectrum after handoff"):
 			return
@@ -116,6 +134,8 @@ func _run() -> void:
 		return
 	var replay: Control = restart.get_node("Home").player
 	_check(replay.track.title == "Library test" and replay.index == -1, "Random autoplay uses cached source")
+	if not await _wait(_current_cover.bind(restart.get_node("Home")), "Wrong background on cached autoplay"):
+		return
 	if not await _wait(_has_signal.bind(restart), "No PCM on cached autoplay"):
 		return
 	_check(restart.get_node("Home/Spectrum").texture == null, "Respect saved mute on restart")
@@ -123,6 +143,7 @@ func _run() -> void:
 	if not await _wait(func(): return not restart._working and restart.playing, "Switch back to originals"):
 		return
 	_check(restart.duration_seconds() > 34, "Switched to Waterfall")
+	_check(_current_cover(restart.get_node("Home")), "Switched background to Waterfall")
 	await restart._enter_play()
 	var picker := restart.get_node("Play/Select")
 	if not await _wait(func(): return not picker._chart.is_empty(), "Rapid return selection"):

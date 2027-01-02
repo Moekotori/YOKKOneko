@@ -9,6 +9,10 @@ static void Check(bool pass, string label)
     if (!pass) throw new Exception(label);
 }
 
+if (args is [] or ["--judgement-feedback"]) JudgementFeedbackChecks.Run();
+if (args is ["--judgement-feedback"]) return;
+if (args is [] or ["--score-removal"]) await ScoreRemovalChecks.Run();
+if (args is ["--score-removal"]) return;
 if (args is [] or ["--backup"]) await BackupChecks.Run();
 if (args is ["--backup"]) return;
 if (args is [] or ["--mania-keys"]) ManiaKeyChecks.Run();

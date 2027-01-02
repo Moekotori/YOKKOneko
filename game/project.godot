@@ -12,7 +12,7 @@ run/main_scene.neko_player="res://app/windows.tscn"
 config/features=PackedStringArray("4.6", "C#", "GL Compatibility")
 config/icon="res://assets/brand/yokko.png"
 boot_splash/show_image=false
-boot_splash/bg_color=Color(0.89, 0.97, 1, 1)
+boot_splash/bg_color=Color(0.047, 0.063, 0.086, 1)
 
 [autoload]
 Language="*res://app/language.gd"
@@ -55,4 +55,4 @@ renderer/rendering_method.ios="mobile"
 rendering_device/fallback_to_opengl3=true
 textures/vram_compression/import_etc2_astc=true
 textures/canvas_textures/default_texture_filter=2
-environment/defaults/default_clear_color=Color(0.89, 0.97, 1, 1)
+environment/defaults/default_clear_color=Color(0.047, 0.063, 0.086, 1)

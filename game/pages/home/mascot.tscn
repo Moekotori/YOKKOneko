@@ -7,9 +7,13 @@
 [ext_resource type="Script" path="res://pages/home/mascot_fish.gd" id="fish_motion"]
 [ext_resource type="Script" path="res://pages/home/mascot_effects.gd" id="effects"]
 [ext_resource type="Script" path="res://pages/home/mascot_echo.gd" id="echo"]
+[ext_resource type="Script" path="res://pages/home/cat/fishing.gd" id="fishing"]
+[ext_resource type="Script" path="res://pages/home/cat/star_count.gd" id="stars"]
+[ext_resource type="Script" path="res://pages/home/cat/gold_stop.gd" id="aim"]
 [ext_resource type="Texture2D" path="res://assets/home/mascot/fish.svg" id="fish"]
 [ext_resource type="Texture2D" path="res://assets/home/mascot/crown.svg" id="crown"]
 [ext_resource type="Theme" path="res://themes/home.tres" id="theme"]
+[ext_resource type="FontVariation" path="res://themes/fonts/display.tres" id="caption"]
 [ext_resource type="Texture2D" path="res://assets/home/mascot/heart.svg" id="heart"]
 [ext_resource type="Script" path="res://pages/home/cat/yarn.gd" id="rally"]
 [ext_resource type="Texture2D" path="res://assets/home/mascot/yarn.svg" id="ball"]
@@ -102,6 +106,7 @@ mouse_filter = 2
 text = "mascot.listen"
 vertical_alignment = 1
 horizontal_alignment = 1
+theme_override_fonts/font = ExtResource("caption")
 theme_override_font_sizes/font_size = 18
 
 [node name="Echo" type="Control" parent="."]
@@ -113,6 +118,21 @@ card = SubResource("speech")
 [node name="Header" type="Control" parent="Echo"]
 mouse_filter = 2
 
+[node name="Games" type="Node2D" parent="Echo/Header"]
+position = Vector2(250, -45)
+
+[node name="Fishing" type="Node2D" parent="Echo/Header/Games"]
+visible = false
+script = ExtResource("fishing")
+
+[node name="Stars" type="Node2D" parent="Echo/Header/Games"]
+visible = false
+script = ExtResource("stars")
+
+[node name="Aim" type="Node2D" parent="Echo/Header/Games"]
+visible = false
+script = ExtResource("aim")
+
 [node name="Prompt" type="Label" parent="Echo/Header"]
 offset_left = 96
 offset_top = -103
@@ -122,6 +142,7 @@ mouse_filter = 2
 text = "mascot.watch"
 vertical_alignment = 1
 horizontal_alignment = 1
+theme_override_fonts/font = ExtResource("caption")
 theme_override_font_sizes/font_size = 21
 
 [node name="Round" type="Label" parent="Echo/Header"]

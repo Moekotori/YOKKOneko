@@ -29,7 +29,7 @@ tooltip_text = "home.collapse"
 [node name="Cursor" type="Control" parent="."]
 offset_left = 45
 offset_top = 331
-offset_right = 615
+offset_right = 107
 offset_bottom = 437
 mouse_filter = 2
 
@@ -41,24 +41,6 @@ offset_bottom = 80
 mouse_filter = 2
 expand_mode = 1
 texture = ExtResource("4")
-
-[node name="Stroke" type="ColorRect" parent="Cursor"]
-anchor_right = 1.0
-offset_left = 86
-offset_top = 94
-offset_right = -38
-offset_bottom = 98
-mouse_filter = 2
-color = Color(0.07,0.18,0.48,0.75)
-
-[node name="End" type="ColorRect" parent="Cursor"]
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -38
-offset_top = 94
-offset_bottom = 98
-mouse_filter = 2
-color = Color(1,0.18,0.48,1)
 
 [node name="Play" type="Button" parent="."]
 offset_left = 45
@@ -75,7 +57,6 @@ offset_right = 493
 offset_bottom = 106
 mouse_filter = 2
 theme_override_constants/separation = 24
-modulate = Color(0.06,0.18,0.43,1)
 
 [node name="English" type="Label" parent="Play/Caption"]
 offset_left = 0
@@ -118,7 +99,6 @@ offset_right = 493
 offset_bottom = 106
 mouse_filter = 2
 theme_override_constants/separation = 24
-modulate = Color(0.06,0.18,0.43,1)
 
 [node name="English" type="Label" parent="Editor/Caption"]
 offset_left = 0
@@ -161,7 +141,6 @@ offset_right = 493
 offset_bottom = 106
 mouse_filter = 2
 theme_override_constants/separation = 24
-modulate = Color(0.06,0.18,0.43,1)
 
 [node name="English" type="Label" parent="Download/Caption"]
 offset_left = 0

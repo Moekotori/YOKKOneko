@@ -26,7 +26,7 @@ public sealed record RaceEntries(LocalScore? Best, LocalScore? Last, string? Gue
         bool shared = Best?.ReplayId != null && Last?.ReplayId == Best.ReplayId;
         Local(Best, shared ? RivalKind.BestAndLast : RivalKind.Best);
         if (!shared) Local(Last, RivalKind.Last);
-        bool unavailable = Guest != null;
+        var issue = Guest == null ? RivalIssue.None : RivalIssue.Unreadable;
         if (Guest != null && ReplayReader.Supports(Guest))
         {
             token.ThrowIfCancellationRequested();
@@ -35,16 +35,18 @@ public sealed record RaceEntries(LocalScore? Best, LocalScore? Last, string? Gue
                 // Re-match the file against this one chart, even if a different
                 // replay has replaced the file since the shelf scan.
                 var (_, replay) = ReplayFiles.Open(Guest, [entry], 0, token);
-                if (ReplayStudy.Guest(chart, replay, mods, profile, token) is { } line)
-                {
-                    rivals.Add(new(RivalKind.Guest, line, replay.Player));
-                    unavailable = false;
-                }
+                var result = ReplayStudy.Guest(chart, replay, mods, profile, token);
+                issue = result.Issue;
+                if (result.Timeline is { } line) rivals.Add(new(RivalKind.Guest, line, replay.Player));
+            }
+            catch (InvalidDataException e) when (e.Message is "issue.replay.chart" or "issue.replay.keys")
+            {
+                issue = e.Message == "issue.replay.chart" ? RivalIssue.Chart : RivalIssue.Arrangement;
             }
             catch (Exception e) when (e is not (OutOfMemoryException or OperationCanceledException)) { }
         }
         token.ThrowIfCancellationRequested();
-        return new(rivals, unavailable);
+        return new(rivals, issue);
 
         void Local(LocalScore? row, RivalKind kind)
         {

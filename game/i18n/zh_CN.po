@@ -127,11 +127,23 @@ msgstr "当前曲库没有段位图。"
 msgid "dan.pack_toggle"
 msgstr "下载段位图"
 
+msgid "dan.filter_all"
+msgstr "全部状态"
+
+msgid "dan.filter_direct"
+msgstr "可直接下载"
+
+msgid "dan.filter_partial"
+msgstr "已部分收集"
+
+msgid "dan.filter_manual"
+msgstr "需手动补齐"
+
 msgid "dan.pack_title"
 msgstr "可下载的谱包"
 
 msgid "dan.pack_hint"
-msgstr "从左侧下载，或直接拖入文件夹、RAR、7z、ZIP 和谱面，自动识别段位。"
+msgstr "选中谱包后点右下角下载，也可拖入文件夹、RAR、7z、ZIP 或谱面。"
 
 msgid "dan.bms_title"
 msgstr "BMS 段位"
@@ -282,6 +294,12 @@ msgstr "选中曲目可单独练习，练习成绩不计入段位。"
 
 msgid "dan.track_hint"
 msgstr "单击选中并试听，双击开始单曲练习"
+
+msgid "dan.full"
+msgstr "完整段位"
+
+msgid "dan.play"
+msgstr "游玩"
 
 msgid "dan.start"
 msgstr "开始挑战"
@@ -497,7 +515,40 @@ msgid "mascot.halo"
 msgstr "拖动光环变出鱼！"
 
 msgid "mascot.music"
-msgstr "再点耳机，一起玩！"
+msgstr "点耳机，玩小游戏！"
+
+msgid "mascot.wait_fish"
+msgstr "等小鱼出现…"
+
+msgid "mascot.catch_fish"
+msgstr "点小鱼那边！"
+
+msgid "mascot.early"
+msgstr "太早啦，等鱼出现！"
+
+msgid "mascot.caught"
+msgstr "抓到啦！%d ms"
+
+msgid "mascot.wrong_side"
+msgstr "那是毛线球喵！"
+
+msgid "mascot.more_stars"
+msgstr "哪边星星更多？"
+
+msgid "mascot.count_right"
+msgstr "答对了！左 %d  右 %d"
+
+msgid "mascot.count_wrong"
+msgstr "再来！左 %d  右 %d"
+
+msgid "mascot.stop_gold"
+msgstr "到金色时点一下！"
+
+msgid "mascot.bullseye"
+msgstr "正中金区！"
+
+msgid "mascot.off_target"
+msgstr "差一点，再试试！"
 
 msgid "mascot.cheek"
 msgstr "喵？再点一下？"
@@ -655,6 +706,9 @@ msgstr "窗口化"
 msgid "settings.maximized"
 msgstr "最大化"
 
+msgid "settings.borderless"
+msgstr "无边框窗口"
+
 msgid "settings.fullscreen"
 msgstr "全屏   F11"
 
@@ -693,6 +747,12 @@ msgstr "显示全部设置"
 
 msgid "settings.unavailable"
 msgstr "仅正式入口可用"
+
+msgid "audio.equalizer"
+msgstr "均衡器 (EQ)"
+
+msgid "audio.reset_eq"
+msgstr "还原全部 EQ 频段"
 
 msgid "audio.eq_bass"
 msgstr "EQ · 低音"
@@ -1005,6 +1065,9 @@ msgstr "上一帧"
 
 msgid "replays.next_frame"
 msgstr "下一帧"
+
+msgid "replays.reset"
+msgstr "重置"
 
 msgid "select.folder"
 msgstr "打开曲库"
@@ -1457,10 +1520,10 @@ msgid "play.retry"
 msgstr "重试"
 
 msgid "play.backtick"
-msgstr "反引号"
+msgstr "`"
 
 msgid "play.hold_key"
-msgstr "按住 %s"
+msgstr "Hold %s"
 
 msgid "play.skip_intro"
 msgstr "跳过前奏"
@@ -1491,6 +1554,9 @@ msgstr "再玩一次"
 
 msgid "play.error"
 msgstr "无法继续游玩"
+
+msgid "play.pause_brightness"
+msgstr "暂停背景亮度"
 
 msgid "play.paused"
 msgstr "已暂停"
@@ -1699,6 +1765,27 @@ msgstr "默认配置"
 msgid "skins.import_selected"
 msgstr "导入所选项"
 
+msgid "skins.import"
+msgstr "导入皮肤"
+
+msgid "skins.export_as"
+msgstr "导出皮肤"
+
+msgid "skins.export_title"
+msgstr "将 %dK 皮肤导出为 %s"
+
+msgid "skins.export_hint"
+msgstr "导出当前 %dK 皮肤。仅保留目标游戏支持的打歌素材。"
+
+msgid "skins.exporting"
+msgstr "正在转换皮肤…"
+
+msgid "skins.exported"
+msgstr "已导出 %s"
+
+msgid "skins.drop_pc"
+msgstr "拖入 .osk、.qs、.msz、.msp、.smzip 或皮肤文件夹\n也支持 .realm 和 .zip 合集"
+
 msgid "skins.remove"
 msgstr "移除皮肤"
 
@@ -1762,8 +1849,17 @@ msgstr "关闭皮肤打击音"
 msgid "skins.plain"
 msgstr "使用内置 HUD"
 
+msgid "skins.direction"
+msgstr "滚动方向"
+
+msgid "skins.speed"
+msgstr "独立流速"
+
+msgid "skins.speed_hint"
+msgstr "只为这款皮肤保存流速。关闭后沿用当前模式的流速。"
+
 msgid "skins.layout_hint"
-msgstr "4K 和 7K 分别保存皮肤和显示设置。"
+msgstr "滚动方向全局通用，轨道设置按模式保存。"
 
 msgid "skins.cover_default"
 msgstr "挡板贴图   /   皮肤默认"
@@ -2409,13 +2505,13 @@ msgid "select.restore_od"
 msgstr "恢复跟随谱面判定"
 
 msgid "select.od_hint"
-msgstr "%s · 拖动调节 OD，点回转箭头恢复跟谱。"
+msgstr "%s · 拖动调节 OD，点回转箭头恢复跟谱。\tShift+↑ / ↓"
 
 msgid "select.dynamic"
 msgstr "已启用动态变速   ·   按 %s 调整 Mods"
 
 msgid "select.rate_hint"
-msgstr "同步更改试听和游玩倍速"
+msgstr "同步更改试听和游玩倍速\t↑ / ↓"
 
 msgid "select.minutes"
 msgstr "%d 分钟前"
@@ -3005,6 +3101,9 @@ msgstr "Fast"
 msgid "judge.late"
 msgstr "Late"
 
+msgid "judge.effective"
+msgstr "Window"
+
 msgid "judge.combo"
 msgstr "保持连击"
 
@@ -3024,13 +3123,22 @@ msgid "judge.pinned"
 msgstr "已固定为 %s"
 
 msgid "judge.tails"
-msgstr "Long note"
+msgstr "尾判"
 
 msgid "judge.mines"
 msgstr "炸弹"
 
 msgid "judge.mine_hint"
-msgstr "开启后，谱面中的炸弹会显示并参与判定。关闭后将忽略炸弹。"
+msgstr "显示并判定炸弹。关闭后忽略炸弹。"
+
+msgid "judge.no_pause_hint"
+msgstr "按 Esc 直接返回选曲，不打开暂停菜单。"
+
+msgid "judge.desc.StepMania"
+msgstr "J 等级影响五档判定窗、长条和炸弹。"
+
+msgid "judge.scoring.StepMania"
+msgstr "舞步分   /   3、2、1、0、0，炸弹扣 2 分"
 
 msgid "judge.grace"
 msgstr "中途松开后，%s ms 内重新按住可保住长条。"
@@ -3252,7 +3360,28 @@ msgid "replays.resume_here"
 msgstr "从这里播放"
 
 msgid "studio.practice_tip"
-msgstr "按秒指定起止点。跨越起点的长条需要重新按下，练习成绩不会保存。"
+msgstr "跨过起点的长条需重新按下。练习成绩不会保存。"
+
+msgid "practice.preview"
+msgstr "预览区间"
+
+msgid "practice.chart"
+msgstr "谱面预览"
+
+msgid "practice.offline"
+msgstr "当前区间无法试听"
+
+msgid "practice.rests"
+msgstr "休息段"
+
+msgid "practice.following"
+msgstr "选中下一段"
+
+msgid "practice.mark_start"
+msgstr "设为起点"
+
+msgid "practice.mark_end"
+msgstr "设为终点"
 
 msgid "studio.from"
 msgstr "开始时间"
@@ -3386,6 +3515,21 @@ msgstr "没有修改你的偏移设置"
 msgid "offset.too_few"
 msgstr "有效跟拍太少"
 
+msgid "offset.recorded"
+msgstr "已记录"
+
+msgid "offset.accepted"
+msgstr "有效跟拍"
+
+msgid "offset.repeated"
+msgstr "重复敲击过多"
+
+msgid "offset.drift"
+msgstr "跟拍速度不稳"
+
+msgid "offset.drift_hint"
+msgstr "前后几拍的偏差在变化，听准节拍声再试一次"
+
 msgid "offset.unsteady"
 msgstr "这次跟拍不够稳定"
 
@@ -3393,22 +3537,22 @@ msgid "offset.retry_hint"
 msgstr "跟着声音每拍敲一次，漏拍不用补"
 
 msgid "offset.deviation"
-msgstr "跟拍波动 %d ms"
+msgstr "跟拍波动（MAD）%d ms"
 
 msgid "offset.excluded"
 msgstr "灰色的 %d 次敲击未计入结果"
 
 msgid "offset.ahead"
-msgstr "跟拍偏早，建议提前判定\n有效跟拍"
+msgstr "跟拍偏早，建议提前判定"
 
 msgid "offset.behind"
-msgstr "跟拍偏晚，建议推迟判定\n有效跟拍"
+msgstr "跟拍偏晚，建议推迟判定"
 
 msgid "offset.aligned"
-msgstr "跟拍与节拍一致\n有效跟拍"
+msgstr "跟拍与节拍一致"
 
 msgid "offset.kept"
-msgstr "有效跟拍\n至少需要 %d 拍"
+msgstr "至少需要 %d 拍稳定的输入"
 
 msgid "offset.steady"
 msgstr "节奏稳定"
@@ -3447,13 +3591,13 @@ msgid "offset.total"
 msgstr "实际判定偏移"
 
 msgid "offset.song"
-msgstr "本难度"
+msgstr "本曲"
 
 msgid "offset.global"
 msgstr "全局"
 
 msgid "offset.visual"
-msgstr "仅画面"
+msgstr "视觉"
 
 msgid "offset.scope.song"
 msgstr "只调整当前难度的判定时间"
@@ -3495,7 +3639,7 @@ msgid "offset.suggest"
 msgstr "采用本局建议  %+d ms"
 
 msgid "offset.suggest_hint"
-msgstr "按本局有效按键的中位误差调整本难度。点应用保存。"
+msgstr "按本局有效按键的中位误差调整本曲偏移。点应用保存。"
 
 msgid "offset.keys"
 msgstr "方向键或滚轮每次调 1 ms，按住 Shift 调 10 ms"
@@ -4484,6 +4628,18 @@ msgstr "删除收藏夹"
 msgid "select.cancel_list"
 msgstr "取消"
 
+msgid "select.delete_record"
+msgstr "删除记录"
+
+msgid "select.delete_question"
+msgstr "删除这条记录？"
+
+msgid "select.delete_hint"
+msgstr "删除后无法撤销。回放文件会保留。"
+
+msgid "select.delete_failed"
+msgstr "记录删除失败，请刷新后重试。"
+
 msgid "select.score_details"
 msgstr "成绩详情"
 
@@ -4617,7 +4773,7 @@ msgid "progress.hint"
 msgstr "点击试听 · Shift 拖选练习段"
 
 msgid "progress.legend"
-msgstr "粉色为按下，薄荷色为松键，金色为变速。拖动选择练习段。"
+msgstr "点击定位，再设起点或终点。也可拖动选段。"
 
 msgid "studio.race"
 msgstr "显示个人最佳、上次成绩和回放对手的排名与分差"
@@ -4830,7 +4986,7 @@ msgid "bpm.set"
 msgstr "应用"
 
 msgid "bpm.hint"
-msgstr "输入目标 BPM，按 Enter 自动换算歌曲倍速。"
+msgstr "输入目标 BPM，按 Enter 自动换算歌曲倍速。\tCtrl+← / →"
 
 msgid "bpm.dynamic"
 msgstr "启用动态变速时无法设置固定 BPM。"
@@ -4848,7 +5004,7 @@ msgid "trial.miss"
 msgstr "失误 %d"
 
 msgid "offset.summary"
-msgstr "跟拍波动 %d ms，已排除灰色的 %d 次敲击"
+msgstr "跟拍波动（MAD）%d ms　·　剔除 %d 拍（灰色空心点）"
 
 msgid "patterns.stream"
 msgstr "Stream"
@@ -5742,16 +5898,31 @@ msgid "issue.skin.path"
 msgstr "皮肤包包含无效路径。"
 
 msgid "issue.skin.format"
-msgstr "请选择 .osk、.qs、.zip、.smzip 或皮肤文件夹。"
+msgstr "请选择支持的皮肤包、配置文件或皮肤文件夹。"
 
 msgid "issue.skin.size"
 msgstr "皮肤包超过 %s MiB。"
 
 msgid "issue.skin.missing"
-msgstr "未找到 osu!mania、Quaver 或 Etterna 皮肤。"
+msgstr "未找到可用皮肤，请检查压缩包内的配置和贴图。"
 
 msgid "issue.skin.choice"
 msgstr "包含多套皮肤，请选择要导入的皮肤。"
+
+msgid "issue.skin.export_format"
+msgstr "文件扩展名与所选皮肤格式不符，请保留建议的扩展名。"
+
+msgid "issue.skin.export_exists"
+msgstr "文件已存在，请换个名称或用完整文件名确认覆盖。"
+
+msgid "issue.skin.export_notes"
+msgstr "部分轨道缺少可导出的平面音符图，请选择带完整音符的皮肤。"
+
+msgid "issue.skin.convert"
+msgstr "皮肤转换失败，请检查图片资源或选择其他格式。"
+
+msgid "issue.skin.malody"
+msgstr "无法读取 Malody 皮肤，请检查 Key 模式的布局和图片资源。"
 
 msgid "issue.skin.notes"
 msgstr "没有可用的 4K / 7K 音符贴图，请检查模式和资源路径。"
@@ -6558,7 +6729,28 @@ msgid "race.guest"
 msgstr "对手"
 
 msgid "race.skipped"
-msgstr "对手回放不可用或设置不匹配"
+msgstr "未加入回放对手"
+
+msgid "race.health"
+msgstr "复算时血量归零"
+
+msgid "race.rate"
+msgstr "需使用相同的固定倍率"
+
+msgid "race.arrangement"
+msgstr "键位或谱面改动不同"
+
+msgid "race.chart"
+msgstr "回放与谱面不符"
+
+msgid "race.incomplete"
+msgstr "回放未完成"
+
+msgid "race.unreadable"
+msgstr "无法读取回放"
+
+msgid "race.failed"
+msgstr "按本局规则未通关"
 
 msgid "drill.off"
 msgstr "键型练习   ·   关闭"
@@ -6654,13 +6846,13 @@ msgid "board.error_rate"
 msgstr "失误率"
 
 msgid "board.holds"
-msgstr "长条分析"
+msgstr "LONG NOTE"
 
 msgid "board.in_hold"
 msgstr "长条中的单点失误   %d / %d"
 
 msgid "board.no_holds"
-msgstr "本谱没有长条"
+msgstr "本谱没有LN"
 
 msgid "board.press"
 msgstr "按下"
@@ -6684,10 +6876,10 @@ msgid "board.hold_hint"
 msgstr "只统计真实按下和松键。提前断条单独统计，暂停恢复不计回抓。单点须落在谱面长条头尾之间。"
 
 msgid "board.history"
-msgstr "演奏曲线"
+msgstr "曲线"
 
 msgid "board.life"
-msgstr "血量"
+msgstr "HP"
 
 msgid "board.no_drop"
 msgstr "未出现掉血"
@@ -7244,6 +7436,12 @@ msgstr "训练统计"
 msgid "hud.target"
 msgstr "目标与容错"
 
+msgid "hud.dan_meter"
+msgstr "实时段位"
+
+msgid "hud.dan_meter_hint"
+msgstr "4K / 7K 段位与发挥估算。红线表示进度，普通谱参考 96%，挑战沿用本段目标。"
+
 msgid "hud.curve"
 msgstr "难度进度条"
 
@@ -7472,6 +7670,36 @@ msgstr "保存失败回放"
 msgid "take.ready"
 msgstr "已保存失败回放，不计入通关成绩。"
 
+msgid "settings.replay_format"
+msgstr "导出回放格式"
+
+msgid "settings.replay_original"
+msgstr "保留原格式"
+
+msgid "take.open_folder"
+msgstr "打开所在文件夹"
+
+msgid "take.open_failed"
+msgstr "无法打开文件夹，文件已保存至 %s"
+
+msgid "issue.export.osu"
+msgstr ".osr 需要 osu!mania 谱面，请选择原格式或 .ynr。"
+
+msgid "issue.export.malody"
+msgstr ".mr 需要 Malody Key 原谱（.mc），请保留原格式或选择 .ynr。"
+
+msgid "issue.export.etterna"
+msgstr "Etterna 需要带 ChartKey 的 .sm 或 .ssc 谱面，请保留原格式或选择 .ynr。"
+
+msgid "issue.export.quaver"
+msgstr ".qr 仅支持 4K / 7K 的 Quaver、osu!mania 和 Etterna 谱面。"
+
+msgid "issue.export.mods"
+msgstr "目标格式不支持这局的模组、倍率或键位排列，请保留原格式。"
+
+msgid "issue.export.incomplete"
+msgstr "目标格式无法完整记录这局的输入、暂停续按或失败位置，请保留原格式。"
+
 msgid "take.saved"
 msgstr "已导出至 %s"
 
@@ -7636,3 +7864,72 @@ msgstr "重命名区间"
 
 msgid "startpos.cancel"
 msgstr "取消改名"
+
+msgid "library.management"
+msgstr "曲库管理"
+
+msgid "library.details"
+msgstr "曲库详情"
+
+msgid "library.offline"
+msgstr "来源离线"
+
+msgid "library.unindexed"
+msgstr "尚无完整索引"
+
+msgid "library.current"
+msgstr "使用中"
+
+msgid "library.overview"
+msgstr "全部曲库"
+
+msgid "library.source_totals"
+msgstr "按来源合计 · 未跨库去重"
+
+msgid "library.imported"
+msgstr "已导入的曲库"
+
+msgid "library.songs"
+msgstr "歌曲"
+
+msgid "library.charts"
+msgstr "谱面"
+
+msgid "library.enter"
+msgstr "进入选曲"
+
+msgid "library.keep_files"
+msgstr "仅移除来源，保留原文件。"
+
+msgid "library.rescan_current"
+msgstr "重扫当前曲库"
+
+msgid "library.add_folder"
+msgstr "＋  添加目录"
+
+msgid "library.source"
+msgstr "曲库来源"
+
+msgid "library.other"
+msgstr "其他"
+
+msgid "library.locate"
+msgstr "定位客户端"
+
+msgid "library.locate_help"
+msgstr "选择音游安装目录，例如 LR2 或 beatoraja"
+
+msgid "library.detect"
+msgstr "扫描本机"
+
+msgid "library.detecting"
+msgstr "正在查找本机音游曲库…"
+
+msgid "library.none_found"
+msgstr "未发现其他曲库，可指定客户端安装目录。"
+
+msgid "library.found"
+msgstr "发现的本机曲库"
+
+msgid "library.sync_hint"
+msgstr "使用中的曲库会自动同步谱面变化。可拖入谱面、曲包或文件夹，移除曲库会保留原文件。"

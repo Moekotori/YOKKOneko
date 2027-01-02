@@ -4,9 +4,10 @@ extends SceneTree
 class Catalog extends "res://dev/song_select_preview.gd":
 	var hold := false
 
-	func Filter(text: String, keys: int, shelf: int, order: int, selected: int, pack := -1, kind := 0, chart := -1) -> void:
+	func Filter(text: String, keys: int, shelf: int, order: int, selected: int, pack := -1, kind := 0,
+			chart := -1, prefer_best := false) -> void:
 		if not hold:
-			super.Filter(text, keys, shelf, order, selected, pack, kind, chart)
+			super.Filter(text, keys, shelf, order, selected, pack, kind, chart, prefer_best)
 
 var _page: Control
 var _errors := 0
@@ -60,9 +61,10 @@ func _run() -> void:
 	_page.configure({"gain": 0.0, "muted": true, "motion": false})
 	_page.chosen.connect(func(index: int, _details: Dictionary) -> void: _starts.append(index))
 	var scores := _page.get_node("Surface/Details/Scores")
+	var report := _page.get_node("ScoreReport")
 	var point: Vector2 = scores._views[0].get_global_rect().get_center()
 	_scroll_while_held(point)
-	_check(scores._first == 1 and not _page.get_node("Tools").visible,
+	_check(scores._first == 1 and not report.visible,
 		"Releasing after scrolling must not open a different score")
 	var drag := InputEventMouseMotion.new()
 	drag.position = scores._views[1].get_global_rect().get_center()
@@ -71,12 +73,12 @@ func _run() -> void:
 	_mouse(point, true)
 	root.push_input(drag, true)
 	_mouse(drag.position, false)
-	_check(scores._first == 0 and not _page.get_node("Tools").visible,
+	_check(scores._first == 0 and not report.visible,
 		"Dragging back to the best play should scroll without opening a score")
-	_page.get_node("Tools").close()
+	report.close()
 	_mouse(point, true)
 	_mouse(point, false)
-	_check(_page.get_node("Tools").visible, "A new click should still open the visible score")
+	_check(report.visible, "A new click should still open the visible score")
 	_key(KEY_ESCAPE)
 	var rows := _page.get_node("Surface/Carousel/Rows")
 	point = rows.get_child(2).get_global_rect().get_center()

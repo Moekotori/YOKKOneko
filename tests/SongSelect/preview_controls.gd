@@ -54,6 +54,49 @@ func _mouse(fraction: float, down: bool, canceled := false, shift := false) -> v
 	event.shift_pressed = shift
 	_wave._gui_input(event)
 
+func _drag_to(fraction: float) -> void:
+	var event := InputEventMouseMotion.new()
+	event.button_mask = MOUSE_BUTTON_MASK_LEFT
+	event.position = _wave.size * Vector2(fraction, 0.5)
+	_wave._gui_input(event)
+
+func _scrub_motion() -> void:
+	var stamp: Label = _player.get_node("Stamp/Elapsed")
+	var needle: Control = _wave.playhead
+	var before := _preview.seeks.size()
+	_mouse(0.75, true)
+	_mouse(0.75, false)
+	await create_timer(0.025).timeout
+	var middle: float = _wave.progress
+	_check(middle > 0.25 and middle < 0.75 and stamp.text == "2:15", "Click moves towards the new time while busy")
+	_mouse(0.125, true)
+	_mouse(0.125, false)
+	_check(is_equal_approx(_wave.progress, middle), "Reverse a click from its current position")
+	await create_timer(0.12).timeout
+	_finish()
+	_check(_wave.progress == 0.125 and _preview.busy and stamp.text == "0:22",
+		"Completing the older seek must not flash its position")
+	_finish()
+	_mouse(0.75, true)
+	_drag_to(0.5)
+	_wave.mouse_exited.emit()
+	_player._tick()
+	_check(_wave.scrubbing() and needle.visible and is_equal_approx(needle.get_rect().get_center().x, _wave.size.x / 2)
+		and stamp.text == "1:30", "Hold the dragged position across clock ticks and pointer exit")
+	_drag_to(0.25)
+	_check(_wave.progress == 0.25 and _preview.seeks.size() == before + 2, "Drag directly without seeking audio")
+	_mouse(0.25, false)
+	_check(_wave.progress == 0.25 and stamp.text == "0:45" and _preview.seeks.size() == before + 3,
+		"Release keeps the target until the audio seek completes")
+	_finish()
+	_player.motion = false
+	_mouse(0.75, true)
+	_check(_wave.progress == 0.75, "Disabled motion follows the press immediately")
+	_wave.notification(Node.NOTIFICATION_WM_WINDOW_FOCUS_OUT)
+	_check(is_equal_approx(_wave.progress, 12.0 / 180.0) and stamp.text == "0:12",
+		"Cancel restores the clock even while no frames are sampled")
+	_player.motion = true
+
 func _rail_input() -> void:
 	var regions: Array[Vector2] = []
 	_player.practice_region.connect(func(a: float, b: float) -> void: regions.append(Vector2(a, b)))
@@ -156,6 +199,23 @@ func _preview_strip() -> void:
 	_player.suspend()
 	_check(not _wave.visible and not label.visible, "Suspending the preview clears its density")
 
+func _practice_restore() -> void:
+	_player.select(10, 0, 180.0)
+	_finish()
+	_player.toggle()
+	_finish()
+	var pattern := func(_lanes: Array, _projection: RefCounted) -> void: pass
+	var segment = _player.audition(10, pattern)
+	segment.select(60.0, 70.0)
+	segment.toggle()
+	_check(_preview.busy and _preview.seeks.back() == 60.0 / 180.0, "Seek before resuming paused audio")
+	segment.finish()
+	_player.pattern_loaded.disconnect(pattern)
+	_finish()
+	_finish()
+	_check(_preview.paused and _preview.seeks.back() == 12.0 / 180.0 and not _player._audition,
+		"Closing mid-seek restores the paused song and discards the queued resume")
+
 func _space() -> void:
 	var event := InputEventKey.new()
 	event.keycode = KEY_SPACE
@@ -241,7 +301,9 @@ func _run() -> void:
 	_check(not _preview.paused and _preview.seeks.size() == previous, "Switching songs drops queued input")
 	_rail_input()
 	_finish()
+	await _scrub_motion()
 	await _switching()
 	_preview_strip()
+	_practice_restore()
 	print("Preview control checks: ", _errors, " errors")
 	quit(int(_errors != 0))

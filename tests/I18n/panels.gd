@@ -21,7 +21,10 @@ func _run() -> void:
 	for panel in [skins, offset, replays, sheet]:
 		host.add_child(panel)
 	skins.show()
-	skins.get_node("%Local").show()
+	var importer := skins.get_node("%Import") as MenuButton
+	var exporter := skins.get_node("%Export") as MenuButton
+	importer.configure(true, true)
+	exporter.configure({"id": "sample", "name": "Sample"}, 4)
 	skins.display.configure({"variant": 1, "stage_cover": true, "top": 32, "bottom": 31,
 		"cut": 1.5, "center": false, "plain": true, "mute": false}, PackedStringArray(["Blue"]))
 	var original: Dictionary = skins.display.values()
@@ -53,8 +56,10 @@ func _run() -> void:
 		_check(skins.status.tooltip_text == "Today · Blue.osk · " + tr("skins.decode_error") + "\n" + tr("issue.system.fallback"),
 			"Skin filename or error changed")
 		_check(variants.get_item_text(1) == tr("skins.cover") % "Blue", "Cover name")
-		_check(skins.get_node("%Local").get_global_rect().end.x <= skins.get_node("%View").global_position.x,
-			"Import buttons overlap the preview selector")
+		_check(importer.get_popup().get_item_tooltip(2) == tr("skins.local_hint"), "Local import hint")
+		_check(importer.get_global_rect().end.x <= exporter.global_position.x and
+			exporter.get_global_rect().end.x <= skins.get_node("%View").global_position.x,
+			"Skin transfer buttons overlap the preview selector")
 		for key in ["Hint", "LayoutHint"]:
 			var label := skins.display.get_node(key) as Label
 			_check(label.get_visible_line_count() >= label.get_line_count(), "Clipped skin hint " + key)

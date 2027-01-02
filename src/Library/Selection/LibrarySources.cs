@@ -17,6 +17,11 @@ public sealed record LibrarySources(string[] Roots, string Active, string? Focus
     private static readonly LibrarySources Empty = new([], BuiltIn);
     private static readonly object WriteGate = new();
 
+    // A single source is a temporary browsing choice. Keep the difficulty when returning to Play.
+    public bool IsDefaultView() => Roots.Length == 0 || Active == All;
+    public LibrarySources DefaultView() => IsDefaultView()
+        ? this : new(Roots, All, Active == BuiltIn ? PreviousFocus : Focus);
+
     public static LibrarySources Read(string directory)
     {
         try { return ReadForUpdate(directory); }
@@ -44,11 +49,15 @@ public sealed record LibrarySources(string[] Roots, string Active, string? Focus
             var state = ReadForUpdate(directory);
             var selected = state.TrySelectPath(path, false, out _);
             if (selected == null) return false;
-            if (state.Active != selected.Active || state.Focus != identity)
-                (selected with { Focus = identity }).Write(directory);
+            var imported = selected.WithImportedChart(identity);
+            if (state != imported) imported.Write(directory);
             return true;
         }
     }
+
+    // Focus the imported difficulty alongside the other mounted sources.
+    public LibrarySources WithImportedChart(string identity) =>
+        this with { Active = Roots.Length > 1 ? All : Active, Focus = identity };
 
     public LibrarySources Select(string path, bool combine = false)
     {
@@ -80,14 +89,19 @@ public sealed record LibrarySources(string[] Roots, string Active, string? Focus
     }
 
     public LibrarySources MountOsu(IEnumerable<string> paths, CancellationToken token = default)
+        => MountLibraries(paths, token, osuOnly: true);
+
+    public LibrarySources MountLibraries(IEnumerable<string> paths, CancellationToken token = default, bool osuOnly = false)
     {
         var state = this;
         bool found = false;
         foreach (string path in paths)
         {
             token.ThrowIfCancellationRequested();
-            if (OsuLibraryLocations.Describe(path) is not { } item) continue;
-            state = state.Select(item.Path, combine: true);
+            var client = OsuLibraryLocations.Describe(path);
+            if (client == null && (osuOnly || !Path.IsPathFullyQualified(path) || !Directory.Exists(path) ||
+                Path.GetDirectoryName(path) == null)) continue;
+            state = state.Select(client?.Path ?? path, combine: true);
             found = true;
         }
         return found ? state : throw new DirectoryNotFoundException("issue.system.folder");

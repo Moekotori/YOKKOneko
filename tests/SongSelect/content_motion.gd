@@ -11,6 +11,17 @@ class Transport extends Node:
 	var ReplayRate := 1.0
 	var ReplayPaused := false
 	var ReplayPositionMs := 0.0
+	var seeks := 0
+
+	func ControlReplay(action: String, value: float) -> void:
+		match action:
+			"toggle": ReplayPaused = not ReplayPaused
+			"speed":
+				ReplaySpeed = value
+				ReplayRate = value
+			"seek":
+				seeks += 1
+				ReplayPositionMs = value
 
 func _initialize() -> void:
 	_run.call_deferred()
@@ -143,6 +154,7 @@ func _replay_controls() -> void:
 	controls.present(transport, data)
 	_check(alpha < 1 and panel.modulate.a == alpha and controls.get_node("%Seek").value == 12000,
 		"Position updates remain immediate during expansion and preserve the running tween")
+	await _replay_feedback(controls, transport)
 	controls._expand(false)
 	controls.dismiss()
 	_check(panel.modulate.a == 1 and mini.modulate.a == 1 and not controls.visible, "Dismiss settles both views")
@@ -151,6 +163,60 @@ func _replay_controls() -> void:
 	_check(panel.modulate.a == 1, "Motion off reaches the full replay controls immediately")
 	controls.free()
 	transport.free()
+
+func _replay_feedback(controls: Control, transport: Transport) -> void:
+	var toggle := controls.get_node("%Toggle")
+	var rates := controls.get_node("%Rates")
+	toggle.pressed.emit()
+	rates.get_node("Rate75").pressed.emit()
+	await _frames(2)
+	_check(transport.ReplayPaused and toggle._shape.amount > 0 and toggle._shape.amount < 1,
+		"Pause takes effect before the icon finishes changing")
+	rates.get_node("Rate200").pressed.emit()
+	await _frames(2)
+	var x: float = rates._left.amount
+	_check(x > rates.get_node("Rate75").position.x and x < rates.get_node("Rate200").position.x,
+		"Highlight travels between rate presets")
+	rates.get_node("Rate125").pressed.emit()
+	toggle.pressed.emit()
+	_check(rates._left.amount == x and not transport.ReplayPaused, "Reverse live feedback without snapping")
+	Motion.apply(root, false)
+	_check(toggle._shape.amount == 0 and rates._left.amount == rates.get_node("Rate125").position.x
+			and controls.get_node("%Study").modulate.a == 1, "Motion off settles to latest inputs")
+	Motion.apply(root, true)
+	var rail := controls.get_node("%Seek")
+	var motion := InputEventMouseMotion.new()
+	motion.position = rail.get_global_transform_with_canvas() * (rail.size * Vector2(0.68, 0.5))
+	root.push_input(motion, true)
+	var press := InputEventMouseButton.new()
+	press.position = motion.position
+	press.button_index = MOUSE_BUTTON_LEFT
+	press.pressed = true
+	root.push_input(press, true)
+	_check(rail._stamp == controls.get_node("%Time").text and rail.value != transport.ReplayPositionMs
+			and transport.seeks == 0, "Pointer timestamp matches press preview without seeking")
+	controls._expand(false)
+	press.pressed = false
+	root.push_input(press, true)
+	controls._expand(true)
+	_check(transport.seeks == 0 and rail.value == transport.ReplayPositionMs and rail._hint.amount == 0,
+		"Folding during a drag cancels the preview")
+	await _frames(2)
+	root.push_input(motion, true)
+	press.pressed = true
+	root.push_input(press, true)
+	_check(controls._dragging, "Reopened controls accept a fresh scrub")
+	controls.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	press.pressed = false
+	root.push_input(press, true)
+	_check(transport.seeks == 0 and rail.value == transport.ReplayPositionMs, "Focus loss cancels scrubbing")
+	press.pressed = true
+	root.push_input(press, true)
+	var target: float = rail.value
+	press.pressed = false
+	root.push_input(press, true)
+	_check(transport.seeks == 1 and transport.ReplayPositionMs == target and target != 12000,
+		"Release commits the preview exactly once")
 
 func _mods() -> void:
 	var mods := preload("res://pages/play/mods/mods.tscn").instantiate()

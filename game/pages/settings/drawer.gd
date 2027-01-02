@@ -196,10 +196,13 @@ func bind_broadcast(output: Node) -> void:
 func bind_discord(presence: Node) -> void:
 	%DiscordRow.bind(presence, list)
 
+func refresh_hud() -> void:
+	list.changed(%HudRow, tuning.hud.modified())
+
 func _edit_hud(reset := false) -> void:
 	_open_play_editor(load("res://pages/play/hud/editor.tscn").instantiate())
 	_editor.closed.connect(func() -> void:
-		list.changed(%HudRow, tuning.hud.modified())
+		refresh_hud()
 		_close_play_editor(%EditHud)
 	)
 	_editor.open(tuning, shortcuts, visuals, %Motion.button_pressed, {}, null, skin_library)
@@ -271,6 +274,9 @@ func _translate() -> void:
 	if not search.text.is_empty():
 		list.refresh()
 
+func set_refresh_rate(hz: float) -> void:
+	$PlayPreferences.set_refresh_rate(hz)
+
 func _safe_area() -> void:
 	var safe := DisplayServer.get_display_safe_area()
 	var screen := DisplayServer.screen_get_size()
@@ -293,7 +299,7 @@ func open(gain: float, muted: bool, motion: bool, mascot: bool,
 	Motion.apply(self, motion)
 	%Motion.sync(motion)
 	$PlayPreferences.sync(tuning)
-	list.changed(%HudRow, tuning.hud.modified())
+	refresh_hud()
 	%FocusPause.sync(tuning.pause_on_focus_loss)
 	list.changed(%FocusPause, not OS.has_feature("mobile") and tuning.pause_on_focus_loss)
 	%Storyboard.sync(visuals.storyboard)
@@ -414,7 +420,8 @@ func _input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	var focus := get_viewport().gui_get_focus_owner()
-	if (focus == search and search.has_ime_text()) or language.get_popup().visible or %WindowModeRow.popup_open() or %FrameMode.get_popup().visible:
+	if (focus == search and search.has_ime_text()) or language.get_popup().visible or %WindowModeRow.popup_open() or %FrameMode.get_popup().visible \
+			or %ReplayFormat.get_popup().visible:
 		return
 	if Profile.settings_shortcut(event) or (event.get_modifiers_mask() != 0 and shortcuts.action(event, ["options"])):
 		get_viewport().set_input_as_handled()

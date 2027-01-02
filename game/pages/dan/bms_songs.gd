@@ -1,22 +1,17 @@
 extends Control
 ## A course points at independent works. Selecting a work never starts a round.
 signal manual_requested
-signal back
 signal requested(id: int, slot: int)
 
 const Row := preload("res://pages/dan/bms_song.tscn")
-const Choice := preload("res://pages/dan/choice.gd")
-const Filter := preload("res://pages/song_select/filter_button.gd")
+const Action := preload("res://pages/dan/pack_action.gd")
 var _grade := {}
 var _manual_only := false
 @onready var _list := $Scroll/Rows
 @onready var _arrival := preload("res://components/motion/reveal.gd").new(self)
 
 func _ready() -> void:
-	$Back.pressed.connect(back.emit)
-	Choice.primary($All)
 	$All.pressed.connect(_all)
-	$Guide.toggle_mode = false
 	$Guide.pressed.connect(func() -> void: $Links.guide($Guide, _grade))
 
 func present(grade: Dictionary) -> void:
@@ -24,19 +19,16 @@ func present(grade: Dictionary) -> void:
 	_grade = grade
 	$Guide.text = $Links.guide_label(grade)
 	$Guide.visible = not $Guide.text.is_empty()
-	$Hint.offset_right = -225 if $Guide.visible else 0
-	$Title.text = grade.title
-	$Title.tooltip_text = grade.title
+	$Heading.present(grade)
+	$Heading.show_info(not $Guide.visible)
+	$Guide.highlight(true)
 	$Scroll.scroll_vertical = 0
 	while _list.get_child_count() < grade.total:
 		var row := Row.instantiate()
 		_list.add_child(row)
 		var i := row.get_index()
-		row.add_theme_stylebox_override("panel", Filter.face(Color("181b32f4")))
 		row.get_node("Get").pressed.connect(_request.bind(i))
 		row.get_node("Source").pressed.connect(_visit.bind(i))
-		Choice.primary(row.get_node("Get"))
-		row.get_node("Source").toggle_mode = false
 	for row in _list.get_children():
 		var i := row.get_index()
 		row.visible = i < grade.total
@@ -45,9 +37,12 @@ func present(grade: Dictionary) -> void:
 			row.get_node("Number").text = "%02d" % (i + 1)
 			row.get_node("Title").text = song.title
 			row.get_node("Title").tooltip_text = song.title
-			var level := "Lv. %d    ·    " % song.level if song.level else ""
+			var level: Label = row.get_node("Level")
+			level.visible = song.level > 0
+			level.text = "Lv. %d" % song.level
+			row.get_node("Details").offset_left = 208 if level.visible else 106
 			var digest: String = ("SHA-256" if song.hash.length() == 64 else "MD5") + "  " + song.hash
-			row.get_node("Details").text = level + (song.artist if song.artist else digest.left(20) + "…")
+			row.get_node("Details").text = song.artist if song.artist else digest.left(20) + "…"
 			if song.get("missing_samples", false):
 				row.get_node("Details").text = tr("dan.bms_no_audio")
 			row.get_node("Details").tooltip_text = digest
@@ -65,17 +60,15 @@ func update_state(states: Dictionary, saved: Dictionary) -> void:
 		if not row.visible:
 			continue
 		var song: Dictionary = _grade.stages[row.get_index()]
-		var get_button: Button = row.get_node("Get")
+		var get_button: Action = row.get_node("Get")
 		if song.get("manual", false) and not song.installed:
 			manual += 1
-			get_button.disabled = false
-			get_button.text = "dan.bms_manual"
+			get_button.present("dan.bms_manual", "manual")
 			get_button.tooltip_text = ""
 			continue
 		if song.difference and not song.installed:
 			differences += 1
-			get_button.disabled = false
-			get_button.text = "dan.bms_diff"
+			get_button.present("dan.bms_diff", "source")
 			get_button.tooltip_text = tr("download.bms_difference")
 			continue
 		get_button.tooltip_text = ""
@@ -84,13 +77,22 @@ func update_state(states: Dictionary, saved: Dictionary) -> void:
 			missing += 1
 		var state: String = states.get(song.key, "")
 		busy = busy or not state.is_empty()
-		get_button.disabled = installed or not state.is_empty()
-		get_button.text = "common.done" if installed else "download." + (state if state else "get")
-	$All.text = tr("dan.bms_get") % missing if missing else tr("common.done")
+		if installed:
+			get_button.present("common.done", "done")
+		else:
+			get_button.present("download." + (state if state else "get"), state)
+	$Heading.coverage(_grade.total - missing - differences - manual, _grade.total, manual + differences > 0)
 	_manual_only = missing == 0 and manual + differences > 0
+	$All.disabled = busy or (not missing and not _manual_only)
 	if _manual_only:
-		$All.text = "dan.bms_manual"
-	$All.disabled = busy or missing + manual + differences == 0
+		$All.set_caption("dan.bms_manual")
+	elif not missing:
+		$All.set_caption("common.done")
+	elif busy:
+		$All.set_caption("download.downloading")
+	else:
+		$All.set_caption(tr("dan.bms_get") % missing)
+	$All.accessibility_name = $All.caption
 
 func inspected_id() -> int:
 	return _grade.get("id", 0) if visible else 0

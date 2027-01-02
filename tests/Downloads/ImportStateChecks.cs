@@ -35,11 +35,14 @@ internal static class ImportStateChecks
         var first = await Install();
         string folder = DownloadedCharts.Folder(directory);
         var state = LibrarySources.Read(directory);
-        if (state.Roots.Length != LibrarySources.Limit || state.Active != folder || state.Focus != first.Identity)
+        if (state.Roots.Length != LibrarySources.Limit || !state.Roots.Contains(folder) ||
+            state.Active != LibrarySources.All || state.Focus != first.Identity)
             throw new Exception("Last available source was not registered");
         if (!(await Install()).Existing) throw new Exception("Could not reuse at source capacity");
         state.Remove(Array.IndexOf(state.Roots, folder)).Save(directory);
-        if (!(await Install()).Existing || transfers != 1 || LibrarySources.Read(directory).Active != folder)
+        var reinstalled = await Install();
+        var restored = LibrarySources.Read(directory);
+        if (!reinstalled.Existing || transfers != 1 || !restored.Roots.Contains(folder) || restored.Active != LibrarySources.All)
             throw new Exception("Could not re-register without another download");
         Console.WriteLine("Import state: source limit, malformed profile, existing source and local re-registration passed.");
     }

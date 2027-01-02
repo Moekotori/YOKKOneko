@@ -3,7 +3,10 @@ extends HSlider
 
 enum RailStyle { ROUND, SCALE, NOTCH }
 @export var rail_style := RailStyle.ROUND
+@export_range(5, 80, 5) var scale_ticks := 40
 @export var accent := Color("ff89ad")
+@export var track_color := Color("373b54")
+@export var track_active_color := Color("424663")
 var _down := false
 
 func _ready() -> void:
@@ -27,7 +30,7 @@ func _draw() -> void:
 	var active := editable and (_down or get_viewport().gui_get_hovered_control() == self or has_focus(true))
 	var fill := accent.lightened(0.12) if active else accent
 	var radius := 2.5 if active else 2.0
-	var bed := Color("424663") if active else Color("373b54")
+	var bed := track_active_color if active else track_color
 	if rail_style == RailStyle.SCALE:
 		_scale(start, end, center, fill, bed, active)
 		return
@@ -45,9 +48,8 @@ func _draw() -> void:
 
 func _scale(start: Vector2, end: Vector2, center: Vector2, fill: Color, bed: Color, active: bool) -> void:
 	# Visual subdivisions only. The Range still tracks every fine adjustment.
-	const TICKS := 40
-	for i in range(1, TICKS + 1):
-		var at := start.lerp(end, float(i - 1) / (TICKS - 1))
+	for i in range(1, scale_ticks + 1):
+		var at := start.lerp(end, float(i - 1) / (scale_ticks - 1))
 		if absf(at.x - center.x) < 7:
 			continue
 		var half := 11.0 if i % 5 == 0 else 7.0

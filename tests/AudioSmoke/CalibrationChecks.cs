@@ -55,6 +55,14 @@ internal static class CalibrationChecks
             await Task.Delay(145, deadline.Token);
             if (!run.Update(Stopwatch.GetTimestamp(), Stopwatch.Frequency) || run.PositionMs <= 0 ||
                 !playback.IsPaused || clicks.MusicVolume != 0) throw new Exception("Calibration clock did not advance");
+            // A queued key must map to its capture time, even if two events
+            // share a single output snapshot on a later frame.
+            var snapshot = clicks.Snapshot;
+            long now = Stopwatch.GetTimestamp(), hz = Stopwatch.Frequency;
+            if (!clicks.TryGetPlaybackTimeAtTimestamp(snapshot, now - hz / 20, hz, out double firstTap) ||
+                !clicks.TryGetPlaybackTimeAtTimestamp(snapshot, now - hz / 40, hz, out double secondTap) ||
+                Math.Abs(secondTap - firstTap - 25) > 0.1)
+                throw new Exception("Calibration output lost timestamp correlation");
         }
         finally { await run.FinishAsync(default); }
         if (playback.IsPaused || !playback.Snapshot.Status.IsRunning) throw new Exception("Preview did not resume");

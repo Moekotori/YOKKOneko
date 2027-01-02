@@ -6,14 +6,27 @@ namespace YokkoNeko.Library.Selection;
 // recent shelf can have its own tie order, so only flat library queries reuse it.
 internal sealed class StarOrder(SongIndex index)
 {
-    private sealed record View(int Keys, SongGroup[] Rows);
+    private sealed record View(int Keys, SongGroup[] Rows)
+    {
+        public View? KeySubset;
+    }
     private View? current;
 
     // A fresh marker also rejects an in-flight sort started before invalidation.
     public void Invalidate() => Volatile.Write(ref current, new View(-1, []));
 
-    public SongGroup[]? Cached(int keys) =>
-        Volatile.Read(ref current) is { } view && view.Keys == keys ? view.Rows : null;
+    public SongGroup[]? Cached(int keys, SongGroup[] groups, CancellationToken token)
+    {
+        var view = Volatile.Read(ref current);
+        if (view == null) return null;
+        if (view.Keys == keys) return view.Rows;
+        if (view.Keys != 0 || keys is not (4 or 7)) return null;
+        // Retain only the last key mode derived from the complete order.
+        if (Volatile.Read(ref view.KeySubset) is { } subset && subset.Keys == keys) return subset.Rows;
+        var rows = Subset(view.Rows, groups, token);
+        Volatile.Write(ref view.KeySubset, new(keys, rows));
+        return rows;
+    }
 
     public SongGroup[] Sort(SongGroup[] groups, SongStars stars, int keys, bool flat, bool complete,
         CancellationToken token)

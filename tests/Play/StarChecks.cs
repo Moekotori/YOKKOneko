@@ -142,6 +142,7 @@ internal static class StarChecks
             var modded = new SongStars(index, cache, StarAlgorithm.Sunny, dt, false);
             modded.Resolve(id, default);
             Check(modded.Get(id)?.Difficulty.Stars == .87, "DT isolated from NM cache");
+            CheckAlgorithmSwitch(index, history, modded, dt, id);
             var old = new
             {
                 Key = $"Sunny-{row.Metadata.Format}-{row.Metadata.Bms(false).Automatic}-{SongHistory.Identity(row)}",
@@ -163,6 +164,31 @@ internal static class StarChecks
         }
         finally { folder.Delete(true); }
         Console.WriteLine("Sunny reference values, Mods, fallback, search, cache and history passed");
+    }
+
+    private static void CheckAlgorithmSwitch(SongIndex index, SongHistory history, SongStars sunny, ManiaModSet dt, int id)
+    {
+        // DT results cannot be recovered from disk. Switching must retain even a partial batch.
+        var mania = sunny.WithOptions(StarAlgorithm.Osu, dt, false);
+        Check(mania.Pending(id), "a new algorithm starts with its own ratings");
+        mania.Resolve(id, default);
+        var msd = mania.WithOptions(StarAlgorithm.Etterna, dt, false);
+        var back = msd.WithOptions(StarAlgorithm.Sunny, new([ManiaModId.DoubleTime]), false);
+        Check(ReferenceEquals(back.Get(id), sunny.Get(id)), "restore an already rated difficulty immediately");
+        var progress = new Batches();
+        SongPage Filter(SongStars stars) => new RatedSongQuery(index, stars)
+            .Run("sr>=0", 0, 0, SongOrder.Title, history, -1, 0, default, progress);
+        Filter(back);
+        Check(progress.Pages.First().Total == index.Charts.Length - 1, "resume only missing difficulties");
+        progress.Pages.Clear();
+        var other = back.WithOptions(StarAlgorithm.Osu, dt, false);
+        Check(ReferenceEquals(other.Get(id), mania.Get(id)), "restore osu!mania separately");
+        Filter(other.WithOptions(StarAlgorithm.Sunny, dt, false));
+        Check(progress.Pages.Count == 0, "no new batch after a complete algorithm switch");
+        Check(back.WithOptions(StarAlgorithm.Sunny, dt, true).Pending(id) &&
+            back.WithOptions(StarAlgorithm.Sunny, ManiaModSet.Empty, false).Pending(id) &&
+            back.WithOptions(StarAlgorithm.Sunny, dt, false, (_, _) => null).Pending(id),
+            "layout, Mod or calculator changes isolate projections");
     }
 
     private static void CheckLiveRange(IndexedChart sample, SongHistory history, StarCache cache, ManiaModSet dt)

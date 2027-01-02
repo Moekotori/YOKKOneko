@@ -14,7 +14,6 @@ public partial class ScoreDifference : Label
     private readonly RivalBoard.Standing[] previous = new RivalBoard.Standing[RivalBoard.Capacity];
     private readonly string[] players = new string[RivalBoard.Capacity];
     private RivalBoard? board;
-    private Label skipped = null!;
     private int playerScore;
 
     public override void _Ready()
@@ -27,11 +26,6 @@ public partial class ScoreDifference : Label
             names[i] = Make(i, true);
             points[i] = i == 0 ? this : Make(i, false);
         }
-
-        skipped = Make(0, true);
-        skipped.Size = new(Size.X, 34);
-        skipped.AddThemeFontSizeOverride("font_size", 18);
-        skipped.SelfModulate = behind;
 
         Label Make(int index, bool title)
         {
@@ -76,30 +70,18 @@ public partial class ScoreDifference : Label
                     rival.Name.Replace('\n', ' ').Replace('\r', ' ').Trim()
             };
         }
-        names[0].Visible = opponents.Count > 1;
-        skipped.Visible = opponents.GuestUnavailable;
-        if (skipped.Visible)
-        {
-            skipped.Position = new(0, opponents.Count == 1 ? 0 : opponents.Count * 34);
-            skipped.Text = Tr("race.skipped");
-        }
+        names[0].Visible = true;
     }
 
     internal void Present(PlayFrame frame, RivalBoard? opponents)
     {
-        if (opponents == null || frame.JudgementTimeMs < 0 ||
-            opponents.Count == 1 && !opponents.GuestUnavailable)
+        if (opponents == null || opponents.Count == 1 || frame.JudgementTimeMs < 0)
         {
             if (Visible) Hide();
             return;
         }
         if (!Visible) Show();
-        if (board != opponents)
-        {
-            Reset(opponents);
-            if (opponents.Count == 1) Text = "";
-        }
-        if (opponents.Count == 1) return;
+        if (board != opponents) Reset(opponents);
         Span<RivalBoard.Standing> rows = stackalloc RivalBoard.Standing[RivalBoard.Capacity];
         opponents.Rank(frame.JudgementTimeMs, frame.Score, rows);
         UpdateRows(rows[..opponents.Count], frame.Score);

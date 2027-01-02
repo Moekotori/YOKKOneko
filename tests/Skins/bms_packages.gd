@@ -48,19 +48,19 @@ func _run() -> void:
 			printerr("Could not preview ", expected, " ", error)
 			quit(1)
 			return
-		if not panel.get_node("%Bms").button_pressed or panel.list.item_count != 5 + i:
+		if not panel.get_node("%Bms").button_pressed or panel.list.item_count != 4 + i:
 			printerr("Incorrect BMS tab or package count")
 			quit(1)
 			return
 	panel._remove()
 	await panel.library.Finished
-	if panel.list.item_count != 6 or panel.get_node("%Remove").visible:
+	if panel.list.item_count != 5 or panel.get_node("%Remove").visible:
 		printerr("Delete did not restore an embedded stage")
 		quit(1)
 		return
 	panel.get_node("%Seven").pressed.emit()
 	await panel.library.Finished
-	if panel.list.item_count != 1 or not panel.get_node("%Seven").button_pressed:
+	if panel.list.item_count != 3 or not panel.get_node("%Seven").button_pressed:
 		printerr("BMS choices leaked into 7K")
 		quit(1)
 		return

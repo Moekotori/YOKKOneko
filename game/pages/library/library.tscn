@@ -1,0 +1,220 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/library/library.gd" id="page"]
+[ext_resource type="Theme" path="res://pages/library/theme.tres" id="theme"]
+[ext_resource type="PackedScene" path="res://pages/library/detail.tscn" id="detail"]
+[ext_resource type="Script" path="res://pages/library/discovery.gd" id="discovery"]
+[ext_resource type="Shader" path="res://pages/library/backdrop.gdshader" id="sky"]
+[ext_resource type="Script" path="res://pages/song_select/bar_button.gd" id="tab"]
+
+[sub_resource type="ShaderMaterial" id="background"]
+shader = ExtResource("sky")
+
+[node name="LibraryPanel" type="Control"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme = ExtResource("theme")
+script = ExtResource("page")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+material = SubResource("background")
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+
+[node name="Safe" type="Control" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Bar" type="ColorRect" parent="Safe"]
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -92
+color = Color(0.08,0.08,0.095,1)
+
+[node name="Back" type="BaseButton" parent="Safe/Bar"]
+unique_name_in_owner = true
+offset_left = 22
+offset_right = 177
+anchor_bottom = 1.0
+mouse_default_cursor_shape = 2
+script = ExtResource("tab")
+glyph = "back"
+caption = "common.back"
+accessibility_name = "common.back"
+pixels = 25
+
+[node name="Rule" type="ColorRect" parent="Safe/Bar"]
+offset_left = 185
+offset_right = 186
+offset_top = 26
+offset_bottom = 66
+color = Color(1,1,1,0.17)
+
+[node name="Content" type="HBoxContainer" parent="Safe/Bar"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 221
+offset_right = -38
+theme_override_constants/separation = 24
+
+[node name="Description" type="VBoxContainer" parent="Safe/Bar/Content"]
+size_flags_horizontal = 3
+alignment = 1
+theme_override_constants/separation = 2
+
+[node name="Title" type="Label" parent="Safe/Bar/Content/Description"]
+theme_type_variation = &"Heading"
+theme_override_font_sizes/font_size = 25
+text = "library.management"
+text_overrun_behavior = 3
+
+[node name="Guide" type="Label" parent="Safe/Bar/Content/Description"]
+theme_type_variation = &"Muted"
+text = "library.sync_hint"
+tooltip_text = "library.sync_hint"
+text_overrun_behavior = 3
+
+[node name="Commands" type="HBoxContainer" parent="Safe/Bar/Content"]
+custom_minimum_size = Vector2(0,54)
+size_flags_vertical = 4
+alignment = 2
+theme_override_constants/separation = 14
+
+[node name="Download" type="BaseButton" parent="Safe/Bar/Content/Commands"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(210,0)
+mouse_default_cursor_shape = 2
+script = ExtResource("tab")
+glyph = "download"
+caption = "download.title"
+accessibility_name = "download.title"
+tooltip_text = "download.title"
+pixels = 23
+
+[node name="Refresh" type="Button" parent="Safe/Bar/Content/Commands"]
+unique_name_in_owner = true
+mouse_default_cursor_shape = 2
+text = "library.rescan_current"
+
+[node name="Add" type="Button" parent="Safe/Bar/Content/Commands"]
+unique_name_in_owner = true
+mouse_default_cursor_shape = 2
+theme_type_variation = &"Primary"
+text = "library.add_folder"
+
+[node name="Panels" type="HBoxContainer" parent="Safe"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 38
+offset_right = -38
+offset_top = 31
+offset_bottom = -123
+theme_override_constants/separation = 22
+
+[node name="Detail" parent="Safe/Panels" instance=ExtResource("detail")]
+unique_name_in_owner = true
+
+[node name="List" type="Panel" parent="Safe/Panels"]
+size_flags_horizontal = 3
+
+[node name="Column" type="VBoxContainer" parent="Safe/Panels/List"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 32
+offset_top = 27
+offset_right = -32
+offset_bottom = -28
+theme_override_constants/separation = 14
+
+[node name="Top" type="HBoxContainer" parent="Safe/Panels/List/Column"]
+custom_minimum_size = Vector2(0,54)
+theme_override_constants/separation = 18
+
+[node name="Title" type="Label" parent="Safe/Panels/List/Column/Top"]
+text = "library.imported"
+theme_type_variation = &"Heading"
+
+[node name="Count" type="Label" parent="Safe/Panels/List/Column/Top"]
+unique_name_in_owner = true
+theme_type_variation = &"Number"
+theme_override_font_sizes/font_size = 28
+size_flags_horizontal = 3
+
+[node name="Locate" type="Button" parent="Safe/Panels/List/Column/Top"]
+unique_name_in_owner = true
+visible = false
+mouse_default_cursor_shape = 2
+text = "library.locate"
+tooltip_text = "library.locate_help"
+
+[node name="Scan" type="Button" parent="Safe/Panels/List/Column/Top"]
+unique_name_in_owner = true
+visible = false
+mouse_default_cursor_shape = 2
+text = "library.detect"
+
+[node name="All" type="Button" parent="Safe/Panels/List/Column/Top"]
+unique_name_in_owner = true
+mouse_default_cursor_shape = 2
+text = "library.all"
+
+[node name="Columns" type="Control" parent="Safe/Panels/List/Column"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0,52)
+
+[node name="Source" type="Label" parent="Safe/Panels/List/Column/Columns"]
+offset_left = 24
+anchor_bottom = 1.0
+theme_type_variation = &"Muted"
+vertical_alignment = 1
+text = "library.source"
+
+[node name="Songs" type="Label" parent="Safe/Panels/List/Column/Columns"]
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -315
+offset_right = -206
+theme_type_variation = &"Muted"
+horizontal_alignment = 2
+vertical_alignment = 1
+text = "library.songs"
+
+[node name="Charts" type="Label" parent="Safe/Panels/List/Column/Columns"]
+anchor_left = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -190
+offset_right = -68
+theme_type_variation = &"Muted"
+horizontal_alignment = 2
+vertical_alignment = 1
+text = "library.charts"
+
+[node name="Scroll" type="ScrollContainer" parent="Safe/Panels/List/Column"]
+unique_name_in_owner = true
+horizontal_scroll_mode = 0
+size_flags_vertical = 3
+follow_focus = true
+
+[node name="Content" type="VBoxContainer" parent="Safe/Panels/List/Column/Scroll"]
+size_flags_horizontal = 3
+theme_override_constants/separation = 24
+
+[node name="Rows" type="VBoxContainer" parent="Safe/Panels/List/Column/Scroll/Content"]
+unique_name_in_owner = true
+theme_override_constants/separation = 10
+
+[node name="Discovery" type="VBoxContainer" parent="Safe/Panels/List/Column/Scroll/Content"]
+unique_name_in_owner = true
+theme_override_constants/separation = 8
+script = ExtResource("discovery")
+
+[node name="ClientFolder" type="FileDialog" parent="."]
+mode_overrides_title = false
+title = "library.locate_help"
+file_mode = 2
+access = 2
+use_native_dialog = true

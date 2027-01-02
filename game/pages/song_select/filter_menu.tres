@@ -1,0 +1,76 @@
+[gd_resource type="Theme" format=3]
+
+[ext_resource type="FontVariation" path="res://themes/fonts/body.tres" id="body"]
+[ext_resource type="Texture2D" path="res://pages/song_select/icons.svg" id="icons"]
+
+[sub_resource type="AtlasTexture" id="check"]
+atlas = ExtResource("icons")
+region = Rect2(144, 288, 72, 72)
+filter_clip = true
+
+[sub_resource type="StyleBoxFlat" id="panel"]
+content_margin_left = 5
+content_margin_top = 5
+content_margin_right = 3
+content_margin_bottom = 5
+bg_color = Color(0.12, 0.125, 0.195, 1)
+corner_radius_top_left = 9
+corner_radius_top_right = 9
+corner_radius_bottom_right = 9
+corner_radius_bottom_left = 9
+
+[sub_resource type="StyleBoxEmpty" id="row"]
+content_margin_left = 12
+content_margin_right = 12
+
+[sub_resource type="StyleBoxFlat" id="highlight"]
+content_margin_left = 12
+content_margin_right = 12
+bg_color = Color(0.8, 0.83, 1, 0.065)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[sub_resource type="StyleBoxEmpty" id="track"]
+content_margin_left = 8
+content_margin_right = 4
+
+[sub_resource type="StyleBoxFlat" id="thumb"]
+bg_color = Color(0.8, 0.82, 1, 0.32)
+expand_margin_left = -6
+expand_margin_right = -3
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[resource]
+VBoxContainer/constants/separation = 2
+ChoiceMenu/base_type = &"PanelContainer"
+ChoiceMenu/styles/panel = SubResource("panel")
+ChoiceRow/base_type = &"Button"
+ChoiceRow/fonts/font = ExtResource("body")
+ChoiceRow/font_sizes/font_size = 16
+ChoiceRow/styles/normal = SubResource("row")
+ChoiceRow/styles/hover = SubResource("highlight")
+ChoiceRow/styles/focus = SubResource("highlight")
+ChoiceRow/styles/pressed = SubResource("row")
+ChoiceRow/styles/hover_pressed = SubResource("highlight")
+ChoiceRow/icons/icon = SubResource("check")
+ChoiceRow/constants/icon_max_width = 16
+ChoiceRow/constants/h_separation = 8
+ChoiceRow/colors/icon_normal_color = Color(1, 1, 1, 0)
+ChoiceRow/colors/icon_hover_color = Color(1, 1, 1, 0)
+ChoiceRow/colors/icon_focus_color = Color(1, 1, 1, 0)
+ChoiceRow/colors/icon_pressed_color = Color(1, 0.56, 0.72, 1)
+ChoiceRow/colors/icon_hover_pressed_color = Color(1, 0.62, 0.76, 1)
+ChoiceRow/colors/font_color = Color(0.83, 0.84, 0.92, 1)
+ChoiceRow/colors/font_hover_color = Color(1, 1, 1, 1)
+ChoiceRow/colors/font_focus_color = Color(1, 1, 1, 1)
+ChoiceRow/colors/font_pressed_color = Color(1, 0.97, 0.99, 1)
+ChoiceRow/colors/font_hover_pressed_color = Color(1, 1, 1, 1)
+VScrollBar/styles/scroll = SubResource("track")
+VScrollBar/styles/grabber = SubResource("thumb")
+VScrollBar/styles/grabber_highlight = SubResource("thumb")
+VScrollBar/styles/grabber_pressed = SubResource("thumb")

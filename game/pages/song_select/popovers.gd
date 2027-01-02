@@ -20,7 +20,9 @@ const Tuning := preload("res://app/play_tuning.gd")
 const PageTurn := preload("res://components/transitions/page_turn.gd")
 const FilterMenu := preload("res://pages/song_select/filter_menu.gd")
 const FilterButton := preload("res://pages/song_select/filter_button.gd")
+const SpeedKeys := preload("res://pages/song_select/speed_keys.gd")
 @onready var display := $Display
+@onready var score_menu := $ScoreMenu
 @onready var preplay := $Preplay
 var motion := true
 var storyboard: bool:
@@ -36,14 +38,18 @@ var _search: Control
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	preplay.finished.connect(hide.unbind(1))
+	score_menu.dismissed.connect(close)
+	resized.connect(close_score_menu)
 	$Sound.minimum_size_changed.connect(func() -> void: $Sound.size.y = 0)
 	for i in $Sources.get_child_count():
 		$Sources.get_child(i).pressed.connect(_open.bind(i))
-	for choice in $Stars.get_children():
+	for choice: Button in $Stars/Rows.get_children():
+		FilterMenu.style_row(choice)
+		# Only the persisted rating system changes the selection, including after a failed save.
+		choice.toggled.connect(func(value: bool) -> void: choice.set_pressed_no_signal(not value))
 		choice.pressed.connect(_choose_stars.bind(choice.get_meta("system")))
 	if not OS.has_feature("windows"):
-		$Stars/Etterna.hide()
-		$Stars.offset_bottom -= $Stars/Etterna.offset_top - $Stars/Sunny.offset_top
+		$Stars/Rows/Etterna.hide()
 	$Scroll/Bpm.requested.connect(bpm_requested.emit)
 	$Scroll/Playback.changed.connect(rate_requested.emit)
 	$Scroll/Playback.reset_requested.connect(rate_requested.emit.bind(1.0))
@@ -61,8 +67,8 @@ var _od_label := ""
 func anchor_filters(search: Control) -> void:
 	_search = search
 	_bind_filter($Sort, search.sort_button, sort_changed)
-	_bind_filter($Group, search.group_button, group_changed, 2)
-	_bind_filter($Keys, search.key_button, keys_changed, 3)
+	_bind_filter($Group, search.group_button, group_changed)
+	_bind_filter($Keys, search.key_button, keys_changed)
 	_bind_filter($Scratch, search.scratch_button, scratch_changed)
 	_bind_filter($Format, search.format_button, format_changed)
 	$Filters.bind(search.filter_button)
@@ -75,14 +81,14 @@ func anchor_filters(search: Control) -> void:
 func show_chart_filters(flags: Dictionary) -> void:
 	$Filters.present(flags)
 
-func _bind_filter(menu: FilterMenu, button: FilterButton, changed: Signal, columns := 1) -> void:
-	menu.bind(button, columns)
+func _bind_filter(menu: FilterMenu, button: FilterButton, changed: Signal) -> void:
+	menu.bind(button)
 	menu.chosen.connect(_choose_filter.bind(button, changed))
 	_search.item_rect_changed.connect(menu.place)
 
 func show_star_system(system: int) -> void:
-	for choice in $Stars.get_children():
-		choice.active = choice.get_meta("system") == system
+	for choice: Button in $Stars/Rows.get_children():
+		choice.set_pressed_no_signal(choice.get_meta("system") == system)
 
 func _choose_stars(system: int) -> void:
 	close()
@@ -100,6 +106,18 @@ func bind_keys(profile: RefCounted) -> void:
 func select_chart(chart: Dictionary) -> void:
 	preplay.select_chart(chart)
 	$Scroll/Bpm.select_chart(chart)
+
+func handle_speed_key(event: InputEventKey, profile: RefCounted) -> bool:
+	if not $Scroll.is_visible_in_tree() or get_viewport().gui_get_focus_owner() is LineEdit:
+		return false
+	var action := SpeedKeys.resolve(event, profile)
+	match action:
+		"slower", "faster": $Scroll/Speed.nudged.emit(1 if action == "faster" else -1)
+		"rate_down", "rate_up": $Scroll/Playback.nudge(1 if action == "rate_up" else -1)
+		"od_down", "od_up": $Scroll/Od.nudge(1 if action == "od_up" else -1)
+		"bpm_down", "bpm_up": $Scroll/Bpm.nudge(1 if action == "bpm_up" else -1)
+		_: return false
+	return true
 
 func show_rate(data: Dictionary) -> void:
 	$Scroll/Bpm.configure(data)
@@ -152,6 +170,16 @@ func offer_options(chart: Dictionary) -> bool:
 	show()
 	return true
 
+func show_score_menu(row: Dictionary, index: int, catalog: Node, point: Vector2) -> void:
+	if visible:
+		return
+	score_menu.prepare(row, index, catalog, point, tuning)
+	toggle("ScoreMenu")
+
+func close_score_menu() -> void:
+	if _current == score_menu:
+		close()
+
 func toggle(which: String) -> void:
 	if preplay.visible:
 		return
@@ -168,9 +196,9 @@ func toggle(which: String) -> void:
 	_current = panel
 	panel.show()
 	if panel == $Stars:
-		for choice in $Stars.get_children():
-			if choice.active:
-				choice.grab_focus()
+		for choice: Button in $Stars/Rows.get_children():
+			if choice.button_pressed:
+				choice.grab_focus(true)
 				break
 	if motion:
 		panel.pivot_offset = Vector2(panel.size.x * 0.5, panel.size.y if which == "Scroll" else 0.0)

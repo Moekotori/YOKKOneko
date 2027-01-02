@@ -5,26 +5,31 @@
 [node name="Reference" type="Control"]
 visible = false
 anchor_bottom = 1.0
-offset_left = 464
-offset_right = 840
+offset_left = 474
+offset_right = 902
+
+[node name="Surface" type="Panel" parent="."]
+anchor_bottom = 1.0
+offset_right = 428
+theme_type_variation = &"StageWell"
 
 [node name="Name" type="Label" parent="."]
 auto_translate_mode = 2
 mouse_filter = 1
-offset_left = 24
-offset_top = 17
-offset_right = 352
-offset_bottom = 50
+offset_left = 28
+offset_top = 13
+offset_right = 400
+offset_bottom = 49
 theme_type_variation = &"GroupTitle"
 theme_override_font_sizes/font_size = 23
 text_overrun_behavior = 3
 vertical_alignment = 1
 
 [node name="Caption" type="Label" parent="."]
-offset_left = 24
-offset_top = 49
-offset_right = 352
-offset_bottom = 77
+offset_left = 28
+offset_top = 46
+offset_right = 400
+offset_bottom = 70
 theme_type_variation = &"Caption"
 theme_override_colors/font_color = Color(0.46, 0.9, 0.83, 1)
 text = "skins.reference"
@@ -32,17 +37,17 @@ vertical_alignment = 1
 
 [node name="Backdrop" type="Panel" parent="."]
 anchor_bottom = 1.0
-offset_left = 16
-offset_top = 90
-offset_right = 360
-offset_bottom = -96
+offset_left = 24
+offset_top = 88
+offset_right = 404
+offset_bottom = -88
 theme_type_variation = &"Inset"
 
 [node name="Frame" type="AspectRatioContainer" parent="Backdrop"]
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = 9
-offset_bottom = -9
+offset_top = 6
+offset_bottom = -6
 stretch_mode = 2
 
 [node name="Preview" type="Control" parent="Backdrop/Frame"]
@@ -53,10 +58,10 @@ script = ExtResource("preview")
 [node name="Replace" type="Button" parent="."]
 anchor_top = 1.0
 anchor_bottom = 1.0
-offset_left = 16
-offset_top = -76
-offset_right = 360
-offset_bottom = -26
+offset_left = 24
+offset_top = -66
+offset_right = 404
+offset_bottom = -22
 text = "skins.replace_reference"
 mouse_default_cursor_shape = 2
 theme_override_font_sizes/font_size = 19

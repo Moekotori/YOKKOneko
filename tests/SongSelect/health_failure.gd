@@ -91,10 +91,16 @@ func _run() -> void:
 		push_error("Missing health outro %s field=%s scale=%s audio=%s" % [result.failure, field.visible, field.get_scale(), audio.Running()])
 		quit(1)
 		return
+	player.seek(0.8, true)
+	if not is_equal_approx(player.current_animation_length, 1.5) or not field.HasFall() or \
+			not field.visible or overlay.get_node("Card").modulate.a > 0.0:
+		push_error("Expected a 1.5 s fall transition with the score sheet still hidden at 0.8 s")
+		quit(1)
+		return
 	var directory := OS.get_environment("NEKO_HP_DIR")
 	if directory and DisplayServer.get_name() != "headless":
 		player.pause()
-		for time in [0.11, 0.36, 0.62, 0.89]:
+		for time in [0.18, 0.63, 1.04, 1.44]:
 			player.seek(time, true)
 			await RenderingServer.frame_post_draw
 			var image := root.get_texture().get_image()

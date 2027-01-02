@@ -5,6 +5,9 @@ namespace YokkoNeko.Core.Skins;
 
 public sealed record SkinDefinition(string Name, string Author, string Format, SkinMode[] Modes)
 {
+    // A converted import can keep its original attribution while using another layout format.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? SourceFormat { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public BmsSkinDesign? Deck { get; init; }
     // Optional for packages installed before support for osu! UseSkinSprites.
@@ -27,9 +30,12 @@ public sealed record SkinMode(
     public SkinModel[]? Models { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ScriptedActors? Scripts { get; init; }
+    // One opaque fill across all columns and gaps. Key feedback stays on the receptors.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool SolidLanes { get; init; }
     public int Keys => Lanes.Length;
     public static SkinMode Default(int keys) => new(Enumerable.Range(0, keys)
-        .Select(i => new SkinLane(46, 2, i % 2 == 0 ? 0x142348ffu : 0x1b305affu)).ToArray());
+        .Select(_ => new SkinLane(46, 2, 0x000000ff)).ToArray()) { SolidLanes = true };
 }
 
 // Dimensions use the same 480-high coordinate space as the rest of the skin.

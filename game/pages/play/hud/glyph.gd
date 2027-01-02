@@ -13,6 +13,22 @@ func _stroke(points: PackedVector2Array, width := 1.9) -> void:
 func _draw() -> void:
 	draw_set_transform(size / 2.0, 0, Vector2.ONE * minf(size.x, size.y) / 24.0)
 	match glyph:
+		"layout":
+			draw_rect(Rect2(-10, -9, 8, 11), get_theme_color("accent", "HudEditor"))
+			draw_rect(Rect2(1, -9, 9, 5), get_theme_color("halo", "HudEditor"))
+			draw_rect(Rect2(-10, 5, 8, 4), Color("5071e9"))
+			draw_rect(Rect2(1, -1, 9, 10), WHITE)
+		"layers":
+			_stroke([Vector2(0,-9), Vector2(10,-4), Vector2(0,1), Vector2(-10,-4), Vector2(0,-9)], 1.6)
+			for y in [0, 4]:
+				_stroke([Vector2(-10,y), Vector2(0,y+5), Vector2(10,y)], 1.6)
+		"info":
+			draw_circle(Vector2.ZERO, 9, WHITE, false, 1.6, true)
+			draw_circle(Vector2(0,-4), 1.2, WHITE, true, -1, true)
+			draw_line(Vector2(0,-1), Vector2(0,5), WHITE, 2, true)
+		"transfer":
+			_stroke([Vector2(-9,-4), Vector2(9,-4), Vector2(4,-9)])
+			_stroke([Vector2(9,4), Vector2(-9,4), Vector2(-4,9)])
 		"arrow":
 			_stroke([Vector2(-10,0), Vector2(9,0)])
 			_stroke([Vector2(3,-6), Vector2(9,0), Vector2(3,6)])
@@ -59,6 +75,10 @@ func _draw() -> void:
 			draw_arc(Vector2(0,1), 9, PI * .81, PI * 2.19, 24, WHITE, 2.0, true)
 			draw_line(Vector2(0,2), Vector2(5,-4), WHITE, 2.2, true)
 			draw_circle(Vector2(0,2), 2, WHITE)
+		"DanMeter":
+			_stroke([Vector2(-9,4), Vector2(-3,-5), Vector2(2,2), Vector2(8,-8)])
+			_stroke([Vector2(2,-8), Vector2(8,-8), Vector2(9,-2)])
+			draw_line(Vector2(-9,8), Vector2(9,8), WHITE, 2)
 		"Target":
 			draw_circle(Vector2.ZERO, 9, WHITE, false, 1.7, true)
 			draw_circle(Vector2.ZERO, 4, WHITE, false, 1.7, true)

@@ -1,0 +1,166 @@
+[gd_resource type="Theme" format=3]
+
+[ext_resource type="Font" path="res://pages/song_select/bar_type.tres" id="type"]
+[ext_resource type="Texture2D" path="res://pages/song_select/header_tabs.svg" id="icons"]
+[ext_resource type="Texture2D" path="res://assets/icons/close.svg" id="close"]
+
+[sub_resource type="AtlasTexture" id="forward"]
+atlas = ExtResource("icons")
+region = Rect2(480, 288, 96, 96)
+
+[sub_resource type="AtlasTexture" id="practice"]
+atlas = ExtResource("icons")
+region = Rect2(384, 288, 96, 96)
+
+[sub_resource type="StyleBoxEmpty" id="clear"]
+
+[sub_resource type="StyleBoxEmpty" id="tool"]
+content_margin_left = 28
+content_margin_right = 28
+
+[sub_resource type="StyleBoxFlat" id="frame"]
+bg_color = Color(0.086, 0.086, 0.098, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_left = 10
+corner_radius_bottom_right = 10
+
+[sub_resource type="StyleBoxFlat" id="body"]
+bg_color = Color(0.125, 0.125, 0.133, 1)
+content_margin_left = 32
+content_margin_top = 26
+content_margin_right = 32
+content_margin_bottom = 26
+
+[sub_resource type="StyleBoxFlat" id="input"]
+bg_color = Color(0.09, 0.09, 0.098, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_left = 5
+corner_radius_bottom_right = 5
+content_margin_left = 16
+content_margin_right = 16
+
+[sub_resource type="StyleBoxFlat" id="control"]
+bg_color = Color(0.192, 0.192, 0.204, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_left = 5
+corner_radius_bottom_right = 5
+
+[sub_resource type="StyleBoxFlat" id="hover"]
+bg_color = Color(0.255, 0.255, 0.267, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_left = 5
+corner_radius_bottom_right = 5
+
+[sub_resource type="StyleBoxFlat" id="pressed"]
+bg_color = Color(0.314, 0.314, 0.329, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_left = 5
+corner_radius_bottom_right = 5
+
+[sub_resource type="StyleBoxFlat" id="disabled"]
+bg_color = Color(0.161, 0.161, 0.173, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_left = 5
+corner_radius_bottom_right = 5
+
+[sub_resource type="StyleBoxFlat" id="selected"]
+bg_color = Color(0.89, 0.89, 0.902, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_left = 5
+corner_radius_bottom_right = 5
+
+[sub_resource type="StyleBoxFlat" id="paper"]
+content_margin_left = 36
+content_margin_right = 36
+bg_color = Color(0.945, 0.945, 0.953, 1)
+corner_radius_bottom_right = 10
+
+[sub_resource type="StyleBoxFlat" id="white"]
+content_margin_left = 36
+content_margin_right = 36
+bg_color = Color(1, 1, 1, 1)
+corner_radius_bottom_right = 10
+
+[sub_resource type="StyleBoxFlat" id="down"]
+content_margin_left = 36
+content_margin_right = 36
+bg_color = Color(0.82, 0.82, 0.831, 1)
+corner_radius_bottom_right = 10
+
+[sub_resource type="StyleBoxFlat" id="focus"]
+draw_center = false
+border_width_bottom = 2
+border_color = Color(1, 1, 1, 0.55)
+
+[resource]
+default_font = ExtResource("type")
+default_font_size = 18
+Sheet/icons/close = ExtResource("close")
+Sheet/icons/forward = SubResource("forward")
+Sheet/icons/symbol = SubResource("practice")
+Song/fonts/body = ExtResource("type")
+Song/fonts/strong = ExtResource("type")
+Heading/base_type = &"Label"
+Heading/fonts/font = ExtResource("type")
+Label/colors/font_color = Color(0.957, 0.957, 0.965, 1)
+Panel/styles/panel = SubResource("frame")
+ScrollContainer/styles/panel = SubResource("body")
+LineEdit/styles/normal = SubResource("input")
+LineEdit/styles/focus = SubResource("focus")
+LineEdit/colors/font_placeholder_color = Color(0.608, 0.608, 0.631, 1)
+LineEdit/colors/selection_color = Color(1, 1, 1, 0.24)
+Button/styles/normal = SubResource("control")
+Button/styles/hover = SubResource("hover")
+Button/styles/pressed = SubResource("pressed")
+Button/styles/disabled = SubResource("disabled")
+Button/styles/focus = SubResource("focus")
+Button/colors/font_color = Color(0.871, 0.871, 0.882, 1)
+Button/colors/font_hover_color = Color(1, 1, 1, 1)
+Button/colors/font_pressed_color = Color(1, 1, 1, 1)
+Button/colors/font_focus_color = Color(1, 1, 1, 1)
+Button/colors/font_disabled_color = Color(0.522, 0.522, 0.545, 1)
+Tool/base_type = &"Button"
+Tool/constants/icon_max_width = 26
+Tool/styles/normal = SubResource("clear")
+Tool/styles/hover = SubResource("clear")
+Tool/styles/pressed = SubResource("clear")
+Tool/styles/disabled = SubResource("clear")
+Tool/colors/font_color = Color(0.737, 0.737, 0.757, 1)
+Tool/colors/icon_normal_color = Color(0.737, 0.737, 0.757, 1)
+Tool/colors/font_hover_color = Color(1, 1, 1, 1)
+Tool/colors/icon_hover_color = Color(1, 1, 1, 1)
+Tool/colors/font_pressed_color = Color(0.933, 0.933, 0.937, 1)
+Tool/colors/icon_pressed_color = Color(0.933, 0.933, 0.937, 1)
+Tool/colors/font_disabled_color = Color(0.412, 0.412, 0.431, 1)
+Tool/colors/icon_disabled_color = Color(0.412, 0.412, 0.431, 1)
+FooterTool/base_type = &"Tool"
+FooterTool/styles/normal = SubResource("tool")
+FooterTool/styles/hover = SubResource("tool")
+FooterTool/styles/pressed = SubResource("tool")
+FooterTool/styles/disabled = SubResource("tool")
+Rest/base_type = &"Button"
+Rest/styles/pressed = SubResource("selected")
+Rest/styles/hover_pressed = SubResource("selected")
+Rest/colors/font_pressed_color = Color(0.09, 0.09, 0.098, 1)
+Rest/colors/font_hover_pressed_color = Color(0.09, 0.09, 0.098, 1)
+Launch/base_type = &"Button"
+Launch/font_sizes/font_size = 20
+Launch/styles/normal = SubResource("paper")
+Launch/styles/hover = SubResource("white")
+Launch/styles/pressed = SubResource("down")
+Launch/styles/focus = SubResource("clear")
+Launch/colors/font_color = Color(0.09, 0.09, 0.098, 1)
+Launch/colors/icon_normal_color = Color(0.09, 0.09, 0.098, 1)
+Launch/colors/font_hover_color = Color(0.09, 0.09, 0.098, 1)
+Launch/colors/icon_hover_color = Color(0.09, 0.09, 0.098, 1)
+Launch/colors/font_pressed_color = Color(0.09, 0.09, 0.098, 1)
+Launch/colors/icon_pressed_color = Color(0.09, 0.09, 0.098, 1)
+Launch/colors/font_focus_color = Color(0.09, 0.09, 0.098, 1)
+Launch/colors/icon_focus_color = Color(0.09, 0.09, 0.098, 1)
