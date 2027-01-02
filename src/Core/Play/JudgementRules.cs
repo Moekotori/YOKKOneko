@@ -24,9 +24,12 @@ public sealed class JudgementRules
     public double OverallDifficulty { get; }
     public double PreviewBpm { get; }
     public bool O2Pills { get; }
+    internal double O2Scale => scale;
+    private double TimingBpm(double bpm) => Profile.O2JamGrid && double.IsFinite(bpm) && bpm > 0
+        ? Math.Clamp(bpm, 1, 60000) : O2JamState.Bpm(bpm);
     public HitWindows WindowsAtBpm(double bpm) => Family == JudgeFamily.O2Jam
-        ? O2JamState.Ranges(O2JamState.Bpm(bpm), scale) : Windows;
-    public double MaxTimeout => Family == JudgeFamily.O2Jam ? WindowsAtBpm(75).Late : LateTimeout;
+        ? O2JamGrid.Uniform(TimingBpm(bpm), scale) : Windows;
+    public double MaxTimeout => Family == JudgeFamily.O2Jam ? WindowsAtBpm(1).Late : LateTimeout;
     public bool NoRelease { get; }
     public bool ChargeNotes { get; }
     internal bool StableHolds { get; }
@@ -52,7 +55,7 @@ public sealed class JudgementRules
     {
         if (!profile.IsValid()) throw new ArgumentException("issue.judge.profile", nameof(profile));
         Profile = profile;
-        PreviewBpm = O2JamState.Bpm(previewBpm);
+        PreviewBpm = TimingBpm(previewBpm);
         ChargeNotes = Family == JudgeFamily.Bms && chargeNotes;
         mods ??= ManiaModSet.Empty;
         O2Pills = Family == JudgeFamily.O2Jam && mods.GaugeMode == ManiaGaugeMode.Yokko;
@@ -92,6 +95,7 @@ public sealed class JudgementRules
         Release = !profile.SupportsTailToggle ? default :
             Family == JudgeFamily.Bms ? BmsTiming.Windows(profile, true, scale * releaseScale) :
             Windows.Scale((ExtendedTail ? 1.5 : 1) * releaseScale);
+        if (profile.O2JamGrid) Release = O2JamGrid.Uniform(PreviewBpm, scale, release: true);
         EarlyReleaseMiss = Style == JudgeStyle.OsuLazer ? EarlyMiss * 1.5 * releaseScale : Release.Early;
         bool isBms = Family == JudgeFamily.Bms;
         ScratchWindows = isBms && profile.Custom == null ? BmsTiming.Windows(profile, false, scale, true) : Windows;
@@ -128,7 +132,7 @@ public sealed class JudgementRules
                 return new HitWindows(new(22.5 * judgeScale), new(45 * judgeScale),
                     new(90 * judgeScale), new(135 * judgeScale), new(180)).Scale(factor);
             case JudgeFamily.O2Jam:
-                return O2JamState.Ranges(PreviewBpm, factor);
+                return O2JamGrid.Uniform(PreviewBpm, factor);
             case JudgeFamily.Ez2Ac:
                 return new HitWindows(new(16.67), new(33.33), new(83.33), new(100)).Scale(factor);
             case JudgeFamily.Quaver:
@@ -202,7 +206,7 @@ public sealed class JudgementRules
                 $"v1|{Style}|{Profile.Level}|{Profile.ReleasePercent}|{NoRelease}|{speed:R}|{EarlyMiss:R}|{LateTimeout:R}|") +
                 string.Join(",", Enumerable.Range(0, Windows.Count).Select(Window)) + (ChargeNotes ? "|CN" : "") +
                 (!Profile.SupportsTailToggle || Profile.JudgeTails ? "" : "|no-tails") + (Profile.MinesEnabled ? "" : "|no-mines") +
-                (Family == JudgeFamily.Bms ? "|bms2" : "");
+                (Family == JudgeFamily.Bms ? "|bms2" : "") + (Profile.O2JamGrid ? "|ojn192" : "");
         }
     }
 

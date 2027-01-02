@@ -46,7 +46,7 @@ func _run() -> void:
 	_page._sync_stars()
 	_select.bind(catalog, null, "@builtin")
 	await _wait_for("osu!mania")
-	_check(header.caption.begins_with("osu!mania ") and _select._chart.level > 0, "old preference uses osu!mania")
+	_check(header.caption.begins_with("osu ") and header.tooltip_text.contains("osu!mania") and _select._chart.level > 0, "old preference uses osu!mania")
 	header.pressed.emit()
 	_check(picker.visible and picker.get_node("Mania").active and not _page.get_node("Sheet").visible, "default picker")
 	_check(not picker.has_node("Neko") and picker.get_child_count() == 3, "no retired rating option")

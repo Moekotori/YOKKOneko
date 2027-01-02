@@ -60,7 +60,10 @@ public static class PlayerBackup
             File.Move(temp, latest, overwrite: true);
             if (!File.Exists(daily))
             {
-                File.Copy(latest, temp);
+                using (var source = File.OpenRead(latest))
+                using (var copy = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                    Copy(source, copy, buffer, token);
+                token.ThrowIfCancellationRequested();
                 File.Move(temp, daily);
             }
             foreach (var old in Directory.EnumerateFiles(folder, "profile-????????.zip")

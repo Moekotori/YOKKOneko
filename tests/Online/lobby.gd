@@ -65,10 +65,10 @@ func _run() -> void:
 	catalog.FilterScoreMods = false
 	var mods := page.get_node("Mods/Model")
 	mods.ToggleMod("drill-jack")
-	model.SelectGame(catalog, chart.index, mods, page.get_node("Judgement/Model"))
+	model.SelectGame(catalog, chart.index, mods, page.get_node("Judgement/Model"), "")
 	_check(not model.HasChart() and not model.CanPost() and model.Restriction == "rules", "practice excluded")
 	mods.ToggleMod("drill-jack")
-	model.SelectGame(catalog, chart.index, mods, page.get_node("Judgement/Model"))
+	model.SelectGame(catalog, chart.index, mods, page.get_node("Judgement/Model"), "")
 	_check(model.HasChart() and not model.Restriction, "ranking restored")
 	lobby._watch()
 	lobby._live._host()

@@ -58,6 +58,17 @@ if (args is [] or ["--bms"])
 if (args is ["--bms"]) return;
 if (args is [] or ["--formats"] or ["--djmax"]) await DjmaxChecks.Run();
 if (args is ["--djmax"]) return;
+if (args is ["--o2jam-real", var ojnDirectory])
+{
+    OjnParityChecks.Run(ojnDirectory);
+    return;
+}
+if (args is [] or ["--formats"] or ["--o2jam"]) await OjnChecks.Run();
+if (args is ["--o2jam"])
+{
+    O2JamChecks.Run();
+    return;
+}
 if (args is ["--formats"])
 {
     await FormatChecks.Run();

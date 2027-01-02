@@ -21,6 +21,7 @@ internal static class PerformanceBreakdown
             lanes.Add(data);
         }
         var h = analysis.Holds;
+        var precision = analysis.Precision();
         var history = analysis.Timeline;
         var samples = history.Samples(out int worstIndex);
         var times = new int[samples.Length];
@@ -30,6 +31,8 @@ internal static class PerformanceBreakdown
             (times[i], life[i], accuracy[i]) = samples[i];
         return new()
         {
+            ["within_10"] = precision.Within10Ms, ["within_20"] = precision.Within20Ms,
+            ["radius_90"] = precision.Radius90Ms, ["ur"] = analysis.UnstableRate,
             ["lanes"] = lanes, ["press"] = Timing(h.Press), ["release"] = Timing(h.Release),
             ["missed_heads"] = h.MissedHeads, ["missed_tails"] = h.MissedTails,
             ["early_drops"] = h.EarlyDrops, ["regrips"] = h.Regrips,

@@ -90,6 +90,7 @@ public partial class ReplayBridge : Node
                 rows.Add(new()
                 {
                     ["file"] = row.File, ["game"] = row.Game, ["player"] = row.Header.Player, ["name"] = row.Name,
+                    ["o2_score"] = row.Header.Summary?.O2JamScore ?? -1,
                     ["score"] = item.Score, ["combo"] = row.Header.Summary?.Combo ?? -1,
                     ["played"] = row.Played, ["mods"] = row.Header.Mods, ["judgement"] = row.Header.Rules,
                     ["best"] = false, ["failed"] = row.Header.Failed, ["local"] = row.Local, ["rival"] = rival == row.File

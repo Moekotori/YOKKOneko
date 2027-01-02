@@ -56,6 +56,14 @@ theme_override_colors/font_color = Color(0.85,0.88,1,1)
 theme_override_constants/outline_size = 5
 text = "dan.bms_sources"
 
+[node name="Guide" type="Button" parent="."]
+visible = false
+offset_left = 678.0
+offset_top = 82.0
+offset_right = 877.0
+offset_bottom = 134.0
+script = ExtResource("choice")
+
 [node name="Scroll" type="ScrollContainer" parent="."]
 offset_top = 155.0
 anchor_right = 1.0

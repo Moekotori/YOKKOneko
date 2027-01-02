@@ -25,13 +25,15 @@ public static class SongArtwork
         var buffer = Buffers.Rent((int)size);
         try
         {
-            var data = buffer.AsSpan(0, (int)size);
-            for (int i = 0; i < data.Length; i += 65536)
+            var bytes = buffer.AsSpan(0, (int)size);
+            for (int i = 0; i < bytes.Length; i += 65536)
             {
                 token.ThrowIfCancellationRequested();
-                (member ?? input).ReadExactly(data.Slice(i, Math.Min(data.Length - i, 65536)));
+                (member ?? input).ReadExactly(bytes.Slice(i, Math.Min(bytes.Length - i, 65536)));
             }
             token.ThrowIfCancellationRequested();
+            ReadOnlySpan<byte> data = ChartReader.IsOjn(Path.GetExtension(source.Entry ?? source.Path))
+                ? ChartReader.OjnCover(bytes) : bytes;
             var (w, h) = RasterHeader.Size(data);
             if (w is <= 0 or > 16384 || h is <= 0 or > 16384 || (long)w * h > 16L << 20)
                 throw new InvalidDataException("issue.image.dimensions");

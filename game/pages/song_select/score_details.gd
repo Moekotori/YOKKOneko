@@ -19,6 +19,8 @@ func present(row: Dictionary, title: String, motion: bool, index: int, catalog: 
 	if row.played > 0:
 		var local: int = row.played + Time.get_time_zone_from_system().bias * 60
 		_sheet.label(_sheet.row(), Time.get_datetime_string_from_unix_time(local, true))
+	if row.get("o2_score", -1) >= 0:
+		_sheet.label(_sheet.row(), "O2Jam    %d" % row.o2_score)
 	if row.has("file"):
 		_recording(row, index, catalog)
 		return

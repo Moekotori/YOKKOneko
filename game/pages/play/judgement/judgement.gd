@@ -73,7 +73,7 @@ func quick_od(value: float, automatic: bool) -> void:
 
 func for_chart(chart: Dictionary, mods: Node) -> String:
 	model.SetContext(chart.get("od", -1.0), chart.get("bms_rank", -2), chart.get("source_keys", 0),
-		mods, chart.get("bpm", 120.0), chart.get("bms_percent", -1))
+		mods, chart.get("bpm", 120.0), chart.get("bms_percent", -1), chart.get("format", "") == "O2Jam")
 	return caption()
 
 func _context_changed() -> void:
@@ -167,7 +167,10 @@ func _sync() -> void:
 		_mark($Body/Levels, _data.levels.find_custom(func(level: Dictionary) -> bool:
 			return level.label == _data.difficulty))
 	if _data.family == "O2Jam":
-		$Body/Description.text = "judge.desc.O2Jam" if _data.pills else "judge.desc.O2Override"
+		if _data.o2_grid:
+			$Body/Description.text = "judge.desc.O2Grid" if _data.pills else "judge.desc.O2GridOverride"
+		else:
+			$Body/Description.text = "judge.desc.O2Jam" if _data.pills else "judge.desc.O2Override"
 	else:
 		$Body/Description.text = "judge.desc." + _data.style
 	_mark($Body/Tabs, TABS.keys().find(_data.family))

@@ -68,8 +68,14 @@ func _footer(mods: Control) -> void:
 	_check(not footer.has_node("Shuffle") and not player.has_node("Prev") and not player.has_node("Next")
 		and player.get_node("Listen").get_script() == null, "No transport icons in the footer")
 	var wave := player.get_node("Seek") as Control
-	var edge: float = footer.get_node("Skins").get_global_rect().end.x
-	_check(absf(wave.get_global_rect().position.x - edge - 20.0) < 1.0, "Waveform fills the freed space")
+	_check(not footer.has_node("Skins") and _page.bars.has_node("Header/Skins"), "One skin picker in the header")
+	_check(wave.size.x <= 420 and wave.size.x > 0 and wave.global_position.x > footer.get_node("Judgement").get_global_rect().end.x,
+			"Waveform stays compact and clear of judgement")
+	_check(footer.size.y == _page.bars.get_node("Header").size.y, "Both selection bars have the same height")
+	var clock := player.get_node("Listen") as Control
+	var practice := player.get_node("Practice") as Control
+	_check(wave.get_global_rect().end.x < clock.global_position.x and clock.get_global_rect().end.x <= practice.global_position.x,
+			"Seek, playback and practice have separate hit areas")
 	_page.rate_requested.emit(1.25)
 	_check(mod_button.active, "The rate modifier is visible")
 	_click(mod_button, MOUSE_BUTTON_RIGHT)

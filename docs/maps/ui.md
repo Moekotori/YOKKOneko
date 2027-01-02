@@ -89,7 +89,7 @@ Windows 用 Godot .NET 运行 `--headless --path game --audio-driver Dummy --scr
 
 ## 界面字体
 
-[首页主题](../../game/themes/home.tres)保留原有英文字体和中文字形，并接入日韩字体。[工程默认字体](../../game/project.godot)、[首页弹窗和通知主题](../../game/themes/overlay.tres)、选曲和游玩共用[字体资源](../../game/themes/fonts/)。英文和数字用 Outfit，中文用 MiSans。日文界面优先使用 Noto Sans JP 的日文字形，韩文音节使用 Noto Sans KR。随包字体都没有的字符再交给系统。正文用 [body](../../game/themes/fonts/body.tres)，强调文字用 semibold 或 bold，大号标题和数字用 display，斜体用 italic。选曲左上角的曲名和设置页标题共用[圆体标题字体](../../game/themes/fonts/round_display.tres)，评级仍沿用[选曲主题](../../game/pages/song_select/theme.tres)的斜体。
+[首页主题](../../game/themes/home.tres)保留原有英文字体和中文字形，并接入日韩字体。[工程默认字体](../../game/project.godot)、[首页弹窗和通知主题](../../game/themes/overlay.tres)、选曲和游玩共用[字体资源](../../game/themes/fonts/)。英文和数字默认用 Outfit，中文用 MiSans。[详细面板和演奏分析](../../game/pages/play/results/detail.tres)的内容区使用 Montserrat，表格使用等宽数字，大号成绩使用比例数字，沿用原有中日韩字体回退。日文界面优先使用 Noto Sans JP 的日文字形，韩文音节使用 Noto Sans KR。随包字体都没有的字符再交给系统。正文用 [body](../../game/themes/fonts/body.tres)，强调文字用 semibold 或 bold，大号标题和数字用 display，斜体用 italic。选曲左上角的曲名和设置页标题共用[圆体标题字体](../../game/themes/fonts/round_display.tres)，评级仍沿用[选曲主题](../../game/pages/song_select/theme.tres)的斜体。
 
 设置抽屉和快捷键面板用 [Yokko Round](../../game/assets/fonts/yokko-round.ttf) 排印常用中、英、日文与数字，韩文通过共用字体回退。预览时按 **O** 搜索 `Noto`、`MiSans` 或 `Yokko Round` 可查看字体署名。来源、许可和生成方式见[素材说明](../art/home.md)。
 

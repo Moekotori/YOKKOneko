@@ -597,7 +597,7 @@ func _show_state(state: String, message: String) -> void:
 		if not collapse:
 			$Field.EndFall()
 			$Round.SkipOutro()
-		$Overlay.present(result, shortcuts.label("retry"), message, _chart_art, animate, $Field if collapse else null)
+		$Overlay.present(result, message, _chart_art, animate, $Field if collapse else null)
 		RoundTransition.to_results(self, animate, card.failed, collapse)
 
 func _pause(press: InputEvent) -> void:

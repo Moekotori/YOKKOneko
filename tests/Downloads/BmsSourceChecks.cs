@@ -54,7 +54,8 @@ internal static class BmsSourceChecks
         await Install(Offer("entry"));
         if (requests.Count != 3 || requests[0] != entry) throw new Exception("Event page only");
         var song = new BmsCourseSong("Sea", new string('a', 32), Festival: 103, Entry: 17);
-        if (BmsGradeDownloads.Offer(song with { Difference = true }, 7).CanDownload)
+        if (BmsGradeDownloads.Offer(song with { Difference = true }, 7).CanDownload ||
+            BmsGradeDownloads.Offer(song with { Manual = true }, 14).CanDownload)
             throw new Exception("An event link cannot supply a separate chart");
         var grade = BmsGradeDownloads.Offer(song, 7);
         mock.Content = () => mock.Last.Host switch

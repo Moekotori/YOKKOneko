@@ -31,7 +31,7 @@ public partial class SongPreview : Node
     private SongCatalog catalog = null!;
     private ModBridge mods = null!;
     private AudioEngineStartRequest output = null!;
-    private (LibraryFile? Audio, double Rate, AudioPitchMode Pitch, double? Frequency, int? StartMs) current;
+    private (LibraryFile? Audio, double Rate, AudioPitchMode Pitch, double? Frequency, int? StartMs, int Difficulty) current;
     private IndexedChart? listening;
     private bool builtin;
     private byte[] density = [];
@@ -71,7 +71,10 @@ public partial class SongPreview : Node
         density = [];
         var active = selection ?? mods.Active;
         var pitch = active.ChangesAudioPitch ? AudioPitchMode.ScaleWithRate : AudioPitchMode.Preserve;
-        var next = (TrackFiles.PreviewSource(chart), active.PlaybackRate, pitch, active.FixedAudioFrequencyScale, startMs);
+        var source = TrackFiles.PreviewSource(chart);
+        // A bank mix and a silent clock depend on the selected block of a multi-chart file.
+        var next = (source, active.PlaybackRate, pitch, active.FixedAudioFrequencyScale, startMs,
+            source == chart.File ? chart.Metadata.DifficultyIndex : 0);
         analyzeAfter = 0;
         if (ownsOutput && current == next && player.Failure == null) return;
         // Consecutive sections share a decoder lease, including extracted archives.

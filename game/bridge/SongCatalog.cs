@@ -622,6 +622,7 @@ public partial class SongCatalog : Node
 
     internal static Dictionary ScoreFields(LocalScore row, bool best) => new()
     {
+        ["o2_score"] = row.O2JamScore ?? -1,
         ["grade"] = row.Grade, ["score"] = row.Score, ["accuracy"] = row.Accuracy * 100,
         ["combo"] = row.Combo, ["played"] = row.Played, ["mods"] = row.Mods,
         ["replay"] = row.ReplayId ?? "",

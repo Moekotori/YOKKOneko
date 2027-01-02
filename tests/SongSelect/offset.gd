@@ -69,7 +69,7 @@ func _run() -> void:
 	await process_frame
 	var identity: String = select.offset_chart().identity
 	var settings = fixture.get_node("Offsets")._settings
-	_check(badge.visible and not badge.active, "Offset button at defaults")
+	_check(badge.visible and not badge.active and badge.caption == "0 ms", "Offset button at defaults")
 	select.bars.query.grab_focus()
 	_key(KEY_F7)
 	_check(not panel.visible, "Typing must not open the editor")
@@ -127,7 +127,7 @@ func _run() -> void:
 	await _capture("panel")
 	_click(panel.get_node("%Apply"))
 	_check(not panel.visible and select.can_process() and settings.value("song", identity) == -18 and
-		settings.value("global") == 7 and settings.value("visual") == 25 and badge.caption.contains("-11"), "Save and refresh header")
+		settings.value("global") == 7 and settings.value("visual") == 25 and badge.caption == "-11 ms", "Save and refresh header")
 	await _capture("select")
 	_key(KEY_DOWN)
 	_check(select.offset_chart().identity != identity and badge.caption.contains("+7"), "Independent difficulty, shared global")
@@ -158,7 +158,7 @@ func _run() -> void:
 	_type(entry, "-4")
 	_key(KEY_ENTER)
 	_check(not panel.visible and settings.value("song", identity) == -4, "Enter applies typed value")
-	_click(select.bars.get_node("Header/Collections"))
+	select.popups.group_changed.emit(3)
 	_key(KEY_F7)
 	_check(panel.visible and panel._key == "global" and not panel.get_node("%Song").visible, "Collection list has no difficulty target")
 	_key(KEY_ESCAPE)

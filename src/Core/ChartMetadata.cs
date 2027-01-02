@@ -1,6 +1,6 @@
 namespace YokkoNeko.Core;
 
-public enum ChartFormat { Bms, OsuMania, OsuStandard, OsuTaiko, OsuCatch, Malody, Quaver, Etterna, Djmax }
+public enum ChartFormat { Bms, OsuMania, OsuStandard, OsuTaiko, OsuCatch, Malody, Quaver, Etterna, Djmax, O2Jam }
 
 // A single difficulty. Keys excludes scratch and is null before standard conversion.
 // Local charts expose initial BPM and last note time. Lazer caches common BPM

@@ -89,6 +89,9 @@ public sealed record JudgementProfile(JudgeStyle Style = JudgeStyle.Neko, int Le
     [JsonIgnore] public bool FixedTiming => Style == JudgeStyle.Ez2Ac;
     [JsonIgnore] public bool UsesOd => !FixedTiming && Family != JudgeFamily.O2Jam;
     public bool MinesEnabled { get; init; } = true;
+    // Older recordings keep their press-BPM release windows.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool O2JamGrid { get; init; }
     // Exact beatoraja window percentage, when the chart uses a non-preset rank.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? BmsPercent { get; init; }
@@ -128,7 +131,7 @@ public sealed record JudgementProfile(JudgeStyle Style = JudgeStyle.Neko, int Le
 
     public bool IsValid()
     {
-        if (!Enum.IsDefined(Style) || ReleasePercent is < 50 or > 200 ||
+        if (!Enum.IsDefined(Style) || O2JamGrid && Family != JudgeFamily.O2Jam || ReleasePercent is < 50 or > 200 ||
             BmsPercent.HasValue && (Style is not (JudgeStyle.Bms7 or JudgeStyle.Bms5) ||
                 BmsPercent is < 1 or > BmsTiming.MaxPercent) ||
             Custom is { } custom && !custom.Valid(Style, GradeCount)) return false;

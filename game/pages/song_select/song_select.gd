@@ -604,12 +604,6 @@ func _score(score: Dictionary) -> void:
 		_score_details.present(score, _chart, current_cover(), _catalog, _motion)
 
 func _tab(index: int) -> void:
-	if index == Navigation.COLLECTIONS:
-		if navigation.shelf == index and navigation.grouping != index:
-			_groups()
-			return
-		_group_by(index)
-		return
 	var focus := _browser.selection_or_target(_group, _chart)
 	navigation.switch_shelf(index, focus.x, focus.y)
 

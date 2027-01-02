@@ -2,11 +2,11 @@ using YokkoNeko.Core.Mods;
 
 namespace YokkoNeko.Core.Play;
 
-public readonly record struct JudgementSource(double? Od, int? BmsRank = null, int Keys = 0, int? BmsPercent = null)
+public readonly record struct JudgementSource(double? Od, int? BmsRank = null, int Keys = 0, int? BmsPercent = null, bool IsO2Jam = false)
 {
     public static JudgementSource From(ChartMetadata metadata, double? od = null) =>
         new(od ?? metadata.Osu?.OverallDifficulty, metadata.Format == ChartFormat.Bms ? metadata.BmsRank ?? -1 : null,
-            metadata.Keys ?? 0, metadata.BmsDifficulty?.WindowPercent);
+            metadata.Keys ?? 0, metadata.BmsDifficulty?.WindowPercent, metadata.Format == ChartFormat.O2Jam);
 
     // A missing RANK (-1) still identifies a BMS. Nine-button PMS shares the importer only.
     public bool UsesBmsDefaults => BmsRank.HasValue && Keys != 9;
@@ -65,6 +65,7 @@ public static class JudgementConversion
     public static JudgementProfile Match(JudgeStyle style, JudgementSource reference)
     {
         var preset = JudgementProfile.Preset(style);
+        if (reference.IsO2Jam && preset.Family == JudgeFamily.O2Jam) return preset with { O2JamGrid = true };
         if (!preset.UsesOd) return preset;
         HitWindows source;
         if (reference.HasBmsRank)

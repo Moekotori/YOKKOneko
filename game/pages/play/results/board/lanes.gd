@@ -1,6 +1,6 @@
 extends "res://pages/play/results/board/tile.gd"
 
-const COLUMNS := [24, 76, 169, 386, 470, 592, 747, 864]
+const COLUMNS := [24, 76, 169, 383, 483, 602, 747, 864]
 
 func paint() -> void:
 	heading("board.lanes", 240, "board.lane_hint")
@@ -27,7 +27,7 @@ func paint() -> void:
 			var tip := Vector2(zero.x + 42 * lane.mean / limit, y)
 			draw_line(Vector2(zero.x, y), tip, note_color, minf(3, step * 0.2), true)
 			draw_circle(tip, minf(3, step * 0.18), note_color, true, -1, true)
-		put("S" if lane.scratch else "%02d" % (i + 1), PAD, base, 48, px, MUTED, HORIZONTAL_ALIGNMENT_LEFT, true)
+		put("S" if lane.scratch else "%02d" % (i + 1), PAD, base, 48, px, MUTED, HORIZONTAL_ALIGNMENT_LEFT, &"strong")
 		cell(1, str(lane.samples), base, Color.WHITE if lane.samples else MUTED, px)
 		cell(2, offset_text(lane), base, LIGHT if lane.samples else MUTED, px)
 		cell(3, ur_text(lane), base, Color.WHITE, px)

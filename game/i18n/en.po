@@ -145,6 +145,18 @@ msgstr "No direct link? Open the work page. For a sabun, get the chart from its 
 msgid "dan.bms_diff"
 msgstr "Sabun"
 
+msgid "dan.bms_package"
+msgstr "Course packs"
+
+msgid "dan.bms_index"
+msgstr "Course sources"
+
+msgid "dan.bms_manual"
+msgstr "Manual"
+
+msgid "dan.bms_copy_work"
+msgstr "Copy work link · %s"
+
 msgid "dan.bms_copy_link"
 msgstr "Copy chart link · %s"
 
@@ -569,7 +581,7 @@ msgid "settings.appearance"
 msgstr "Appearance"
 
 msgid "settings.fonts"
-msgstr "Fonts    MiSans · Outfit · Yokko Round · Noto Sans JP / KR"
+msgstr "Fonts    MiSans · Outfit · Montserrat · Yokko Round · Noto Sans JP / KR"
 
 msgid "settings.look"
 msgstr "Style"
@@ -920,13 +932,28 @@ msgid "play.replay"
 msgstr "Replay"
 
 msgid "play.rewatch"
-msgstr "Watch again    %s"
+msgstr "Watch again"
 
 msgid "play.replay_hint"
 msgstr "Playback resumes immediately from here. No score is saved."
 
+msgid "review.range_90"
+msgstr "90% hit window"
+
+msgid "review.timing_hint"
+msgstr "FAST means early, LATE means late. Counts use rounded chart milliseconds. Shares include all hits, including 0 ms. The ±10 and ±20 ms limits are inclusive. The 90% window is centered on zero. UR is 10 times the raw offset standard deviation. Lower is steadier."
+
+msgid "review.samples"
+msgstr "Excludes misses and hold releases"
+
 msgid "review.misses"
 msgstr "Misses"
+
+msgid "review.previous"
+msgstr "Previous miss section"
+
+msgid "review.next"
+msgstr "Next miss section"
 
 msgid "review.watch"
 msgstr "Watch"
@@ -1427,7 +1454,7 @@ msgid "play.skin_empty"
 msgstr "Only the built-in skin fits this layout. Import skins in Settings → Appearance → Skins."
 
 msgid "play.again"
-msgstr "Play again    %s"
+msgstr "Play again"
 
 msgid "play.error"
 msgstr "Can’t continue"
@@ -2189,6 +2216,9 @@ msgstr "All songs"
 msgid "select.favourites"
 msgstr "Favorites"
 
+msgid "select.recent_short"
+msgstr "Recent"
+
 msgid "select.recent"
 msgstr "Recently played"
 
@@ -2395,6 +2425,54 @@ msgstr "Use the wheel for taps. Hold the scratch key or keep spinning for long s
 
 msgid "keys.bms_help"
 msgstr "SP uses the bindings above. 5K uses the middle five of 7K. Pink keys control DP scratches. Auto scores are separate. Scratch-only charts use manual input."
+
+msgid "mapping.title"
+msgstr "7K mapping practice"
+
+msgid "mapping.hide"
+msgstr "Hide key labels"
+
+msgid "mapping.hints"
+msgstr "Show key labels"
+
+msgid "mapping.singles"
+msgstr "Single notes"
+
+msgid "mapping.outer"
+msgstr "Outer keys"
+
+msgid "mapping.thumb"
+msgstr "Center pairs"
+
+msgid "mapping.pairs"
+msgstr "Two keys"
+
+msgid "mapping.triples"
+msgstr "Three keys"
+
+msgid "mapping.record"
+msgstr "First try %d   ·   Streak %d"
+
+msgid "mapping.guide"
+msgstr "Play the bright row above the line. Hold the keys together, then release all to advance."
+
+msgid "mapping.retry"
+msgstr "Some keys were missing. Hold all highlighted keys together before releasing."
+
+msgid "mapping.extra"
+msgstr "The red cross marks an extra key. Release all keys and try again."
+
+msgid "mapping.release"
+msgstr "Correct. Release all keys to continue."
+
+msgid "mapping.done"
+msgstr "Set complete. %d / %d correct on the first try."
+
+msgid "mapping.review"
+msgstr "Review mistakes"
+
+msgid "mapping.restart"
+msgstr "Restart"
 
 msgid "probe.title"
 msgstr "Rapid Trigger test"
@@ -4970,6 +5048,15 @@ msgstr "Invalid lane, hold note, or note count."
 msgid "issue.chart.note_time"
 msgstr "Note timing is out of range."
 
+msgid "issue.audio.ojm"
+msgstr "Incomplete or unsupported O2Jam sound bank. Place a full OGG, WAV or MP3 mix with the same base name beside the chart."
+
+msgid "issue.chart.ojn_orphan"
+msgstr "Unpaired O2Jam hold events were kept as taps."
+
+msgid "issue.chart.ojn"
+msgstr "Damaged or unsupported O2Jam chart."
+
 msgid "issue.chart.djmax"
 msgstr "Unsupported or damaged DJMAX chart."
 
@@ -6376,6 +6463,12 @@ msgstr "Audio playback speed must be positive."
 
 msgid "issue.device.position"
 msgstr "Cannot identify the key to measure."
+
+msgid "judge.desc.O2Grid"
+msgstr "Timing follows the beat at each end of a hold. 15 COOLs earn a pill. JAM boosts COOL and GOOD scores."
+
+msgid "judge.desc.O2GridOverride"
+msgstr "Holds use each end’s beat position. The gauge Mod disables pills. JAM bonuses still apply."
 
 msgid "judge.desc.O2Jam"
 msgstr "Windows follow BPM. Holds lock it on press. 15 COOLs in a row earn a pill (max 5). Each turns BAD into COOL."

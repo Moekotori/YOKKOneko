@@ -696,11 +696,12 @@ slider = NodePath("../ScaleSlider")
 
 [node name="Fonts" type="MarginContainer" parent="Drawer/Scroll/Inset/Sections/Appearance/Fields/Rows"]
 mouse_filter = 2
-metadata/keywords = "字体 字型 圆体 fonts typography misans outfit yokko round noto sans jp kr フォント 書体 글꼴 폰트"
+metadata/keywords = "字体 字型 圆体 fonts typography misans outfit montserrat yokko round noto sans jp kr フォント 書体 글꼴 폰트"
 
 [node name="Label" type="Label" parent="Drawer/Scroll/Inset/Sections/Appearance/Fields/Rows/Fonts"]
 theme_type_variation = &"Caption"
 text = "settings.fonts"
+autowrap_mode = 2
 
 [node name="Keyboard" type="PanelContainer" parent="Drawer/Scroll/Inset/Sections"]
 script = ExtResource("section")
@@ -808,6 +809,18 @@ text_overrun_behavior = 3
 alignment = 2
 icon = SubResource("arrow")
 icon_alignment = 2
+
+[node name="PracticeSeven" type="Button" parent="Drawer/Scroll/Inset/Sections/Keyboard/Fields/Rows"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 56)
+mouse_filter = 1
+mouse_default_cursor_shape = 2
+theme_type_variation = &"Link"
+text = "mapping.title"
+alignment = 0
+icon = SubResource("arrow")
+icon_alignment = 2
+metadata/keywords = "7k 映射 练习 七键 键位 指法 认列 中键 同押 mapping practice training chords 運指 練習 키 매핑 연습"
 
 [node name="RawInput" type="CheckButton" parent="Drawer/Scroll/Inset/Sections/Keyboard/Fields/Rows"]
 unique_name_in_owner = true

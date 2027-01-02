@@ -78,7 +78,7 @@ Windows 2K 已用[静音短局](../../tests/Skins/perspective.gd)检查 4K、7K 
 
 [段位页](dans.md#入口与操作)顶栏的「皮肤」和普通选曲共用打歌皮肤偏好。面板按当前分曲的谱面布局列出皮肤，应用后在整段挑战和单曲练习中生效。
 
-点[选曲顶栏](../../game/pages/song_select/header.tscn)全屏与显示选项之间的衣服图标，或点[底栏](../../game/pages/song_select/footer.tscn)判定规则右侧的「皮肤」，直接打开和暂停页相同的[换肤面板](../../game/pages/skins/chart_picker.tscn)。[SongSkins](../../game/bridge/SongSkins.cs)按当前难度的键数和转盘模式筛选兼容皮肤，不用开局。没有选中具体难度时沿用设置页上次浏览的键数。预览期间选曲快捷键停用，应用或取消后回到原曲和原难度。
+点[选曲顶栏](../../game/pages/song_select/header.tscn)全屏与显示选项之间的衣服图标，直接打开和暂停页相同的[换肤面板](../../game/pages/skins/chart_picker.tscn)。[SongSkins](../../game/bridge/SongSkins.cs)按当前难度的键数和转盘模式筛选兼容皮肤，不用开局。没有选中具体难度时沿用设置页上次浏览的键数。预览期间选曲快捷键停用，应用或取消后回到原曲和原难度。
 
 选曲左侧的[谱面预览](../../game/pages/song_select/chart_preview.tscn)固定使用黑白样式，普通和放大视图都不加载玩家皮肤。挡板和投皮可在换肤面板里预览，应用后用于打歌。
 

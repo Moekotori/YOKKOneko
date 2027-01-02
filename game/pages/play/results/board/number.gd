@@ -9,7 +9,11 @@ func paint() -> void:
 	match metric:
 		0:
 			title = tr("board.score")
-			value = "%07d" % result.score
+			if result.get("o2_score", -1) >= 0:
+				title = "O2Jam    ·    YOKKO  %07d" % result.score
+				value = "%07d" % result.o2_score
+			else:
+				value = "%07d" % result.score
 			grade = "F" if result.failure != "None" else result.get("grade", "")
 		1:
 			title = tr("board.accuracy")
@@ -21,7 +25,7 @@ func paint() -> void:
 	if metric == 0:
 		var space := 67.0 if grade == "SS" else 50.0
 		var w := size.x - PAD - space
-		put(value, PAD - 1, 103, w, 59, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, true)
-		put(grade, PAD + w, 103, space, 53, ERROR if grade == "F" else ACCENT, HORIZONTAL_ALIGNMENT_RIGHT, true)
+		put(value, PAD - 1, 103, w, 59, Color.WHITE, HORIZONTAL_ALIGNMENT_LEFT, &"digits")
+		put(grade, PAD + w, 103, space, 53, ERROR if grade == "F" else ACCENT, HORIZONTAL_ALIGNMENT_RIGHT, &"digits")
 	else:
-		put(value, PAD, 103, size.x - 2 * PAD, 42, LIGHT, HORIZONTAL_ALIGNMENT_LEFT, true)
+		put(value, PAD, 103, size.x - 2 * PAD, 42, LIGHT, HORIZONTAL_ALIGNMENT_LEFT, &"digits")

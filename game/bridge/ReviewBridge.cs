@@ -59,7 +59,7 @@ public partial class ReviewBridge : Node
             if (job.IsCancellationRequested || pending != job) return;
             Dictionary summary = new()
             {
-                ["score"] = judge.Score, ["accuracy"] = judge.Result.Accuracy * 100, ["combo"] = judge.Result.MaxCombo,
+                ["o2_score"] = judge.O2?.Score ?? -1, ["score"] = judge.Score, ["accuracy"] = judge.Result.Accuracy * 100, ["combo"] = judge.Result.MaxCombo,
                 ["miss"] = judge.Result.Mistakes, ["grades"] = JudgementBridge.Breakdown(judge),
                 ["score_details"] = JudgementBridge.ScoreDetails(judge),
                 ["performance"] = PerformanceBreakdown.Pack(judge.Analysis!),

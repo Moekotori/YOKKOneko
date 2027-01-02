@@ -28,7 +28,7 @@ func _run() -> void:
 	]
 	result.dan = {"name": "夜行段位   ·   七段", "verdict": "Clear", "passed": true,
 			"target": 96.0, "pause": "BetweenSongs", "independent": false, "songs": songs}
-	overlay.present(result, "R", "", preload("res://assets/home/blue-signal.png"), false)
+	overlay.present(result, "", preload("res://assets/home/blue-signal.png"), false)
 	await process_frame
 	_check(report.is_visible_in_tree() and report.get_node("Verdict").text == tr("dan.verdict.Clear"),
 			"Challenge keeps its verdict")
@@ -49,7 +49,7 @@ func _run() -> void:
 	overlay.get_node("Rotation").show()
 	for locale in ["zh_CN", "en", "ja", "ko"]:
 		TranslationServer.set_locale(locale)
-		overlay.present(result, "R", "", null, false)
+		overlay.present(result, "", null, false)
 		await process_frame
 		await process_frame
 		_check(report.get_node("Verdict").text == tr("dan.song_accuracy") and report.get_node("Next").visible,
@@ -64,7 +64,7 @@ func _run() -> void:
 				second.get_node("Metric/Accuracy").text == "—" and not slots.get_child(2).visible,
 				"All misses, unplayed and unused slots stay distinct")
 	result.erase("dan_songs")
-	overlay.present(result, "R", "", null, false)
+	overlay.present(result, "", null, false)
 	_check(not report.visible, "No leftover breakdown on a regular song")
 	print("Dan song results: ", "failed" if _failed else "passed")
 	quit(1 if _failed else 0)

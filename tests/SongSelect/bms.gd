@@ -89,7 +89,7 @@ func _run() -> void:
 	var chart: Dictionary = selection._chart.duplicate()
 	_check(chart.get("layout") == "14K+2S" and chart.get("lanes") == 16, "DP layout in catalog")
 	var picker := page.get_node("SkinPicker")
-	selection.bars.get_node("Footer/Skins").pressed.emit()
+	selection.bars.get_node("Header/Skins").pressed.emit()
 	while picker._busy and Time.get_ticks_msec() < limit:
 		await process_frame
 	_check(picker.visible and picker.get_node("%Mode").text == "14K+2S" and picker.list.is_selected(1),

@@ -1,0 +1,61 @@
+name: "兼容性问题"
+description: "谱面、曲包、曲库、皮肤或回放无法读取，或表现与来源游戏不同。"
+title: "[Compatibility] "
+body:
+  - type: markdown
+    attributes:
+      value: "请先搜索已有 Issue。这里的内容会公开，请隐去用户名、私人路径和令牌。只分享有权公开的内容，请勿上传受限音频或整个曲库。"
+  - type: dropdown
+    id: kind
+    attributes:
+      label: "内容类型"
+      options:
+        - "谱面或曲包"
+        - "曲库或同步"
+        - "皮肤"
+        - "回放"
+        - "其他"
+    validations:
+      required: true
+  - type: input
+    id: format
+    attributes:
+      label: "来源游戏与文件格式"
+      description: "如有多个版本，请注明来源客户端的版本。"
+      placeholder: "osu!mania stable (.osz), Quaver (.qua), BMS (.bms)"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: "YOKKO 版本"
+      description: "填写首页版本号或源码提交号。找不到时可填「未知」。"
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: "系统与设备"
+      description: "请注明系统版本和相关设备。"
+      placeholder: "Windows 11，USB 键盘，WASAPI 共享模式"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: "如何复现"
+      description: "说明导入方式。如果问题发生在游玩中，请尽量写出难度、键数、时间点、判定和 Mod。"
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: "预期结果与实际表现"
+      description: "原本应该发生什么？实际发生了什么？如有报错，请附原文。"
+    validations:
+      required: true
+  - type: textarea
+    id: sample
+    attributes:
+      label: "定位线索或最小样例"
+      description: "可提供公开页面链接、谱面 ID、截图或自制小样例。无需上传完整曲包。"

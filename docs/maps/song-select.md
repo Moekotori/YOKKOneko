@@ -5,14 +5,14 @@
 ## 打开与操作
 
 - 点顶栏奖杯或按 **Alt+D** 打开[段位模式](dans.md)。段位目录单独搜索和筛选，只收录验证过的 4K / 7K 段位。返回后恢复原来的普通选曲和 Mod。
-- Windows 正式入口为[启动游戏](../../启动游戏.bat) → 首页 **PLAY**。首次列出两首内置歌曲，每首都有 4K、7K。再次进入时恢复上次来源和难度。首页 **B** 或选曲的来源管理可以添加、合并、刷新和移除曲库。按 **Alt+O** 或点左上角文件夹可打开单谱、曲包、目录或切到内置曲目。已有挂载时，同一菜单项变成「返回曲库」。在内置曲目列表按 Esc 或点左下角返回也能恢复原来源与难度。搜索、弹窗和收藏夹仍优先逐层退出。首页、选曲页和曲库管理都支持[批量拖拽导入](library.md#拖拽导入)。
+- Windows 正式入口为[启动游戏](../../启动游戏.bat) → 首页 **PLAY**。首次列出两首内置歌曲，每首都有 4K、7K。再次进入时恢复上次来源和难度。首页 **B** 或选曲的来源管理可以添加、合并、刷新和移除曲库。按 **Alt+O** 或点顶栏文件夹可打开单谱、曲包、目录或切到内置曲目。已有挂载时，同一菜单项变成「返回曲库」。在内置曲目列表按 Esc 或点左下角返回也能恢复原来源与难度。搜索、弹窗和收藏夹仍优先逐层退出。首页、选曲页和曲库管理都支持[批量拖拽导入](library.md#拖拽导入)。
 - [我的曲库](../../game/pages/song_select/sources.gd)显示当前曲库的歌曲数、谱面数和键数分布。Windows 打开时[后台查找](../../game/bridge/OsuLocations.cs)本机 osu!stable 和 osu!lazer。选「挂载」或「全部挂载」加入合并列表，找不到时可手动添加安装目录或数据目录。只读挂载保留原文件，移除只解除引用。
 - 选「浏览全部」同时接收各个来源的新歌。只看一个来源时只监听该来源。状态「只读 · 自动同步」表示监听正在运行。大库首次扫描时可先玩首批曲目，重开时先显示上次完整索引。后台核对完成后在选曲空闲时更新并保留所选难度。手动「重新扫描」会重读本地谱面和压缩包，耗时更长。
 - [预览选曲](../../预览选曲.bat) 或 `./scripts/preview.ps1 -SongSelect` 打开 2560×1440 独立样例。在 Godot 4.6.3 .NET 里可选中[开发场景](../../game/dev/song_select_preview.tscn)按 F6。样例将九首歌、二十五张谱和模拟成绩传给[正式场景](../../game/pages/song_select/song_select.tscn)，不扫描曲库、启用原生音频或写入玩家记录。预览可按 F1 打开[MODS 面板](mods.md)，调整后返回同一首歌。首次缺少托管程序集时启动脚本会构建 Debug。试听、开局和真实成绩走 Windows 正式入口。
 
 | 操作 | 默认方式 |
 | --- | --- |
-| 选曲 | ↑ / ↓ 逐个难度移动，跨过末尾进入相邻歌曲。← / → 或媒体键上一首、下一首切歌，优先同键数和接近的星数。PgUp / PgDn 翻页。点击已选难度、按 Enter 或点右下角的 [YOKKO](../../game/pages/song_select/launch_button.gd) 开局。[按钮动效](../../game/pages/song_select/launch_surface.gdshader)让字母在四秒内依次轻微起伏，底色、星芒和双箭头缓慢变化。字标不跟拍，悬停无扫光，动效可在设置中关闭。按住 Ctrl 再确认，只为本局开启[自动演奏](replays.md#回放操作) |
+| 选曲 | ↑ / ↓ 逐个难度移动，跨过末尾进入相邻歌曲。← / → 或媒体键上一首、下一首切歌，优先同键数和接近的星数。PgUp / PgDn 翻页。点击已选难度、按 Enter 或点右下角的 [YOKKO](../../game/pages/song_select/bar_launch.gd) 开局。[字标动效](../../game/pages/song_select/launch_surface.gdshader)让字母依次轻微起伏，星芒和箭头缓慢变化。关闭界面动效、浏览分组或没有可选谱面时静止。按住 Ctrl 再确认，只为本局开启[自动演奏](replays.md#回放操作) |
 | 歌曲卡片 | 只有一个可选难度时（包括筛选后），[卡片](../../game/pages/song_select/song_card.gd)直接显示星级、键数和难度名，不显示折叠箭头。点击选中，再点开局。有多个难度时，点当前歌名展开或收起难度列表。 |
 | 快速浏览 | 滚轮和左键拖动只移动列表，试听继续。滚轮保留当前曲目的难度展开或收起状态，来回滚动时难度和歌名一起移动。右键点空白处按光标高度定位，按住右键上下拖动可快速浏览整份列表。在歌曲或难度上也能起拖，原地右击仍打开谱面选项。切窗或打开弹窗会取消[拖动](../../game/pages/song_select/carousel_drag.gd) |
 | 找歌 | 直接输入、Ctrl+F 或 Ctrl+V。Enter 会等当前筛选完成再开局，改筛选或切出窗口会取消这次开局。在空搜索框按 Esc 只退出输入。搜索无结果时按 Esc 清空搜索，恢复之前选中的难度。可组合 `artist=`、`title="Blue Signal"`、`mapper=`、`creator=`、`diff=`、`tag=`、`source=`、`status=ranked`、`played=no` 和 `lastplayed<7d` |
@@ -20,7 +20,7 @@
 | 跳转 | 方向键在首尾循环，Home / End 跳到首张或末张谱面。鼠标后退键逐层返回，Alt+Home 回首页。Ctrl+B 打开下载，Ctrl+P 打开个人资料 |
 | [排序](../../src/Library/Selection/SongOrdering.cs) | 可按谱师、来源、添加日期、上榜日期、提交日期和上次游玩排序。日期降序，缺失的上榜或提交日期排在最后。整组按最大 BPM、最长时长或最近游玩时间排序 |
 | [星级区间](stars.md#使用) | 拖动搜索框下方的两个滑块设置最低和最高星级，拖动中间彩条可保持宽度平移区间。右端拖到 ∞ 不限最高星级。点「星级」旁的回转箭头单独清除区间，保留搜索词和键数。 |
-| 模式和键数 | 点「模式」选 osu!mania、BMS、BMSON、Malody、Quaver、Etterna、[PMS](charts.md#pms) 或 [DJMAX](charts.md#djmax)。StepMania 的 SM / SSC 归入 Etterna。用琴键图标旁的菜单选择「全部」或 1K–20K。BMS 不计转盘，DJMAX RESPECT 按转换后的轨数筛选。模式与星级在各列表间共用。 |
+| 模式和键数 | 点「模式」选 osu!mania、BMS、BMSON、Malody、Quaver、Etterna、[PMS](charts.md#pms)、[DJMAX](charts.md#djmax) 或 [O2Jam](charts.md#o2jam)。StepMania 的 SM / SSC 归入 Etterna。用琴键图标旁的菜单选择「全部」或 1K–20K。BMS 不计转盘，DJMAX RESPECT 按转换后的轨数筛选。模式与星级在各列表间共用。 |
 | [筛选](../../game/pages/song_select/chart_filters.tscn) | 点星级条右侧的「筛选」，勾选[故事板、背景视频](storyboard.md#选曲筛选)、SV 或段位。每个难度须满足全部勾选项。再点取消，点「全部」清除这四项，保留曲名、星级、键数和谱面格式。段位按[段位目录](../../src/Library/Dans/DanDirectoryCache.cs)收录的难度匹配，含分曲和已齐谱的 BMS 课程。可输入 `dan=yes` 或 `dan=no`。 |
 | [SV 标记](#sv-标记) | 在「模式」菜单里选 osu!mania 下方的「SV」，跨格式筛选带金色 SV 标记的难度，等同于搜索 `sv=yes`。用 `sv=no` 排除变速谱。点「谱面选项」或按 F3 可手动标记。 |
 | 转盘 | 仅在 BMS 和 BMSON 模式下显示「转盘」，可筛选带盘或无盘的谱面。切到「全部」或其他模式时，清除转盘条件，星级滑杆自动延伸至筛选菜单旁。自动盘设置不影响筛选。 |
@@ -28,9 +28,9 @@
 | [下载谱面](downloads.md) | 点顶栏文件夹右侧的下载图标，或按 **Ctrl+B**。也可在 **Alt+O** 来源菜单中选 **下载谱面**。标题旁切换 osu!mania 单曲与图包、BMS、PMS 9K、Quaver、Etterna、StepMania 或 Malody Key 直链。StepMania 可筛 ITG / DDR 分类。各来源分别记住搜索条件。搜索框旁 **?** 可插入当前来源支持的字段和组合规则。拖动双端滑杆选难度，点卡片进详情。详情按 ← / → 切歌，↑ / ↓ 选难度。图包内可点曲目或按左右键切歌，点返回或按 Esc 逐层回到原位置。在 osu! 单曲列表上方工具栏右侧或详情中选择镜像。悬停或键盘聚焦后可快捷下载，触屏常显。[可玩谱包](downloads.md)校验通过后自动入库，osu!mania 支持 1K–20K。点 **去选曲** 或关闭下载页定位到最后成功导入的难度。独立预览使用离线示例 |
 | 搜索 osu! | 粘贴谱面或谱集链接，或输入 `id=129`、`set=43`、裸编号。普通列表和收藏夹均支持[组合查询](../../src/Library/Selection/SongTerm.cs)，如 `key=4 bpm>=150 stars<6 length>=1:30`。键数可写 `key` 或 `keys`，星级可写 `stars`、`star` 或 `sr`。另可比较 `cs`、`ar`、`od`、`hp`。时长可写秒数，缺失字段不参与数值匹配 |
 | 设置 | **Ctrl+O** 或右上角齿轮打开与首页相同的[设置抽屉](ui.md#设置抽屉)。搜索框中也可按 Ctrl+O。关闭后继续选曲 |
-| [皮肤](skins.md#选曲时切换皮肤) | 点顶栏全屏与显示选项之间的衣服图标，或点底栏判定规则右侧的「皮肤」，按当前谱面布局选皮肤、调挡板和投皮。点「应用皮肤」保存，取消则放弃修改。关闭后保留当前歌曲、难度和筛选 |
+| [皮肤](skins.md#选曲时切换皮肤) | 点顶栏全屏与显示选项之间的衣服图标，按当前谱面布局选皮肤、调挡板和投皮。点「应用皮肤」保存，取消则放弃修改。关闭后保留当前歌曲、难度和筛选 |
 | [背景显示](../../game/pages/song_select/display_panel.tscn) | 点齿轮左侧的滑杆按钮，分别调节游玩和选曲背景暗度。点击整行切换[故事板、背景视频](storyboard.md#如何使用)或界面动效。底部「欣赏曲绘」预览当前背景，点击查看全图 |
-| [收藏夹](#收藏夹) | 点顶栏「收藏夹」查看本地与 osu! 收藏夹。点击收藏夹或按 Enter 展开。点左侧曲目可直达相应难度 |
+| [收藏夹](#收藏夹) | 点「分组」→「收藏夹」查看本地与 osu! 收藏夹。点击收藏夹或按 Enter 展开。点左侧曲目可直达相应难度 |
 | 收藏和随机 | 点搜索框右侧的[谱面选项](../../game/pages/song_select/selection_tools.gd)管理本地收藏夹，也可按 F3 或右键点曲目打开。Alt+F 收藏整首歌。F2 随机切歌，Shift+F2 恢复之前的歌和难度，打完回到相同列表后仍可用 |
 | 看成绩 | 左侧[排名](../../game/pages/song_select/scores.gd)同时显示当前难度的本机成绩和已匹配的回放。滚轮或上下拖动翻页，按 F3 在「分数」和「最近」间切换。默认按原始分排序，各来源计分规则不同。薄荷绿和奖杯标出本机个人最佳 |
 | 看回放 | 点排名卡片主体查看[完整结算](replays.md#本地记录)，在底部观看回放，或点卡片播放键直接观看。导入的回放显示玩家和来源，可在「更多操作」设为对手。顶栏文件夹或 **Alt+O** → **导入回放** 可选文件、设置扫描目录和排查未匹配的文件 |
@@ -44,7 +44,7 @@
 | 速度 | 点底栏倍速打开[调节面板](../../game/pages/song_select/speed_panel.tscn)。上方长刻度条调[音符流速](play.md#流速)，点游戏名查看六种等效值并切换单位，可直接输入其他游戏的流速，勾选「微调」后使用小步长。左下的歌曲倍速可拖动或输入，范围 0.1×–3.0×，每格 0.05×，Ctrl+↑ / ↓ 同步调节。改动后点回转箭头恢复 1.0×。下方[目标 BPM](../../game/pages/song_select/target_bpm.gd)按主速或起始速度精确换算。与 F1 的 [Mod](mods.md) 共用设置。右击底栏 Mod 可清空组合，未输入搜索时也可按 Backspace。普通、7K 和 BMS 分别记忆流速和单位。选曲按 Shift+F3 / Shift+F4，局内和暂停时按 F3 / F4 调流速 |
 | 判定 | 倍速面板右下方的 OD 用于匹配内置档位，点回转箭头恢复跟谱。[EZ2AC FNEX](judgement.md#ez2ac-fnex) 固定判定窗，不调 OD 和尾判。F6 或底栏的[判定规则](judgement.md)可选择游戏与版本、调节 OD、J 等游戏原生档位、还原跟谱设置，开关 Long note 和炸弹。点应用保存，Esc 取消 |
 
-可改绑项跟随[快捷键设置](ui.md#快捷键)。歌曲详情常驻左上角，TAP 与 HOLD 分别表示单键和长条。正式选曲的[星数](stars.md)默认按 osu!mania 计算，跟随转谱和播放倍速。点顶栏星数直接切换算法。
+可改绑项跟随[快捷键设置](ui.md#快捷键)。歌曲详情常驻左上角，TAP 与 HOLD 分别表示单键和长条。正式选曲的[星数](stars.md)默认按 osu!mania 计算，跟随转谱和播放倍速。顶栏将 osu!mania 简写为 osu，悬停显示完整算法名，点击可切换算法。
 
 ## 开局前设置
 
@@ -82,7 +82,7 @@
 
 ## SV 标记
 
-- 当前难度带金色 SV 标记时，底栏「皮肤」右侧会滑出 [NSV](../../game/pages/song_select/nsv_button.gd)。点亮后显示「不记成绩」，预览和游玩都以恒定滚速显示，音乐倍速、判定和试听位置保持不变。再点一次恢复变速。快速切歌时动画从当前位置继续，关闭动效后直接展开或收起。
+- 当前难度带金色 SV 标记时，底栏判定规则右侧会滑出 [NSV](../../game/pages/song_select/nsv_button.gd)。点亮后显示「不记成绩」，预览和游玩都以恒定滚速显示，音乐倍速、判定和试听位置保持不变。再点一次恢复变速。快速切歌时动画从当前位置继续，关闭动效后直接展开或收起。
 - [ModSelection](../../src/Runtime/Play/ModSelection.cs) 将底栏 NSV 作为当前难度临时启用的 CS，切换难度、取消标记或清空 Mod 时解除，不写入偏好。F1 面板里的 CS 与底栏同步，单独在面板启用的 CS 仍按原有偏好跨谱保留。段位挑战独立按段规选取 Mod。
 - [PlaySession](../../src/Runtime/Play/PlaySession.cs) 在开局时确定资格。普通游玩中，只要 CS 屏蔽了原谱的显著变速，或通过已标记的 SV 难度启用 NSV，本局就按练习处理。可看结算和复盘，不写成绩、个人最佳或计分回放。手动隐藏原谱 SV 标记不会恢复恒速局的计分资格。
 - [金色 SV](../../game/pages/song_select/sv_badge.tscn)显示在左上角和对应难度行，单张谱面的折叠卡片也会显示。点搜索框右侧的「谱面选项」或按 **F3**，在「变速标记」里选择「标为 SV」「非 SV」或「自动识别」。手动选择按谱面摘要和难度编号保存在本机 `user://song-select/shelves.json`，不修改谱面、滚动效果或成绩。
@@ -117,7 +117,7 @@
 
 ## 收藏夹
 
-普通曲库、目录和[压缩包](charts.md)打开后直接列出歌曲，点歌展开难度。Tab 不切换列表。顶栏「收藏夹」只列出有匹配难度的本地收藏夹和[导入收藏夹](../../src/Library/Selection/SongPacks.cs)。本地收藏夹可新建、重命名、删除，也可添加或移出当前难度。导入的 osu! 收藏夹只读。搜索可匹配收藏夹名和曲目，也能组合模式、键数和星级筛选。
+普通曲库、目录和[压缩包](charts.md)打开后直接列出歌曲，点歌展开难度。Tab 不切换列表。「分组」下的「收藏夹」只列出有匹配难度的本地收藏夹和[导入收藏夹](../../src/Library/Selection/SongPacks.cs)。本地收藏夹可新建、重命名、删除，也可添加或移出当前难度。导入的 osu! 收藏夹只读。搜索可匹配收藏夹名和曲目，也能组合模式、键数和星级筛选。
 
 打开 stable 安装目录、Songs 或 lazer 数据目录、client.realm 可读取 osu! 收藏夹。直接打开 collection.db 时进入收藏夹列表。只展示能匹配到的可玩难度，按首次出现的歌曲顺序合并重复项。按 Alt+F 收藏的歌曲保存在本机的「我的收藏」。
 
@@ -136,10 +136,10 @@
 | 滚动与动效 | [自由滚动](../../game/pages/song_select/carousel_scroll.gd)让整列共用一个位置。滚轮按输入幅度移动，反向时取消原方向余速，拖动按实际行距换算。滚动中仅在可见窗口换行时重绑[歌曲卡片](../../game/pages/song_select/song_card.gd)。同一次筛选分批返回歌曲时，按视口中间的谱面保持浏览位置和剩余滚动距离。新搜索和主动选曲重新定位。点选和键盘切歌用[位移动画](../../game/pages/song_select/card_motion.gd)。[难度条](../../game/pages/song_select/level_meter.gdshader)独立显示。排序时复用等高的[成绩行](../../game/pages/song_select/score_row.tscn)，[底图着色器](../../game/pages/song_select/score_surface.gdshader)负责斜切、评级色和悬停反馈。 |
 | 试听动效 | [播放器](../../game/pages/song_select/transport.gd)按画面帧读取试听位置，驱动谱面预览和卡片节拍。暂停、隐藏、关闭动效或启用[失焦暂停](play.md#失焦与后台运行)后切窗时停止逐帧采样。播放状态按原有 30 Hz 轮询，[波形](../../game/pages/home/waveform.gd)只在进度跨过波形柱或内容、交互发生变化时重绘。 |
 | 更新界面 | [工具栏](../../game/pages/song_select/bars.gd)管理按钮和提示。[曲绘](../../game/pages/song_select/artwork.gd)选择封面、内置波形和全图模式。[详情](../../game/pages/song_select/details.gd)转发成绩区操作。 |
-| [选曲顶栏](../../game/pages/song_select/header.tscn) | [顶栏](../../game/pages/song_select/header.gd)左侧[玩家名片](../../game/pages/song_select/player_plate.tscn)显示头像与昵称，点旁边的猫头欣赏曲绘。中间的[分类按钮](../../game/pages/song_select/header_button.gd)显示图标和名称，空间不足时收起文字。段位、文件夹与下载入口紧随其后，[来源菜单](../../game/pages/song_select/popovers.gd)跟随打开按钮。 |
+| [选曲顶栏](../../game/pages/song_select/header.tscn) | [顶栏](../../game/pages/song_select/header.gd)左侧[玩家名片](../../game/pages/song_select/player_plate.tscn)显示头像与昵称，点旁边的猫头欣赏曲绘。中间的[分类按钮](../../game/pages/song_select/bar_button.gd)显示[图标](../../game/pages/song_select/header_tabs.svg)和短名称（ALL、收藏、最近），空间不足时收起文字。段位、文件夹与下载入口紧随其后，[来源菜单](../../game/pages/song_select/popovers.gd)跟随打开按钮。 |
 | [选曲筛选栏](../../game/pages/song_select/search_strip.tscn) | [搜索框](../../game/pages/song_select/search_strip.gd)内显示结果数，右侧省略号打开谱面选项。中间是[星级滑杆](../../game/pages/song_select/star_range.tscn)、转盘和键数菜单，下排为排序、分组和模式。[筛选按钮](../../game/pages/song_select/filter_button.gd)标出当前值，[下拉菜单](../../game/pages/song_select/filter_menu.gd)跟随按钮，方向键选择，Enter 确定，Esc 收起。浏览分组和收藏夹列表时隐藏排序和谱面选项，扩大搜索框。 |
-| [选曲底栏](../../game/pages/song_select/footer.tscn) | 左侧为返回、模组、倍速、判定、皮肤和按谱面显示的 NSV。[底栏按钮](../../game/pages/song_select/footer_button.gd)按斜边划分点击区域。[图标动效](../../game/pages/song_select/footer_icon.gd)使用[分层图标](../../game/pages/song_select/footer_icons.svg)和[返回底图](../../game/pages/song_select/footer_back.svg)。[布局脚本](../../game/pages/song_select/footer.gd)按可用宽度调整波形，模组缩写放不下时显示剩余数量。右侧的 [YOKKO / OPEN](../../game/pages/song_select/launch_button.gd) 使用[开局底图](../../game/pages/song_select/footer_start.svg)和[双箭头](../../game/pages/song_select/launch.svg)，在按钮上方显示快捷键提示。 |
-| [底栏试听](../../game/pages/song_select/transport.gd) | 底栏隐藏随机、上一首、播放暂停和下一首图标，波形填满皮肤或 NSV 到时间读数之间的空间。内置波形和谱面密度图共用[播放指针](../../game/pages/song_select/chart_rail.gd)，指针按试听位置移动，跨过下一条柱时才重绘进度。当前时间和总时长分开更新。[切歌过渡](../../game/pages/song_select/transport_transition.gd)复用两层[波形控件](../../game/pages/song_select/transport_wave.tscn)，旧图只负责淡出，等待新图时保留定位线。关闭动效直接切换。 |
+| [选曲底栏](../../game/pages/song_select/footer.tscn) | 和顶栏共用[按钮与字形](../../game/pages/song_select/bar_button.gd)及[线性图标](../../game/pages/song_select/header_tabs.svg)。左侧为返回、模组、倍速、判定和按谱面显示的 NSV。[布局脚本](../../game/pages/song_select/footer.gd)在宽度不足时将时间和练习入口上下排列，模组缩写放不下时显示剩余数量。右侧浅色按钮在选曲时显示 YOKKO，浏览分组时显示「打开」。 |
+| [底栏试听](../../game/pages/song_select/transport.gd) | 底栏隐藏随机、上一首、播放暂停和下一首图标，波形居中，最长 420 个设计像素，右侧显示时间。内置波形和谱面密度图共用[播放指针](../../game/pages/song_select/chart_rail.gd)，指针按试听位置移动，跨过下一条柱时才重绘进度。当前时间和总时长分开更新。[切歌过渡](../../game/pages/song_select/transport_transition.gd)复用两层[波形控件](../../game/pages/song_select/transport_wave.tscn)，旧图只负责淡出，等待新图时保留定位线。关闭动效直接切换。 |
 | 歌曲和难度排版 | [卡片封面](../../game/pages/song_select/jacket.gdshader)在左侧等比裁切。缩略图加载时，[歌曲卡片](../../game/pages/song_select/song_card.gd)保留同一首歌的封面，换歌后先显示暗色底。确认缺图或读取失败才显示[黑胶唱片](../../game/pages/song_select/record.svg)。单难度卡片把键数和难度名放在艺术家前面。[难度行](../../game/pages/song_select/level_card.gd)与歌曲标题对齐，[选中行](../../game/pages/song_select/level_surface.gdshader)沿用星级颜色。Windows 2K 和 720p 独立样例已检查，移动端待验证。 |
 
 1. [游玩页](../../game/pages/play/play.gd)连接 [SongSelect](../../game/pages/song_select/song_select.gd)、曲库、试听、Mod 和开局。[SongCatalog](../../game/bridge/SongCatalog.cs)异步[挂载多来源](library.md#正式选曲)、接收文件变动，通过 [SongIndex](../../src/Library/Selection/SongIndex.cs)按曲组查询。搜索保留仍可见的当前难度。替换曲库时取消旧查询并清空旧索引。

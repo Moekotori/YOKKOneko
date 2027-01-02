@@ -54,9 +54,7 @@ public sealed class TrackFiles : IDisposable
 
     internal string Wave(Action<Stream> write)
     {
-        string path = Path.Combine(Path.GetTempPath(), $"yokko-{Guid.NewGuid():N}.wav");
-        using var output = File.Open(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
-        temporary.Add(path);
+        using var output = Create(".wav", out string path);
         write(output);
         return path;
     }
@@ -82,11 +80,17 @@ public sealed class TrackFiles : IDisposable
     }
 
     // The native decoder needs a path with a known extension. Never extract a member to its own name.
+    internal FileStream Create(string extension, out string path)
+    {
+        path = Path.Combine(Path.GetTempPath(), $"yokko-{Guid.NewGuid():N}{extension}");
+        var output = File.Open(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+        temporary.Add(path);
+        return output;
+    }
+
     internal string Copy(Stream input, long remaining, string name, CancellationToken token)
     {
-        string path = Path.Combine(Path.GetTempPath(), $"yokko-{Guid.NewGuid():N}{Path.GetExtension(name)}");
-        using var output = File.Open(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
-        temporary.Add(path);
+        using var output = Create(Path.GetExtension(name), out string path);
         Span<byte> buffer = stackalloc byte[16384];
         while (remaining > 0)
         {

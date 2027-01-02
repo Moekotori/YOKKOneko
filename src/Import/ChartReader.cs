@@ -21,6 +21,10 @@ public static class ChartReader
         extension.Equals(".sm", StringComparison.OrdinalIgnoreCase) ||
         extension.Equals(".ssc", StringComparison.OrdinalIgnoreCase);
 
+    public static bool IsOjn(ReadOnlySpan<char> extension) => extension.Equals(".ojn", StringComparison.OrdinalIgnoreCase);
+
+    public static ReadOnlySpan<byte> OjnCover(ReadOnlySpan<byte> data) => OjnReader.Cover(data);
+
     private static bool IsDjmax(ReadOnlySpan<char> extension) =>
         extension.Equals(".pt", StringComparison.OrdinalIgnoreCase) ||
         extension.Equals(".bytes", StringComparison.OrdinalIgnoreCase);
@@ -28,7 +32,7 @@ public static class ChartReader
     public static bool IsPlayableFormat(ReadOnlySpan<char> extension) =>
         extension.Equals(".osu", StringComparison.OrdinalIgnoreCase) ||
         extension.Equals(".mc", StringComparison.OrdinalIgnoreCase) ||
-        extension.Equals(".qua", StringComparison.OrdinalIgnoreCase) || IsSimfile(extension) || IsBms(extension) || IsDjmax(extension);
+        extension.Equals(".qua", StringComparison.OrdinalIgnoreCase) || IsSimfile(extension) || IsBms(extension) || IsDjmax(extension) || IsOjn(extension);
 
     public static PlayChart ReadMania(ReadOnlySpan<byte> bytes, CancellationToken token = default)
         => ReadPlayable(bytes, ".osu", 0, token);
@@ -41,9 +45,9 @@ public static class ChartReader
         finally { ArrayPool<char>.Shared.Return(buffer); }
     }
 
-    // Simfiles may begin with unsupported step types. Use the same default as Read().
+    // A multi-chart file may begin with empty or unsupported blocks. Match Read().
     public static PlayChart ReadPlayable(ReadOnlySpan<byte> bytes, string extension, CancellationToken token = default)
-        => ReadPlayable(bytes, extension, IsSimfile(extension) ? Read(bytes, extension, token)?.DifficultyIndex ?? 0 : 0, token);
+        => ReadPlayable(bytes, extension, IsSimfile(extension) || IsOjn(extension) ? Read(bytes, extension, token)?.DifficultyIndex ?? 0 : 0, token);
 
     public static PlayChart ReadPlayable(ReadOnlySpan<byte> bytes, string extension,
         int difficultyIndex, CancellationToken token = default, ReadOnlyMemory<byte> sharedStoryboard = default,
@@ -53,7 +57,7 @@ public static class ChartReader
         if (!IsPlayableFormat(extension)) throw new InvalidDataException("issue.chart.format");
         var body = new ChartBody { ReadStoryboard = readStoryboard, ReadVideo = readVideo ?? readStoryboard,
             ResolveBga = resolveBga, SharedStoryboard = sharedStoryboard,
-            SampleLimit = IsBms(extension) || IsDjmax(extension) ? 4096 : 512, AutoScratch = autoScratch };
+            SampleLimit = IsBms(extension) || IsDjmax(extension) || IsOjn(extension) ? 4096 : 512, AutoScratch = autoScratch };
         var data = Parse(bytes, extension, token, body, difficultyIndex, null, fileName).FirstOrDefault();
         // OsuReader checks the mania layout when building the note body.
         if (data == null || data.Format is not (ChartFormat.Bms or ChartFormat.Djmax or
@@ -90,6 +94,7 @@ public static class ChartReader
         CancellationToken token, ChartBody? body, int? selected, Action<string>? warning, string? fileName)
     {
         token.ThrowIfCancellationRequested();
+        if (IsOjn(extension)) return OjnReader.Read(bytes, selected, body, fileName, token, warning);
         if (IsSimfile(extension)) return SimfileReader.Read(LegacyText(bytes), selected, body, token, warning,
             extension.Equals(".ssc", StringComparison.OrdinalIgnoreCase));
         if (selected is not (null or 0)) throw new InvalidDataException("issue.chart.difficulty");

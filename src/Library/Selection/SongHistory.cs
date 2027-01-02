@@ -10,6 +10,8 @@ public sealed record LocalScore(string Chart, int Score, double Accuracy, int Co
     // Old JSONL rows only have the six positional fields. Never infer settings from abbreviations.
     public ManiaModConfigurationEnvelope? Configuration { get; init; }
     public JudgementProfile? Judgement { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public long? O2JamScore { get; init; }
     public string? JudgementLabel { get; init; }
     public string? JudgementFingerprint { get; init; }
     public string? Fingerprint { get; init; }

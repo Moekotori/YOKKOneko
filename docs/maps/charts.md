@@ -2,7 +2,7 @@
 
 [返回项目地图](../../MAP.md) · [曲库与同步](library.md) · [Windows 开局](play.md#windows-开局)
 
-在 Windows 的 PLAY 选曲页打开谱面、曲包或曲库，也可从首页或选曲页[批量拖入文件和目录](library.md#拖拽导入)。输入 `osu`、`Malody`、`Quaver`、`Etterna`、`StepMania`、`BMS`、`BMSON`、`PMS`、`DJMAX` 可按来源搜索，也可与曲名和 `4K`、`7K` 或 `9K` 组合。保留谱面和音频的相对目录结构，曲包无需手动解压。
+在 Windows 的 PLAY 选曲页打开谱面、曲包或曲库，也可从首页或选曲页[批量拖入文件和目录](library.md#拖拽导入)。输入 `osu`、`Malody`、`Quaver`、`Etterna`、`StepMania`、`BMS`、`BMSON`、`PMS`、`DJMAX`、`O2Jam` 可按来源搜索，也可与曲名和 `4K`、`7K` 或 `9K` 组合。保留谱面和音频的相对目录结构，曲包无需手动解压。
 
 可直接拖入下表中的单谱和曲包、`.osb`、普通谱面目录或 osu! 曲库目录和数据库。`.zip`、`.smzip` 与普通目录会根据其中的文件名区分谱面和[皮肤](skins.md)。
 
@@ -13,6 +13,7 @@
 | Quaver | `.qua` | `.qp` | [QuaverDocument](../../src/Import/QuaverDocument.cs) 用 YAML 事件读取 Keys4 / Keys7。[QuaverReader](../../src/Import/QuaverReader.cs) 解析单音、长条、地雷、自定义采样和时间轴音效。分组、停速、负速和旧版归一化见 [Quaver 变速](play.md#quaver-变速)。 |
 | Etterna / StepMania | `.sm`、`.ssc` | `.smzip`、`.zip` | [SimfileReader](../../src/Import/SimfileReader.cs) 按实际列数选择难度，支持 NOTES 和 NOTES2。SSC 难度可以有独立音乐、偏移和时间表。[SimfileRows](../../src/Import/SimfileRows.cs) 处理跨小节长条、滚条、地雷、抬键、假音符和键音索引。 |
 | BMS | `.bms`、`.bme`、`.bml`、`.bmson` | `.zip` | [BMSON](#bmson) 和 [BmsReader](../../src/Import/BmsReader.cs) 支持[单侧和双侧转盘、分层伴奏与纯键音](#bms)。 |
+| [O2Jam](#o2jam) | `.ojn` | `.zip` | [OjnReader](../../src/Import/O2Jam/OjnReader.cs) 读取 PC 7K 的 EX、NX、HX，自动选用 [O2Jam 判定](judgement.md#o2jam)。 |
 | [DJMAX](#djmax) | `.pt`、`.bytes` | `.zip` | [二进制读取](../../src/Import/DjmaxBinary.cs)和[轨道转换](../../src/Import/DjmaxReader.cs)支持未加密的 Online 和 RESPECT 系列键盘谱。 |
 | [PMS 九键](#pms) | `.pms` | `.zip` | [PmsChannels](../../src/Import/PmsChannels.cs) 将两种排布映射到九个普通按键，沿用 BMS 的时间轴、采样和背景。 |
 
@@ -41,7 +42,7 @@ osu!mania 和 [SM / SSC](#stepmania) 支持 1K–20K，按原谱键数游玩。Q
 | BMS / BME / BML / PMS | [SC 与 SP](https://bemuse.ninja/project/docs/bms-extensions/) 分别引用 `#SCROLLxx` 和 `#SPEEDxx`，前者改变累计位移，后者缩放当前画面。两种通道都接受 `#EXT` 包装。[#BASEBPM](https://hitkey.bms.ms/cmds) 指定显示基准，省略时用起始 BPM。 |
 | BMSON 和 DJMAX | BMSON 支持 `bpm_events`、`stop_events` 和 `scroll_events`。DJMAX 的 PT 和 bytes 按文件内的变拍事件滚动。 |
 
-`dotnet run --project tests/Play -- --scroll` 运行[滚动与边界用例](../../tests/Play/BeatScrollChecks.cs)和[旧 SSC 索引迁移](../../tests/Play/SimfileScrollIndexChecks.cs)。用 `--formats` 检查 DJMAX 和散谱、曲包，用 `--bms` 检查 BMS 与 BMSON。Windows 2560×1440 已用静音 Malody 样谱验证正反跳、拖回、进度条和 NSV 开关。合成用例未覆盖全部原客户端和移动设备。
+`dotnet run --project tests/Play -- --scroll` 运行[滚动与边界用例](../../tests/Play/BeatScrollChecks.cs)和[旧 SSC 索引迁移](../../tests/Play/SimfileScrollIndexChecks.cs)。用 `--formats` 检查 O2Jam、DJMAX 和散谱、曲包，用 `--bms` 检查 BMS 与 BMSON。Windows 2560×1440 已用静音 Malody 样谱验证正反跳、拖回、进度条和 NSV 开关。合成用例未覆盖全部原客户端和移动设备。
 
 ## osu!mania 虚拟音轨
 
@@ -49,6 +50,16 @@ osu!mania 和 [SM / SSC](#stepmania) 支持 1K–20K，按原谱键数游玩。Q
 - 按 osu!lazer 的 `WorkingBeatmap.GetVirtualTrack` 规则，取首个物件到最后一个物件结束的时长再加 1 秒。[试听](../../src/Library/TrackFiles.cs)使用虚拟音轨，未指定或超出范围的试听点取时长的 40%。首页自动换歌时跳过虚拟音轨。开局与[回放](replays.md)由[设备时钟](audio.md)驱动，保留可读取的自定义键音和事件采样。
 - 支持末音远在 24 小时之后的稀疏谱面。物件时间上限为 `PlayChart.MaxNoteTimeMs`，给时间相加预留整数空间。超过 25 万条小节线时，[计时解析](../../src/Import/OsuTiming.cs)改用可见范围内按需计算，音符时间不变。
 - Windows 三库索引中曾因主音频缺失而被过滤的 205 张谱均已通过试听资源、谱面分析与模拟音频时钟开局检查。另用无主音频样例在 Godot 静音短局完成选曲、试听与结算。未逐张试听、完赛或验证移动真机。
+
+## O2Jam
+
+把 `.ojn`、目录或 ZIP 拖入选曲页，选择「格式 → O2Jam」或搜 `劲乐团`、`format=O2Jam 7k`。每个难度按原始编号分别保存成绩和 YOKKO 回放。F6 单独记住 OJN 的[判定选择](judgement.md#o2jam)，EX、NX、HX 是谱面难度，与血条档位分开。
+
+- [谱头和内嵌封面](../../src/Import/O2Jam/OjnReader.cs)按 [OJN 资料](https://open2jam.wordpress.com/the-ojn-documentation/)读取，文本优先 UTF-8，失败回退 CP949。未标明编码且成员名无法按 UTF-8 解码的 OJN ZIP 也可回退 CP949，混合包优先沿用 BMS 的 CP932。
+- [事件转换](../../src/Import/O2Jam/OjnPattern.cs)按[通道定义](https://open2jam.wordpress.com/2010/10/05/the-notes-section/)处理小节长度、BPM、七轨单音、跨小节长条、自动伴奏和音量。暂未还原单个采样的声像。同轨相邻的长条头尾配成一条。孤立端点保留为原时刻的单键，每个受影响难度提示一次。
+- 保留同目录的音色库。[OjmBank](../../src/Import/O2Jam/OjmBank.cs)按[音色库布局](https://open2jam.wordpress.com/the-ojm-documentation/)顺序读取明文 OJM 的 PCM 和 Ogg、未加密 M30 的 Ogg、OMC 的明文 Ogg。单库上限 256 MiB，最多引用 4096 个采样。受保护的采样或缺失的引用会报错。可提供与谱面同名的完整 OGG、WAV 或 MP3，优先播放整曲，跳过音色库。没有音源时可用虚拟时钟静音练习。
+- Windows 已用 `dotnet run --project tests/Play --no-restore -- --o2jam` 验证[合成谱、ZIP 与回放](../../tests/Play/OjnChecks.cs)及[判定与 JAM](../../tests/Play/O2JamChecks.cs)。隔离 APPDATA 和 NEKO_ISOLATED_LIBRARY 至同一空目录，用 Godot .NET `--headless --path game --audio-driver Dummy --script ../tests/SongSelect/ojn.gd` 验证[静音 7K 开局与结算](../../tests/SongSelect/ojn.gd)。
+- 用 `dotnet run --project tests/Play --no-restore -- --o2jam-real <目录>` [对照本地实谱](../../tests/Play/OjnParityChecks.cs)。Windows 已核对 [10 份公开 OJN](https://github.com/kangalio/vsrg-format-docs/tree/503382ad69b6c16c33251dd22a87feafb5e1705c/ojn-samples) 的谱头与事件区，30 个难度共 108,262 个判定点。全 COOL 分和回放重判相符，10,424 次窗口抽查通过。o2ma2906 三档与 o2ma2968 HX 触发孤立端点恢复。只对照[公开规则](judgement.md#o2jam)和自动输入，原版客户端同谱成绩、实际听感和移动端待验。
 
 ## DJMAX
 
@@ -99,7 +110,7 @@ BMS / BMSON 默认使用 **F6 → BMS → AUTO**（9 键除外），按键灯、
 ## 采样与资源
 
 - [ChartArchive](../../src/Library/ChartArchive.cs) 以成员所在目录为基准查找资源，拒绝绝对路径和上级目录。压缩包最多 10 万项。主曲和采样只在需要时由 [TrackFiles](../../src/Library/TrackFiles.cs) 写到随机命名的临时文件，重试复用，退出释放。lazer 开局按[谱集 ID](../../src/Library/LazerFiles.cs)查找实际用到的采样。
-- 除 BMS 和 DJMAX 外，每局最多索引 512 个采样文件，单个上限 16 MiB，合计 64 MiB。音频引擎另有限制解码时长和常驻容量。[ChartSoundBank](../../src/Runtime/Play/ChartSoundBank.cs) 与[皮肤音效](../../src/Runtime/Skins/SkinSoundBank.cs)共用已准备的采样。缺失键音可回退到皮肤。独立音效按播放时钟在主线程更新时触发，每次最多 128 项，精度受帧时间影响。恢复不重播已触发音效，重试重置游标。
+- 除 BMS、DJMAX 和 O2Jam 外，每局最多索引 512 个采样文件，单个上限 16 MiB，合计 64 MiB。音频引擎另有限制解码时长和常驻容量。[ChartSoundBank](../../src/Runtime/Play/ChartSoundBank.cs) 与[皮肤音效](../../src/Runtime/Skins/SkinSoundBank.cs)共用已准备的采样。缺失键音可回退到皮肤。独立音效按播放时钟在主线程更新时触发，每次最多 128 项，精度受帧时间影响。恢复不重播已触发音效，重试重置游标。
 
 ## 快速验证
 

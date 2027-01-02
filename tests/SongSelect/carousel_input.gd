@@ -137,7 +137,7 @@ func _run() -> void:
 	_wheel(start, MOUSE_BUTTON_WHEEL_DOWN)
 	_check(not row.visible and page._chart.index == chart,
 		"A lone collapsed song must not open or change difficulty on scroll")
-	_click(page.bars.get_node("Header/Collections"))
+	page.popups.group_changed.emit(3)
 	var pack: int = page._position
 	_wheel(start, MOUSE_BUTTON_WHEEL_DOWN)
 	_check(page.navigation.browsing() and page._position == pack and page.carousel.viewport_row != pack, "Wheel browses collections without entering one")

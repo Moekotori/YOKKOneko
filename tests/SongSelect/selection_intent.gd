@@ -108,7 +108,7 @@ func _run() -> void:
 	_page.bars.query.text = "no such title"
 	_page._filter()
 	_check(_page._count == 0, "Expected an empty list")
-	_page.bars.shelf_changed.emit(3)
+	_page.popups.group_changed.emit(3)
 	_key(KEY_ESCAPE)
 	_check(_page._count == 0 and _page.bars.query.text == "no such title", "Restore empty search after browsing")
 	_key(KEY_ESCAPE)
@@ -132,7 +132,7 @@ func _run() -> void:
 	_key(KEY_ENTER)
 	_check(_starts == [40], "Enter should work again after focus returns")
 	_key(KEY_ESCAPE)
-	_page.bars.shelf_changed.emit(3)
+	_page.popups.group_changed.emit(3)
 	var track: Control = _page.summary.get_node("Tracks").get_child(0)
 	_scroll_while_held(track.get_global_rect().get_center())
 	_check(_page.navigation.browsing() and _page.summary._first == 1,

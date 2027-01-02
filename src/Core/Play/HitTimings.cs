@@ -41,12 +41,19 @@ public sealed class HitTimings(PlayChart? chart = null)
         return false;
     }
 
-    internal void Add(double at, in Note note, Grade grade, TimingEdge edge, bool scratch, double dynamicLimit)
+    internal void Add(double at, in Note note, Grade grade, TimingEdge edge, bool scratch,
+        HitWindow dynamicWindow = default, double? preciseTarget = null)
     {
         int target = edge == TimingEdge.Tail ? note.EndMs : note.StartMs;
+        double center = preciseTarget ?? target;
+        double error = at - center;
+        // The expiry queue measures both sides from the rounded target. Move
+        // the timing rail's origin to the source time without moving either edge.
+        double fraction = center - target;
+        double limit = error < 0 ? dynamicWindow.Early + fraction : dynamicWindow.Late - fraction;
         ref var hit = ref entries[Total % Capacity];
-        hit = new(at, at - target, grade, edge, scratch)
-            { DynamicLimitMs = dynamicLimit, Lane = note.Lane, PlaybackErrorMs = (at - target) / PlaybackRate };
+        hit = new(at, error, grade, edge, scratch)
+            { DynamicLimitMs = limit, Lane = note.Lane, PlaybackErrorMs = error / PlaybackRate };
         if (grade != Grade.Miss) playback.Sample(hit.PlaybackErrorMs);
         Offsets?.Add(target, note, hit);
         Total++;

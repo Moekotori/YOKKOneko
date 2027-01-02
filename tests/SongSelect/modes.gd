@@ -160,7 +160,7 @@ func _run() -> void:
 		_press(KEY_ESCAPE)
 		_check(not picker.visible and page.can_process() and page._chart.index == chart and chosen == -1,
 			"closing the header picker restores song selection")
-		_click(bars.get_node("Footer/Skins"))
+		_click(bars.get_node("Header/Skins"))
 		await process_frame
 		_check(picker.visible and not page.can_process() and picker.get_node("%Mode").text == "%dK" % keys,
 			"open chart skins for the selected difficulty")
@@ -210,7 +210,7 @@ func _run() -> void:
 		_check(seen.size() == 32, "%dK all 32 tiles reachable" % keys)
 		_click(mods._buttons["hidden"])
 		_click(mods.get_node("Body/Done"))
-		_check(page.can_process() and page._chart.index == chart and bars.get_node("Footer/Codes").text == "HD",
+		_check(page.can_process() and page._chart.index == chart and bars.get_node("Footer/Mods").caption == "HD",
 			"keep selection and apply Mods")
 		_check(chosen == -1, "no accidental start")
 		_click(bars.get_node("Footer/Start"))

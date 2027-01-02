@@ -58,13 +58,26 @@ internal static class BackupChecks
             Backup(0);
             var backups = Path.Combine(root.FullName, "backups");
             var latest = Path.Combine(backups, "latest.zip");
+            var first = File.ReadAllBytes(latest);
+            recovered.Toggle("later");
+            await recovered.FlushAsync();
+            Backup(0);
             var before = File.ReadAllBytes(latest);
+            Check(!first.SequenceEqual(before) &&
+                first.SequenceEqual(File.ReadAllBytes(Path.Combine(backups, "profile-20260101.zip"))),
+                "daily snapshot survives same-day changes");
+            try
+            {
+                PlayerBackup.Create(root.FullName, day.AddDays(1), new CancellationToken(true));
+                throw new Exception("Expected cancellation");
+            }
+            catch (OperationCanceledException) { }
             using (File.Open(file, FileMode.Open, FileAccess.Read, FileShare.None))
             {
                 try { Backup(1); throw new Exception("Expected a locked input"); }
                 catch (IOException) { }
             }
-            Check(before.SequenceEqual(File.ReadAllBytes(latest)) && !File.Exists(latest + ".tmp"),
+            Check(before.SequenceEqual(File.ReadAllBytes(latest)) && !File.Exists(Path.Combine(backups, "profile.zip.tmp")),
                 "failed backup preserves previous archive");
             File.Delete(replay);
             for (int i = 1; i <= 3; i++) Backup(i);

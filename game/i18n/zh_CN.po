@@ -145,6 +145,18 @@ msgstr "没有直链时可查看作品页。独立差分请从差分页获取，
 msgid "dan.bms_diff"
 msgstr "差分页"
 
+msgid "dan.bms_package"
+msgstr "整包来源"
+
+msgid "dan.bms_index"
+msgstr "段位来源"
+
+msgid "dan.bms_manual"
+msgstr "手动导入"
+
+msgid "dan.bms_copy_work"
+msgstr "复制本体链接 · %s"
+
 msgid "dan.bms_copy_link"
 msgstr "复制差分链接 · %s"
 
@@ -569,7 +581,7 @@ msgid "settings.appearance"
 msgstr "外观"
 
 msgid "settings.fonts"
-msgstr "界面字体    MiSans · Outfit · Yokko Round · Noto Sans JP / KR"
+msgstr "界面字体    MiSans · Outfit · Montserrat · Yokko Round · Noto Sans JP / KR"
 
 msgid "settings.look"
 msgstr "外观"
@@ -920,13 +932,28 @@ msgid "play.replay"
 msgstr "回放"
 
 msgid "play.rewatch"
-msgstr "再看一次    %s"
+msgstr "再看一次"
 
 msgid "play.replay_hint"
 msgstr "从当前位置直接续播，不计入个人成绩。"
 
+msgid "review.range_90"
+msgstr "90% 命中范围"
+
+msgid "review.timing_hint"
+msgstr "FAST 偏早，LATE 偏晚。按谱面毫秒取整后统计，0 ms 单列。各占比以命中样本为分母。±10 和 ±20 ms 包含边界。90% 命中范围以 0 为中心。UR 为原始偏移标准差的 10 倍，越低越稳定。"
+
+msgid "review.samples"
+msgstr "仅计命中的起按，不含漏键和长条尾判"
+
 msgid "review.misses"
 msgstr "失误片段"
+
+msgid "review.previous"
+msgstr "上一处失误"
+
+msgid "review.next"
+msgstr "下一处失误"
 
 msgid "review.watch"
 msgstr "看回放"
@@ -1427,7 +1454,7 @@ msgid "play.skin_empty"
 msgstr "当前键数只有内置皮肤。可在「设置 → 外观 → 皮肤」中导入。"
 
 msgid "play.again"
-msgstr "再玩一次    %s"
+msgstr "再玩一次"
 
 msgid "play.error"
 msgstr "无法继续游玩"
@@ -2189,6 +2216,9 @@ msgstr "全部曲目"
 msgid "select.favourites"
 msgstr "我的收藏"
 
+msgid "select.recent_short"
+msgstr "最近"
+
 msgid "select.recent"
 msgstr "最近玩过"
 
@@ -2395,6 +2425,54 @@ msgstr "滚轮也能打盘。长盘可按住转盘键或持续转动。双侧谱
 
 msgid "keys.bms_help"
 msgstr "单侧谱沿用上方键位，5K 使用 7K 中间五键。双侧谱的粉色键控制转盘。自动盘单独记录成绩，纯盘谱仍需手动打盘。"
+
+msgid "mapping.title"
+msgstr "7K 映射练习"
+
+msgid "mapping.hide"
+msgstr "隐藏键名"
+
+msgid "mapping.hints"
+msgstr "显示键名"
+
+msgid "mapping.singles"
+msgstr "单键认列"
+
+msgid "mapping.outer"
+msgstr "外侧键"
+
+msgid "mapping.thumb"
+msgstr "中键配合"
+
+msgid "mapping.pairs"
+msgstr "双押"
+
+msgid "mapping.triples"
+msgstr "三押"
+
+msgid "mapping.record"
+msgstr "一次按对 %d　·　连续答对 %d"
+
+msgid "mapping.guide"
+msgstr "按白线上方最亮的一排。多键要一起按住，全部松开后换题。"
+
+msgid "mapping.retry"
+msgstr "还有键没按到。让目标键同时保持按下，再松开。"
+
+msgid "mapping.extra"
+msgstr "红叉标出了多按的键。松开所有键，再试一次。"
+
+msgid "mapping.release"
+msgstr "按对了，松开所有键继续。"
+
+msgid "mapping.done"
+msgstr "本组完成，%d / %d 题一次按对。"
+
+msgid "mapping.review"
+msgstr "重练错题"
+
+msgid "mapping.restart"
+msgstr "重新练习"
 
 msgid "probe.title"
 msgstr "磁轴与快速触发测试"
@@ -4970,6 +5048,15 @@ msgstr "音符轨道、长条或数量无效"
 msgid "issue.chart.note_time"
 msgstr "音符时间超出支持范围"
 
+msgid "issue.audio.ojm"
+msgstr "O2Jam 音色库不完整或格式不支持。请在谱面旁放置与谱面同名的 OGG、WAV 或 MP3 整曲。"
+
+msgid "issue.chart.ojn_orphan"
+msgstr "O2Jam 谱面的部分长条缺少配对，已保留为单键。"
+
+msgid "issue.chart.ojn"
+msgstr "O2Jam 谱面已损坏或格式不支持。"
+
 msgid "issue.chart.djmax"
 msgstr "DJMAX 谱面格式不支持，或文件已损坏。"
 
@@ -6376,6 +6463,12 @@ msgstr "音频播放速度必须大于零。"
 
 msgid "issue.device.position"
 msgstr "无法识别要测量的键位。"
+
+msgid "judge.desc.O2Grid"
+msgstr "按谱面拍点判定，长条松键看尾部拍点。连续 15 个 COOL 得一颗药丸。JAM 连击越高，COOL 和 GOOD 加分越多。"
+
+msgid "judge.desc.O2GridOverride"
+msgstr "按谱面拍点判定，长条头尾分开计算。其他血条 Mod 停用药丸，保留 JAM 加分。"
 
 msgid "judge.desc.O2Jam"
 msgstr "判定随 BPM 变化，长条沿用按下时的窗口。连打 15 个 COOL 得一颗药丸，最多 5 颗，自动将 BAD 救为 COOL。"

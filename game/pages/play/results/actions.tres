@@ -1,91 +1,50 @@
 [gd_resource type="Theme" format=3]
 
-[ext_resource type="FontVariation" path="res://themes/fonts/semibold.tres" id="body"]
+[ext_resource type="FontVariation" path="res://themes/fonts/body.tres" id="body"]
 
-[sub_resource type="StyleBoxFlat" id="quiet"]
-bg_color = Color(0, 0, 0, 0)
-content_margin_left = 54
-content_margin_right = 17
-corner_radius_top_left = 14
-corner_radius_top_right = 14
-corner_radius_bottom_left = 14
-corner_radius_bottom_right = 14
-
-[sub_resource type="StyleBoxFlat" id="hover"]
-bg_color = Color(0.64, 0.71, 0.98, 0.24)
-content_margin_left = 54
-content_margin_right = 17
-corner_radius_top_left = 14
-corner_radius_top_right = 14
-corner_radius_bottom_left = 14
-corner_radius_bottom_right = 14
-
-[sub_resource type="StyleBoxFlat" id="down"]
-bg_color = Color(0.64, 0.71, 0.98, 0.32)
-content_margin_left = 54
-content_margin_right = 17
-corner_radius_top_left = 14
-corner_radius_top_right = 14
-corner_radius_bottom_left = 14
-corner_radius_bottom_right = 14
-
-[sub_resource type="StyleBoxFlat" id="main"]
-bg_color = Color(0.965, 0.972, 0.99, 1)
-content_margin_left = 54
-content_margin_right = 17
-corner_radius_top_left = 14
-corner_radius_top_right = 14
-corner_radius_bottom_left = 14
-corner_radius_bottom_right = 14
-
-[sub_resource type="StyleBoxFlat" id="over"]
-bg_color = Color(1, 0.69, 0.79, 1)
-content_margin_left = 54
-content_margin_right = 17
-corner_radius_top_left = 14
-corner_radius_top_right = 14
-corner_radius_bottom_left = 14
-corner_radius_bottom_right = 14
-
-[sub_resource type="StyleBoxFlat" id="pressed"]
-bg_color = Color(0.95, 0.44, 0.6, 1)
-content_margin_left = 54
-content_margin_right = 17
-corner_radius_top_left = 14
-corner_radius_top_right = 14
-corner_radius_bottom_left = 14
-corner_radius_bottom_right = 14
+[sub_resource type="StyleBoxEmpty" id="quiet"]
+content_margin_left = 42
+content_margin_right = 12
 
 [sub_resource type="StyleBoxFlat" id="focus"]
-bg_color = Color(0, 0, 0, 0)
-content_margin_left = 54
-content_margin_right = 17
-corner_radius_top_left = 14
-corner_radius_top_right = 14
-corner_radius_bottom_left = 14
-corner_radius_bottom_right = 14
-border_width_left = 3
-border_width_top = 3
-border_width_right = 3
-border_width_bottom = 3
-border_color = Color(1, 1, 1, 1)
+draw_center = false
+border_width_bottom = 2
+border_color = Color(0.65, 0.88, 0.93, 0.88)
+expand_margin_bottom = -12
+expand_margin_left = -24
+expand_margin_right = -24
+
+[sub_resource type="StyleBoxEmpty" id="step"]
+
+[sub_resource type="StyleBoxFlat" id="inline_focus"]
+draw_center = false
+border_width_bottom = 2
+border_color = Color(0.65, 0.88, 0.93, 0.88)
+expand_margin_bottom = -6
+expand_margin_left = -12
+expand_margin_right = -12
 
 [resource]
 default_font = ExtResource("body")
-default_font_size = 22
+default_font_size = 20
 Button/styles/normal = SubResource("quiet")
-Button/styles/hover = SubResource("hover")
-Button/styles/pressed = SubResource("down")
+Button/styles/hover = SubResource("quiet")
+Button/styles/pressed = SubResource("quiet")
 Button/styles/focus = SubResource("focus")
-Button/colors/font_color = Color(0.93, 0.93, 1, 1)
+Button/colors/font_color = Color(0.86, 0.88, 0.92, 1)
 Button/colors/font_focus_color = Color(1, 1, 1, 1)
 Button/colors/font_hover_color = Color(1, 1, 1, 1)
-Button/constants/h_separation = 11
-Retry/base_type = &"Button"
-Retry/styles/normal = SubResource("main")
-Retry/styles/hover = SubResource("over")
-Retry/styles/pressed = SubResource("pressed")
-Retry/colors/font_color = Color(0.15, 0.063, 0.16, 1)
-Retry/colors/font_focus_color = Color(0.15, 0.063, 0.16, 1)
-Retry/colors/font_hover_color = Color(0.15, 0.063, 0.16, 1)
-Retry/colors/font_pressed_color = Color(0.15, 0.063, 0.16, 1)
+Button/colors/font_pressed_color = Color(0.65, 0.88, 0.93, 1)
+Button/styles/disabled = SubResource("quiet")
+Button/colors/font_disabled_color = Color(0.86, 0.88, 0.92, 0.42)
+Button/constants/h_separation = 9
+Inline/base_type = &"Button"
+Inline/styles/focus = SubResource("inline_focus")
+Inline/font_sizes/font_size = 19
+Step/base_type = &"Button"
+Step/styles/focus = SubResource("inline_focus")
+Step/styles/normal = SubResource("step")
+Step/styles/hover = SubResource("step")
+Step/styles/pressed = SubResource("step")
+Step/styles/disabled = SubResource("step")
+Step/font_sizes/font_size = 34

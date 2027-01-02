@@ -27,6 +27,14 @@ $installer = Join-Path $work 'installer'
 $out = Join-Path $work 'assets'
 & (Join-Path $PSScriptRoot 'export.ps1') -Platform Windows -OutputDirectory $export -WasapiOnly:$WasapiOnly
 if ($LASTEXITCODE) { throw 'Export failed.' }
+$data = Join-Path $export 'data_YokkoNeko_windows_x86_64'
+Copy-Item -LiteralPath (Join-Path $root 'LICENSE') -Destination (Join-Path $data 'YOKKO-LICENSE.txt')
+@(
+    "YOKKO $tag - Mozilla Public License 2.0 (original code only)"
+    "Source code: https://github.com/$repo/tree/$tag"
+    "License scope and third-party notices: https://github.com/$repo/blob/$tag/NOTICE.md"
+    "Built with Godot Engine (MIT) - https://godotengine.org/license/"
+) | Set-Content -LiteralPath (Join-Path $data 'YOKKO-SOURCE.txt') -Encoding ASCII
 dotnet publish (Join-Path $root 'tools/UpdateInstaller') -c Release -o $installer
 if ($LASTEXITCODE) { throw 'Updater build failed.' }
 dotnet run --project (Join-Path $root 'tools/Release') -c Release -- $export (Join-Path $installer 'YOKKOUpdate.exe') $Version $notes $out

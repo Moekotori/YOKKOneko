@@ -59,7 +59,8 @@ public sealed class PlayFiles : IDisposable
 
     // Like lazer's WorkingBeatmap, a missing track still has a clock. Leave the
     // original reference intact so a later scan can pick up the restored file.
-    public static bool IsVirtual(IndexedChart chart) => chart.Metadata.Format == ChartFormat.OsuMania &&
+    public static bool IsVirtual(IndexedChart chart) => chart.Metadata.Format == ChartFormat.O2Jam && chart.Audio == null ||
+        chart.Metadata.Format == ChartFormat.OsuMania &&
         (chart.Audio == null || string.IsNullOrWhiteSpace(chart.Metadata.AudioName) ||
          string.Equals(chart.Metadata.AudioName, "virtual", StringComparison.OrdinalIgnoreCase));
 
@@ -71,6 +72,7 @@ public sealed class PlayFiles : IDisposable
     internal static int VirtualLength(PlayChart notes) => Math.Max(0, notes.EndMs - notes.StartMs) + 1000;
 
     internal static bool SupportsLayout(IndexedChart chart) =>
+        chart.Metadata is { Format: ChartFormat.O2Jam, Keys: 7, NoteCount: > 0 } ||
         chart.Metadata is { Format: ChartFormat.Djmax, Keys: 4 or 5 or 6 or 7 or 8 or 10, NoteCount: > 0 } ||
         chart.Metadata is { Format: ChartFormat.Bms, Keys: 4 or 5 or 7 or 9 or 10 or 14, NoteCount: > 0, HasBmsSamples: true } ||
         chart.Metadata is { Format: ChartFormat.OsuMania or ChartFormat.Etterna, Keys: int keys, HasScratch: false, NoteCount: not 0 } &&
@@ -100,6 +102,7 @@ public sealed class PlayFiles : IDisposable
         using var archive = ChartArchive.Open(file, chart.File, token);
         var notes = ReadNotes(chart, file, archive, token);
         if (IsVirtual(chart)) return notes;
+        if (chart.UsesOjm) return Readable(Find(archive, chart.Audio!)) ? notes : null;
         if (!chart.UsesSampleTrack) return Readable(Find(archive, chart.Audio!)) ? notes : null;
         var assets = new PlayAssets(chart, archive, token);
         foreach (string raw in notes.Samples.Files)
@@ -185,14 +188,20 @@ public sealed class PlayFiles : IDisposable
         using var file = File.OpenRead(chart.File.Path);
         using var archive = ChartArchive.Open(file, chart.File, token);
         // Disabling the visual layer must not silence samples authored in the shared script.
-        PlayAssets? assets = chart.UsesSampleTrack || chart.Metadata.Format == ChartFormat.OsuMania
+        PlayAssets? assets = chart.UsesSampleTrack && !chart.UsesOjm || chart.Metadata.Format == ChartFormat.OsuMania
             ? new(chart, archive, token) : null;
         var notes = ReadNotes(chart, file, archive, token, assets, storyboard, autoScratch, video ?? storyboard);
         var audio = chart.Audio!;
         var result = new PlayFiles(notes);
         try
         {
-            if (chart.UsesSampleTrack) result.ResolveSamples(chart, assets!, token);
+            if (chart.UsesOjm)
+            {
+                var entry = Find(archive, audio);
+                using var bank = entry?.Open() ?? File.OpenRead(audio.Path);
+                result.ResolveOjm(bank, entry?.Length ?? bank.Length, token);
+            }
+            else if (chart.UsesSampleTrack) result.ResolveSamples(chart, assets!, token);
             // Some DJMAX exports contain only the full mix. Use it if no instrument resolved.
             bool standalone = chart.Metadata.Format == ChartFormat.Djmax && chart.Audio != null &&
                 IsAudio(TrackName(chart)) && !result.SamplePaths.Any(p => p.Length > 0);
@@ -209,7 +218,7 @@ public sealed class PlayFiles : IDisposable
                 long lengthBytes = song?.Length ?? input.Length;
                 result.AudioPath = result.temporary.Extract(input, lengthBytes, chart, token);
             }
-            if (!chart.UsesSampleTrack && result.SamplePaths.Length > 0)
+            if (!chart.UsesSampleTrack && chart.Metadata.Format != ChartFormat.O2Jam && result.SamplePaths.Length > 0)
                 result.ResolveSamples(chart, assets ??= new PlayAssets(chart, archive, token), token);
             if (notes.Storyboard is { } board)
             {
@@ -255,6 +264,19 @@ public sealed class PlayFiles : IDisposable
                     required[samples.Layers[layer - 1].File] = true;
         for (int i = 0; i < required.Length; i++)
             if (!required[i]) SamplePaths[i] = "";
+    }
+
+    private void ResolveOjm(Stream input, long bytes, CancellationToken token)
+    {
+        var names = Chart.Samples.Files;
+        var slots = new Dictionary<string, int>(names.Length, StringComparer.Ordinal);
+        for (int i = 0; i < names.Length; i++) slots.Add(names[i], i);
+        new OjmBank(input, bytes, token).Read(slots.ContainsKey, (key, extension) =>
+        {
+            slots.Remove(key, out int index);
+            return temporary.Create(extension, out SamplePaths[index]);
+        });
+        if (slots.Count > 0 || names.Length == 0) throw new InvalidDataException("issue.audio.ojm");
     }
 
     private void ResolveSamples(IndexedChart chart, PlayAssets assets, CancellationToken token)

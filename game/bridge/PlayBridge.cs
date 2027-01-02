@@ -511,7 +511,8 @@ public partial class PlayBridge : Node
                     if (s.Recording is { Overflowed: false } recording)
                         id = traces.Save(key, current.Metadata.Format, s.Chart.Keys, s.Plan.OffsetMs,
                             s.Profile, s.Mods, recording.Inputs,
-                            new(s.Judge.Score, result.MaxCombo, SongCatalog.Title(current.Metadata), current.Metadata.Difficulty), played);
+                            new(s.Judge.Score, result.MaxCombo, SongCatalog.Title(current.Metadata), current.Metadata.Difficulty)
+                            { O2JamScore = s.Judge.O2?.Score }, played);
                     else saveWarning = ReplayLimit;
                 }
                 catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException
@@ -535,6 +536,7 @@ public partial class PlayBridge : Node
                 {
                     Configuration = YokkoNeko.Core.Mods.ManiaModConfigurationCodec.Capture(s.Mods),
                     DanClear = s.Dan is { } attempt && attempt.Passed(s.Judge) ? attempt.Challenge.Rules.ClearKey : null,
+                    O2JamScore = s.Judge.O2?.Score,
                     Judgement = s.Profile, JudgementLabel = s.Judge.Rules.Label,
                     JudgementFingerprint = s.Judge.Rules.Fingerprint, ReplayId = id,
                     Fingerprint = s.Mods.Fingerprint, Keys = s.Chart.Keys, DurationMs = (int)Math.Round(s.PlayedMs),
@@ -753,7 +755,7 @@ public partial class PlayBridge : Node
         int keys = s.Chart.Keys, offset = s.Plan.OffsetMs;
         double end = s.Judge.TimeMs;
         var summary = new YokkoNeko.Import.Replays.ReplaySummary(s.Judge.Score, s.Judge.Result.MaxCombo,
-            SongCatalog.Title(source.Metadata), source.Metadata.Difficulty);
+            SongCatalog.Title(source.Metadata), source.Metadata.Difficulty) { O2JamScore = s.Judge.O2?.Score };
         var store = traces;
         return failedReplay = Task.Run(() => store.Save(SongHistory.Identity(source), source.Metadata.Format,
             keys, offset, profile, mods, inputs.Span, summary, DateTimeOffset.UtcNow.ToUnixTimeSeconds(), end));

@@ -1,25 +1,41 @@
-extends Button
-## Keep the symbol and translated label together. The button theme reserves
-## the icon and its gap on the left, including for two-line retry shortcuts.
+extends "res://components/formatted_button.gd"
+## The left margin reserves the icon and gap beside the translated label.
 
 const UI := preload("res://pages/song_select/palette.gd")
-@export_enum("back", "layout", "chart", "retry", "play", "sliders") var symbol := "back"
+@export_enum("back", "layout", "chart", "retry", "play", "sliders", "scatter", "trophy", "download", "clock", "loop", "pulse") var symbol := "back"
 
 func _draw() -> void:
 	var style := get_theme_stylebox("normal")
-	var width := get_theme_font("font").get_multiline_string_size(tr(text),
+	var width := get_theme_font("font").get_string_size(tr(text),
 			HORIZONTAL_ALIGNMENT_LEFT, -1, get_theme_font_size("font_size")).x
 	var reserved := style.content_margin_left - style.content_margin_right
 	var icon_size := reserved - get_theme_constant("h_separation")
-	var left := maxf(style.content_margin_right, (size.x - width - reserved) * 0.5)
+	var left := style.content_margin_right
+	if alignment == HORIZONTAL_ALIGNMENT_CENTER:
+		left = maxf(left, (size.x - width - reserved) * 0.5)
 	var center := Vector2(left + icon_size * 0.5, size.y * 0.5)
 	var color := get_theme_color("font_color")
-	if symbol == "layout":
+	if disabled:
+		color = get_theme_color("font_disabled_color")
+	elif is_pressed():
+		color = get_theme_color("font_pressed_color")
+	elif is_hovered() or has_focus():
+		color = get_theme_color("font_hover_color")
+	if symbol == "scatter":
+		for point in [Vector2(-8, 4), Vector2(-4, -4), Vector2(0, 1), Vector2(4, 6), Vector2(8, -6)]:
+			draw_circle(center + point, 1.8, color, true, -1, true)
+	elif symbol == "loop":
+		for direction in [1, -1]:
+			draw_set_transform(center, 0, Vector2.ONE * direction)
+			draw_arc(Vector2.ZERO, 8, -PI, -0.4, 20, color, 1.7, true)
+			draw_polyline(PackedVector2Array([Vector2(3,-4), Vector2(7.5,-2.5), Vector2(9,-7)]), color, 1.7, true)
+		draw_set_transform(Vector2.ZERO)
+	elif symbol == "layout":
 		for corner in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
-			draw_rect(Rect2(center + corner * 6 - Vector2(3.6, 3.6), Vector2(7.2, 7.2)), color, false, 2, true)
+			draw_rect(Rect2(center + corner * 4.8 - Vector2(3, 3), Vector2(6, 6)), color, false, 1.55, true)
 	elif symbol == "retry":
-		draw_arc(center, 9.5, -2.48, 3.04, 36, color, 2.4, true)
-		var start := center + Vector2(-8.5, -5)
-		draw_polyline(PackedVector2Array([start + Vector2(0, -7), start, start + Vector2(7, 0)]), color, 2.4, true)
+		draw_arc(center, 7.8, -2.48, 3.04, 36, color, 1.85, true)
+		var start := center + Vector2(-7, -4)
+		draw_polyline(PackedVector2Array([start + Vector2(0, -6), start, start + Vector2(6, 0)]), color, 1.85, true)
 	else:
 		UI.icon(self, symbol, center, icon_size, color)

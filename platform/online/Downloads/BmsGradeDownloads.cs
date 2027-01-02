@@ -24,10 +24,10 @@ public static class BmsGradeDownloads
         var page = known ? new Uri("https://bmssearch.net/bmses/" + song.Work) : PatternPage(song);
         return new(ChartFormat.Bms, song.Title, song.Artist, "", "BMS SEARCH", [], page)
         {
-            BmsEvent = song.Difference ? null : EventPage(song),
+            BmsEvent = song.ManualOnly ? null : EventPage(song),
             Filtered = true, RequireAllDifficulties = true,
-            PendingBmsId = known && !song.Difference ? song.Work : null,
-            PendingBmsHash = known || song.Difference ? null : digest,
+            PendingBmsId = known && !song.ManualOnly ? song.Work : null,
+            PendingBmsHash = known || song.ManualOnly ? null : digest,
             Difficulties = [new(keys, song.Level, 0, "", Sha256: sha, Md5: digest.Length == 32 ? digest : "")]
         };
     }

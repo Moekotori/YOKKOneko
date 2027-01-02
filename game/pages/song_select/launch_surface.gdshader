@@ -1,15 +1,21 @@
 shader_type canvas_item;
 render_mode unshaded;
 
-// Coordinates match the 310 x 90 button artwork.
+// Use the original 310 x 90 artwork space for the wave and the four sparkles.
+uniform vec2 compact_size = vec2(0.0);
 varying vec2 point;
 varying float paper_layer;
 
 void vertex() {
-	point = VERTEX;
+	bool compact = compact_size.x > 0.0 && compact_size.y > 0.0;
+	point = compact ? VERTEX * vec2(310.0, 90.0) / compact_size : VERTEX;
 	paper_layer = 0.0;
-	// The dark lettering is the only ink draw. Keep its original scale and spacing.
-	if (COLOR.r < 0.5) {
+	// The compact arrow is dark like the letters, and occupies the last third.
+	if (compact && COLOR.r < 0.5 && point.x > 210.0) {
+		float wave = TAU * TIME / 2.0;
+		VERTEX.x += 1.5 * sin(wave);
+		COLOR.a *= 0.86 + 0.14 * cos(wave);
+	} else if (COLOR.r < 0.5) {
 		VERTEX.y += 1.6 * sin(TAU * (TIME / 4.0 - point.x / 185.0));
 	}
 	// Only the two arrow quads have corners inside the middle of the pink tab.

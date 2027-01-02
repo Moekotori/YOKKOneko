@@ -28,6 +28,7 @@ internal static class PmsIndexChecks
             using (var first = await Open())
                 if (first.Read(null).Songs.Charts.Length != 1) throw new Exception("PMS: old ZIP fixture");
             string index = Directory.GetFiles(Path.Combine(root.FullName, "index"), "*.ynlib").Single();
+            byte currentVersion = File.ReadAllBytes(index)[6];
             using (var file = File.OpenWrite(index))
             {
                 file.Position = 6;
@@ -43,7 +44,7 @@ internal static class PmsIndexChecks
                     throw new Exception($"PMS: expected one reused BMS and one new PMS, got {view.Reused} / {view.Songs.Nine}");
             }
             using var current = await Open();
-            if (current.Read(null).Reused != 2 || File.ReadAllBytes(index)[6] != 6)
+            if (current.Read(null).Reused != 2 || File.ReadAllBytes(index)[6] != currentVersion)
                 throw new Exception("PMS: upgraded index was not reused");
         }
         finally { root.Delete(true); }

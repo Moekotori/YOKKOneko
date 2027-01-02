@@ -7,6 +7,8 @@ func paint() -> void:
 	var info := tr("board.in_hold") % [stats.inside_errors, stats.inside] if sampled else ""
 	if result.get("rescues", -1) >= 0:
 		info = tr("results.rescues") % result.rescues + ("      ·      " + info if info else "")
+	if result.get("max_jam", -1) >= 0:
+		info = "MAX JAM  %d" % result.max_jam + ("      ·      " + info if info else "")
 	put(info, 278, 39, size.x - 278 - PAD, 17, MUTED, HORIZONTAL_ALIGNMENT_RIGHT)
 	rule(55)
 	if not sampled:
@@ -23,7 +25,7 @@ func paint() -> void:
 		var x := PAD + i * width
 		put(tr(names[i]), x, 219, width - 12, 18, MUTED)
 		put(str(values[i]), x, 267, width - 12, 30, ERROR if values[i] > 0 and i != 3 else LIGHT,
-			HORIZONTAL_ALIGNMENT_LEFT, true)
+			HORIZONTAL_ALIGNMENT_LEFT, &"digits")
 
 func edge(label: String, timing: Dictionary, y: float) -> void:
 	put(label, PAD, y, 125, 20, MUTED)

@@ -1,9 +1,12 @@
 [gd_scene format=3]
 
+[ext_resource type="Theme" path="res://pages/play/results/actions.tres" id="actions"]
+[ext_resource type="Script" path="res://pages/play/results/action.gd" id="action"]
+[ext_resource type="Script" path="res://pages/play/review/miss_rows.gd" id="rows"]
 [ext_resource type="Script" path="res://pages/play/review/misses.gd" id="miss"]
 
 [node name="Misses" type="VBoxContainer"]
-theme_override_constants/separation = 3
+theme_override_constants/separation = 2
 script = ExtResource("miss")
 
 [node name="Row" type="HBoxContainer" parent="."]
@@ -15,38 +18,74 @@ custom_minimum_size = Vector2(12,0)
 [node name="Title" type="Label" parent="Row"]
 theme_type_variation = &"Heading"
 theme_override_font_sizes/font_size = 22
-custom_minimum_size = Vector2(272, 48)
+custom_minimum_size = Vector2(172, 50)
+vertical_alignment = 1
 text = "review.misses"
 
+[node name="Space" type="Control" parent="Row"]
+size_flags_horizontal = 3
+
 [node name="Previous" type="Button" parent="Row"]
-custom_minimum_size = Vector2(54,48)
+theme = ExtResource("actions")
+mouse_default_cursor_shape = 2
+theme_type_variation = &"Step"
+custom_minimum_size = Vector2(54,50)
 text = "‹"
+accessibility_name = "review.previous"
 
 [node name="Info" type="Label" parent="Row"]
-custom_minimum_size = Vector2(505,48)
+custom_minimum_size = Vector2(115,50)
+vertical_alignment = 1
 auto_translate_mode = 2
 horizontal_alignment = 1
 theme_override_font_sizes/font_size = 19
 clip_text = true
 
 [node name="Next" type="Button" parent="Row"]
-custom_minimum_size = Vector2(54,48)
+theme = ExtResource("actions")
+mouse_default_cursor_shape = 2
+theme_type_variation = &"Step"
+custom_minimum_size = Vector2(54,50)
 text = "›"
-
-[node name="Space" type="Control" parent="Row"]
-size_flags_horizontal = 3
-
-[node name="Watch" type="Button" parent="Row"]
-custom_minimum_size = Vector2(186,50)
-text = "review.watch"
-
-[node name="Practice" type="Button" parent="Row"]
-custom_minimum_size = Vector2(186,50)
-text = "review.practice"
+accessibility_name = "review.next"
 
 [node name="End" type="Control" parent="Row"]
 custom_minimum_size = Vector2(12,0)
 
 [node name="Rail" type="Control" parent="."]
-custom_minimum_size = Vector2(0,48)
+custom_minimum_size = Vector2(0,42)
 mouse_filter = 0
+
+[node name="Sections" type="Control" parent="."]
+script = ExtResource("rows")
+custom_minimum_size = Vector2(0,192)
+mouse_filter = 0
+mouse_default_cursor_shape = 2
+
+[node name="Options" type="HBoxContainer" parent="Sections"]
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -408
+offset_right = -24
+offset_bottom = 50
+theme_override_constants/separation = 12
+
+[node name="Watch" type="Button" parent="Sections/Options"]
+theme = ExtResource("actions")
+mouse_default_cursor_shape = 2
+theme_type_variation = &"Inline"
+alignment = 0
+script = ExtResource("action")
+symbol = "play"
+custom_minimum_size = Vector2(186,50)
+text = "review.watch"
+
+[node name="Practice" type="Button" parent="Sections/Options"]
+theme = ExtResource("actions")
+mouse_default_cursor_shape = 2
+theme_type_variation = &"Inline"
+alignment = 0
+script = ExtResource("action")
+symbol = "loop"
+custom_minimum_size = Vector2(186,50)
+text = "review.practice"

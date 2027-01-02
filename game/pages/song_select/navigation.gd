@@ -7,7 +7,7 @@ const KEEP_FOCUS := -2
 # The last tick is an open upper bound. The first 100 span 10 stars or 50 MSD.
 const ALL_STARS := Vector2i(0, 101)
 const Difficulty := preload("res://themes/difficulty_colors.gd")
-const FORMATS := ["", "osu!mania", "SV", "BMS", "BMSON", "Malody", "Quaver", "Etterna", "PMS", "DJMAX"]
+const FORMATS := ["", "osu!mania", "SV", "BMS", "BMSON", "Malody", "Quaver", "Etterna", "PMS", "DJMAX", "O2Jam"]
 var star_limits := ALL_STARS
 var star_step := 0.1
 var chart_format := 0

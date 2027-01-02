@@ -32,8 +32,8 @@ func _run() -> void:
 	var result := {"failure": "SuddenDeath", "score": 200, "grades": [], "accuracy": 87.5, "combo": 12,
 		"star_system": "Mania", "stars": 4.0, "judgement": "Test", "judgement_key": "", "fingerprint": "",
 		"practice": false, "score_warning": "", "warning": "", "mods": ""}
-	card.present(result, false, "F9", "")
-	_check(card.failed and card.get_node("Continue").text.contains("F9"), "failure and custom retry binding")
+	card.present(result, false, "")
+	_check(card.failed and card.get_node("Continue").text == "play.again", "failure shows only the retry action")
 	card.navigate(_key(KEY_DOWN))
 	card.navigate(_key(KEY_KP_ENTER))
 	card.navigate(_key(KEY_UP))
@@ -74,7 +74,7 @@ func _run() -> void:
 	card.hide()
 	card.show()
 	result.failure = "None"
-	card.present(result, false, "F9", "")
+	card.present(result, false, "")
 	card.navigate(_key(KEY_SPACE))
 	_check(_actions == ["report"], "fresh result defaults to statistics")
 	_actions.clear()
@@ -87,13 +87,14 @@ func _run() -> void:
 	_check(_actions == ["report"], "score opens the report once")
 	quick.handle(chord, KEY_F9, not card.failed)
 	_check(_actions == ["report", "leave"] and not quick.visible, "ordinary result exits immediately")
-	card.present(result, true, "BACKSPACE", "")
+	card.present(result, true, "")
 	var button: Button = card.get_node("Continue")
 	var width := button.size.x - button.get_theme_stylebox("normal").get_minimum_size().x
-	var measured := button.get_theme_font("font").get_multiline_string_size(button.text,
+	var measured := button.get_theme_font("font").get_string_size(button.tr(button.text),
 		HORIZONTAL_ALIGNMENT_LEFT, -1, button.get_theme_font_size("font_size"))
-	_check(button.text.contains("BACKSPACE") and measured.x <= width, "long replay shortcut fits the button")
-	card.present({}, false, "F9", "error")
+	_check(button.text == "play.rewatch" and button.tooltip_text.is_empty() and measured.x <= width,
+		"replay action fits without a shortcut hint")
+	card.present({}, false, "error")
 	_check(not card.get_node("Inspect").visible and not card.get_node("Continue").visible, "no stale result actions on error")
 	print("Round actions: ", _errors, " errors")
 	quit(1 if _errors else 0)

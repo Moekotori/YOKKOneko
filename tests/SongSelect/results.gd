@@ -22,7 +22,7 @@ func _run() -> void:
 	var card: Control = overlay.get_node("Card")
 	TranslationServer.set_locale("zh_CN")
 	var result: Dictionary = sample.Play("OsuLazer")
-	overlay.present(result, "R", "", ART, false)
+	overlay.present(result, "", ART, false)
 	_check_backdrop(overlay, result)
 	var summary_label: Label = card.get_node("Grades/Summary")
 	var timing: Control = card.get_node("Timing")
@@ -43,7 +43,7 @@ func _run() -> void:
 	_check(root.size == Vector2i(2560, 1440), "Expected 2K preview")
 	for style in sample.Styles():
 		result = sample.Play(style)
-		overlay.present(result, "R", "", ART, false)
+		overlay.present(result, "", ART, false)
 		await process_frame
 		var rows: Control = card.get_node("Grades/Rows")
 		var total := 0
@@ -91,7 +91,7 @@ func _check_backdrop(overlay: Control, result: Dictionary) -> void:
 	var rank: Control = overlay.get_node("Card/Rank")
 	_check(art.texture == ART and rank.modulate.a == 1.0, "Instant backdrop and rank")
 	_check(art.material.get_shader_parameter("summary"), "Expose artwork on standard results")
-	overlay.present(result, "R", "", null, true)
+	overlay.present(result, "", null, true)
 	_check(art.texture != ART and art.texture != null, "Fallback backdrop")
 	_check(rank.modulate.a == 0.0, "Rank starts faded out")
 	overlay.set_cover(ART)
@@ -99,7 +99,7 @@ func _check_backdrop(overlay: Control, result: Dictionary) -> void:
 	overlay.hide()
 	_check(rank.modulate.a == 1.0 and art.texture == null, "Interrupted reveal settles and releases art")
 	overlay.show()
-	overlay.present(result, "R", "", ART, false)
+	overlay.present(result, "", ART, false)
 
 func _layouts(overlay: Control, sample: RefCounted) -> void:
 	var card := overlay.get_node("Card")
@@ -110,7 +110,7 @@ func _layouts(overlay: Control, sample: RefCounted) -> void:
 			"from_replay": true, "player": "Kite", "watched": true, "star_system": "Etterna MSD",
 			"stars": 24.56, "unit": "msd", "offset_ms": -10}, true)
 	_check(data.mines == 3 and data.avoided == 17 and data.judged + 20 == data.total, "Etterna mine accounting")
-	overlay.present(data, "BACKSPACE", "", preload("res://assets/home/waterfall-cute.png"), true)
+	overlay.present(data, "", preload("res://assets/home/waterfall-cute.png"), true)
 	overlay.get_node("Entrance").finish()
 	for locale in ["en", "ja", "ko", "zh_CN"]:
 		TranslationServer.set_locale(locale)
@@ -120,7 +120,8 @@ func _layouts(overlay: Control, sample: RefCounted) -> void:
 		_check(card.get_node("Chart/Stats").text.contains("StepMania"), locale + " missing SM source")
 		_check(card.get_node("Grades/Summary").text.contains("DROP  4") and
 				card.get_node("Grades/Summary").text.contains("MINE  3"), locale + " hidden penalties")
-		_check(card.get_node("Continue").text.contains("BACKSPACE"), locale + " retry shortcut")
+		_check(card.get_node("Continue").text == "play.rewatch" and not tr("play.rewatch").contains("%"),
+			locale + " replay action without shortcut")
 		for name in ["Return", "BoardSwitch", "Analysis", "Continue"]:
 			var button: Button = card.get_node(name)
 			var room := button.size.x - button.get_theme_stylebox("normal").get_minimum_size().x
@@ -138,7 +139,7 @@ func _states(overlay: Control, sample: RefCounted) -> void:
 	for source: String in layouts:
 		data.format = source
 		data.layout = layouts[source]
-		overlay.present(data, "R", "", null, false)
+		overlay.present(data, "", null, false)
 		_check(card.get_node("Chart/Stats").text.contains(source), source + " missing source")
 		_check(card.get_node("Chart/Difficulty").text.begins_with(data.layout), source + " wrong key layout")
 		_check(not card.get_node("Chart/Status").text.contains("Kite"), source + " stale replay player")
@@ -159,14 +160,14 @@ func _states(overlay: Control, sample: RefCounted) -> void:
 	rotation.dismiss()
 	overlay.fit_safe_area(Vector2.ZERO, Vector2.ZERO)
 	data.merge({"practice": true, "from": 12500, "to": 34000, "title": "长标题测试".repeat(11)}, true)
-	overlay.present(data, "R", "", ART, false)
+	overlay.present(data, "", ART, false)
 	await process_frame
 	_check(card.get_node("Chart/Title").get_visible_line_count() == 2, "Long title should use two lines")
 	_check(card.get_node("Chart/Stats").text.contains("0:12.500 – 0:34.000") and
 			card.get_node("Metrics/Comparison").text == tr("studio.unsigned"), "Practice bounds or scoring")
 	data.merge({"failure": "Health", "practice": false, "score": 0, "resolved": 1, "hits": 0,
 			"title": "Blue Signal", "score_warning": "score", "warning": "replay"}, true)
-	overlay.present(data, "R", "", null, false)
+	overlay.present(data, "", null, false)
 	_check(card.failed and card.get_node("Rank").accessibility_name == "F" and
 			not card.get_node("Grades/Summary").text.contains(tr("results.resolved") % [1, data.total]), "Early failure")
 	_check(card.get_node("Timing/Plot").histogram.is_empty() and not card.get_node("Timing/Early").visible and
@@ -175,7 +176,7 @@ func _states(overlay: Control, sample: RefCounted) -> void:
 	var issues: String = card.get_node("Metrics/Comparison").text
 	_check(issues.contains(tr("studio.score_failed")) and issues.contains(tr("studio.trace_failed")), "Save failures")
 	_failure_motion(overlay, data)
-	overlay.present({}, "R", "error", null, false)
+	overlay.present({}, "error", null, false)
 	_check(not overlay.get_node("Art").material.get_shader_parameter("summary"), "Keep art behind errors subdued")
 	_check(not card.get_node("Chart").visible and not card.get_node("Grades").visible and
 			card.get_node("Score").text.is_empty() and card.get_node("Return").visible, "Stale score after error")
@@ -190,12 +191,12 @@ func _failure_motion(overlay: Control, data: Dictionary) -> void:
 	var retry: Rect2 = card.get_node("Continue").get_global_rect()
 	_check(not notice.visible and not player.is_playing() and card.modulate.a == 1.0, "Motion off skips the notice")
 	data.practice = true
-	overlay.present(data, "R", "", ART, true)
+	overlay.present(data, "", ART, true)
 	_check(not notice.visible and player.current_animation == "reveal" and
 			card.failed and card.get_node("Heading").text == "play.results" and
 			card.get_node("Board/Header/Notice").text != "mods.fail.Health", "Health goes straight to results")
 	data.failure = "SuddenDeath"
-	overlay.present(data, "R", "", ART, true)
+	overlay.present(data, "", ART, true)
 	player.advance(0.32)
 	_check(notice.visible and notice.get_node("Reason").text == "mods.fail.SuddenDeath" and
 			card.modulate.a == 0.0 and art.get_shader_parameter("settle") == 0.0, "Cause precedes practice results")
@@ -206,7 +207,7 @@ func _failure_motion(overlay: Control, data: Dictionary) -> void:
 			not overlay.skip_failure(key), "Only the first confirm skips the notice")
 	_check(card.modulate.a == 1.0 and art.get_shader_parameter("settle") == 1.0, "Skipping restores the sheet")
 	data.failure = "Perfect"
-	overlay.present(data, "R", "", ART, true)
+	overlay.present(data, "", ART, true)
 	player.advance(0.28)
 	_check(notice.get_node("Reason").text == "mods.fail.Perfect", "Each failure uses its own reason")
 	var actions := []
@@ -218,7 +219,7 @@ func _failure_motion(overlay: Control, data: Dictionary) -> void:
 		click.position = card.get_node("Inspect").get_global_rect().get_center()
 		root.push_input(click, true)
 	_check(not notice.visible and actions.is_empty(), "A click skips without opening analysis underneath")
-	overlay.present(data, "R", "", ART, true)
+	overlay.present(data, "", ART, true)
 	var tap := InputEventScreenTouch.new()
 	tap.position = card.get_node("Inspect").get_global_rect().get_center()
 	tap.pressed = true
@@ -226,11 +227,11 @@ func _failure_motion(overlay: Control, data: Dictionary) -> void:
 	tap.pressed = false
 	root.push_input(tap, true)
 	_check(not notice.visible and actions.is_empty(), "Touch skips the notice without passing through")
-	overlay.present(data, "R", "", ART, true)
+	overlay.present(data, "", ART, true)
 	key.keycode = KEY_DOWN
 	_check(not overlay.skip_failure(key) and not notice.visible and card.navigate(key) and
 			card.get_node("Continue").has_focus(), "Down selects retry even during the notice")
-	overlay.present(data, "R", "", ART, true)
+	overlay.present(data, "", ART, true)
 	player.advance(0.8)
 	_check(not notice.visible and card.modulate.a > 0.0 and card.modulate.a < 1.0 and
 			card.get_node("Grades").modulate.a > card.get_node("Timing").modulate.a and
@@ -240,7 +241,7 @@ func _failure_motion(overlay: Control, data: Dictionary) -> void:
 			card.get_node("Timing").modulate.a == 1.0, "Retry interrupts and clears the reveal")
 	overlay.show()
 	data.from_replay = true
-	overlay.present(data, "R", "", ART, true)
+	overlay.present(data, "", ART, true)
 	_check(not notice.visible and player.current_animation == "reveal", "Replay keeps its usual reveal")
 
 func _check_labels(node: Node, locale: String) -> void:

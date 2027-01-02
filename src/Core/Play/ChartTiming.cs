@@ -30,6 +30,7 @@ public sealed class ChartTiming
     public int ScrollGroupCount => Math.Max(1, tracks.Length);
     public bool NeedsVisibilityIndex => tracks.Length > 1 || tracks.Length == 1 && tracks[0].NeedsIndex;
     internal ReadOnlySpan<double> BarTimes => bars;
+    internal ReadOnlySpan<TimingChange> TempoChanges => measures;
 
     public ChartTiming(IEnumerable<TimingChange> changes, ScrollTrack[]? scrollTracks = null, double[]? barTimes = null,
         double? referencePeriod = null)

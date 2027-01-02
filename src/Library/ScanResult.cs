@@ -27,7 +27,8 @@ public sealed record IndexedChart(
     internal string? LazerDatabase { get; init; }
     internal string? SelectedStoryboard { get; init; }
     internal bool NeedsFormatRefresh { get; init; }
-    internal bool UsesSampleTrack => Metadata.SimfileSampleTrack || Metadata.Format == ChartFormat.Bms ||
+    internal bool UsesOjm => Metadata.Format == ChartFormat.O2Jam && Audio != null && !PlayFiles.SupportsTrack(this);
+    internal bool UsesSampleTrack => UsesOjm || Metadata.SimfileSampleTrack || Metadata.Format == ChartFormat.Bms ||
         Metadata.Format == ChartFormat.Djmax && Metadata.AudioName != null;
     public string FormatName => Metadata.Format switch
     {

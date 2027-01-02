@@ -7,7 +7,11 @@ signal section_requested(index: int, practice: bool)
 
 const PageTurn := preload("res://components/transitions/page_turn.gd")
 const UI := preload("res://pages/song_select/palette.gd")
-const FormattedButton := preload("res://components/formatted_button.gd")
+const Action := preload("res://pages/play/results/action.gd")
+const SYMBOLS := {
+	"scatter.title": "scatter", "trial.title": "sliders", "studio.watch": "play",
+	"take.export": "download", "take.failed": "download", "studio.correct": "clock",
+}
 const IssueText := preload("res://components/issue_text.gd")
 @onready var actions: HFlowContainer = $Footer/Actions
 var _motion := false
@@ -20,8 +24,12 @@ func _ready() -> void:
 	$Footer/Back.pressed.connect(close)
 	%History.moment_requested.connect(moment_requested.emit)
 	%Misses.chosen.connect(section_requested.emit)
+	%Misses.draw.connect(_rule.bind(%Misses))
 	$Footer.draw.connect(func() -> void:
 		$Footer.draw_line(Vector2.ZERO, Vector2(size.x, 0), Color("d3daff30")))
+
+func _rule(section: Control) -> void:
+	section.draw_line(Vector2(24, -6), Vector2(section.size.x - 24, -6), Color("ffffff1c"))
 
 func present(result: Dictionary, motion: bool) -> void:
 	_motion = motion
@@ -34,9 +42,9 @@ func present(result: Dictionary, motion: bool) -> void:
 	for field in ["title", "layout", "version", "judgement"]:
 		if result.get(field, ""):
 			track.append(result[field])
-	$Header/Track.text = "    ·    ".join(track).replace("\n", " ")
-	$Header/Accuracy.display("studio.curve", [result.accuracy, result.get("star_system", "YOKKO"),
-		UI.rating_text(UI.score_rating(result))])
+	track.append("%s  %s" % [result.get("star_system", "YOKKO"), UI.rating_text(UI.score_rating(result))])
+	$Header/Track.text = "   ·   ".join(track).replace("\n", " ")
+	$Header/Accuracy.text = "%.2f%%" % result.accuracy
 	if result.practice or result.watched or result.get("failure", "None") != "None":
 		$Header/Note.display("studio.unsigned")
 	elif result.previous >= 0:
@@ -56,7 +64,8 @@ func present(result: Dictionary, motion: bool) -> void:
 	if %Misses.visible:
 		%Misses.present(sections, result.end, result.review)
 	%ReplayComparison.visible = not result.get("comparison", {}).is_empty()
-	if %ReplayComparison.visible:
+	%Compare.visible = %ReplayComparison.visible
+	if %Compare.visible:
 		%ReplayComparison.present(result.comparison)
 	%Timing.present(result)
 	status("")
@@ -69,17 +78,16 @@ func present(result: Dictionary, motion: bool) -> void:
 	%Scroll.scroll_vertical = 0
 	$Footer/Back.grab_focus()
 
-func action(caption: String, handler: Callable, highlight := false, fields: Array = []) -> Button:
-	var button := FormattedButton.new()
+func action(caption: String, handler: Callable, _highlight := false, fields: Array = []) -> Button:
+	var button := Action.new()
+	button.symbol = SYMBOLS.get(caption, "trophy")
 	actions.add_child(button)
 	if fields.is_empty():
 		button.text = caption
 	else:
 		button.display(caption, fields)
 	button.mouse_default_cursor_shape = CURSOR_POINTING_HAND
-	button.custom_minimum_size.y = 60
-	if highlight:
-		button.add_theme_font_override("font", get_theme_font("strong", "Song"))
+	button.custom_minimum_size = Vector2(168, 70)
 	if handler.is_valid():
 		button.pressed.connect(handler)
 	return button

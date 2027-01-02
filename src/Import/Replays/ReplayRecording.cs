@@ -8,6 +8,8 @@ public enum ReplaySource { Osu, Quaver, Malody, Etterna, Beatoraja, Yokko, Neko 
 // Display data supplied by the recorder. Never used to identify a difficulty or grant a score.
 public sealed record ReplaySummary(int Score, int Combo, string? Title = null, string? Difficulty = null)
 {
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public long? O2JamScore { get; init; }
     public ReplaySummary Bounded() => this with
     {
         Title = Title is { Length: > 256 } ? Title[..256] : Title,

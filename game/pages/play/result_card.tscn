@@ -170,11 +170,10 @@ theme = ExtResource("actions")
 mouse_default_cursor_shape = 2
 clip_text = true
 text = "board.open"
-offset_left = 785
+offset_left = 1024
 offset_top = 896
-offset_right = 989
+offset_right = 1216
 offset_bottom = 970
-theme_override_font_sizes/font_size = 21
 script = ExtResource("action")
 symbol = "layout"
 
@@ -182,20 +181,18 @@ symbol = "layout"
 theme = ExtResource("actions")
 mouse_default_cursor_shape = 2
 text = "studio.report"
-offset_left = 1007
+offset_left = 1240
 offset_top = 896
-offset_right = 1253
+offset_right = 1432
 offset_bottom = 970
-theme_override_font_sizes/font_size = 21
 script = ExtResource("action")
 symbol = "chart"
 
 [node name="Continue" type="Button" parent="."]
 theme = ExtResource("actions")
-theme_type_variation = &"Retry"
 mouse_default_cursor_shape = 2
 text_overrun_behavior = 3
-offset_left = 1281
+offset_left = 1456
 offset_top = 896
 offset_right = 1664
 offset_bottom = 970

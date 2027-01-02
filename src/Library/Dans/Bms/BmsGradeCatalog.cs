@@ -10,14 +10,24 @@ namespace YokkoNeko.Library.Dans;
 
 public sealed record BmsGrade(int Id, BmsCourse Course, int[] Indices, int Keys)
 {
+    public bool BuiltIn { get; init; }
     public int Installed => Indices.Count(i => i >= 0);
     public bool Complete => Installed == Indices.Length;
+    private readonly string searchName = Compact(Course.Series + Course.Rank +
+        (Course.Series == "BMS · NEW GENERATION" ? "発狂" + Course.Rank : ""));
+    private static string Compact(string text) => text.Replace(" ", "").Replace("·", "")
+        .Replace('发', '発').Replace('發', '発').Replace('传', '伝').Replace('傳', '伝').Replace('门', '門')
+        .Replace("genocide", "GENOSIDE", StringComparison.OrdinalIgnoreCase)
+        .Replace("10段", "十段").Replace("1段", "初段").Replace("一段", "初段")
+        .Replace("2段", "二段").Replace("3段", "三段").Replace("4段", "四段").Replace("5段", "五段")
+        .Replace("6段", "六段").Replace("7段", "七段").Replace("8段", "八段").Replace("9段", "九段");
+
     public bool Matches(string[] words) => words.All(word =>
-        Course.Series.Contains(word, StringComparison.OrdinalIgnoreCase) ||
-        Course.Rank.Contains(word, StringComparison.OrdinalIgnoreCase) ||
+        searchName.Contains(Compact(word), StringComparison.OrdinalIgnoreCase) ||
         Course.Songs.Any(s => s.Title.Contains(word, StringComparison.OrdinalIgnoreCase) ||
             s.Artist.Contains(word, StringComparison.OrdinalIgnoreCase) ||
-            s.Hash.StartsWith(word, StringComparison.OrdinalIgnoreCase)));
+            s.Hash.StartsWith(word, StringComparison.OrdinalIgnoreCase) ||
+            s.Sha256.StartsWith(word, StringComparison.OrdinalIgnoreCase)));
 }
 
 // Negative row IDs are local to this directory. Persist the ordered chart identity
@@ -75,7 +85,7 @@ public sealed class BmsGradeCatalog
             int[] indices = Array.ConvertAll(course.Songs, song => Resolve(song, course.Keys));
             int first = Array.FindIndex(indices, i => i >= 0);
             int keys = first < 0 ? course.Keys : charts[indices[first]].Metadata.Keys!.Value;
-            var grade = new BmsGrade(-1 - rows.Count, course, indices, keys);
+            var grade = new BmsGrade(-1 - rows.Count, course, indices, keys) { BuiltIn = rows.Count < BuiltIn.Value.Length };
             rows.Add(grade);
             if (!grade.Complete) continue;
             var parts = indices.Select((index, slot) => tracks[index]! with { Number = slot + 1 }).ToArray();

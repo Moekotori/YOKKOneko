@@ -99,7 +99,7 @@ internal sealed class BeatorajaLane
             {
                 ref readonly var note = ref notes[Sustain];
                 var grade = rules.ReleaseGrade(head, 0, time, note.EndMs, scratch);
-                if (rules.TimedRelease) judge.Timings?.Add(time, note, grade, TimingEdge.Tail, scratch, 0);
+                if (rules.TimedRelease) judge.Timings?.Add(time, note, grade, TimingEdge.Tail, scratch);
                 // A successful early LN lift waits for the tail. A new press before
                 // the endpoint cancels that lift without hitting the next row.
                 if (!rules.ChargeNotes && !rules.NoRelease && time < note.EndMs && grade <= Grade.Good)

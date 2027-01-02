@@ -1,0 +1,152 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/settings/mapping/practice.gd" id="panel"]
+[ext_resource type="Script" path="res://pages/settings/mapping/lanes.gd" id="lanes"]
+[ext_resource type="Script" path="res://bridge/MappingBridge.cs" id="bridge"]
+[ext_resource type="Script" path="res://components/formatted_label.gd" id="label"]
+[ext_resource type="Theme" path="res://pages/settings/panel.tres" id="theme"]
+
+[sub_resource type="StyleBoxFlat" id="track"]
+bg_color = Color(0.205, 0.198, 0.27, 1)
+
+[sub_resource type="StyleBoxFlat" id="fill"]
+bg_color = Color(0.38, 0.95, 0.87, 1)
+
+[node name="MappingPractice" type="ColorRect"]
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme = ExtResource("theme")
+color = Color(0.022, 0.019, 0.05, 0.78)
+script = ExtResource("panel")
+
+[node name="Mapping" type="Node" parent="."]
+script = ExtResource("bridge")
+
+[node name="Center" type="CenterContainer" parent="."]
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Card" type="PanelContainer" parent="Center"]
+custom_minimum_size = Vector2(1080, 0)
+theme_type_variation = &"SettingsDialog"
+
+[node name="Body" type="VBoxContainer" parent="Center/Card"]
+theme_override_constants/separation = 18
+
+[node name="Header" type="HBoxContainer" parent="Center/Card/Body"]
+theme_override_constants/separation = 24
+
+[node name="Title" type="Label" parent="Center/Card/Body/Header"]
+size_flags_horizontal = 3
+theme_type_variation = &"DrawerTitle"
+text = "mapping.title"
+
+[node name="Hints" type="Button" parent="Center/Card/Body/Header"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(184, 52)
+theme_type_variation = &"Link"
+mouse_default_cursor_shape = 2
+text = "mapping.hide"
+toggle_mode = true
+button_pressed = true
+
+[node name="Close" type="Button" parent="Center/Card/Body/Header"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 52)
+theme_type_variation = &"Link"
+mouse_default_cursor_shape = 2
+text = "probe.done"
+
+[node name="Lessons" type="HBoxContainer" parent="Center/Card/Body"]
+unique_name_in_owner = true
+theme_override_constants/separation = 12
+
+[node name="Singles" type="Button" parent="Center/Card/Body/Lessons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 52)
+size_flags_horizontal = 3
+theme_type_variation = &"Primary"
+mouse_default_cursor_shape = 2
+text = "mapping.singles"
+
+[node name="Outer" type="Button" parent="Center/Card/Body/Lessons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 52)
+size_flags_horizontal = 3
+theme_type_variation = &"Link"
+mouse_default_cursor_shape = 2
+text = "mapping.outer"
+
+[node name="Thumb" type="Button" parent="Center/Card/Body/Lessons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 52)
+size_flags_horizontal = 3
+theme_type_variation = &"Link"
+mouse_default_cursor_shape = 2
+text = "mapping.thumb"
+
+[node name="Pairs" type="Button" parent="Center/Card/Body/Lessons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 52)
+size_flags_horizontal = 3
+theme_type_variation = &"Link"
+mouse_default_cursor_shape = 2
+text = "mapping.pairs"
+
+[node name="Triples" type="Button" parent="Center/Card/Body/Lessons"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 52)
+size_flags_horizontal = 3
+theme_type_variation = &"Link"
+mouse_default_cursor_shape = 2
+text = "mapping.triples"
+
+[node name="Summary" type="HBoxContainer" parent="Center/Card/Body"]
+theme_override_constants/separation = 22
+
+[node name="Count" type="Label" parent="Center/Card/Body/Summary"]
+unique_name_in_owner = true
+theme_type_variation = &"GroupTitle"
+custom_minimum_size = Vector2(112, 0)
+
+[node name="Progress" type="ProgressBar" parent="Center/Card/Body/Summary"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 7)
+size_flags_horizontal = 3
+size_flags_vertical = 4
+theme_override_styles/background = SubResource("track")
+theme_override_styles/fill = SubResource("fill")
+show_percentage = false
+
+[node name="Record" type="Label" parent="Center/Card/Body/Summary"]
+unique_name_in_owner = true
+script = ExtResource("label")
+
+[node name="Lanes" type="Control" parent="Center/Card/Body"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 424)
+script = ExtResource("lanes")
+
+[node name="Footer" type="HBoxContainer" parent="Center/Card/Body"]
+theme_override_constants/separation = 14
+
+[node name="Feedback" type="Label" parent="Center/Card/Body/Footer"]
+unique_name_in_owner = true
+size_flags_horizontal = 3
+theme_type_variation = &"Caption"
+autowrap_mode = 2
+script = ExtResource("label")
+
+[node name="Review" type="Button" parent="Center/Card/Body/Footer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 52)
+theme_type_variation = &"Primary"
+mouse_default_cursor_shape = 2
+text = "mapping.review"
+
+[node name="Restart" type="Button" parent="Center/Card/Body/Footer"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(150, 52)
+theme_type_variation = &"Link"
+mouse_default_cursor_shape = 2
+text = "mapping.restart"

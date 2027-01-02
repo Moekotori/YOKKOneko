@@ -6,6 +6,7 @@ var _best := false
 
 func present(result: Dictionary, watching: bool, failed: bool) -> void:
 	$Accuracy.text = "—" if result.get("judged", -1) == 0 or not result.has("accuracy") else "%.2f%%" % result.accuracy
+	$ScoreLabel.text = "O2Jam" if result.get("o2_score", -1) >= 0 else "results.score"
 	$Combo.text = "%d×" % result.combo if result.combo >= 0 else "—"
 	$Breaks.text = str(result.get("miss", "—"))
 	$Breaks.modulate = UI.PINK if result.get("miss", 0) else Color.WHITE
@@ -49,6 +50,8 @@ func present(result: Dictionary, watching: bool, failed: bool) -> void:
 			notice.modulate = MINT
 		else:
 			notice.text = "%s   %07d     %+d" % [tr("results.personal_best"), result.previous, difference]
+	if result.get("o2_score", -1) >= 0 and result.score >= 0:
+		notice.text = "YOKKO  %07d    ·    %s" % [result.score, notice.text]
 
 func _draw() -> void:
 	if _best:

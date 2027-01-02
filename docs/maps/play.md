@@ -39,7 +39,7 @@
 
 Windows 可在临时 APPDATA 下设置 `NEKO_ISOLATED_ROUND=1`，运行 `godot --headless --audio-driver Dummy --path game --script ../tests/SongSelect/health_failure.gd`。该[短测](../../tests/SongSelect/health_failure.gd)使用原生共享输出和静音 7K 谱，检查成绩冻结、动画中重试、空格跳过及退出。
 
-[结算页](../../game/pages/play/result_card.tscn)用 ← / → 选择返回、[详细面板](../../game/pages/play/results/board/board.tscn)、演奏分析和再玩一次。详细面板显示逐键统计、长条分析和演奏曲线，点「标准结算」切回。失败时 ↑ / ↓ 可在返回和重试间切换。Enter、小键盘回车或空格确认，未选择时打开[演奏分析](studio.md#结算和个人数据)。标准结算也可点分数或判定统计打开分析。[独立分析页](../../game/pages/play/review/report.tscn)默认聚焦「返回」，再次确认或按 Esc、鼠标后退键回到原来的标准结算或详细面板。焦点移到其他按钮后，确认键执行该按钮的操作。
+[结算页](../../game/pages/play/result_card.tscn)用 ← / → 选择返回、[详细面板](../../game/pages/play/results/board/board.tscn)、演奏分析和再玩一次。底栏仅显示图标和操作名，键盘焦点用细线标记，长按重试仍按上表生效。详细面板显示逐键统计、长条分析和演奏曲线，点「标准结算」切回。失败时 ↑ / ↓ 可在返回和重试间切换。Enter、小键盘回车或空格确认，未选择时打开[演奏分析](studio.md#结算和个人数据)。标准结算也可点分数或判定统计打开分析。[独立分析页](../../game/pages/play/review/report.tscn)默认聚焦「返回」，再次确认或按 Esc、鼠标后退键回到原来的标准结算或详细面板。焦点移到其他按钮后，确认键执行该按钮的操作。
 
 Windows 2K [操作短测](../../tests/SongSelect/round_actions.gd)覆盖重试改绑、组合键取消、NP 长按及失败结算。[暂停控件](../../tests/SongSelect/pause.gd)和[静音短局](../../tests/SongSelect/round.gd)覆盖换肤、偏移、暂停导航、失焦和重试。使用隔离配置、模拟输入和无窗口模式，实体键鼠、移动端和多指触摸待实测。
 

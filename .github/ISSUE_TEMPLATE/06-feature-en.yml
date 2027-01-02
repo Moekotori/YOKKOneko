@@ -1,0 +1,26 @@
+name: "Feature request"
+description: "Suggest a feature, a new format or an improvement to gameplay."
+title: "[Feature] "
+body:
+  - type: markdown
+    attributes:
+      value: "Search existing issues first. Reports are public, so remove usernames, private paths and tokens."
+  - type: textarea
+    id: problem
+    attributes:
+      label: "What problem would this solve?"
+      description: "Describe what you are trying to do and where you get stuck."
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: "How should it work?"
+      description: "Give a concrete example of how you would use this feature."
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: "Additional context"
+      description: "Include any workaround, relevant platform, source game or public format documentation."

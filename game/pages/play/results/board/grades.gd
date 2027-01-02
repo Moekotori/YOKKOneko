@@ -19,6 +19,6 @@ func paint() -> void:
 		var y := 61 + (i + 0.5) * step
 		draw_rect(Rect2(PAD, y - 4, 8, 8), tone)
 		put(row.grade, PAD + 20, y + 7, 112, 18, LIGHT)
-		put(str(row.count), 158, y + 7, 80, 21, Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT, true)
+		put(str(row.count), 158, y + 7, 80, 21, Color.WHITE, HORIZONTAL_ALIGNMENT_RIGHT, &"strong")
 		var share := "%.1f%%" % (row.count * 100.0 / total) if total > 0 else "—"
 		put(share, 243, y + 7, size.x - PAD - 243, 17, MUTED, HORIZONTAL_ALIGNMENT_RIGHT)

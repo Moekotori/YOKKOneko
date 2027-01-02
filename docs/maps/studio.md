@@ -34,10 +34,11 @@
 
 - 演奏分析可打开[偏差散点图](training.md#偏差散点图)并按轨道、起按或松键选段统计。可评分的本机成绩另有[单局 SSR 和个人七维 Rating](training.md#七维能力)。下文的近期趋势和成功按键直方图仍沿用各自口径。
 
-- [结算页](../../game/pages/play/result_card.tscn)读取[本局快照](../../game/bridge/RoundResults.cs)。标准结算左侧显示曲绘和[谱面信息](../../game/pages/play/results/chart.gd)，右侧显示分数、[评级](../../game/pages/play/results/rank.gd)、判定表和按键误差分布。[结算层](../../game/pages/play/results/overlay.gd)按安全区和连打推荐栏位置调整[曲绘构图](../../game/pages/play/results/backdrop.gdshader)，详细面板与独立演奏分析页使用[深灰主题](../../game/pages/play/results/detail.tres)，左上角显示方形曲绘，错误页仅保留背景色。
+- [结算页](../../game/pages/play/result_card.tscn)读取[本局快照](../../game/bridge/RoundResults.cs)。标准结算左侧显示曲绘和[谱面信息](../../game/pages/play/results/chart.gd)，右侧显示分数、[评级](../../game/pages/play/results/rank.gd)、判定表和按键误差分布。[结算层](../../game/pages/play/results/overlay.gd)按安全区和连打推荐栏位置调整[曲绘构图](../../game/pages/play/results/backdrop.gdshader)，详细面板与独立演奏分析页在[深灰面板](../../game/pages/play/results/detail.tres)外铺满本谱曲绘，按窗口比例居中裁切，复用[柔焦图](../../game/pages/play/soft_cover.tscn)，压低亮部并渐暗四角、标题和操作栏。左上角保留清晰方形曲绘，错误页仅保留背景色。
 - 谱面信息包括曲名、艺术家、谱师、谱面格式、难度、实际键位、星级或 MSD、时长或练习区间、主 BPM（缺失时取初始 BPM）、物量和普通长条数。播放倍率、分数倍率与判定偏移单列。练习、自动演奏和观看回放会标明身份和计分状态。
 - 简中标准结算的 Results 标题、成绩指标、个人最佳、判定统计和早晚分布使用英文短标签。操作按钮、规则说明和异常提示保留中文。结算词条与局内 HUD、详细面板和演奏分析分开维护。
 - [判定表](../../game/pages/play/results/grades.gd)使用本局[判定器](judgement.md#判定与计分)的档名、按键判定窗和次数。判定窗以谱面毫秒显示，O2Jam 随 BPM 变化。占比分母是各档次数之和，长条拆判时含尾判。表下仅在有额外统计或特殊规则时显示说明，如 BMS 的 EX 与空按、Etterna 的断条与地雷、EZ2AC FNEX 的基础分与长条连击、O2Jam 的药丸救回。
+- 演奏分析中，FAST、0 ms、LATE 按取整后的谱面毫秒区分，以全部成功采样为分母。±10 ms、±20 ms 为包含边界的累计占比。90% 命中范围取以零为中心、覆盖至少 90% 采样的最小整数半径。这些数值由 [RoundAnalysis](../../src/Core/Play/RoundAnalysis.cs) 在结算时从 1 ms 分桶计算。MEDIAN 为中位数。UR 沿用逐键口径，为未取整偏移的总体标准差乘 10，少于两次采样时 UR 和标准差显示横线。
 - 标准结算和演奏分析共用[按键误差直方图](../../game/components/performance_plot.gd)。[结算页](../../game/pages/play/results/timing.tscn)隐藏图表底板，在图上方显示本局的早按次数、中位数和晚按次数。
 - 在 Godot 运行[结算预览](../../game/dev/results_preview.tscn)，用 ↑ / ↓ 切换预设。[样例](../../game/dev/ResultSample.cs)仅用于 Debug，离线模拟输入，不扫描曲库、打开音频设备或写成绩。[Windows 短测](../../tests/SongSelect/results.gd)覆盖 包括 osu!mania 三档在内的各组判定预设、四语布局和 2K / 720p 预览。移动端未实测。
 - [连打与复盘](training.md)说明结算三选一、失误片段、按键轨迹，以及如何从个人页的键型表现直接找谱。
@@ -49,9 +50,17 @@
 
 - 在个人记录中[编辑昵称](../../game/pages/profile/name_editor.gd)，点保存或按回车。[本机昵称](../../game/app/player_name.gd)最多 24 个字符，保存在 `user://player-name.cfg`。未设置时显示「玩家」。[本地成绩](../../game/pages/song_select/scores.gd)统一使用当前昵称，不改写历史分数和判定规则。Windows [隔离测试](../../tests/SongSelect/avatar.gd)覆盖改名、成绩重排和重开恢复，移动端输入法待验。
 - 点选曲左上角玩家名片 → [更换头像](../../game/pages/profile/avatar_picker.gd)，支持 PNG、JPEG、WebP 和 BMP。[本机头像](../../game/app/PlayerAvatar.cs)居中裁成方形，最长边 256 像素，另存到 `user://player-avatar.png`，同步更新选曲顶栏和本地成绩。选「恢复默认」只删除这份副本。Windows [隔离测试](../../tests/SongSelect/avatar.gd)已验证裁剪、移除原图后重开页面和恢复默认，移动端系统选图待验。
-- [结算页](play.md#重试与结算)点击分数、判定统计或「演奏分析」进入[独立分析页](../../game/pages/play/review/report.tscn)，查看全宽演奏曲线、失误片段和按键偏移。散点图、SSR 和模拟结算作为子工具打开，关闭后保留分析选点。按 Esc、鼠标后退键或点「返回」回到原结算视图。[统计器](../../src/Core/Play/RoundAnalysis.cs)采集成功按键的时间误差，排除自动超时、长条尾等事件。直方图按 5 ms 分箱，超出 ±100 ms 的值进入边缘分箱，同时记录[血量和准确率](#详细面板)。至少 12 个有效样本才提供单谱偏移建议，需点击确认。偏差可能包含个人操作习惯。
+- [结算页](play.md#重试与结算)点击分数、判定统计或「演奏分析」进入[独立分析页](../../game/pages/play/review/report.tscn)，左侧查看演奏曲线和失误片段，右侧查看偏移中位数、UR、直方图和命中分布。曲线和选中片段各自提供回看与练习操作，底栏按本局可用功能显示图标和操作名，键盘焦点用细线标记。散点图、SSR 和模拟结算作为子工具打开，关闭后保留分析选点。按 Esc、鼠标后退键或点「返回」回到原结算视图。[统计器](../../src/Core/Play/RoundAnalysis.cs)采集成功按键的时间误差，排除自动超时、长条尾等事件。直方图按 5 ms 分箱，超出 ±100 ms 的值进入边缘分箱，同时记录[血量和准确率](#详细面板)。至少 12 个有效样本才提供单谱偏移建议，需点击确认。偏差可能包含个人操作习惯。
 - [成绩](../../src/Library/Selection/SongHistory.cs)保存配置版本、变速参数、随机种子、判定参数和回放编号。取同一谱面、Mod 参数和判定指纹下历史最高分，与本局比较。旧记录可查看，不从缩写猜测缺失参数。追加前检查末行换行，读取时跳过损坏的行。结算等异步写入完毕，分开提示成绩和回放写入失败。
 - 点选曲左上角玩家名片查看[本机统计](../../game/pages/profile/profile.gd)。[PlayerStats](../../src/Library/Selection/PlayerStats.cs)汇总已保存通关的分数、局数、游玩时间、平均准确率和最长连击。暂停、失败和练习时长不计入。4K / 7K 各自用最近十次有难度数据的通关计算「星级 × 准确率平方」的移动平均，展示最近 40 个点。旧记录没有的时长和星级不会补估。
+
+## 本机备份与恢复
+
+- [正式入口](../../game/app/windows.gd)进入或返回首页时在后台启动[本机备份](../../src/Library/Backup/PlayerBackup.cs)，离开首页取消未完成的复制。Windows 点击玩家名片进入个人数据，选 **备份并打开目录**，等待完成后再关闭面板。备份目录为 `user://backups/`，所有副本都在本机。
+- `latest.zip` 是最近一次完成的档案快照，另保留最近三个有备份的 UTC 日期各自首份 `profile-YYYYMMDD.zip`。内容包括昵称、头像、键位、偏移、判定、Mod、界面和皮肤选择、收藏、练习区间、目标、失误热图及本机成绩。自录回放和 HUD 图片分别增量复制到备份目录的 `song-select/replays/` 和 `hud-pictures/`，同名文件只复制一次，原件删除后副本仍保留。曲库、皮肤安装包、外部回放和联网设置不随档案复制。
+- **恢复档案**时先完全退出游戏，另存当前用户目录。将选定的 ZIP 解压到临时目录，确认日期和内容后，把需要恢复的文件按原相对路径复制到 `user://`（备份目录的上一级）。同时合并备份中的回放和 HUD 图片目录。换机时需另行挂载曲库并安装皮肤。
+- [收藏存储](../../src/Library/Selection/ShelfStore.cs)每次保存后更新 `song-select/shelves.json.bak`。主文件缺失或损坏时优先读取此副本，下次保存时另存损坏内容到 `shelves.json.damaged`。读取被占用、两份都损坏或发现其他实例已改写时，保留磁盘原件，当前会话停止写入收藏与练习数据。解除占用或恢复存档后重启。成绩仍可独立追加。
+- Windows 可运行 `dotnet run --project tests/Play -- --backup` 检查占用、冲突、损坏、轮换和解压回读。将 `APPDATA`、`LOCALAPPDATA` 和 `NEKO_ISOLATED_LIBRARY` 指向同一空临时目录，再用 Godot .NET 运行 `--headless --audio-driver Dummy --path game --script ../tests/Home/backup.gd` 检查[首页触发与个人页按钮](../../tests/Home/backup.gd)。短测不启动资源管理器，移动端未验证。
 
 ## 详细面板
 

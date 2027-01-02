@@ -69,6 +69,7 @@ internal static class RoundResults
             ["judgement"] = judge.Rules.Label, ["judgement_key"] = judge.Rules.Fingerprint,
             ["split_hold"] = judge.Rules.SplitHold, ["no_release"] = judge.Rules.NoRelease,
             ["mines_enabled"] = judge.Rules.Profile.MinesEnabled,
+            ["o2_score"] = judge.O2?.Score ?? -1, ["max_jam"] = judge.O2?.MaxJam ?? -1,
             ["by_bpm"] = judge.O2 != null, ["rescues"] = judge.O2 is { Enabled: true } o2 ? o2.Rescues : -1,
             ["judged"] = result.Judged, ["resolved"] = result.Count, ["total"] = judge.Total,
             ["ex_score"] = result.ExScore ?? -1, ["ticks"] = result.ComboTicks,

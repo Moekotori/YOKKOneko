@@ -4,10 +4,10 @@ extends Control
 signal shelf_requested(index: int)
 
 const UI := preload("res://pages/song_select/palette.gd")
-const HeaderButton := preload("res://pages/song_select/header_button.gd")
+const BarButton := preload("res://pages/song_select/bar_button.gd")
 const TabMotion := preload("res://components/tab_motion.gd")
-@onready var _tabs := [$All, $Favourites, $Recent, $Collections]
-@onready var _navigation := [$All, $Favourites, $Recent, $Collections, $Dan]
+@onready var _tabs := [$All, $Favourites, $Recent]
+@onready var _navigation := [$All, $Favourites, $Recent, $Dan]
 @onready var _mark := TabMotion.new(self, Vector2($All.position.x, $All.size.x))
 var _first := Vector2.ZERO
 var _last := Vector2.ZERO
@@ -29,13 +29,17 @@ func _notification(what: int) -> void:
 		_fit()
 
 func _update_labels() -> void:
-	$Offset.set_caption(tr("offset.entry") % _offset_text)
+	$Offset.accessibility_name = tr("offset.entry") % _offset_text
 	var back := "select.back_groups" if _grouped else "select.back_collections"
 	$PackBack.tooltip_text = tr(back) + "\n" + $PackBack/Name.text
 
 func select_shelf(index: int, animate: bool) -> void:
 	for i in _tabs.size():
 		_tabs[i].active = i == index
+	# Grouped lists are selected in the filter strip and have no matching shelf tab.
+	if index >= _tabs.size():
+		_mark.move_to(Vector2.ZERO, false)
+		return
 	var tab: Control = _tabs[index]
 	_mark.move_to(Vector2(tab.position.x, tab.size.x), animate)
 
@@ -50,23 +54,30 @@ func set_actions(stars: bool, profile: bool, timing: bool) -> void:
 	_fit()
 
 func set_timing_offset(ms: int) -> void:
-	$Offset.active_color = HeaderButton.ACCENT
+	$Offset.active_color = BarButton.ACCENT
 	$Offset.active = ms != 0
 	_offset_text = "%+d" % ms if ms else "0"
-	$Offset.set_caption(tr("offset.entry") % _offset_text)
+	$Offset.set_caption(_offset_text + " ms")
+	$Offset.accessibility_name = tr("offset.entry") % _offset_text
 
 func clear_rating() -> void:
+	if $Rating.size.x != 196:
+		$Rating.offset_left = $Rating.offset_right - 196
+		_fit()
 	$Rating.active = false
 	$Rating.set_caption("studio.star_system")
 	$Rating.tooltip_text = "studio.star_system"
 
 func show_rating(chart: Dictionary, tooltip: String) -> void:
-	if not $Rating.visible:
+	var mania: bool = chart.star_system == "osu!mania"
+	var width := 132.0 if mania else 196.0
+	if not $Rating.visible or $Rating.size.x != width:
 		$Rating.show()
+		$Rating.offset_left = $Rating.offset_right - width
 		_fit()
 	$Rating.active_color = UI.Difficulty.accent(UI.color_level(chart))
 	$Rating.active = true
-	$Rating.set_caption("%s %s" % [chart.star_system, UI.rating_text(chart)])
+	$Rating.set_caption("%s %s" % ["osu" if mania else chart.star_system, UI.rating_text(chart)])
 	$Rating.tooltip_text = tr("studio.star_system") + "\n" + tooltip
 
 func set_downloads(enabled: bool) -> void:
@@ -82,10 +93,6 @@ func set_pack(name_text: String, dynamic: bool) -> void:
 	if _grouped == dynamic and $PackBack/Name.text == name_text:
 		return
 	_grouped = dynamic
-	$Collections.tooltip_text = "select.group_by" if dynamic else "select.collections_hint"
-	var label := "select.group_by" if dynamic else "select.collections"
-	$Collections.accessibility_name = label
-	$Collections.set_caption(label)
 	$PackBack.visible = not name_text.is_empty()
 	$PackBack/Name.text = name_text
 	_update_labels()
@@ -94,14 +101,14 @@ func set_pack(name_text: String, dynamic: bool) -> void:
 func _fit() -> void:
 	var right: Control = $Rating if $Rating.visible else $Volume
 	$Offset.offset_right = right.offset_left - 4
-	$Offset.offset_left = $Offset.offset_right - (54 if size.x < 1480 else 160)
+	$Offset.offset_left = $Offset.offset_right - (54 if size.x < 1480 else 116)
 	var edge: float = size.x + ($Offset.offset_left if $Offset.visible else right.offset_left)
 	var available: float = edge - 48.0 - $Open.size.x
 	if $Downloads.visible:
 		available -= $Downloads.size.x
 	if $PackBack.visible:
 		available -= 140 if size.x >= 1700 else 60
-	var total := _measure_navigation(18, 26)
+	var total := _measure_navigation(18, 38)
 	if available - total < 320:
 		total = _measure_navigation(17, 20)
 	if available - total < 236:
@@ -110,7 +117,7 @@ func _fit() -> void:
 	$Brand.position.x = plate - $Brand.size.x
 	$Profile.size.x = $Brand.position.x
 	var x := plate + 16 + roundf(maxf(0, available - total - plate) * 0.5)
-	for tab: HeaderButton in _navigation:
+	for tab: BarButton in _navigation:
 		if not tab.visible:
 			continue
 		tab.position.x = x
@@ -131,11 +138,11 @@ func _fit() -> void:
 
 func _measure_navigation(px: int, padding: int) -> float:
 	var total := 0.0
-	for tab: HeaderButton in _navigation:
+	for tab: BarButton in _navigation:
 		if not tab.visible:
 			continue
 		tab.font_size = px if px else 18
-		tab.size.x = tab.label_width() + tab.pixels + HeaderButton.GAP + padding if px else 56
+		tab.size.x = tab.label_width() + tab.pixels + BarButton.GAP + padding if px else 56
 		total += tab.size.x
 	return total
 
@@ -148,10 +155,11 @@ func _draw() -> void:
 	var h := size.y
 	var start := -_first
 	var plate: float = $Brand.offset_right
-	draw_rect(Rect2(start, Vector2(size.x + _last.x, h) - start), Color("161619"))
-	draw_rect(Rect2(start, Vector2(plate, h) - start), Color("fafafc"))
+	draw_rect(Rect2(start, Vector2(size.x + _last.x, h) - start), BarButton.BASE)
+	draw_rect(Rect2(start, Vector2(plate, h) - start), BarButton.PAPER)
 	draw_circle(Vector2(plate - 76, 13), 13, Color("88e5ef"), true, -1, true)
 	draw_circle(Vector2(plate - 14, 57), 14, Color("ffecad"), true, -1, true)
-	draw_rect(Rect2(_mark.bounds.x + 13, h - 2, _mark.bounds.y - 26, 2), Color("ffffffcc"))
+	if _mark.bounds.y > 0:
+		draw_rect(Rect2(_mark.bounds.x + 18, h - 2, _mark.bounds.y - 36, 2), Color("ffffffcc"))
 	for x in [$Open.position.x - 8, size.x + $Volume.offset_left - 4]:
-		draw_line(Vector2(x, 24), Vector2(x, h - 24), Color("ffffff21"))
+		draw_line(Vector2(x, 24), Vector2(x, h - 24), BarButton.DIVIDER)

@@ -3,9 +3,6 @@ extends ColorRect
 ## stays on the GPU and is never rebuilt by a slider, tween or idle frame.
 
 const Palette := preload("res://pages/play/pause/dusk_palette.gd")
-const MAX_EDGE := 512.0
-# Two blur texels span ten design pixels on a standard 1920x1080 stage.
-const SCALE := 0.2
 var _last_cover := 0
 var _palette := Palette.new()
 var _fade: Tween
@@ -22,15 +19,14 @@ func present(art: Texture2D, fade: bool) -> void:
 	if _fade:
 		_fade.kill()
 		_fade = null
-	$Soft/Crop.texture = art
+	$Soft.frame(art, size)
 	material.set_shader_parameter("arrival", 0.0 if not art or fade else 1.0)
 	if not art:
-		$Soft.render_target_update_mode = SubViewport.UPDATE_DISABLED
 		return
 	if fade:
 		_fade = create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 		_fade.tween_property(material, "shader_parameter/arrival", 1.0, 0.24)
-	_frame_cover()
+	_update_axis()
 	if art.get_instance_id() == _last_cover:
 		_palette.apply(material)
 	else:
@@ -42,13 +38,14 @@ func present(art: Texture2D, fade: bool) -> void:
 		RenderingServer.frame_post_draw.connect(_sampled, CONNECT_ONE_SHOT)
 
 func _frame_cover() -> void:
-	var art: Texture2D = $Soft/Crop.texture
-	if not art or size.x <= 0 or size.y <= 0:
+	$Soft.frame($Soft/Crop.texture, size)
+	_update_axis()
+
+func _update_axis() -> void:
+	if size.x <= 0 or size.y <= 0:
 		return
 	var axis := Vector2.from_angle(deg_to_rad(14.0)) * size
 	material.set_shader_parameter("axis", axis / (axis.x + axis.y))
-	$Soft.size = Vector2i((size * minf(SCALE, MAX_EDGE / maxf(size.x, size.y))).round()).maxi(2)
-	$Soft.render_target_update_mode = SubViewport.UPDATE_ONCE
 
 func _sampled() -> void:
 	var sample: Image = $Sample.get_texture().get_image()

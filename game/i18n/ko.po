@@ -145,6 +145,18 @@ msgstr "직접 링크가 없으면 작품 페이지를 확인하세요. 차분�
 msgid "dan.bms_diff"
 msgstr "차분 페이지"
 
+msgid "dan.bms_package"
+msgstr "패키지 출처"
+
+msgid "dan.bms_index"
+msgstr "단위 출처"
+
+msgid "dan.bms_manual"
+msgstr "수동 추가"
+
+msgid "dan.bms_copy_work"
+msgstr "본체 링크 복사 · %s"
+
 msgid "dan.bms_copy_link"
 msgstr "차분 링크 복사 · %s"
 
@@ -569,7 +581,7 @@ msgid "settings.appearance"
 msgstr "외형"
 
 msgid "settings.fonts"
-msgstr "글꼴    MiSans · Outfit · Yokko Round · Noto Sans JP / KR"
+msgstr "글꼴    MiSans · Outfit · Montserrat · Yokko Round · Noto Sans JP / KR"
 
 msgid "settings.look"
 msgstr "외형"
@@ -920,13 +932,28 @@ msgid "play.replay"
 msgstr "리플레이"
 
 msgid "play.rewatch"
-msgstr "다시 보기    %s"
+msgstr "다시 보기"
 
 msgid "play.replay_hint"
 msgstr "현재 위치에서 바로 재생됩니다. 개인 기록에 반영되지 않습니다."
 
+msgid "review.range_90"
+msgstr "90% 적중 범위"
+
+msgid "review.timing_hint"
+msgstr "FAST는 빠른 입력, LATE는 늦은 입력입니다. 채보 시간을 밀리초로 반올림하며 0 ms를 포함한 전체 적중 수가 기준입니다. ±10 및 ±20 ms는 경계를 포함합니다. 90% 범위의 중심은 0입니다. UR은 반올림 전 표준편차의 10배로 낮을수록 안정적입니다."
+
+msgid "review.samples"
+msgstr "미스와 롱노트 끝 판정 제외"
+
 msgid "review.misses"
 msgstr "실수 구간"
+
+msgid "review.previous"
+msgstr "이전 실수 구간"
+
+msgid "review.next"
+msgstr "다음 실수 구간"
 
 msgid "review.watch"
 msgstr "다시 보기"
@@ -1427,7 +1454,7 @@ msgid "play.skin_empty"
 msgstr "현재 키 수에는 기본 스킨만 있습니다. ‘설정 → 외형 → 스킨’에서 가져올 수 있습니다."
 
 msgid "play.again"
-msgstr "다시 플레이    %s"
+msgstr "다시 플레이"
 
 msgid "play.error"
 msgstr "플레이를 계속할 수 없습니다"
@@ -2188,6 +2215,9 @@ msgstr "모든 곡"
 msgid "select.favourites"
 msgstr "즐겨찾기"
 
+msgid "select.recent_short"
+msgstr "최근"
+
 msgid "select.recent"
 msgstr "최근 플레이한 곡"
 
@@ -2394,6 +2424,54 @@ msgstr "휠로도 스크래치를 칠 수 있습니다. 롱 스크래치는 키�
 
 msgid "keys.bms_help"
 msgstr "싱글은 위 키 배치를 쓰며 5K는 7K 가운데 다섯 키를 사용합니다. 더블에서 분홍색 키는 스크래치입니다. 자동 스크래치 기록은 별도로 저장되며 스크래치 전용 채보는 직접 쳐야 합니다."
+
+msgid "mapping.title"
+msgstr "7K 매핑 연습"
+
+msgid "mapping.hide"
+msgstr "키 이름 숨기기"
+
+msgid "mapping.hints"
+msgstr "키 이름 표시"
+
+msgid "mapping.singles"
+msgstr "단타"
+
+msgid "mapping.outer"
+msgstr "바깥쪽 키"
+
+msgid "mapping.thumb"
+msgstr "가운데 키 조합"
+
+msgid "mapping.pairs"
+msgstr "2키 동시치기"
+
+msgid "mapping.triples"
+msgstr "3키 동시치기"
+
+msgid "mapping.record"
+msgstr "첫 시도 정답 %d   ·   연속 정답 %d"
+
+msgid "mapping.guide"
+msgstr "흰 선 바로 위의 밝은 줄을 누르세요. 해당 키를 동시에 누른 뒤 모두 떼면 다음으로 넘어갑니다."
+
+msgid "mapping.retry"
+msgstr "빠진 키가 있어요. 밝은 키를 모두 함께 누른 뒤 떼세요."
+
+msgid "mapping.extra"
+msgstr "빨간 ×는 잘못 누른 키예요. 모두 떼고 다시 시도하세요."
+
+msgid "mapping.release"
+msgstr "정답이에요. 모든 키를 떼고 계속하세요."
+
+msgid "mapping.done"
+msgstr "연습 완료. 첫 시도 정답 %d / %d"
+
+msgid "mapping.review"
+msgstr "틀린 조합 복습"
+
+msgid "mapping.restart"
+msgstr "다시 시작"
 
 msgid "probe.title"
 msgstr "자석축 및 RT 테스트"
@@ -4969,6 +5047,15 @@ msgstr "레인, 롱노트 또는 노트 수가 잘못되었습니다."
 msgid "issue.chart.note_time"
 msgstr "노트 시간이 지원 범위를 벗어났습니다."
 
+msgid "issue.audio.ojm"
+msgstr "O2Jam 음원 파일이 불완전하거나 지원되지 않습니다. 채보와 같은 폴더에 같은 이름의 OGG, WAV 또는 MP3 전체 음원을 넣으세요."
+
+msgid "issue.chart.ojn_orphan"
+msgstr "짝이 없는 O2Jam 롱노트를 단타로 불러왔습니다."
+
+msgid "issue.chart.ojn"
+msgstr "손상되었거나 지원하지 않는 O2Jam 채보입니다."
+
 msgid "issue.chart.djmax"
 msgstr "지원하지 않거나 손상된 DJMAX 채보입니다."
 
@@ -6375,6 +6462,12 @@ msgstr "오디오 재생 속도는 0보다 커야 합니다."
 
 msgid "issue.device.position"
 msgstr "측정할 키를 인식할 수 없습니다."
+
+msgid "judge.desc.O2Grid"
+msgstr "롱노트 시작과 끝의 박자를 따로 판정합니다. 15연속 COOL마다 약을 얻고 JAM이 오르면 COOL과 GOOD 점수가 늘어납니다."
+
+msgid "judge.desc.O2GridOverride"
+msgstr "롱노트 시작과 끝을 각 박자에 맞춰 판정합니다. 게이지 모드에서 약은 꺼지지만 JAM 보너스는 유지됩니다."
 
 msgid "judge.desc.O2Jam"
 msgstr "판정은 BPM에 따라 바뀌며 롱노트는 누른 순간의 범위를 유지합니다. 15연속 COOL마다 BAD를 COOL로 바꾸는 약을 얻습니다(최대 5개)."

@@ -13,10 +13,10 @@ public partial class JudgementBridge : Node
     internal JudgementRequest Request => selection.Request;
     private JudgementProfile Active => selection.Active;
     public void SetContext(double chartOd, int bmsRank, int sourceKeys, ModBridge? mods,
-        double bpm = 120, int bmsPercent = -1)
+        double bpm = 120, int bmsPercent = -1, bool o2Jam = false)
     {
         selection.Context(new(chartOd < 0 ? null : chartOd, bmsRank < -1 ? null : bmsRank, sourceKeys,
-            bmsPercent > 0 ? bmsPercent : null),
+            bmsPercent > 0 ? bmsPercent : null, o2Jam),
             mods?.Active, bpm);
         EmitSignal(SignalName.ContextChanged);
     }
@@ -81,7 +81,7 @@ public partial class JudgementBridge : Node
             ["native_rank"] = selection.Reference.HasBmsRank && Active.Family == JudgeFamily.Bms,
             ["auto_keys"] = selection.FollowsBmsKeys,
             ["difficulty"] = Active.DifficultyLabel(), ["rows"] = rows, ["levels"] = levels,
-            ["bpm"] = rules.PreviewBpm, ["pills"] = rules.O2Pills,
+            ["bpm"] = rules.PreviewBpm, ["pills"] = rules.O2Pills, ["o2_grid"] = Active.O2JamGrid,
             ["fixed_timing"] = Active.FixedTiming, ["tail_toggle"] = Active.SupportsTailToggle,
             ["judge_tails"] = Active.JudgeTails, ["mines_enabled"] = selection.MinesEnabled,
             ["tail_early"] = rules.Release.Early,

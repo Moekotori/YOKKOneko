@@ -293,7 +293,7 @@ public sealed class Judgement
         var grade = TailGrade(lane, end);
         if (Rules.TimedRelease)
             Timings?.Add(TimeMs, Remaining(lane)[0], grade, TimingEdge.Tail, chart.Bms.IsScratch(lane),
-                O2?.Tail(lane).Late ?? 0);
+                O2?.Tail(lane).Good ?? default, Rules.Profile.O2JamGrid ? Remaining(lane)[0].SourceEndMs : null);
         Finish(lane, grade, TimeMs);
         // A second head may already have received an early miss during re-grip.
         if (lazer != null && !Failed && Holding(lane)) Release(lane, Remaining(lane)[0].EndMs);
@@ -336,15 +336,16 @@ public sealed class Judgement
     {
         // An early press in the miss band is feedback, not a calibration sample.
         if (note.IsHold) Analysis?.Holds.Begin(note.Lane);
-        if (grade != Grade.Miss) Analysis?.Head(note, TimeMs - note.StartMs);
+        double? source = Rules.Profile.O2JamGrid ? note.SourceStartMs : null;
+        if (grade != Grade.Miss) Analysis?.Head(note, TimeMs - (source ?? note.StartMs));
         Timings?.Add(TimeMs, note, grade, note.Kind == NoteKind.Lift ? TimingEdge.Lift : TimingEdge.Press,
-            chart.Bms.IsScratch(note.Lane), O2?.Tail(note.Lane).Late ?? 0);
+            chart.Bms.IsScratch(note.Lane), O2?.HeadWindow ?? default, source);
     }
 
     private Note? HitHead(int lane, in Note next)
     {
         double error = TimeMs - next.StartMs;
-        var grade = O2?.Press(lane, TimeMs, next.StartMs) ??
+        var grade = O2?.Press(lane, TimeMs, next) ??
             (chart.Bms.IsScratch(lane) ? Rules.ScratchWindows : Rules.Windows).RateAt(TimeMs, next.StartMs);
         bool stableHold = stable != null && next.IsHold && next.Kind == NoteKind.Normal;
         if (stableHold && grade == Grade.Miss && error >= -Rules.EarlyMiss) grade = Grade.Meh;
@@ -421,7 +422,7 @@ public sealed class Judgement
     {
         int index = ez2Ac?[lane] is { Active: true } active ? active.Reached : cursors[lane];
         ref readonly var note = ref chart.Lane(lane)[index];
-        O2?.Missed(lane, note.StartMs);
+        O2?.Missed(lane, note);
         if (note.IsHold) Analysis?.Holds.Begin(lane);
         if (byPress) HeadTiming(note, Grade.Miss);
         if (ez2Ac?[lane] is { } body && note.Kind == NoteKind.Normal)
@@ -513,7 +514,7 @@ public sealed class Judgement
                 TailGrade(lane, note.EndMs, timed && !stack.Active);
             if (timed && !stack.Active)
                 Timings?.Add(at, note, grade, TimingEdge.Tail, chart.Bms.IsScratch(lane),
-                    O2?.Tail(lane).Late ?? 0);
+                    O2?.Tail(lane).Good ?? default, Rules.Profile.O2JamGrid ? note.SourceEndMs : null);
             RecordStack(lane, note, lost ? Grade.Miss : grade, at);
         }
         cursors[lane] = stack.Reached;
@@ -586,7 +587,7 @@ public sealed class Judgement
                         ? Math.BitIncrement(stack.NextEnd + ReleaseWindow(i).Late) : stack.NextEnd,
                     NoteKind.Normal when stable != null && note.IsHold =>
                         StableHolds.Deadline(note, Rules, Holding(i), IsDown(i)),
-                    _ when O2 != null && !Holding(i) => O2.Deadline(i, note.StartMs),
+                    _ when O2 != null && !Holding(i) => O2.Deadline(i, note),
                     _ when !Holding(i) => Math.BitIncrement(note.StartMs +
                         (chart.Bms.IsScratch(i) ? Rules.ScratchTimeout : Rules.LateTimeout)),
                     _ when note.Kind == NoteKind.Roll || Rules.HoldGraceMs > 0 =>
@@ -736,7 +737,7 @@ public sealed class Judgement
         // Timed difficulty is indexed by heads. Out-of-order hits cannot
         // rewind it, and releasing a long note early cannot unlock future rows.
         if (!hitMine) FurthestHeadMs = Math.Max(FurthestHeadMs, note.StartMs);
-        if (O2 != null && grade == Grade.Miss) O2.BreakStreak();
+        O2?.Record(grade);
         int previousMistakes = Result.Mistakes;
         Adaptive?.Apply(objectTime, at, grade);
         Result = Result.Add(grade, Rules, error ?? at - objectTime, hitMine);

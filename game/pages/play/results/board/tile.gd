@@ -2,7 +2,6 @@ extends Control
 ## Common typography for the movable result panels. Draw only on a new
 ## snapshot, a language change or an interaction with this panel.
 const UI := preload("res://pages/song_select/palette.gd")
-const DIGITS := preload("res://themes/fonts/semibold.tres")
 const ACCENT := Color("87c7d1")
 const LIGHT := Color("e1e3e7")
 const MUTED := Color("aaadb4")
@@ -26,8 +25,8 @@ func paint() -> void:
 	pass
 
 func put(value: String, x: float, baseline: float, w: float, px := 22, tone := Color.WHITE,
-		align := HORIZONTAL_ALIGNMENT_LEFT, number := false) -> void:
-	var font: Font = DIGITS if number else get_theme_font("body", "Song")
+		align := HORIZONTAL_ALIGNMENT_LEFT, role := &"body") -> void:
+	var font := get_theme_font(role, "Song")
 	var width := font.get_string_size(value, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
 	var actual := clampi(floori(px * w / maxf(1.0, width)), mini(14, px), px)
 	draw_string(font, Vector2(x, baseline), value, align, w, actual, tone)
@@ -41,7 +40,7 @@ func heading(key: String, width: float, help := "") -> void:
 	if help:
 		var center := Vector2(PAD + minf(length, width) + 17, 31)
 		draw_arc(center, 8, 0, TAU, 24, MUTED, 1.4, true)
-		put("i", center.x - 8, 35, 16, 13, MUTED, HORIZONTAL_ALIGNMENT_CENTER, true)
+		put("i", center.x - 8, 35, 16, 13, MUTED, HORIZONTAL_ALIGNMENT_CENTER, &"strong")
 		_hint = Rect2(center - Vector2(16, 16), Vector2(32, 32))
 		accessibility_description = tr(help)
 

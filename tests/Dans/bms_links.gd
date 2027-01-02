@@ -26,8 +26,41 @@ func _run() -> void:
 	menu.hide()
 	await process_frame
 	row.get_node("Get").pressed.emit()
-	if not menu.visible or menu.get_item_id(1) != menu.COPY or menu.get_item_metadata(1) != song.sabun_url:
+	if not menu.visible or menu.get_item_id(1) != menu.COPY or menu.get_item_metadata(1) != song.sabun_url \
+			or menu.item_count != 4 or menu.get_item_metadata(2) != menu.MOCHA + song.hash \
+			or menu.get_item_metadata(3) != menu.LR2DB + song.hash:
 		push_error("Missing chart link")
+		quit(1)
+		return
+	menu.hide()
+	await process_frame
+	var grade := {"title":"DP", "series":"BMS · GENOSIDE 2018 DP", "total":1, "stages":[song], "built_in":true}
+	song.manual = true
+	song.difference = ""
+	song.work_url = "https://example.org/work"
+	panel.present(grade)
+	panel.update_state({}, {})
+	var guide: Button = panel.get_node("Guide")
+	if not guide.visible or not panel.get_node("All").disabled or not row.get_node("Get").disabled:
+		push_error("Manual-only DP stage should point to the pack")
+		quit(1)
+		return
+	guide.pressed.emit()
+	if not menu.visible or menu.item_count != 2 or menu.get_item_metadata(0) != menu.PACKAGE_2018:
+		push_error("Missing GENOSIDE package guide")
+		quit(1)
+		return
+	menu.hide()
+	await process_frame
+	row.get_node("Source").pressed.emit()
+	if menu.item_count != 3 or menu.get_item_id(2) != menu.COPY or menu.get_item_metadata(2) != song.work_url:
+		push_error("Missing copy-only original work link")
+		quit(1)
+		return
+	grade.built_in = false
+	panel.present(grade)
+	if guide.visible or menu.visible:
+		push_error("Local courses must not inherit a guide from their series name")
 		quit(1)
 		return
 	panel.clear()

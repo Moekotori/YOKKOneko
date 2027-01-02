@@ -42,7 +42,7 @@ internal sealed class DanDownloadShelf(DanDirectory directory)
     {
         if (id == 0 && remember && (Batch.Length == 0 || !BmsOnly)) return [];
         var pending = grades.Where(g => id == 0 || g.Id == id).SelectMany(g => g.Course.Songs
-            .Select((s, i) => (g, s, i)).Where(t => !t.s.Difference && g.Indices[t.i] < 0 &&
+            .Select((s, i) => (g, s, i)).Where(t => !t.s.ManualOnly && g.Indices[t.i] < 0 &&
                 (slot == -1 || t.i == slot)));
         return pending.Select(t => (t.g.Id, Item: BmsGradeDownloads.Offer(t.s, t.g.Course.Keys)))
             .GroupBy(x => x.Item.PackageKey).Select(group =>
@@ -87,12 +87,15 @@ internal sealed class DanDownloadShelf(DanDirectory directory)
                     ["difference"] = song.Difference ? BmsGradeDownloads.PatternPage(song).AbsoluteUri : "",
                     ["event_page"] = BmsGradeDownloads.EventPage(song)?.AbsoluteUri ?? "",
                     ["sabun_url"] = song.SabunUrl,
+                    ["work_url"] = song.WorkUrl, ["manual"] = song.Manual,
+                    ["lookup"] = grade.BuiltIn && (song.Work == "" || song.Difference),
                     ["page"] = offer.Page!.AbsoluteUri
                 });
             }
             rows.Add(new()
             {
                 ["id"] = grade.Id, ["keys"] = grade.Keys, ["series"] = course.Series, ["ranks"] = course.Rank,
+                ["built_in"] = grade.BuiltIn,
                 ["title"] = $"{course.Series}  ·  {course.Rank}", ["stages"] = stages,
                 ["total"] = stages.Count, ["installed"] = grade.Installed
             });

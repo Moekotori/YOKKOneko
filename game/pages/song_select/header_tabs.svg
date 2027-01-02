@@ -1,17 +1,60 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="384" height="192" viewBox="0 0 128 64" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-  <!-- Outlines when browsing another shelf. -->
-  <path d="M5 9v14M11 5v18m6-12v12M23 6l4 17"/>
-  <path transform="translate(32 0)" d="M16 26C12 23 4 17 4 11a6.5 6.5 0 0 1 12-3 6.5 6.5 0 0 1 12 3c0 6-8 12-12 15Z"/>
-  <path transform="translate(64 0)" d="M4 6v7h7M4.5 13a11.5 11.5 0 1 1 .5 8M16 9v7l5 3"/>
-  <path transform="translate(96 0)" d="M4 12l12-7 12 7-12 7ZM4 17l12 7 12-7M4 22l12 7 12-7"/>
-  <!-- Heavier silhouettes for the current shelf. -->
-  <g transform="translate(0 32)">
-    <path stroke-width="4" d="M5 10v13M11 5v18m6-11v11M23 6l4 17"/>
-    <path transform="translate(32 0)" fill="white" d="M16 26C12 23 4 17 4 11a6.5 6.5 0 0 1 12-3 6.5 6.5 0 0 1 12 3c0 6-8 12-12 15Z"/>
-    <path transform="translate(64 0)" stroke-width="3.5" d="M4 6v7h7M4.5 13a11.5 11.5 0 1 1 .5 8M16 9v7l5 3"/>
-    <g transform="translate(96 0)">
-      <path fill="white" d="M4 12l12-7 12 7-12 7Z"/>
-      <path d="M4 17l12 7 12-7M4 22l12 7 12-7"/>
-    </g>
+<svg xmlns="http://www.w3.org/2000/svg" width="576" height="384" viewBox="0 0 144 96"
+     fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+  <!-- 24-unit cells. Library, favorites, history, courses, sources and downloads. -->
+  <g>
+    <circle cx="12" cy="12" r="9.4"/>
+    <circle cx="12" cy="12" r="2.6"/>
+    <path d="M5.9 10.8A6.3 6.3 0 0 1 10.8 5.9M18.1 13.2a6.3 6.3 0 0 1-4.9 4.9"/>
   </g>
+  <path transform="translate(24)" d="M12 20.8C10.5 19.9 2.2 14.6 2.2 9.1A5.45 5.45 0 0 1 12 5.8a5.45 5.45 0 0 1 9.8 3.3c0 5.5-8.3 10.8-9.8 11.7Z"/>
+  <path transform="translate(48)" d="M2.6 4.5v5.3h5.3M3 9.4A9 9 0 1 1 4 16.1M12 7.5v4.8l3.2 2"/>
+  <g transform="translate(72)">
+    <path d="M6.2 3.5h11.6V8c0 4-2.4 7-5.8 7s-5.8-3-5.8-7ZM6.1 5.6H2.3c0 4.1 1.5 6.1 5.1 6.5m10.5-6.5h3.8c0 4.1-1.5 6.1-5.1 6.5M12 15v3.3m-4.1 2.3h8.2"/>
+    <path fill="#fff" stroke="none" d="m12 5.6.9 2 2.2.2-1.6 1.5.4 2.1-1.9-1-1.9 1 .4-2.1-1.6-1.5 2.2-.2Z"/>
+  </g>
+  <path transform="translate(96)" d="M2.4 6.1a2 2 0 0 1 2-2h4.9l2.6 2.6h7.7a2 2 0 0 1 2 2v9.1a2 2 0 0 1-2 2H4.4a2 2 0 0 1-2-2ZM2.5 10h19M12 12.7v4.5m-2.25-2.25h4.5"/>
+  <path transform="translate(120)" d="M12 2.8V15m-4.8-4.6L12 15.2l4.8-4.8M3.3 15v3.3a2 2 0 0 0 2 2h13.4a2 2 0 0 0 2-2V15"/>
+
+  <!-- Offset, difficulty, sound and window controls. -->
+  <g transform="translate(0 24)">
+    <circle cx="12" cy="13.5" r="8.2"/>
+    <path d="M10 2h4m-2 0v3m6.1 2.7 1.8-1.8m-8 7.7 3.2-3.2"/>
+    <circle fill="#fff" stroke="none" cx="12" cy="13.5" r="1.55"/>
+  </g>
+  <path transform="translate(24 24)" fill="#fff" stroke-width="1.3" d="M11.1 3.2q.9-1.7 1.8 0l2.5 5.1 5.6.8q1.9.3.5 1.7l-4.1 3.9 1 5.5q.3 1.9-1.4 1L12 18.6l-5 2.6q-1.7.9-1.4-1l1-5.5-4.1-3.9q-1.4-1.4.5-1.7l5.6-.8Z"/>
+  <g transform="translate(48 24)">
+    <path d="M3 9h3.4l5.2-4.2v14.4L6.4 15H3q-1 0-1-1v-4q0-1 1-1Zm12.3-.4a5 5 0 0 1 0 6.8m3.2-10.1a9.6 9.6 0 0 1 0 13.4"/>
+  </g>
+  <path transform="translate(72 24)" d="M3 9h3.4l5.2-4.2v14.4L6.4 15H3q-1 0-1-1v-4q0-1 1-1Zm13.2.5 5 5m0-5-5 5"/>
+  <path transform="translate(96 24)" d="M3.6 9V5.3q0-1.7 1.7-1.7H9m6 0h3.7q1.7 0 1.7 1.7V9m0 6v3.7q0 1.7-1.7 1.7H15m-6 0H5.3q-1.7 0-1.7-1.7V15"/>
+  <path transform="translate(120 24)" d="M3.6 9H9V3.6m6 0V9h5.4m0 6H15v5.4m-6 0V15H3.6"/>
+
+  <!-- Skin, display, settings and the selected shelves. -->
+  <path transform="translate(0 48)" d="M8.3 3.6a3.8 3.8 0 0 0 7.4 0L19 4.8l3.2 5.4-3.8 2.1-1.1-1.9v9.9H6.7v-9.9l-1.1 1.9-3.8-2.1L5 4.8Z"/>
+  <g transform="translate(24 48)">
+    <path d="M2.5 7h3m5.6 0h10.4m-19 10h10.4m5.6 0h3"/>
+    <circle cx="8.3" cy="7" r="2.7"/>
+    <circle cx="15.7" cy="17" r="2.7"/>
+  </g>
+  <g transform="translate(48 48)">
+    <path d="M10 2h4l.7 2.5 2.1.9 2.3-1.2 2.1 3.6-1.8 1.9v4.6l1.8 1.9-2.1 3.6-2.3-1.2-2.1.9L14 22h-4l-.7-2.5-2.1-.9-2.3 1.2-2.1-3.6 1.8-1.9V9.7L2.8 7.8l2.1-3.6 2.3 1.2 2.1-.9Z" />
+    <circle cx="12" cy="12" r="3.3"/>
+  </g>
+  <path transform="translate(72 48)" fill="#fff" fill-rule="evenodd" stroke="none" d="M12 1.6a10.4 10.4 0 1 1 0 20.8 10.4 10.4 0 1 1 0-20.8Zm0 7.4a3 3 0 1 0 0 6 3 3 0 1 0 0-6Zm-7.7 2.1a7.8 7.8 0 0 1 6.8-6.8l.2 1.8a6 6 0 0 0-5.2 5.2Zm15.4 1.8a7.8 7.8 0 0 1-6.8 6.8l-.2-1.8a6 6 0 0 0 5.2-5.2Z"/>
+  <path transform="translate(96 48)" fill="#fff" d="M12 20.8C10.5 19.9 2.2 14.6 2.2 9.1A5.45 5.45 0 0 1 12 5.8a5.45 5.45 0 0 1 9.8 3.3c0 5.5-8.3 10.8-9.8 11.7Z"/>
+  <path transform="translate(120 48)" stroke-width="2.6" d="M2.6 4.5v5.3h5.3M3 9.4A9 9 0 1 1 4 16.1M12 7.5v4.8l3.2 2"/>
+  <!-- Footer: back, mods, speed, timing, loop and launch. -->
+  <path transform="translate(0 72)" d="M21 12H3m7.5-7.5L3 12l7.5 7.5"/>
+  <path transform="translate(24 72)" d="M12 2.7 22 8l-10 5.3L2 8Zm-10 9.6 10 5.3 10-5.3M2 16.6l10 5.2 10-5.2"/>
+  <g transform="translate(48 72)">
+    <path d="M4.1 18.9a10 10 0 1 1 15.8 0M12 15.2l4.6-6.1M5.5 13.2h1.2M7.4 8.5l.9 1M12 6.9v1.2"/>
+    <circle cx="12" cy="15.2" r="1.85" fill="#fff" stroke="none"/>
+  </g>
+  <g transform="translate(72 72)">
+    <circle cx="12" cy="12" r="8.2"/>
+    <circle cx="12" cy="12" r="3.2"/>
+    <path d="M12 1.5v4M12 18.5v4M1.5 12h4m13 0h4"/>
+  </g>
+  <path transform="translate(96 72)" d="M3 12V9a3 3 0 0 1 3-3h14m-3.5-3.5L20 6l-3.5 3.5M21 12v3a3 3 0 0 1-3 3H4m3.5 3.5L4 18l3.5-3.5"/>
+  <path transform="translate(120 72)" d="M3 12h18m-7.5-7.5L21 12l-7.5 7.5"/>
 </svg>

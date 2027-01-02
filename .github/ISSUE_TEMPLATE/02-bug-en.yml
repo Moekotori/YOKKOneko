@@ -1,0 +1,42 @@
+name: "Bug report"
+description: "Report a crash, startup problem, input, audio, performance or UI bug."
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: "Search existing issues first. Reports are public, so remove usernames, private paths and tokens."
+  - type: input
+    id: version
+    attributes:
+      label: "YOKKO version"
+      description: "Enter the version on the home screen or a commit hash. Use “unknown” if needed."
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: "System and device"
+      description: "Include the OS version and any relevant hardware."
+      placeholder: "Windows 11, USB keyboard, WASAPI shared mode"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: "Steps to reproduce"
+      description: "Where did you start, what did you do next, and how often does it happen?"
+      placeholder: "1. Choose PLAY on the home screen.\n2. Select Blue Signal 4K.\n3. Press Enter to start."
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: "Expected and actual behavior"
+      description: "What did you expect, and what happened instead? Include any exact error message."
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: "Additional details"
+      description: "Add a redacted log excerpt, a screenshot or the last working version."

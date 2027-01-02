@@ -116,6 +116,14 @@ internal sealed class ChartIndexer(ScanBuilder scan, CancellationToken token,
                 if (metadata.Format == ChartFormat.Etterna && !metadata.SimfileSampleTrack &&
                     string.IsNullOrWhiteSpace(metadata.AudioName))
                     track = singleTrack();
+                if (metadata.Format == ChartFormat.O2Jam)
+                {
+                    string stem = Path.GetFileNameWithoutExtension(file.Entry ?? file.Path);
+                    // An explicit full mix works even for a bank this reader cannot open.
+                    track = Asset(stem + ".ogg") ?? Asset(stem + ".wav") ?? Asset(stem + ".mp3")
+                        ?? track ?? Asset(stem + ".ojm");
+                    background = metadata.BackgroundName != null ? file : Asset(stem + ".jpg") ?? Asset(stem + ".png");
+                }
                 if (metadata.Format == ChartFormat.Djmax)
                 {
                     track ??= Asset(metadata.Title + ".ogg", true) ?? singleTrack();

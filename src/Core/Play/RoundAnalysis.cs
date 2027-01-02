@@ -24,6 +24,7 @@ public sealed class RoundAnalysis(int firstMs, int lastMs)
     public int Late { get; private set; }
     public double MeanMs => sum / Math.Max(1, Hits);
     public double SpreadMs => Math.Sqrt(Math.Max(0, squares / Math.Max(1, Hits) - MeanMs * MeanMs));
+    public double UnstableRate => TimingDistribution.RateFromSpread(SpreadMs);
 
     internal void Head(in Note note, double error)
     {
@@ -58,6 +59,25 @@ public sealed class RoundAnalysis(int firstMs, int lastMs)
             }
             return 0;
         }
+    }
+
+    // Use the original 1 ms buckets, before the display histogram folds its tails.
+    // The smallest symmetric window containing at least 90% uses nearest rank.
+    public (int Within10Ms, int Within20Ms, int Radius90Ms) Precision()
+    {
+        int center = offsets.Length / 2;
+        int count = offsets[center], ten = 0, twenty = 0;
+        int target = Hits - Hits / 10;
+        int radius = count >= target ? 0 : -1;
+        for (int ms = 1; ms <= center; ms++)
+        {
+            count += offsets[center - ms] + offsets[center + ms];
+            if (ms == 10) ten = count;
+            if (ms == 20) twenty = count;
+            if (radius < 0 && count >= target) radius = ms;
+            if (ms >= 20 && radius >= 0) break;
+        }
+        return (ten, twenty, radius);
     }
 
     public int[] Histogram()

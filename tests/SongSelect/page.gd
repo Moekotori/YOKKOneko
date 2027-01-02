@@ -178,7 +178,7 @@ func _run() -> void:
 	_press(KEY_TAB)
 	_check(page._chart.index == old_chart and page.info.visible and play.caption == "select.launch",
 		"Tab must not replace a song and its difficulties with folders")
-	page.bars.get_node("Header/Collections").pressed.emit()
+	page.popups.group_changed.emit(3)
 	_check(page._count == 2 and page.summary.visible and page._group.kind == 3 and
 		not page.bars.get_node("Search/Sort").visible, "Only osu! collections, without a storage format menu")
 	page.bars.query.text = "YOKKO Originals"

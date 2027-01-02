@@ -14,10 +14,15 @@ func _ready() -> void:
 	$Back.pressed.connect(back.emit)
 	Choice.primary($All)
 	$All.pressed.connect(func() -> void: requested.emit(_grade.id, -1))
+	$Guide.toggle_mode = false
+	$Guide.pressed.connect(func() -> void: $Links.guide($Guide, _grade))
 
 func present(grade: Dictionary) -> void:
 	$Links.hide()
 	_grade = grade
+	$Guide.text = $Links.guide_label(grade)
+	$Guide.visible = not $Guide.text.is_empty()
+	$Hint.offset_right = -225 if $Guide.visible else 0
 	$Title.text = grade.title
 	$Title.tooltip_text = grade.title
 	$Scroll.scroll_vertical = 0
@@ -51,11 +56,18 @@ func update_state(states: Dictionary, saved: Dictionary) -> void:
 	var busy := false
 	var missing := 0
 	var differences := 0
+	var manual := 0
 	for row in _list.get_children():
 		if not row.visible:
 			continue
 		var song: Dictionary = _grade.stages[row.get_index()]
 		var get_button: Button = row.get_node("Get")
+		if song.get("manual", false) and not song.installed:
+			manual += 1
+			get_button.disabled = true
+			get_button.text = "dan.bms_manual"
+			get_button.tooltip_text = ""
+			continue
 		if song.difference and not song.installed:
 			differences += 1
 			get_button.disabled = false
@@ -71,7 +83,9 @@ func update_state(states: Dictionary, saved: Dictionary) -> void:
 		get_button.disabled = installed or not state.is_empty()
 		get_button.text = "common.done" if installed else "download." + (state if state else "get")
 	$All.text = tr("dan.bms_get") % missing if missing else tr("common.done")
-	if differences and not missing:
+	if manual and not missing:
+		$All.text = "dan.bms_manual"
+	elif differences and not missing:
 		$All.text = tr("dan.bms_diff_count") % differences
 	$All.disabled = busy or missing == 0
 

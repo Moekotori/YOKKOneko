@@ -63,11 +63,15 @@ public sealed class PlayFrame
     public double UnstableRate { get; private set; }
     public double Stars { get; }
     public int Score { get; private set; }
+    // Spectators and rivals keep using the common score. Local counters may exceed Int32.
+    public long DisplayScore { get; private set; }
     public double MaximumAccuracy { get; private set; } = 1;
     public ReplayPresses? Presses { get; }
     public ReplayOffsets? Offsets { get; }
     public int Pills { get; private set; } = -1;
     public int CoolStreak { get; private set; }
+    public int JamCombo { get; private set; }
+    public int JamPoints { get; private set; }
     public bool ShowHealth { get; }
     public double Health { get; private set; }
     public int Lives { get; private set; }
@@ -136,6 +140,7 @@ public sealed class PlayFrame
             Score = judge.Score;
             MaximumAccuracy = judge.MaximumAccuracy;
         }
+        DisplayScore = judge.O2?.Score ?? Score;
         Result = judge.Result;
         if (!Finished && play.Finished && !HasRecordedInput) CopyTrend(play.Run);
         Finished = play.Finished;
@@ -151,6 +156,8 @@ public sealed class PlayFrame
         Health = judge.Health.Value;
         Pills = judge.O2 is { Enabled: true } o2 ? o2.Pills : -1;
         CoolStreak = judge.O2?.Streak ?? 0;
+        JamCombo = judge.O2?.JamCombo ?? 0;
+        JamPoints = judge.O2?.JamPoints ?? 0;
         Lives = judge.Health.Lives;
         LastName = judge.LastName;
         LastGrade = judge.LastGrade;

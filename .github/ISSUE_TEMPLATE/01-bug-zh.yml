@@ -1,0 +1,42 @@
+name: "故障报告"
+description: "启动、闪退、输入、音频、性能或界面异常。"
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: "请先搜索已有 Issue。这里的内容会公开，请隐去用户名、私人路径和令牌。"
+  - type: input
+    id: version
+    attributes:
+      label: "YOKKO 版本"
+      description: "填写首页版本号或源码提交号。找不到时可填「未知」。"
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: "系统与设备"
+      description: "请注明系统版本和相关设备。"
+      placeholder: "Windows 11，USB 键盘，WASAPI 共享模式"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: "复现步骤"
+      description: "从哪个页面开始？依次做了什么？是否每次都发生？"
+      placeholder: "1. 从首页点 PLAY\n2. 选择 Blue Signal 4K\n3. 按 Enter 开始"
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: "预期结果与实际表现"
+      description: "原本应该发生什么？实际发生了什么？如有报错，请附原文。"
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: "补充信息"
+      description: "可附脱敏日志片段、截图或上一个正常版本号。"

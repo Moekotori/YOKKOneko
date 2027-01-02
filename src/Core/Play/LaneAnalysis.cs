@@ -10,7 +10,8 @@ public sealed class TimingDistribution
     public int Late { get; private set; }
     public double MeanMs { get; private set; }
     public double SpreadMs => Count == 0 ? 0 : Math.Sqrt(Math.Max(0, m2 / Count));
-    public double UnstableRate => 10 * SpreadMs;
+    public double UnstableRate => RateFromSpread(SpreadMs);
+    internal static double RateFromSpread(double spreadMs) => 10 * spreadMs;
 
     internal void Clear()
     {

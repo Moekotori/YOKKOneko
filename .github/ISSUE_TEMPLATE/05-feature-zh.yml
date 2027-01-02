@@ -1,0 +1,26 @@
+name: "功能建议"
+description: "建议新功能、新格式支持或改进游玩体验。"
+title: "[Feature] "
+body:
+  - type: markdown
+    attributes:
+      value: "请先搜索已有 Issue。这里的内容会公开，请隐去用户名、私人路径和令牌。"
+  - type: textarea
+    id: problem
+    attributes:
+      label: "想解决什么问题？"
+      description: "在什么场景下，现有操作哪里不方便？"
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: "希望怎样操作？"
+      description: "举一个具体例子，说明你会如何使用这个功能。"
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: "补充说明"
+      description: "可以写下现有替代办法、相关平台、来源游戏或公开格式文档。"

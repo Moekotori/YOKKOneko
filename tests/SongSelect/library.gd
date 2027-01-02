@@ -120,7 +120,7 @@ func _run() -> void:
 		totals.seven == 2 and totals.packs == 1 and totals.get("dp", 0) == 0, "Catalog counts")
 	_check(_page._group.count == 2 and _page.info.visible and not _page.summary.visible,
 		"Opening Songs lists beatmap sets and their difficulties directly")
-	_page.bars.get_node("Header/Collections").pressed.emit()
+	_page.popups.group_changed.emit(3)
 	await _ready_list()
 	_check(_page._count == 0 and _page.carousel.get_node("Reset").caption == "select.return_songs",
 		"An indexed directory does not count as an osu! collection")

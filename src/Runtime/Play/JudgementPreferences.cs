@@ -41,7 +41,7 @@ internal sealed class JudgementChoices
 }
 
 internal sealed record JudgementPreferences(int Version, JudgementChoices Regular, JudgementChoices Bms,
-    [property: JsonRequired] bool JudgeTails, [property: JsonRequired] bool MinesEnabled)
+    [property: JsonRequired] bool JudgeTails, [property: JsonRequired] bool MinesEnabled, JudgementChoices? O2Jam = null)
 {
     private sealed record Legacy(int Version, [property: JsonRequired] JudgeStyle Selected, JudgeStyle[] Variants,
         [property: JsonRequired] bool JudgeTails, [property: JsonRequired] bool MinesEnabled, int?[] PresetOd,
@@ -66,7 +66,7 @@ internal sealed record JudgementPreferences(int Version, JudgementChoices Regula
                 version.ValueKind != JsonValueKind.Number || !version.TryGetInt32(out int revision)) return null;
             var saved = revision == 3 ? root.Deserialize<JudgementPreferences>(json) : Upgrade(root, revision);
             return saved is { Version: 3, Regular: not null, Bms: not null } &&
-                saved.Regular.Valid() && saved.Bms.Valid() ? saved : null;
+                saved.Regular.Valid() && saved.Bms.Valid() && saved.O2Jam?.Valid() != false ? saved : null;
         }
         catch (JsonException) { return null; }
     }

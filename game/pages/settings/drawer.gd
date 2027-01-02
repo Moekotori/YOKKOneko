@@ -49,6 +49,7 @@ func _ready() -> void:
 		_editor.capture_binding(id, index)
 	)
 	%EditKeys.pressed.connect(_edit_keys)
+	%PracticeSeven.pressed.connect(_practice_seven)
 	%OsuSync.visible = OS.has_feature("windows")
 	%OsuSync.pressed.connect(open_osu)
 	%SyncOpen.pressed.connect(open_osu)
@@ -146,6 +147,11 @@ func synced() -> void:
 	_show_visuals()
 	_show_offsets()
 	shortcuts_changed.emit()
+
+func _practice_seven() -> void:
+	_open_play_editor(load("res://pages/settings/mapping/practice.tscn").instantiate())
+	_editor.closed.connect(_close_play_editor.bind(%PracticeSeven))
+	_editor.open(shortcuts)
 
 func _test_keys() -> void:
 	var scene := load("res://pages/settings/key_test/key_test.tscn") as PackedScene

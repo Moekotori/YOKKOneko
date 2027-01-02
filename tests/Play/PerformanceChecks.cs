@@ -35,6 +35,8 @@ static class PerformanceChecks
         var replay = new PlayReplay(ChartFormat.OsuMania, "test", "", 4, profile, ManiaModSet.Empty, inputs, true);
         var coarse = new ReplayStudy(chart, replay).Evaluate(profile, 0);
         var stats = fine.Analysis;
+        Check(stats.Precision() == (4, 4, 10) && stats.Precision() == coarse.Analysis!.Precision() &&
+            Math.Abs(stats.UnstableRate - 10 * stats.SpreadMs) < 1e-9, "rounded head precision across frame rates");
         var lane = stats.Lanes[1];
         Check(stats.Lanes.Length == 4 && lane is { Judgements: 3, Best: 2, Mistakes: 1 } &&
             lane.Timing is { Count: 2, Early: 1, Late: 1, MeanMs: 0, UnstableRate: 100 } &&
@@ -49,6 +51,7 @@ static class PerformanceChecks
             "history independent of frame cadence");
         var none = new Judgement(chart, profile: profile) { Analysis = new(1000, 2500) };
         none.Advance(5000);
+        Check(none.Analysis.Precision() == (0, 0, 0), "no precision samples for missed notes");
         Check(none.Analysis.Holds is { MissedHeads: 1, MissedTails: 1, InsideErrors: 3 } && none.Analysis.Hits == 0,
             "missed hold cannot hide taps or invent timing");
         var timeline = none.Analysis.Timeline;
@@ -58,6 +61,16 @@ static class PerformanceChecks
             "a late deadline keeps its exact time and worst-damage sample");
         var one = new Judgement(new(4, [new(0, 1000, 1000)]), profile: profile) { Analysis = new(1000, 1000) };
         one.Apply(new(975, 0, true));
+        Check(one.Analysis.Precision() == (0, 0, 25), "wide single hit");
+        int[] errors = [-30, -20, -11, -10, 0, 0, 10, 11, 19, 20];
+        var taps = errors.Select((_, i) => new Note(0, 1000 + 300 * i, 1000 + 300 * i));
+        var run = new Judgement(new(4, taps.ToArray()), profile: profile) { Analysis = new(1000, 3700) };
+        for (int i = 0; i < errors.Length; i++)
+        {
+            run.Apply(new(1000 + i * 300 + errors[i], 0, true));
+            run.Apply(new(1100 + i * 300, 0, false));
+        }
+        Check(run.Analysis.Precision() == (4, 9, 20), "inclusive windows and exact 90th percentile");
         Check(one.Analysis.Timeline.Samples() is [{ At: 975 }, { At: 975 }], "early edges precede the first object");
         CheckGrips();
         var stack = new PlayChart(4, [new(0, 0, 200), new(0, 0, 200), new(1, 0, 0)], allowStacks: true);

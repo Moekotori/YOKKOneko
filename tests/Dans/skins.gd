@@ -90,7 +90,7 @@ func _run() -> void:
 		if not await _wait(func(): return detail.is_visible_in_tree() and not dan.returning, "return"): return
 	_key(KEY_ESCAPE)
 	if not await _wait(func(): return select.can_process() and not select._busy(), "song select"): return
-	select.bars.get_node("Footer/Skins").pressed.emit()
+	select.bars.get_node("Header/Skins").pressed.emit()
 	if not await _wait(func(): return picker.visible and not picker._busy, "regular picker"): return
 	_key(KEY_ESCAPE)
 	_check(select.can_process() and not dan.visible and not picker.visible, "Restore ordinary song selection")

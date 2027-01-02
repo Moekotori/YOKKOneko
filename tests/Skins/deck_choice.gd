@@ -4,7 +4,7 @@ extends RefCounted
 static func apply(page: Node, index: int, theme: String, deadline: int) -> bool:
 	var picker := page.get_node("SkinPicker")
 	var tree := page.get_tree()
-	page.get_node("Select").bars.get_node("Footer/Skins").pressed.emit()
+	page.get_node("Select").bars.get_node("Header/Skins").pressed.emit()
 	while picker._busy and Time.get_ticks_msec() < deadline:
 		await tree.process_frame
 	if picker._busy or not picker.visible or picker.list.item_count <= index \

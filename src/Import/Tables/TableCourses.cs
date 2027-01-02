@@ -36,7 +36,8 @@ internal static class TableCourses
             if (courses.Count >= 256 || row.ValueKind != JsonValueKind.Object) return;
             string rank = Text(row, "name");
             if (rank == "") rank = Text(row, "rank");
-            var rows = ArrayOf(row, "md5", "sha256") ?? ArrayOf(row, "song", "songs") ?? ArrayOf(row, "hash", "hashes");
+            var rows = ArrayOf(row, "md5", "sha256") ?? ArrayOf(row, "song", "songs") ??
+                ArrayOf(row, "chart", "charts") ?? ArrayOf(row, "hash", "hashes");
             if (rank == "" || rows == null || rows.Value.GetArrayLength() is < 2 or > 12) return;
             bool mirror = !row.TryGetProperty("mirror", out var option) || option.ValueKind != JsonValueKind.False;
             if (ArrayOf(row, "constraint", "constraints") is { } constraints)
@@ -60,6 +61,8 @@ internal static class TableCourses
                 if (hash == "") hash = Text(item, "sha256");
                 if (hash.Length is not (32 or 64) || !hash.All(Uri.IsHexDigit)) return;
                 string title = Text(item, "title");
+                if (Text(item, "subtitle") is { Length: > 0 } subtitle && !title.EndsWith(subtitle, StringComparison.Ordinal))
+                    title = (title + " " + subtitle).Trim();
                 string artist = Text(item, "artist");
                 metadata.TryGetValue(hash, out var entry);
                 songs.Add(new(title.Length != 0 ? title : entry?.Title ?? hash[..12], hash.ToLowerInvariant(),

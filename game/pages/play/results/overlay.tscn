@@ -3,6 +3,7 @@
 [ext_resource type="PackedScene" path="res://pages/play/review/report.tscn" id="report"]
 [ext_resource type="Script" path="res://pages/play/results/overlay.gd" id="overlay"]
 [ext_resource type="Shader" path="res://pages/play/results/backdrop.gdshader" id="shade"]
+[ext_resource type="PackedScene" path="res://pages/play/soft_cover.tscn" id="soft"]
 [ext_resource type="Script" path="res://components/panel_sequence.gd" id="sequence"]
 [ext_resource type="AnimationLibrary" path="res://pages/play/results_entrance.tres" id="reveal"]
 [ext_resource type="PackedScene" path="res://pages/play/result_card.tscn" id="card"]
@@ -25,6 +26,8 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 color = Color(0.0627, 0.0667, 0.1333, 1)
 script = ExtResource("overlay")
+
+[node name="Soft" parent="." instance=ExtResource("soft")]
 
 [node name="Art" type="TextureRect" parent="."]
 material = SubResource("backdrop")

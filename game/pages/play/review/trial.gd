@@ -94,6 +94,8 @@ func _present_trial(data: Dictionary) -> void:
 	var grades := PackedStringArray()
 	for row: Dictionary in data.grades:
 		grades.append("%s  %d" % [row.grade, row.count])
+	if data.get("o2_score", -1) >= 0:
+		grades.append("O2Jam  %d" % data.o2_score)
 	if not data.get("score_details", []).is_empty():
 		grades.append(tr("judge.score_details") % Array(data.score_details))
 	%Grades.text = "      ".join(grades)

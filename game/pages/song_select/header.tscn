@@ -1,10 +1,11 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://pages/song_select/header.gd" id="header"]
-[ext_resource type="Script" path="res://pages/song_select/header_button.gd" id="button"]
+[ext_resource type="Script" path="res://pages/song_select/bar_button.gd" id="button"]
 [ext_resource type="PackedScene" path="res://pages/song_select/player_plate.tscn" id="profile"]
 
 [node name="Header" type="Control"]
+texture_filter = 4
 anchor_right = 1
 offset_left = 0
 offset_top = 0
@@ -34,12 +35,12 @@ focus_mode = 0
 mouse_default_cursor_shape = 2
 script = ExtResource("button")
 glyph = "library"
-pixels = 22
+pixels = 24
 kind = "tab"
 tooltip_text = "select.library"
 accessibility_name = "select.library"
 font_size = 18
-caption = "select.library"
+caption = "ALL"
 
 [node name="Favourites" type="BaseButton" parent="."]
 offset_left = 608
@@ -50,12 +51,12 @@ focus_mode = 0
 mouse_default_cursor_shape = 2
 script = ExtResource("button")
 glyph = "favourites"
-pixels = 22
+pixels = 24
 kind = "tab"
 tooltip_text = "select.favourites"
 accessibility_name = "select.favourites"
 font_size = 18
-caption = "select.favourites"
+caption = "keys.like"
 
 [node name="Recent" type="BaseButton" parent="."]
 offset_left = 736
@@ -66,27 +67,12 @@ focus_mode = 0
 mouse_default_cursor_shape = 2
 script = ExtResource("button")
 glyph = "recent"
-pixels = 22
+pixels = 24
 kind = "tab"
 tooltip_text = "select.recent"
 accessibility_name = "select.recent"
 font_size = 18
-caption = "select.recent"
-
-[node name="Collections" type="BaseButton" parent="."]
-offset_left = 864
-offset_right = 992
-offset_bottom = 71
-focus_mode = 0
-mouse_default_cursor_shape = 2
-script = ExtResource("button")
-kind = "tab"
-tooltip_text = "select.collections_hint"
-glyph = "collections"
-pixels = 22
-accessibility_name = "select.collections"
-font_size = 18
-caption = "select.collections"
+caption = "select.recent_short"
 
 [node name="Open" type="BaseButton" parent="."]
 offset_left = 1008
@@ -140,6 +126,7 @@ focus_mode = 0
 mouse_default_cursor_shape = 2
 script = ExtResource("button")
 kind = "breadcrumb"
+pixels = 20
 tooltip_text = "select.back_collections"
 
 [node name="Name" type="Label" parent="PackBack"]
@@ -159,7 +146,7 @@ theme_override_font_sizes/font_size = 18
 visible = false
 anchor_left = 1
 anchor_right = 1
-offset_left = -724
+offset_left = -680
 offset_right = -564
 offset_bottom = 71
 focus_mode = 0
@@ -167,7 +154,7 @@ mouse_default_cursor_shape = 2
 script = ExtResource("button")
 glyph = "clock"
 pixels = 20
-caption = "keys.offset"
+caption = "0 ms"
 font_size = 17
 kind = "metric"
 
@@ -227,7 +214,7 @@ focus_mode = 0
 mouse_default_cursor_shape = 2
 script = ExtResource("button")
 glyph = "skin"
-pixels = 23
+pixels = 22
 tooltip_text = "play.skin"
 accessibility_name = "play.skin"
 

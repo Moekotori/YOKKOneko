@@ -24,7 +24,7 @@ static class RivalChecks
                 foreach (var file in Directory.GetFiles(recordings, "*.ynr")) File.Delete(file);
                 Directory.Delete(recordings);
             }
-            foreach (var name in new[] { "scores.jsonl", "shelves.json" }) File.Delete(Path.Combine(directory.FullName, name));
+            foreach (var name in new[] { "scores.jsonl", "shelves.json", "shelves.json.bak", "shelves.json.lock" }) File.Delete(Path.Combine(directory.FullName, name));
             directory.Delete();
         }
     }

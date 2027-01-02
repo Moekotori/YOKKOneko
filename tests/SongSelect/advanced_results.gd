@@ -22,6 +22,24 @@ func _shot(label: String) -> void:
 		await RenderingServer.frame_post_draw
 		_check(root.get_texture().get_image().save_png("user://" + label + ".png") == OK, "capture " + label)
 
+func _check_backdrop(overlay: Control) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var image := Image.create(160, 90, false, Image.FORMAT_RGB8)
+	image.fill(Color.WHITE)
+	image.fill_rect(Rect2i(0, 0, 40, 90), Color("ff6622"))
+	image.fill_rect(Rect2i(120, 0, 40, 90), Color("2288ff"))
+	overlay.set_cover(ImageTexture.create_from_image(image))
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	var screen := root.get_texture().get_image()
+	var left := screen.get_pixel(40, 720)
+	var right := screen.get_pixel(2520, 720)
+	_check(left.r > left.b + 0.15 and right.b > right.r + 0.15, "side margins follow the chart artwork")
+	_check(screen.get_pixel(1280, 60).r < 0.32 and screen.get_pixel(1280, 1350).r < 0.32,
+		"shade bright artwork behind the title and controls")
+	overlay.set_cover(ART)
+
 func _click(point: Vector2) -> void:
 	for down in [true, false]:
 		var event := InputEventMouseButton.new()
@@ -45,6 +63,38 @@ func _drag(first: Vector2, last: Vector2) -> void:
 	touch.pressed = false
 	root.push_input(touch, true)
 
+func _report_actions(report: Control) -> void:
+	var misses := report.get_node("%Misses")
+	var info: Label = misses.get_node("Row/Info")
+	var selected := info.text
+	_click(misses.get_node("Row/Next").get_global_rect().get_center())
+	_check(info.text != selected, "next miss section")
+	_click(misses.get_node("Row/Previous").get_global_rect().get_center())
+	_check(info.text == selected, "previous miss section")
+	var history := report.get_node("%History")
+	_click(history.get_global_rect().get_center())
+	var chosen: int = history.selected
+	report.actions.move_child(report.action("SSR   18.32", Callable()), 1)
+	report.action("studio.correct", Callable(), false, [-125])
+	for locale in ["en", "ja", "ko", "zh_CN"]:
+		TranslationServer.set_locale(locale)
+		await process_frame
+		await process_frame
+		_check(history.selected == chosen and history.get_node("Worst").text == tr("board.worst") % history.stats.loss,
+			locale + " translate loss without moving cursor")
+		var footer: Control = report.get_node("Footer")
+		for button: Button in report.actions.get_children():
+			_check(footer.get_global_rect().grow(1).encloses(button.get_global_rect()),
+				locale + " footer bounds " + button.text)
+		for path in ["%History/Watch", "%History/Loop", "%History/Worst", "%Misses/Sections/Options/Watch", "%Misses/Sections/Options/Practice"]:
+			var button: Button = report.get_node(path)
+			var available := button.size.x - button.get_theme_stylebox("normal").get_minimum_size().x
+			var width := button.get_theme_font("font").get_string_size(button.tr(button.text),
+				HORIZONTAL_ALIGNMENT_LEFT, -1, button.get_theme_font_size("font_size")).x
+			_check(width <= available + 1, locale + " clipped " + path)
+		if locale == "en":
+			await _shot("analysis-small")
+
 func _run() -> void:
 	var isolated := OS.get_environment("NEKO_ISOLATED_LIBRARY").replace("\\", "/").simplify_path()
 	if isolated.is_empty() or not ProjectSettings.globalize_path("user://").simplify_path().begins_with(isolated + "/"):
@@ -63,7 +113,7 @@ func _run() -> void:
 	data.review = true
 	data.can_loop = true
 	card.moment_requested.connect(func(at: int, practice: bool) -> void: _actions.append([at, practice]))
-	overlay.present(data, "R", "", ART, false)
+	overlay.present(data, "", ART, false)
 	await _shot("summary")
 	_check(not board.visible and card.get_node("BoardSwitch").visible, "original results remain the default")
 	_click(card.get_node("BoardSwitch").get_global_rect().get_center())
@@ -94,14 +144,44 @@ func _run() -> void:
 	_click(card.get_node("Analysis").get_global_rect().get_center())
 	await _shot("analysis")
 	_check(report.visible and not card.visible and report.get_node("%Misses").is_visible_in_tree(), "independent analysis page")
+	var timing := report.get_node("%Timing")
+	_check(timing.stats.has("ur") and is_equal_approx(timing.stats.ur, data.spread * 10.0)
+		and timing.stats.within_10 <= timing.stats.within_20 and timing.stats.within_20 <= data.hits
+		and timing.stats.radius_90 > 0, "report receives round timing precision")
 	_check(report.actions.get_child_count() == 4 and not sheet.visible, "tools belong to the page")
 	_check(report.get_node("Header/Cover").texture == ART, "analysis uses the same jacket")
+	await _check_backdrop(overlay)
 	_click(report.get_node("Footer/Back").get_global_rect().get_center())
 	_check(not report.visible and card.visible and board.visible and history.selected == chosen, "back preserves the detailed cursor")
 	_click(history.get_node("Worst").get_global_rect().get_center())
 	_click(history.get_node("Watch").get_global_rect().get_center())
 	_click(history.get_node("Loop").get_global_rect().get_center())
 	_check(_actions == [[at, false], [at, true]], "replay and practice target the same instant")
+	root.size = Vector2i(1280, 720)
+	studio.report(data, false)
+	await process_frame
+	await process_frame
+	await _report_actions(report)
+	var selected_sections: Array = []
+	studio.section.connect(func(index: int, practice: bool) -> void: selected_sections.append([index, practice]))
+	var misses := report.get_node("%Misses")
+	misses.present(PackedInt32Array([0, 50, 1, 70, 80, 1, 120, 150, 1, 200, 230, 4, 260, 270, 2]), 300, true)
+	await process_frame
+	var rows: Control = misses.get_node("Sections")
+	_click(rows.get_global_rect().position + rows.get_global_rect().size * Vector2(0.2, 0.76))
+	_check(misses.get_node("Row/Info").text == "05 / 05", "choose the last visible miss")
+	_click(rows.get_node("Options/Practice").get_global_rect().get_center())
+	_check(selected_sections == [[4, true]] and not report.visible, "practice follows the selected section")
+	var empty := data.duplicate()
+	empty.hits = 0
+	empty.sections = PackedInt32Array()
+	studio.report(empty, false)
+	_check(report.get_node("%Timing/Empty").visible and not report.get_node("%Timing/Bars").visible
+		and not misses.visible, "empty hit sample and no miss sections")
+	report.close(false)
+	root.size = Vector2i(2560, 1440)
+	await process_frame
+	await process_frame
 	_click(board.get_node("Header/Edit").get_global_rect().get_center())
 	await _shot("layout")
 	var tile := board.get_node("Canvas/Score")
@@ -122,6 +202,7 @@ func _run() -> void:
 	board.get_node("%Visibility").pressed.emit()
 	board.save()
 	overlay.hide()
+	_check(overlay.get_node("Soft/Crop").texture == null, "release blurred cover source")
 	_check(board.get_node("Header/Cover").texture == null and report.get_node("Header/Cover").texture == null,
 		"release both jackets when leaving results")
 	overlay.queue_free()
@@ -130,7 +211,7 @@ func _run() -> void:
 	root.add_child(overlay)
 	card = overlay.get_node("Card")
 	board = card.get_node("Board")
-	overlay.present(data, "R", "", ART, false)
+	overlay.present(data, "", ART, false)
 	_check(board.visible and board.get_node("Canvas/Score").scale.x < 1 and not board.get_node("Canvas/Accuracy").visible,
 		"layout persisted on the next result")
 	board.edit()
@@ -141,7 +222,7 @@ func _run() -> void:
 	root.size = Vector2i(1280, 720)
 	for locale in ["en", "ja", "ko", "zh_CN"]:
 		TranslationServer.set_locale(locale)
-		overlay.present(sample.Replay(), "F9", "", ART, false)
+		overlay.present(sample.Replay(), "", ART, false)
 		await process_frame
 		if locale == "en":
 			await _shot("board-small")

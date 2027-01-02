@@ -53,7 +53,7 @@ func _run() -> void:
 	issues.pressed.emit()
 	var line := JSON.stringify(["issue.quaver.yaml", "87"])
 	var nested := JSON.stringify(["issue.file", "青 · 50% {0} \"mix\".qua", line])
-	result.present({}, false, "", nested)
+	result.present({}, false, nested)
 	output.report(JSON.stringify(["issue.audio.open", "audio.shared", "issue.audio.result.queue", "0x80004005", "9"]))
 	for locale in ["zh_CN", "en", "ko", "ja", "zh_CN"]:
 		TranslationServer.set_locale(locale)

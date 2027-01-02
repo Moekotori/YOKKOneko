@@ -15,9 +15,7 @@ var failed := false
 var _result: Dictionary
 var _watching := false
 var _motion := false
-var _retry_key := ""
 var _player_name := ""
-@onready var _retry_size: int = $Continue.get_theme_font_size("font_size")
 
 func set_cover(texture: Texture2D) -> void:
 	$Board.set_cover(texture)
@@ -85,12 +83,11 @@ func navigate(event: InputEventKey) -> bool:
 		order.insert(1, $BoardSwitch)
 	return Navigation.handle(event, order, $Analysis, true)
 
-func present(r: Dictionary, watching: bool, retry_key: String, message: String, motion := false) -> void:
+func present(r: Dictionary, watching: bool, message: String, motion := false) -> void:
 	preload("res://components/motion/preference.gd").apply(self, motion)
 	_motion = motion
 	_result = r
 	_watching = watching
-	_retry_key = retry_key
 	$Board.cancel()
 	$Board.hide()
 	$BoardSwitch.visible = r.has("performance")
@@ -115,14 +112,15 @@ func present(r: Dictionary, watching: bool, retry_key: String, message: String, 
 	$Heading.modulate = UI.PINK if failure_heading else Color.WHITE
 	if history:
 		$Heading.text = "select.score_details"
-		$Continue.visible = r.can_watch
-		$Continue.text = "studio.watch"
-		$Continue.symbol = "play"
-		$Analysis.text = "select.score_actions"
-		$Analysis.symbol = "sliders"
-		$Inspect.accessibility_name = $Analysis.text
+	$Continue.visible = not history or r.can_watch
+	$Continue.text = "studio.watch" if history else ("play.rewatch" if watching else "play.again")
+	$Continue.symbol = "play" if history else "retry"
+	$Analysis.text = "select.score_actions" if history else "studio.report"
+	$Analysis.symbol = "sliders" if history else "chart"
+	$Inspect.accessibility_name = $Analysis.text
 	$Rank.present("F" if failed else r.get("grade", ""))
-	$Score.text = "%07d" % r.score if r.score >= 0 else "—"
+	var points: int = r.o2_score if r.get("o2_score", -1) >= 0 else r.score
+	$Score.text = "%07d" % points if points >= 0 else "—"
 	_translate(r)
 	_show_board(not history and $BoardSwitch.visible and $Board.layout.enabled)
 
@@ -131,8 +129,6 @@ func _notification(what: int) -> void:
 		_translate(_result)
 
 func _translate(r: Dictionary) -> void:
-	if not r.get("history", false):
-		_retry_label(_watching, _retry_key)
 	var performer: String = _player_name if _player_name else tr("profile.player")
 	if _watching:
 		performer = r.get("player", "")
@@ -170,19 +166,3 @@ func _draw() -> void:
 	if _result.is_empty():
 		return
 	draw_line(Vector2(0, 865), Vector2(size.x, 865), Color("d3daff30"), 1.0)
-
-func _retry_label(watching: bool, retry_key: String) -> void:
-	var button: Button = $Continue
-	var again := tr("play.rewatch") if watching else tr("play.again")
-	var hint := tr("play.hold_key") % retry_key
-	var label := again % hint
-	var font := button.get_theme_font("font")
-	var width := button.size.x - button.get_theme_stylebox("normal").get_minimum_size().x - 4
-	var px := _retry_size
-	button.tooltip_text = label
-	if font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > width:
-		label = (again % "").strip_edges() + "\n" + hint
-		while px > 14 and font.get_multiline_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x > width:
-			px -= 1
-	button.add_theme_font_size_override("font_size", px)
-	button.text = label

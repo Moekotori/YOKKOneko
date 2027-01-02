@@ -16,7 +16,7 @@ func _ready() -> void:
 
 func _present() -> void:
 	_result = _sample.Play(_styles[_index])
-	$Overlay.present(_result, "R", "", preload("res://assets/home/blue-signal.png"), true)
+	$Overlay.present(_result, "", preload("res://assets/home/blue-signal.png"), true)
 
 func _input(event: InputEvent) -> void:
 	if _card.editing_layout() and _card.editor_input(event):

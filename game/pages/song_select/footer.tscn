@@ -1,23 +1,13 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://pages/song_select/action.gd" id="action"]
 [ext_resource type="Script" path="res://pages/song_select/footer.gd" id="footer"]
-[ext_resource type="Script" path="res://pages/song_select/footer_button.gd" id="button"]
+[ext_resource type="Script" path="res://pages/song_select/bar_button.gd" id="button"]
+[ext_resource type="Script" path="res://pages/song_select/bar_launch.gd" id="start"]
 [ext_resource type="Script" path="res://pages/song_select/nsv_button.gd" id="nsv"]
-[ext_resource type="Script" path="res://pages/song_select/launch_button.gd" id="start"]
 [ext_resource type="Script" path="res://pages/song_select/transport.gd" id="player"]
 [ext_resource type="PackedScene" path="res://pages/song_select/transport_wave.tscn" id="wave"]
 [ext_resource type="PackedScene" path="res://components/tooltip/seek.tscn" id="cue"]
-[ext_resource type="FontFile" path="res://assets/fonts/audiowide.ttf" id="wide"]
 [ext_resource type="FontFile" path="res://assets/fonts/outfit.ttf" id="latin"]
-[ext_resource type="Texture2D" path="res://pages/song_select/footer_back.svg" id="back_face"]
-[ext_resource type="Texture2D" path="res://pages/song_select/footer_start.svg" id="start_face"]
-
-[sub_resource type="FontVariation" id="launch"]
-base_font = ExtResource("wide")
-variation_embolden = 0.85
-variation_transform = Transform2D(1, 0.18, 0, 1, 0, 0)
-spacing_glyph = 1
 
 [sub_resource type="FontVariation" id="digits"]
 base_font = ExtResource("latin")
@@ -25,8 +15,8 @@ variation_opentype = {2003265652: 660.0}
 opentype_features = {1953396077: 1}
 
 [sub_resource type="StyleBoxFlat" id="scrub"]
-bg_color = Color(0.102, 0.108, 0.196, 0.97)
-border_color = Color(1, 0.51, 0.67, 0.55)
+bg_color = Color(0.086, 0.086, 0.098, 0.97)
+border_color = Color(1, 1, 1, 0.38)
 border_width_bottom = 2
 corner_radius_top_left = 10
 corner_radius_top_right = 10
@@ -40,119 +30,89 @@ texture_filter = 4
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = -90.0
+offset_top = -71.0
 script = ExtResource("footer")
 
 [node name="Back" type="BaseButton" parent="."]
 offset_left = 0
 offset_top = 0
-offset_right = 130
-offset_bottom = 90
+offset_right = 96
+anchor_bottom = 1.0
 focus_mode = 0
 mouse_default_cursor_shape = 2
 script = ExtResource("button")
-face = ExtResource("back_face")
 glyph = "back"
-pixels = 44
+pixels = 28
 kind = "back"
 caption = ""
-font_size = 20
+font_size = 18
 tooltip_text = "select.home"
 
 [node name="Mods" type="BaseButton" parent="."]
-offset_left = 130
+offset_left = 96
 offset_top = 0
-offset_right = 306
-offset_bottom = 90
+offset_right = 248
+anchor_bottom = 1.0
 focus_mode = 0
 mouse_default_cursor_shape = 2
 script = ExtResource("button")
 glyph = "mods"
-pixels = 40
+pixels = 23
 kind = "tool"
 caption = "keys.mods"
-font_size = 22
+font_size = 18
 tooltip_text = "select.mods"
 
 [node name="Speed" type="BaseButton" parent="."]
-offset_left = 306
+offset_left = 248
 offset_top = 0
-offset_right = 458
-offset_bottom = 90
+offset_right = 374
+anchor_bottom = 1.0
 focus_mode = 0
 mouse_default_cursor_shape = 2
 script = ExtResource("button")
 glyph = "speed"
-pixels = 40
+pixels = 24
 kind = "tool"
 caption = "1.0×"
-font_size = 23
+font_size = 18
 tooltip_text = "select.speed"
 
 [node name="Hint" type="Label" parent="Speed"]
 visible = false
 anchor_left = 0.5
 anchor_right = 0.5
-offset_left = -115
+offset_left = -98
 offset_top = -88
-offset_right = 81
+offset_right = 98
 offset_bottom = -26
 mouse_filter = 2
 theme_type_variation = &"Heading"
 theme_override_styles/normal = SubResource("scrub")
 theme_override_font_sizes/font_size = 24
-theme_override_colors/font_color = Color(1, 0.58, 0.72, 1)
+theme_override_colors/font_color = Color(1, 1, 1, 1)
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Codes" type="Label" parent="."]
-offset_left = 184
-offset_top = 12
-offset_right = 279
-offset_bottom = 78
-mouse_filter = 2
-vertical_alignment = 1
-clip_text = true
-text_overrun_behavior = 3
-horizontal_alignment = 0
-theme_override_font_sizes/font_size = 18
-theme_type_variation = &"Heading"
-theme_override_colors/font_color = Color(1,0.55,0.71,1)
-
 [node name="Judgement" type="BaseButton" parent="."]
-offset_left = 458
+offset_left = 374
 offset_top = 0
-offset_right = 736
-offset_bottom = 90
+offset_right = 598
+anchor_bottom = 1.0
 focus_mode = 0
 mouse_default_cursor_shape = 2
 script = ExtResource("button")
 glyph = "timing"
-pixels = 40
+pixels = 23
 kind = "tool"
 caption = "keys.judgement"
-font_size = 21
-
-[node name="Skins" type="BaseButton" parent="."]
-offset_left = 736
-offset_right = 884
-offset_bottom = 90
-focus_mode = 0
-mouse_default_cursor_shape = 2
-tooltip_text = "play.skin"
-accessibility_name = "play.skin"
-script = ExtResource("button")
-glyph = "skin"
-pixels = 35
-kind = "tool"
-caption = "skins.title"
-font_size = 21
+font_size = 18
 
 [node name="NSV" type="BaseButton" parent="."]
 visible = false
-offset_left = 884
-offset_right = 884
-offset_bottom = 90
+offset_left = 598
+offset_right = 598
+anchor_bottom = 1.0
 focus_mode = 0
 mouse_filter = 2
 mouse_default_cursor_shape = 2
@@ -163,27 +123,26 @@ script = ExtResource("nsv")
 kind = "tool"
 
 [node name="Start" type="BaseButton" parent="."]
-theme_override_fonts/font = SubResource("launch")
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -310
+offset_left = -208
 offset_top = 0
 offset_right = 0
-offset_bottom = 90
+anchor_bottom = 1.0
 focus_mode = 0
 mouse_default_cursor_shape = 2
 script = ExtResource("start")
-face = ExtResource("start_face")
 kind = "start"
+pixels = 27
 caption = "select.launch"
-font_size = 35
+font_size = 28
 tooltip_text = "select.start"
 
 [node name="Player" type="Control" parent="."]
 anchor_right = 1.0
-offset_left = 904
-offset_right = -327
-offset_bottom = 90
+offset_left = 750
+offset_right = -225
+anchor_bottom = 1.0
 script = ExtResource("player")
 mouse_filter = 2
 
@@ -210,25 +169,23 @@ color = Color(0.79, 0.81, 0.92, 0.25)
 visible = false
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -142
-offset_top = 40
-offset_bottom = 86
+offset_left = -140
+anchor_bottom = 1.0
 focus_mode = 0
 mouse_default_cursor_shape = 2
-script = ExtResource("action")
-glyph = "clock"
-pixels = 18
+script = ExtResource("button")
+glyph = "practice"
+pixels = 22
 caption = "startpos.mode"
-font_size = 17
+font_size = 18
 tooltip_text = "studio.practice"
 
 [node name="Stamp" type="HBoxContainer" parent="Player"]
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -142
-offset_top = 3
-offset_right = 0
-offset_bottom = 45
+offset_left = -288
+offset_right = -152
+anchor_bottom = 1.0
 mouse_filter = 2
 theme_override_constants/separation = 6
 
@@ -238,29 +195,29 @@ horizontal_alignment = 2
 vertical_alignment = 1
 clip_text = true
 theme_override_fonts/font = SubResource("digits")
-theme_override_font_sizes/font_size = 18
-theme_override_colors/font_color = Color(1, 0.72, 0.83, 1)
+theme_override_font_sizes/font_size = 17
+theme_override_colors/font_color = Color(0.94, 0.94, 0.95, 1)
 
 [node name="Slash" type="Label" parent="Player/Stamp"]
 text = "/"
 vertical_alignment = 1
 theme_override_fonts/font = SubResource("digits")
 theme_override_font_sizes/font_size = 17
-theme_override_colors/font_color = Color(0.48, 0.49, 0.65, 1)
+theme_override_colors/font_color = Color(0.39, 0.39, 0.43, 1)
 
 [node name="Total" type="Label" parent="Player/Stamp"]
 size_flags_horizontal = 3
 vertical_alignment = 1
 clip_text = true
 theme_override_fonts/font = SubResource("digits")
-theme_override_font_sizes/font_size = 18
-theme_override_colors/font_color = Color(0.79, 0.81, 0.92, 1)
+theme_override_font_sizes/font_size = 17
+theme_override_colors/font_color = Color(0.64, 0.64, 0.67, 1)
 
 [node name="Unavailable" type="Label" parent="Player"]
 anchor_right = 1.0
 offset_top = 0
 offset_right = -8
-offset_bottom = 90
+anchor_bottom = 1.0
 mouse_filter = 2
 vertical_alignment = 1
 clip_text = true
@@ -274,9 +231,9 @@ text = "select.silent"
 [node name="Listen" type="BaseButton" parent="Player"]
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -142
-offset_top = 3
-offset_bottom = 40
+offset_left = -288
+offset_right = -152
+anchor_bottom = 1.0
 focus_mode = 0
 mouse_default_cursor_shape = 2
 disabled = true

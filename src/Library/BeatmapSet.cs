@@ -59,7 +59,7 @@ public sealed record BeatmapSet(string Key, IReadOnlyList<IndexedChart> Difficul
         if (result == 0) result = Nullable.Compare(x.Keys, y.Keys);
         if (result == 0) result = Nullable.Compare(x.Osu?.StarRating, y.Osu?.StarRating);
         if (result == 0) result = Nullable.Compare(x.Osu?.OverallDifficulty, y.Osu?.OverallDifficulty);
-        if (result == 0 && x.Format is ChartFormat.Bms or ChartFormat.Etterna)
+        if (result == 0 && x.Format is ChartFormat.Bms or ChartFormat.Etterna or ChartFormat.O2Jam)
         {
             int.TryParse(x.PlayLevel, out var left);
             int.TryParse(y.PlayLevel, out var right);

@@ -63,7 +63,6 @@ func _ready() -> void:
 	$Footer/NSV.pressed.connect(nsv_requested.emit)
 	$Footer.clear_mods_requested.connect(clear_mods_requested.emit)
 	$Footer/Judgement.pressed.connect(judgement_requested.emit)
-	$Footer/Skins.pressed.connect(skins_requested.emit)
 	$Footer/Start.pressed.connect(start_requested.emit)
 	loading()
 	$Header/PackBack.pressed.connect(close_pack.emit)

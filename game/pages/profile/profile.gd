@@ -42,6 +42,8 @@ func _show(data: Dictionary, warning: String) -> void:
 		return
 	$View.status(warning)
 	if data.is_empty():
+		if OS.has_feature("windows"):
+			$View.action("profile.backup", _backup)
 		return
 	_records_in.play(0.42, 0.18)
 	var heading: HBoxContainer = $View.row()

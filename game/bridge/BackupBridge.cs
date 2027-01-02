@@ -23,12 +23,12 @@ public partial class BackupBridge : Node
         {
             await Task.Run(() => PlayerBackup.Create(root, DateOnly.FromDateTime(DateTime.UtcNow), token), token);
         }
-        catch (Exception e) when (!token.IsCancellationRequested)
+        catch (Exception e)
         {
+            if (token.IsCancellationRequested) return;
             problem = Runtime.FailureReason.Describe(e);
             IssueLog.Warn(problem);
         }
-        catch (Exception) when (token.IsCancellationRequested) { }
         finally { if (pending == job) pending = null; }
         if (!token.IsCancellationRequested) EmitSignal(SignalName.Finished, problem);
     }

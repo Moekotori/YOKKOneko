@@ -46,6 +46,8 @@ static class O2JamChecks
         Check(overridden.O2 is { Enabled: false, Streak: 0 }, "gauge override disables pills");
         Timing();
         Pills();
+        Jam();
+        Classic();
     }
 
     private static void Timing()
@@ -88,6 +90,62 @@ static class O2JamChecks
         Check(wide.Result is { Good: 1, Mistakes: 1, Combo: 0 }, "slowing extends a pending window");
     }
 
+    private static void Classic()
+    {
+        var pc = normal with { O2JamGrid = true };
+        var rules = new JudgementRules(pc);
+        var fractional = new Judgement(new(7, [new(0, 1000, 1000, 1000.4, 1000.4)]), profile: pc) { Timings = new() };
+        fractional.Apply(new(1062.8, 0, true));
+        Check(fractional.Result.Perfect == 1 && fractional.Timings.TryGetHitSince(0, out var hit) &&
+            Math.Abs(hit.ErrorMs - 62.4) < .00001 && Math.Abs(hit.DynamicLimitMs - 31250d / 120) < .00001,
+            "COOL boundary and timing rail use the unrounded OJN timestamp");
+        Check(rules.Release.Late == 250 && rules.Windows.Late > 260 &&
+            rules.Fingerprint != new JudgementRules(normal).Fingerprint, "separate PC release window and history");
+        var timing = new ChartTiming([new(0, 500), new(1000, 250)]);
+        var chart = new PlayChart(7, [new(0, 960, 960), new(1, 1000, 1600), new(2, 1000, 1600)], timing);
+        var grid = new Judgement(chart, profile: pc);
+        grid.Apply(new(1000, 1, true));
+        grid.Apply(new(1000, 2, true));
+        // 40ms at 120 + 11.25ms at 240 = 6 ticks. The outer release boundary is 24 ticks.
+        grid.Apply(new(1011.25, 0, true));
+        grid.Apply(new(1725, 1, false));
+        grid.Apply(new(1725.001, 2, false));
+        Check(grid.Result is { Perfect: 3, Good: 1, Miss: 1 } && grid.O2?.Score == 594, "tempo split, tail boundary, BAD and MISS");
+        var score = new Judgement(new PlayChart(7, Enumerable.Range(1, 32)
+            .Select(i => new Note(0, i * 500, i * 500))), profile: pc);
+        score.Advance(800);
+        Check(score.O2?.Score == 0, "score floor");
+        for (int i = 2; i <= 31; i++)
+        {
+            double at = i * 500 + (i switch { 26 or 27 or 29 => 100, 30 or 31 => 210, _ => 0 });
+            score.Apply(new(at, 0, true));
+            score.Apply(new(at + 1, 0, false));
+            if (i == 27) Check(score.O2 is { Score: 5000, JamCombo: 1 }, "24 COOL + 2 GOOD fill JAM");
+            if (i == 29) Check(score.O2?.Score == 5315, "JAM adds 10 per COOL and 5 per GOOD");
+            if (i == 30) Check(score.O2 is { Score: 5525, Rescues: 1 }, "pill keeps JAM bonus");
+        }
+        Check(score.O2 is { Score: 5529, JamCombo: 0 }, "BAD earns 4 and resets JAM");
+        score.Advance(16500);
+        Check(score.O2?.Score == 5519, "miss penalty");
+    }
+
+    private static void Jam()
+    {
+        var chart = new PlayChart(7, Enumerable.Range(1, 52).Select(i => new Note(0, i * 500, i * 500)));
+        var judge = new Judgement(chart, profile: normal);
+        for (int i = 1; i <= 51; i++)
+        {
+            int at = i * 500 + (i == 51 ? 210 : 100);
+            judge.Apply(new(at, 0, true));
+            judge.Apply(new(at + 1, 0, false));
+            if (i == 49) Check(judge.O2 is { JamCombo: 0, JamPoints: 4900 }, "GOOD adds 100 JAM");
+            if (i == 50) Check(judge.O2 is { JamCombo: 1, JamPoints: 0, Score: 5000 }, "JAM threshold");
+        }
+        Check(judge.O2 is { JamCombo: 0, JamPoints: 0, MaxJam: 1 }, "BAD breaks JAM and keeps peak");
+        judge.Advance(27000);
+        Check(judge.O2 is { JamCombo: 0, JamPoints: 0, MaxJam: 1 }, "miss keeps peak");
+    }
+
     private static void Pills()
     {
         var chart = new PlayChart(4, Enumerable.Range(1, 94).Select(i => new Note(0, 500 * i, 500 * i)));
@@ -104,10 +162,10 @@ static class O2JamChecks
             if (i == 15) Check(judge.O2 is { Streak: 0, Pills: 1 }, "award");
             if (i == 90) Check(judge.O2?.Pills == 5, "cap");
         }
-        Check(judge.O2 is { Rescues: 4, Pills: 1, Streak: 0 } && judge.Score == 1000000 && judge.Result.Combo == 94,
+        Check(judge.O2 is { Rescues: 4, Pills: 1, Streak: 0, Score: 20120 } && judge.Score == 1000000 && judge.Result.Combo == 94,
             "rescue applies to score and combo");
         var replay = new PlayReplay(ChartFormat.OsuMania, "test", "", 4, normal, ManiaModSet.Empty, edges.ToArray(), true);
         var replayed = new ReplayStudy(chart, replay).Evaluate(normal, 0);
-        Check(replayed.Result == judge.Result && replayed.O2?.Rescues == 4, "identical replay");
+        Check(replayed.Result == judge.Result && replayed.O2 is { Rescues: 4, MaxJam: 3, JamPoints: 3800, Score: 20120 }, "identical replay");
     }
 }

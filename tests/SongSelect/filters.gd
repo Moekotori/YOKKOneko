@@ -172,9 +172,12 @@ func _run() -> void:
 	var menu := page.popups.get_node("Group") as Control
 	await process_frame
 	var header := page.bars.get_node("Header") as Control
-	for id in ["All", "Favourites", "Recent", "Collections"]:
+	_check(not header.has_node("Collections"), "Collections are available through Group")
+	var captions := {"All": "ALL", "Favourites": "收藏", "Recent": "最近"}
+	for id in captions:
 		var tab := header.get_node(id) as BaseButton
-		_check(tr(tab.caption) == tab.accessibility_name and not tab.tooltip_text.is_empty()
+		_check(tr(tab.caption) == captions[id] and not tab.accessibility_name.is_empty()
+				and not tab.tooltip_text.is_empty()
 				and tab.size.x >= tab.label_width() + tab.pixels + tab.GAP,
 				"Desktop shelf fits its icon and visible label: " + id)
 	_check(strip.get_global_rect().end.y < page.carousel.global_position.y, "Filters stay clear of song cards")
@@ -282,7 +285,9 @@ func _run() -> void:
 		_key(KEY_ENTER)
 	_check(page.navigation.browsing() and group.selected == 3 and not sort.visible and not options.visible
 			and query.size.x > width, "Collection browsing expands the field and hides song-only actions")
+	_check(not header.get_node("All").active, "The grouping filter owns the current list")
 	_key(KEY_ESCAPE)
+	_check(header.get_node("All").active, "Leaving grouping restores the shelf")
 	_check(sort.visible and options.visible and query.size.x == width and page.navigation.mode == 4,
 			"Return restores layout and key filter")
 	page.bars.shelf_changed.emit(2)

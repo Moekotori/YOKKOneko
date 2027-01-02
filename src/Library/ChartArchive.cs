@@ -40,7 +40,7 @@ internal static class ChartArchive
         if (!path.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) return zip;
         try
         {
-            if (BmsEncoding(zip) is not { } encoding) return zip;
+            if (LegacyEncoding(zip) is not { } encoding) return zip;
             zip.Dispose();
             input.Position = 0;
             return new ZipArchive(input, ZipArchiveMode.Read, leaveOpen: true, encoding);
@@ -48,19 +48,21 @@ internal static class ChartArchive
         catch { zip.Dispose(); throw; }
     }
 
-    // Only reconsider unflagged names in a BMS package that failed UTF-8
+    // Only reconsider unflagged names in a legacy package that failed UTF-8
     // decoding. ZipArchive still respects explicit UTF-8 flags on individual entries.
-    private static Encoding? BmsEncoding(ZipArchive zip)
+    private static Encoding? LegacyEncoding(ZipArchive zip)
     {
         if (zip.Entries.Count > 100_000) throw new InvalidDataException("issue.archive.entries");
-        bool invalid = false, bms = false;
+        bool invalid = false, bms = false, ojn = false;
         foreach (var entry in zip.Entries)
         {
             invalid |= entry.FullName.Contains('\uFFFD');
-            bms |= ChartReader.IsBms(Path.GetExtension(entry.FullName.AsSpan()));
+            var extension = Path.GetExtension(entry.FullName.AsSpan());
+            bms |= ChartReader.IsBms(extension);
+            ojn |= ChartReader.IsOjn(extension);
             if (invalid && bms) return CodePagesEncodingProvider.Instance.GetEncoding(932);
         }
-        return null;
+        return invalid && ojn ? CodePagesEncodingProvider.Instance.GetEncoding(949) : null;
     }
 
     // ZipArchive needs seeking. Keep only one bounded, pooled inner archive per reader.
@@ -96,7 +98,7 @@ internal static class ChartArchive
             {
                 // Probe the directory with a borrowed view, keeping the pooled buffer owned by the returned ZIP.
                 using var directory = new ZipArchive(new MemoryStream(bytes, 0, length, writable: false));
-                encoding = BmsEncoding(directory);
+                encoding = LegacyEncoding(directory);
             }
             return new ZipArchive(buffer, ZipArchiveMode.Read, leaveOpen: false, encoding);
         }

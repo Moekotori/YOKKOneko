@@ -3,29 +3,31 @@ extends VBoxContainer
 
 signal chosen(index: int, practice: bool)
 
-const UI := preload("res://pages/song_select/palette.gd")
 const INSET := 24.0
 var _sections := PackedInt32Array()
 var _end := 1
 var _index := 0
 var _hover := -1
+var _can_watch := false
+@onready var _list: Control = $Sections
 @onready var _rail: Control = $Rail
 @onready var _ring := preload("res://components/motion/reveal.gd").new(_rail, _rail.queue_redraw)
 
 func _ready() -> void:
+	_list.picked.connect(_select)
+	_list.chosen.connect(chosen.emit)
 	_rail.draw.connect(_render)
 	_rail.gui_input.connect(_point)
 	_rail.mouse_exited.connect(_clear)
 	$Row/Previous.pressed.connect(func() -> void: _select(_index - 1))
 	$Row/Next.pressed.connect(func() -> void: _select(_index + 1))
-	$Row/Watch.pressed.connect(func() -> void: chosen.emit(_index, false))
-	$Row/Practice.pressed.connect(func() -> void: chosen.emit(_index, true))
 
 func present(items: PackedInt32Array, last: int, can_watch: bool) -> void:
 	_hover = -1
 	_sections = items
 	_end = maxi(last, 1)
-	$Row/Watch.disabled = not can_watch
+	_can_watch = can_watch
+	_list.present(items, can_watch)
 	_rail.mouse_default_cursor_shape = CURSOR_POINTING_HAND
 	$Row/Previous.disabled = items.size() == 3
 	$Row/Next.disabled = items.size() == 3
@@ -38,19 +40,14 @@ func present(items: PackedInt32Array, last: int, can_watch: bool) -> void:
 func _select(index: int) -> void:
 	_index = wrapi(index, 0, _sections.size() / 3)
 	_ring.play(0.0, 0.16)
-	_show_time(_index)
+	var count := _sections.size() / 3
+	_list.select(_index)
+	$Row/Info.text = "%02d / %02d" % [_index + 1, count]
 	_rail.queue_redraw()
-
-func _show_time(index: int) -> void:
-	var i := index * 3
-	var at := UI.clock_ms(_sections[i])
-	if _sections[i + 1] > _sections[i]:
-		at += " – " + UI.clock_ms(_sections[i + 1])
-	$Row/Info.text = "%02d / %02d   %s   ×%d" % [index + 1, _sections.size() / 3, at, _sections[i + 2]]
 
 func _clear() -> void:
 	_hover = -1
-	_show_time(_index)
+	_list.highlight(_hover)
 	_rail.queue_redraw()
 
 func _point(event: InputEvent) -> void:
@@ -68,22 +65,22 @@ func _point(event: InputEvent) -> void:
 	if pressed:
 		_rail.accept_event()
 		_select(nearest)
-		if not $Row/Watch.disabled:
+		if _can_watch:
 			chosen.emit(nearest, false)
 	elif nearest != _hover:
 		_hover = nearest
-		_show_time(nearest)
+		_list.highlight(_hover)
 		_rail.queue_redraw()
 
 func _render() -> void:
 	var w := _rail.size.x - 2 * INSET
 	var mid := _rail.size.y / 2.0
-	_rail.draw_rect(Rect2(INSET, mid - 2, w, 4), Color("ffffff33"))
+	_rail.draw_rect(Rect2(INSET, mid - 1, w, 2), Color("ffffff33"))
 	for i in range(0, _sections.size(), 3):
 		var x := INSET + w * _sections[i] / _end
 		var width := maxf(5, w * (_sections[i + 1] - _sections[i]) / _end)
-		var h := minf(17, 6 + sqrt(float(_sections[i + 2])) * 3)
+		var h := minf(12, 4 + sqrt(float(_sections[i + 2])) * 2)
 		var bar := Rect2(x - 2, mid - h, width, 2 * h)
 		_rail.draw_rect(bar, Color("eda398"))
 		if i == (_hover if _hover >= 0 else _index) * 3:
-			_rail.draw_rect(bar.grow(lerpf(9, 4, _ring.amount)), Color.WHITE, false, 2)
+			_rail.draw_rect(bar.grow(lerpf(7, 4, _ring.amount)), Color("eda398"), false, 1.5)

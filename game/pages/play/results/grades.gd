@@ -18,6 +18,8 @@ func present(result: Dictionary) -> void:
 		summary.append(tr("judge.score_details") % Array(result.score_details))
 	elif result.get("ticks", 0) > 0:
 		summary.append(tr("results.ticks") % result.ticks)
+	if result.get("max_jam", -1) >= 0:
+		summary.append("MAX JAM  %d" % result.max_jam)
 	if result.get("rescues", -1) >= 0:
 		summary.append(tr("results.rescues") % result.rescues)
 	var used := 0

@@ -145,6 +145,18 @@ msgstr "直リンクがない場合は作品ページへ。差分は差分ペー
 msgid "dan.bms_diff"
 msgstr "差分ページ"
 
+msgid "dan.bms_package"
+msgstr "パッケージ配布元"
+
+msgid "dan.bms_index"
+msgstr "段位の出典"
+
+msgid "dan.bms_manual"
+msgstr "手動導入"
+
+msgid "dan.bms_copy_work"
+msgstr "本体リンクをコピー · %s"
+
 msgid "dan.bms_copy_link"
 msgstr "差分リンクをコピー · %s"
 
@@ -569,7 +581,7 @@ msgid "settings.appearance"
 msgstr "外観"
 
 msgid "settings.fonts"
-msgstr "フォント    MiSans · Outfit · Yokko Round · Noto Sans JP / KR"
+msgstr "フォント    MiSans · Outfit · Montserrat · Yokko Round · Noto Sans JP / KR"
 
 msgid "settings.look"
 msgstr "外観"
@@ -920,13 +932,28 @@ msgid "play.replay"
 msgstr "リプレイ"
 
 msgid "play.rewatch"
-msgstr "もう一度見る    %s"
+msgstr "もう一度見る"
 
 msgid "play.replay_hint"
 msgstr "この位置からすぐに再開します。個人記録には残りません。"
 
+msgid "review.range_90"
+msgstr "90% の打鍵が収まる範囲"
+
+msgid "review.timing_hint"
+msgstr "FAST は早押し、LATE は遅押し。譜面時間をミリ秒単位に丸め、0 ms を含む全ヒットで割合を計算します。±10、±20 ms は境界を含みます。90% の範囲は 0 が中心です。UR は丸める前の標準偏差の 10 倍で、低いほど安定しています。"
+
+msgid "review.samples"
+msgstr "ミスとロングノーツの終点を除く"
+
 msgid "review.misses"
 msgstr "ミスした区間"
+
+msgid "review.previous"
+msgstr "前のミス区間"
+
+msgid "review.next"
+msgstr "次のミス区間"
 
 msgid "review.watch"
 msgstr "リプレイ"
@@ -1427,7 +1454,7 @@ msgid "play.skin_empty"
 msgstr "このキー数には内蔵スキンしかありません。「設定 → 外観 → スキン」から追加できます。"
 
 msgid "play.again"
-msgstr "もう一度プレイ    %s"
+msgstr "もう一度プレイ"
 
 msgid "play.error"
 msgstr "プレイを続けられません"
@@ -2188,6 +2215,9 @@ msgstr "すべての曲"
 msgid "select.favourites"
 msgstr "お気に入り"
 
+msgid "select.recent_short"
+msgstr "最近"
+
 msgid "select.recent"
 msgstr "最近プレイした曲"
 
@@ -2394,6 +2424,54 @@ msgstr "ホイールでもスクラッチできます。長い皿はキーを押
 
 msgid "keys.bms_help"
 msgstr "シングルは上のキー配置を使い、5K では 7K の中央 5 キーを使います。ダブルのピンクのキーは皿です。オート皿は別集計です。皿のみの譜面は手動です。"
+
+msgid "mapping.title"
+msgstr "7K 運指練習"
+
+msgid "mapping.hide"
+msgstr "キー名を隠す"
+
+msgid "mapping.hints"
+msgstr "キー名を表示"
+
+msgid "mapping.singles"
+msgstr "単押し"
+
+msgid "mapping.outer"
+msgstr "外側のキー"
+
+msgid "mapping.thumb"
+msgstr "中央キーの同時押し"
+
+msgid "mapping.pairs"
+msgstr "2 個同時押し"
+
+msgid "mapping.triples"
+msgstr "3 個同時押し"
+
+msgid "mapping.record"
+msgstr "一発正解 %d　·　連続正解 %d"
+
+msgid "mapping.guide"
+msgstr "白線のすぐ上の明るい列を押します。同時押しはすべて押さえてから離すと次へ進みます。"
+
+msgid "mapping.retry"
+msgstr "同時に押せていないキーがあります。光っているキーをすべて押さえてから離してください。"
+
+msgid "mapping.extra"
+msgstr "赤い×は余分に押したキーです。すべて離して、もう一度。"
+
+msgid "mapping.release"
+msgstr "正解！ すべてのキーを離すと次へ進みます。"
+
+msgid "mapping.done"
+msgstr "練習完了。%d / %d 問を一度で正解しました。"
+
+msgid "mapping.review"
+msgstr "苦手な配置を復習"
+
+msgid "mapping.restart"
+msgstr "やり直す"
 
 msgid "probe.title"
 msgstr "磁気キー・RT テスト"
@@ -4969,6 +5047,15 @@ msgstr "レーン、ロングノーツ、またはノーツ数が正しくあり
 msgid "issue.chart.note_time"
 msgstr "ノーツの時刻が対応範囲外です。"
 
+msgid "issue.audio.ojm"
+msgstr "O2Jam 音源が不完全か未対応です。譜面と同じフォルダーに同名の楽曲ファイル（OGG、WAV、MP3）を置いてください。"
+
+msgid "issue.chart.ojn_orphan"
+msgstr "O2Jam の対応する端がない長押しは単押しとして読み込みました。"
+
+msgid "issue.chart.ojn"
+msgstr "O2Jam 譜面が破損しているか、未対応の形式です。"
+
 msgid "issue.chart.djmax"
 msgstr "未対応の DJMAX 譜面か、ファイルが破損しています。"
 
@@ -6375,6 +6462,12 @@ msgstr "音声の再生速度は0より大きい値を指定してください�
 
 msgid "issue.device.position"
 msgstr "測定するキーを認識できません。"
+
+msgid "judge.desc.O2Grid"
+msgstr "長押しの始点と終点を各拍で判定。15 連続 COOL でピルを獲得し、JAM で COOL と GOOD が加点されます。"
+
+msgid "judge.desc.O2GridOverride"
+msgstr "長押しの始点と終点を各拍で判定。ゲージ Mod でピルは無効ですが JAM 加点は有効です。"
 
 msgid "judge.desc.O2Jam"
 msgstr "判定幅は BPM で変化。LN は押した時の幅を維持。15 連続 COOL で BAD を COOL に救済するピルを獲得（最大5個）。"

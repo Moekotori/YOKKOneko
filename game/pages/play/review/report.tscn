@@ -41,142 +41,118 @@ text = "studio.report"
 [node name="Track" type="Label" parent="Header"]
 offset_left = 106
 offset_top = 51
-offset_right = 855
+offset_right = 831
 offset_bottom = 98
 auto_translate_mode = 2
 theme_override_font_sizes/font_size = 19
 theme_override_colors/font_color = Color(0.79,0.8,0.83,1)
 text_overrun_behavior = 3
 
+[node name="AccuracyTitle" type="Label" parent="Header"]
+offset_left = 900
+offset_right = 1424
+offset_top = 4
+offset_bottom = 55
+theme_override_colors/font_color = Color(0.79,0.8,0.83,1)
+theme_override_font_sizes/font_size = 19
+horizontal_alignment = 2
+vertical_alignment = 1
+text = "board.accuracy"
+
 [node name="Accuracy" type="Label" parent="Header"]
 offset_left = 855
-offset_top = 6
+offset_top = -4
 offset_right = 1654
 offset_bottom = 56
-script = ExtResource("formatted")
+auto_translate_mode = 2
 theme_type_variation = &"Heading"
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 40
 horizontal_alignment = 2
 vertical_alignment = 1
 text_overrun_behavior = 3
 
 [node name="Note" type="Label" parent="Header"]
-offset_left = 855
+offset_left = 832
 offset_top = 51
 offset_right = 1654
 offset_bottom = 98
 theme_override_colors/font_color = Color(0.73,0.74,0.77,1)
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 18
 horizontal_alignment = 2
 script = ExtResource("formatted")
 text_overrun_behavior = 3
 
-[node name="Surface" type="PanelContainer" parent="."]
-size_flags_vertical = 3
-
-[node name="Scroll" type="ScrollContainer" parent="Surface"]
+[node name="Scroll" type="ScrollContainer" parent="."]
 unique_name_in_owner = true
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 follow_focus = true
 
-[node name="Content" type="VBoxContainer" parent="Surface/Scroll"]
+[node name="Content" type="VBoxContainer" parent="Scroll"]
 size_flags_horizontal = 3
 size_flags_vertical = 3
-theme_override_constants/separation = 22
+theme_override_constants/separation = 18
 
-[node name="History" parent="Surface/Scroll/Content" instance=ExtResource("history")]
+[node name="Columns" type="HBoxContainer" parent="Scroll/Content"]
+size_flags_vertical = 3
+theme_override_constants/separation = 20
+
+[node name="Performance" type="PanelContainer" parent="Scroll/Content/Columns"]
+size_flags_horizontal = 3
+
+[node name="Timeline" type="VBoxContainer" parent="Scroll/Content/Columns/Performance"]
+theme_override_constants/separation = 12
+
+[node name="History" parent="Scroll/Content/Columns/Performance/Timeline" instance=ExtResource("history")]
 unique_name_in_owner = true
 size_flags_vertical = 3
 
-[node name="Curve" type="Control" parent="Surface/Scroll/Content"]
+[node name="Curve" type="Control" parent="Scroll/Content/Columns/Performance/Timeline"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(0,260)
 size_flags_vertical = 3
 script = ExtResource("plot")
-embedded = true
 
-[node name="Misses" parent="Surface/Scroll/Content" instance=ExtResource("misses")]
+[node name="Misses" parent="Scroll/Content/Columns/Performance/Timeline" instance=ExtResource("misses")]
 unique_name_in_owner = true
 
-[node name="Timing" type="Control" parent="Surface/Scroll/Content"]
+[node name="Distribution" type="PanelContainer" parent="Scroll/Content/Columns"]
+custom_minimum_size = Vector2(578,710)
+
+[node name="Timing" type="Control" parent="Scroll/Content/Columns/Distribution"]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0,246)
 script = ExtResource("timing")
 
-[node name="Title" type="Label" parent="Surface/Scroll/Content/Timing"]
-offset_left = 24
-offset_top = 10
-offset_right = 300
-offset_bottom = 49
-theme_type_variation = &"Heading"
-theme_override_font_sizes/font_size = 22
-text = "board.timing"
-
-[node name="Empty" type="Label" parent="Surface/Scroll/Content/Timing"]
+[node name="Empty" type="Label" parent="Scroll/Content/Columns/Distribution/Timing"]
 visible = false
 anchor_right = 1.0
-offset_top = 60
-offset_bottom = 224
+anchor_bottom = 1.0
 horizontal_alignment = 1
 vertical_alignment = 1
 theme_override_colors/font_color = Color(0.73,0.74,0.77,1)
 text = "studio.empty"
 
-[node name="Bars" type="Control" parent="Surface/Scroll/Content/Timing"]
+[node name="Bars" type="Control" parent="Scroll/Content/Columns/Distribution/Timing"]
+anchor_right = 1.0
 offset_left = 24
-offset_top = 70
-offset_right = 938
-offset_bottom = 238
+offset_top = 178
+offset_right = -24
+offset_bottom = 382
 script = ExtResource("plot")
 embedded = true
 early_color = Color(0.53,0.78,0.82,1)
 late_color = Color(0.67,0.68,0.71,1)
 
-[node name="Early" type="Label" parent="Surface/Scroll/Content/Timing"]
-offset_left = 308
-offset_top = 10
-offset_right = 718
-offset_bottom = 49
-theme_override_colors/font_color = Color(0.53,0.78,0.82,1)
-theme_override_font_sizes/font_size = 21
-horizontal_alignment = 2
-vertical_alignment = 1
-script = ExtResource("formatted")
+[node name="Compare" type="PanelContainer" parent="Scroll/Content"]
+unique_name_in_owner = true
 
-[node name="Late" type="Label" parent="Surface/Scroll/Content/Timing"]
-offset_left = 718
-offset_top = 10
-offset_right = 938
-offset_bottom = 49
-theme_override_colors/font_color = Color(0.85,0.86,0.88,1)
-theme_override_font_sizes/font_size = 21
-horizontal_alignment = 2
-vertical_alignment = 1
-script = ExtResource("formatted")
+[node name="Inset" type="MarginContainer" parent="Scroll/Content/Compare"]
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_bottom = 8
 
-[node name="Median" type="Label" parent="Surface/Scroll/Content/Timing"]
-offset_left = 1020
-offset_top = 32
-offset_right = 1640
-offset_bottom = 116
-theme_type_variation = &"Heading"
-theme_override_font_sizes/font_size = 36
-vertical_alignment = 1
-script = ExtResource("formatted")
-
-[node name="Precision" type="Label" parent="Surface/Scroll/Content/Timing"]
-offset_left = 1020
-offset_top = 129
-offset_right = 1640
-offset_bottom = 231
-theme_override_colors/font_color = Color(0.73,0.74,0.77,1)
-theme_override_font_sizes/font_size = 21
-theme_override_constants/line_spacing = 7
-autowrap_mode = 2
-script = ExtResource("formatted")
-
-[node name="ReplayComparison" parent="Surface/Scroll/Content" instance=ExtResource("comparison")]
+[node name="ReplayComparison" parent="Scroll/Content/Compare/Inset" instance=ExtResource("comparison")]
 unique_name_in_owner = true
 
 [node name="Status" type="Label" parent="."]
@@ -199,8 +175,9 @@ size_flags_vertical = 4
 mouse_default_cursor_shape = 2
 
 [node name="Actions" type="HFlowContainer" parent="Footer"]
+theme = ExtResource("actions")
 size_flags_horizontal = 3
 size_flags_vertical = 4
 alignment = 2
-theme_override_constants/h_separation = 16
+theme_override_constants/h_separation = 20
 theme_override_constants/v_separation = 8

@@ -48,11 +48,18 @@ func present(snapshot: Dictionary) -> void:
 	$Watch.visible = available and result.get("review", false) and result.get("can_loop", false)
 	$Loop.visible = available and result.get("can_loop", false)
 	$Worst.disabled = not available or stats.get("loss", 0) <= 0
-	$Worst.text = tr("board.no_drop") if $Worst.disabled else tr("board.worst") % stats.loss
-	$Worst.tooltip_text = tr("board.history_hint")
+	_update_caption()
 	selected = _times.size() - 1
 	if not $Worst.disabled:
 		_worst()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready() and not result.is_empty():
+		_update_caption()
+
+func _update_caption() -> void:
+	$Worst.text = tr("board.no_drop") if $Worst.disabled else tr("board.worst") % stats.loss
+	$Worst.tooltip_text = tr("board.history_hint")
 
 func _worst() -> void:
 	if $Worst.disabled:
@@ -144,6 +151,8 @@ func paint() -> void:
 	var line_hp := PackedVector2Array()
 	var line_acc := PackedVector2Array()
 	var intervals := 4 if height > 180 and roundi(low * 100) % 4 == 0 else 2
+	if height > 200 and low >= 0.9:
+		intervals = 5
 	for i in intervals + 1:
 		var ratio := float(i) / intervals
 		var y := top + height * ratio
@@ -153,9 +162,10 @@ func paint() -> void:
 		var x := LEFT + width * (_times[i] - _times[0]) / maxf(1, _times[-1] - _times[0])
 		line_hp.append(Vector2(x, top + height * (1 - _life[i]) / (1 - low)))
 		line_acc.append(Vector2(x, top + height * (1 - _accuracy[i]) / (1 - low)))
-	if width > 1000 and _times[-1] > _times[0]:
-		for i in range(1, 6):
-			var ratio := i / 6.0
+	if width > 780 and _times[-1] > _times[0]:
+		var ticks := 6 if width > 1000 else 4
+		for i in range(1, ticks):
+			var ratio := float(i) / ticks
 			var x := LEFT + width * ratio
 			draw_line(Vector2(x, top), Vector2(x, top + height), LINE)
 			var at := lerpf(_times[0], _times[-1], ratio)
@@ -172,4 +182,4 @@ func paint() -> void:
 	put(_axis_time(_times[0]), LEFT, top + height + 27, 132, 16, MUTED)
 	put(_axis_time(_times[-1]), LEFT, top + height + 27, width, 16, MUTED, HORIZONTAL_ALIGNMENT_RIGHT)
 	if has_focus():
-		draw_rect(Rect2(Vector2.ZERO, size).grow(-2), LIGHT, false, 2.0)
+		draw_line(Vector2(PAD, 52), Vector2(_hint.end.x, 52), ACCENT, 2.0)

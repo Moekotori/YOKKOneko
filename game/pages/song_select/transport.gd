@@ -110,7 +110,6 @@ func _ready() -> void:
 	)
 	$Listen.pressed.connect(toggle)
 	$Practice.pressed.connect(practice_requested.emit)
-	$Practice.active = true
 	$Seek.seek_requested.connect(_seek)
 	$Seek.region_selected.connect(practice_region.emit)
 	$Seek.preview_changed.connect(_scrub)

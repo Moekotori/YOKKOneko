@@ -12,7 +12,8 @@ internal sealed class PlayCounters
     private static readonly Color[] Grades = [new("87fff1"), new("80ccff"), new("ffcb64"),
         new("c6a3ff"), new("ff985f"), new("ff7699")];
     internal static Color GradeColor(Grade value) => Grades[(int)value];
-    private int score, combo;
+    private long score;
+    private int combo;
     private double accuracy;
     private Grade grade;
     private string rating = "";
@@ -49,9 +50,9 @@ internal sealed class PlayCounters
 
     public void Present(PlayField field, PlayFrame play, bool reset)
     {
-        if (reset || score != play.Score)
+        if (reset || score != play.DisplayScore)
         {
-            score = play.Score;
+            score = play.DisplayScore;
             Score = score.ToString("D7", CultureInfo.InvariantCulture);
             field.Widgets.Score.Text(Score);
         }

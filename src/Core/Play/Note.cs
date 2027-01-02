@@ -12,8 +12,8 @@ public readonly record struct Note(int Lane, int StartMs, int EndMs)
     public int ScrollGroup { get; init; }
     public bool IsHold => EndMs > StartMs;
 
-    // Beat-based charts can put a note exactly on a fractional jump. Preserve
-    // which side of it to draw, without changing integer judgement/replay times.
+    // Retain sub-millisecond chart timestamps for beat-grid rules and scroll jumps.
+    // Neither includes a visual offset or a rendered coordinate.
     private readonly float headFraction, tailFraction;
     private readonly int start = StartMs, end = EndMs;
     public int StartMs
@@ -26,8 +26,10 @@ public readonly record struct Note(int Lane, int StartMs, int EndMs)
         get => end;
         init { if (value != end) tailFraction = 0; end = value; }
     }
-    public double ScrollStartMs => (double)StartMs + headFraction;
-    public double ScrollEndMs => IsHold ? (double)EndMs + tailFraction : ScrollStartMs;
+    public double SourceStartMs => (double)StartMs + headFraction;
+    public double SourceEndMs => IsHold ? (double)EndMs + tailFraction : SourceStartMs;
+    public double ScrollStartMs => SourceStartMs;
+    public double ScrollEndMs => SourceEndMs;
 
     public Note(int lane, int startMs, int endMs, double scrollStart, double scrollEnd)
         : this(lane, startMs, endMs)

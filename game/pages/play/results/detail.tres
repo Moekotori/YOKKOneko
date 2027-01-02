@@ -1,7 +1,26 @@
 [gd_resource type="Theme" format=3]
 
-[ext_resource type="FontVariation" path="res://themes/fonts/body.tres" id="body"]
-[ext_resource type="FontVariation" path="res://themes/fonts/semibold.tres" id="strong"]
+[ext_resource type="FontVariation" path="res://themes/fonts/body.tres" id="body_fallback"]
+[ext_resource type="FontVariation" path="res://themes/fonts/semibold.tres" id="strong_fallback"]
+[ext_resource type="FontFile" path="res://assets/fonts/montserrat.ttf" id="montserrat"]
+
+[sub_resource type="FontVariation" id="body"]
+base_font = ExtResource("montserrat")
+variation_opentype = {2003265652: 540.0}
+opentype_features = {1953396077: 1}
+fallbacks = Array[Font]([ExtResource("body_fallback")])
+
+[sub_resource type="FontVariation" id="strong"]
+base_font = ExtResource("montserrat")
+variation_opentype = {2003265652: 650.0}
+opentype_features = {1953396077: 1}
+fallbacks = Array[Font]([ExtResource("strong_fallback")])
+
+[sub_resource type="FontVariation" id="digits"]
+base_font = ExtResource("montserrat")
+variation_opentype = {2003265652: 700.0}
+spacing_glyph = -1
+fallbacks = Array[Font]([ExtResource("strong_fallback")])
 
 [sub_resource type="StyleBoxFlat" id="surface"]
 bg_color = Color(0.102,0.106,0.12,1)
@@ -44,12 +63,13 @@ corner_radius_bottom_left = 6
 corner_radius_bottom_right = 6
 
 [resource]
-default_font = ExtResource("body")
+default_font = SubResource("body")
 default_font_size = 20
-Song/fonts/body = ExtResource("body")
-Song/fonts/strong = ExtResource("strong")
+Song/fonts/body = SubResource("body")
+Song/fonts/digits = SubResource("digits")
+Song/fonts/strong = SubResource("strong")
 Heading/base_type = &"Label"
-Heading/fonts/font = ExtResource("strong")
+Heading/fonts/font = SubResource("strong")
 Panel/styles/panel = SubResource("surface")
 PanelContainer/styles/panel = SubResource("surface")
 Label/colors/font_color = Color(0.945,0.95,0.96,1)

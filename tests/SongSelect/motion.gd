@@ -72,17 +72,26 @@ func _preview() -> void:
 	var start := bars.get_node("Footer/Start")
 	await process_frame
 	await process_frame
-	_check(start.material is ShaderMaterial, "launch surface animates without playback")
-	start.set_caption("select.enter_group")
+	var animated := start.material as ShaderMaterial
+	_check(animated != null and animated.get_shader_parameter("compact_size") == start.size,
+			"YOKKO animates at the actual button size without hover")
+	bars.pack_mode(true, "")
 	await process_frame
-	_check(start.material == null, "group labels keep their original surface")
-	start.set_caption("select.launch")
+	_check(start.caption == "select.enter_group" and start.material == null, "Browsing changes the launch label")
+	bars.pack_mode(false, "")
 	start.motion = false
+	start._light(1.0)
 	await process_frame
-	_check(start.material == null, "disabled motion keeps the launch surface still")
+	_check(start.material == null, "Disabling motion stops the launch wave")
+	_check(start.caption == "select.launch" and start.amount == 1.0, "Disabled motion applies hover instantly")
+	start._light(0.0)
 	start.motion = true
 	await process_frame
-	_check(start.material is ShaderMaterial, "motion resumes without pointer input")
+	_check(start.material == animated, "Re-enabling motion reuses the launch surface")
+	bars.listed(0)
+	await process_frame
+	_check(start.material == null, "An empty list disables launch motion")
+	bars.listed(1)
 	var player := bars.get_node("Footer/Player")
 	var preview := Preview.new()
 	player.add_child(preview)

@@ -228,8 +228,8 @@ speed_panel = NodePath("../Scroll")
 [node name="Scroll" parent="." instance=ExtResource("speed")]
 anchor_top = 1
 anchor_bottom = 1
-offset_left = 86
-offset_top = -415
-offset_right = 710
-offset_bottom = -105
+offset_left = 16
+offset_top = -396
+offset_right = 640
+offset_bottom = -86
 visible = false

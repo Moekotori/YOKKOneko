@@ -1,5 +1,5 @@
 extends ColorRect
-## Keep the centre of the artwork above the song title. Detail views use the jacket at thumbnail size.
+## Detail views share one full-window crop behind the score sheet.
 
 signal failure_skipped
 
@@ -14,6 +14,8 @@ var _summary := false
 var _detail := false
 
 func _ready() -> void:
+	$Art.material.set_shader_parameter("soft", $Soft.get_texture())
+	resized.connect(_frame_cover)
 	resized.connect(_layout)
 	hidden.connect(func() -> void:
 		report.close(false)
@@ -51,6 +53,10 @@ func _switch_page() -> void:
 func _backdrop() -> void:
 	$Art.material.set_shader_parameter("summary", _summary and not report.visible)
 	$Art.material.set_shader_parameter("detail", _detail or report.visible)
+	_frame_cover()
+
+func _frame_cover() -> void:
+	$Soft.frame($Art.texture if _detail or report.visible else null, size)
 
 func fit_safe_area(first: Vector2, last: Vector2) -> void:
 	_first = first
@@ -62,16 +68,17 @@ func set_cover(texture: Texture2D) -> void:
 
 func _apply_cover(texture: Texture2D) -> void:
 	$Art.texture = texture
+	_frame_cover()
 	card.set_cover(texture)
 	report.set_cover(texture)
 
-func present(result: Dictionary, retry_key: String, message: String, texture: Texture2D, motion: bool,
+func present(result: Dictionary, message: String, texture: Texture2D, motion: bool,
 		frozen_field: Control = null) -> void:
 	$Entrance.finish()
 	report.close(false)
 	set_cover(texture)
 	preload("res://components/motion/preference.gd").apply(self, motion)
-	$Card.present(result, result.get("from_replay", false), retry_key, message, motion)
+	$Card.present(result, result.get("from_replay", false), message, motion)
 	$DanReport.present(result.get("dan", {}), result.get("dan_songs", []))
 	_layout()
 	if motion and frozen_field:

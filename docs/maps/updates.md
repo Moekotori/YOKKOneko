@@ -20,6 +20,8 @@
 
 要**公开发布**，在相同命令加 `-Publish`。脚本通过已登录的 GitHub CLI 给 [Moekotori/yokko](https://github.com/Moekotori/yokko/releases) 创建正式 Latest Release，标签为 `v主.次.补丁`。发布前确认版本递增、工作区与已推送的 HEAD 一致。脚本按当前磁盘文件打包，使用 HEAD 作为标签目标，不会替你提交、推送或覆盖历史版本。保留正式版本和附件，修订时用更高版本。
 
+发布脚本在签名前将 [MPL-2.0](../../LICENSE) 和对应版本的源码、[许可说明](../../NOTICE.md)链接写入数据目录的 `YOKKO-LICENSE.txt` 与 `YOKKO-SOURCE.txt`，随完整包和增量更新分发。未发布的本地版本可能还没有对应标签。正式发布后核对链接能打开该版本的源码和声明。
+
 签名使用当前 Windows 账户的 CNG 持久密钥 `YokkoNeko.Windows.Release.v1`（ECDSA P-256）。仓库和镜像只保存[公钥](../../platform/windows/Updates/release.pub)。打包后会用内置公钥复验。换机前需安全备份并迁移同一私钥，切勿提交私钥或令牌。丢失私钥且未过渡到新公钥的旧客户端需要重新安装受信任的完整包。
 
 ## 更新和恢复

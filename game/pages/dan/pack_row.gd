@@ -37,7 +37,7 @@ func present(pack: Dictionary, series: String) -> void:
 				continue
 			if stage.difference:
 				differences += 1
-			else:
+			elif not stage.get("manual", false):
 				_keys.append(stage.key)
 		$Title.text = pack.title
 		var note := (tr("dan.bms_diff_count") % differences + "    ·    ") if differences else ""
@@ -45,7 +45,7 @@ func present(pack: Dictionary, series: String) -> void:
 		$Contents.tooltip_text = "\n".join(titles)
 		$Contents.accessibility_name = tr("dan.setlist") % titles.size()
 		tooltip_text = ""
-		$Get.accessibility_name = (tr("dan.bms_diff") if _keys.is_empty() else tr("dan.bms_get") % _keys.size()) + " " + pack.title
+		$Get.accessibility_name = (tr("dan.bms_index") if _keys.is_empty() else tr("dan.bms_get") % _keys.size()) + " " + pack.title
 		show()
 		return
 	_keys.append(pack.key)
@@ -60,7 +60,7 @@ func present(pack: Dictionary, series: String) -> void:
 func update_state(states: Dictionary, saved: Dictionary) -> void:
 	if _grade and _keys.is_empty():
 		$Get.disabled = false
-		$Get.text = "dan.bms_diff"
+		$Get.text = "dan.bms_index"
 		return
 	var state := ""
 	var missing := 0

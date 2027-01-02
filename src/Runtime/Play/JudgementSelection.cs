@@ -5,12 +5,15 @@ namespace YokkoNeko.Runtime.Play;
 
 public readonly record struct JudgementPreset(JudgeStyle Style, int? PresetOd, bool FollowBmsKeys, int? NativeLevel = null);
 
-// Capture both choices before loading. The actual file can differ from the preview.
-public readonly record struct JudgementRequest(JudgementPreset Regular, JudgementPreset Bms, bool JudgeTails, bool MinesEnabled)
+// Capture all format preferences before loading. The actual file can differ from the preview.
+public readonly record struct JudgementRequest(JudgementPreset Regular, JudgementPreset Bms, bool JudgeTails, bool MinesEnabled,
+    JudgementPreset? O2Jam = null)
 {
     public JudgementProfile Resolve(JudgementSource source, ManiaModSet? mods)
     {
-        var (selected, presetOd, followKeys, nativeLevel) = source.UsesBmsDefaults ? Bms : Regular;
+        var (selected, presetOd, followKeys, nativeLevel) = source.IsO2Jam
+            ? O2Jam ?? new JudgementPreset(JudgeStyle.O2Jam, null, false)
+            : source.UsesBmsDefaults ? Bms : Regular;
         var style = followKeys && source.BmsRank.HasValue ? source.BmsStyle : selected;
         var profile = nativeLevel is int level ? JudgementConversion.AtLevel(style, level)
             : presetOd is int od && JudgementProfile.FamilyOf(style) == JudgeFamily.Osu
@@ -24,7 +27,8 @@ public sealed class JudgementSelection
 {
     private JudgementChoices regular = new();
     private JudgementChoices bms = new() { Selected = JudgeStyle.Bms7 };
-    private JudgementChoices Current => source.UsesBmsDefaults ? bms : regular;
+    private JudgementChoices o2Jam = new() { Selected = JudgeStyle.O2Jam };
+    private JudgementChoices Current => source.IsO2Jam ? o2Jam : source.UsesBmsDefaults ? bms : regular;
     private JudgementSource source;
     private double chartBpm = 120;
     private ManiaModSet mods = ManiaModSet.Empty;
@@ -37,7 +41,7 @@ public sealed class JudgementSelection
     public double? DisplayOd => !Active.UsesOd || Current.Preset.NativeLevel.HasValue ? null : Active.Family == JudgeFamily.Osu ? Preview.OverallDifficulty
         : Current.Preset.PresetOd / 10d ?? Reference.Od;
     public bool FollowsBmsKeys => Current.Preset.FollowBmsKeys;
-    public JudgementRequest Request => new(regular.Preset, bms.Preset, JudgeTails, MinesEnabled);
+    public JudgementRequest Request => new(regular.Preset, bms.Preset, JudgeTails, MinesEnabled, o2Jam.Preset);
 
     public void Context(JudgementSource chart, ManiaModSet? current, double bpm = 120)
     {
@@ -104,13 +108,14 @@ public sealed class JudgementSelection
 
     private void Refresh() => Preview = new(Request.Resolve(source, mods), source.Od ?? 5, mods, previewBpm: chartBpm);
 
-    public string Save() => new JudgementPreferences(3, regular, bms, JudgeTails, MinesEnabled).Save();
+    public string Save() => new JudgementPreferences(3, regular, bms, JudgeTails, MinesEnabled, o2Jam).Save();
 
     public bool Load(string value)
     {
         if (JudgementPreferences.Read(value) is not { } saved) return false;
         regular = saved.Regular;
         bms = saved.Bms;
+        o2Jam = saved.O2Jam ?? new() { Selected = JudgeStyle.O2Jam };
         JudgeTails = saved.JudgeTails;
         MinesEnabled = saved.MinesEnabled;
         Refresh();

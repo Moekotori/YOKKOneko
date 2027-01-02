@@ -1,0 +1,61 @@
+name: "Compatibility report"
+description: "Report problems with a chart, pack, library, skin or replay."
+title: "[Compatibility] "
+body:
+  - type: markdown
+    attributes:
+      value: "Search existing issues first. Reports are public, so remove usernames, private paths and tokens. Only share material you may publish. Do not upload restricted audio or entire libraries."
+  - type: dropdown
+    id: kind
+    attributes:
+      label: "Content type"
+      options:
+        - "Chart or pack"
+        - "Library or sync"
+        - "Skin"
+        - "Replay"
+        - "Other"
+    validations:
+      required: true
+  - type: input
+    id: format
+    attributes:
+      label: "Source game and file format"
+      description: "If there are multiple client versions, specify which one you used."
+      placeholder: "osu!mania stable (.osz), Quaver (.qua), BMS (.bms)"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: "YOKKO version"
+      description: "Enter the version on the home screen or a commit hash. Use “unknown” if needed."
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: "System and device"
+      description: "Include the OS version and any relevant hardware."
+      placeholder: "Windows 11, USB keyboard, WASAPI shared mode"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: "Steps to reproduce"
+      description: "Describe how you imported the content. For gameplay issues, include the difficulty, key count, timestamp, judgement preset and mods if known."
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: "Expected and actual behavior"
+      description: "What did you expect, and what happened instead? Include any exact error message."
+    validations:
+      required: true
+  - type: textarea
+    id: sample
+    attributes:
+      label: "Reference or minimal example"
+      description: "A public page, chart ID, screenshot or small example you made is enough. No full pack is needed."

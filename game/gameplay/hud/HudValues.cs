@@ -50,7 +50,7 @@ internal readonly record struct HudValues(HudTrack Track, PlayFrame? Frame, int 
             HudValue.BPM => play.Chart.Timing.PeriodAt(play.JudgementTimeMs) is > 0 and var ms
                 ? (int)Math.Round(600000 * play.Rate / ms) : 0,
             HudValue.Rate => (int)Math.Round(play.Rate * 100),
-            HudValue.Score => play.Score,
+            HudValue.Score => play.DisplayScore.GetHashCode(),
             HudValue.Accuracy => (int)Math.Round(play.Result.Accuracy * 10000),
             HudValue.Ceiling => (int)Math.Round(play.MaximumAccuracy * 10000),
             HudValue.TargetAcc => play.Target.Active ? (int)Math.Round(play.Target.Accuracy * 10000) : int.MinValue,
@@ -111,7 +111,7 @@ internal readonly record struct HudValues(HudTrack Track, PlayFrame? Frame, int 
             HudValue.UR or HudValue.RecentUR => (value / 10d).ToString("F1", culture),
             HudValue.Time or HudValue.RunTime or HudValue.Remaining or HudValue.Duration => string.Create(culture, $"{value / 60}:{value % 60:D2}"),
             HudValue.PP or HudValue.MaxPP when value < 0 => "…",
-            HudValue.Score => value.ToString("D7", culture),
+            HudValue.Score => (Frame?.DisplayScore ?? value).ToString("D7", culture),
             _ => value.ToString(culture)
         };
     }

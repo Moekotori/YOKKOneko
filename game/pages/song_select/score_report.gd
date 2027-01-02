@@ -66,7 +66,7 @@ func present(row: Dictionary, chart: Dictionary, cover: Texture2D, catalog: Node
 	if chart.get("taps", -1) >= 0 and chart.get("holds", -1) >= 0:
 		_snapshot.objects = chart.taps + chart.holds
 	show()
-	_overlay.present(_snapshot, "", "", cover, motion)
+	_overlay.present(_snapshot, "", cover, motion)
 	if path:
 		_reader.Read(catalog, chart.index, path)
 
@@ -84,7 +84,7 @@ func _loaded(data: Dictionary) -> void:
 				_snapshot[field] = _row[field]
 		if _row.get("failed", false):
 			_snapshot.grade = "F"
-	_overlay.card.present(_snapshot, false, "", "", _motion)
+	_overlay.card.present(_snapshot, false, "", _motion)
 
 func set_cover(index: int, texture: Texture2D) -> void:
 	if visible and _snapshot.index == index and texture:

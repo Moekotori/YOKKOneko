@@ -3,8 +3,9 @@ extends Control
 
 signal clear_mods_requested
 
+const MAX_WAVE := 420.0
 const UI := preload("res://pages/song_select/palette.gd")
-const ButtonFace := preload("res://pages/song_select/footer_button.gd")
+const BarButton := preload("res://pages/song_select/bar_button.gd")
 const Profile := preload("res://app/shortcuts.gd")
 var _first := Vector2.ZERO
 var _last := Vector2.ZERO
@@ -28,8 +29,20 @@ func _mods_input(event: InputEvent) -> void:
 		clear_mods_requested.emit()
 
 func _fit() -> void:
-	$Player.offset_left = $NSV.offset_right + 20.0
+	# Center the waveform even when NSV opens. Keep the clock with the waveform.
+	$Player.offset_left = maxf($NSV.offset_right + 20.0, roundf((size.x - MAX_WAVE) * 0.5))
 	$Player.offset_right = $Start.offset_left - 17.0
+	var stack: bool = $Player.size.x < 450
+	var gap: float = maxf(0.0, $Player.size.x - 308 - MAX_WAVE)
+	var rail_end := -150.0 if stack else -308.0 - gap
+	$Player/Seek.offset_right = rail_end
+	$Player/Outgoing.offset_right = rail_end
+	var clock_end := -2.0 if stack else -152.0 - gap
+	for clock: Control in [$Player/Stamp, $Player/Listen]:
+		clock.offset_left = clock_end - 136
+		clock.offset_right = clock_end
+		clock.offset_bottom = -37 if stack else 0
+	$Player/Practice.offset_top = 34 if stack else 0
 	queue_redraw()
 
 func extend_background(first: Vector2, last: Vector2) -> void:
@@ -38,32 +51,10 @@ func extend_background(first: Vector2, last: Vector2) -> void:
 	queue_redraw()
 
 func _draw() -> void:
-	var h := size.y + _last.y
-	var left := -_first.x
-	var right := size.x + _last.x
-	var origin := Vector2(left, 0)
-	var end := Vector2(right, 0)
-	draw_polygon(PackedVector2Array([origin, end, Vector2(right, h), Vector2(left, h)]),
-		PackedColorArray([Color("1d1c35fa"), Color("191a33fa"), Color("0e1024fa"), Color("101125fa")]))
-	var edge: float = $NSV.offset_right
-	var seam := Vector2(edge - h * ButtonFace.SLOPE, h)
-	draw_polygon(PackedVector2Array([origin, Vector2(edge, 0), seam, Vector2(left, h)]),
-		PackedColorArray([Color("3e2d4a"), Color("292b49"), Color("1b1d36"), Color("22203c")]))
-	draw_line(Vector2(edge, 0), seam, Color("cbcaff2b"), 1.0, true)
-	for x in [$Mods.offset_right, $Speed.offset_right, $Judgement.offset_right]:
-		_divider(x)
-	if $NSV.size.x > 0:
-		_divider($Skins.offset_right, smoothstep(0.0, 90.0, $NSV.size.x))
-	draw_line(origin, end, Color("dfdcff4d"), 1.5)
-
-func _divider(x: float, opacity := 1.0) -> void:
-	var direction := Vector2(-ButtonFace.SLOPE, 1)
-	var center := Vector2(x, 0) + direction * size.y * 0.5
-	var stroke := direction * 23
-	var bright := Color(Color("e1e2ff"), 0.36 * opacity)
-	var fade := Color(bright, 0.0)
-	draw_polyline_colors(PackedVector2Array([center - stroke, center, center + stroke]),
-		PackedColorArray([fade, bright, fade]), 1.6, true)
+	var rect := Rect2(-_first.x, 0, size.x + _first.x + _last.x, size.y + _last.y)
+	draw_rect(rect, BarButton.BASE)
+	for x in [$Back.offset_right, $NSV.offset_right]:
+		draw_line(Vector2(x, 24), Vector2(x, size.y - 24), BarButton.DIVIDER)
 
 func set_judgement_caption(caption: String) -> void:
 	$Judgement.set_caption(caption if caption != "YOKKO" else "keys.judgement")
@@ -71,18 +62,17 @@ func set_judgement_caption(caption: String) -> void:
 func show_mods(data: Dictionary, profile: Profile) -> void:
 	$NSV.set_enabled_state("constant-speed" in data.get("keys", []))
 	$Speed.set_caption(UI.adjustment_value(data.rate) + "×")
-	$Codes.text = _compact_codes(data.codes)
-	$Mods.show_codes($Codes)
+	$Mods.active = not data.codes.is_empty()
+	$Mods.set_caption(_compact_codes(data.codes) if $Mods.active else "keys.mods")
 	_mod_details = data.details if data.codes else ""
 	$Mods.tooltip_text = (_mod_details + "\n" + tr("select.clear_mods")) if data.codes else tr("select.mods") % profile.label("mods")
 
 func _compact_codes(codes: String) -> String:
 	var items := codes.split(" ", false)
 	var label := " ".join(items)
-	var font: Font = $Codes.get_theme_font("font")
-	var pixels: int = $Codes.get_theme_font_size("font_size")
+	var available: float = $Mods.size.x - $Mods.pixels - BarButton.GAP - 12
 	var shown := items.size()
-	while shown > 1 and font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, pixels).x > $Codes.size.x:
+	while shown > 1 and BarButton.TYPE.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, $Mods.font_size).x > available:
 		shown -= 1
 		label = " ".join(items.slice(0, shown)) + " +%d" % (items.size() - shown)
 	return label
