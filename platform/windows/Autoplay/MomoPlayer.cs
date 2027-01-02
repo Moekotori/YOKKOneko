@@ -28,7 +28,7 @@ internal static class MomoPlayer
 
     internal static PlayInput[]? Generate(PlayChart chart, ManiaModSet mods, CancellationToken token)
     {
-        if (!mods.IsDeveloperAutoplay || mods.IsCinema) return null;
+        if (mods.IsAutomation) return null;
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(token);
         timeout.CancelAfter(TimeSpan.FromSeconds(6));
         var ct = timeout.Token;
@@ -54,7 +54,7 @@ internal static class MomoPlayer
             or OperationCanceledException)
         {
             token.ThrowIfCancellationRequested();
-            return null; // Preserve the unranked, built-in Auto round on disconnect.
+            return null; // The session keeps a local, non-scoring input source on disconnect.
         }
     }
 

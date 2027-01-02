@@ -54,7 +54,7 @@ func begin(review := false) -> void:
 func present(bridge: Node, position: Dictionary, deck := Rect2(), motion := true) -> void:
 	preload("res://components/motion/preference.gd").apply(self, motion)
 	_round = bridge
-	_hide_mini = position.cinema or position.get("momo", false)
+	_hide_mini = position.cinema
 	_caption = "mods.CN" if position.cinema else ("mods.AD" if position.automatic else "studio.speed")
 	%Study.visible = not position.automatic
 	%Ribbon.mode = "CINEMA" if position.cinema else ("AUTO" if position.automatic else "REPLAY")

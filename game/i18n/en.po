@@ -3264,7 +3264,7 @@ msgid "pattern.ln_dan"
 msgstr "LN Dan"
 
 msgid "select.star_progress"
-msgstr "Analyzing charts   %d / %d"
+msgstr "Analyzing charts"
 
 msgid "studio.star_system"
 msgstr "Difficulty rating"

@@ -212,10 +212,10 @@ func present(catalog: Node, group: Dictionary, data: Dictionary, rate: float, mo
 	$Info/Credits.present(data, $Info/MatchRate.visible)
 	$Info/Stats.present(data, rate)
 	_update_scroll()
-	var title: Label = $Info/Title
+	var title := $Info/Title
 	if title.text != data.title or fresh:
-		title.text = data.title
-		_fit_title(title)
+		var width: float = title.fit(data.title, $Info.size.x - $Info/Love.size.x - 28.0)
+		$Info/Love.position.x = width + 12.0
 	title.tooltip_text = "%s · %s" % [data.title, data.format] if data.has("format") else data.title
 	liked(group.liked)
 	$Info.queue_redraw()
@@ -234,18 +234,6 @@ func present(catalog: Node, group: Dictionary, data: Dictionary, rate: float, mo
 		_reveal = create_tween().set_parallel().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 		_reveal.tween_property($Info, "position:x", 0.0, 0.31 if entering else 0.23)
 		_reveal.tween_property($Info, "modulate:a", 1.0, 0.21 if entering else 0.15)
-
-func _fit_title(title: Label) -> void:
-	var font := title.get_theme_font("font")
-	# Share the title glyph atlas across tracks, including fallback fonts.
-	# Keep the original centre line and let the label clip at minimum size.
-	var px := title.get_theme_font_size(&"font_size")
-	var width := font.get_string_size(title.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-	var fit := clampf(800.0 / maxf(width, 1.0), 39.0 / px, 1.0)
-	title.pivot_offset.y = title.size.y * 0.5
-	title.scale = Vector2.ONE * fit
-	title.size.x = minf(813.0, width * fit + 20.0) / fit
-	$Info/Love.position.x = minf(826.0, width * fit + 25.0)
 
 func _metadata() -> void:
 	if _level.is_empty():

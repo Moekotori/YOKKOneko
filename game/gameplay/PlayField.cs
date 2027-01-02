@@ -368,7 +368,7 @@ public partial class PlayField : SkinField
 
     internal void DeviceEdge(long at, int lane, bool down)
     {
-        if (!IsVisibleInTree() || bridge?.Live is not { HasRecordedInput: false } play ||
+        if (!IsVisibleInTree() || bridge?.Live is not { AcceptsLaneInput: true } play ||
             (uint)lane >= play.Chart.Keys) return;
         if (play.Chart.Bms.Manual) scratch.Update(at);
         if (contacts.Changed(lane, down)) bridge.InputAt(at, lane, down);
@@ -406,7 +406,7 @@ public partial class PlayField : SkinField
         if (e is not (InputEventKey or InputEventScreenTouch or InputEventMouseButton or InputEventJoypadMotion)) return;
         long at = Stopwatch.GetTimestamp();
         if (!IsVisibleInTree() || bridge?.Live == null) return;
-        if (!bridge.Live.HasRecordedInput && laneBindings[keys.Length] is { } inputs &&
+        if (bridge.Live.AcceptsLaneInput && laneBindings[keys.Length] is { } inputs &&
             inputs.Handle(e, bridge.RawMask, out int bound, out bool pressed, out bool edge, out bool pulse))
         {
             GetViewport().SetInputAsHandled();
@@ -429,7 +429,7 @@ public partial class PlayField : SkinField
             EmitSignal(SignalName.PauseRequested, e);
             return;
         }
-        if (bridge.Live.HasRecordedInput) return;
+        if (!bridge.Live.AcceptsLaneInput) return;
         if (bridge.Live.Chart.Bms.Manual) scratch.Update(at);
         int lane;
         bool down, changed;

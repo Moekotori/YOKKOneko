@@ -78,10 +78,16 @@ internal static class LazerLibrary
                 }
 
                 files.Resolve(data, token, delta);
+                // Conversions can ship a title screen without declaring a background event.
+                // Leave sibling difficulty artwork ahead of any inferred set image.
+                LibraryFile? fallback = null;
+                if (pending.Count > 0 && !pending.Exists(p => files.Get(p.Metadata.BackgroundName) != null))
+                    fallback = files.FindCover(data, token, pending.TrueForAll(p =>
+                        string.Equals(p.Metadata.Osu?.Source, "BMS", StringComparison.OrdinalIgnoreCase)));
                 foreach (var (file, size, modified, sha, md5, metadata, previous) in pending)
                 {
                     var audio = files.Get(metadata.AudioName);
-                    var image = files.Get(metadata.BackgroundName);
+                    var image = files.Get(metadata.BackgroundName) ?? fallback;
                     if (previous != null && previous.LazerSetId == localId && previous.OsuMd5 == md5 &&
                         previous.Metadata == metadata && previous.Audio == audio && previous.Background == image)
                     {

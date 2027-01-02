@@ -52,12 +52,14 @@ public static class ChartReader
     public static PlayChart ReadPlayable(ReadOnlySpan<byte> bytes, string extension,
         int difficultyIndex, CancellationToken token = default, ReadOnlyMemory<byte> sharedStoryboard = default,
         bool readStoryboard = true, bool autoScratch = false, Func<string, string?>? resolveBga = null,
-        string? fileName = null, bool? readVideo = null)
+        string? fileName = null, bool? readVideo = null, bool analysisOnly = false, int expectedNotes = 0)
     {
         if (!IsPlayableFormat(extension)) throw new InvalidDataException("issue.chart.format");
-        var body = new ChartBody { ReadStoryboard = readStoryboard, ReadVideo = readVideo ?? readStoryboard,
+        var body = new ChartBody { AnalysisOnly = analysisOnly, ReadStoryboard = readStoryboard, ReadVideo = readVideo ?? readStoryboard,
             ResolveBga = resolveBga, SharedStoryboard = sharedStoryboard,
             SampleLimit = IsBms(extension) || IsDjmax(extension) || IsOjn(extension) ? 4096 : 512, AutoScratch = autoScratch };
+        // Index counts are hints, never a substitute for parsing and validating the file.
+        if (analysisOnly) body.Notes.EnsureCapacity(Math.Clamp(expectedNotes, 0, 32_768));
         var data = Parse(bytes, extension, token, body, difficultyIndex, null, fileName).FirstOrDefault();
         // OsuReader checks the mania layout when building the note body.
         if (data == null || data.Format is not (ChartFormat.Bms or ChartFormat.Djmax or

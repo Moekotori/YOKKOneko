@@ -15,6 +15,7 @@ public sealed class PlaySession
     private readonly AudioSession audio;
     private readonly AudioEngineStartRequest track;
     private ReplayCursor? cursor;
+    private ModelLaneInput? model;
     private double? partialEnd;
     public MissMap.Section? ReviewTarget { get; private set; }
     internal PlayKeyHistory Keys { get; } = new();
@@ -48,7 +49,7 @@ public sealed class PlaySession
     {
         get
         {
-            if (HasRecordedInput || Judge == null) return 0;
+            if (HasRecordedInput || HasCustomAutoplay || Judge == null) return 0;
             int mask = 0;
             for (int lane = 0; lane < Chart.Keys; lane++)
                 if (Judge.NeedsRegrip(lane)) mask |= 1 << lane;
@@ -61,13 +62,13 @@ public sealed class PlaySession
     public ChartDifficulty Difficulty { get; }
     public RoundPlan Plan { get; private set; }
     private bool mixedOffsets;
-    public int? SuggestedSongMs => !HasRecordedInput && !mixedOffsets &&
+    public int? SuggestedSongMs => !HasRecordedInput && !HasCustomAutoplay && !mixedOffsets &&
         Judge?.Analysis is { Hits: >= 12, MedianMs: not 0 } analysis
         ? RoundPlan.ClampSong(Plan.SongMs + analysis.MedianMs) : null;
-    public bool CanReview => !HasRecordedInput && Plan.Practice == null;
+    public bool CanReview => !HasRecordedInput && !HasCustomAutoplay && Plan.Practice == null;
     public bool IsNsv { get; }
     public bool IsPractice => Plan.Practice != null || Mods.Drill.HasValue || IsNsv;
-    public bool CanRecord => !HasRecordedInput && !IsPractice;
+    public bool CanRecord => !HasRecordedInput && !HasCustomAutoplay && !IsPractice;
     public int? AttemptTimeMs(bool failed) =>
         CanRecord && Plan.Dan == null && Chart.Keys is 4 or 7 && Judge.Failed == failed &&
         double.IsFinite(Judge.TimeMs) && Judge.TimeMs >= Chart.StartMs
@@ -84,7 +85,8 @@ public sealed class PlaySession
     internal ReplayTimeline PlaybackFrames => cursor?.Timeline ?? throw new InvalidOperationException("issue.round.replay");
     public ReadOnlyMemory<byte> ReplayDensity => cursor?.Density ?? default;
     public bool HasRecordedInput => Replay != null || Mods.IsAutomation;
-    public bool HasCustomAutoplay { get; }
+    public bool HasCustomAutoplay => model != null;
+    public bool AcceptsLaneInput => !HasRecordedInput && model == null;
     private bool PreferManualExclusive => track.PreferExclusive && !HasRecordedInput;
     public bool MayOpenExclusive => track.PreferredBackend == AudioBackendKind.WasapiExclusive || PreferManualExclusive;
     public double PausedTimeMs => Judge != null && double.IsFinite(Judge.TimeMs) ? Judge.TimeMs : Plan.Practice?.StartMs ?? 0;
@@ -174,7 +176,7 @@ public sealed class PlaySession
         JudgementProfile? profile = null, PlayReplay? replay = null, RoundPlan? plan = null,
         ChartDifficulty? preparedDifficulty = null, PlayChart? preparedChart = null, MsdCalculator? calculator = null,
         CancellationToken token = default,
-        Func<PlayChart, ManiaModSet, CancellationToken, PlayInput[]?>? autoplaySource = null)
+        Func<PlayChart, ManiaModSet, CancellationToken, PlayInput[]?>? modelSource = null)
     {
         this.audio = audio;
         this.track = track;
@@ -199,6 +201,12 @@ public sealed class PlaySession
         // A replay supplies its own Mods. Never reuse the live selection's rating for it.
         Difficulty = replay == null && preparedDifficulty is { } prepared
             ? prepared : ChartDifficulty.Calculate(whole, Mods, algorithm: Plan.Stars, calculator: calculator);
+        if (modelSource != null && !HasRecordedInput && dan == null && !IsPractice)
+        {
+            var generated = modelSource(Chart, Mods, token);
+            token.ThrowIfCancellationRequested();
+            model = new(generated ?? ManiaBeatmapModTransformer.AutoInputs(Chart, Mods, Profile));
+        }
         if (CanReview) Recording = new(whole);
         if (InputWarmup.First<PlaySession>())
             InputWarmup.Compile(ApplyInput, PlayHit, PlayStackHits);
@@ -216,13 +224,8 @@ public sealed class PlaySession
         }
         if (HasRecordedInput)
         {
-            // A provider sees the final lane mapping and judgement chart only once.
-            // Replays, practice and course play never consult a local performer.
-            var generated = replay == null && Mods.IsDeveloperAutoplay && !Mods.IsCinema &&
-                dan == null && Plan.Practice == null ? autoplaySource?.Invoke(Chart, Mods, token) : null;
-            HasCustomAutoplay = generated != null;
             var frames = replay?.Timeline(chart.ReplayOffsetMs) ??
-                new ReplayTimeline(generated ?? ManiaBeatmapModTransformer.AutoInputs(Chart, Mods, Profile));
+                new ReplayTimeline(ManiaBeatmapModTransformer.AutoInputs(Chart, Mods, Profile));
             cursor = new(frames, whole.EndMs);
         }
         if (Mods.HasDynamicRate && audio.Rate == null) throw new NotSupportedException("issue.round.rate");
@@ -313,6 +316,7 @@ public sealed class PlaySession
     {
         if (HasRecordedInput) throw new InvalidOperationException("issue.round.practice");
         var slice = range.Slice(whole);
+        model = null;
         Scroll = new(slice, Mods.Contains(ManiaModId.ConstantSpeed));
         Chart = slice;
         Run = new();
@@ -383,6 +387,7 @@ public sealed class PlaySession
         }
         Feedback.Reset();
         cursor?.Reset();
+        model?.Reset();
         chartSounds?.Restart(Plan.Practice?.StartMs ?? int.MinValue);
         Storyboard?.Reset();
         baseRate = Mods.PlaybackRateAt(Plan.Practice?.StartMs ?? whole.StartMs, whole.StartMs, whole.EndMs);
@@ -457,7 +462,7 @@ public sealed class PlaySession
             ResetRound(skipIntro, countInMs);
         }
         restoring = resume;
-        regrip = 0;
+        regrip = model?.Held ?? 0;
         Rate = TransportRate;
         double? startTargetMs = resume ? Judge.TimeMs : Plan.Practice?.CountdownTargetMs;
         ResumeLeadMs = resume ? Math.Clamp(resumeLeadMs, 0, 10_000) : 0;
@@ -529,7 +534,7 @@ public sealed class PlaySession
 
     public void Tick(long timestamp, long frequency, int lane = -1, bool down = false)
     {
-        if (lane >= 0 && HasRecordedInput) return;
+        if (lane >= 0 && !AcceptsLaneInput) return;
         if (!TryReadClock(out var clock)) throw new InvalidOperationException("issue.round.audio");
         Tick(clock, timestamp, frequency, lane, down);
     }
@@ -608,23 +613,36 @@ public sealed class PlaySession
 
     private void Advance(int lane, bool down, in SampleCapture capture = default)
     {
+        if (model != null)
+        {
+            while (model.TryTake(PositionMs, out var edge))
+            {
+                AdvanceAt(edge.TimeMs, edge.Lane, edge.Down);
+                if (Judge.Failed) return;
+            }
+        }
+        AdvanceAt(PositionMs, lane, down, capture);
+    }
+
+    private void AdvanceAt(double at, int lane, bool down, in SampleCapture capture = default)
+    {
         int count = Judge.Result.Count;
         int combo = Judge.Result.Combo;
         int mines = Judge.TriggeredMines;
         if (cursor != null)
-            while (cursor.TryRead(PositionMs, out var input)) ApplyInput(input);
+            while (cursor.TryRead(at, out var input)) ApplyInput(input);
         if (HasRecordedInput || lane < 0)
         {
-            Judge.Advance(PositionMs);
-            if (stackSamples != null) PlayStackHits(PositionMs);
+            Judge.Advance(at);
+            if (stackSamples != null) PlayStackHits(at);
         }
-        else ApplyInput(new(PositionMs, lane, down), capture);
+        else ApplyInput(new(at, lane, down), capture);
         // A timeout can end a hold without an input on that lane.
         if (Chart.HasLongNotes && count != Judge.Result.Count)
             Feedback.ObserveHolds(Judge, Keys, Chart.Keys);
         if (Judge.TriggeredMines != mines) chartSounds?.Mine();
         sounds?.SyncHolds(Judge);
-        Storyboard?.SetPassing(PositionMs, Passing);
+        Storyboard?.SetPassing(at, Passing);
         if (combo >= 20 && Judge.Result.Combo < combo) sounds?.BreakCombo();
     }
 

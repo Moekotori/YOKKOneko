@@ -69,7 +69,7 @@
 
 ## 谱面参数
 
-左上角的[难度信息行](../../game/pages/song_select/chart_stats.gd)从 [SongCatalog.Level](../../game/bridge/SongCatalog.cs) 读取当前谱面。切换歌曲、难度或收到星数结果时更新。长难度名优先省略，悬停可看全名。
+左上角的[谱面信息栏](../../game/pages/song_select/chart_stats.gd)从 [SongCatalog.Level](../../game/bridge/SongCatalog.cs) 读取当前谱面。切换歌曲、难度或收到星数结果时更新。上排显示星级、SV 标记、键数和难度名，下排显示判定参数、时长、BPM 和音符数。[歌名和难度名](../../game/pages/song_select/track_name.gd)按可用宽度缩放和换行。超过两行时，点击名称可逐行查看，读到末尾再点回到开头，也可悬停查看。
 
 - **判定调整**直接显示在参数行。手动调整 osu!mania 判定后，原始 OD 与指定 OD 用箭头连接，例如「OD 9 → 7.3」。在其他格式上选用 Etterna 等规则时，参数行也会显示手动档位，例如「Etterna J7」。还原后恢复跟谱显示。
 - **osu!mania** 显示谱面的 OD 和 HP。固定判定、Mod 和倍速不会覆盖这里的原值。
@@ -162,14 +162,14 @@
 ## 快速验证
 
 - Windows 选曲卡片和背景遇到超过 16 × 1024²、至多 32 × 1024² 像素的 JPEG 时，用 [SkiaSharp 缩小解码](../../platform/windows/Library/LargeJpeg.cs)。单边 16384 像素和文件 16 MiB 的限制不变。移动端和其他格式保留原像素上限。按下文曲绘缓存短测隔离用户目录后，运行 `godot --headless --path game --audio-driver Dummy --script ../tests/SongSelect/large_cover.gd` 检查[缩略图和背景](../../tests/SongSelect/large_cover.gd)。Windows 已用 6376 × 4036 的真实曲绘副本验证。
-- `godot --headless --path game --audio-driver Dummy --script ../tests/SongSelect/jacket.gd` 运行[封面短测](../../tests/SongSelect/jacket.gd)。Windows 离线样例模拟延迟返回，检查列表刷新、切难度、卡片复用、旧请求晚到和缺图回退。另在 2K 实窗抽查了等待、切难度和缺图时的封面像素。
+- [歌曲卡片](../../game/pages/song_select/song_card.gd)在确定缺图后按曲名和歌手绘制[风景封面](../../game/pages/song_select/landscape.gdshaderinc)，不生成磁盘缓存，也不替换大背景。收藏夹缺图仍显示唱片。运行 `godot --headless --path game --audio-driver Dummy --script ../tests/SongSelect/jacket.gd` 检查[列表刷新、切难度、卡片复用、延迟返回和缺图回退](../../tests/SongSelect/jacket.gd)。Windows 已验证 2K 示例预览，移动端待测。
 - [曲绘缓存](../../game/bridge/CoverTextures.cs)由首页、选曲和下载各自持有。淘汰或清空时释放托管引用，正在显示的控件可继续使用原贴图。在独立 PowerShell 7 窗口设置 `$env:APPDATA = $env:NEKO_ISOLATED_LIBRARY = [System.IO.Directory]::CreateTempSubdirectory().FullName`，运行 `godot --headless --path game --audio-driver Dummy --script ../tests/SongSelect/cover_lifetime.gd`。[Windows 短测](../../tests/SongSelect/cover_lifetime.gd)检查缩略图读取失败、离屏取消和重试，并用弱引用检查选曲缩略图、背景上限、退回首页和最后一个控件释放，未测驱动显存或移动端。
 
 - `godot --headless --path game --audio-driver Dummy --fixed-fps 60 --script ../tests/SongSelect/mixer.gd` 运行[选曲调音短测](../../tests/SongSelect/mixer.gd)。Windows 2K 离线样例已验证四语布局、分路调节、静音恢复、快捷键、设置同步、设备列表滚动、展开中途反向、关闭动效及模拟设备的共享、独占和 ASIO 切换。正式入口另用静音试听验证从系统默认切到同一指定端点，并在暂停时切换和保存独占模式。快捷入口的独占和 ASIO 实播、移动端触控待验。
 - `godot --headless --path game --audio-driver Dummy --fixed-fps 60 --script ../tests/SongSelect/pointer_shortcuts.gd` 运行[选曲鼠标短测](../../tests/SongSelect/pointer_shortcuts.gd)。Windows 2560×1440 已用模拟输入检查右键定位和菜单、底栏波形布局、清空 Mod、临时看图、失焦取消和 Ctrl 点击开局意图。未连接真实音频或移动设备。
 - `godot --headless --path game --audio-driver Dummy --script ../tests/SongSelect/score_menu.gd` 运行[个人记录右键短测](../../tests/SongSelect/score_menu.gd)。Windows 2560×1440 样例已检查底行菜单位置、按记录显示操作、键鼠选择、换行后关闭、取消删除和删除个人最佳。[隔离回放短测](../../tests/SongSelect/replays.gd)另用导入样例验证对手切换、删除后重扫和保留文件。移动端未验证。
 - `dotnet run --project tests/Play -- --score-removal` 运行[删除存储短测](../../tests/Play/ScoreRemovalChecks.cs)。[成绩日志](../../src/Library/Selection/ScoreLog.cs)按同谱写入顺序定位并核对原记录，在后台替换日志。[曲库偏好](../../src/Library/Selection/SongShelves.cs)按谱面保存已删除记录对应的回放文件名，避免重新扫描时再次上榜，同时解除被删记录的对手设置。Windows 已检查重复成绩、文件占用、重新加载和关联回放。
-- 在独立 PowerShell 7 窗口设置 `$env:APPDATA = $env:NEKO_ISOLATED_LIBRARY = [System.IO.Directory]::CreateTempSubdirectory().FullName`，运行 `godot --path game --audio-driver Dummy --resolution 2560x1440 --script ../tests/SongSelect/chart_stats.gd`。Windows 2K 已用[谱面参数样例](../../tests/SongSelect/chart_stats.gd)检查六种格式、切换难度和长难度名。移动端待测。
+- 在独立 PowerShell 7 窗口设置 `$env:APPDATA = $env:NEKO_ISOLATED_LIBRARY = [System.IO.Directory]::CreateTempSubdirectory().FullName`，运行 `godot --path game --audio-driver Dummy --resolution 2560x1440 --script ../tests/SongSelect/chart_stats.gd`。Windows 2K 已用[谱面参数样例](../../tests/SongSelect/chart_stats.gd)检查六种格式、切换难度、长名称换行和点击翻阅，另在 720p 检查了中文长名称布局。移动端待测。
 - `godot --headless --path game --audio-driver Dummy --script ../tests/SongSelect/key_preview.gd` 运行[谱面预览短测](../../tests/SongSelect/key_preview.gd)，检查跳转、折叠中途反向、切歌和切难度保留收放状态、临时放大、Esc、轨道高度和关闭动效后的空状态。Windows 2K 已用样例检查折叠和展开布局，用内置谱静音试听检查 4K 和 7K 预览，以及换肤、调整挡板和投皮后预览画面保持不变。移动端真机待测。
 - Windows 用临时 `APPDATA`、`LOCALAPPDATA` 和 `NEKO_ISOLATED_ROUND=1`，将上条命令的脚本换成 [sv.gd](../../tests/SongSelect/sv.gd)。用两张临时 Quaver 难度验证自动标记、手动覆盖、筛选联动和变速预览。已在 2560×1440 静音窗口验证，未连接真实音频设备。
 - 同样的隔离环境下，运行 `godot --path game --audio-driver Dummy --resolution 2560x1440 --script ../tests/SongSelect/sv_preview.gd`。[7K 预览实窗短测](../../tests/SongSelect/sv_preview.gd)通过正式播放器和 Windows 共享输出播放静音 WAV，检查暂停跳转、放大、反向拖回、底栏 NSV 点击前后的试听位置和开关 CS 时的音符像素位置。无窗口模式会跳过像素检查。`dotnet run --project tests/Play -- --scroll` 覆盖[恒速局的成绩资格和切谱恢复](../../tests/Play/ScrollProfileChecks.cs)。

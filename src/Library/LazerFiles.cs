@@ -36,6 +36,42 @@ internal sealed class LazerFiles(string root)
         ? assets.GetValueOrDefault(path) : null;
     public IEnumerable<string> Names => assets.Keys;
 
+    public LibraryFile? FindCover(DynamicObjectApi set, CancellationToken token, bool convertedBms)
+    {
+        // Don't walk an entire keysound bank looking for optional artwork.
+        var files = set.GetList<IEmbeddedObject>("Files");
+        int limit = Math.Min(files.Count, 128);
+        int best = -1;
+        LibraryFile? cover = null;
+        // Some BMS conversions contain only .osu files, a rendered track and one unnamed still.
+        bool simple = convertedBms && files.Count <= limit;
+        int images = 0;
+        for (int i = 0; i < limit; i++)
+        {
+            token.ThrowIfCancellationRequested();
+            var usage = files[i].DynamicApi;
+            if (LibraryPaths.RelativeName(usage.Get<string>("Filename")) is not { } name || name.Contains('/'))
+            {
+                simple = false;
+                continue;
+            }
+            int rank = OsuCover.Priority(name);
+            if (rank < 0)
+            {
+                if (simple && Path.GetExtension(name).ToLowerInvariant() is not (".osu" or ".ogg" or ".mp3"))
+                    simple = false;
+                continue;
+            }
+            images++;
+            if (rank <= best || rank == 0 && !simple) continue;
+            if (usage.Get<IRealmObject>("File") is not { } file ||
+                Blob(file.DynamicApi.Get<string>("Hash")) is not { } path || !File.Exists(path)) continue;
+            cover = new(path);
+            best = rank;
+        }
+        return best > 0 || simple && images == 1 ? cover : null;
+    }
+
     // Reopen only the selected set. Retaining every sample name during a library scan
     // would keep large parts of the Realm file index alive in managed memory.
     public static LazerFiles? ForPlay(IndexedChart chart, CancellationToken token)

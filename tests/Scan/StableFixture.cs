@@ -21,6 +21,10 @@ internal static class StableFixture
             await songs.ResolveThumbnailAsync(0, default, selected) != expected ||
             await songs.ResolveThumbnailAsync(2, default) != null)
             throw new Exception("stable thumbnail fallback must stay within the same set");
+        string local = Path.Combine(root.FullName, "bg.jpg");
+        File.WriteAllText(local, "fallback");
+        if ((await songs.ResolveThumbnailAsync(2, default))?.Path != local)
+            throw new Exception("stable summary missed a local cover without a background event");
     }
 
     public static async Task Verify(DirectoryInfo root, string mania)

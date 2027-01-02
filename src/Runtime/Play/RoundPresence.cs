@@ -12,7 +12,7 @@ public sealed record RoundPresence(string Title, string Artist, string Difficult
     {
         var score = frame?.Result ?? play.Judge.Result;
         var mode = play.Replay != null ? PlayMode.Replay : play.Mods.IsCinema ? PlayMode.Cinema :
-            play.Mods.IsAutomation ? PlayMode.Auto : play.Dan != null ? PlayMode.Dan :
+            play.Mods.IsAutomation || play.HasCustomAutoplay ? PlayMode.Auto : play.Dan != null ? PlayMode.Dan :
             play.IsPractice ? PlayMode.Practice : PlayMode.Play;
         var range = play.Plan.Practice;
         return new(title, artist, difficulty, layout, string.Join("", play.Mods.Acronyms), mode,

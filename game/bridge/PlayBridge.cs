@@ -230,6 +230,7 @@ public partial class PlayBridge : Node
     }
     internal ExclusiveOutputIssue OutputFallback => audio.Snapshot.Status.ExclusiveFallbackReason;
     public bool ManualInput() => Live is { HasRecordedInput: false };
+    public bool AcceptsLaneInput() => Live is { AcceptsLaneInput: true };
     public string LayoutName() => session is not { } s ? "" :
         s.Chart.Bms == default ? $"{s.Chart.Keys}K" : s.Chart.Bms.Label;
     private SkinSession? skins;
@@ -294,7 +295,9 @@ public partial class PlayBridge : Node
             plan.Dan == null && mods?.IsCinema != true &&
             Windows.Autoplay.MomoPlayer.Enabled(autoplay || mods?.IsDeveloperAutoplay == true))
         {
-            autoplay = true;
+            autoplay = false;
+            if (mods?.IsDeveloperAutoplay == true)
+                configured = mods = mods.With(ManiaModId.Autoplay, false);
             performer = Windows.Autoplay.MomoPlayer.Generate;
         }
 #endif
@@ -354,7 +357,7 @@ public partial class PlayBridge : Node
             var preparedDifficulty = playable != null ? ratings.Get(chartIndex)?.Difficulty : null;
             session = new(files.Chart, audio, track, mods, profile: profile, replay: replay, plan: plan,
                 preparedDifficulty: preparedDifficulty, preparedChart: playable, calculator: patternCalculator,
-                token: token, autoplaySource: performer);
+                token: token, modelSource: performer);
             var stage = skins?.PrepareRound(session.Chart, token) ?? default;
             var clearance = StageClearance.Measure(stage.Skin, stage.Layout, token);
             await session.PrepareSoundsAsync(skins, stage.Skin, token, files.SamplePaths,
@@ -374,7 +377,7 @@ public partial class PlayBridge : Node
 
     private void ReviewSelection(int index, bool practice, int? at)
     {
-        if (pending != null || session?.Judge.Misses is not { } log) return;
+        if (pending != null || session?.Judge.Misses is not { } log || session.HasCustomAutoplay && !practice) return;
         YokkoNeko.Core.Play.MissMap.Section section;
         bool onField = destination is "playing" or "replay_paused";
         if (at.HasValue)
@@ -656,7 +659,7 @@ public partial class PlayBridge : Node
         {
             long now = Stopwatch.GetTimestamp();
             // Submit idle edges at their deadlines before advancing the audio clock to this frame.
-            if (Live is { Chart.Bms.Manual: true, HasRecordedInput: false }) field?.ReleaseIdleScratch(now);
+            if (Live is { Chart.Bms.Manual: true, AcceptsLaneInput: true }) field?.ReleaseIdleScratch(now);
             Tick(now);
             if (Live is { } frame) Broadcast?.Update(frame, now);
             return;
@@ -749,7 +752,7 @@ public partial class PlayBridge : Node
         if (destination == "results" && session != null)
         {
             RecordAttempt(true);
-            best = session.IsNsv ? null : PersonalBest.Find(catalog.History.For(SongHistory.Identity(current)), session.Mods.Fingerprint,
+            best = session.IsNsv || session.HasCustomAutoplay ? null : PersonalBest.Find(catalog.History.For(SongHistory.Identity(current)), session.Mods.Fingerprint,
                 session.Judge.Rules.Fingerprint, current.Metadata.HasScratch ? session.Chart.Keys : null);
             if (completed != null)
             {

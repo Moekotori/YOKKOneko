@@ -117,6 +117,9 @@ internal sealed class ChartIndexer(ScanBuilder scan, CancellationToken token,
                     ? null : Asset(metadata.BackgroundName);
                 if (source == ChartSource.Local && metadata.Osu != null)
                     background ??= scan.StableCover(metadata.BeatmapSetId);
+                if (background == null && metadata.Osu != null && sha != null &&
+                    string.IsNullOrWhiteSpace(metadata.BackgroundName))
+                    background = OsuCover.Find(resolve);
                 var track = Asset(metadata.AudioName, true);
                 if (metadata.Format == ChartFormat.Etterna && !metadata.SimfileSampleTrack &&
                     string.IsNullOrWhiteSpace(metadata.AudioName))

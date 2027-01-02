@@ -36,7 +36,9 @@ func _run() -> void:
 	var song := catalog.Row(0).duplicate()
 	list.present(catalog, 1, 0, 0, song, false, catalog.thumbnail, [])
 	var jacket: TextureRect = list._active.get_node("Jacket")
-	_check(jacket.texture != null and jacket.texture != RECORD, "Record flashed while loading")
+	var surface := jacket.material as ShaderMaterial
+	_check(jacket.texture != null and jacket.texture != RECORD and not surface.get_shader_parameter("missing"),
+			"Fallback flashed while loading")
 	list.jacket(song.index, FIRST)
 	list.present(catalog, 1, 0, 0, song, false, catalog.thumbnail, [])
 	_check(jacket.texture == FIRST, "Refresh dropped the displayed thumbnail")
@@ -53,10 +55,18 @@ func _run() -> void:
 	_check(list._active.get_node("Jacket") == jacket and jacket.texture != SECOND and jacket.texture != RECORD,
 			"Recycled card showed another song or the record")
 	list.jacket(10, null)
-	_check(jacket.texture == RECORD, "Failed thumbnail should settle on the record")
+	var print_key: Vector4 = surface.get_shader_parameter("landscape")
+	_check(jacket.texture != RECORD and surface.get_shader_parameter("missing") and print_key.x >= 0,
+			"Failed thumbnail should show a landscape")
 	catalog.pending = false
+	var previous := catalog.Row(0)
 	catalog._rows.pop_front()
 	list.present(catalog, 1, 0, 0, catalog.Row(0), false, catalog.thumbnail, [])
-	_check(jacket.texture == RECORD, "Known missing artwork should use the record")
+	_check(jacket.texture != RECORD and surface.get_shader_parameter("missing")
+			and surface.get_shader_parameter("landscape") != print_key, "Recycled landscape was not updated")
+	list.present(catalog, 1, 0, 0, previous, false, catalog.thumbnail, [])
+	_check(surface.get_shader_parameter("landscape") == print_key, "Revisiting changed the landscape")
+	list.jacket(previous.index, FIRST)
+	_check(jacket.texture == FIRST and not surface.get_shader_parameter("missing"), "Artwork lost priority")
 	print("Jacket checks: ", _errors, " errors")
 	quit(int(_errors != 0))

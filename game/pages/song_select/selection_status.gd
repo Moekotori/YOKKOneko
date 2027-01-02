@@ -1,5 +1,5 @@
 extends VBoxContainer
-## Keep task lifetimes independent. An import, a star query and an I/O failure can coexist.
+## Keep scan, import and error notifications independent.
 const Kind := preload("res://components/notifications/card.gd").Kind
 
 func reset() -> void:
@@ -7,7 +7,6 @@ func reset() -> void:
 		card.clear()
 
 func begin(updating: bool) -> void:
-	$Rating.clear()
 	$Catalog.clear()
 	if not updating:
 		$Replay.clear()
@@ -26,12 +25,6 @@ func catalog(key: String, fields: Array) -> void:
 		$Catalog.post(key, fields, Kind.SUCCESS)
 	elif key:
 		$Catalog.post(key, fields, Kind.ERROR, 0.0)
-
-func rating(done: int, total: int) -> void:
-	if total > 0:
-		$Rating.post("select.star_progress", [done, total], Kind.PROGRESS, 0.0, float(done) / total)
-	else:
-		$Rating.clear()
 
 func save_problem(key: String) -> void:
 	$Save.post(key, [], Kind.ERROR, 0.0)

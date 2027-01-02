@@ -37,6 +37,7 @@ public sealed class PlayFrame
     public double ScrollTimeAt(long timestamp) => Motion.At(timestamp, DisplayTimeMs);
     public StoryboardPlayer? Storyboard { get; }
     public bool HasRecordedInput { get; }
+    public bool AcceptsLaneInput { get; }
     public bool Finished { get; private set; }
     public bool Failed { get; private set; }
     public double JudgementTimeMs { get; private set; }
@@ -143,6 +144,7 @@ public sealed class PlayFrame
         Scroll = play.Scroll;
         Storyboard = play.Storyboard;
         HasRecordedInput = play.HasRecordedInput;
+        AcceptsLaneInput = play.AcceptsLaneInput;
         Presses = play.ReplayPresses;
         Offsets = play.ReplayOffsets;
         ShowHealth = play.Judge.Health.Enabled;

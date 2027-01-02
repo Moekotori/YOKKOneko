@@ -20,6 +20,7 @@ internal static class StarChecks
 
     public static async Task Run()
     {
+        CheckAnalysisRead();
         // Reference values from sunnyxxy/Star-Rating-Rebirth b6c1d89, algorithm.calculate.
         var dt = new ManiaModSet([ManiaModId.DoubleTime]);
         var ht = new ManiaModSet([ManiaModId.HalfTime]);
@@ -164,6 +165,35 @@ internal static class StarChecks
         }
         finally { folder.Delete(true); }
         Console.WriteLine("Sunny reference values, Mods, fallback, search, cache and history passed");
+    }
+
+    private static void CheckAnalysisRead()
+    {
+        ReadOnlySpan<byte> source = """
+            osu file format v14
+            [General]
+            Mode:3
+            [Difficulty]
+            CircleSize:4
+            OverallDifficulty:7
+            [TimingPoints]
+            0,500,4,2,1,100,1,0
+            1200,-50,4,2,1,100,0,0
+            [HitObjects]
+            448,192,1000,1,0,0:0:0:0:tap.wav
+            64,192,1000,128,0,1400:0:0:0:0:
+            192,192,1300,1,0,0:0:0:0:
+            320,192,1900,1,0,0:0:0:0:
+            """u8;
+        var quick = YokkoNeko.Import.ChartReader.ReadPlayable(source, ".osu", 0, analysisOnly: true, expectedNotes: 1);
+        var full = YokkoNeko.Import.ChartReader.ReadPlayable(source, ".osu", 0);
+        Check(quick.Samples.Files.Length == 0 && full.Samples.Files.Contains("tap.wav") &&
+            quick.Count == 4 && quick.ScrollProfile.HasSv == full.ScrollProfile.HasSv, "isolated analysis read");
+        var mods = new ManiaModSet([ManiaModId.DoubleTime]);
+        var a = ChartDifficulty.Analyze(quick, mods, algorithm: StarAlgorithm.Osu);
+        var b = ChartDifficulty.Analyze(full, mods, algorithm: StarAlgorithm.Osu);
+        Check(a.Difficulty == b.Difficulty && a.Rows.Rows.SequenceEqual(b.Rows.Rows) &&
+            a.Rows.Rows is [{ Mask: 9 }, { Mask: 2 }, { Mask: 4 }], "analysis preserves chords and timing");
     }
 
     private static void CheckAlgorithmSwitch(SongIndex index, SongHistory history, SongStars sunny, ManiaModSet dt, int id)

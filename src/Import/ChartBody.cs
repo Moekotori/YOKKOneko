@@ -7,6 +7,7 @@ namespace YokkoNeko.Import;
 internal sealed class ChartBody
 {
     public List<Note> Notes { get; } = [];
+    public bool AnalysisOnly { get; init; }
     public ChartTiming? Timing { get; set; }
     public List<ChartBreak>? Breaks { get; set; }
     public bool ReadStoryboard { get; init; }

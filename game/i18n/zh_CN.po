@@ -3264,7 +3264,7 @@ msgid "pattern.ln_dan"
 msgstr "LN"
 
 msgid "select.star_progress"
-msgstr "正在分析谱面   %d / %d"
+msgstr "正在分析谱面"
 
 msgid "studio.star_system"
 msgstr "难度算法"

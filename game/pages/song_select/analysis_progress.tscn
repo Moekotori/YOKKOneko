@@ -1,0 +1,88 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://pages/song_select/analysis_progress.gd" id="progress"]
+[ext_resource type="Script" path="res://pages/song_select/action.gd" id="button"]
+[ext_resource type="FontVariation" path="res://pages/song_select/bar_type.tres" id="type"]
+
+[sub_resource type="StyleBoxFlat" id="track"]
+bg_color = Color(1, 1, 1, 0.14)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[sub_resource type="StyleBoxFlat" id="fill"]
+bg_color = Color(1, 0.51, 0.67, 1)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+
+[node name="Analysis" type="HBoxContainer"]
+visible = false
+offset_bottom = 71
+mouse_filter = 2
+theme_override_constants/separation = 10
+script = ExtResource("progress")
+
+[node name="Wave" type="Control" parent="."]
+custom_minimum_size = Vector2(30, 0)
+mouse_filter = 2
+
+[node name="Readout" type="VBoxContainer" parent="."]
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="Line" type="HBoxContainer" parent="Readout"]
+mouse_filter = 2
+theme_override_constants/separation = 5
+
+[node name="Title" type="Label" parent="Readout/Line"]
+theme_override_fonts/font = ExtResource("type")
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.92, 0.92, 0.95, 1)
+text = "select.star_progress"
+
+[node name="Gap" type="Control" parent="Readout/Line"]
+custom_minimum_size = Vector2(12, 0)
+mouse_filter = 2
+
+[node name="Done" type="Label" parent="Readout/Line"]
+unique_name_in_owner = true
+theme_override_fonts/font = ExtResource("type")
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(1, 0.61, 0.74, 1)
+horizontal_alignment = 2
+clip_text = true
+
+[node name="Total" type="Label" parent="Readout/Line"]
+unique_name_in_owner = true
+theme_override_fonts/font = ExtResource("type")
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.66, 0.66, 0.70, 1)
+
+[node name="Track" type="ProgressBar" parent="Readout"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 4)
+mouse_filter = 2
+theme_override_styles/background = SubResource("track")
+theme_override_styles/fill = SubResource("fill")
+max_value = 0.0
+show_percentage = false
+
+[node name="Close" type="BaseButton" parent="."]
+custom_minimum_size = Vector2(44, 44)
+size_flags_vertical = 4
+focus_mode = 0
+mouse_default_cursor_shape = 2
+accessibility_name = "common.close"
+tooltip_text = "common.close"
+script = ExtResource("button")
+glyph = "x"
+pixels = 17
+
+[node name="Delay" type="Timer" parent="."]
+wait_time = 0.32
+one_shot = true
+ignore_time_scale = true

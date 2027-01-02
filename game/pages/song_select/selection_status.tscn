@@ -27,9 +27,6 @@ layout_mode = 2
 [node name="Scan" parent="." instance=ExtResource("card")]
 layout_mode = 2
 
-[node name="Rating" parent="." instance=ExtResource("card")]
-layout_mode = 2
-
 [node name="Replay" parent="." instance=ExtResource("card")]
 layout_mode = 2
 

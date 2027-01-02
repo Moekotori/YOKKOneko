@@ -48,7 +48,7 @@ public sealed class RoundDriver : IDisposable
         play.Feedback.TakePresses();
         Frame.Publish(play);
         if (measure) timing = new(Stopwatch.Frequency, play.HasRecordedInput ? null : play.SampleTelemetry);
-        if (keyboard == null || play.HasRecordedInput) return;
+        if (keyboard == null || !play.AcceptsLaneInput) return;
         wake = new(false);
         try
         {
@@ -90,13 +90,13 @@ public sealed class RoundDriver : IDisposable
 
     public void Input(LaneInput edge)
     {
-        if (inputActive && (uint)edge.Lane < Frame.Chart.Keys && !Frame.HasRecordedInput) Submit(new(Work.Key, edge));
+        if (inputActive && (uint)edge.Lane < Frame.Chart.Keys && play.AcceptsLaneInput) Submit(new(Work.Key, edge));
     }
 
     public void SetInputActive(bool active, long timestamp)
     {
         ObjectDisposedException.ThrowIf(stopping, this);
-        if (Frame.HasRecordedInput || inputActive == active) return;
+        if (!play.AcceptsLaneInput || inputActive == active) return;
         inputActive = active;
         if (!active)
         {
@@ -211,7 +211,7 @@ public sealed class RoundDriver : IDisposable
         if (publish)
         {
             bool nextFrame = step.Kind == Work.Frame;
-            int presses = Frame.HasRecordedInput ? play.Feedback.TakePresses() : lights.Read(consume: nextFrame).Presses;
+            int presses = play.AcceptsLaneInput ? lights.Read(consume: nextFrame).Presses : play.Feedback.TakePresses();
             Frame.Publish(play, presses, nextFrame);
             Frame.Motion.Anchor(play, step.Kind is Work.Frame or Work.Key ? clock : default, timestamp);
             if (nextFrame && timing != null && clock.Status.IsRunning)

@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://pages/song_select/bar_button.gd" id="button"]
 [ext_resource type="PackedScene" path="res://pages/song_select/player_plate.tscn" id="profile"]
 [ext_resource type="FontVariation" path="res://pages/song_select/bar_type.tres" id="type"]
+[ext_resource type="PackedScene" path="res://pages/song_select/analysis_progress.tscn" id="analysis"]
 
 [node name="Header" type="Control"]
 texture_filter = 4
@@ -121,6 +122,8 @@ clip_text = true
 text_overrun_behavior = 3
 theme_override_fonts/font = ExtResource("type")
 theme_override_font_sizes/font_size = 18
+
+[node name="Analysis" parent="." instance=ExtResource("analysis")]
 
 [node name="Offset" type="BaseButton" parent="."]
 visible = false

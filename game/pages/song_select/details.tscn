@@ -5,6 +5,7 @@
 [ext_resource type="FontVariation" path="res://themes/fonts/round_display.tres" id="title"]
 [ext_resource type="Script" path="res://pages/song_select/credits.gd" id="credits"]
 [ext_resource type="Script" path="res://pages/song_select/chart_stats.gd" id="stats"]
+[ext_resource type="Script" path="res://pages/song_select/track_name.gd" id="name"]
 [ext_resource type="PackedScene" path="res://pages/song_select/sv_badge.tscn" id="sv"]
 [ext_resource type="Script" path="res://pages/song_select/action.gd" id="action"]
 [ext_resource type="Script" path="res://pages/song_select/scores.gd" id="scores"]
@@ -28,9 +29,9 @@ mouse_filter = 2
 [node name="Title" type="Label" parent="Info"]
 auto_translate_mode = 2
 offset_left = 0
-offset_top = -12
+offset_top = -39
 offset_right = 810
-offset_bottom = 85
+offset_bottom = 67
 mouse_filter = 1
 vertical_alignment = 1
 clip_text = true
@@ -43,11 +44,16 @@ theme_override_constants/shadow_offset_y = 3
 theme_override_constants/shadow_outline_size = 3
 theme_override_font_sizes/font_size = 72
 theme_override_fonts/font = ExtResource("title")
+max_lines_visible = 2
+script = ExtResource("name")
+single_line_min = 39
+wrapped_size = 31
+wrapped_min = 23
 
 [node name="Credits" type="Control" parent="Info"]
-offset_top = 84.0
+offset_top = 54.0
 offset_right = 860.0
-offset_bottom = 126.0
+offset_bottom = 96.0
 mouse_filter = 2
 script = ExtResource("credits")
 
@@ -80,9 +86,9 @@ text_overrun_behavior = 3
 
 [node name="Love" type="BaseButton" parent="Info"]
 offset_left = 404
-offset_top = 4
+offset_top = -16
 offset_right = 470
-offset_bottom = 70
+offset_bottom = 50
 focus_mode = 0
 mouse_default_cursor_shape = 2
 script = ExtResource("action")
@@ -96,9 +102,9 @@ tooltip_text = "select.like"
 [node name="MatchRate" type="Button" parent="Info"]
 visible = false
 offset_left = 678.0
-offset_top = 85.0
+offset_top = 52.0
 offset_right = 911.0
-offset_bottom = 132.0
+offset_bottom = 99.0
 theme_override_font_sizes/font_size = 19
 theme_override_colors/font_color = Color(0.5, 0.91, 0.84, 1)
 mouse_default_cursor_shape = 2
@@ -107,31 +113,38 @@ tooltip_text = "ranges.use"
 
 [node name="Stats" type="Control" parent="Info"]
 anchor_right = 1.0
-offset_top = 134.0
-offset_bottom = 182.0
+offset_top = 102.0
+offset_bottom = 184.0
 mouse_filter = 2
 script = ExtResource("stats")
 
 [node name="SV" parent="Info/Stats" instance=ExtResource("sv")]
-offset_left = 121.0
+offset_left = 116.0
 offset_top = 10.0
-offset_right = 165.0
+offset_right = 160.0
 offset_bottom = 38.0
 
 [node name="Version" type="Label" parent="Info/Stats"]
 auto_translate_mode = 2
-offset_left = 121.0
-offset_right = 372.0
-anchor_bottom = 1.0
+offset_left = 116.0
+offset_right = 902.0
+offset_bottom = 48.0
+mouse_filter = 1
 vertical_alignment = 1
 clip_text = true
 text_overrun_behavior = 3
 theme_override_fonts/font = ExtResource("type")
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 22
+theme_override_constants/line_spacing = -3
+max_lines_visible = 2
+script = ExtResource("name")
 
 [node name="Parameters" type="Label" parent="Info/Stats"]
 auto_translate_mode = 2
-anchor_bottom = 1.0
+offset_left = 18.0
+offset_top = 49.0
+offset_bottom = 77.0
+mouse_filter = 1
 vertical_alignment = 1
 clip_text = true
 text_overrun_behavior = 3

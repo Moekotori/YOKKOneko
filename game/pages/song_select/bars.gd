@@ -103,6 +103,7 @@ func set_dan(enabled: bool) -> void:
 	$Header.set_dan(enabled)
 
 func loading() -> void:
+	rating_progress(0, 0)
 	clear_rating()
 	search.listed(-1)
 	$Footer/Start.disabled = true
@@ -113,6 +114,9 @@ func listed(count: int) -> void:
 
 func clear_rating() -> void:
 	$Header.clear_rating()
+
+func rating_progress(done: int, total: int) -> void:
+	$Header.rating_progress(done, total)
 
 func show_rating(chart: Dictionary, tooltip: String) -> void:
 	$Header.show_rating(chart, tooltip)

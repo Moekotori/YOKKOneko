@@ -49,35 +49,15 @@ public sealed class PatternRows
     // there can be at most one head per lane at a given timestamp.
     internal void ReadFixed(PlayChart chart, CancellationToken token)
     {
-        Span<int> cursor = stackalloc int[chart.Keys];
-        cursor.Clear();
+        var rows = new NoteRows(chart, stackalloc int[chart.Keys]);
         Span<Note> row = stackalloc Note[chart.Keys];
         if (Keys == 7) SevenKeyNotes = new(chart.Count);
-        int at = chart.StartMs;
-        while (at != int.MaxValue)
+        while (rows.Read(row, token) is > 0 and var width)
         {
-            token.ThrowIfCancellationRequested();
-            int width = 0, next = int.MaxValue;
-            for (int i = 0; i < cursor.Length; i++)
-            {
-                var lane = chart.Lane(i);
-                int pos = cursor[i];
-                if (pos == lane.Length) continue;
-                if (lane[pos].StartMs == at)
-                {
-                    ref readonly var note = ref lane[pos];
-                    if (note.Kind != NoteKind.Mine && IsHead(note))
-                    {
-                        row[width++] = note;
-                        SevenKeyNotes?.Add(note);
-                    }
-                    cursor[i] = ++pos;
-                    if (pos == lane.Length) continue;
-                }
-                next = Math.Min(next, lane[pos].StartMs);
-            }
-            if (width != 0) Add(row[..width], at);
-            at = next;
+            if (SevenKeyNotes != null)
+                foreach (ref readonly var note in row[..width])
+                    if (IsHead(note)) SevenKeyNotes.Add(note);
+            Add(row[..width], row[0].StartMs);
         }
     }
 

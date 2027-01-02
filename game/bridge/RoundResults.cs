@@ -31,6 +31,7 @@ internal static class RoundResults
             ["nsv"] = session.IsNsv,
             ["from"] = practice?.StartMs ?? -1, ["to"] = practice?.EndMs ?? -1,
             ["watched"] = session.HasRecordedInput, ["from_replay"] = session.Replay != null,
+            ["momo"] = session.HasCustomAutoplay,
             ["player"] = session.Replay?.Player ?? "", ["cinema"] = session.Mods.IsCinema,
             ["mods"] = string.Join("  ", session.Mods.DisplayLabels),
             ["rate"] = session.Mods.HasDynamicRate ? 0 : session.Mods.PlaybackRate,

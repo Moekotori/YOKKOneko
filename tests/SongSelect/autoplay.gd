@@ -94,7 +94,7 @@ func _run() -> void:
 	var field := _page.get_node("Field")
 	var controls := _page.get_node("ReplayControls")
 	var mods := _page.get_node("Mods/Model")
-	_deadline = Time.get_ticks_msec() + 6500
+	_deadline = Time.get_ticks_msec() + (9500 if _momo else 6500)
 	while (picker._chart.is_empty() or picker._busy()) and Time.get_ticks_msec() < _deadline:
 		await process_frame
 	if picker._chart.is_empty():
@@ -110,15 +110,47 @@ func _run() -> void:
 	_page.notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
 	_check(model.IntroSkipMs() > 0, "Skippable intro")
 	if _momo:
-		_check(model.Position().momo and not controls.visible and not controls.get_node("%Mini").visible,
-				"No persistent playback overlay")
+		var live: Dictionary = model.Position()
+		_check(live.momo and not live.watch and not live.automatic and not _page._watching,
+				"Model uses a solo round without replay or Auto")
 		_mouse(MOUSE_BUTTON_LEFT)
-		_check(controls.get_node("%Panel").is_visible_in_tree() and controls.get_node("%Ribbon").mode == "AUTO",
-				"Click reveals ordinary autoplay controls")
-		controls.get_node("%Fold").pressed.emit()
-		_check(not controls.visible, "Fold hides all controls")
-	else:
-		_check(controls.get_node("%Mini").text.contains(tr("mods.AD")), "Autoplay badge")
+		_check(not controls.visible and not controls._active, "No replay mouse controls")
+		_key(KEY_SPACE)
+		if not await _state("playing"):
+			return
+		_check(model.Position().at >= 5900 and not controls.visible, "Space skips the intro")
+		while _page._state == "playing" and model.Position().at < 8300 and Time.get_ticks_msec() < _deadline:
+			await process_frame
+		var held_lane := 2 if live.keys == 4 else 3
+		var holding: bool = field.LanePressed(held_lane)
+		_key(KEY_ESCAPE)
+		if not await _state("paused"):
+			return
+		var menu := _page.get_node("PauseMenu")
+		_check(menu.get_node("%Preparation").visible and not menu._replay and model.Position().pauses == 1,
+				"Normal pause menu, count-in and pause counter")
+		menu.preparation_changed.emit(500)
+		menu.get_node("%Continue").pressed.emit()
+		if not await _state("playing"):
+			return
+		_check(model.Position().countdown_ms > 0 and not controls.visible, "Resume countdown")
+		_check(not holding or field.LanePressed(held_lane), "Restore the model's held lane during countdown")
+		if not await _state("results"):
+			return
+		var summary: Dictionary = model.Results()
+		var status: Label = _page.get_node("Overlay/Card/Chart/Status")
+		_check(summary.momo and not status.visible and status.text.is_empty() and status.tooltip_text.is_empty(),
+				"No performer subtitle on local model results")
+		_check(not summary.watched and not summary.from_replay and not summary.replay and not summary.review and
+				_page.get_node("Catalog").Scores(index, false, 0, 5).total == 0, "No personal score")
+		_page.get_node("Overlay/Card/Continue").pressed.emit()
+		if not await _state("playing"):
+			return
+		_check(model.Position().momo and not model.Position().watch and model.Position().at < 3000, "Solo retry")
+		print("Model solo · ", summary.accuracy, "% · held across pause ", holding, " · errors ", _errors)
+		quit(int(_errors != 0))
+		return
+	_check(controls.get_node("%Mini").text.contains(tr("mods.AD")), "Autoplay badge")
 	_key(KEY_SPACE)
 	if not await _state("replay_paused"):
 		return
@@ -126,24 +158,6 @@ func _run() -> void:
 		"Space freezes the intro without skipping it or hiding the lanes")
 	_check(controls.get_node("%Panel").is_visible_in_tree() and not controls.get_node("%Trace").is_visible_in_tree(),
 		"Autoplay does not offer recorded traces")
-	if _momo:
-		controls.get_node("%Speed").value = .75
-		controls.get_node("%Seek").drag_started.emit()
-		controls.get_node("%Seek").value = 9250
-		controls.get_node("%Seek").drag_ended.emit(true)
-		if not await _state("replay_paused"):
-			return
-		_check(is_equal_approx(model.ReplayRate, .75) and model.Position().at >= 9200, "Model seek and speed")
-		controls.get_node("%Toggle").pressed.emit()
-		_check(not controls.visible, "Resume without playback overlay")
-		if not await _state("results"):
-			return
-		var summary: Dictionary = model.Results()
-		_check(summary.watched and not summary.replay and not summary.review and
-				_page.get_node("Catalog").Scores(index, false, 0, 5).total == 0, "No personal score")
-		print("MOMO single player · ", summary.accuracy, "% · errors ", _errors)
-		quit(int(_errors != 0))
-		return
 	if _profile_chord:
 		var probe := FirstChord.new()
 		_check(await probe.measure(model, field, controls, _state), "Measure a first chord and its repeat")
@@ -198,6 +212,7 @@ func _run() -> void:
 	if not await _state("results"):
 		return
 	var result: Dictionary = model.Results()
+	_check(_page.get_node("Overlay/Card/Chart/Status").text == tr("mods.AD"), "Builtin autoplay subtitle")
 	_check(result.accuracy == 100.0 and not result.from_replay and result.watched and not result.review and not result.replay,
 		"Generated input gets its own result without a saved replay")
 	_check(_page.get_node("Overlay/Card/Heading").text == "play.results" and

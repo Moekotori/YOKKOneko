@@ -26,8 +26,14 @@ public static class ChartDetails
                 throw new InvalidDataException("issue.library.refresh");
             if (chart.Source != ChartSource.Lazer && chart.Sha256 != null) return chart;
             var background = chart.Background;
-            if (chart.Source == ChartSource.Local && LibraryPaths.RelativeName(metadata.BackgroundName) is { } name)
-                background = LibraryPaths.LocalAsset(Path.GetDirectoryName(chart.File.Path)!, name) ?? background;
+            if (chart.Source == ChartSource.Local)
+            {
+                string folder = Path.GetDirectoryName(chart.File.Path)!;
+                if (LibraryPaths.RelativeName(metadata.BackgroundName) is { } name)
+                    background = LibraryPaths.LocalAsset(folder, name) ?? background;
+                else if (background == null && string.IsNullOrWhiteSpace(metadata.BackgroundName))
+                    background = OsuCover.Find(asset => LibraryPaths.LocalAsset(folder, asset));
+            }
             var info = metadata with
             {
                 CommonBpm = chart.Metadata.CommonBpm ?? metadata.CommonBpm,

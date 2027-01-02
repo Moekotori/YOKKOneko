@@ -79,7 +79,16 @@ public readonly record struct ChartDifficulty(double Stars, double Density, doub
 
     internal static List<Note> OrderedNotes(PlayChart chart, CancellationToken token)
     {
-        var events = new List<Note>(chart.Count);
+        var events = new List<Note>(chart.Count - chart.MineCount);
+        if (!chart.HasStacks)
+        {
+            var rows = new NoteRows(chart, stackalloc int[chart.Keys]);
+            Span<Note> row = stackalloc Note[chart.Keys];
+            while (rows.Read(row, token) is > 0 and var width)
+                events.AddRange(row[..width]);
+            return events;
+        }
+        // Preserve the existing tie order for simultaneous heads in one column.
         for (int i = 0; i < chart.Keys; i++)
         {
             token.ThrowIfCancellationRequested();

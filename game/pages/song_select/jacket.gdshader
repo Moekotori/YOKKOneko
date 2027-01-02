@@ -1,6 +1,8 @@
 shader_type canvas_item;
 render_mode unshaded;
 
+#include "landscape.gdshaderinc"
+
 uniform float focused : hint_range(0, 1) = 0.0;
 uniform float hover : hint_range(0, 1) = 0.0;
 uniform float shine : hint_range(-1, 2) = -1.0;
@@ -46,7 +48,9 @@ void fragment() {
 		vec2 uv = (local / box - 0.5) * span / max(span.x, span.y);
 		vec4 sample_color = texture(TEXTURE, 0.5 + uv / (1.0 + 0.045 * hover));
 		vec3 picture = sample_color.rgb;
-		if (missing) {
+		if (missing && landscape.x >= 0.0) {
+			picture = scenic_jacket(local / box, box.x / box.y);
+		} else if (missing) {
 			picture = mix(sleeve.rgb * 0.78, picture * sleeve.rgb, sample_color.a);
 		} else {
 			picture = mix(paper, picture, sample_color.a);

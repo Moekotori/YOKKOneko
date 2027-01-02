@@ -49,7 +49,9 @@ func present(result: Dictionary, motion: bool) -> void:
 	track.append("%s  %s" % [result.get("star_system", "YOKKO"), UI.rating_text(UI.score_rating(result))])
 	$Header/Track.text = "   ·   ".join(track).replace("\n", " ")
 	$Header/Accuracy.text = "%.2f%%" % result.accuracy
-	if result.practice or result.watched or result.get("failure", "None") != "None":
+	if result.get("momo", false):
+		$Header/Note.display("")
+	elif result.practice or result.watched or result.get("failure", "None") != "None":
 		$Header/Note.display("studio.unsigned")
 	elif result.previous >= 0:
 		$Header/Note.display("studio.comparison",

@@ -84,12 +84,13 @@ public sealed class PlayFiles : IDisposable
         (chart.UsesSampleTrack || IsVirtual(chart) || SupportsTrack(chart));
 
     // Preview only needs the timeline. Do not extract the soundtrack or any hit samples.
-    public static PlayChart ReadNotes(IndexedChart chart, CancellationToken token, bool autoScratch = false)
+    public static PlayChart ReadNotes(IndexedChart chart, CancellationToken token, bool autoScratch = false,
+        bool analysisOnly = false)
     {
         token.ThrowIfCancellationRequested();
         using var file = File.OpenRead(chart.File.Path);
         using var archive = ChartArchive.Open(file, chart.File, token);
-        return ReadNotes(chart, file, archive, token, autoScratch: autoScratch);
+        return ReadNotes(chart, file, archive, token, autoScratch: autoScratch, analysisOnly: analysisOnly);
     }
 
     // Check one downloaded difficulty without extracting a soundtrack or mixing BMS on disk.
@@ -136,12 +137,14 @@ public sealed class PlayFiles : IDisposable
         (archive == null ? null : throw new InvalidDataException("issue.library.archive_changed"));
 
     private static PlayChart ReadNotes(IndexedChart chart, Stream file, ZipArchive? archive, CancellationToken token,
-        PlayAssets? assets = null, bool storyboard = false, bool autoScratch = false, bool video = false) =>
+        PlayAssets? assets = null, bool storyboard = false, bool autoScratch = false, bool video = false,
+        bool analysisOnly = false) =>
         ReadVerified(chart, file, archive, token, bytes =>
             ChartReader.ReadPlayable(bytes, chart.Extension, chart.Metadata.DifficultyIndex, token,
                 assets?.SharedStoryboard(token) ?? default, readStoryboard: storyboard, autoScratch: autoScratch,
                 resolveBga: assets != null && chart.Metadata.Format == ChartFormat.Bms ? assets.ResolveBga : null,
-                fileName: chart.File.Entry ?? chart.File.Path, readVideo: video));
+                fileName: chart.File.Entry ?? chart.File.Path, readVideo: video,
+                analysisOnly: analysisOnly, expectedNotes: chart.Metadata.NoteCount ?? 0));
 
     // The search worker never extracts media or opens the audio and video decoders.
     internal static (bool Storyboard, bool Video) InspectVisuals(IndexedChart chart, CancellationToken token)

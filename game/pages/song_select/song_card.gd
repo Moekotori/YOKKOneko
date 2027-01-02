@@ -11,6 +11,8 @@ var rating_ids := PackedInt32Array()
 var standalone := false
 var _expanded := false
 var _collection := false
+var _missing := false
+var _jacket_artist := ""
 var _songs := 0
 var _charts := 0
 var _count := 0
@@ -79,8 +81,15 @@ func configure(index: int, data: Dictionary, selected: bool, art: Texture2D, mot
 	var title_changed: bool = fresh or $Title.text != data.title
 	if title_changed:
 		$Title.text = data.title
-		_surface.set_shader_parameter(&"sleeve", SLEEVES[data.title.hash() % SLEEVES.size()])
 		_title_px = 0
+	if title_changed or _jacket_artist != data.get("artist", ""):
+		_jacket_artist = data.get("artist", "")
+		var seed := hash([data.title, _jacket_artist])
+		if _collection:
+			_surface.set_shader_parameter(&"sleeve", SLEEVES[data.title.hash() % SLEEVES.size()])
+		_surface.set_shader_parameter(&"landscape", Vector4(
+			-1.0 if _collection else float(seed % 4), float((seed >> 8) & 255) / 255.0,
+			float((seed >> 16) & 255) / 255.0, float((seed >> 24) & 255) / 255.0))
 	update_stars(data)
 	if not standalone and (title_changed or _collection or $Artist.text != data.artist):
 		if _collection:
@@ -90,7 +99,7 @@ func configure(index: int, data: Dictionary, selected: bool, art: Texture2D, mot
 		tooltip_text = data.title + "\n" + $Artist.text if data.title.length() > 23 or $Artist.text.length() > 34 else ""
 	if not pending:
 		set_jacket(art)
-	elif not same_song or $Jacket.texture == RECORD:
+	elif not same_song or _missing:
 		set_jacket(_loading)
 	if not refresh:
 		if title_changed:
@@ -156,11 +165,12 @@ func update_stars(data: Dictionary) -> void:
 	$Stripe.queue_redraw()
 
 func set_jacket(texture: Texture2D) -> void:
-	var next := texture if texture else RECORD
-	if $Jacket.texture == next:
+	var next := texture if texture else (RECORD if _collection else _loading)
+	if $Jacket.texture == next and _missing == (texture == null):
 		return
 	$Jacket.texture = next
-	_surface.set_shader_parameter("missing", texture == null)
+	_missing = texture == null
+	_surface.set_shader_parameter(&"missing", _missing)
 
 func _sweep(value: float) -> void:
 	_surface.set_shader_parameter("shine", value)

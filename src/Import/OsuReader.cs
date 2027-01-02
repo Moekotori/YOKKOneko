@@ -9,7 +9,7 @@ internal static class OsuReader
         bool legacyTiming = false)
     {
         var objects = body?.Notes;
-        List<float>? positions = body == null ? null : [];
+        List<float>? positions = objects == null ? null : new(objects.Capacity);
         Dictionary<string, int>? customLayers = null;
         var timing = new OsuTiming(body != null || legacyTiming);
         var fields = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -123,12 +123,19 @@ internal static class OsuReader
                         Next(ref sample); // edge sounds
                         Next(ref sample); // edge banks
                     }
+                    end = Math.Max(end, time);
+                    notes++;
                     if (objects != null)
                     {
                         if (objects.Count >= 250_000 || head < -1000 || time > PlayChart.MaxNoteTimeMs - (version < 5 ? 24 : 0))
                             throw new InvalidDataException("issue.osu.note");
                         // Preserve fractional x coordinates until the key count is known.
                         positions!.Add(spinner ? -1 : (float)Math.Clamp(ChartReader.Number(x), 0, 512));
+                        if (body!.AnalysisOnly)
+                        {
+                            objects.Add(new(0, (int)head, (int)time));
+                            break;
+                        }
                         byte.TryParse(sound, out byte flags);
                         int count = sample.Split(ranges, ':');
                         byte normal = 0, addition = 0, gain = 0;
@@ -153,8 +160,6 @@ internal static class OsuReader
                         objects.Add(new(0, (int)head, (int)time)
                             { Sample = new(flags, normal, addition, gain) { Layer = custom, SampleIndex = index } });
                     }
-                    end = Math.Max(end, time);
-                    notes++;
                     break;
             }
         }
@@ -190,7 +195,7 @@ internal static class OsuReader
             body!.ReplayOffsetMs = offset;
             body.Timing = timing.Build(start + offset, end + offset, common, defaultSet,
                 Math.Clamp(Number("SliderMultiplier", 1.4), .4, 3.6), token);
-            var samples = new OsuSamples(body, defaultSet);
+            var samples = body.AnalysisOnly ? null : new OsuSamples(body, defaultSet);
             var spinners = new OsuSpinnerLanes(Number("HPDrainRate", 5), cs, od, Number("ApproachRate", od));
             for (int i = 0; i < objects.Count; i++)
             {
@@ -198,14 +203,17 @@ internal static class OsuReader
                 var n = objects[i];
                 int lane = positions![i] < 0 ? spinners.Next(keys.Value) :
                     Math.Min(keys.Value - 1, (int)(positions[i] / (512f / keys.Value)));
-                objects[i] = n with { Lane = lane, StartMs = n.StartMs + offset, EndMs = n.EndMs + offset,
-                    BeatColor = timing.Color(n.StartMs + offset),
-                    Sample = samples.Bind(n.Sample, body.Timing.SamplePointAt(n.StartMs + offset)) };
+                n = n with { Lane = lane, StartMs = n.StartMs + offset, EndMs = n.EndMs + offset };
+                if (samples != null)
+                    n = n with { BeatColor = timing.Color(n.StartMs),
+                        Sample = samples.Bind(n.Sample, body.Timing.SamplePointAt(n.StartMs)) };
+                objects[i] = n;
             }
             if (int.TryParse(fields.GetValueOrDefault("AudioLeadIn"), out int lead))
                 body.AudioLeadInMs = Math.Clamp(lead, 0, 30_000);
-            body.Storyboard = OsuStoryboard.Read(text, body, version, background, audio,
-                fields.GetValueOrDefault("WidescreenStoryboard") == "1", fields.GetValueOrDefault("UseSkinSprites") == "1", token);
+            if (!body.AnalysisOnly)
+                body.Storyboard = OsuStoryboard.Read(text, body, version, background, audio,
+                    fields.GetValueOrDefault("WidescreenStoryboard") == "1", fields.GetValueOrDefault("UseSkinSprites") == "1", token);
         }
 
         int? Id(string name, int minimum = 1) =>

@@ -13,6 +13,7 @@ internal static class OsuCompatibilityChecks
         byte[] body = Encoding.UTF8.GetBytes(mania);
         string md5 = Convert.ToHexString(MD5.HashData(body));
         var lazer = await IncompleteRealm(root.CreateSubdirectory("lazer"), body, md5);
+        await OsuCoverChecks.Run(root.CreateSubdirectory("covers"), mania);
         var stable = root.CreateSubdirectory("stable");
         var pack = stable.CreateSubdirectory("Songs/Training");
         // The archive sorts first. The last loose copy lacks its soundtrack.

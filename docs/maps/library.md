@@ -110,6 +110,8 @@ if (sets.Count > 0)
 
 ## osu!lazer 目录与故事板
 
+osu! 谱面没有背景事件时，本地谱和曲包会尝试同目录的[常用曲绘文件名](../../src/Library/OsuCover.cs)。stable 数据库摘要等读取详情时再查找。lazer 谱集没有可用的指定背景时，[文件映射](../../src/Library/LazerFiles.cs)最多检查前 128 个文件的根目录图片。标注来源为 BMS 且只含谱面、MP3 / OGG 和一张图片的简单转谱也可使用该图。Windows 已用 `dotnet run --project tests/Scan -- --osu` 验证[本地与 Realm 样例](../../tests/Scan/OsuCoverChecks.cs)，并用实库副本抽查。移动端待测。
+
 可选数据目录、相邻的 `files`、`client.realm`、明确的 `client_*.realm` 或 `storage.ini`。自动定位优先主库，缺少主库时只选唯一的版本库。设置了本地绝对路径 `FullPath` 时跟随该目录，监听和手动刷新都会重新解析路径。目标失联时保留上一份可用快照。开局或[按故事板和视频筛选](storyboard.md#选曲筛选)时按需重读谱集文件表，按原文件名找[故事板、贴图、视频和采样](storyboard.md)。
 
 ## osu!stable 数据同步

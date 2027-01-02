@@ -85,7 +85,7 @@ func _ready() -> void:
 	_browser.scan_started.connect(_clear_selection)
 	_browser.source_ready.connect(_source_ready)
 	_browser.status_changed.connect(status.catalog)
-	_browser.rating_progress.connect(status.rating)
+	_browser.rating_progress.connect(bars.rating_progress)
 	_browser.save_problem.connect(status.save_problem)
 	_browser.replay_requested.connect(func(path: String) -> void: _import_replays(PackedStringArray([path])))
 	_browser.replay_batch_requested.connect(_import_replays)

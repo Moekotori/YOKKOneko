@@ -3263,7 +3263,7 @@ msgid "pattern.ln_dan"
 msgstr "LN"
 
 msgid "select.star_progress"
-msgstr "채보 분석 중   %d / %d"
+msgstr "채보 분석 중"
 
 msgid "studio.star_system"
 msgstr "난이도 계산 방식"

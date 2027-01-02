@@ -22,6 +22,8 @@ func _ready() -> void:
 	$All.active = true
 	_mark.moved.connect(queue_redraw.unbind(1))
 	$Profile.resized.connect(_place_navigation)
+	$Analysis.visibility_changed.connect(_fit)
+	$Analysis.minimum_size_changed.connect(_fit)
 	resized.connect(_fit)
 	_update_labels()
 	_fit()
@@ -77,6 +79,9 @@ func set_timing_offset(ms: int) -> void:
 		_fit()
 	$Offset.accessibility_name = tr("offset.entry") % _offset_text
 
+func rating_progress(done: int, total: int) -> void:
+	$Analysis.present(done, total)
+
 func clear_rating() -> void:
 	if $Rating.size.x != 196:
 		$Rating.offset_left = $Rating.offset_right - 196
@@ -115,6 +120,10 @@ func _fit() -> void:
 		offset_width = maxf(104, $Offset.pixels + BarButton.GAP + $Offset.label_width() + 28)
 	$Offset.offset_left = $Offset.offset_right - offset_width
 	_navigation_end = size.x + ($Offset.offset_left if $Offset.visible else right.offset_left) - 16
+	if $Analysis.visible:
+		$Analysis.size.x = $Analysis.get_combined_minimum_size().x
+		$Analysis.position.x = _navigation_end - $Analysis.size.x
+		_navigation_end = $Analysis.position.x - 8
 	var available := _navigation_end - 8
 	if $PackBack.visible:
 		available -= 140 if size.x >= 1700 else 62

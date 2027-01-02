@@ -150,6 +150,8 @@ func _translate(r: Dictionary) -> void:
 	var performer: String = _player_name if _player_name else tr("profile.player")
 	if _watching:
 		performer = r.get("player", "")
+	elif r.get("momo", false):
+		performer = ""
 	elif r.get("watched", false):
 		performer = tr("mods.CN" if r.get("cinema", false) else "mods.AD")
 	elif r.practice:

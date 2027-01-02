@@ -48,6 +48,42 @@ func _check(ok: bool, message: String) -> void:
 		push_error(message)
 		errors += 1
 
+func _check_names(page: Node, fixture: Node, row: Control) -> void:
+	var data: Dictionary = page._chart.duplicate()
+	var title: Label = row.get_node("../Title")
+	var version: Label = row.get_node("Version")
+	var love: Control = row.get_node("../Love")
+	var params: Label = row.get_node("Parameters")
+	data.title = "When the Last Train Leaves the City and Every Light Goes Out Across the Bay"
+	data.version = "Sky is the Limit (Extended Mix)"
+	data.has_sv = true
+	page.info.present(fixture, page._group, data, 1.0, false)
+	_check(title.get_line_count() == 2 and title.get_visible_line_count() == 2 and
+			title.get_global_rect().end.x < love.get_global_rect().position.x, "Wrapped song title beside favourite")
+	_check(version.get_visible_line_count() == 1 and version.tooltip_text.is_empty() and
+			version.size.x * version.scale.x > 300, "Name uses the space above the metrics")
+	data.version = "星空下的旅人和那场一直没有结束的雨".repeat(4)
+	page.info.update_stars(data)
+	_check(version.get_line_count() == 2 and version.get_visible_line_count() == 2 and
+			version.get_global_rect().end.y <= params.get_global_rect().position.y and
+			version.get_global_rect().end.x <= row.get_global_rect().end.x, "Two lines with SV and chart parameters")
+	data.version = "Another difficulty ".repeat(16)
+	page.info.update_stars(data)
+	var lines := version.get_line_count()
+	_check(lines > 2 and version.tooltip_text == version.text, "Full difficulty tooltip")
+	var click := InputEventMouseButton.new()
+	click.position = version.get_global_rect().get_center()
+	click.button_index = MOUSE_BUTTON_LEFT
+	for i in range(1, lines):
+		click.pressed = true
+		root.push_input(click, true)
+		click.pressed = false
+		root.push_input(click, true)
+		_check(version.lines_skipped == i % (lines - 1), "Read all lines and return to the start")
+	page.info.present(fixture, page._group, page._chart, 1.0, false)
+	_check(title.get_visible_line_count() == 1 and version.get_visible_line_count() == 1 and
+			version.tooltip_text.is_empty(), "Restore short names")
+
 func _run() -> void:
 	var profile := OS.get_environment("NEKO_ISOLATED_LIBRARY").replace("\\", "/").simplify_path()
 	if profile.is_empty() or not OS.get_user_data_dir().simplify_path().begins_with(profile + "/"):
@@ -71,6 +107,7 @@ func _run() -> void:
 		await create_timer(0.35).timeout
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("user://song-select.png")
+	_check_names(page, fixture, row)
 	var folder := profile.path_join("charts-%d" % OS.get_process_id())
 	DirAccess.make_dir_recursive_absolute(folder)
 	FileAccess.open(folder.path_join("quiet.wav"), FileAccess.WRITE).close()
@@ -110,8 +147,11 @@ func _run() -> void:
 		await process_frame
 		print(format, " ", params.text)
 		_check(params.is_visible_in_tree() and Array(params.text.split("   ")) == EXPECTED[format], format)
-		_check(row.get_node("Version").get_rect().end.x < params.position.x and
-				params.get_rect().end.x < row._metrics_x and row._metrics_x < row.size.x, "Layout " + format)
+		var version: Label = row.get_node("Version")
+		_check(version.get_visible_line_count() == version.get_line_count() and
+				version.get_global_rect().end.y <= params.get_global_rect().position.y and
+				params.get_rect().end.x < row._metrics_x and
+				row._metrics_x + row._metrics_width * row._metrics_scale <= row.size.x, "Layout " + format)
 		if format == "osu!mania":
 			model.ClearOd()
 			page.set_judgement(model.Selection())

@@ -13,6 +13,7 @@ func set_cover(texture: Texture2D) -> void:
 
 func present(result: Dictionary, player: String) -> void:
 	$Status.text = _line(player)
+	$Status.visible = not $Status.text.is_empty()
 	$Status.tooltip_text = player
 	var title := _line(result.get("title", ""))
 	var wrap: bool = _width($Title, title, 25) > $Title.size.x - 5

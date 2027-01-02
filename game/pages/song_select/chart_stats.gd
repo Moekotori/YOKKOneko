@@ -1,5 +1,5 @@
 extends Control
-## Difficulty-specific row below the artist. OD and HP always come from the chart.
+## The difficulty name gets its own line above the chart parameters and playback metrics.
 
 const UI := preload("res://pages/song_select/palette.gd")
 const TYPE := preload("res://pages/song_select/bar_type.tres")
@@ -14,6 +14,7 @@ var _metrics: Array
 var _metrics_width := 0.0
 var _metrics_x := 0.0
 var _metrics_scale := 1.0
+var _name_end := 0.0
 
 func set_judgement(data: Dictionary) -> void:
 	if _judge_family == data.get("family", "") and _judge_level == data.get("difficulty", "") \
@@ -33,12 +34,14 @@ func present(chart: Dictionary, rate: float) -> void:
 	_chart = chart
 	_rate = rate
 	$SV.visible = chart.get("has_sv", false)
-	$Version.offset_left = $SV.get_rect().end.x + 12.0 if $SV.visible else $SV.offset_left
+	$Version.position.x = $SV.get_rect().end.x + 12.0 if $SV.visible else $SV.offset_left
 	var layout: String = chart.get("layout", "%dK" % chart.keys)
 	var version: String = chart.version
 	if version == layout or (chart.get("format") in ["BMS", "BMSON", "PMS"] and version == "Level " + chart.get("play_level", "")):
 		version = ""
-	$Version.text = "%s · %s" % [layout, version] if version else layout
+	var caption := "%s · %s" % [layout, version] if version else layout
+	var start: float = $Version.position.x
+	_name_end = start + $Version.fit(caption, size.x - start - GAP)
 	_measure(chart, rate)
 
 func _measure(chart: Dictionary, rate: float) -> void:
@@ -107,36 +110,30 @@ func _parameters() -> String:
 		fields.append("LN %.1f%%" % (100.0 * _chart.holds / (_chart.taps + _chart.holds)))
 	return "   ".join(fields)
 
-func _fit(label: Label, limit: float) -> void:
-	var font := label.get_theme_font("font")
-	var px := label.get_theme_font_size("font_size")
-	var natural := font.get_string_size(label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
-	label.offset_right = label.offset_left + minf(natural + 3, limit)
-	label.tooltip_text = label.text if natural > limit else ""
-
 func _layout() -> void:
-	var version: Label = $Version
 	var params: Label = $Parameters
 	params.text = _parameters()
 	params.visible = not params.text.is_empty()
-	_fit(params, 350)
-	var width := params.size.x + GAP if params.visible else 0.0
-	var available := size.x - version.position.x - GAP * 3 - width
-	_fit(version, clampf(available - _metrics_width, 100, 258))
-	params.position.x = version.get_rect().end.x + GAP
-	_metrics_x = params.position.x + width + GAP
+	_metrics_x = GAP
+	if params.visible:
+		var px := params.get_theme_font_size("font_size")
+		var natural := TYPE.get_string_size(params.text, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x + 3
+		params.size.x = minf(natural, size.x - 4 * GAP - _metrics_width * 0.85)
+		params.tooltip_text = params.text if natural > params.size.x else ""
+		_metrics_x = params.get_rect().end.x + 2 * GAP
 	_metrics_scale = minf(1.0, (size.x - GAP - _metrics_x) / _metrics_width)
 	queue_redraw()
 
 func _draw() -> void:
 	if _chart.is_empty():
 		return
-	var mid := size.y * 0.5
-	var end := _metrics_x + _metrics_width * _metrics_scale + GAP
+	var end := maxf(_name_end, _metrics_x + _metrics_width * _metrics_scale) + GAP
 	draw_style_box(_strip, Rect2(0, 0, end, size.y))
-	UI.badge(self, Rect2(10, mid - 16, 94, 32), _chart, false)
-	var edge := _metrics_x - GAP
-	draw_line(Vector2(edge, mid - 10), Vector2(edge, mid + 10), Color("ffffff38"), 1.0)
+	UI.badge(self, Rect2(14, 8, 90, 32), _chart)
+	var mid: float = $Parameters.get_rect().get_center().y
+	if $Parameters.visible:
+		var edge := _metrics_x - GAP
+		draw_line(Vector2(edge, mid - 10), Vector2(edge, mid + 10), Color("ffffff38"), 1.0)
 	draw_set_transform(Vector2(_metrics_x, mid), 0, Vector2.ONE * _metrics_scale)
 	var font := TYPE
 	for stat in _metrics:

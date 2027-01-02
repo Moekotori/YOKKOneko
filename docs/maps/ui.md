@@ -94,7 +94,9 @@ Windows 用 Godot .NET 运行 `--headless --path game --audio-driver Dummy --scr
 
 [通知卡片](../../game/components/notifications/card.tscn)由所在场景持有。首页拖放、选曲、帧率快捷键和局内偏移共用[显示与计时逻辑](../../game/components/notifications/card.gd)。帧率和偏移提示不接收鼠标或触摸。下载队列、弹窗内的表单反馈和需要回应的邀请仍由各自面板处理。
 
-[选曲通知](../../game/pages/song_select/selection_status.tscn)在成绩榜和曲目列表之间向上排列。[各任务](../../game/pages/song_select/selection_status.gd)只更新自己的卡片。进度延迟 320 ms 显示，关闭进度不取消任务。普通结果会自动收起，悬停时暂停计时。曲库和保存错误可手动关闭，点带有[结构化错误](../../game/components/issue_label.gd)的正文可读完整原因。[曲库浏览](../../game/pages/song_select/catalog_browser.gd)在挂载 osu!、手动重扫或监听到可玩谱面总数变化后显示当前曲库的歌曲和可玩谱面总数。
+[谱面分析进度](../../game/pages/song_select/analysis_progress.tscn)在[选曲顶栏](../../game/pages/song_select/header.gd)的偏移和星级控件左侧显示。[计数和进度条](../../game/pages/song_select/analysis_progress.gd)跟随[批量分析](stars.md#计算和缓存)更新，按总数位数预留宽度，完成后自动收起。
+
+曲库扫描、回放导入等[其他通知](../../game/pages/song_select/selection_status.tscn)在成绩榜和曲目列表之间向上排列。[各任务](../../game/pages/song_select/selection_status.gd)只更新自己的卡片。顶栏和卡片进度都延迟 320 ms 显示，关闭进度不取消任务。普通结果会自动收起，悬停时暂停计时。曲库和保存错误可手动关闭，点带有[结构化错误](../../game/components/issue_label.gd)的正文可读完整原因。[曲库浏览](../../game/pages/song_select/catalog_browser.gd)在挂载 osu!、手动重扫或监听到可玩谱面总数变化后显示当前曲库的歌曲和可玩谱面总数。
 
 Windows 2K 已用[独立样例](../../tests/SongSelect/notifications.gd)检查并行通知、关闭进度、切换四语和两侧列表遮挡。运行 `godot --path game --audio-driver Dummy --script ../tests/SongSelect/notifications.gd`。移动端真机待验。
 

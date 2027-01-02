@@ -35,6 +35,8 @@ func present(result: Dictionary, watching: bool, failed: bool) -> void:
 		if result.warning:
 			issues.append(tr("studio.trace_failed"))
 		notice.text = "   ·   ".join(issues)
+	elif result.get("momo", false):
+		notice.text = ""
 	elif watching or result.practice or result.get("watched", false) or failed:
 		notice.text = tr("studio.unsigned")
 	elif result.get("goal_reached", 0.0) > 0.0:
@@ -52,7 +54,7 @@ func present(result: Dictionary, watching: bool, failed: bool) -> void:
 		else:
 			notice.text = "%s   %07d     %+d" % [tr("results.personal_best"), result.previous, difference]
 	if result.get("o2_score", -1) >= 0 and result.score >= 0:
-		notice.text = "YOKKO  %07d    ·    %s" % [result.score, notice.text]
+		notice.text = "YOKKO  %07d" % result.score + ("    ·    " + notice.text if notice.text else "")
 	var width := notice.get_theme_font("font").get_string_size(notice.text, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
 	var available := notice.size.x - (38.0 if _best else 0.0)
 	notice.add_theme_font_size_override("font_size", clampi(floori(18 * available / maxf(width, 1.0)), 15, 18))

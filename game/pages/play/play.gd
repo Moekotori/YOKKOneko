@@ -502,7 +502,7 @@ func _show_state(state: String, message: String) -> void:
 		$Offsets.store_adjustment()
 	if state == "results" and _advance_dan(false):
 		return
-	var lanes := int(running.keys) if not running.is_empty() and $Round.ManualInput() else 0
+	var lanes := int(running.keys) if not running.is_empty() and $Round.AcceptsLaneInput() else 0
 	var commands := Profile.ROUND if on_field or state == "paused" else (["retry"] if state == "results" else [])
 	var mania := Profile.mania_layout($Round.ChartFormatName)
 	$Controllers.Route($Field, shortcuts.device_row("hid", lanes, commands, mania),

@@ -15,11 +15,11 @@ internal sealed class PlayableCache(SongIndex index, ManiaModSet mods, bool auto
     // Bulk reads may reuse a preview, but must not evict it or hold a
     // foreground slot while opening an unrelated file on a slow drive.
     internal PlayChart ForFilter(int id, CancellationToken token) =>
-        Find(id) ?? Arrange(id, token, null);
+        Find(id) ?? Arrange(id, token, null, analysisOnly: true);
 
-    private PlayChart Arrange(int id, CancellationToken token, PlayChart? loaded)
+    private PlayChart Arrange(int id, CancellationToken token, PlayChart? loaded, bool analysisOnly = false)
     {
-        var raw = loaded ?? PlayFiles.ReadNotes(index.Charts[id], token, autoScratch);
+        var raw = loaded ?? PlayFiles.ReadNotes(index.Charts[id], token, autoScratch, analysisOnly);
         token.ThrowIfCancellationRequested();
         var arranged = ManiaBeatmapModTransformer.Apply(raw, mods);
         token.ThrowIfCancellationRequested();
